@@ -1,3 +1,4 @@
+import { lt, useLargeText } from './use-large-text'
 import { station } from '../tv-ui'
 import { MT } from './mobile-tokens'
 
@@ -9,6 +10,7 @@ export function MobileSegment<K extends string>({ options, value, onChange, heig
   height?: number
   testId?: string
 }) {
+  const large = useLargeText()
   return (
     <div data-testid={testId} style={{ display: 'flex', padding: 3, borderRadius: 999, background: MT.s08 }}>
       {options.map(({ key, label }) => {
@@ -20,7 +22,7 @@ export function MobileSegment<K extends string>({ options, value, onChange, heig
             {...station(() => onChange(key), undefined, { 'aria-pressed': String(active) })}
             style={{
               flex: 1, minHeight: height, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 14, fontWeight: active ? 600 : 400,
+              fontSize: lt(14, large), fontWeight: active ? 600 : 400,
               background: active ? MT.s16 : 'transparent', color: active ? MT.text : MT.muted,
               cursor: 'pointer',
             }}

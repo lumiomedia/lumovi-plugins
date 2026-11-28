@@ -1,3 +1,4 @@
+import { lt, useLargeText } from './use-large-text'
 import { station } from '../tv-ui'
 import { MT } from './mobile-tokens'
 
@@ -15,6 +16,7 @@ export function MobileChips<K>({ items, value, onChange, testId, emphasisKey, di
   /** Task 8: dessa nycklarna dämpas till 65 % opacitet (t.ex. passerade dagar). */
   dimKeys?: K[]
 }) {
+  const large = useLargeText()
   return (
     <div data-testid={testId} data-row="" style={{ display: 'flex', gap: 8, overflowX: 'auto', minHeight: 44, padding: '5px 0', alignItems: 'center' }}>
       {items.map(({ key, label, id }) => {
@@ -28,7 +30,7 @@ export function MobileChips<K>({ items, value, onChange, testId, emphasisKey, di
             {...station(() => onChange(key), undefined, { 'aria-pressed': String(active) })}
             style={{
               minHeight: 34, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0,
+              fontSize: lt(14, large), whiteSpace: 'nowrap', flexShrink: 0,
               /*
                 OVALD CHIP LÅG PÅ 5 % VITT — på en helsvart sida är det
                 nästan ingenting, och raden lästes som tom (Jerry 2026-09-20:
