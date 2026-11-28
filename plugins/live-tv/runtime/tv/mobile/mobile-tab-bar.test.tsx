@@ -36,4 +36,20 @@ describe('MobileTabBar', () => {
     render(<MobileTabBar view="hub" onGo={vi.fn()} onMore={vi.fn()} />)
     for (const id of ['home', 'hub', 'guide', 'sport', 'search', 'more']) expect(parseFloat(screen.getByTestId(`tab-${id}`).style.minHeight)).toBeGreaterThanOrEqual(44)
   })
+  it('synläget: bara vald flik har etikett, alla flikar finns kvar och är minst 48 px', () => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', '1.7')
+    try {
+      render(<MobileTabBar view="guide" onGo={vi.fn()} onMore={vi.fn()} />)
+      expect(screen.getByText('Guide')).toBeInTheDocument()
+      for (const hidden of ['Home', 'Channels', 'Sport', 'Search', 'More']) expect(screen.queryByText(hidden)).toBeNull()
+      for (const id of ['home', 'hub', 'guide', 'sport', 'search', 'more']) {
+        expect(screen.getByTestId(`tab-${id}`)).toHaveAttribute('aria-label')
+        expect(parseFloat(screen.getByTestId(`tab-${id}`).style.minHeight)).toBeGreaterThanOrEqual(48)
+      }
+    } finally {
+      delete document.documentElement.dataset.largeText
+      document.documentElement.style.removeProperty('--lt-text')
+    }
+  })
 })

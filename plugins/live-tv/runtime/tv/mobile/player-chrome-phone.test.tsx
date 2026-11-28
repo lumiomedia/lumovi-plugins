@@ -187,4 +187,16 @@ describe('TvPlayerChromePhone · timeshift (Android-bufferten)', () => {
     mount({ landscape: true, controls: controls({ timeshift: { range: { start: 0, end: 600 }, timePos: 300, onSeek: vi.fn(), onJump: vi.fn(), onGoLive: vi.fn() } }) })
     expect(screen.getByTestId('phone-timeshift')).toHaveTextContent('−5:00')
   })
+  it('synläget: runda knappar minst 56 px, större titel', () => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', '1.6')
+    try {
+      mount()
+      for (const el of screen.getAllByLabelText(/Back|Favourite|More/i)) expect(parseFloat(el.style.width)).toBeGreaterThanOrEqual(56)
+      expect(parseFloat(screen.getByTestId('phone-title').style.fontSize)).toBeGreaterThan(22)
+    } finally {
+      delete document.documentElement.dataset.largeText
+      document.documentElement.style.removeProperty('--lt-text')
+    }
+  })
 })

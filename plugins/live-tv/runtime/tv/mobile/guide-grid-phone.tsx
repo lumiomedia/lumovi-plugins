@@ -13,6 +13,7 @@ import { groupCounts } from '../group-chips'
 import { useGroupPicker } from '../tv-group-picker'
 import { useGridRows } from '../grid-rows'
 import { PHONE_CHANNEL_COL_PX, PHONE_PX_PER_MIN, PHONE_ROW_H_PX, epgRowBoxes, nowLinePx, type EpgRowEntry } from '../epg-grid-geometry'
+import { lt, useLargeText } from './use-large-text'
 import { MT, clamp2, ellipsis } from './mobile-tokens'
 import { MobileHeader } from './mobile-header'
 import { MobileLogo } from './mobile-logo'
@@ -45,6 +46,13 @@ const NOW_LEAD_PX = 40
  */
 export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps & { mode: PhoneGuideMode; onModeChange: (mode: PhoneGuideMode) => void }) {
   const { tt, locale } = useTvText()
+  // Synläget: bredare kanalkolumn, högre rader och större text — med stor
+  // text bröts kanalnamnen på tre rader i 112 px (S26 Ultra, 2026-11-28).
+  const large = useLargeText()
+  const colPx = large.active ? 148 : PHONE_CHANNEL_COL_PX
+  const extraH = large.active ? 28 : 0
+  const rowH = PHONE_ROW_H_PX + extraH
+  const blockH = BLOCK_H + extraH
   const [group, setGroup] = useState<string | null>(null)
   const groups = useGuideGroups(model, tt, group)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
@@ -113,32 +121,32 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
         </div>
       ) : (
         <div ref={scrollRef} data-scroll="" data-testid="grid-phone-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto', marginTop: 8, paddingBottom: MT.SCROLL_PAD_BOTTOM }}>
-          <div style={{ position: 'relative', minWidth: PHONE_CHANNEL_COL_PX + gridWidth }}>
+          <div style={{ position: 'relative', minWidth: colPx + gridWidth }}>
             {/* Tidsraden: sticky i överkant; hörnet är sticky i vänsterkant så
                 etiketterna aldrig glider in över kanalkolumnen. */}
             <div style={{ position: 'sticky', top: 0, zIndex: 3, display: 'flex', minHeight: TIME_ROW_H, background: MT.bg, borderBottom: `1px solid ${MT.line07}` }}>
-              <div style={{ position: 'sticky', left: 0, zIndex: 1, width: PHONE_CHANNEL_COL_PX, flexShrink: 0, background: MT.bg }} />
+              <div style={{ position: 'sticky', left: 0, zIndex: 1, width: colPx, flexShrink: 0, background: MT.bg }} />
               {marks.map((mark) => (
-                <div key={mark} data-testid="grid-time-label" data-ms={String(mark)} style={{ width: 30 * PHONE_PX_PER_MIN, flexShrink: 0, fontSize: 11, color: MT.faint, lineHeight: `${TIME_ROW_H}px`, whiteSpace: 'nowrap' }}>{formatClock(mark, locale)}</div>
+                <div key={mark} data-testid="grid-time-label" data-ms={String(mark)} style={{ width: 30 * PHONE_PX_PER_MIN, flexShrink: 0, fontSize: lt(11, large), color: MT.faint, lineHeight: `${TIME_ROW_H}px`, whiteSpace: 'nowrap' }}>{formatClock(mark, locale)}</div>
               ))}
             </div>
             <div style={{ position: 'relative' }}>
               {/* Nu-linjen: under kanalkolumnen (zIndex 2) så den försvinner
                   bakom den när man dragit förbi. Nu är alltid i fönstret —
                   det börjar 30 minuter före. */}
-              <div data-testid="grid-now-line" style={{ position: 'absolute', top: 0, bottom: 0, left: PHONE_CHANNEL_COL_PX + nowLeft, width: 2, background: MT.acc, boxShadow: `0 0 12px ${MT.accMix(60)}`, zIndex: 1, pointerEvents: 'none' }} />
+              <div data-testid="grid-now-line" style={{ position: 'absolute', top: 0, bottom: 0, left: colPx + nowLeft, width: 2, background: MT.acc, boxShadow: `0 0 12px ${MT.accMix(60)}`, zIndex: 1, pointerEvents: 'none' }} />
               {rows.map(({ channel }) => {
                 const key = channelKey(channel)
                 const entries = entriesByChannel.get(key) ?? []
                 return (
-                  <div key={key} style={{ display: 'flex', height: PHONE_ROW_H_PX, borderBottom: `1px solid ${MT.line07}` }}>
+                  <div key={key} style={{ display: 'flex', height: rowH, borderBottom: `1px solid ${MT.line07}` }}>
                     <div
                       data-testid="grid-phone-channel"
                       {...station(() => nav.openChannel(channel), (element) => nav.channelMenu(channel, element))}
-                      style={{ position: 'sticky', left: 0, zIndex: 2, width: PHONE_CHANNEL_COL_PX, flexShrink: 0, background: MT.bg, display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', boxSizing: 'border-box', cursor: 'pointer' }}
+                      style={{ position: 'sticky', left: 0, zIndex: 2, width: colPx, flexShrink: 0, background: MT.bg, display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', boxSizing: 'border-box', cursor: 'pointer' }}
                     >
                       <MobileLogo channel={channel} width={40} height={28} radius={6} />
-                      <span style={{ minWidth: 0, fontSize: 12, fontWeight: 600, ...clamp2 }}>{channel.name}</span>
+                      <span style={{ minWidth: 0, fontSize: lt(12, large), fontWeight: 600, ...clamp2 }}>{channel.name}</span>
                     </div>
                     <div style={{ position: 'relative', width: gridWidth, flexShrink: 0 }}>
                       {entries.map(({ box, programme }) => {
@@ -151,7 +159,7 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
                             {...(live ? { 'data-live': '1' } : {})}
                             {...station(() => nav.openChannel(channel, programme.start))}
                             style={{
-                              position: 'absolute', top: BLOCK_TOP, left: box.left, width: Math.max(box.width - 4, 4), height: BLOCK_H,
+                              position: 'absolute', top: BLOCK_TOP, left: box.left, width: Math.max(box.width - 4, 4), height: blockH,
                               boxSizing: 'border-box', borderRadius: 10, padding: box.shape === 'marker' ? 0 : '8px 10px',
                               background: live ? `linear-gradient(${MT.accMix(30)}, ${MT.accMix(30)}), ${MT.card}` : MT.card, border: `1px solid ${live ? MT.accMix(55) : 'transparent'}`,
                               overflow: 'hidden', cursor: 'pointer',
@@ -159,7 +167,7 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
                           >
                             {box.shape !== 'marker' ? (
                               <>
-                                <div style={{ fontSize: 12, fontWeight: 600, lineHeight: '16px', ...ellipsis }}>{displayTitle(programme.title)}</div>
+                                <div style={{ fontSize: lt(12, large), fontWeight: 600, lineHeight: large.active ? 1.25 : '16px', ...(large.active ? clamp2 : ellipsis) }}>{displayTitle(programme.title)}</div>
                                 {box.shape === 'full' ? <div style={{ fontSize: 11, lineHeight: '14px', color: MT.dim, ...ellipsis }}>{formatClock(programme.start, locale)}</div> : null}
                               </>
                             ) : null}
