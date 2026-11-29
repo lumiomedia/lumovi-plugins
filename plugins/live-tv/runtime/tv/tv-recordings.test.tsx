@@ -85,6 +85,18 @@ describe('TvRecordings', () => {
     expect(n.playStream).toHaveBeenCalledWith(expect.objectContaining({ adBreaks: breaks }))
   })
 
+  it('analys klar utan reklam säger det; pågående analys säger ingenting', async () => {
+    const seeded: RecordingList = { ...list, recordings: [
+      rec({ id: 'n1', title: 'Utan reklam', status: 'done', adBreaks: [], analysis: 'done' }),
+      rec({ id: 'p1', title: 'Analyseras', status: 'done', analysis: 'pending' }),
+    ] }
+    __seedRecordingsForTests(seeded)
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => json(String(input).endsWith('/list') ? seeded : {})))
+    render(<TvRecordings model={model} nav={nav()} />)
+    expect(await screen.findByText('No ads found')).toBeInTheDocument()
+    expect(screen.queryByTestId('rec-ads-p1')).toBeNull()
+  })
+
   it('groups recordings into sections in order', () => {
     __seedRecordingsForTests(list)
     render(<TvRecordings model={model} nav={nav()} params={{}} settings={getTvSettings()} phone={false} />)

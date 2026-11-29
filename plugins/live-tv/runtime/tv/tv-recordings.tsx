@@ -14,8 +14,10 @@ import { followOriginId, getFollows } from '../sport/sport-store'
 
 /** "Reklam hittad: 2 pauser" när värdens analys är klar och hittade något. */
 function adText(r: Recording, tt: (k: TvStringKey, v?: Record<string, string | number>) => string): string | null {
-  const n = r.analysis === 'done' ? r.adBreaks?.length ?? 0 : 0
-  return n > 0 ? tt(n === 1 ? 'recAdsFoundOne' : 'recAdsFound', { n }) : null
+  if (r.analysis !== 'done') return null
+  const n = r.adBreaks?.length ?? 0
+  // "Ingen reklam hittad" skiljer en klar analys från en som inte körts.
+  return n > 0 ? tt(n === 1 ? 'recAdsFoundOne' : 'recAdsFound', { n }) : tt('recAdsNone')
 }
 
 /** "Från bevakning: Bond" för automatiska inspelningar (auto-record.ts); null för manuella. */
