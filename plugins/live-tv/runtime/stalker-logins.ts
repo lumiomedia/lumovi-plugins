@@ -158,6 +158,13 @@ function cleanInput(input: StalkerLoginInput): Omit<StalkerLoginInput, 'id'> {
   }
 }
 
+/** Portaladressen för jämförelse: utan skiftläge, avslutande `/` och `/c`. */
+function portalKey(portal: string): string {
+  let text = portal.trim().toLowerCase()
+  if (!/^[a-z][a-z0-9+.-]*:\/\//.test(text)) text = `http://${text}`
+  return text.replace(/\/+$/, '').replace(/\/c$/, '').replace(/\/+$/, '')
+}
+
 /** "Testa": handskakning + profil + konto via värden. Sparar ingenting. */
 export async function testStalkerLogin(input: StalkerLoginInput): Promise<StalkerTestResult> {
   let clean: Omit<StalkerLoginInput, 'id'>
@@ -187,7 +194,12 @@ export async function testStalkerLogin(input: StalkerLoginInput): Promise<Stalke
  */
 export async function saveStalkerLogin(input: StalkerLoginInput): Promise<{ login: StalkerLogin; xtream: XtreamLogin; listId: string }> {
   const clean = cleanInput(input)
-  const existing = input.id ? getStalkerLogins().find((entry) => entry.id === input.id) : undefined
+  const saved = getStalkerLogins()
+  // Utan id (nytt formulär, TV:n, telefonen): samma portal och MAC är samma
+  // inloggning — annars blev varje ny anslutning en dubblett med egen lista.
+  const existing = input.id
+    ? saved.find((entry) => entry.id === input.id)
+    : saved.find((entry) => entry.mac === clean.mac && portalKey(entry.portal) === portalKey(clean.portal))
   const id = existing?.id ?? input.id ?? crypto.randomUUID()
   // Xtream-inloggningen mot bryggan SYNKAS (stalker_logins gör det inte). Lagas
   // listan på en andra enhet måste dess bryggnyckel behållas — en ny nyckel

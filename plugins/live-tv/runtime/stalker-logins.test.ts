@@ -114,6 +114,26 @@ describe('saveStalkerLogin: lagning och dubbletter', () => {
     const register = calls.find((c) => c.url === '/api/stalker/register' && c.method === 'POST')
     expect((register!.body as { bridgeKey: string }).bridgeKey).toBe('synkad-nyckel-fran-enhet-1')
   })
+
+  it('samma portal och MAC utan id återanvänder inloggningen (samma id och nyckel)', async () => {
+    stubHost([])
+    const first = await saveStalkerLogin(INPUT)
+    // Annan stavning av samma portal och MAC.
+    const second = await saveStalkerLogin({ portal: ' HTTP://Portal.Example:8080/c ', mac: '00-1A-79-12-34-56' })
+    expect(second.login.id).toBe(first.login.id)
+    expect(second.login.bridgeKey).toBe(first.login.bridgeKey)
+    expect(getStalkerLogins()).toHaveLength(1)
+    expect(getXtreamLogins().filter((x) => x.via === 'stalker')).toHaveLength(1)
+    expect(getLiveTvLists().filter((list) => list.kind === 'xtream')).toHaveLength(1)
+  })
+
+  it('annan MAC på samma portal blir en egen inloggning', async () => {
+    stubHost([])
+    const first = await saveStalkerLogin(INPUT)
+    const second = await saveStalkerLogin({ ...INPUT, mac: '00:1A:79:00:00:09' })
+    expect(second.login.id).not.toBe(first.login.id)
+    expect(getStalkerLogins()).toHaveLength(2)
+  })
 })
 
 describe('deleteStalkerLogin', () => {
