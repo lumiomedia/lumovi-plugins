@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { __resetPhoneFormForTests, phoneFormSupported, playlistFromPhone, usePhoneForm, type PhoneFormSpec } from './phone-form'
+import { playlistPhoneSpec } from './tv/phone-add-panel'
 
 const spec: PhoneFormSpec = { title: 'T', lang: 'en', fields: [{ id: 'm3u', label: 'M3U', kind: 'multiline' }] }
 const json = (body: unknown, status = 200) => Promise.resolve({ ok: status < 400, status, json: async () => body } as unknown as Response)
@@ -20,6 +21,13 @@ describe('telefonens svar', () => {
     expect(playlistFromPhone({ portal: 'http://portal:8080/c/', mac: 'nej' }).stalker).toBeNull()
     expect(playlistFromPhone({ portal: '', mac: '00:1A:79:AB:CD:EF' }).stalker).toBeNull()
     expect(playlistFromPhone({ m3u: '' }).stalker).toBeNull()
+  })
+  it('en portaladress utan schema får http:// (telefonens fält är text, inte url)', () => {
+    expect(playlistFromPhone({ portal: ' portal.example:8080/c/ ', mac: '00:1A:79:AB:CD:EF' }).stalker)
+      .toEqual({ portal: 'http://portal.example:8080/c/', mac: '00:1A:79:AB:CD:EF' })
+    expect(playlistFromPhone({ portal: 'HTTPS://p/c/', mac: '00:1A:79:AB:CD:EF' }).stalker?.portal).toBe('HTTPS://p/c/')
+    const spec = playlistPhoneSpec((key) => key, 'en')
+    expect(spec.fields.find((field) => field.id === 'portal')?.kind).toBe('text')
   })
 })
 

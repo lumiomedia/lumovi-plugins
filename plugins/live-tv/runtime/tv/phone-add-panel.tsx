@@ -22,8 +22,10 @@ export function playlistPhoneSpec(tt: TT, lang: PhoneFormLang): PhoneFormSpec {
       { id: 'username', label: tt('phoneFieldUsername'), kind: 'text' },
       { id: 'password', label: tt('phoneFieldPassword'), kind: 'password' },
       // Stalker-portal (experimentell): adress + MAC. Inloggning för portaler
-      // som kräver det läggs till i inställningarna, inte här.
-      { id: 'portal', label: tt('phoneFieldPortal'), kind: 'url', placeholder: 'http://host:8080/c/' },
+      // som kräver det läggs till i inställningarna, inte här. Fältet är text:
+      // telefonens webbläsare vägrar en url utan schema (playlistFromPhone
+      // lägger till http://).
+      { id: 'portal', label: tt('phoneFieldPortal'), kind: 'text', placeholder: 'http://host:8080/c/' },
       { id: 'mac', label: tt('phoneFieldMac'), kind: 'text', placeholder: '00:1A:79:12:34:56' },
     ],
   }

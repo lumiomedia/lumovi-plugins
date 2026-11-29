@@ -123,7 +123,9 @@ export function playlistFromPhone(values: PhoneValues): {
   const server = (values.server ?? '').trim()
   const username = (values.username ?? '').trim()
   const password = (values.password ?? '').trim()
-  const portal = (values.portal ?? '').trim()
+  const rawPortal = (values.portal ?? '').trim()
+  // Fältet är text (telefonen vägrar en url utan schema): `host:8080/c/` får http://.
+  const portal = rawPortal && !/^[a-z][a-z0-9+.-]*:\/\//i.test(rawPortal) ? `http://${rawPortal}` : rawPortal
   const mac = normalizeMac(values.mac ?? '')
   return {
     urls: [...new Set(urls)],

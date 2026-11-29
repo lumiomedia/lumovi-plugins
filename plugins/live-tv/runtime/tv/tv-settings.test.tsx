@@ -452,7 +452,7 @@ describe('TvSettingsView', () => {
     fireEvent.click(await screen.findByTestId('add-from-phone'))
     const qr = await screen.findByTestId('phone-add-qr')
     await waitFor(() => expect(qr.innerHTML).toContain('http://192.168.1.2:3012/form?c=abc'))
-    expect(specs[0]).toMatchObject({ lang: 'en', fields: [{ id: 'm3u' }, { id: 'server' }, { id: 'username' }, { id: 'password', kind: 'password' }, { id: 'portal', kind: 'url' }, { id: 'mac' }] })
+    expect(specs[0]).toMatchObject({ lang: 'en', fields: [{ id: 'm3u' }, { id: 'server' }, { id: 'username' }, { id: 'password', kind: 'password' }, { id: 'portal', kind: 'text' }, { id: 'mac' }] })
     await waitFor(() => expect(sources).toContain('http://iptv.test/list.m3u'), { timeout: 4000 })
     expect(screen.queryByTestId('phone-add')).toBeNull()
   })
