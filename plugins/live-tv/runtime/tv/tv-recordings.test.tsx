@@ -153,3 +153,28 @@ describe('TvRecordings', () => {
     expect(screen.getByText('Recordings')).toBeInTheDocument()
   })
 })
+
+describe('TvRecordings på telefon i synläget', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.largeText
+    document.documentElement.style.removeProperty('--lt-text')
+  })
+  it('källan och reklamraden följer textskalan, titeln får två rader', () => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', '2')
+    const r = rec({ id: 'p1', title: 'Allsvenskan', status: 'done', origin: { kind: 'watch', id: 'w1' }, adBreaks: [{ start: 60, end: 200 }], analysis: 'done' })
+    __seedRecordingsForTests({ ...list, recordings: [r] })
+    render(<TvRecordings model={model} nav={nav()} params={{}} settings={getTvSettings()} phone />)
+    expect(screen.getByTestId('rec-ads-p1').style.fontSize).toBe('24px')
+    expect(screen.getByTestId('rec-origin-p1').style.fontSize).toBe('24px')
+    const title = screen.getByText('Allsvenskan')
+    expect(title.style.fontSize).toBe('30px')
+    expect(title.style.whiteSpace).not.toBe('nowrap')
+  })
+  it('utan synläge: oförändrade mått', () => {
+    const r = rec({ id: 'p2', title: 'Rapport', status: 'done', adBreaks: [], analysis: 'done' })
+    __seedRecordingsForTests({ ...list, recordings: [r] })
+    render(<TvRecordings model={model} nav={nav()} params={{}} settings={getTvSettings()} phone />)
+    expect(screen.getByTestId('rec-ads-p2').style.fontSize).toBe('12px')
+  })
+})

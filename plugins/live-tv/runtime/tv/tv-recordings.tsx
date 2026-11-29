@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { formatClock } from '../live-tv-ui'
 import type { StreamPlayRequest, TvViewProps } from './tv-shell'
 import { Icons, TV, Tag, cardStyle, dp, station } from './tv-ui'
@@ -8,6 +8,7 @@ import { useTvText, type TvStringKey } from './tv-strings'
 import { deleteRecording, formatBytes, recordingPlayUrl, stopRecording, useRecordings, type RecStatus, type Recording } from '../recordings'
 import { MT, ellipsis } from './mobile/mobile-tokens'
 import { MobileHeader } from './mobile/mobile-header'
+import { lt, useLargeText } from './mobile/use-large-text'
 import { skipAutoRecording } from '../auto-record'
 import { getEpgWatches } from '../epg-watches'
 import { followOriginId, getFollows } from '../sport/sport-store'
@@ -190,8 +191,16 @@ function RecordingCard({ r, locale, tt, onOk, onHold, init }: { r: Recording; lo
   )
 }
 
+/** Synläget: titel och kanalrad på två rader i stället för ellips (som kanalraderna). */
+const twoLines: CSSProperties = { minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflowWrap: 'anywhere' }
+
 function TvRecordingsPhone({ nav }: TvViewProps) {
   const { tt, locale } = useTvText()
+  // Synläget (appens stora text): raderna stod i fasta 12–15 px och titeln
+  // klipptes med ellips vid Störst — "Från bevakning"/"Reklam hittad" var
+  // minst på hela skärmen.
+  const large = useLargeText()
+  const clip = large.active ? twoLines : ellipsis
   const { list } = useRecordings(true)
   const groups = groupRecordings(list?.recordings ?? [])
   const { ok, menu } = useActions(nav, tt)
@@ -208,10 +217,10 @@ function TvRecordingsPhone({ nav }: TvViewProps) {
       >
         <span style={{ flexShrink: 0, color: live ? '#ef4444' : MT.dim, display: 'inline-flex' }}><Icons.Record size={22} filled={live} /></span>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, ...ellipsis }}>{r.title}</div>
-          <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
-          {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: 12, color: MT.dim, overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
-          {adText(r, tt) ? <div data-testid={`rec-ads-${r.id}`} style={{ fontSize: 12, color: MT.dim }}>{adText(r, tt)}</div> : null}
+          <div style={{ fontSize: lt(15, large), fontWeight: 600, ...clip }}>{r.title}</div>
+          <div style={{ fontSize: lt(13, large), color: MT.dim, ...clip }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
+          {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: lt(12, large), color: MT.dim, overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
+          {adText(r, tt) ? <div data-testid={`rec-ads-${r.id}`} style={{ fontSize: lt(12, large), color: MT.dim }}>{adText(r, tt)}</div> : null}
         </div>
       </div>
     )
@@ -221,13 +230,13 @@ function TvRecordingsPhone({ nav }: TvViewProps) {
       <div style={{ margin: `0 -${MT.PAD}px` }}><MobileHeader title={tt('railRecordings')} /></div>
       {list && groups.length === 0 ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 24, gap: 8 }}>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{tt('recordingsEmpty')}</div>
-          <div style={{ color: MT.dim, fontSize: 14 }}>{tt('recordingsEmptyHint')}</div>
+          <div style={{ fontSize: lt(16, large), fontWeight: 600 }}>{tt('recordingsEmpty')}</div>
+          <div style={{ color: MT.dim, fontSize: lt(14, large) }}>{tt('recordingsEmptyHint')}</div>
         </div>
       ) : null}
       {groups.map(({ section, items }) => (
         <section key={section} data-testid="rec-section" data-section={section} style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: MT.dim, marginBottom: 8 }}>{tt(SECTION_LABEL[section])}</div>
+          <div style={{ fontSize: lt(12, large), fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: MT.dim, marginBottom: 8 }}>{tt(SECTION_LABEL[section])}</div>
           {items.map(row)}
         </section>
       ))}
