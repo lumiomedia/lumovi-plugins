@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LtBtn, LtNote, LtRows, LtTextRow, UI } from './settings-ui'
+import { LtBtn, LtNote, LtRows, LtTextRow, UI, useLtScale } from './settings-ui'
 import { useHubText } from './hub-strings'
 import { EPG_WATCH_MIN_QUERY, addEpgWatch, epgWatchAction, getEpgWatches, onEpgWatchesChanged, removeEpgWatch, setEpgWatchAction, type EpgWatch, type EpgWatchAction } from './epg-watches'
 import { openSupporterSettings, useFeatureLocked } from './supporter'
@@ -26,6 +26,7 @@ export function epgWatchActionLabel(h: ReturnType<typeof useHubText>['h'], actio
 const ACTION_ORDER: EpgWatchAction[] = ['remind', 'record', 'both']
 
 export function EpgWatchesCard() {
+  const { px } = useLtScale()
   const { h } = useHubText()
   const watches = useEpgWatches()
   // Inspelning är Plus; låst öppnar valet supporterinställningarna i stället.
@@ -65,7 +66,7 @@ export function EpgWatchesCard() {
             data-testid={`lt-epg-watch-${watch.id}`}
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', borderTop: `1px solid ${UI.lineSoft}`, padding: '12px 0' }}
           >
-            <p style={{ margin: 0, flex: '1 1 10rem', minWidth: 0, fontSize: 13.5, color: UI.text, overflowWrap: 'anywhere' }}>{watch.query}</p>
+            <p style={{ margin: 0, flex: '1 1 10rem', minWidth: 0, fontSize: px(13.5), color: UI.text, overflowWrap: 'anywhere' }}>{watch.query}</p>
             <div role="group" aria-label={h('epgWatchActionFor', { query: watch.query })} style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {ACTION_ORDER.map((action) => (
                 <LtBtn

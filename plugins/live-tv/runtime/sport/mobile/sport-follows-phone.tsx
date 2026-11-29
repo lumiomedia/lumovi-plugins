@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { station } from '../../tv/tv-ui'
 import { ellipsis } from '../../tv/mobile/mobile-tokens'
+import { lt, useLargeText } from '../../tv/mobile/use-large-text'
 import { MIcons } from '../../tv/mobile/mobile-icons'
 import { SPORT_KINDS, type SportDay, type SportKind } from '../sport-model'
 import { nextMatchFor } from '../sport-day-model'
@@ -67,6 +68,11 @@ function FollowRow({ ctx, follow, days }: { ctx: SportCtx; follow: SportFollow; 
   const next = nextMatchFor(follow, days, ctx.now)
   const crest = crestForFollow(follow, days.flatMap((d) => d?.matches ?? []))
   const alert = followAlert(follow, ctx.settings.alert)
+  // Synläget: klockan och REC-märket (30 px, 11 px text) trängde ihop lagnamnet
+  // till ett par bokstäver vid Störst. Raden bryts — märkena under namnet —
+  // och märkena blir 44 px höga med skalad text.
+  const large = useLargeText()
+  const chipH = large.active ? 44 : 30
   const alertText = (a: KickoffAlert) => (a === 'off' ? ctx.tt('sportAlertOff') : a === '15' ? ctx.tt('sportAlertShort15') : ctx.tt('sportAlertShortKickoff'))
   const ruleText = (a: KickoffAlert) => (a === 'off' ? ctx.tt('sportAlertOff') : a === '15' ? ctx.tt('sportAlert15') : ctx.tt('sportAlertKickoff'))
   const cycle = () => {
@@ -76,21 +82,21 @@ function FollowRow({ ctx, follow, days }: { ctx: SportCtx; follow: SportFollow; 
   }
   return (
     <div data-testid="sport-phone-follow" data-following={on ? '1' : '0'} {...station(() => openFollowPage(ctx, follow, days.flatMap((d) => d?.matches ?? [])))} aria-label={ctx.tt('sportTeamOpen', { name: follow.name })}
-      style={{ ...cardStyle, minHeight: 64, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px 8px 12px', opacity: on ? 1 : 0.55, cursor: 'pointer', flexShrink: 0 }}>
+      style={{ ...cardStyle, minHeight: 64, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px 8px 12px', opacity: on ? 1 : 0.55, cursor: 'pointer', flexShrink: 0, ...(large.active ? { flexWrap: 'wrap', rowGap: 6 } : {}) }}>
       <PhoneTeamCrest name={follow.name} colorKey={follow.key} src={crest} size={40} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, ...ellipsis }}>{follow.name}</div>
-        <div style={{ fontSize: 12, color: P.muted70, ...ellipsis }}>{followNextLine(ctx, follow, next)}</div>
+      <div style={{ flex: large.active ? '1 1 calc(100% - 60px)' : 1, minWidth: 0 }}>
+        <div style={{ fontSize: lt(15, large), fontWeight: 600, ...(large.active ? { overflowWrap: 'anywhere' } : ellipsis) }}>{follow.name}</div>
+        <div style={{ fontSize: lt(12, large), color: P.muted70, ...(large.active ? { overflowWrap: 'anywhere' } : ellipsis) }}>{followNextLine(ctx, follow, next)}</div>
       </div>
       {on ? (
         <div data-testid="sport-phone-follow-bell" data-alert={alert} {...station(cycle)} onClick={(e) => { e.stopPropagation(); cycle() }} aria-label={ctx.tt('sportAlertFor', { name: follow.name, rule: ruleText(alert) })}
-          style={{ height: 30, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, cursor: 'pointer', background: alert !== 'off' ? 'rgba(244,132,95,0.2)' : 'rgba(252,252,255,0.10)', color: alert !== 'off' ? P.coralLight : P.muted70 }}>
+          style={{ height: chipH, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: lt(11, large), fontWeight: 700, cursor: 'pointer', background: alert !== 'off' ? 'rgba(244,132,95,0.2)' : 'rgba(252,252,255,0.10)', color: alert !== 'off' ? P.coralLight : P.muted70 }}>
           {alert !== 'off' ? <PIcons.BellOn /> : <PIcons.BellOff />}{alertText(alert)}
         </div>
       ) : null}
       {on ? (
         <div data-testid="sport-phone-follow-record" {...station(() => toggleFollowRecord(ctx, follow))} onClick={(e) => { e.stopPropagation(); toggleFollowRecord(ctx, follow) }} aria-pressed={follow.record ? 'true' : 'false'} aria-label={ctx.tt('sportRecordFor', { name: follow.name })}
-          style={{ height: 30, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, cursor: 'pointer', background: follow.record ? 'rgba(229,72,77,0.22)' : 'rgba(252,252,255,0.10)', color: follow.record ? '#ff6b6f' : P.muted70 }}>
+          style={{ height: chipH, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: lt(11, large), fontWeight: 700, cursor: 'pointer', background: follow.record ? 'rgba(229,72,77,0.22)' : 'rgba(252,252,255,0.10)', color: follow.record ? '#ff6b6f' : P.muted70 }}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width={12} height={12}><circle cx="12" cy="12" r="6.5" fill="currentColor" /></svg>{ctx.tt('sportRecShort')}
         </div>
       ) : null}
