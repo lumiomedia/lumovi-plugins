@@ -425,7 +425,6 @@ export function toggleFollow(f: SportFollow): SportFollow[] {
 /** Lagets egen klocka, annars den allmänna. */
 export const followAlert = (f: SportFollow, global: KickoffAlert): KickoffAlert => f.alert ?? global
 
-/** Sätter klockan på den följda posten (samma matchningsregel som `isFollowing`); en okänd post lämnas orörd. */
 /** Följningens id som källa på automatiska inspelningar (auto-record.ts). */
 export const followOriginId = (f: Pick<SportFollow, 'sport' | 'kind' | 'key'>) => `${f.sport}:${f.kind}:${f.key}`
 
@@ -440,6 +439,7 @@ export function setFollowRecord(f: Pick<SportFollow, 'sport' | 'kind' | 'key'>, 
   return next
 }
 
+/** Sätter klockan på den följda posten (samma matchningsregel som `isFollowing`); en okänd post lämnas orörd. */
 export function setFollowAlert(f: Pick<SportFollow, 'sport' | 'kind' | 'key'>, alert: KickoffAlert): SportFollow[] {
   const next = getFollows().map((x) => (isFollowing([x], f) ? { ...x, alert } : x))
   writePluginJson(LIVE_TV_PLUGIN_ID, SPORT_FOLLOWS_KEY, next)
