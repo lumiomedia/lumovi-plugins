@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { BROWSE_BACK_EVENT, useTvMode } from '@/lib/plugin-sdk'
+import { lt, useLargeText, type LargeText } from './tv/mobile/use-large-text'
 
 /**
  * UI-SATSEN FÖR LIVE TV:S INSTÄLLNINGSSIDA PÅ SKRIVBORD OCH TELEFON.
@@ -16,6 +17,12 @@ import { BROWSE_BACK_EVENT, useTvMode } from '@/lib/plugin-sdk'
  *
  * Accenten kommer ALLTID ur appens variabler (`--color-accent`, `-700`,
  * `-900`) — aldrig en hårdkodad accentfärg (handoff §6).
+ *
+ * SYNLÄGET (appens stora text, `<html data-large-text>`): måtten står i äkta
+ * px och följde inte appens textskala — Stalker-inloggningen och "Spela in
+ * automatiskt" stod kvar i 12–13 px vid Störst. Primitiverna skalar texten
+ * med `lt()`, tryckytorna blir minst 44 px och textfälten tar radens bredd
+ * i stället för sin fasta bredd (useLargeText, samma krok som telefonvyerna).
  */
 export const UI = {
   text: '#e8e8ec',
@@ -43,6 +50,19 @@ export const UI = {
   mono: 'ui-monospace, Menlo, monospace',
 } as const
 
+/** Minsta tryckyta i synläget (appens regel: minst 44 px). */
+export const LT_MIN_TAP = 44
+
+/** Text- och tryckmått för synläget; oförändrade utan det. */
+export function useLtScale(): { large: LargeText; px: (size: number) => number; tap: CSSProperties } {
+  const large = useLargeText()
+  return {
+    large,
+    px: (size: number) => lt(size, large),
+    tap: large.active ? { minHeight: LT_MIN_TAP } : {},
+  }
+}
+
 /** Kortet (§6): grund 0.04, radie 10, padding 16/18, gap 14. */
 export function LtCard({ children, style, testId, gap = 14 }: { children: ReactNode; style?: CSSProperties; testId?: string; gap?: number }) {
   return (
@@ -54,16 +74,17 @@ export function LtCard({ children, style, testId, gap = 14 }: { children: ReactN
 
 /** Blockrubrik: eyebrow (11/500/.16em versaler) + valfri titel (15/500) + hjälptext (13, max 560). */
 export function LtSection({ eyebrow, title, hint, dot = false }: { eyebrow?: string; title?: string; hint?: string; dot?: boolean }) {
+  const { px } = useLtScale()
   return (
     <div style={{ marginBottom: 6 }}>
       {eyebrow ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
           {dot ? <span style={{ height: 5, width: 5, borderRadius: 999, background: UI.green }} /> : null}
-          <div style={eyebrowText}>{eyebrow}</div>
+          <div style={{ ...eyebrowText, fontSize: px(11) }}>{eyebrow}</div>
         </div>
       ) : null}
-      {title ? <h3 style={{ margin: 0, fontSize: 15, fontWeight: 500, color: UI.text }}>{title}</h3> : null}
-      {hint ? <p style={{ margin: '5px 0 0', fontSize: 13, lineHeight: 1.5, color: UI.muted, maxWidth: 560 }}>{hint}</p> : null}
+      {title ? <h3 style={{ margin: 0, fontSize: px(15), fontWeight: 500, color: UI.text }}>{title}</h3> : null}
+      {hint ? <p style={{ margin: '5px 0 0', fontSize: px(13), lineHeight: 1.5, color: UI.muted, maxWidth: 560 }}>{hint}</p> : null}
     </div>
   )
 }
@@ -72,11 +93,13 @@ const eyebrowText: CSSProperties = { fontSize: 11, fontWeight: 500, letterSpacin
 
 /** Eyebrow inne i ett kort ("EPG sources", "Merged"). */
 export function LtEyebrow({ children }: { children: ReactNode }) {
-  return <p style={{ margin: 0, ...eyebrowText }}>{children}</p>
+  const { px } = useLtScale()
+  return <p style={{ margin: 0, ...eyebrowText, fontSize: px(11) }}>{children}</p>
 }
 
 export function LtNote({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: UI.muted, ...style }}>{children}</p>
+  const { px } = useLtScale()
+  return <p style={{ margin: 0, fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, ...style }}>{children}</p>
 }
 
 export function LtMono({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -117,6 +140,7 @@ export function LtBtn({ children, onClick, variant = 'default', size = 'sm', dis
   /** Knappen fäller ut något (Avancerat): `aria-expanded` i stället för `aria-pressed`. */
   expanded?: boolean
 }) {
+  const { large, px } = useLtScale()
   // Ramen som tre egenskaper, inte som `border`-kortform: en `var(--…)` i
   // kortformen tolkas fel av testmiljöns CSS-parser, och separat är lika rätt i
   // webbläsaren.
@@ -142,7 +166,7 @@ export function LtBtn({ children, onClick, variant = 'default', size = 'sm', dis
         borderWidth: 1,
         borderStyle: 'solid',
         padding: size === 'md' ? '8px 15px' : '6px 12px',
-        fontSize: size === 'md' ? 13 : 12,
+        fontSize: px(size === 'md' ? 13 : 12),
         fontFamily: 'inherit',
         fontWeight: 400,
         cursor: disabled ? 'default' : 'pointer',
@@ -155,6 +179,9 @@ export function LtBtn({ children, onClick, variant = 'default', size = 'sm', dis
         textOverflow: 'ellipsis',
         ...colors,
         ...style,
+        // Synläget: etiketten bryts i stället för att kortas, och knappen är
+        // minst 44 px hög (efter `style`, som annars satte tillbaka paddingen).
+        ...(large.active ? { whiteSpace: 'normal', textOverflow: 'clip', minHeight: LT_MIN_TAP, fontSize: px(size === 'md' ? 13 : 12) } : {}),
       }}
     >
       {children}
@@ -182,6 +209,7 @@ export function LtCheck({ checked, onChange, label, hint, disabled, testId }: {
   disabled?: boolean
   testId?: string
 }) {
+  const { px, tap } = useLtScale()
   return (
     <button
       type="button"
@@ -190,12 +218,12 @@ export function LtCheck({ checked, onChange, label, hint, disabled, testId }: {
       data-testid={testId}
       disabled={disabled}
       onClick={() => { if (!disabled) onChange(!checked) }}
-      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: disabled ? 'default' : 'pointer', background: 'transparent', border: 0, padding: 0, textAlign: 'left', fontFamily: 'inherit', color: UI.text, opacity: disabled ? 0.55 : 1 }}
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: disabled ? 'default' : 'pointer', background: 'transparent', border: 0, padding: 0, textAlign: 'left', fontFamily: 'inherit', color: UI.text, opacity: disabled ? 0.55 : 1, ...tap }}
     >
       <span style={{ marginTop: 2, display: 'inline-flex' }}><LtCheckMark on={checked} /></span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontSize: 13.5, color: UI.text }}>{label}</span>
-        {hint ? <span style={{ fontSize: 12.5, lineHeight: 1.5, color: UI.muted }}>{hint}</span> : null}
+        <span style={{ fontSize: px(13.5), color: UI.text }}>{label}</span>
+        {hint ? <span style={{ fontSize: px(12.5), lineHeight: 1.5, color: UI.muted }}>{hint}</span> : null}
       </span>
     </button>
   )
@@ -220,13 +248,16 @@ export function LtToggleRow({ label, desc, checked, onChange, first = true, test
   testId?: string
   error?: string | null
 }) {
+  const { large, px } = useLtScale()
+  // Synläget: brytaren 44 px hög (28×48 ritad, tryckytan via paddingen).
+  const sw = large.active ? { h: 28, w: 48, knob: 22 } : { h: 22, w: 38, knob: 16 }
   return (
     <div data-testid={testId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderTop: rowSeparator(first), padding: '17px 0' }}>
       <div style={{ display: 'flex', minWidth: 0, flex: '1 1 16rem', alignItems: 'center' }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }}>{label}</p>
-          {desc ? <p style={{ margin: '4px 0 0', fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
-          {error ? <p role="alert" style={{ margin: '4px 0 0', fontSize: 12.5, color: UI.danger }}>{error}</p> : null}
+          <p style={{ margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }}>{label}</p>
+          {desc ? <p style={{ margin: '4px 0 0', fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
+          {error ? <p role="alert" style={{ margin: '4px 0 0', fontSize: px(12.5), color: UI.danger }}>{error}</p> : null}
         </div>
       </div>
       <button
@@ -235,9 +266,9 @@ export function LtToggleRow({ label, desc, checked, onChange, first = true, test
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        style={{ marginLeft: 'auto', position: 'relative', display: 'inline-flex', height: 22, width: 38, flex: 'none', borderRadius: 999, border: 0, padding: 0, background: checked ? UI.accent : 'rgba(255,255,255,0.11)', cursor: 'pointer' }}
+        style={{ marginLeft: 'auto', position: 'relative', display: 'inline-flex', height: sw.h, width: sw.w, flex: 'none', borderRadius: 999, border: 0, padding: 0, background: checked ? UI.accent : 'rgba(255,255,255,0.11)', cursor: 'pointer', ...(large.active ? { boxSizing: 'content-box', backgroundClip: 'content-box', paddingBlock: (LT_MIN_TAP - sw.h) / 2, marginBlock: -(LT_MIN_TAP - sw.h) / 2 } : {}) }}
       >
-        <span style={{ position: 'absolute', left: checked ? 19 : 3, top: 3, height: 16, width: 16, borderRadius: 999, background: checked ? '#fff' : '#9a9daa' }} />
+        <span style={{ position: 'absolute', left: checked ? sw.w - sw.knob - 3 : 3, top: large.active ? (LT_MIN_TAP - sw.h) / 2 + 3 : 3, height: sw.knob, width: sw.knob, borderRadius: 999, background: checked ? '#fff' : '#9a9daa' }} />
       </button>
     </div>
   )
@@ -257,11 +288,12 @@ export function LtChoiceRow<K extends string>({ label, desc, options, value, onC
   first?: boolean
   testId?: string
 }) {
+  const { px } = useLtScale()
   return (
     <div data-testid={testId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderTop: rowSeparator(first), padding: '17px 0' }}>
       <div style={{ minWidth: 0, flex: '1 1 16rem' }}>
-        <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }}>{label}</p>
-        {desc ? <p style={{ margin: '4px 0 0', fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
+        <p style={{ margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }}>{label}</p>
+        {desc ? <p style={{ margin: '4px 0 0', fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
       </div>
       <div role="group" aria-label={label} style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {options.map((option) => (
@@ -288,11 +320,12 @@ export function LtColorRow({ label, desc, value, isDefault, onChange, onReset, r
   first?: boolean
   testId?: string
 }) {
+  const { px } = useLtScale()
   return (
     <div data-testid={testId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderTop: rowSeparator(first), padding: '17px 0' }}>
       <div style={{ minWidth: 0, flex: '1 1 16rem' }}>
-        <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }}>{label}</p>
-        {desc ? <p style={{ margin: '4px 0 0', fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
+        <p style={{ margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }}>{label}</p>
+        {desc ? <p style={{ margin: '4px 0 0', fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
       </div>
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
         <input
@@ -322,6 +355,7 @@ export function LtInput({ value, onChange, placeholder, title, onEnter, mono = f
   style?: CSSProperties
   autoFocus?: boolean
 }) {
+  const { large, px } = useLtScale()
   return (
     <input
       type={secret ? 'password' : 'text'}
@@ -346,11 +380,12 @@ export function LtInput({ value, onChange, placeholder, title, onEnter, mono = f
         border: 0,
         background: dark ? UI.fieldDark : UI.field,
         padding: '8px 11px',
-        fontSize: 13,
+        fontSize: px(13),
         fontFamily: mono ? UI.mono : 'inherit',
         color: UI.text,
         outline: 'none',
         ...style,
+        ...(large.active ? { minHeight: LT_MIN_TAP, fontSize: px(13) } : {}),
       }}
     />
   )
@@ -376,16 +411,19 @@ export function LtTextRow({ label, desc, value, onChange, placeholder, fieldWidt
   onEnter?: () => void
   testId?: string
 }) {
+  const { large, px } = useLtScale()
   return (
     <div data-testid={testId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderTop: rowSeparator(first), padding: '17px 0' }}>
       <div style={{ display: 'flex', minWidth: 0, flex: '1 1 10rem', alignItems: 'center' }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }}>{label}</p>
-          {desc ? <p style={{ margin: '4px 0 0', fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
+          <p style={{ margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }}>{label}</p>
+          {desc ? <p style={{ margin: '4px 0 0', fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: '56ch' }}>{desc}</p> : null}
         </div>
       </div>
-      <div style={{ marginLeft: 'auto', display: 'flex', minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-        <LtInput title={label} value={value} onChange={onChange} placeholder={placeholder} secret={secret} onEnter={onEnter ?? onButton} style={{ width: fieldWidth, maxWidth: '100%', textAlign: 'right', padding: '7px 10px' }} />
+      {/* Synläget: fältet under etiketten i radens hela bredd — den fasta
+          bredden rymde inte texten ("http://host:8080/c/" klipptes). */}
+      <div style={{ marginLeft: 'auto', display: 'flex', minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, ...(large.active ? { flex: '1 1 100%' } : {}) }}>
+        <LtInput title={label} value={value} onChange={onChange} placeholder={placeholder} secret={secret} onEnter={onEnter ?? onButton} style={large.active ? { flex: '1 1 12rem', width: 'auto', textAlign: 'left', padding: '7px 10px' } : { width: fieldWidth, maxWidth: '100%', textAlign: 'right', padding: '7px 10px' }} />
         {button ? <LtBtn onClick={onButton} disabled={buttonDisabled} variant={buttonVariant} style={{ padding: '6px 11px' }}>{button}</LtBtn> : null}
       </div>
     </div>
@@ -487,6 +525,7 @@ export function LtCollapsible({ id, title, summary, open, onToggle, children, te
   children: ReactNode
   testId?: string
 }) {
+  const { px, tap } = useLtScale()
   const bodyId = `lt-section-${id}`
   return (
     <section data-testid={testId} data-lt-collapsible={id} data-open={open ? '1' : '0'}
@@ -499,13 +538,13 @@ export function LtCollapsible({ id, title, summary, open, onToggle, children, te
         style={{
           display: 'flex', alignItems: 'center', gap: 12, width: '100%', minWidth: 0, boxSizing: 'border-box',
           borderRadius: 10, border: 0, background: 'transparent',
-          padding: '14px 16px', textAlign: 'left', fontFamily: 'inherit', color: UI.text, cursor: 'pointer',
+          padding: '14px 16px', textAlign: 'left', fontFamily: 'inherit', color: UI.text, cursor: 'pointer', ...tap,
         }}
       >
         <span style={{ minWidth: 0, flex: 1 }}>
-          <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, lineHeight: 1.3 }}>{title}</span>
+          <span style={{ display: 'block', fontSize: px(14.5), fontWeight: 500, lineHeight: 1.3 }}>{title}</span>
           {summary ? (
-            <span style={{ display: 'block', marginTop: 3, fontSize: 12.5, color: UI.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary}</span>
+            <span style={{ display: 'block', marginTop: 3, fontSize: px(12.5), color: UI.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary}</span>
           ) : null}
         </span>
         <LtChevron open={open} />
@@ -530,6 +569,7 @@ export function LtOverflowMenu({ label, items, testId }: {
   items: { key: string; label: ReactNode; onSelect: () => void; danger?: boolean; disabled?: boolean }[]
   testId?: string
 }) {
+  const { px, tap } = useLtScale()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -558,7 +598,7 @@ export function LtOverflowMenu({ label, items, testId }: {
           {items.map((item) => (
             <button key={item.key} type="button" role="menuitem" disabled={item.disabled}
               onClick={() => { setOpen(false); item.onSelect() }}
-              style={{ display: 'block', width: '100%', border: 0, borderRadius: 7, background: 'transparent', padding: '9px 11px', textAlign: 'left', fontFamily: 'inherit', fontSize: 13, color: item.danger ? UI.danger : UI.text, cursor: item.disabled ? 'default' : 'pointer', opacity: item.disabled ? 0.5 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              style={{ display: 'block', width: '100%', border: 0, borderRadius: 7, background: 'transparent', padding: '9px 11px', textAlign: 'left', fontFamily: 'inherit', fontSize: px(13), ...tap, color: item.danger ? UI.danger : UI.text, cursor: item.disabled ? 'default' : 'pointer', opacity: item.disabled ? 0.5 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {item.label}
             </button>
           ))}
@@ -649,6 +689,7 @@ export function LtDialog({ title, body, width = 400, onClose, children, testId }
   testId?: string
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const { px } = useLtScale()
   useBackLayer(true, onClose, rootRef)
   const node = (
     <div
@@ -666,8 +707,8 @@ export function LtDialog({ title, body, width = 400, onClose, children, testId }
         onClick={(event) => event.stopPropagation()}
         style={{ width: '100%', maxWidth: width, maxHeight: '100%', overflowY: 'auto', borderRadius: 14, background: UI.dialog, padding: '26px 26px 22px', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', color: UI.text }}
       >
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: UI.text }}>{title}</p>
-        {body ? <p style={{ margin: '8px 0 0', fontSize: 12.5, lineHeight: 1.6, color: UI.muted }}>{body}</p> : null}
+        <p style={{ margin: 0, fontSize: px(15), fontWeight: 500, color: UI.text }}>{title}</p>
+        {body ? <p style={{ margin: '8px 0 0', fontSize: px(12.5), lineHeight: 1.6, color: UI.muted }}>{body}</p> : null}
         {children}
       </div>
     </div>

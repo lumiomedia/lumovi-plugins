@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { LtBtn, LtNote, LtRows, LtTextRow, UI, fmtInt } from './settings-ui'
+import { LtBtn, LtNote, LtRows, LtTextRow, UI, fmtInt, useLtScale } from './settings-ui'
 import { useHubText } from './hub-strings'
 import { importXtreamLoginChannels } from './xtream-login-section'
 import {
@@ -144,10 +144,11 @@ export function useStalkerLoginForm({ onImported, onPrefill }: { onImported?: (l
 /** "EXPERIMENTELL"-märket bredvid rubriken. */
 export function ExperimentalBadge() {
   const { h } = useHubText()
+  const { px } = useLtScale()
   return (
     <span
       data-testid="stalker-experimental"
-      style={{ flex: 'none', borderRadius: 999, background: UI.accent900, padding: '2px 8px', fontSize: 10.5, fontWeight: 500, letterSpacing: '0.08em', color: UI.text, textTransform: 'uppercase' }}
+      style={{ flex: 'none', borderRadius: 999, background: UI.accent900, padding: '2px 8px', fontSize: px(10.5), fontWeight: 500, letterSpacing: '0.08em', color: UI.text, textTransform: 'uppercase' }}
     >
       {h('experimental')}
     </span>
@@ -161,6 +162,7 @@ export function ExperimentalBadge() {
  */
 export function StalkerLoginSection({ onImported }: { onImported?: (listId: string, existedBefore: boolean) => void } = {}) {
   const { h, locale } = useHubText()
+  const { px } = useLtScale()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const form = useStalkerLoginForm({
     onImported,
@@ -215,9 +217,9 @@ export function StalkerLoginSection({ onImported }: { onImported?: (listId: stri
       </div>
       {advanced ? <LtNote style={{ marginTop: 6 }}>{h('stalkerAdvancedHint')}</LtNote> : null}
       {form.error ? (
-        <p role="alert" style={{ margin: '8px 0 0', fontSize: 12.5, color: UI.danger }}>{h(ERROR_KEYS[form.error] ?? 'stalkerErrUnreachable')}</p>
+        <p role="alert" style={{ margin: '8px 0 0', fontSize: px(12.5), color: UI.danger }}>{h(ERROR_KEYS[form.error] ?? 'stalkerErrUnreachable')}</p>
       ) : null}
-      {okText && !form.error ? <p role="status" style={{ margin: '8px 0 0', fontSize: 12.5, color: UI.green }}>{okText}</p> : null}
+      {okText && !form.error ? <p role="status" style={{ margin: '8px 0 0', fontSize: px(12.5), color: UI.green }}>{okText}</p> : null}
       {form.importProgress ? (
         <LtNote style={{ marginTop: 8 }}>
           {form.importProgress.total

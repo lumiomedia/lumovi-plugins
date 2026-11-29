@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, useState } from 'react'
 import { __resetForTests, __setTvModeForTests } from '@/lib/plugin-sdk'
-import { LtBtn, LtCheck, LtDialog, LtInput, LtToggleRow, ToastHost, useBackLayer, useToast } from './settings-ui'
+import { LtBtn, LtCheck, LtDialog, LtInput, LtTextRow, LtToggleRow, ToastHost, useBackLayer, useToast } from './settings-ui'
 
 beforeEach(() => { __resetForTests(); __setTvModeForTests(false) })
 afterEach(() => { cleanup(); vi.useRealTimers(); __setTvModeForTests(false) })
@@ -159,5 +159,45 @@ describe('toast', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Categories saved')
     act(() => { vi.advanceTimersByTime(2400) })
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('synläget (appens stora text)', () => {
+  const on = (scale: string) => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', scale)
+  }
+  afterEach(() => {
+    delete document.documentElement.dataset.largeText
+    document.documentElement.style.removeProperty('--lt-text')
+  })
+
+  it('textraden: etikett och fält skalar, fältet tar radens bredd och är minst 44 px', () => {
+    on('2')
+    render(<LtTextRow label="Portal-adress" value="" onChange={() => {}} placeholder="http://host:8080/c/" fieldWidth={240} button="Skapa MAC" onButton={() => {}} />)
+    const input = screen.getByLabelText('Portal-adress') as HTMLInputElement
+    expect(input.style.fontSize).toBe('26px')
+    expect(input.style.minHeight).toBe('44px')
+    expect(input.style.width).toBe('auto')
+    expect(screen.getByText('Portal-adress').style.fontSize).toBe('27px')
+    const btn = screen.getByRole('button', { name: 'Skapa MAC' })
+    expect(btn.style.minHeight).toBe('44px')
+    expect(btn.style.whiteSpace).toBe('normal')
+  })
+
+  it('växelraden: brytarens tryckyta är 44 px hög', () => {
+    on('1.3')
+    render(<LtToggleRow label="Spela in automatiskt på den här enheten" checked={false} onChange={() => {}} />)
+    const sw = screen.getByRole('switch')
+    expect(sw.style.height).toBe('28px')
+    expect(sw.style.paddingBlock).toBe('8px')
+  })
+
+  it('utan synläge är måtten wireframens', () => {
+    render(<LtTextRow label="Portal-adress" value="" onChange={() => {}} fieldWidth={240} />)
+    const input = screen.getByLabelText('Portal-adress') as HTMLInputElement
+    expect(input.style.fontSize).toBe('13px')
+    expect(input.style.width).toBe('240px')
+    expect(input.style.minHeight).toBe('')
   })
 })
