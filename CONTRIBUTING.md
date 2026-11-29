@@ -77,6 +77,16 @@ Common capabilities include:
 If you are building a plugin, the SDK overview in [docs/sdk.md](./docs/sdk.md)
 is the best place to start.
 
+### Vision mode
+
+Every plugin surface must work with Lumio's vision mode (large text for
+low-vision users on Android phones). Check new screens with the phone's system
+text at max and bold text on: nothing clipped or wider than the screen, buttons
+readable, icon-only buttons with an accessible name. Style with the host's
+`:root[data-large-text]:not([data-tv='1'])` selector and `--lt-text` scale.
+TV is never affected. Details are in the app repository's README
+("Vision mode is part of every feature").
+
 For a concrete starting point, see:
 
 - [Plugin template](./docs/PLUGIN_TEMPLATE.md)
