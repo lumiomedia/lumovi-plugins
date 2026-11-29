@@ -188,15 +188,19 @@ export async function testStalkerLogin(input: StalkerLoginInput): Promise<Stalke
 export async function saveStalkerLogin(input: StalkerLoginInput): Promise<{ login: StalkerLogin; xtream: XtreamLogin; listId: string }> {
   const clean = cleanInput(input)
   const existing = input.id ? getStalkerLogins().find((entry) => entry.id === input.id) : undefined
+  const id = existing?.id ?? input.id ?? crypto.randomUUID()
+  // Xtream-inloggningen mot bryggan SYNKAS (stalker_logins gör det inte). Lagas
+  // listan på en andra enhet måste dess bryggnyckel behållas — en ny nyckel
+  // skulle skriva över det synkade lösenordet och slå ut den första enheten.
+  const previous = getXtreamLogins().find((entry) => entry.username === id && isStalkerXtream(entry))
   const login: StalkerLogin = {
     ...clean,
-    id: existing?.id ?? input.id ?? crypto.randomUUID(),
-    bridgeKey: existing?.bridgeKey ?? randomKey(),
+    id,
+    bridgeKey: existing?.bridgeKey ?? previous?.password ?? randomKey(),
   }
   await register(login)
   writeStalkerLogins([...getStalkerLogins().filter((entry) => entry.id !== login.id), login])
 
-  const previous = getXtreamLogins().find((entry) => entry.username === login.id && isStalkerXtream(entry))
   const xtream: XtreamLogin = {
     id: previous?.id ?? login.id,
     base: STALKER_BRIDGE_BASE,

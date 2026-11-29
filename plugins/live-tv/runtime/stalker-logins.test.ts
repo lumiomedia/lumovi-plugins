@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetForTests, readPluginJson } from '@/lib/plugin-sdk'
+import { __resetForTests, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, getLiveTvLists, getXtreamLogins } from './live-tv-data'
 import {
   STALKER_BRIDGE_BASE,
@@ -96,6 +96,23 @@ describe('saveStalkerLogin', () => {
     expect(second.login.bridgeKey).toBe(first.login.bridgeKey)
     expect(getStalkerLogins()).toHaveLength(1)
     expect(getXtreamLogins().filter((x) => x.via === 'stalker')).toHaveLength(1)
+  })
+})
+
+describe('saveStalkerLogin: lagning och dubbletter', () => {
+  it('lagning på en ny enhet behåller den synkade bryggnyckeln (xtream_logins synkas)', async () => {
+    // Enhet 2: Xtream-inloggningen mot bryggan har synkats hit, stalker_logins inte.
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [
+      { id: 'L1', base: STALKER_BRIDGE_BASE, username: 'L1', password: 'synkad-nyckel-fran-enhet-1', format: 'ts', categoryIds: ['7'], via: 'stalker' },
+    ])
+    const calls: Call[] = []
+    stubHost(calls)
+    const { login, xtream } = await saveStalkerLogin({ ...INPUT, id: 'L1' })
+    expect(login.bridgeKey).toBe('synkad-nyckel-fran-enhet-1')
+    expect(xtream.password).toBe('synkad-nyckel-fran-enhet-1')
+    expect(xtream.categoryIds).toEqual(['7'])
+    const register = calls.find((c) => c.url === '/api/stalker/register' && c.method === 'POST')
+    expect((register!.body as { bridgeKey: string }).bridgeKey).toBe('synkad-nyckel-fran-enhet-1')
   })
 })
 
