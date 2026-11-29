@@ -21,6 +21,7 @@ import { LIVE_TV_FRAME_ID } from './vod-home'
 import { detectHlsPlaylistProxy } from './hls-playlist-proxy'
 import { ensureVodChoiceMigrated } from './vod-category-filter'
 import { vodStatus } from './vod-client'
+import { registerAllStalkerLogins } from './stalker-logins'
 
 declare global {
   interface Window {
@@ -102,6 +103,9 @@ export const LiveTvPlugin: LumioPlugin = {
     // Kategorivalet för film och serier: källor som redan finns räknas som
     // valda innan någon ny hinner komma in (vod-category-filter.ts).
     if (typeof window !== 'undefined') void ensureVodChoiceMigrated(vodStatus).catch(() => {})
+    // Stalker-portaler: värdens brygga behöver portal + MAC på den här enheten
+    // (stalker-logins.ts). Tyst om värden saknar bryggan (äldre app).
+    if (typeof window !== 'undefined') void registerAllStalkerLogins()
     // Påminnelser om kommande program, oavsett var i appen man står.
     ctx.registerBootstrap({ id: 'live-tv-reminders', Mount: LiveTvRemindersMount })
     // Sportläget är Plus: målnotiserna och sportens Soffläge-yta monteras bara när det är öppet.

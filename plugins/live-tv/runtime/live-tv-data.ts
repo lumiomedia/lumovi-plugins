@@ -828,6 +828,10 @@ export interface XtreamLogin {
   /// spelar TS tills kontot frågats ut (kortet i inställningarna, eller
   /// spelarens bakgrundsuppslag i `live-format-resolve.ts`).
   allowedFormats?: string[]
+  /// Satt när inloggningen pekar på appens Stalker-brygga
+  /// (stalker-logins.ts): portalen och MAC:en ligger då i `stalker_logins`,
+  /// och här står bara bryggans adress, inloggningens id och bryggnyckeln.
+  via?: 'stalker'
 }
 
 const XTREAM_LOGINS_KEY = 'xtream_logins'
@@ -859,6 +863,7 @@ export function getXtreamLogins(): XtreamLogin[] {
       format: entry.format === 'm3u8' ? 'm3u8' as const : 'ts' as const,
       categoryIds: sanitizeStringArray(entry.categoryIds),
       ...(Array.isArray(entry.allowedFormats) ? { allowedFormats: sanitizeStringArray(entry.allowedFormats) } : {}),
+      ...(entry.via === 'stalker' ? { via: 'stalker' as const } : {}),
     }))
     .filter((entry) => entry.id && entry.base && entry.username && entry.password)
 }
@@ -901,6 +906,10 @@ export function deleteXtreamLoginAndData(loginId: string): void {
   const list = readLists().find((entry) => entry.xtreamLoginId === loginId) ?? null
 
   deleteXtreamLogin(loginId)
+  // En inloggning mot Stalker-bryggan: portalen och MAC:en (stalker_logins)
+  // och värdens registrering ska gå med. Här och inte i stalker-logins.ts —
+  // den modulen importerar den här.
+  if (login?.via === 'stalker') forgetStalkerLogin(login.username)
 
   if (list) {
     // Städar index och bibliotek åt oss.
@@ -914,6 +923,20 @@ export function deleteXtreamLoginAndData(loginId: string): void {
   void resetSource(source)
     .catch(() => {})
     .finally(() => emitIndexChanged())
+}
+
+function forgetStalkerLogin(stalkerId: string): void {
+  const stored = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, 'stalker_logins', [])
+  if (Array.isArray(stored)) {
+    writePluginJson(
+      LIVE_TV_PLUGIN_ID,
+      'stalker_logins',
+      stored.filter((entry) => !(entry && typeof entry === 'object' && (entry as { id?: unknown }).id === stalkerId)),
+    )
+  }
+  if (typeof fetch === 'function') {
+    void fetch(`/api/stalker/register/${encodeURIComponent(stalkerId)}`, { method: 'DELETE' }).catch(() => {})
+  }
 }
 
 export function onXtreamLoginsChanged(listener: () => void): () => void {
@@ -1000,7 +1023,9 @@ export function ensureXtreamList(login: XtreamLogin): LiveTvList {
   } catch { /* behåll basen som fallback */ }
   const next: LiveTvList = {
     id: crypto.randomUUID(),
-    name: host,
+    // En Stalker-inloggnings värd är bryggan (127.0.0.1:3012) — inget namn
+    // att visa. Portalens värd skrivs inte in: listorna synkas, portalen inte.
+    name: login.via === 'stalker' ? 'Stalker' : host,
     kind: 'xtream',
     source,
     xtreamLoginId: login.id,
