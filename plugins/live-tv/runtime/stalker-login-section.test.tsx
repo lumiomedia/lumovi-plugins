@@ -41,7 +41,10 @@ describe('StalkerLoginSection', () => {
     expect(screen.getByText('Experimental')).toBeInTheDocument()
     // Avancerat är stängt tills man öppnar det.
     expect(screen.queryByLabelText('Serial number')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Advanced' })).not.toHaveAttribute('aria-pressed')
     expect(screen.getByLabelText('Serial number')).toBeInTheDocument()
     expect(screen.getByLabelText('Device ID')).toBeInTheDocument()
     expect(screen.getByLabelText('Username')).toBeInTheDocument()

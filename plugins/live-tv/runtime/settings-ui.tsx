@@ -103,7 +103,7 @@ type BtnSize = 'sm' | 'md'
  * dialogfotens (8/15, 13 px). Accent = accentram + vit text, destruktiv =
  * `#e0776a` med sin egen ram. Markerad (Mark → Marked) får accent-900-grund.
  */
-export function LtBtn({ children, onClick, variant = 'default', size = 'sm', disabled, testId, style, active = false, title }: {
+export function LtBtn({ children, onClick, variant = 'default', size = 'sm', disabled, testId, style, active = false, title, expanded }: {
   children: ReactNode
   onClick?: () => void
   variant?: BtnVariant
@@ -114,6 +114,8 @@ export function LtBtn({ children, onClick, variant = 'default', size = 'sm', dis
   /** Ifyllt läge (Marked): accent-900-grund + accentram. */
   active?: boolean
   title?: string
+  /** Knappen fäller ut något (Avancerat): `aria-expanded` i stället för `aria-pressed`. */
+  expanded?: boolean
 }) {
   // Ramen som tre egenskaper, inte som `border`-kortform: en `var(--…)` i
   // kortformen tolkas fel av testmiljöns CSS-parser, och separat är lika rätt i
@@ -132,7 +134,8 @@ export function LtBtn({ children, onClick, variant = 'default', size = 'sm', dis
       onClick={onClick}
       disabled={disabled}
       title={title}
-      aria-pressed={active ? true : undefined}
+      aria-pressed={expanded === undefined && active ? true : undefined}
+      aria-expanded={expanded}
       style={{
         flex: 'none',
         borderRadius: 7,

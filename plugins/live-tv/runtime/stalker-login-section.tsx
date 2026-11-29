@@ -209,7 +209,7 @@ export function StalkerLoginSection({ onImported }: { onImported?: (listId: stri
       </LtRows>
       {form.macCreated ? <LtNote style={{ marginTop: 8 }}>{h('createMacHint')}</LtNote> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-        <LtBtn onClick={() => setAdvanced((open) => !open)} active={advanced}>{h('stalkerAdvanced')}</LtBtn>
+        <LtBtn onClick={() => setAdvanced((open) => !open)} active={advanced} expanded={advanced}>{h('stalkerAdvanced')}</LtBtn>
         <LtBtn onClick={() => void form.runTest()} disabled={busy}>{form.state === 'testing' ? h('stalkerTesting') : h('stalkerTest')}</LtBtn>
         <LtBtn variant="accent" onClick={() => void form.connect()} disabled={busy}>{fetchLabel}</LtBtn>
       </div>
