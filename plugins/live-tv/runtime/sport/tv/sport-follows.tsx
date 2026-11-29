@@ -13,6 +13,7 @@ import { followCandidates, nextMatchFor } from '../sport-day-model'
 // `getStoredFollows`: väljarens bockar ska visa ett klick direkt, innan skalets `useFollows` hunnit rita om kontexten.
 import { getFollows as getStoredFollows, isFollowing, setSportSettings, toggleFollow, type KickoffAlert, type SportFollow } from '../sport-store'
 import { alertLabel, followNext, type SportCtx } from '../sport-ctx'
+import { toggleFollowRecord } from '../follow-record'
 import { useBackfillFollowCrests } from '../follow-crest'
 import { crestForFollow } from '../score-model'
 import { openFollowPage } from '../team-model'
@@ -128,6 +129,12 @@ function FollowRow({ ctx, follow, days }: { ctx: SportCtx; follow: SportFollow; 
           ) : <div style={{ fontSize: u(16), color: TV.dim, ...ellipsis }}>{ctx.tt('sportNoUpcoming')}</div>}
         </div>
       </div>
+      {following ? (
+        // Spela in lagets/ligans matcher (auto-record.ts, Plus).
+        <div data-testid="follow-record" {...station(() => toggleFollowRecord(ctx, follow))} aria-pressed={follow.record ? 'true' : 'false'} aria-label={ctx.tt('sportRecordFor', { name: follow.name })} style={{ width: u(56), height: u(56), minHeight: u(56), borderRadius: 999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: follow.record ? 'rgba(229,72,77,0.22)' : TV.s12, color: follow.record ? '#ff6b6f' : TV.text, cursor: 'pointer' }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width={u(22)} height={u(22)}><circle cx="12" cy="12" r="6.5" fill="currentColor" /></svg>
+        </div>
+      ) : null}
       <div data-testid="follow-heart" {...station(() => toggleFollow(follow))} aria-pressed={following ? 'true' : 'false'} aria-label={following ? ctx.tt('sportFollowingName', { name: follow.name }) : ctx.tt('sportFollowName', { name: follow.name })} style={{ width: u(56), height: u(56), minHeight: u(56), borderRadius: 999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: following ? TV.accMix(22) : TV.s12, color: following ? TV.acc : TV.text, cursor: 'pointer' }}>
         <SportIcons.Heart size={u(24)} filled={following} />
       </div>

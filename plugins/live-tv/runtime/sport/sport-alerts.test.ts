@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { dueReminders, getReminders, reminderId, replaceSportReminders, toggleReminder } from '../reminders'
-import { KICKOFF_LEAD_MS, SPORT_ALERT_START_DELAY_MS, kickoffReminders, startSportAlertSync, syncKickoffReminders } from './sport-alerts'
-import { getFollows, getSportSettings, setSportSettings, toggleFollow } from './sport-store'
+import { KICKOFF_LEAD_MS, SPORT_ALERT_START_DELAY_MS, kickoffReminders, kickoffWants, startSportAlertSync, syncKickoffReminders } from './sport-alerts'
+import { getFollows, getSportSettings, setFollowRecord, setSportSettings, toggleFollow } from './sport-store'
 import { buildSportCtx } from './sport-ctx'
 import type { LiveTvModel } from '../live-tv-model'
 import type { TvNav } from '../tv/tv-shell'
@@ -171,3 +171,53 @@ describe('avbockad automatisk påminnelse', () => {
     expect(ctxFor().isReminded(m)).toBe(true)
   })
 })
+
+describe('spela in matcher (följningens record)', () => {
+  it('kickoffWants: bara följningar med record, en per match, med följningens id', () => {
+    const m = fxMatch({ start: now + 2 * HOUR })
+    expect(kickoffWants([fxDay('d', [m])], [hammarby], {}, now)).toEqual([])
+    const wants = kickoffWants([fxDay('d', [m])], [{ ...hammarby, record: true }], {}, now)
+    expect(wants).toHaveLength(1)
+    expect(wants[0]).toMatchObject({ originId: 'football:team:hammarby', reminder: { title: 'AIK - Hammarby', start: m.start, origin: 'sport' } })
+    const aik = { sport: 'football' as const, kind: 'team' as const, key: 'aik', name: 'AIK', record: true }
+    expect(kickoffWants([fxDay('d', [m])], [aik, { ...hammarby, record: true }], {}, now)).toHaveLength(1)
+  })
+  it('kickoffWants: spelade, repriser, utan källa eller utan dag ger inget', () => {
+    const rec = { ...hammarby, record: true }
+    expect(kickoffWants([fxDay('d', [fxMatch({ start: now - 10 * MIN })])], [rec], {}, now)).toEqual([])
+    expect(kickoffWants([fxDay('d', [fxMatch({ start: now + HOUR, rerun: true })])], [rec], {}, now)).toEqual([])
+    expect(kickoffWants([fxDay('d', [{ ...fxMatch({ start: now + HOUR }), sources: [] }])], [rec], {}, now)).toEqual([])
+    expect(kickoffWants([null], [rec], {}, now)).toEqual([])
+  })
+  it('record oberoende av klockan: Av på klockan + record ger inspelning men ingen påminnelse', () => {
+    const m = fxMatch({ start: now + 2 * HOUR })
+    const f = { ...hammarby, alert: 'off' as const, record: true }
+    expect(kickoffReminders([fxDay('d', [m])], [f], 'off', {}, now)).toEqual([])
+    expect(kickoffWants([fxDay('d', [m])], [f], {}, now)).toHaveLength(1)
+  })
+  it('setFollowRecord sparar och gammal lagring saknar fältet', () => {
+    toggleFollow(hammarby)
+    expect(getFollows()[0].record).toBeUndefined()
+    setFollowRecord(hammarby, true)
+    expect(getFollows()[0].record).toBe(true)
+    setFollowRecord(hammarby, false)
+    expect(getFollows()[0].record).toBeUndefined()
+  })
+  it('när sista inspelande följningen slutar spela in städas planerade bort — en gång', async () => {
+    const m = fxMatch({ start: now + 2 * HOUR })
+    stubSportDays({ [localDayKey(now)]: [m] })
+    const reconcile = vi.fn(async () => 'ok' as const)
+    toggleFollow({ ...hammarby, alert: 'off' })
+    setFollowRecord(hammarby, true)
+    setSportSettings({ ...getSportSettings(), alert: 'off' })
+    await syncKickoffReminders(now, { reconcile })
+    expect(reconcile).toHaveBeenLastCalledWith('sport', [expect.objectContaining({ originId: 'football:team:hammarby' })], expect.anything())
+    setFollowRecord(hammarby, false)
+    await syncKickoffReminders(now, { reconcile })
+    expect(reconcile).toHaveBeenLastCalledWith('sport', [], expect.anything())
+    reconcile.mockClear()
+    await syncKickoffReminders(now, { reconcile })
+    expect(reconcile).not.toHaveBeenCalled()
+  })
+})
+

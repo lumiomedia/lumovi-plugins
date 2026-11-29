@@ -6,7 +6,7 @@ import { epgSearch } from './index-client'
 import { resolveChannelKeys } from './channel-resolver'
 import { getReminders, reminderId, replaceKeywordReminders, type Reminder } from './reminders'
 import type { EpgProgramme } from './epg/types'
-import { reconcileAutoRecordings, type AutoRecordWant } from './auto-record'
+import { reconcileAutoRecordings, reconcileIfNeeded, type AutoRecordWant } from './auto-record'
 
 /*
   BEVAKA I TABLÅN.
@@ -223,7 +223,7 @@ export async function syncEpgWatches(
   if (watches.length === 0) {
     replaceKeywordReminders([], now)
     // Sista sökordet borttaget: dess planerade inspelningar ska bort också.
-    await reconcile('watch', [], { now }).catch(() => 'unavailable' as const)
+    await reconcileIfNeeded('watch', [], { now, reconcile })
     return []
   }
   const wants: AutoRecordWant[] = []
@@ -265,7 +265,7 @@ export async function syncEpgWatches(
   // Påminnelserna bär inte sitt sökord, så ett misslyckat sökord kan inte
   // pekas ut: behåll då de befintliga och lägg de nya ovanpå.
   const keep = failed ? getReminders(now).filter((r) => r.origin === 'keyword') : []
-  const recorded = await reconcile('watch', wants, { keepOriginIds: failedIds, now }).catch(() => 'unavailable' as const)
+  const recorded = await reconcileIfNeeded('watch', wants, { keepOriginIds: failedIds, now, reconcile })
   // Utan Plus spelas ingenting in — då påminner "Spela in"-sökorden i stället.
   if (recorded === 'locked') all.push(...recordOnly)
   replaceKeywordReminders([...keep, ...all], now)

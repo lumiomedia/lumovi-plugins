@@ -7,6 +7,7 @@ import { MIcons } from '../../tv/mobile/mobile-icons'
 import { SPORT_KINDS, type SportDay, type SportKind } from '../sport-model'
 import { nextMatchFor } from '../sport-day-model'
 import { followAlert, isFollowing, setFollowAlert, toggleFollow, type KickoffAlert, type SportFollow } from '../sport-store'
+import { toggleFollowRecord } from '../follow-record'
 import { followNextLine, type SportCtx } from '../sport-ctx'
 import { useBackfillFollowCrests } from '../follow-crest'
 import { crestForFollow } from '../score-model'
@@ -85,6 +86,12 @@ function FollowRow({ ctx, follow, days }: { ctx: SportCtx; follow: SportFollow; 
         <div data-testid="sport-phone-follow-bell" data-alert={alert} {...station(cycle)} onClick={(e) => { e.stopPropagation(); cycle() }} aria-label={ctx.tt('sportAlertFor', { name: follow.name, rule: ruleText(alert) })}
           style={{ height: 30, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, cursor: 'pointer', background: alert !== 'off' ? 'rgba(244,132,95,0.2)' : 'rgba(252,252,255,0.10)', color: alert !== 'off' ? P.coralLight : P.muted70 }}>
           {alert !== 'off' ? <PIcons.BellOn /> : <PIcons.BellOff />}{alertText(alert)}
+        </div>
+      ) : null}
+      {on ? (
+        <div data-testid="sport-phone-follow-record" {...station(() => toggleFollowRecord(ctx, follow))} onClick={(e) => { e.stopPropagation(); toggleFollowRecord(ctx, follow) }} aria-pressed={follow.record ? 'true' : 'false'} aria-label={ctx.tt('sportRecordFor', { name: follow.name })}
+          style={{ height: 30, padding: '0 8px', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, cursor: 'pointer', background: follow.record ? 'rgba(229,72,77,0.22)' : 'rgba(252,252,255,0.10)', color: follow.record ? '#ff6b6f' : P.muted70 }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width={12} height={12}><circle cx="12" cy="12" r="6.5" fill="currentColor" /></svg>{ctx.tt('sportRecShort')}
         </div>
       ) : null}
       <div data-testid="sport-phone-follow-heart" {...station(() => toggleFollow(follow))} onClick={(e) => { e.stopPropagation(); toggleFollow(follow) }} aria-pressed={on ? 'true' : 'false'} aria-label={on ? ctx.tt('sportFollowingName', { name: follow.name }) : ctx.tt('sportFollowName', { name: follow.name })}

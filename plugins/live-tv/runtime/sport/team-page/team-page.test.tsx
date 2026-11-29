@@ -172,6 +172,18 @@ describe('Lagsidan', () => {
     expect(following.nav.toast).toHaveBeenCalled()
   })
 
+  it('Rec i huvudet spelar in lagets matcher (bara när laget följs)', async () => {
+    withProvider()
+    await mountTeam()
+    expect(screen.queryByTestId('tp-record')).toBeNull()
+    fireEvent.click(screen.getByTestId('tp-heart'))
+    cleanup()
+    const following = fakeCtx({ now: NOW, follows: getFollows() })
+    render(<TeamPage ctx={following} target={HAMMARBY} matches={[]} depth={0} phone={false} onClose={() => {}} />)
+    fireEvent.click(screen.getByTestId('tp-record'))
+    expect(getFollows()[0].record).toBe(true)
+  })
+
   it('serien öppnar ligasidan', async () => {
     withProvider()
     const { ctx } = await mountTeam()

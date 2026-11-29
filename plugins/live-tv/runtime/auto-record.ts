@@ -26,6 +26,8 @@ import {
 } from './recordings'
 import { reminderToChannel, type Reminder } from './reminders'
 import { getTvSettings, recordMargins } from './tv/tv-settings-store'
+import { readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
+import { LIVE_TV_PLUGIN_ID } from './live-tv-data'
 
 export type AutoRecordKind = 'watch' | 'sport'
 
@@ -50,6 +52,36 @@ const defaultDeps: AutoRecordDeps = {
 }
 
 export type AutoRecordResult = 'ok' | 'locked' | 'unavailable'
+
+/**
+ * Har den här enheten planerat automatiska inspelningar av en typ som kan
+ * behöva städas? Utan markeringen frågar synkerna inte värden alls när inget
+ * spelar in (sporten: "anropar ingenting alls när inget följs").
+ */
+const markerKey = (kind: AutoRecordKind) => `auto_recorded_${kind}_v1`
+export function hasAutoRecordings(kind: AutoRecordKind): boolean {
+  return readPluginJson<boolean>(LIVE_TV_PLUGIN_ID, markerKey(kind), false) === true
+}
+export function markAutoRecordings(kind: AutoRecordKind, on: boolean): void {
+  if (hasAutoRecordings(kind) !== on) writePluginJson(LIVE_TV_PLUGIN_ID, markerKey(kind), on)
+}
+
+/**
+ * Stämmer av om det behövs: önskemål finns eller något planerat kan behöva
+ * städas. Sätter markeringen efter en lyckad avstämning.
+ */
+export async function reconcileIfNeeded(
+  kind: AutoRecordKind,
+  wanted: AutoRecordWant[],
+  opts: { keepOriginIds?: string[]; now?: number; reconcile?: typeof reconcileAutoRecordings } = {},
+): Promise<AutoRecordResult> {
+  const keep = opts.keepOriginIds ?? []
+  if (wanted.length === 0 && keep.length === 0 && !hasAutoRecordings(kind)) return 'ok'
+  const run = opts.reconcile ?? reconcileAutoRecordings
+  const result = await run(kind, wanted, { keepOriginIds: keep, now: opts.now }).catch(() => 'unavailable' as const)
+  if (result === 'ok') markAutoRecordings(kind, wanted.length > 0 || keep.length > 0)
+  return result
+}
 
 const programKey = (channelKey: string, programmeStart: number | null | undefined) => `${channelKey}@${programmeStart ?? ''}`
 

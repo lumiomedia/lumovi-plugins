@@ -378,6 +378,8 @@ export interface SportFollow {
   providerIds?: Record<string, string>
   /** Lagets egen klocka (Mina lag på telefon). Saknas = den allmänna (`SportSettings.alert`). */
   alert?: KickoffAlert
+  /** Spela in lagets/ligans matcher (auto-record.ts, Plus). Oberoende av klockan. */
+  record?: boolean
   /** Märket (lagets bricka / ligans logga), sparat när posten skapades eller hittades i en match. Utan det blir det initialer när dagens matcher saknar laget. */
   crest?: string | null
 }
@@ -395,7 +397,7 @@ function sanitizeFollows(raw: unknown): SportFollow[] {
       ? Object.fromEntries(Object.entries(f.providerIds).filter((e): e is [string, string] => typeof e[1] === 'string'))
       : null
     const alert = f.alert === 'off' || f.alert === '15' || f.alert === 'kickoff' ? f.alert : null
-    out.push({ sport: f.sport as SportKind, kind: f.kind, key: f.key, name: typeof f.name === 'string' && f.name ? f.name : f.key, ...(ids && Object.keys(ids).length > 0 ? { providerIds: ids } : {}), ...(alert ? { alert } : {}), ...(typeof f.crest === 'string' && f.crest ? { crest: f.crest } : {}) })
+    out.push({ sport: f.sport as SportKind, kind: f.kind, key: f.key, name: typeof f.name === 'string' && f.name ? f.name : f.key, ...(ids && Object.keys(ids).length > 0 ? { providerIds: ids } : {}), ...(alert ? { alert } : {}), ...(f.record === true ? { record: true } : {}), ...(typeof f.crest === 'string' && f.crest ? { crest: f.crest } : {}) })
   }
   return out
 }
@@ -424,6 +426,17 @@ export function toggleFollow(f: SportFollow): SportFollow[] {
 export const followAlert = (f: SportFollow, global: KickoffAlert): KickoffAlert => f.alert ?? global
 
 /** Sätter klockan på den följda posten (samma matchningsregel som `isFollowing`); en okänd post lämnas orörd. */
+/** Spela in matcher för en följning. Av lagras som frånvaro. */
+export function setFollowRecord(f: Pick<SportFollow, 'sport' | 'kind' | 'key'>, on: boolean): SportFollow[] {
+  const next = getFollows().map((x) => {
+    if (!isFollowing([x], f)) return x
+    const { record: _old, ...rest } = x
+    return on ? { ...rest, record: true } : rest
+  })
+  writePluginJson(LIVE_TV_PLUGIN_ID, SPORT_FOLLOWS_KEY, next)
+  return next
+}
+
 export function setFollowAlert(f: Pick<SportFollow, 'sport' | 'kind' | 'key'>, alert: KickoffAlert): SportFollow[] {
   const next = getFollows().map((x) => (isFollowing([x], f) ? { ...x, alert } : x))
   writePluginJson(LIVE_TV_PLUGIN_ID, SPORT_FOLLOWS_KEY, next)

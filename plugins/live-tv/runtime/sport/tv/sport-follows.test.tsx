@@ -72,6 +72,15 @@ describe('Mina lag', () => {
     expect(heart.querySelector('svg path')?.getAttribute('d')).toMatch(/^M12 21s/) // Live TV:s favorithjärta
     expect(screen.getByText('3 favourites · reminder 15 min before')).toBeInTheDocument()
   })
+  it('Rec-knappen slår på inspelning av lagets matcher', () => {
+    const ctx = fakeCtx({ now, follows })
+    render(<SportFollows ctx={ctx} days={days} />)
+    const rec = within(screen.getAllByTestId('follow-row')[0]!).getByTestId('follow-record')
+    expect(rec.getAttribute('aria-pressed')).toBe('false')
+    expect(rec.getAttribute('aria-label')).toBe('Record Hammarby’s matches')
+    fireEvent.click(rec)
+    expect(getFollows().find((f) => f.key === 'hammarby')?.record).toBe(true)
+  })
   it('hjärtat tar bort favoriten, raden dämpas men ligger kvar', () => {
     const { rerender } = render(<SportFollows ctx={fakeCtx({ now, follows })} days={days} />)
     fireEvent.click(within(screen.getAllByTestId('follow-row')[0]!).getByTestId('follow-heart'))

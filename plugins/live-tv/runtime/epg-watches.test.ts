@@ -137,7 +137,8 @@ describe('bevaka i tablån', () => {
       const { d, calls } = recDeps(hit)
       await syncEpgWatches(NOW, d)
       expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
-      expect(calls).toEqual([{ kind: 'watch', wants: [], keep: [] }])
+      // Inget spelar in och inget har spelats in här: värden frågas inte alls.
+      expect(calls).toEqual([])
     })
 
     it('Spela in: ingen påminnelse, men ett önskemål med bevakningens id', async () => {
@@ -175,12 +176,17 @@ describe('bevaka i tablån', () => {
       expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
     })
 
-    it('inga sökord kvar: avstämningen får en tom lista (tar bort planerade)', async () => {
+    it('inga sökord kvar efter inspelning: avstämningen får en tom lista (tar bort planerade), sedan tystnad', async () => {
       const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'record')
+      const first = recDeps(hit)
+      await syncEpgWatches(NOW, first.d)
       removeEpgWatch(w.id)
       const { d, calls } = recDeps([])
       await syncEpgWatches(NOW, d)
       expect(calls).toEqual([{ kind: 'watch', wants: [], keep: [] }])
+      await syncEpgWatches(NOW, d)
+      expect(calls).toHaveLength(1)
     })
 
     it('okänd action i lagringen tolkas som påminn', () => {

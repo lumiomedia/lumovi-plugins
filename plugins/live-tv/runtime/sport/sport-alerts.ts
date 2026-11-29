@@ -3,6 +3,7 @@
 import { onPluginStorageChanged } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, channelKey } from '../live-tv-data'
 import { reminderId, replaceSportReminders, type Reminder } from '../reminders'
+import { reconcileAutoRecordings, reconcileIfNeeded, type AutoRecordWant } from '../auto-record'
 import { fetchSportDay, localDayKey, shiftDay } from './sport-epg'
 import { matchTitle, sourceChannel, type SportDay } from './sport-model'
 import { followState, rankedSources, statusAt } from './sport-day-model'
@@ -45,39 +46,89 @@ export function kickoffReminders(
       const wanted = new Set(follows.filter((f) => followState(m, [f]).any).map((f) => followAlert(f, alert)))
       const lead = EARLIEST.find((a) => wanted.has(a))
       if (!lead) continue
-      const source = rankedSources(m, overrides)[0]
-      if (!source) continue
-      const channel = sourceChannel(source)
-      out.push({
-        id: reminderId(channel, { start: source.programmeStart }),
-        channelKey: channelKey(channel),
-        channelName: channel.name,
-        channelUrl: channel.url,
-        channelLogo: channel.logo ?? null,
-        channelGroup: channel.group,
-        channelTvgId: channel.tvgId,
-        title: matchTitle(m),
-        start: source.programmeStart,
-        stop: source.programmeStop,
-        createdAt: now,
-        leadMs: KICKOFF_LEAD_MS[lead as '15' | 'kickoff'],
-        origin: 'sport',
-      })
+      const reminder = matchReminder(m, overrides, now, KICKOFF_LEAD_MS[lead as '15' | 'kickoff'])
+      if (reminder) out.push(reminder)
     }
   }
   return out
 }
 
-export async function syncKickoffReminders(now: number = Date.now()): Promise<void> {
+type Match = NonNullable<SportDay['matches']>[number]
+
+/** Matchens sändning som påminnelse (bästa källan), eller null utan källa. */
+function matchReminder(m: Match, overrides: SportOverrides, now: number, leadMs: number): Reminder | null {
+  const source = rankedSources(m, overrides)[0]
+  if (!source) return null
+  const channel = sourceChannel(source)
+  return {
+    id: reminderId(channel, { start: source.programmeStart }),
+    channelKey: channelKey(channel),
+    channelName: channel.name,
+    channelUrl: channel.url,
+    channelLogo: channel.logo ?? null,
+    channelGroup: channel.group,
+    channelTvgId: channel.tvgId,
+    title: matchTitle(m),
+    start: source.programmeStart,
+    stop: source.programmeStop,
+    createdAt: now,
+    leadMs,
+    origin: 'sport',
+  }
+}
+
+export const followOriginId = (f: Pick<SportFollow, 'sport' | 'kind' | 'key'>) => `${f.sport}:${f.kind}:${f.key}`
+const anyRecordOn = (follows: SportFollow[]) => follows.some((f) => f.record === true)
+
+/**
+ * Matcher som ska SPELAS IN (följningar med `record`), en per match. Källan
+ * (`originId`) är den första inspelande följningen som matchen gäller.
+ */
+export function kickoffWants(
+  days: (SportDay | null)[],
+  follows: SportFollow[],
+  overrides: SportOverrides,
+  now: number,
+): AutoRecordWant[] {
+  const recording = follows.filter((f) => f.record === true)
+  if (recording.length === 0) return []
+  const out: AutoRecordWant[] = []
+  for (const day of days) {
+    for (const m of day?.matches ?? []) {
+      if (m.rerun || statusAt(m, now) !== 'upcoming') continue
+      const owner = recording.find((f) => followState(m, [f]).any)
+      if (!owner) continue
+      const reminder = matchReminder(m, overrides, now, KICKOFF_LEAD_MS['15'])
+      if (reminder) out.push({ originId: followOriginId(owner), reminder })
+    }
+  }
+  return out
+}
+
+export async function syncKickoffReminders(
+  now: number = Date.now(),
+  deps: { reconcile?: typeof reconcileAutoRecordings } = {},
+): Promise<void> {
+  const reconcile = deps.reconcile ?? reconcileAutoRecordings
   const follows = getFollows()
   const { alert } = getSportSettings()
-  if (!anyAlertOn(follows, alert)) {
+  if (!anyAlertOn(follows, alert) && !anyRecordOn(follows)) {
     replaceSportReminders([], now)
+    // Ingen spelar in längre: planerade sportinspelningar ska bort.
+    await reconcileIfNeeded('sport', [], { now, reconcile })
     return
   }
   const today = localDayKey(now)
   const days = await Promise.all([today, shiftDay(today, 1)].map((day) => fetchSportDay(day, now).catch(() => null)))
-  replaceSportReminders(kickoffReminders(days, follows, alert, getOverrides(), now, getAlertSkips()), now)
+  const reminders = kickoffReminders(days, follows, alert, getOverrides(), now, getAlertSkips())
+  // En dag som inte gick att läsa: rör inte de planerade (keep alla sport-källor).
+  const incomplete = days.some((d) => d === null)
+  const wants = kickoffWants(days, follows, getOverrides(), now)
+  const keepOriginIds = incomplete ? follows.filter((f) => f.record === true).map(followOriginId) : []
+  const recorded = await reconcileIfNeeded('sport', wants, { keepOriginIds, now, reconcile })
+  // Utan Plus spelas ingenting in: påminn om matcherna i stället (en gång per sändning).
+  const extra = recorded === 'locked' ? wants.map((w) => w.reminder).filter((r) => !reminders.some((x) => x.id === r.id)) : []
+  replaceSportReminders([...reminders, ...extra], now)
 }
 
 /** Första synken väntar så att appstarten (och en film som startas direkt) inte delar tid med EPG-läsningen. */

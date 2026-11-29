@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { __resetForTests } from '@/lib/plugin-sdk'
 import type { Reminder } from './reminders'
 import type { Recording, RecordingList, ScheduleBody } from './recordings'
 import { RecordRequestError } from './recordings'
-import { reconcileAutoRecordings, type AutoRecordDeps } from './auto-record'
+import { hasAutoRecordings, reconcileAutoRecordings, reconcileIfNeeded, type AutoRecordDeps } from './auto-record'
 
 const NOW = Date.UTC(2026, 10, 29, 12, 0)
 const H = 3_600_000
@@ -109,3 +110,27 @@ describe('reconcileAutoRecordings', () => {
     expect(scheduled).toHaveLength(0)
   })
 })
+
+describe('reconcileIfNeeded', () => {
+  beforeEach(() => __resetForTests())
+  it('inget önskat och inget inspelat här: värden frågas inte', async () => {
+    const run = vi.fn(async () => 'ok' as const)
+    await expect(reconcileIfNeeded('watch', [], { reconcile: run })).resolves.toBe('ok')
+    expect(run).not.toHaveBeenCalled()
+  })
+  it('markeringen sätts efter önskemål och tas bort efter en lyckad städning', async () => {
+    const run = vi.fn(async () => 'ok' as const)
+    await reconcileIfNeeded('sport', [{ originId: 'a', reminder: reminder('SVT1', NOW + 3 * H) }], { reconcile: run, now: NOW })
+    expect(hasAutoRecordings('sport')).toBe(true)
+    expect(hasAutoRecordings('watch')).toBe(false)
+    await reconcileIfNeeded('sport', [], { reconcile: run, now: NOW })
+    expect(run).toHaveBeenCalledTimes(2)
+    expect(hasAutoRecordings('sport')).toBe(false)
+  })
+  it('misslyckad städning (unavailable/locked) behåller markeringen', async () => {
+    await reconcileIfNeeded('sport', [{ originId: 'a', reminder: reminder('SVT1', NOW + 3 * H) }], { reconcile: async () => 'ok', now: NOW })
+    await reconcileIfNeeded('sport', [], { reconcile: async () => 'unavailable', now: NOW })
+    expect(hasAutoRecordings('sport')).toBe(true)
+  })
+})
+

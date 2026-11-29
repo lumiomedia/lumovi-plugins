@@ -7,6 +7,7 @@ import { matchTitle, type SportMatch } from '../sport-model'
 import { foldTeamKey } from '../merge'
 import { rankedSources, statusAt } from '../sport-day-model'
 import { followAlert, isFollowing, setFollowAlert, teamKeysMatch, toggleFollow, type KickoffAlert } from '../sport-store'
+import { toggleFollowRecord } from '../follow-record'
 import { fixtureScoreHidden, showsScore } from '../score-model'
 import { useSpoilerVersion } from '../couch/spoiler'
 import { formLetters } from '../results-model'
@@ -143,6 +144,11 @@ export function TeamPage({ ctx, target, matches, depth, phone, onClose }: { ctx:
           {follow ? (
             <IconBtn u={u} testId={headerIds.bell} on={alert !== 'off'} label={`${ctx.tt('sportTeamAlert', { name: target.name })}: ${alertText(alert)}`} onPress={cycleAlert}>
               <SportIcons.Bell size={u(20)} />
+            </IconBtn>
+          ) : null}
+          {follow ? (
+            <IconBtn u={u} testId="tp-record" on={follow.record === true} label={ctx.tt('sportRecordFor', { name: target.name })} onPress={() => toggleFollowRecord(ctx, follow, target.name)}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width={u(20)} height={u(20)}><circle cx="12" cy="12" r="6.5" fill="currentColor" /></svg>
             </IconBtn>
           ) : null}
           {phone ? null : <IconBtn u={u} testId={headerIds.close} label={ctx.tt('sportClose')} onPress={onClose}><SportIcons.Close size={u(20)} /></IconBtn>}
