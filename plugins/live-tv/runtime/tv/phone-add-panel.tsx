@@ -10,7 +10,7 @@ import { TV, dp, station } from './tv-ui'
 
 type TT = (k: TvStringKey, v?: Record<string, string | number>) => string
 
-/** Formuläret telefonen ritar: M3U-adresser ELLER en Xtream-inloggning. */
+/** Formuläret telefonen ritar: M3U-adresser, en Xtream-inloggning eller en Stalker-portal. */
 export function playlistPhoneSpec(tt: TT, lang: PhoneFormLang): PhoneFormSpec {
   return {
     title: tt('phoneFormTitle'),
@@ -21,6 +21,10 @@ export function playlistPhoneSpec(tt: TT, lang: PhoneFormLang): PhoneFormSpec {
       { id: 'server', label: tt('phoneFieldServer'), kind: 'url', placeholder: 'http://host:8080' },
       { id: 'username', label: tt('phoneFieldUsername'), kind: 'text' },
       { id: 'password', label: tt('phoneFieldPassword'), kind: 'password' },
+      // Stalker-portal (experimentell): adress + MAC. Inloggning för portaler
+      // som kräver det läggs till i inställningarna, inte här.
+      { id: 'portal', label: tt('phoneFieldPortal'), kind: 'url', placeholder: 'http://host:8080/c/' },
+      { id: 'mac', label: tt('phoneFieldMac'), kind: 'text', placeholder: '00:1A:79:12:34:56' },
     ],
   }
 }

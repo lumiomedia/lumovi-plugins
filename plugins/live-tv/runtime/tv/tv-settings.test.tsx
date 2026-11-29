@@ -369,6 +369,50 @@ describe('TvSettingsView', () => {
     expect(screen.getByTestId('tv-keyboard-input')).toHaveValue('')
   })
 
+  it('Lägg till Stalker-portal: adress → MAC → valfritt användarnamn, testar och sparar', async () => {
+    const base = globalThis.fetch
+    const paths: string[] = []
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : String(input), 'http://localhost')
+      paths.push(url.pathname)
+      const json = (body: unknown, status = 200) => Promise.resolve({ ok: status < 400, status, json: async () => body } as unknown as Response)
+      if (url.pathname === '/api/stalker/test') return json({ ok: true, expDate: null, status: 'active', streamNeedsCookie: false })
+      if (url.pathname === '/api/stalker/register') return json({}, 204)
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('playlists')
+    fireEvent.click(screen.getByText('Add Stalker portal (experimental)'))
+    expect(await screen.findByText('Stalker portal — http://host:8080/c/')).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('tv-keyboard-input'), { target: { value: 'http://portal.test:8080/c/' } })
+    fireEvent.click(screen.getByText('Done'))
+    expect(await screen.findByText('MAC address — 00:1A:79:12:34:56')).toBeInTheDocument()
+    expect(screen.getByTestId('tv-keyboard-input')).toHaveValue('')
+    fireEvent.change(screen.getByTestId('tv-keyboard-input'), { target: { value: '00:1a:79:12:34:56' } })
+    fireEvent.click(screen.getByText('Done'))
+    expect(await screen.findByText('Portal username (optional — leave empty)')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Done'))
+    await waitFor(() => expect(paths).toContain('/api/stalker/register'))
+    const { getStalkerLogins } = await import('../stalker-logins')
+    expect(getStalkerLogins()[0]).toMatchObject({ portal: 'http://portal.test:8080/c/', mac: '00:1A:79:12:34:56' })
+  })
+
+  it('Lägg till Stalker-portal: en ogiltig MAC stoppas innan något skickas', async () => {
+    const base = globalThis.fetch
+    const paths: string[] = []
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      paths.push(new URL(typeof input === 'string' ? input : String(input), 'http://localhost').pathname)
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('playlists')
+    fireEvent.click(screen.getByText('Add Stalker portal (experimental)'))
+    fireEvent.change(await screen.findByTestId('tv-keyboard-input'), { target: { value: 'http://portal.test/c/' } })
+    fireEvent.click(screen.getByText('Done'))
+    fireEvent.change(await screen.findByTestId('tv-keyboard-input'), { target: { value: 'nej' } })
+    fireEvent.click(screen.getByText('Done'))
+    expect(await screen.findByText('That is not a valid MAC address')).toBeInTheDocument()
+    expect(paths.some((p) => p.startsWith('/api/stalker'))).toBe(false)
+  })
+
   it('Förskjut tablån: väljaren sparar värdet och raden visar det', async () => {
     const { getEpgShiftMinutes, setEpgShiftMinutes } = await import('../epg-shift')
     setEpgShiftMinutes(0)
@@ -408,7 +452,7 @@ describe('TvSettingsView', () => {
     fireEvent.click(await screen.findByTestId('add-from-phone'))
     const qr = await screen.findByTestId('phone-add-qr')
     await waitFor(() => expect(qr.innerHTML).toContain('http://192.168.1.2:3012/form?c=abc'))
-    expect(specs[0]).toMatchObject({ lang: 'en', fields: [{ id: 'm3u' }, { id: 'server' }, { id: 'username' }, { id: 'password', kind: 'password' }] })
+    expect(specs[0]).toMatchObject({ lang: 'en', fields: [{ id: 'm3u' }, { id: 'server' }, { id: 'username' }, { id: 'password', kind: 'password' }, { id: 'portal', kind: 'url' }, { id: 'mac' }] })
     await waitFor(() => expect(sources).toContain('http://iptv.test/list.m3u'), { timeout: 4000 })
     expect(screen.queryByTestId('phone-add')).toBeNull()
   })

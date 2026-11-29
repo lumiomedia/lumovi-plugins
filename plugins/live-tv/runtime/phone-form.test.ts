@@ -11,9 +11,15 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 describe('telefonens svar', () => {
   it('M3U-adresser per rad (bara http/https, inga dubbletter) och en hel Xtream-inloggning', () => {
     expect(playlistFromPhone({ m3u: ' http://a/x.m3u \r\nnot a url\nhttps://b/y\nhttp://a/x.m3u', server: '', username: '', password: '' }))
-      .toEqual({ urls: ['http://a/x.m3u', 'https://b/y'], xtream: null })
+      .toEqual({ urls: ['http://a/x.m3u', 'https://b/y'], xtream: null, stalker: null })
     expect(playlistFromPhone({ server: 'http://panel:8080', username: 'u', password: 'p' }).xtream).toEqual({ server: 'http://panel:8080', username: 'u', password: 'p' })
     expect(playlistFromPhone({ server: 'http://panel:8080', username: 'u', password: '' }).xtream).toBeNull()
+  })
+  it('en Stalker-portal: adress + MAC (normaliserad); utan giltig MAC ingen portal', () => {
+    expect(playlistFromPhone({ portal: ' http://portal:8080/c/ ', mac: '00-1a-79-ab-cd-ef' }).stalker).toEqual({ portal: 'http://portal:8080/c/', mac: '00:1A:79:AB:CD:EF' })
+    expect(playlistFromPhone({ portal: 'http://portal:8080/c/', mac: 'nej' }).stalker).toBeNull()
+    expect(playlistFromPhone({ portal: '', mac: '00:1A:79:AB:CD:EF' }).stalker).toBeNull()
+    expect(playlistFromPhone({ m3u: '' }).stalker).toBeNull()
   })
 })
 

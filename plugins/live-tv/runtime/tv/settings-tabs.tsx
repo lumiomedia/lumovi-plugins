@@ -66,6 +66,7 @@ import { formatEpgShift, getEpgShiftMinutes, setEpgShiftMinutes, EPG_SHIFT_LIMIT
 const EPG_SHIFT_CHOICES: number[] = Array.from({ length: (2 * EPG_SHIFT_LIMIT_MIN) / EPG_SHIFT_STEP_MIN + 1 }, (_, i) => -EPG_SHIFT_LIMIT_MIN + i * EPG_SHIFT_STEP_MIN)
 import { PhoneAddPanel } from './phone-add-panel'
 import { phoneFormSupported, playlistFromPhone, type PhoneValues } from '../phone-form'
+import { isStalkerList, normalizeMac, saveStalkerLogin, testStalkerLogin, type StalkerLoginInput } from '../stalker-logins'
 import { useLang } from '@/lib/plugin-sdk'
 import { TV, Toggle, dp, station } from './tv-ui'
 import type { useTvText } from './tv-strings'
@@ -470,10 +471,51 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
     return () => { live = false }
   }, [phone])
   function onPhoneValues(values: PhoneValues): void {
-    const { urls, xtream } = playlistFromPhone(values)
-    if (urls.length === 0 && !xtream) { toast(tt('phoneFormNothing')); return }
+    const { urls, xtream, stalker } = playlistFromPhone(values)
+    if (urls.length === 0 && !xtream && !stalker) { toast(tt('phoneFormNothing')); return }
     for (const url of urls) importM3uUrl(url)
     if (xtream) void connectXtream(xtream.server, xtream.username, xtream.password, null)
+    if (stalker) void connectStalker({ portal: stalker.portal, mac: stalker.mac }, null)
+  }
+
+  /**
+   * Stalker-portal (experimentell): adress → MAC → valfritt användarnamn
+   * (tomt = ingen inloggning) → lösenord. Avancerade fält (serienummer,
+   * enhets-id) finns bara i skrivbordets formulär.
+   */
+  const askStalker = (reuseLoginId: string | null) => keyboard.ask(tt('stalkerPortalAsk'), '', (portalValue) => {
+    const portal = portalValue.trim()
+    if (!portal) return
+    keyboard.ask(tt('stalkerMacAsk'), '', (macValue) => {
+      const mac = normalizeMac(macValue)
+      if (!mac) { toast(tt('stalkerBadMac')); return }
+      keyboard.ask(tt('stalkerUserAsk'), '', (userValue) => {
+        const login = userValue.trim()
+        if (!login) { void connectStalker({ portal, mac }, reuseLoginId); return }
+        keyboard.ask(tt('stalkerPassAsk'), '', (passValue) => {
+          void connectStalker({ portal, mac, login, password: passValue.trim() }, reuseLoginId)
+        }, 'password')
+      }, 'username')
+    }, 'text')
+  }, 'url')
+
+  async function connectStalker(input: StalkerLoginInput, reuseLoginId: string | null): Promise<void> {
+    const tested = await testStalkerLogin(input)
+    if (!tested.ok) {
+      toast(tt(tested.error === 'auth_failed' ? 'stalkerAuthFailed' : 'stalkerLoginFailed'))
+      return
+    }
+    let saved: Awaited<ReturnType<typeof saveStalkerLogin>>
+    try {
+      saved = await saveStalkerLogin({ ...input, ...(reuseLoginId ? { id: reuseLoginId } : {}), streamNeedsCookie: tested.streamNeedsCookie })
+    } catch {
+      toast(tt('stalkerLoginFailed'))
+      return
+    }
+    const source = xtreamPseudoUrl(saved.xtream)
+    const existedBefore = getLiveTvLists().some((entry) => entry.source === source && entry.fetchedAt)
+    const list = ensureXtreamList(saved.xtream)
+    if (await runImport(list, existedBefore) && !existedBefore) askName(list)
   }
 
   /** Server → användarnamn → lösenord, ett tangentbord i taget. */
@@ -561,6 +603,8 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
       if (progress || refetchingAll) return
       if (xtreamLoginMissing(list)) {
         const parsed = parseXtreamSource(list.source)
+        // Stalker-listans "server" är bryggan — portal och MAC frågas om.
+        if (isStalkerList(list)) { askStalker(parsed?.loginId ?? null); return }
         askXtream(parsed ? `http://${parsed.host}` : '', parsed?.loginId ?? null)
         return
       }
@@ -670,6 +714,7 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
       {!phone && phoneSupported ? <Row phone={phone} testId="add-from-phone" label={<span style={{ display: 'flex', flexDirection: 'column', gap: dp(4) }}><span>{tt('addFromPhone')}</span><span style={{ fontSize: dp(16), color: TV.muted, fontWeight: 400 }}>{tt('addFromPhoneHint')}</span></span>} right={plus} onOk={() => setPhoneForm(true)} /> : null}
       {keyboard.available ? <Row phone={phone} label={tt('addM3u')} right={plus} onOk={addUrl} /> : null}
       {keyboard.available ? <Row phone={phone} label={tt('addXtream')} right={plus} onOk={() => askXtream('', null)} /> : null}
+      {keyboard.available ? <Row phone={phone} testId="add-stalker" label={tt('addStalker')} right={plus} onOk={() => askStalker(null)} /> : null}
       {keyboard.available ? <Row phone={phone} testId="create-list" label={tt('createList')} right={plus} onOk={createList} /> : null}
       <XtreamAccounts nav={nav} tt={tt} locale={locale} phone={phone} onReimport={(list) => { void runImport(list, true) }} />
       {pickerList ? (
