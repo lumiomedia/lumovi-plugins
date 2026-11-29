@@ -1747,6 +1747,18 @@
     }
   });
 
+  // lib/device-px.ts
+  function cssToDevicePx() {
+    if (typeof window === "undefined") return 1;
+    const dpr = window.devicePixelRatio || 1;
+    const scale = window.visualViewport?.scale;
+    return dpr * (typeof scale === "number" && scale > 0 ? scale : 1);
+  }
+  var init_device_px = __esm({
+    "lib/device-px.ts"() {
+    }
+  });
+
   // lib/source-hints.ts
   function connectors(value) {
     if (!Array.isArray(value)) return [];
@@ -2631,6 +2643,132 @@
     }
   });
 
+  // lib/large-text.ts
+  function read(key) {
+    try {
+      return typeof localStorage === "undefined" ? null : localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+  function write(key, value) {
+    try {
+      if (typeof localStorage === "undefined") return;
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+    }
+  }
+  function getLargeTextMode() {
+    const raw = read(LARGE_TEXT_MODE_KEY);
+    return raw === "on" || raw === "off" ? raw : "auto";
+  }
+  function getLargeTextStep() {
+    const raw = read(LARGE_TEXT_STEP_KEY);
+    return raw && STEPS.includes(raw) ? raw : null;
+  }
+  function viewportWidthFor(screenWidth, zoom) {
+    return Math.floor(screenWidth / zoom);
+  }
+  function computeLargeText(input) {
+    const { mode, screenWidth, isTv, canZoom } = input;
+    const fontScale = Number.isFinite(input.fontScale) && input.fontScale > 0 ? input.fontScale : 1;
+    if (isTv || mode === "off") return NONE;
+    const active5 = mode === "on" || fontScale > ZOOM_CAP;
+    const step2 = active5 ? input.step : null;
+    const wanted = step2 ? STEP_SCALE[step2] : Math.max(fontScale, 1);
+    const uiScale = active5 ? 1 : input.uiScale || 1;
+    const widthCap = screenWidth > 0 ? screenWidth / (MIN_LOGICAL_WIDTH * uiScale) : ZOOM_CAP;
+    const zoom = canZoom ? Math.max(1, Math.min(wanted, ZOOM_CAP, widthCap)) : 1;
+    const textScale = wanted / zoom;
+    if (!active5) return zoom === 1 && textScale === 1 ? NONE : { zoom, active: false, textScale, step: null };
+    return { zoom, active: true, textScale, step: step2 };
+  }
+  function flags() {
+    return typeof window === "undefined" ? {} : window;
+  }
+  function readSystemFontScale() {
+    const raw = flags().__LUMOVI_FONT_SCALE__;
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 1;
+  }
+  function readSystemBoldText() {
+    return flags().__LUMOVI_BOLD_TEXT__ === true;
+  }
+  function windowSize() {
+    const w = typeof window === "undefined" ? void 0 : window;
+    const sw3 = typeof screen === "undefined" ? 0 : screen.width;
+    const sh = typeof screen === "undefined" ? 0 : screen.height;
+    const ow = w?.outerWidth;
+    const oh = w?.outerHeight;
+    return {
+      width: typeof ow === "number" && ow > 0 ? Math.min(ow, sw3 || ow) : sw3,
+      height: typeof oh === "number" && oh > 0 ? Math.min(oh, sh || oh) : sh
+    };
+  }
+  function readLargeTextState(uiScale) {
+    const win = windowSize();
+    return computeLargeText({
+      fontScale: readSystemFontScale(),
+      mode: getLargeTextMode(),
+      step: getLargeTextStep(),
+      uiScale,
+      // Kortsidan: zoomen ska vara densamma i stående och liggande, annars byter
+      // hela gränssnittet storlek när telefonen vrids.
+      screenWidth: Math.min(win.width, win.height),
+      isTv: flags().__LUMIO_ANDROID_TV__ === true,
+      canZoom: typeof flags().__LUMOVI_FONT_SCALE__ === "number"
+    });
+  }
+  function viewportContent(zoom, screenWidth) {
+    if (!(zoom > 1)) return DEFAULT_VIEWPORT;
+    const z = String(Number(zoom.toFixed(3)));
+    return `width=${viewportWidthFor(screenWidth, zoom)}, initial-scale=${z}, minimum-scale=${z}, maximum-scale=${z}, user-scalable=no, viewport-fit=cover`;
+  }
+  function desiredTextZoom(mode, fontScale) {
+    return mode === "off" || fontScale < 1 ? Math.round(fontScale * 100) : 100;
+  }
+  function setViewportMeta(zoom) {
+    if (typeof document === "undefined" || typeof screen === "undefined") return;
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    const want = viewportContent(zoom, windowSize().width);
+    if (meta.getAttribute("content") !== want) meta.setAttribute("content", want);
+  }
+  function syncAndroidViewport(state4) {
+    const f = flags();
+    if (typeof f.__LUMOVI_FONT_SCALE__ !== "number" || f.__LUMIO_ANDROID_TV__ === true) return;
+    lastZoom = state4.zoom;
+    setViewportMeta(state4.zoom);
+    write(VIEWPORT_ZOOM_KEY, state4.zoom > 1 ? String(Number(state4.zoom.toFixed(3))) : null);
+    const bridge3 = window.LumoviTextZoom;
+    try {
+      bridge3?.set?.(desiredTextZoom(getLargeTextMode(), readSystemFontScale()));
+    } catch {
+    }
+    if (!resizeHooked && typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      resizeHooked = true;
+      window.addEventListener("resize", () => setViewportMeta(lastZoom));
+    }
+  }
+  var ZOOM_CAP, MIN_LOGICAL_WIDTH, STEP_SCALE, STEPS, LARGE_TEXT_MODE_KEY, LARGE_TEXT_STEP_KEY, NONE, LARGE_TEXT_CHANGED_EVENT, FONT_SCALE_EVENT, DEFAULT_VIEWPORT, VIEWPORT_ZOOM_KEY, lastZoom, resizeHooked;
+  var init_large_text = __esm({
+    "lib/large-text.ts"() {
+      ZOOM_CAP = 1.3;
+      MIN_LOGICAL_WIDTH = 320;
+      STEP_SCALE = { stor: 1.3, storre: 1.6, storst: 2 };
+      STEPS = Object.keys(STEP_SCALE);
+      LARGE_TEXT_MODE_KEY = "appearance_large_text_mode";
+      LARGE_TEXT_STEP_KEY = "appearance_large_text_step";
+      NONE = { zoom: 1, active: false, textScale: 1, step: null };
+      LARGE_TEXT_CHANGED_EVENT = "lumovi-large-text-changed";
+      FONT_SCALE_EVENT = "lumovi-font-scale";
+      DEFAULT_VIEWPORT = "width=device-width, initial-scale=1.0, minimum-scale=1, viewport-fit=cover";
+      VIEWPORT_ZOOM_KEY = "lumovi_viewport_zoom";
+      lastZoom = 1;
+      resizeHooked = false;
+    }
+  });
+
   // lib/appearance-settings.ts
   var appearance_settings_exports = {};
   __export(appearance_settings_exports, {
@@ -2926,6 +3064,22 @@
     root.style.fontSize = "";
     if (scale === 100) root.style.removeProperty("--ui-scale");
     else root.style.setProperty("--ui-scale", String(scale / 100));
+    const largeText = readLargeTextState(scale / 100);
+    if (largeText.active) root.dataset.largeText = "1";
+    else delete root.dataset.largeText;
+    if (largeText.textScale === 1) {
+      root.style.removeProperty("--lt-text");
+      delete root.dataset.ltScale;
+    } else {
+      root.style.setProperty("--lt-text", largeText.textScale.toFixed(3));
+      root.dataset.ltScale = "1";
+    }
+    if (largeText.zoom > 1) root.dataset.largeTextZoom = largeText.zoom.toFixed(2);
+    else delete root.dataset.largeTextZoom;
+    syncAndroidViewport(largeText);
+    const isAndroidTv = window.__LUMIO_ANDROID_TV__ === true;
+    if (readSystemBoldText() && getLargeTextMode() !== "off" && !isAndroidTv) root.dataset.boldText = "1";
+    else delete root.dataset.boldText;
     const menuScale = getMenuScale();
     if (menuScale === 100) root.style.removeProperty("--menu-scale");
     else root.style.setProperty("--menu-scale", String(menuScale / 100));
@@ -2996,8 +3150,15 @@
   function startAppearance() {
     if (typeof window === "undefined") return;
     applyAppearance();
-    if (systemWatcherStarted || !window.matchMedia) return;
+    if (systemWatcherStarted) return;
     systemWatcherStarted = true;
+    const reapply = () => {
+      applyAppearance();
+      emitChanged();
+    };
+    window.addEventListener(FONT_SCALE_EVENT, reapply);
+    window.addEventListener(LARGE_TEXT_CHANGED_EVENT, reapply);
+    if (!window.matchMedia) return;
     subscribeSupporterStatus(() => applyAppearance());
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (getAppTheme() === "system") applyAppearance();
@@ -3011,6 +3172,7 @@
       init_profile_storage_shim();
       init_custom_themes();
       init_gate();
+      init_large_text();
       THEME_KEY = "appearance_theme_v2";
       SCALE_KEY = "appearance_ui_scale";
       MOTION_KEY = "appearance_reduce_motion";
@@ -3241,7 +3403,7 @@
     });
   }
   function nativeSetBounds(rect) {
-    const scale = window.devicePixelRatio || 1;
+    const scale = cssToDevicePx();
     void np({
       cmd: "setBounds",
       x: Math.round(rect.left * scale),
@@ -3476,6 +3638,7 @@
   var init_tauri_native_player = __esm({
     "lib/tauri-native-player.ts"() {
       "use strict";
+      init_device_px();
       init_parallel_ranges();
       init_source_hints();
       init_timing();
@@ -3870,7 +4033,7 @@
       pollHandle = null;
     }
     function applyRect2(surface, rect) {
-      const scale = window.devicePixelRatio || 1;
+      const scale = cssToDevicePx();
       void np({
         cmd: "surfaceSetBounds",
         surface,
@@ -4006,6 +4169,7 @@
   var init_video_surfaces_droid = __esm({
     "lib/video-surfaces-droid.ts"() {
       "use strict";
+      init_device_px();
       init_tauri_native_player();
       DEFAULT_MAX_SURFACES = 2;
       NO_SURFACE_SUPPORT_MAX = 1;
@@ -5922,6 +6086,22 @@
         themeSystem: "Follow system",
         uiScale: "Interface scale",
         uiScaleDesc: "Scales the entire interface. Useful on 4K and ultrawide screens.",
+        largeTextTitle: "Vision mode",
+        largeTextDesc: "Bigger text, buttons and menus. Turns on by itself when the phone uses very large text.",
+        largeTextAuto: "Follow the phone",
+        largeTextOn: "On",
+        largeTextOff: "Off",
+        largeTextStep: "Size",
+        largeTextStepFollow: "Follow the phone",
+        largeTextStepStor: "Large",
+        largeTextStepStorre: "Larger",
+        largeTextStepStorst: "Largest",
+        largeTextOffHint: "Off: the app uses the phone\u2019s text size like before \u2014 some views may be cut off.",
+        largeTextAskTitle: "Use vision mode?",
+        largeTextAskBody: "Your phone uses larger text. Vision mode makes buttons, menus and the player bigger and clearer.",
+        largeTextAskYes: "Yes, use vision mode",
+        largeTextAskNo: "No thanks",
+        largeTextAskLater: "You can change this under Settings \u2192 Appearance.",
         fullCastTitle: "Full cast & crew",
         fullCastOpen: "Cast",
         dsLayoutTitle: "Streams",
@@ -9812,6 +9992,10 @@
     if (window.matchMedia(LANDSCAPE_PHONE_QUERY).matches) return "landscape";
     return "portrait";
   }
+  function splitPhoneRow(candidates, surface, largeText) {
+    const budget = largeText ? LARGE_TEXT_ROW_BUDGET[surface] : surface === "landscape" ? LANDSCAPE_ROW_BUDGET : Infinity;
+    return { row: candidates.slice(0, budget), overflow: candidates.slice(budget) };
+  }
   function defaultLayout() {
     return {
       order: [...PLAYER_CONTROL_IDS],
@@ -9905,7 +10089,7 @@
     if (typeof document === "undefined") return "244 132 95";
     return getComputedStyle(document.documentElement).getPropertyValue("--accent-500").trim() || "244 132 95";
   }
-  var PLAYER_CONTROL_IDS, DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY, DESKTOP_CONTROL_ZONES, PHONE_ROW_ORDER, LANDSCAPE_ROW_BUDGET, PHONE_DEDICATED_IDS, LAYOUT_KEY, EVENT3;
+  var PLAYER_CONTROL_IDS, DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY, DESKTOP_CONTROL_ZONES, PHONE_ROW_ORDER, LANDSCAPE_ROW_BUDGET, LARGE_TEXT_ROW_BUDGET, PHONE_DEDICATED_IDS, LAYOUT_KEY, EVENT3;
   var init_player_layout = __esm({
     "lib/player-layout.ts"() {
       "use client";
@@ -9962,6 +10146,7 @@
         portrait: ["subtitles", "audioTrack", "nextEpisode", "switchStream", "tuning", "chapters", "moments", "clip", "wiki", "soundtrack", "companions"]
       };
       LANDSCAPE_ROW_BUDGET = 6;
+      LARGE_TEXT_ROW_BUDGET = { landscape: 4, portrait: 4 };
       PHONE_DEDICATED_IDS = {
         landscape: ["nextEpisode", "pip", "cast"],
         portrait: ["pip", "cast", "fullscreen"]
@@ -10566,14 +10751,14 @@
     return typeof window === "undefined" ? TV_SCENE_MIN_WIDTH_PX : window.innerWidth;
   }
   function tvSceneBoxScale(element) {
-    const read13 = (raw) => {
+    const read15 = (raw) => {
       const value = parseFloat(raw);
       return Number.isFinite(value) && value > 0 ? value : null;
     };
-    const inline = read13(element.style.getPropertyValue("--tv-scene-box-scale"));
+    const inline = read15(element.style.getPropertyValue("--tv-scene-box-scale"));
     if (inline !== null) return inline;
     if (typeof getComputedStyle === "undefined") return 1;
-    return read13(getComputedStyle(element).getPropertyValue("--tv-scene-box-scale")) ?? 1;
+    return read15(getComputedStyle(element).getPropertyValue("--tv-scene-box-scale")) ?? 1;
   }
   var TV_SCENE_HEIGHT_PX, TV_SCENE_MIN_WIDTH_PX, applied, TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR, TV_SCENE_NARROW_PX, TV_SCENE_PHONE_ATTR;
   var init_tv_scene = __esm({
@@ -11553,7 +11738,7 @@
   function normalizeTmdbId(tmdbId) {
     return tmdbId.replace(/^movie-/, "");
   }
-  function read() {
+  function read2() {
     if (typeof window === "undefined") return [];
     try {
       const parsed2 = JSON.parse(getScopedStorageItem(KEY4) ?? "[]");
@@ -11583,7 +11768,7 @@
       return [];
     }
   }
-  function write(entries2) {
+  function write2(entries2) {
     setScopedStorageItem(KEY4, JSON.stringify(entries2));
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(EVENT8));
@@ -11595,18 +11780,18 @@
     }
   }
   function getMovieWatchlist() {
-    return read();
+    return read2();
   }
   function addToMovieWatchlist(entry, options) {
     const normalizedEntry = {
       ...entry,
       tmdbId: normalizeTmdbId(entry.tmdbId)
     };
-    const list = read().filter(
+    const list = read2().filter(
       (e) => e.tmdbId !== normalizedEntry.tmdbId && !(normalizedEntry.imdbId && e.imdbId && e.imdbId === normalizedEntry.imdbId)
     );
     const nextEntry = { ...normalizedEntry, addedAt: (/* @__PURE__ */ new Date()).toISOString() };
-    write([...list, nextEntry]);
+    write2([...list, nextEntry]);
     emitMutation({
       action: "add",
       entry: nextEntry,
@@ -11615,7 +11800,7 @@
   }
   function addMovieWatchlistEntries(entries2, options) {
     if (entries2.length === 0) return;
-    let list = read();
+    let list = read2();
     const added = [];
     for (const entry of entries2) {
       const normalizedEntry = { ...entry, tmdbId: normalizeTmdbId(entry.tmdbId) };
@@ -11626,15 +11811,15 @@
       list.push(nextEntry);
       added.push(nextEntry);
     }
-    write(list);
+    write2(list);
     for (const entry of added) {
       emitMutation({ action: "add", entry, source: options?.source ?? "local" });
     }
   }
   function removeFromMovieWatchlist(tmdbId, options) {
     const normalizedTmdbId = normalizeTmdbId(tmdbId);
-    const existing = read().find((entry) => entry.tmdbId === normalizedTmdbId) ?? null;
-    write(read().filter((e) => e.tmdbId !== normalizedTmdbId));
+    const existing = read2().find((entry) => entry.tmdbId === normalizedTmdbId) ?? null;
+    write2(read2().filter((e) => e.tmdbId !== normalizedTmdbId));
     if (existing) {
       emitMutation({
         action: "remove",
@@ -11665,7 +11850,7 @@
   });
 
   // lib/watchlist.ts
-  function read2() {
+  function read3() {
     if (typeof window === "undefined") return [];
     try {
       const raw = getScopedStorageItem(KEY5) ?? getScopedStorageItem(LEGACY_KEY) ?? "[]";
@@ -11691,7 +11876,7 @@
       return [];
     }
   }
-  function write2(entries2) {
+  function write3(entries2) {
     setScopedStorageItem(KEY5, JSON.stringify(entries2));
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(EVENT9));
@@ -11703,17 +11888,17 @@
     }
   }
   function getWatchlist() {
-    return read2();
+    return read3();
   }
   function isWatching(tmdbId) {
-    return read2().some((e) => e.tmdbId === tmdbId);
+    return read3().some((e) => e.tmdbId === tmdbId);
   }
   function addToWatchlist(entry, options) {
-    const list = read2().filter(
+    const list = read3().filter(
       (e) => e.tmdbId !== entry.tmdbId && !(entry.imdbId && e.imdbId && e.imdbId === entry.imdbId)
     );
     const nextEntry = { ...entry, addedAt: (/* @__PURE__ */ new Date()).toISOString() };
-    write2([...list, nextEntry]);
+    write3([...list, nextEntry]);
     emitMutation2({
       action: "add",
       entry: nextEntry,
@@ -11722,7 +11907,7 @@
   }
   function addWatchlistEntries(entries2, options) {
     if (entries2.length === 0) return;
-    let list = read2();
+    let list = read3();
     const added = [];
     for (const entry of entries2) {
       const sameAs = (e) => e.tmdbId === entry.tmdbId || Boolean(entry.imdbId && e.imdbId && e.imdbId === entry.imdbId);
@@ -11731,14 +11916,14 @@
       list.push(nextEntry);
       added.push(nextEntry);
     }
-    write2(list);
+    write3(list);
     for (const entry of added) {
       emitMutation2({ action: "add", entry, source: options?.source ?? "local" });
     }
   }
   function removeFromWatchlist(tmdbId, options) {
-    const existing = read2().find((entry) => entry.tmdbId === tmdbId) ?? null;
-    write2(read2().filter((e) => e.tmdbId !== tmdbId));
+    const existing = read3().find((entry) => entry.tmdbId === tmdbId) ?? null;
+    write3(read3().filter((e) => e.tmdbId !== tmdbId));
     if (existing) {
       emitMutation2({
         action: "remove",
@@ -11906,10 +12091,10 @@
     parsedCache2 = { raw, data };
     return data;
   }
-  function read3() {
+  function read4() {
     return { ...readShared() };
   }
-  function write3(data) {
+  function write4(data) {
     const raw = JSON.stringify(data);
     setScopedStorageItem(KEY6, raw);
     parsedCache2 = { raw, data };
@@ -11921,7 +12106,7 @@
     return typeof value === "string" ? value : void 0;
   }
   function setWatched(tmdbId, season, episode, watched, options) {
-    const data = read3();
+    const data = read4();
     const key = epKey(tmdbId, season, episode);
     const previous = data[key];
     const source = options?.source ?? "local";
@@ -11933,7 +12118,7 @@
     if (previous === next || !watched && previous === void 0) return;
     if (next === void 0) delete data[key];
     else data[key] = next;
-    write3(data);
+    write4(data);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(DETAIL_EVENT3, {
         detail: {
@@ -11966,7 +12151,7 @@
     }).filter((entry) => Boolean(entry));
   }
   function applyRemoteWatchedEpisodes(remote, options) {
-    const data = read3();
+    const data = read4();
     const remoteKeys = /* @__PURE__ */ new Set();
     let added = 0;
     let removed = 0;
@@ -11987,11 +12172,11 @@
       delete data[key];
       removed += 1;
     }
-    if (added > 0 || removed > 0) write3(data);
+    if (added > 0 || removed > 0) write4(data);
     return { added, removed };
   }
   function addWatchedEpisodes(episodes, options) {
-    const data = read3();
+    const data = read4();
     const source = options?.source ?? "local";
     const added = [];
     for (const episode of episodes) {
@@ -12003,7 +12188,7 @@
       added.push({ episode, value });
     }
     if (added.length === 0) return 0;
-    write3(data);
+    write4(data);
     if (typeof window !== "undefined") {
       for (const { episode, value } of added) {
         window.dispatchEvent(new CustomEvent(DETAIL_EVENT3, {
@@ -12366,7 +12551,7 @@
   function buildKey(tmdbId, type) {
     return `${type}:${tmdbId}`;
   }
-  function read4() {
+  function read5() {
     if (typeof window === "undefined") return {};
     try {
       return JSON.parse(getScopedStorageItem(KEY7) ?? "{}");
@@ -12374,25 +12559,25 @@
       return {};
     }
   }
-  function write4(cache14) {
+  function write5(cache14) {
     setScopedStorageItem(KEY7, JSON.stringify(cache14));
   }
   function getCachedWatchlistItems(entries2) {
-    const cache14 = read4();
+    const cache14 = read5();
     return Object.fromEntries(
       entries2.map(({ tmdbId, type }) => [tmdbId, cache14[buildKey(tmdbId, type)] ?? null])
     );
   }
   function cacheWatchlistItems(items2) {
     if (typeof window === "undefined" || items2.length === 0) return;
-    const cache14 = read4();
+    const cache14 = read5();
     let changed2 = false;
     for (const { tmdbId, item } of items2) {
       if (!tmdbId || !item) continue;
       cache14[buildKey(tmdbId, item.type)] = item;
       changed2 = true;
     }
-    if (changed2) write4(cache14);
+    if (changed2) write5(cache14);
   }
   var KEY7;
   var init_watchlist_item_cache = __esm({
@@ -16692,6 +16877,25 @@
     }
   });
 
+  // lib/use-large-text.ts
+  function useLargeText() {
+    const [state4, setState] = useState(() => readLargeTextState(getUiScale() / 100));
+    useEffect(() => {
+      const update = () => setState(readLargeTextState(getUiScale() / 100));
+      update();
+      return onAppearanceChanged(update);
+    }, []);
+    return state4;
+  }
+  var init_use_large_text = __esm({
+    "lib/use-large-text.ts"() {
+      "use client";
+      init_react_shim();
+      init_appearance_settings();
+      init_large_text();
+    }
+  });
+
   // lib/start-title.ts
   function startTitleVisible({ armed: armed2, controlsVisible }) {
     return armed2 && !controlsVisible;
@@ -17008,7 +17212,7 @@
   });
 
   // lib/playback-speed-store.ts
-  function read5() {
+  function read6() {
     try {
       const raw = getScopedStorageItem(KEY10);
       const parsed2 = raw ? JSON.parse(raw) : null;
@@ -17024,13 +17228,13 @@
   function getSavedPlaybackSpeed(mediaType, tmdbId) {
     const key = playbackSpeedKey(mediaType, tmdbId);
     if (!key) return 1;
-    const value = read5()[key];
+    const value = read6()[key];
     return PLAYBACK_SPEED_OPTIONS.includes(value) ? value : 1;
   }
   function savePlaybackSpeed(mediaType, tmdbId, speed) {
     const key = playbackSpeedKey(mediaType, tmdbId);
     if (!key) return;
-    const store3 = read5();
+    const store3 = read6();
     if (speed === 1) delete store3[key];
     else store3[key] = speed;
     const keys2 = Object.keys(store3);
@@ -17052,7 +17256,7 @@
   });
 
   // lib/series-track-store.ts
-  function read6(key = KEY11) {
+  function read7(key = KEY11) {
     try {
       const raw = getScopedStorageItem(key);
       const parsed2 = raw ? JSON.parse(raw) : null;
@@ -17063,11 +17267,11 @@
   }
   function getSeriesAudioLanguage(tmdbId) {
     if (!tmdbId) return null;
-    const value = read6()[tmdbId];
+    const value = read7()[tmdbId];
     return typeof value === "string" && value ? value : null;
   }
-  function write5(key, tmdbId, value) {
-    const store3 = read6(key);
+  function write6(key, tmdbId, value) {
+    const store3 = read7(key);
     delete store3[tmdbId];
     store3[tmdbId] = value;
     const keys2 = Object.keys(store3);
@@ -17079,17 +17283,17 @@
   }
   function saveSeriesAudioLanguage(tmdbId, language) {
     if (!tmdbId || !language) return;
-    write5(KEY11, tmdbId, language);
+    write6(KEY11, tmdbId, language);
   }
   function getSeriesSubtitlePreference(tmdbId) {
     if (!tmdbId) return null;
-    const value = read6(SUBTITLE_KEY)[tmdbId];
+    const value = read7(SUBTITLE_KEY)[tmdbId];
     if (value === "off") return { mode: "off" };
     return typeof value === "string" && value ? { mode: "language", language: value } : null;
   }
   function saveSeriesSubtitlePreference(tmdbId, preference) {
     if (!tmdbId || preference.mode === "default") return;
-    write5(SUBTITLE_KEY, tmdbId, preference.mode === "off" ? "off" : preference.language);
+    write6(SUBTITLE_KEY, tmdbId, preference.mode === "off" ? "off" : preference.language);
   }
   var KEY11, SUBTITLE_KEY, MAX_ENTRIES2;
   var init_series_track_store = __esm({
@@ -17390,6 +17594,7 @@
         ...dataAttr !== "data-goodnight" ? { [dataAttr]: "" } : {},
         role: "status",
         "aria-live": "polite",
+        "data-lt-dialog": "",
         onClick: (e) => {
           e.stopPropagation();
           onDismiss();
@@ -17606,12 +17811,12 @@
     const canAskMore = kidsPrimaryPinProfileId() !== null;
     const rootRef = useRef(null);
     const buttons = () => {
-      const screen = rootRef.current?.parentElement?.querySelector("[data-kids-timeup]");
-      return screen ? [...screen.querySelectorAll("button")] : [];
+      const screen2 = rootRef.current?.parentElement?.querySelector("[data-kids-timeup]");
+      return screen2 ? [...screen2.querySelectorAll("button")] : [];
     };
     useEffect(() => {
       if (pinOpen) return;
-      buttons()[0]?.focus();
+      buttons()[0]?.focus({ preventScroll: true });
     }, [pinOpen]);
     useEffect(() => {
       if (pinOpen) return;
@@ -20188,7 +20393,7 @@
       imdbId: typeof entry.imdbId === "string" && entry.imdbId.trim().length > 0 ? entry.imdbId.trim() : null
     };
   }
-  function read7() {
+  function read8() {
     if (typeof window === "undefined") return [];
     try {
       const parsed2 = JSON.parse(getScopedStorageItem(KEY13) ?? "[]");
@@ -20236,7 +20441,7 @@
       const decoded = raw ? JSON.parse(raw) : [];
       const parsed2 = Array.isArray(decoded) ? decoded : [];
       if (parsed2.length > 0) return parsed2;
-      const seed = read7();
+      const seed = read8();
       if (seed.length > 0) {
         const seenKeys = /* @__PURE__ */ new Set();
         const dedupedSeed = [];
@@ -20311,7 +20516,7 @@
   function saveStreamProgress(entry, opts) {
     if (!opts?.bypassIncognito && incognitoBlocks("progress")) return;
     const sanitizedEntry = sanitizeEntry(entry);
-    const before = read7();
+    const before = read8();
     const list = sortByWatchedAtDesc(dedupeProgressEntries([sanitizedEntry, ...before])).slice(0, MAX);
     setScopedStorageItem(KEY13, JSON.stringify(list));
     deleteFramesForDropped(before, list);
@@ -20323,7 +20528,7 @@
     const key = entryKey(id, season, episode);
     const prefixedMovieKey = entryKey(id.startsWith("movie-") ? id : `movie-${id}`, season, episode);
     const prefixedTvKey = entryKey(id.startsWith("tv-") ? id : `tv-${id}`, season, episode);
-    const before = read7();
+    const before = read8();
     const list = before.filter((entry) => {
       const entryLookupKey = entryKey(entry.id, entry.season, entry.episode);
       return entryLookupKey !== key && entryLookupKey !== prefixedMovieKey && entryLookupKey !== prefixedTvKey;
@@ -21073,8 +21278,8 @@
     return profile.color ?? DEFAULT_COLOR;
   }
   function useKidsRing(profileId) {
-    const read13 = () => profileId ? kidsRingState(profileId, Date.now()) : null;
-    const [ring, setRing] = useState(read13);
+    const read15 = () => profileId ? kidsRingState(profileId, Date.now()) : null;
+    const [ring, setRing] = useState(read15);
     const active5 = ring !== null;
     useEffect(() => {
       if (!profileId) {
@@ -22363,6 +22568,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -23308,9 +23514,9 @@
         useEffect(() => {
           if (!state4.id) return;
           const id = state4.id;
-          const read13 = () => setBarcode(getBarcode(id));
-          read13();
-          return onBarcodesChanged(read13);
+          const read15 = () => setBarcode(getBarcode(id));
+          read15();
+          return onBarcodesChanged(read15);
         }, [state4.id]);
         useEffect(() => onBarcodeSettingsChanged(() => setUnseen(getBarcodeSettings().unseenStyle)), []);
         useEffect(() => {
@@ -23978,7 +24184,7 @@
       ] }) : null
     ] });
   }
-  function PlayerTitleBlock({ title, chips, year, metaSource, playbackStarted, size, className = "", blockRef }) {
+  function PlayerTitleBlock({ title, chips, year, metaSource, playbackStarted, size, className = "", blockRef, metaTrailing }) {
     const { t } = useLang();
     const data = usePlayerTitleMeta(metaSource, playbackStarted);
     const ratings = playerTitleRatings({
@@ -24002,6 +24208,7 @@
     if (meta.genres.length > 0) {
       segments.push(/* @__PURE__ */ jsx("span", { className: "min-w-0 truncate text-slate-300", children: meta.genres.join(" \xB7 ") }, "genres"));
     }
+    if (metaTrailing) segments.push(/* @__PURE__ */ jsx("span", { className: "flex flex-none items-center", children: metaTrailing }, "trailing"));
     const titleClass = size === "desktop" ? "text-2xl line-clamp-2" : size === "landscape" ? "text-lg line-clamp-1" : "text-xl line-clamp-2 [@media(max-height:640px)]:line-clamp-1";
     const gapClass = size === "landscape" ? "mt-1" : "mt-2";
     return /* @__PURE__ */ jsxs("div", { ref: blockRef, className: `vp-title-block vp-title-block-${size} min-w-0 ${className}`, children: [
@@ -24481,7 +24688,7 @@
   });
 
   // lib/learned-skip-store.ts
-  function read8() {
+  function read9() {
     try {
       const raw = getScopedStorageItem(KEY15);
       const parsed2 = raw ? JSON.parse(raw) : null;
@@ -24490,7 +24697,7 @@
       return {};
     }
   }
-  function write6(store3) {
+  function write7(store3) {
     try {
       if (Object.keys(store3).length === 0) setScopedStorageItem(KEY15, "{}");
       else setScopedStorageItem(KEY15, JSON.stringify(store3));
@@ -24508,21 +24715,21 @@
   }
   function recordLearnedSkip(seriesId, obs) {
     if (!seriesId || !getLearnSkipsEnabled()) return;
-    write6(recordSkip(read8(), seriesId, obs, Date.now()));
+    write7(recordSkip(read9(), seriesId, obs, Date.now()));
   }
   function getLearnedSkips(seriesId) {
     if (!seriesId || !getLearnSkipsEnabled()) return { start: null, end: null };
-    const series = read8()[seriesId];
+    const series = read9()[seriesId];
     return { start: learnedInterval(series, "start"), end: learnedInterval(series, "end") };
   }
   function hasLearnedSkipData(seriesId) {
-    return Boolean(seriesId && (read8()[seriesId]?.obs.length ?? 0) > 0);
+    return Boolean(seriesId && (read9()[seriesId]?.obs.length ?? 0) > 0);
   }
   function forgetLearnedSkips(seriesId) {
     if (!seriesId) return;
-    const store3 = read8();
+    const store3 = read9();
     if (!(seriesId in store3)) return;
-    write6(forgetSeries(store3, seriesId));
+    write7(forgetSeries(store3, seriesId));
   }
   function onLearnedSkipsChanged(listener) {
     if (typeof window === "undefined") return () => {
@@ -27118,6 +27325,7 @@
             /* @__PURE__ */ jsxs(
               "div",
               {
+                "data-tune-row": "",
                 className: "flex items-center gap-2.5 rounded-lg",
                 ...tvRow((dir) => {
                   const next = Math.min(max, Math.max(min, Number((tuning[key] + dir * step2).toFixed(2))));
@@ -27135,7 +27343,7 @@
                       value: tuning[key],
                       tabIndex: isTv ? -1 : void 0,
                       onChange: (e) => apply({ ...tuning, [key]: Number(e.target.value) }),
-                      className: "h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-aurora-400"
+                      className: "h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-aurora-400"
                     }
                   ),
                   /* @__PURE__ */ jsx("span", { className: "w-9 flex-none text-right text-[10.5px] tabular-nums text-slate-400", children: key === "sharpen" ? tuning[key].toFixed(2) : tuning[key] > 0 ? `+${tuning[key]}` : tuning[key] })
@@ -28882,7 +29090,7 @@
     return /* @__PURE__ */ jsxs(
       "div",
       {
-        className: "vp-side-panel absolute inset-y-0 right-0 z-40 flex w-[340px] flex-col overflow-hidden",
+        className: "vp-side-panel absolute inset-y-0 right-0 z-40 flex w-full flex-col overflow-hidden sm:w-[340px]",
         style: { background: "rgb(var(--base-950) / 0.96)", backdropFilter: "blur(12px)", borderLeft: "1px solid rgba(255,255,255,0.07)" },
         onClick: (e) => e.stopPropagation(),
         ...isTv ? { "data-panel-root": "" } : {},
@@ -30260,33 +30468,33 @@
   });
 
   // lib/gesture-settings.ts
-  function read9(key) {
+  function read10(key) {
     if (typeof window === "undefined") return null;
     const stored = getScopedStorageItem(key);
     return stored == null || stored === "" ? null : stored;
   }
   function getVerticalGestureLeft() {
-    const stored = read9(KEY_LEFT);
+    const stored = read10(KEY_LEFT);
     return VERTICAL_GESTURE_ACTIONS.includes(stored) ? stored : "brightness";
   }
   function getVerticalGestureRight() {
-    const stored = read9(KEY_RIGHT);
+    const stored = read10(KEY_RIGHT);
     return VERTICAL_GESTURE_ACTIONS.includes(stored) ? stored : "volume";
   }
   function getHorizontalGesture() {
-    const stored = read9(KEY_HORIZONTAL);
+    const stored = read10(KEY_HORIZONTAL);
     return HORIZONTAL_GESTURE_ACTIONS.includes(stored) ? stored : "seek";
   }
   function getBrightnessTarget() {
-    const stored = read9(KEY_BRIGHTNESS_TARGET);
+    const stored = read10(KEY_BRIGHTNESS_TARGET);
     return BRIGHTNESS_TARGETS.includes(stored) ? stored : "screen";
   }
   function getDoubleTapSeconds() {
-    const raw = Number.parseInt(read9(KEY_DOUBLE_TAP) ?? "", 10);
+    const raw = Number.parseInt(read10(KEY_DOUBLE_TAP) ?? "", 10);
     return DOUBLE_TAP_SECONDS.includes(raw) ? raw : 10;
   }
   function getHoldToSpeed() {
-    return read9(KEY_HOLD_SPEED) === "1";
+    return read10(KEY_HOLD_SPEED) === "1";
   }
   var VERTICAL_GESTURE_ACTIONS, HORIZONTAL_GESTURE_ACTIONS, BRIGHTNESS_TARGETS, DOUBLE_TAP_SECONDS, KEY_LEFT, KEY_RIGHT, KEY_HORIZONTAL, KEY_BRIGHTNESS_TARGET, KEY_DOUBLE_TAP, KEY_HOLD_SPEED;
   var init_gesture_settings = __esm({
@@ -30734,7 +30942,7 @@ ${effectiveName(url, id)}`;
   });
 
   // lib/subtitle-sync/opt-out.ts
-  function read10() {
+  function read11() {
     try {
       const parsed2 = JSON.parse(getScopedStorageItem(STORAGE_KEY7) ?? "{}");
       return parsed2 && typeof parsed2 === "object" ? parsed2 : {};
@@ -30743,10 +30951,10 @@ ${effectiveName(url, id)}`;
     }
   }
   function isAutoSyncOptedOut(mediaKey, subtitleId) {
-    return `${mediaKey}|${subtitleId}` in read10();
+    return `${mediaKey}|${subtitleId}` in read11();
   }
   function setAutoSyncOptOut(mediaKey, subtitleId) {
-    const store3 = read10();
+    const store3 = read11();
     const key = `${mediaKey}|${subtitleId}`;
     delete store3[key];
     const next = Math.max(0, ...Object.values(store3)) + 1;
@@ -33642,7 +33850,7 @@ ${effectiveName(url, id)}`;
     }
     return `movie:${id}`;
   }
-  function read11() {
+  function read12() {
     try {
       const raw = getScopedStorageItem(KEY21);
       const parsed2 = raw ? JSON.parse(raw) : null;
@@ -33651,7 +33859,7 @@ ${effectiveName(url, id)}`;
       return {};
     }
   }
-  function write7(store3) {
+  function write8(store3) {
     const nycklar = Object.keys(store3);
     if (nycklar.length > MAX_TITLES) {
       nycklar.sort((a, b) => store3[a].at - store3[b].at);
@@ -33665,33 +33873,33 @@ ${effectiveName(url, id)}`;
   }
   function getMoments(titleKey2) {
     if (!titleKey2) return [];
-    return [...read11()[titleKey2]?.t ?? []];
+    return [...read12()[titleKey2]?.t ?? []];
   }
   function addMoment(titleKey2, seconds2, nowMs = Date.now()) {
     const sekund = Math.max(0, Math.floor(seconds2));
-    const store3 = read11();
+    const store3 = read12();
     const lista = store3[titleKey2]?.t ?? [];
     const n\u00E4ra = lista.find((t) => Math.abs(t - sekund) < MOMENT_DEDUPE_SECONDS);
     if (n\u00E4ra !== void 0) return { kind: "exists", seconds: n\u00E4ra };
     const n\u00E4sta = [...lista, sekund].sort((a, b) => a - b).slice(-MAX_PER_TITLE);
     store3[titleKey2] = { at: nowMs, t: n\u00E4sta };
-    write7(store3);
+    write8(store3);
     return { kind: "added", seconds: sekund };
   }
   function removeMoment(titleKey2, seconds2) {
-    const store3 = read11();
+    const store3 = read12();
     const lista = store3[titleKey2]?.t;
     if (!lista) return;
     const kvar = lista.filter((t) => t !== seconds2);
     if (kvar.length === 0) delete store3[titleKey2];
     else store3[titleKey2] = { at: Date.now(), t: kvar };
-    write7(store3);
+    write8(store3);
   }
   function clearMoments(titleKey2) {
-    const store3 = read11();
+    const store3 = read12();
     if (!store3[titleKey2]) return;
     delete store3[titleKey2];
-    write7(store3);
+    write8(store3);
   }
   function onMomentsChanged(listener) {
     if (typeof window === "undefined") return () => {
@@ -34146,6 +34354,8 @@ ${cue.text}`).join("\n\n")}
   }
   function VideoPlayerModalInner({ url, filename, title, onClose, imdbId, tmdbId, mediaType, season, episode, mediaId, mediaTitle, mediaSource, posterUrl, backdropUrl, year, initialTime, expectedDurationSeconds, expectedBitrateBps, onFirstPlay, onStartProgress, onDurationKnown, fastStart, hideStartSplash, forceProxy, requestHeaders, onTimeUpdate, onOutroStart, onCreditsOpenDetails, onCreditsFinished, episodes, streams, onLoadFailed, onPlaybackEnded, onOpenedExternally, skipHomeKitOnClose, skipHomeKitOnOpen, overlayContent, autoFullscreen, sourceInfoHash, playbackTraceId, scrubPreview: scrubPreviewProp, librarySubtitles, adBreaks }) {
     const STILL_WATCHING_CLOSE_SECONDS = 20;
+    const largeTextState = useLargeText();
+    const largeTextActive = largeTextState.active;
     useEffect(() => {
       if (mediaType !== "tv" || season == null || episode == null || !tmdbId) return;
       if (checkEpisode(tmdbId, season, episode).kind !== "blocked") return;
@@ -34621,9 +34831,9 @@ ${cue.text}`).join("\n\n")}
       if (!hasStarted || isDroidEngine) return void 0;
       if (isMpvEngine) {
         let cancelled = false;
-        const read13 = (prop) => mpvCommand2(["get_property", prop]).catch(() => null);
+        const read15 = (prop) => mpvCommand2(["get_property", prop]).catch(() => null);
         const timer5 = window.setTimeout(() => {
-          void Promise.all([read13("video-params/w"), read13("video-params/h"), read13("video-params/gamma"), read13("video-params/colormatrix")]).then(([w, h, gamma, colormatrix]) => {
+          void Promise.all([read15("video-params/w"), read15("video-params/h"), read15("video-params/gamma"), read15("video-params/colormatrix")]).then(([w, h, gamma, colormatrix]) => {
             if (cancelled) return;
             const width = Number(w);
             const height = Number(h);
@@ -39689,7 +39899,10 @@ ${cue.text}`).join("\n\n")}
     const dtMoreRowClass = newChrome ? `flex w-full items-center gap-3 rounded-lg text-left text-slate-100 transition hover:bg-[rgb(var(--player-accent)/0.14)] ${portraitChrome ? "px-3 py-3.5" : "px-3 py-2.5"}` : "flex w-full items-center gap-3 rounded-[1.15rem] px-4 py-3 text-left text-slate-100 transition hover:bg-white/5";
     const dtMoreIconClass = newChrome ? "h-[18px] w-[18px] flex-none text-slate-300" : "h-5 w-5 flex-none text-slate-200";
     const dtMoreTextClass = newChrome ? portraitChrome ? "text-[15px] leading-tight" : "text-sm leading-tight" : "text-[15px] leading-tight";
-    const pickerStyle = (trigger, width) => portraitChrome ? { position: "fixed", left: 12, right: 12, bottom: 172, maxHeight: "55vh", overflowY: "auto" } : { ...anchoredMenuStyle(trigger, newChrome ? width : 0), width: newChrome ? width : void 0 };
+    const pickerStyle = (trigger, baseWidth) => {
+      const width = largeTextActive && typeof window !== "undefined" ? Math.min(Math.round(baseWidth * Math.min(largeTextState.textScale, 1.8)), window.innerWidth - 32) : baseWidth;
+      return portraitChrome ? { position: "fixed", left: 12, right: 12, bottom: 172, maxHeight: "55vh", overflowY: "auto" } : { ...anchoredMenuStyle(trigger, newChrome ? width : 0), width: newChrome ? width : void 0 };
+    };
     const pickerHeading = (label) => portraitChrome ? /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-3 px-3 pb-1.5 pt-2", children: [
       /* @__PURE__ */ jsx("span", { className: "text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400", children: label }),
       /* @__PURE__ */ jsx(
@@ -40649,6 +40862,7 @@ ${cue.text}`).join("\n\n")}
       ] }),
       /* @__PURE__ */ jsx("text", { x: "12", y: "13", fontSize: "8", fontWeight: "700", fill: "currentColor", stroke: "none", textAnchor: "middle", dominantBaseline: "middle", children: "10" })
     ] });
+    const wrapShrinkingStatus = (node) => node ? /* @__PURE__ */ jsx("div", { className: "min-w-0 shrink overflow-hidden whitespace-nowrap", children: node }) : null;
     const desktopControls = {
       playPause: /* @__PURE__ */ jsx("button", { type: "button", ...dtStation, onClick: togglePlay, "aria-label": t("plPlayPause"), className: dtIconButtonClass(), children: isPlaying ? /* @__PURE__ */ jsx("svg", { className: "h-[19px] w-[19px]", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M6 19h4V5H6v14zm8-14v14h4V5h-4z" }) }) : /* @__PURE__ */ jsx("svg", { className: "h-5 w-5", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) }) }),
       nextEpisode: episodes && episodes.items.length > 0 ? /* @__PURE__ */ jsx(
@@ -40718,7 +40932,9 @@ ${cue.text}`).join("\n\n")}
       /* Rena statusetiketter: de säger ATT segmentet hittats. Åtgärden ligger i
          "Hoppa över intro"-pillret, och "hittades inte" utgår helt — det var en
          rad som aldrig hade något att erbjuda. */
-      segmentBadges: renderStatusLine("text-[13px]"),
+      // Krymper och klipps först när kontrollraden inte ryms (TV, många verktyg).
+      // TV: står sist i titelns metarad i stället (renderTitleBlock).
+      segmentBadges: isTv ? null : wrapShrinkingStatus(renderStatusLine("text-[13px]")),
       subtitles: /* @__PURE__ */ jsxs(
         "button",
         {
@@ -40975,7 +41191,8 @@ ${cue.text}`).join("\n\n")}
         metaSource: { kind: mediaType, tmdbId, imdbId },
         playbackStarted: hasStarted,
         size,
-        className
+        className,
+        metaTrailing: isTv && size === "desktop" && showsControl("segmentBadges") ? renderStatusLine("text-[length:inherit] font-normal") : void 0
       }
     );
     const seekLook = seekBarAppearance(playerLayout);
@@ -41988,8 +42205,7 @@ ${cue.text}`).join("\n\n")}
     const phoneRowOrder = PHONE_ROW_ORDER[phoneSurface];
     const phoneDedicatedIds = PHONE_DEDICATED_IDS[phoneSurface];
     const phoneRowCandidates = phoneRowOrder.filter((id) => !phoneDedicatedIds.includes(id) && showsControl(id) && Boolean(phoneControls[id]));
-    const phoneRowIds = landscapeChrome ? phoneRowCandidates.slice(0, LANDSCAPE_ROW_BUDGET) : phoneRowCandidates;
-    const phoneOverflowIds = landscapeChrome ? phoneRowCandidates.slice(LANDSCAPE_ROW_BUDGET) : [];
+    const { row: phoneRowIds, overflow: phoneOverflowIds } = splitPhoneRow(phoneRowCandidates, phoneSurface, largeTextActive);
     const phoneClusterIds = phoneDedicatedIds.filter((id) => showsControl(id) && Boolean(phoneControls[id]));
     const phoneStateClass = (state4, idleClass = "text-slate-200") => state4 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state4 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : idleClass;
     const renderPhoneTile = (id, spec) => /* @__PURE__ */ jsxs(
@@ -42000,6 +42216,7 @@ ${cue.text}`).join("\n\n")}
         onClick: spec.onClick,
         title: spec.title,
         "aria-label": spec.title,
+        "data-lt-ctl": "row",
         className: `flex w-[54px] flex-none flex-col items-center gap-0.5 rounded-[10px] py-1 transition ${phoneStateClass(spec.state)}`,
         children: [
           playerIcon(id, "h-[17px] w-[17px]"),
@@ -42016,6 +42233,7 @@ ${cue.text}`).join("\n\n")}
         onClick: spec.onClick,
         title: spec.title,
         "aria-label": spec.title,
+        "data-lt-ctl": "row",
         className: `flex h-10 flex-none items-center gap-[7px] rounded-full border border-white/[0.12] px-3.5 transition ${phoneStateClass(spec.state, "text-slate-300")}`,
         children: [
           playerIcon(id, "h-[17px] w-[17px]"),
@@ -42663,6 +42881,7 @@ ${cue.text}`).join("\n\n")}
                           ...dtStation,
                           onClick: () => seek(-10),
                           "aria-label": "-10s",
+                          "data-lt-ctl": "seek",
                           className: `text-white/90 transition hover:text-white ${desktopChrome ? "p-2" : landscapeChrome ? "p-2.5" : "p-2"}`,
                           children: seekIcon("back", desktopChrome ? "h-10 w-10" : landscapeChrome ? "h-[34px] w-[34px]" : "h-7 w-7")
                         }
@@ -42674,6 +42893,7 @@ ${cue.text}`).join("\n\n")}
                           ...dtStation,
                           onClick: togglePlay,
                           "aria-label": t("plPlayPause"),
+                          "data-lt-ctl": "center",
                           className: `flex items-center justify-center rounded-full border-[1.5px] text-white transition ${desktopChrome ? "h-[86px] w-[86px] border-white/20 bg-[rgba(13,14,22,0.3)] hover:bg-[rgb(var(--player-accent)/0.20)]" : landscapeChrome ? "h-[78px] w-[78px] border-[rgb(var(--player-accent)/0.50)] bg-[rgb(var(--player-accent)/0.16)] shadow-[0_0_40px_rgb(var(--player-accent)/0.25)]" : "h-[58px] w-[58px] border-white/[0.22] bg-[rgba(13,14,22,0.34)]"}`,
                           children: isPlaying ? /* @__PURE__ */ jsx("svg", { className: desktopChrome ? "h-[30px] w-[30px]" : landscapeChrome ? "h-[26px] w-[26px]" : "h-5 w-5", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M6 19h4V5H6v14zm8-14v14h4V5h-4z" }) }) : /* @__PURE__ */ jsx("svg", { className: desktopChrome ? "h-8 w-8" : landscapeChrome ? "h-7 w-7" : "h-[22px] w-[22px]", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) })
                         }
@@ -42685,6 +42905,7 @@ ${cue.text}`).join("\n\n")}
                           ...dtStation,
                           onClick: () => seek(10),
                           "aria-label": "+10s",
+                          "data-lt-ctl": "seek",
                           className: `text-white/90 transition hover:text-white ${desktopChrome ? "p-2" : landscapeChrome ? "p-2.5" : "p-2"}`,
                           children: seekIcon("forward", desktopChrome ? "h-10 w-10" : landscapeChrome ? "h-[34px] w-[34px]" : "h-7 w-7")
                         }
@@ -43354,6 +43575,7 @@ ${cue.text}`).join("\n\n")}
                   "div",
                   {
                     inert: !controlsVisible,
+                    "data-lt-skip": "",
                     className: `absolute z-[55] flex items-center gap-0.5 rounded-full border border-white/[0.14] bg-[rgba(13,14,22,0.82)] py-1 pl-4 pr-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-md transition-opacity duration-300 ${desktopChrome ? "bottom-32 right-6" : landscapeChrome ? "bottom-28 right-[26px]" : portraitChrome ? "bottom-[172px] right-3.5" : "bottom-24 right-4"}`,
                     style: newChrome ? {
                       opacity: controlsVisible ? 1 : 0,
@@ -43571,9 +43793,9 @@ ${cue.text}`).join("\n\n")}
                             showsControl("time") && totalLabel ? /* @__PURE__ */ jsx("span", { className: timePillClass2, children: totalLabel }) : null
                           ] }),
                           /* @__PURE__ */ jsxs("div", { className: "mt-3.5 flex items-center justify-between gap-6", children: [
-                            /* @__PURE__ */ jsx("div", { className: "flex items-center gap-1", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.left) }),
-                            /* @__PURE__ */ jsx("div", { className: "flex items-center gap-2.5", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.center) }),
-                            /* @__PURE__ */ jsx("div", { className: "flex items-center gap-1", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.right) })
+                            /* @__PURE__ */ jsx("div", { className: "flex min-w-0 items-center gap-1", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.left) }),
+                            /* @__PURE__ */ jsx("div", { className: "flex min-w-0 shrink items-center gap-2.5 overflow-hidden", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.center) }),
+                            /* @__PURE__ */ jsx("div", { className: "flex shrink-0 items-center gap-1", children: renderDesktopZone(DESKTOP_CONTROL_ZONES.right) })
                           ] })
                         ] });
                       })() : landscapeChrome ? (
@@ -43605,6 +43827,7 @@ ${cue.text}`).join("\n\n")}
                                   onClick: () => setShowMoreMenu((open2) => !open2),
                                   title: t("plGearTitle"),
                                   "aria-label": t("plGearTitle"),
+                                  "data-lt-ctl": "row",
                                   className: `flex w-[54px] flex-none flex-col items-center gap-0.5 rounded-[10px] py-1 transition ${showMoreMenu ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : "text-slate-200"}`,
                                   children: [
                                     playerIcon("more", "h-[17px] w-[17px]"),
@@ -43643,6 +43866,7 @@ ${cue.text}`).join("\n\n")}
                                 onClick: () => setShowMoreMenu((open2) => !open2),
                                 title: t("plGearTitle"),
                                 "aria-label": t("plGearTitle"),
+                                "data-lt-ctl": "row",
                                 className: `flex h-10 flex-none items-center gap-[7px] rounded-full border border-white/[0.12] px-3.5 transition ${showMoreMenu ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : "text-slate-300"}`,
                                 children: [
                                   playerIcon("more", "h-[17px] w-[17px]"),
@@ -44146,6 +44370,7 @@ ${cue.text}`).join("\n\n")}
       "use client";
       init_ad_skip();
       init_stalker_bridge_url();
+      init_use_large_text();
       init_start_title();
       init_watched_threshold();
       init_mobile_data_guard();
@@ -46702,11 +46927,11 @@ ${cue.text}`).join("\n\n")}
     return excluded;
   }
   function useVodChoiceMade(source) {
-    const read13 = () => source ? !isVodChoiceMigrated() || isVodChoiceMade(source) : true;
-    const [made, setMade] = useState(read13);
+    const read15 = () => source ? !isVodChoiceMigrated() || isVodChoiceMade(source) : true;
+    const [made, setMade] = useState(read15);
     useEffect(() => {
-      setMade(read13());
-      return onVodCategoryChoiceChanged(() => setMade(read13()));
+      setMade(read15());
+      return onVodCategoryChoiceChanged(() => setMade(read15()));
     }, [source]);
     return made;
   }
@@ -48109,12 +48334,12 @@ ${cue.text}`).join("\n\n")}
     };
   }
   async function fetchXtreamVodCategories(login) {
-    const read13 = async (action) => {
+    const read15 = async (action) => {
       const payload = await fetchXtreamJson(xtreamApiUrl(login, { action })).catch(() => null);
       if (!Array.isArray(payload)) return [];
       return payload.filter((entry) => Boolean(entry) && typeof entry === "object").map((entry) => ({ id: String(entry.category_id ?? "").trim(), name: String(entry.category_name ?? "").trim() })).filter((entry) => entry.id && entry.name);
     };
-    const [movie, series] = await Promise.all([read13("get_vod_categories"), read13("get_series_categories")]);
+    const [movie, series] = await Promise.all([read15("get_vod_categories"), read15("get_series_categories")]);
     return { movie, series };
   }
   async function fetchXtreamCategories(login) {
@@ -48168,6 +48393,40 @@ ${cue.text}`).join("\n\n")}
       XTREAM_ACCOUNT_TTL_MS = 5 * 60 * 1e3;
       xtreamAccountCache = /* @__PURE__ */ new Map();
       HIDE_HERO_KEY = "hide_hero";
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/use-large-text.ts
+  function read13() {
+    if (typeof document === "undefined") return OFF2;
+    const root = document.documentElement;
+    if (root.dataset.largeText !== "1") return OFF2;
+    const raw = parseFloat(root.style.getPropertyValue("--lt-text"));
+    return { active: true, textScale: Number.isFinite(raw) && raw > 0 ? raw : 1 };
+  }
+  function useLargeText2() {
+    const [state4, setState] = useState(read13);
+    useEffect(() => {
+      const update = () => {
+        const next = read13();
+        setState((prev) => prev.active === next.active && prev.textScale === next.textScale ? prev : next);
+      };
+      update();
+      const observer = new MutationObserver(update);
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-large-text", "style"] });
+      return () => observer.disconnect();
+    }, []);
+    return state4;
+  }
+  function lt(px, state4) {
+    return state4.active ? Math.round(px * state4.textScale) : px;
+  }
+  var OFF2;
+  var init_use_large_text2 = __esm({
+    "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/use-large-text.ts"() {
+      "use strict";
+      init_react_shim();
+      OFF2 = { active: false, textScale: 1 };
     }
   });
 
@@ -48271,7 +48530,7 @@ ${cue.text}`).join("\n\n")}
   function getReminders(now2 = Date.now()) {
     return load2().list.filter((r) => r.start + REMINDER_GRACE_MS > now2);
   }
-  function write8(list) {
+  function write9(list) {
     dropParsed();
     writePluginJson(LIVE_TV_PLUGIN_ID2, REMINDERS_KEY, list);
   }
@@ -48298,7 +48557,7 @@ ${cue.text}`).join("\n\n")}
         createdAt: now2
       }
     ].sort((left, right) => left.start - right.start);
-    write8(next);
+    write9(next);
     return next;
   }
   function replaceSportReminders(next, now2 = Date.now()) {
@@ -48316,11 +48575,11 @@ ${cue.text}`).join("\n\n")}
     const seen2 = /* @__PURE__ */ new Set();
     const auto = next.filter((r) => !otherIds.has(r.id) && !seen2.has(r.id) && seen2.add(r.id)).map((r) => ({ ...r, origin, notifiedAt: previous.get(r.id)?.notifiedAt }));
     const merged = [...others, ...auto].sort((left, right) => left.start - right.start);
-    if (JSON.stringify(merged) !== JSON.stringify(current6)) write8(merged);
+    if (JSON.stringify(merged) !== JSON.stringify(current6)) write9(merged);
     return merged;
   }
   function markReminderNotified(id, now2 = Date.now()) {
-    write8(getReminders(now2).map((r) => r.id === id ? { ...r, notifiedAt: now2 } : r));
+    write9(getReminders(now2).map((r) => r.id === id ? { ...r, notifiedAt: now2 } : r));
   }
   function onRemindersChanged(listener) {
     return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, REMINDERS_KEY, listener);
@@ -49702,13 +49961,13 @@ ${cue.text}`).join("\n\n")}
   function getChannelOverrides() {
     return sanitize5(readPluginJson(LIVE_TV_PLUGIN_ID2, CHANNEL_OVERRIDES_KEY, EMPTY5));
   }
-  function write10(next) {
+  function write11(next) {
     writePluginJson(LIVE_TV_PLUGIN_ID2, CHANNEL_OVERRIDES_KEY, next);
   }
   function setChannelHidden(key, hidden3) {
     const current6 = getChannelOverrides();
     const rest = current6.hidden.filter((k) => k !== key);
-    write10({ ...current6, hidden: hidden3 ? [...rest, key] : rest });
+    write11({ ...current6, hidden: hidden3 ? [...rest, key] : rest });
   }
   function setChannelName(key, name) {
     const current6 = getChannelOverrides();
@@ -49716,7 +49975,7 @@ ${cue.text}`).join("\n\n")}
     const trimmed = name?.trim() ?? "";
     if (trimmed) names[key] = trimmed.slice(0, 120);
     else delete names[key];
-    write10({ ...current6, names });
+    write11({ ...current6, names });
   }
   function onChannelOverridesChanged(listener) {
     return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, CHANNEL_OVERRIDES_KEY, listener);
@@ -50471,11 +50730,11 @@ ${cue.text}`).join("\n\n")}
     delete keys2[id];
     return setSportSettings({ keys: keys2 });
   }
-  function useStored(key, read13) {
-    const [value, setValue] = useState(read13);
+  function useStored(key, read15) {
+    const [value, setValue] = useState(read15);
     useEffect(() => {
-      setValue(read13());
-      return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, key, () => setValue(read13()));
+      setValue(read15());
+      return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, key, () => setValue(read15()));
     }, [key]);
     return value;
   }
@@ -56606,12 +56865,12 @@ ${cue.text}`).join("\n\n")}
     const [inBox, setInBox] = useState(false);
     useEffect(() => {
       if (typeof document === "undefined") return;
-      const read13 = () => {
+      const read15 = () => {
         const from = ref?.current ?? null;
         const box = from ? from.closest(`[${TV_SCENE_BOX_ATTR}]`) : document.querySelector(`[${TV_SCENE_BOX_ATTR}]`);
         return box !== null;
       };
-      const sync2 = () => setInBox(read13());
+      const sync2 = () => setInBox(read15());
       sync2();
       const observer = new MutationObserver(sync2);
       observer.observe(document.documentElement, {
@@ -56636,12 +56895,12 @@ ${cue.text}`).join("\n\n")}
     const [narrow, setNarrow] = useState(false);
     useEffect(() => {
       if (typeof document === "undefined") return;
-      const read13 = () => {
+      const read15 = () => {
         const from = ref?.current ?? null;
         const box = from ? from.closest(`[${TV_SCENE_BOX_ATTR}]`) : document.querySelector(`[${TV_SCENE_BOX_ATTR}]`);
         return box?.getAttribute(TV_SCENE_NARROW_ATTR) === "1";
       };
-      const sync2 = () => setNarrow(read13());
+      const sync2 = () => setNarrow(read15());
       sync2();
       const observer = new MutationObserver(sync2);
       observer.observe(document.documentElement, {
@@ -56666,7 +56925,7 @@ ${cue.text}`).join("\n\n")}
     const [scale, setScale] = useState(null);
     useEffect(() => {
       if (typeof document === "undefined") return;
-      const read13 = () => {
+      const read15 = () => {
         const getScale = tvSceneBoxScale2;
         if (typeof getScale !== "function") return null;
         const box = document.querySelector(`[${TV_SCENE_BOX_ATTR}]`);
@@ -56674,7 +56933,7 @@ ${cue.text}`).join("\n\n")}
         const value = getScale(box);
         return Number.isFinite(value) && value > 0 ? value : null;
       };
-      const sync2 = () => setScale(read13());
+      const sync2 = () => setScale(read15());
       sync2();
       const observer = new MutationObserver(sync2);
       observer.observe(document.documentElement, {
@@ -60204,12 +60463,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function addPlanned(m, title, now2 = Date.now()) {
     const plan = getEveningPlan(now2);
     if (plan.some((e) => samePlanned(e, m))) return;
-    write11([...plan, { id: m.id, kind: m.kind, homeKey: m.homeKey ?? null, awayKey: m.awayKey ?? null, event: m.event ?? null, title, start: m.start }]);
+    write12([...plan, { id: m.id, kind: m.kind, homeKey: m.homeKey ?? null, awayKey: m.awayKey ?? null, event: m.event ?? null, title, start: m.start }]);
   }
   function removePlanned(m, now2 = Date.now()) {
     const plan = getEveningPlan(now2);
     const next = plan.filter((e) => !samePlanned(e, m));
-    if (next.length !== plan.length) write11(next);
+    if (next.length !== plan.length) write12(next);
   }
   function useEveningPlan() {
     const [plan, setPlan] = useState(() => getEveningPlan());
@@ -60225,7 +60484,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }
     }, [matches, plan]);
   }
-  var EVENING_PLAN_KEY, KEEP_MS, SLACK_MS, write11;
+  var EVENING_PLAN_KEY, KEEP_MS, SLACK_MS, write12;
   var init_evening_plan = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/evening-plan.ts"() {
       "use strict";
@@ -60237,7 +60496,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       EVENING_PLAN_KEY = "sport_evening_plan_v1";
       KEEP_MS = 12 * 36e5;
       SLACK_MS = 3 * 36e5;
-      write11 = (list) => writePluginJson(LIVE_TV_PLUGIN_ID2, EVENING_PLAN_KEY, list);
+      write12 = (list) => writePluginJson(LIVE_TV_PLUGIN_ID2, EVENING_PLAN_KEY, list);
     }
   });
 
@@ -61814,12 +62073,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/hooks/useOrientation.ts
-  function read12() {
+  function read14() {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "portrait";
     return window.matchMedia(QUERY).matches ? "landscape" : "portrait";
   }
   function useOrientation() {
-    const [orientation, setOrientation] = useState(read12);
+    const [orientation, setOrientation] = useState(read14);
     useEffect(() => {
       if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
       const mql = window.matchMedia(QUERY);
@@ -61950,6 +62209,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const logo = variant === "zap" ? { w: 48, h: 32 } : { w: 56, h: 38 };
     const minHeight = variant === "zap" ? 56 : 68;
     const minutes = now2.now ? Math.max(0, Math.round((now2.now.stop - nowMs) / 6e4)) : 0;
+    const large = useLargeText2();
+    const clip2 = large.active ? twoLines : ellipsis2;
     return /* @__PURE__ */ jsxs(
       "div",
       {
@@ -61961,17 +62222,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           /* @__PURE__ */ jsx(MobileLogo, { channel, width: logo.w, height: logo.h }),
           /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
             /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: "0px" }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: variant === "zap" ? 14 : 15, fontWeight: 600, ...ellipsis2, minWidth: "0px" }, children: channel.name }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: lt(variant === "zap" ? 14 : 15, large), fontWeight: 600, ...clip2, minWidth: "0px" }, children: channel.name }),
               pinned ? /* @__PURE__ */ jsx("span", { "data-pinned": "", style: { color: MT.acc, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 14, filled: true }) }) : null,
               locked ? /* @__PURE__ */ jsx("span", { "data-locked": "", style: { color: MT.dim, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Lock, { size: 14 }) }) : null
             ] }),
             now2.now ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: variant === "zap" ? 12 : 14, color: "rgba(243,244,248,0.85)", ...ellipsis2 }, children: variant === "search" ? `${tt("nowPrefix")}: ${displayTitle(now2.now.title)}` : displayTitle(now2.now.title) }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(variant === "zap" ? 12 : 14, large), color: "rgba(243,244,248,0.85)", ...clip2 }, children: variant === "search" ? `${tt("nowPrefix")}: ${displayTitle(now2.now.title)}` : displayTitle(now2.now.title) }),
               variant === "guide" || variant === "sheet" ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
                 /* @__PURE__ */ jsx("div", { style: { flex: 1, height: 4, borderRadius: 4, background: MT.s14, overflow: "hidden" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.round(progressOf(now2.now.start, now2.now.stop, nowMs) * 100)}%`, height: "100%", background: MT.acc } }) }),
-                /* @__PURE__ */ jsx("span", { style: { fontSize: 12, color: MT.dim, flexShrink: 0 }, children: tt("minutesShort", { min: minutes }) })
+                /* @__PURE__ */ jsx("span", { style: { fontSize: lt(12, large), color: MT.dim, flexShrink: 0 }, children: tt("minutesShort", { min: minutes }) })
               ] }) : null,
-              variant === "guide" && now2.next ? /* @__PURE__ */ jsxs("div", { style: { fontSize: 13, color: MT.dim, ...ellipsis2 }, children: [
+              variant === "guide" && now2.next ? /* @__PURE__ */ jsxs("div", { style: { fontSize: lt(13, large), color: MT.dim, ...clip2 }, children: [
                 tt("nextLabel"),
                 " ",
                 formatClock2(now2.next.start, locale),
@@ -61979,14 +62240,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 displayTitle(now2.next.title)
               ] }) : null
             ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: 14, color: MT.dim, ...ellipsis2 }, children: noProgrammeLabel }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: 13, color: MT.faint, ...ellipsis2 }, children: [channel.group, qualityFromName(channel.name)].filter(Boolean).join(" \xB7 ") })
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(14, large), color: MT.dim, ...clip2 }, children: noProgrammeLabel }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(13, large), color: MT.faint, ...clip2 }, children: [channel.group, qualityFromName(channel.name)].filter(Boolean).join(" \xB7 ") })
             ] })
           ] })
         ]
       }
     );
   }
+  var twoLines;
   var init_mobile_channel_row = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
       "use strict";
@@ -61996,9 +62258,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_tv_strings();
       init_mobile_tokens();
       init_mobile_icons();
+      init_use_large_text2();
       init_mobile_logo();
       init_display_title();
       init_jsx_runtime_shim();
+      twoLines = { minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" };
     }
   });
 
@@ -63423,10 +63687,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
   function Round({ size, label, onPress, background = "rgba(0,0,0,0.55)", children }) {
-    return /* @__PURE__ */ jsx("div", { ...station(onPress, void 0, { "aria-label": label }), style: { width: size, height: size, minHeight: size, flexShrink: 0, borderRadius: 999, background, color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children });
+    const large = useLargeText2();
+    const box = large.active ? Math.max(56, Math.round(size * 1.3)) : size;
+    return /* @__PURE__ */ jsx("div", { ...station(onPress, void 0, { "aria-label": label }), style: { width: box, height: box, minHeight: box, flexShrink: 0, borderRadius: 999, background, color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: large.active ? /* @__PURE__ */ jsx("span", { style: { display: "inline-flex", transform: "scale(1.3)" }, children }) : children });
   }
   function Pill2({ label, onPress, disabled = false, testId }) {
-    const shared = { height: 44, minHeight: 44, padding: "0 16px", borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", boxSizing: "border-box", flexShrink: 0 };
+    const large = useLargeText2();
+    const shared = { height: large.active ? "auto" : 44, minHeight: large.active ? 56 : 44, padding: large.active ? "8px 18px" : "0 16px", borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: lt(14, large), fontWeight: 600, whiteSpace: large.active ? "normal" : "nowrap", boxSizing: "border-box", flexShrink: 0 };
     if (disabled || !onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared, color: MT.muted }, children: label });
     return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared, color: MT.text, cursor: "pointer" }, children: label });
   }
@@ -63437,6 +63704,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, height, borderRadius: height, background: "rgba(252,252,255,0.22)", overflow: "hidden" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, height: "100%", background: MT.acc } }) });
   }
   function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePause, onClose, landscape }) {
+    const large = useLargeText2();
     const { tt } = useTvText();
     const [visible, setVisible] = useState(true);
     const [sheet, setSheet] = useState(null);
@@ -63628,7 +63896,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 14, color: MT.muted70, ...ellipsis2 }, children: numberName }),
           /* @__PURE__ */ jsx(Round, { size: 44, label: favLabel, onPress: tv.onToggleFavourite, background: tv.favourite ? MT.accMix(22) : MT.s10, children: /* @__PURE__ */ jsx("span", { style: { display: "flex", color: tv.favourite ? MT.acc : MT.text }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 22, filled: tv.favourite }) }) })
         ] }),
-        /* @__PURE__ */ jsx("div", { "data-testid": "phone-title", style: { fontSize: 22, fontWeight: 600, lineHeight: 1.2, ...clamp22 }, children: displayTitle(info.now?.title) ?? channel.name }),
+        /* @__PURE__ */ jsx("div", { "data-testid": "phone-title", style: { fontSize: lt(22, large), fontWeight: 600, lineHeight: 1.2, ...clamp22 }, children: displayTitle(info.now?.title) ?? channel.name }),
         timeLine3 ? /* @__PURE__ */ jsx("div", { style: { fontSize: 14, color: MT.muted70, ...ellipsis2 }, children: timeLine3 }) : null,
         nextLine ? /* @__PURE__ */ jsx("div", { style: { fontSize: 14, color: MT.muted, ...ellipsis2 }, children: nextLine }) : null,
         /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }, children: [
@@ -63686,6 +63954,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_display_title();
       init_use_channel_recording();
       init_recording_error_note();
+      init_use_large_text2();
       init_jsx_runtime_shim();
       PHONE_STAGE_BOX = { aspectRatio: "16 / 9", maxHeight: "45vh" };
       ZAP_WINDOW = 25;
@@ -66758,6 +67027,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_react_shim();
   var import_react_dom7 = __toESM(require_react_dom(), 1);
   init_plugin_sdk();
+  init_use_large_text2();
   init_jsx_runtime_shim();
   var UI = {
     text: "#e8e8ec",
@@ -66784,25 +67054,37 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     accent900: "var(--color-accent-900)",
     mono: "ui-monospace, Menlo, monospace"
   };
+  var LT_MIN_TAP = 44;
+  function useLtScale() {
+    const large = useLargeText2();
+    return {
+      large,
+      px: (size) => lt(size, large),
+      tap: large.active ? { minHeight: LT_MIN_TAP } : {}
+    };
+  }
   function LtCard({ children, style, testId, gap = 14 }) {
     return /* @__PURE__ */ jsx("div", { "data-testid": testId, style: { display: "flex", flexDirection: "column", gap, borderRadius: 10, background: UI.card, padding: "16px 18px", ...style }, children });
   }
   function LtSection({ eyebrow, title, hint, dot: dot2 = false }) {
+    const { px } = useLtScale();
     return /* @__PURE__ */ jsxs("div", { style: { marginBottom: 6 }, children: [
       eyebrow ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }, children: [
         dot2 ? /* @__PURE__ */ jsx("span", { style: { height: 5, width: 5, borderRadius: 999, background: UI.green } }) : null,
-        /* @__PURE__ */ jsx("div", { style: eyebrowText, children: eyebrow })
+        /* @__PURE__ */ jsx("div", { style: { ...eyebrowText, fontSize: px(11) }, children: eyebrow })
       ] }) : null,
-      title ? /* @__PURE__ */ jsx("h3", { style: { margin: 0, fontSize: 15, fontWeight: 500, color: UI.text }, children: title }) : null,
-      hint ? /* @__PURE__ */ jsx("p", { style: { margin: "5px 0 0", fontSize: 13, lineHeight: 1.5, color: UI.muted, maxWidth: 560 }, children: hint }) : null
+      title ? /* @__PURE__ */ jsx("h3", { style: { margin: 0, fontSize: px(15), fontWeight: 500, color: UI.text }, children: title }) : null,
+      hint ? /* @__PURE__ */ jsx("p", { style: { margin: "5px 0 0", fontSize: px(13), lineHeight: 1.5, color: UI.muted, maxWidth: 560 }, children: hint }) : null
     ] });
   }
   var eyebrowText = { fontSize: 11, fontWeight: 500, letterSpacing: "0.16em", textTransform: "uppercase", color: UI.text };
   function LtEyebrow({ children }) {
-    return /* @__PURE__ */ jsx("p", { style: { margin: 0, ...eyebrowText }, children });
+    const { px } = useLtScale();
+    return /* @__PURE__ */ jsx("p", { style: { margin: 0, ...eyebrowText, fontSize: px(11) }, children });
   }
   function LtNote({ children, style }) {
-    return /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 12.5, lineHeight: 1.5, color: UI.muted, ...style }, children });
+    const { px } = useLtScale();
+    return /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, ...style }, children });
   }
   function LtMono({ children, style }) {
     return /* @__PURE__ */ jsx("code", { style: { minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, fontFamily: UI.mono, color: UI.soft, ...style }, children });
@@ -66811,6 +67093,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("span", { style: { flex: "none", borderRadius: 999, background: UI.greenSoft, padding: "2px 8px", fontSize: 10.5, fontWeight: 500, letterSpacing: "0.08em", color: UI.green }, children: "AUTO" });
   }
   function LtBtn({ children, onClick, variant = "default", size = "sm", disabled, testId, style, active: active5 = false, title, expanded }) {
+    const { large, px } = useLtScale();
     const colors = active5 ? { background: UI.accent900, borderColor: UI.accent, color: UI.text } : variant === "accent" ? { background: "transparent", borderColor: UI.accent, color: UI.text } : variant === "danger" ? { background: "transparent", borderColor: UI.dangerLine, color: UI.danger } : { background: "transparent", borderColor: size === "md" ? UI.lineDialog : UI.line, color: UI.soft };
     return /* @__PURE__ */ jsx(
       "button",
@@ -66828,7 +67111,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           borderWidth: 1,
           borderStyle: "solid",
           padding: size === "md" ? "8px 15px" : "6px 12px",
-          fontSize: size === "md" ? 13 : 12,
+          fontSize: px(size === "md" ? 13 : 12),
           fontFamily: "inherit",
           fontWeight: 400,
           cursor: disabled ? "default" : "pointer",
@@ -66840,7 +67123,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           overflow: "hidden",
           textOverflow: "ellipsis",
           ...colors,
-          ...style
+          ...style,
+          // Synläget: etiketten bryts i stället för att kortas, och knappen är
+          // minst 44 px hög (efter `style`, som annars satte tillbaka paddingen).
+          ...large.active ? { whiteSpace: "normal", textOverflow: "clip", minHeight: LT_MIN_TAP, fontSize: px(size === "md" ? 13 : 12) } : {}
         },
         children
       }
@@ -66850,6 +67136,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return on ? /* @__PURE__ */ jsx("span", { "data-lt-box": "", style: { display: "inline-flex", height: 17, width: 17, flex: "none", alignItems: "center", justifyContent: "center", borderRadius: 4, background: UI.accent, border: `1px solid ${UI.accent}` }, children: /* @__PURE__ */ jsx("svg", { width: "11", height: "11", viewBox: "0 0 24 24", fill: "none", stroke: UI.check, strokeWidth: "3", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: /* @__PURE__ */ jsx("path", { d: "M5 13l4 4L19 7" }) }) }) : /* @__PURE__ */ jsx("span", { "data-lt-box": "", style: { display: "inline-flex", height: 17, width: 17, flex: "none", borderRadius: 4, background: "transparent", border: `1px solid ${UI.lineBox}` } });
   }
   function LtCheck({ checked, onChange, label, hint, disabled, testId }) {
+    const { px, tap } = useLtScale();
     return /* @__PURE__ */ jsxs(
       "button",
       {
@@ -66861,12 +67148,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         onClick: () => {
           if (!disabled) onChange(!checked);
         },
-        style: { display: "flex", alignItems: "flex-start", gap: 12, cursor: disabled ? "default" : "pointer", background: "transparent", border: 0, padding: 0, textAlign: "left", fontFamily: "inherit", color: UI.text, opacity: disabled ? 0.55 : 1 },
+        style: { display: "flex", alignItems: "flex-start", gap: 12, cursor: disabled ? "default" : "pointer", background: "transparent", border: 0, padding: 0, textAlign: "left", fontFamily: "inherit", color: UI.text, opacity: disabled ? 0.55 : 1, ...tap },
         children: [
           /* @__PURE__ */ jsx("span", { style: { marginTop: 2, display: "inline-flex" }, children: /* @__PURE__ */ jsx(LtCheckMark, { on: checked }) }),
           /* @__PURE__ */ jsxs("span", { style: { display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 13.5, color: UI.text }, children: label }),
-            hint ? /* @__PURE__ */ jsx("span", { style: { fontSize: 12.5, lineHeight: 1.5, color: UI.muted }, children: hint }) : null
+            /* @__PURE__ */ jsx("span", { style: { fontSize: px(13.5), color: UI.text }, children: label }),
+            hint ? /* @__PURE__ */ jsx("span", { style: { fontSize: px(12.5), lineHeight: 1.5, color: UI.muted }, children: hint }) : null
           ] })
         ]
       }
@@ -66879,11 +67166,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return `1px solid ${first ? "transparent" : UI.lineSoft}`;
   }
   function LtToggleRow({ label, desc, checked, onChange, first = true, testId, error }) {
+    const { large, px } = useLtScale();
+    const sw3 = large.active ? { h: 28, w: 48, knob: 22 } : { h: 22, w: 38, knob: 16 };
     return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 20px", borderTop: rowSeparator(first), padding: "17px 0" }, children: [
       /* @__PURE__ */ jsx("div", { style: { display: "flex", minWidth: 0, flex: "1 1 16rem", alignItems: "center" }, children: /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
-        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }, children: label }),
-        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null,
-        error ? /* @__PURE__ */ jsx("p", { role: "alert", style: { margin: "4px 0 0", fontSize: 12.5, color: UI.danger }, children: error }) : null
+        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }, children: label }),
+        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null,
+        error ? /* @__PURE__ */ jsx("p", { role: "alert", style: { margin: "4px 0 0", fontSize: px(12.5), color: UI.danger }, children: error }) : null
       ] }) }),
       /* @__PURE__ */ jsx(
         "button",
@@ -66893,26 +67182,28 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           "aria-checked": checked,
           "aria-label": label,
           onClick: () => onChange(!checked),
-          style: { marginLeft: "auto", position: "relative", display: "inline-flex", height: 22, width: 38, flex: "none", borderRadius: 999, border: 0, padding: 0, background: checked ? UI.accent : "rgba(255,255,255,0.11)", cursor: "pointer" },
-          children: /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: checked ? 19 : 3, top: 3, height: 16, width: 16, borderRadius: 999, background: checked ? "#fff" : "#9a9daa" } })
+          style: { marginLeft: "auto", position: "relative", display: "inline-flex", height: sw3.h, width: sw3.w, flex: "none", borderRadius: 999, border: 0, padding: 0, background: checked ? UI.accent : "rgba(255,255,255,0.11)", cursor: "pointer", ...large.active ? { boxSizing: "content-box", backgroundClip: "content-box", paddingBlock: (LT_MIN_TAP - sw3.h) / 2, marginBlock: -(LT_MIN_TAP - sw3.h) / 2 } : {} },
+          children: /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: checked ? sw3.w - sw3.knob - 3 : 3, top: large.active ? (LT_MIN_TAP - sw3.h) / 2 + 3 : 3, height: sw3.knob, width: sw3.knob, borderRadius: 999, background: checked ? "#fff" : "#9a9daa" } })
         }
       )
     ] });
   }
   function LtChoiceRow({ label, desc, options, value, onChange, first = false, testId }) {
+    const { px } = useLtScale();
     return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 20px", borderTop: rowSeparator(first), padding: "17px 0" }, children: [
       /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: "1 1 16rem" }, children: [
-        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }, children: label }),
-        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
+        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }, children: label }),
+        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
       ] }),
       /* @__PURE__ */ jsx("div", { role: "group", "aria-label": label, style: { marginLeft: "auto", display: "flex", flexWrap: "wrap", gap: 6 }, children: options.map((option) => /* @__PURE__ */ jsx(LtBtn, { testId: testId ? `${testId}-${option.key}` : void 0, active: option.key === value, onClick: () => onChange(option.key), children: option.label }, option.key)) })
     ] });
   }
   function LtColorRow({ label, desc, value, isDefault, onChange, onReset, resetLabel, first = false, testId }) {
+    const { px } = useLtScale();
     return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 20px", borderTop: rowSeparator(first), padding: "17px 0" }, children: [
       /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: "1 1 16rem" }, children: [
-        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }, children: label }),
-        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
+        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }, children: label }),
+        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
       ] }),
       /* @__PURE__ */ jsxs("div", { style: { marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }, children: [
         /* @__PURE__ */ jsx(
@@ -66930,6 +67221,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   function LtInput({ value, onChange, placeholder, title, onEnter, mono = false, dark = false, secret = false, testId, style, autoFocus }) {
+    const { large, px } = useLtScale();
     return /* @__PURE__ */ jsx(
       "input",
       {
@@ -66955,37 +67247,39 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           border: 0,
           background: dark ? UI.fieldDark : UI.field,
           padding: "8px 11px",
-          fontSize: 13,
+          fontSize: px(13),
           fontFamily: mono ? UI.mono : "inherit",
           color: UI.text,
           outline: "none",
-          ...style
+          ...style,
+          ...large.active ? { minHeight: LT_MIN_TAP, fontSize: px(13) } : {}
         }
       }
     );
   }
   function LtTextRow({ label, desc, value, onChange, placeholder, fieldWidth = 240, secret = false, button, onButton, buttonDisabled, buttonVariant = "default", first = false, onEnter, testId }) {
+    const { large, px } = useLtScale();
     return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 20px", borderTop: rowSeparator(first), padding: "17px 0" }, children: [
       /* @__PURE__ */ jsx("div", { style: { display: "flex", minWidth: 0, flex: "1 1 10rem", alignItems: "center" }, children: /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
-        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 13.5, lineHeight: 1.35, color: UI.text }, children: label }),
-        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
+        /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(13.5), lineHeight: 1.35, color: UI.text }, children: label }),
+        desc ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: px(12.5), lineHeight: 1.5, color: UI.muted, maxWidth: "56ch" }, children: desc }) : null
       ] }) }),
-      /* @__PURE__ */ jsxs("div", { style: { marginLeft: "auto", display: "flex", minWidth: 0, maxWidth: "100%", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 8 }, children: [
-        /* @__PURE__ */ jsx(LtInput, { title: label, value, onChange, placeholder, secret, onEnter: onEnter ?? onButton, style: { width: fieldWidth, maxWidth: "100%", textAlign: "right", padding: "7px 10px" } }),
+      /* @__PURE__ */ jsxs("div", { style: { marginLeft: "auto", display: "flex", minWidth: 0, maxWidth: "100%", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 8, ...large.active ? { flex: "1 1 100%" } : {} }, children: [
+        /* @__PURE__ */ jsx(LtInput, { title: label, value, onChange, placeholder, secret, onEnter: onEnter ?? onButton, style: large.active ? { flex: "1 1 12rem", width: "auto", textAlign: "left", padding: "7px 10px" } : { width: fieldWidth, maxWidth: "100%", textAlign: "right", padding: "7px 10px" } }),
         button ? /* @__PURE__ */ jsx(LtBtn, { onClick: onButton, disabled: buttonDisabled, variant: buttonVariant, style: { padding: "6px 11px" }, children: button }) : null
       ] })
     ] });
   }
   var LT_NARROW_QUERY = "(max-width: 639px)";
   function useLtNarrow() {
-    const read13 = () => {
+    const read15 = () => {
       try {
         return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(LT_NARROW_QUERY).matches;
       } catch {
         return false;
       }
     };
-    const [narrow, setNarrow] = useState(read13);
+    const [narrow, setNarrow] = useState(read15);
     useEffect(() => {
       if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
       let mql;
@@ -67055,6 +67349,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
   function LtCollapsible({ id, title, summary, open: open2, onToggle, children, testId }) {
+    const { px, tap } = useLtScale();
     const bodyId = `lt-section-${id}`;
     return /* @__PURE__ */ jsxs(
       "section",
@@ -67085,12 +67380,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 textAlign: "left",
                 fontFamily: "inherit",
                 color: UI.text,
-                cursor: "pointer"
+                cursor: "pointer",
+                ...tap
               },
               children: [
                 /* @__PURE__ */ jsxs("span", { style: { minWidth: 0, flex: 1 }, children: [
-                  /* @__PURE__ */ jsx("span", { style: { display: "block", fontSize: 14.5, fontWeight: 500, lineHeight: 1.3 }, children: title }),
-                  summary ? /* @__PURE__ */ jsx("span", { style: { display: "block", marginTop: 3, fontSize: 12.5, color: UI.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: summary }) : null
+                  /* @__PURE__ */ jsx("span", { style: { display: "block", fontSize: px(14.5), fontWeight: 500, lineHeight: 1.3 }, children: title }),
+                  summary ? /* @__PURE__ */ jsx("span", { style: { display: "block", marginTop: 3, fontSize: px(12.5), color: UI.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: summary }) : null
                 ] }),
                 /* @__PURE__ */ jsx(LtChevron, { open: open2 })
               ]
@@ -67110,6 +67406,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
   function LtOverflowMenu({ label, items: items2, testId }) {
+    const { px, tap } = useLtScale();
     const [open2, setOpen] = useState(false);
     const rootRef = useRef(null);
     useEffect(() => {
@@ -67152,7 +67449,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 setOpen(false);
                 item.onSelect();
               },
-              style: { display: "block", width: "100%", border: 0, borderRadius: 7, background: "transparent", padding: "9px 11px", textAlign: "left", fontFamily: "inherit", fontSize: 13, color: item.danger ? UI.danger : UI.text, cursor: item.disabled ? "default" : "pointer", opacity: item.disabled ? 0.5 : 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+              style: { display: "block", width: "100%", border: 0, borderRadius: 7, background: "transparent", padding: "9px 11px", textAlign: "left", fontFamily: "inherit", fontSize: px(13), ...tap, color: item.danger ? UI.danger : UI.text, cursor: item.disabled ? "default" : "pointer", opacity: item.disabled ? 0.5 : 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
               children: item.label
             },
             item.key
@@ -67207,6 +67504,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function LtDialog({ title, body, width = 400, onClose, children, testId }) {
     const rootRef = useRef(null);
+    const { px } = useLtScale();
     useBackLayer(true, onClose, rootRef);
     const node = /* @__PURE__ */ jsxs(
       "div",
@@ -67227,8 +67525,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               onClick: (event2) => event2.stopPropagation(),
               style: { width: "100%", maxWidth: width, maxHeight: "100%", overflowY: "auto", borderRadius: 14, background: UI.dialog, padding: "26px 26px 22px", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", color: UI.text },
               children: [
-                /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 15, fontWeight: 500, color: UI.text }, children: title }),
-                body ? /* @__PURE__ */ jsx("p", { style: { margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.6, color: UI.muted }, children: body }) : null,
+                /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: px(15), fontWeight: 500, color: UI.text }, children: title }),
+                body ? /* @__PURE__ */ jsx("p", { style: { margin: "8px 0 0", fontSize: px(12.5), lineHeight: 1.6, color: UI.muted }, children: body }) : null,
                 children
               ]
             }
@@ -68710,7 +69008,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function getEpgWatches() {
     return sanitize3(readPluginJson(LIVE_TV_PLUGIN_ID2, EPG_WATCHES_KEY, []));
   }
-  function write9(list) {
+  function write10(list) {
     writePluginJson(LIVE_TV_PLUGIN_ID2, EPG_WATCHES_KEY, list);
   }
   function normalizeWatchQuery(query) {
@@ -68721,7 +69019,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const current6 = getEpgWatches();
     if (q2.length < EPG_WATCH_MIN_QUERY || current6.some((w) => w.query.toLowerCase() === q2.toLowerCase())) return current6;
     const next = [...current6, { id: `w${now2.toString(36)}${Math.random().toString(36).slice(2, 6)}`, query: q2, createdAt: now2 }];
-    write9(next);
+    write10(next);
     syncNow?.();
     return next;
   }
@@ -68737,13 +69035,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const { action: _old, ...rest } = w;
       return ACTIONS.includes(action) && action !== "remind" ? { ...rest, action } : rest;
     });
-    write9(next);
+    write10(next);
     syncNow?.();
     return next;
   }
   function removeEpgWatch(id) {
     const next = getEpgWatches().filter((w) => w.id !== id);
-    write9(next);
+    write10(next);
     return next;
   }
   function hasEpgWatch(query) {
@@ -68839,7 +69137,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const next = updated.filter((w) => stillThere.has(w.id));
     const added = latest2.filter((w) => !updated.some((u) => u.id === w.id));
     const merged = [...next, ...added];
-    if (JSON.stringify(merged) !== JSON.stringify(latest2)) write9(merged);
+    if (JSON.stringify(merged) !== JSON.stringify(latest2)) write10(merged);
     return discovered;
   }
   var hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
@@ -68906,6 +69204,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var ACTION_ORDER = ["remind", "record", "both"];
   function EpgWatchesCard() {
+    const { px } = useLtScale();
     const { h } = useHubText();
     const watches = useEpgWatches();
     const recordLocked = useFeatureLocked("liveTvRecording");
@@ -68946,7 +69245,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             "data-testid": `lt-epg-watch-${watch.id}`,
             style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", borderTop: `1px solid ${UI.lineSoft}`, padding: "12px 0" },
             children: [
-              /* @__PURE__ */ jsx("p", { style: { margin: 0, flex: "1 1 10rem", minWidth: 0, fontSize: 13.5, color: UI.text, overflowWrap: "anywhere" }, children: watch.query }),
+              /* @__PURE__ */ jsx("p", { style: { margin: 0, flex: "1 1 10rem", minWidth: 0, fontSize: px(13.5), color: UI.text, overflowWrap: "anywhere" }, children: watch.query }),
               /* @__PURE__ */ jsx("div", { role: "group", "aria-label": h("epgWatchActionFor", { query: watch.query }), style: { display: "flex", flexWrap: "wrap", gap: 6 }, children: ACTION_ORDER.map((action) => /* @__PURE__ */ jsx(
                 LtBtn,
                 {
@@ -73932,17 +74231,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function ExperimentalBadge2() {
     const { h } = useHubText();
+    const { px } = useLtScale();
     return /* @__PURE__ */ jsx(
       "span",
       {
         "data-testid": "stalker-experimental",
-        style: { flex: "none", borderRadius: 999, background: UI.accent900, padding: "2px 8px", fontSize: 10.5, fontWeight: 500, letterSpacing: "0.08em", color: UI.text, textTransform: "uppercase" },
+        style: { flex: "none", borderRadius: 999, background: UI.accent900, padding: "2px 8px", fontSize: px(10.5), fontWeight: 500, letterSpacing: "0.08em", color: UI.text, textTransform: "uppercase" },
         children: h("experimental")
       }
     );
   }
   function StalkerLoginSection({ onImported } = {}) {
     const { h, locale } = useHubText();
+    const { px } = useLtScale();
     const rootRef = useRef(null);
     const form = useStalkerLoginForm({
       onImported,
@@ -73987,8 +74288,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         /* @__PURE__ */ jsx(LtBtn, { variant: "accent", onClick: () => void form.connect(), disabled: busy, children: fetchLabel })
       ] }),
       advanced ? /* @__PURE__ */ jsx(LtNote, { style: { marginTop: 6 }, children: h("stalkerAdvancedHint") }) : null,
-      form.error ? /* @__PURE__ */ jsx("p", { role: "alert", style: { margin: "8px 0 0", fontSize: 12.5, color: UI.danger }, children: h(ERROR_KEYS[form.error] ?? "stalkerErrUnreachable") }) : null,
-      okText && !form.error ? /* @__PURE__ */ jsx("p", { role: "status", style: { margin: "8px 0 0", fontSize: 12.5, color: UI.green }, children: okText }) : null,
+      form.error ? /* @__PURE__ */ jsx("p", { role: "alert", style: { margin: "8px 0 0", fontSize: px(12.5), color: UI.danger }, children: h(ERROR_KEYS[form.error] ?? "stalkerErrUnreachable") }) : null,
+      okText && !form.error ? /* @__PURE__ */ jsx("p", { role: "status", style: { margin: "8px 0 0", fontSize: px(12.5), color: UI.green }, children: okText }) : null,
       form.importProgress ? /* @__PURE__ */ jsx(LtNote, { style: { marginTop: 8 }, children: form.importProgress.total ? h("listImportProgress", { received: fmtInt(form.importProgress.received, locale), total: fmtInt(form.importProgress.total, locale) }) : h("listImportProgressUnknown") }) : null
     ] });
   }
@@ -79483,12 +79784,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [phone, setPhone] = useState(false);
     useEffect(() => {
       if (typeof document === "undefined") return;
-      const read13 = () => {
+      const read15 = () => {
         const from = ref?.current ?? null;
         const box = from ? from.closest(`[${TV_SCENE_BOX_ATTR}]`) : document.querySelector(`[${TV_SCENE_BOX_ATTR}]`);
         return box?.getAttribute(TV_SCENE_PHONE_ATTR) === "1";
       };
-      const sync2 = () => setPhone(read13());
+      const sync2 = () => setPhone(read15());
       sync2();
       const observer = new MutationObserver(sync2);
       observer.observe(document.documentElement, {
@@ -81928,6 +82229,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_icons();
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/mobile-header.tsx
+  init_use_large_text2();
   init_tv_ui();
   init_tv_strings();
   init_mobile_tokens();
@@ -81946,6 +82248,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
   function MobileHeader({ title, right, back, onBack, close: close2, onClose, testId }) {
+    const large = useLargeText2();
     const { tt } = useTvText();
     return /* @__PURE__ */ jsxs(
       "div",
@@ -81980,7 +82283,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               children: /* @__PURE__ */ jsx(MIcons.CaretLeft, {})
             }
           ) : null,
-          /* @__PURE__ */ jsx("div", { style: { flex: 1, fontSize: 21, fontWeight: 600, ...ellipsis2 }, children: title }),
+          /* @__PURE__ */ jsx("div", { style: { flex: 1, fontSize: lt(21, large), fontWeight: 600, ...ellipsis2 }, children: title }),
           right ? /* @__PURE__ */ jsx("div", { style: { flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }, children: right }) : null
         ]
       }
@@ -81992,10 +82295,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_logo();
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/mobile-chips.tsx
+  init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
   init_jsx_runtime_shim();
   function MobileChips({ items: items2, value, onChange, testId, emphasisKey, dimKeys }) {
+    const large = useLargeText2();
     return /* @__PURE__ */ jsx("div", { "data-testid": testId, "data-row": "", style: { display: "flex", gap: 8, overflowX: "auto", minHeight: 44, padding: "5px 0", alignItems: "center" }, children: items2.map(({ key, label, id }) => {
       const active5 = key === value;
       const emphasis = emphasisKey !== void 0 && key === emphasisKey;
@@ -82012,7 +82317,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 14,
+            fontSize: lt(14, large),
             whiteSpace: "nowrap",
             flexShrink: 0,
             /*
@@ -82410,10 +82715,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_tokens();
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/mobile-segment.tsx
+  init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
   init_jsx_runtime_shim();
   function MobileSegment({ options, value, onChange, height = 36, testId }) {
+    const large = useLargeText2();
     return /* @__PURE__ */ jsx("div", { "data-testid": testId, style: { display: "flex", padding: 3, borderRadius: 999, background: MT.s08 }, children: options.map(({ key, label }) => {
       const active5 = key === value;
       return /* @__PURE__ */ jsx(
@@ -82428,7 +82735,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 14,
+            fontSize: lt(14, large),
             fontWeight: active5 ? 600 : 400,
             background: active5 ? MT.s16 : "transparent",
             color: active5 ? MT.text : MT.muted,
@@ -82930,6 +83237,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var PCT_PER_MIN_GRID = 100 / 180;
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
+  init_use_large_text2();
   init_mobile_tokens();
   init_mobile_logo();
   init_intl_cache();
@@ -82944,6 +83252,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var NOW_LEAD_PX = 40;
   function TvGuideGridPhone({ model, nav, mode, onModeChange }) {
     const { tt, locale } = useTvText();
+    const large = useLargeText2();
+    const colPx = large.active ? 148 : PHONE_CHANNEL_COL_PX;
+    const extraH = large.active ? 28 : 0;
+    const rowH = PHONE_ROW_H_PX + extraH;
+    const blockH = BLOCK_H + extraH;
     const [group, setGroup] = useState(null);
     const groups = useGuideGroups(model, tt, group);
     const counts3 = useMemo(() => groupCounts(model.channels), [model.channels]);
@@ -82993,26 +83306,26 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         // Kanalerna kommer ur appens index och tablån ur fönsteranropet:
         // tomt betyder "hämtar" tills båda landat, annars saknas tablå.
         /* @__PURE__ */ jsx("div", { "data-testid": "grid-phone-empty", style: { margin: `12px ${MT.PAD}px`, padding: "32px 16px", textAlign: "center", fontSize: 15, color: MT.muted, borderRadius: 12, background: MT.s05 }, children: model.channelsLoading ? tt("loadingChannels") : schedulesLoading ? tt("loadingGuide") : tt("gridEmpty") })
-      ) : /* @__PURE__ */ jsx("div", { ref: scrollRef, "data-scroll": "", "data-testid": "grid-phone-scroll", style: { flex: 1, minHeight: 0, overflow: "auto", marginTop: 8, paddingBottom: MT.SCROLL_PAD_BOTTOM }, children: /* @__PURE__ */ jsxs("div", { style: { position: "relative", minWidth: PHONE_CHANNEL_COL_PX + gridWidth }, children: [
+      ) : /* @__PURE__ */ jsx("div", { ref: scrollRef, "data-scroll": "", "data-testid": "grid-phone-scroll", style: { flex: 1, minHeight: 0, overflow: "auto", marginTop: 8, paddingBottom: MT.SCROLL_PAD_BOTTOM }, children: /* @__PURE__ */ jsxs("div", { style: { position: "relative", minWidth: colPx + gridWidth }, children: [
         /* @__PURE__ */ jsxs("div", { style: { position: "sticky", top: 0, zIndex: 3, display: "flex", minHeight: TIME_ROW_H, background: MT.bg, borderBottom: `1px solid ${MT.line07}` }, children: [
-          /* @__PURE__ */ jsx("div", { style: { position: "sticky", left: 0, zIndex: 1, width: PHONE_CHANNEL_COL_PX, flexShrink: 0, background: MT.bg } }),
-          marks2.map((mark) => /* @__PURE__ */ jsx("div", { "data-testid": "grid-time-label", "data-ms": String(mark), style: { width: 30 * PHONE_PX_PER_MIN, flexShrink: 0, fontSize: 11, color: MT.faint, lineHeight: `${TIME_ROW_H}px`, whiteSpace: "nowrap" }, children: formatClock2(mark, locale) }, mark))
+          /* @__PURE__ */ jsx("div", { style: { position: "sticky", left: 0, zIndex: 1, width: colPx, flexShrink: 0, background: MT.bg } }),
+          marks2.map((mark) => /* @__PURE__ */ jsx("div", { "data-testid": "grid-time-label", "data-ms": String(mark), style: { width: 30 * PHONE_PX_PER_MIN, flexShrink: 0, fontSize: lt(11, large), color: MT.faint, lineHeight: `${TIME_ROW_H}px`, whiteSpace: "nowrap" }, children: formatClock2(mark, locale) }, mark))
         ] }),
         /* @__PURE__ */ jsxs("div", { style: { position: "relative" }, children: [
-          /* @__PURE__ */ jsx("div", { "data-testid": "grid-now-line", style: { position: "absolute", top: 0, bottom: 0, left: PHONE_CHANNEL_COL_PX + nowLeft, width: 2, background: MT.acc, boxShadow: `0 0 12px ${MT.accMix(60)}`, zIndex: 1, pointerEvents: "none" } }),
+          /* @__PURE__ */ jsx("div", { "data-testid": "grid-now-line", style: { position: "absolute", top: 0, bottom: 0, left: colPx + nowLeft, width: 2, background: MT.acc, boxShadow: `0 0 12px ${MT.accMix(60)}`, zIndex: 1, pointerEvents: "none" } }),
           rows.map(({ channel }) => {
             const key = channelKey(channel);
             const entries2 = entriesByChannel.get(key) ?? [];
-            return /* @__PURE__ */ jsxs("div", { style: { display: "flex", height: PHONE_ROW_H_PX, borderBottom: `1px solid ${MT.line07}` }, children: [
+            return /* @__PURE__ */ jsxs("div", { style: { display: "flex", height: rowH, borderBottom: `1px solid ${MT.line07}` }, children: [
               /* @__PURE__ */ jsxs(
                 "div",
                 {
                   "data-testid": "grid-phone-channel",
                   ...station(() => nav.openChannel(channel), (element) => nav.channelMenu(channel, element)),
-                  style: { position: "sticky", left: 0, zIndex: 2, width: PHONE_CHANNEL_COL_PX, flexShrink: 0, background: MT.bg, display: "flex", alignItems: "center", gap: 8, padding: "0 8px", boxSizing: "border-box", cursor: "pointer" },
+                  style: { position: "sticky", left: 0, zIndex: 2, width: colPx, flexShrink: 0, background: MT.bg, display: "flex", alignItems: "center", gap: 8, padding: "0 8px", boxSizing: "border-box", cursor: "pointer" },
                   children: [
                     /* @__PURE__ */ jsx(MobileLogo, { channel, width: 40, height: 28, radius: 6 }),
-                    /* @__PURE__ */ jsx("span", { style: { minWidth: 0, fontSize: 12, fontWeight: 600, ...clamp22 }, children: channel.name })
+                    /* @__PURE__ */ jsx("span", { style: { minWidth: 0, fontSize: lt(12, large), fontWeight: 600, ...clamp22 }, children: channel.name })
                   ]
                 }
               ),
@@ -83030,7 +83343,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                       top: BLOCK_TOP,
                       left: box.left,
                       width: Math.max(box.width - 4, 4),
-                      height: BLOCK_H,
+                      height: blockH,
                       boxSizing: "border-box",
                       borderRadius: 10,
                       padding: box.shape === "marker" ? 0 : "8px 10px",
@@ -83040,7 +83353,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                       cursor: "pointer"
                     },
                     children: box.shape !== "marker" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-                      /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, lineHeight: "16px", ...ellipsis2 }, children: displayTitle(programme.title) }),
+                      /* @__PURE__ */ jsx("div", { style: { fontSize: lt(12, large), fontWeight: 600, lineHeight: large.active ? 1.25 : "16px", ...large.active ? clamp22 : ellipsis2 }, children: displayTitle(programme.title) }),
                       box.shape === "full" ? /* @__PURE__ */ jsx("div", { style: { fontSize: 11, lineHeight: "14px", color: MT.dim, ...ellipsis2 }, children: formatClock2(programme.start, locale) }) : null
                     ] }) : null
                   },
@@ -86750,13 +87063,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [watched, setWatched2] = useState(false);
     useEffect(() => {
       if (!watchKey) return;
-      const read13 = () => {
+      const read15 = () => {
         setInList(isWatching(watchKey));
         setWatched2(isMovieWatched({ tmdbId: watchKey }));
       };
-      read13();
-      const offList = onWatchlistChanged(read13);
-      const offWatched = onWatchedMoviesChanged(read13);
+      read15();
+      const offList = onWatchlistChanged(read15);
+      const offWatched = onWatchedMoviesChanged(read15);
       return () => {
         offList();
         offWatched();
@@ -91339,6 +91652,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_react_shim();
   init_tv_ui();
   init_mobile_tokens();
+  init_use_large_text2();
   init_mobile_icons();
   init_sport_model();
   init_sport_day_model();
@@ -91384,6 +91698,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const next = nextMatchFor(follow, days, ctx.now);
     const crest = crestForFollow(follow, days.flatMap((d) => d?.matches ?? []));
     const alert = followAlert(follow, ctx.settings.alert);
+    const large = useLargeText2();
+    const chipH = large.active ? 44 : 30;
     const alertText = (a) => a === "off" ? ctx.tt("sportAlertOff") : a === "15" ? ctx.tt("sportAlertShort15") : ctx.tt("sportAlertShortKickoff");
     const ruleText = (a) => a === "off" ? ctx.tt("sportAlertOff") : a === "15" ? ctx.tt("sportAlert15") : ctx.tt("sportAlertKickoff");
     const cycle2 = () => {
@@ -91398,12 +91714,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         "data-following": on ? "1" : "0",
         ...station(() => openFollowPage(ctx, follow, days.flatMap((d) => d?.matches ?? []))),
         "aria-label": ctx.tt("sportTeamOpen", { name: follow.name }),
-        style: { ...cardStyle2, minHeight: 64, display: "flex", alignItems: "center", gap: 10, padding: "8px 4px 8px 12px", opacity: on ? 1 : 0.55, cursor: "pointer", flexShrink: 0 },
+        style: { ...cardStyle2, minHeight: 64, display: "flex", alignItems: "center", gap: 10, padding: "8px 4px 8px 12px", opacity: on ? 1 : 0.55, cursor: "pointer", flexShrink: 0, ...large.active ? { flexWrap: "wrap", rowGap: 6 } : {} },
         children: [
           /* @__PURE__ */ jsx(PhoneTeamCrest, { name: follow.name, colorKey: follow.key, src: crest, size: 40 }),
-          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-            /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: follow.name }),
-            /* @__PURE__ */ jsx("div", { style: { fontSize: 12, color: P.muted70, ...ellipsis2 }, children: followNextLine(ctx, follow, next) })
+          /* @__PURE__ */ jsxs("div", { style: { flex: large.active ? "1 1 calc(100% - 60px)" : 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: lt(15, large), fontWeight: 600, ...large.active ? { overflowWrap: "anywhere" } : ellipsis2 }, children: follow.name }),
+            /* @__PURE__ */ jsx("div", { style: { fontSize: lt(12, large), color: P.muted70, ...large.active ? { overflowWrap: "anywhere" } : ellipsis2 }, children: followNextLine(ctx, follow, next) })
           ] }),
           on ? /* @__PURE__ */ jsxs(
             "div",
@@ -91416,7 +91732,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                 cycle2();
               },
               "aria-label": ctx.tt("sportAlertFor", { name: follow.name, rule: ruleText(alert) }),
-              style: { height: 30, padding: "0 8px", borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, cursor: "pointer", background: alert !== "off" ? "rgba(244,132,95,0.2)" : "rgba(252,252,255,0.10)", color: alert !== "off" ? P.coralLight : P.muted70 },
+              style: { height: chipH, padding: "0 8px", borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, fontSize: lt(11, large), fontWeight: 700, cursor: "pointer", background: alert !== "off" ? "rgba(244,132,95,0.2)" : "rgba(252,252,255,0.10)", color: alert !== "off" ? P.coralLight : P.muted70 },
               children: [
                 alert !== "off" ? /* @__PURE__ */ jsx(PIcons.BellOn, {}) : /* @__PURE__ */ jsx(PIcons.BellOff, {}),
                 alertText(alert)
@@ -91434,7 +91750,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               },
               "aria-pressed": follow.record ? "true" : "false",
               "aria-label": ctx.tt("sportRecordFor", { name: follow.name }),
-              style: { height: 30, padding: "0 8px", borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, cursor: "pointer", background: follow.record ? "rgba(229,72,77,0.22)" : "rgba(252,252,255,0.10)", color: follow.record ? "#ff6b6f" : P.muted70 },
+              style: { height: chipH, padding: "0 8px", borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, fontSize: lt(11, large), fontWeight: 700, cursor: "pointer", background: follow.record ? "rgba(229,72,77,0.22)" : "rgba(252,252,255,0.10)", color: follow.record ? "#ff6b6f" : P.muted70 },
               children: [
                 /* @__PURE__ */ jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: 12, height: 12, children: /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "6.5", fill: "currentColor" }) }),
                 ctx.tt("sportRecShort")
@@ -91800,6 +92116,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_recordings();
   init_mobile_tokens();
+  init_use_large_text2();
   init_auto_record();
   init_sport_store();
   init_jsx_runtime_shim();
@@ -91964,8 +92281,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       }
     );
   }
+  var twoLines2 = { minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" };
   function TvRecordingsPhone({ nav }) {
     const { tt, locale } = useTvText();
+    const large = useLargeText2();
+    const clip2 = large.active ? twoLines2 : ellipsis2;
     const { list } = useRecordings(true);
     const groups = groupRecordings(list?.recordings ?? []);
     const { ok, menu } = useActions(nav, tt);
@@ -91986,14 +92306,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           children: [
             /* @__PURE__ */ jsx("span", { style: { flexShrink: 0, color: live2 ? "#ef4444" : MT.dim, display: "inline-flex" }, children: /* @__PURE__ */ jsx(Icons.Record, { size: 22, filled: live2 }) }),
             /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: r.title }),
-              /* @__PURE__ */ jsxs("div", { style: { fontSize: 13, color: MT.dim, ...ellipsis2 }, children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(15, large), fontWeight: 600, ...clip2 }, children: r.title }),
+              /* @__PURE__ */ jsxs("div", { style: { fontSize: lt(13, large), color: MT.dim, ...clip2 }, children: [
                 r.channelName,
                 " \xB7 ",
                 timeLine2(r, locale, tt)
               ] }),
-              originText(r, tt) ? /* @__PURE__ */ jsx("div", { "data-testid": `rec-origin-${r.id}`, style: { fontSize: 12, color: MT.dim, overflowWrap: "anywhere" }, children: originText(r, tt) }) : null,
-              adText(r, tt) ? /* @__PURE__ */ jsx("div", { "data-testid": `rec-ads-${r.id}`, style: { fontSize: 12, color: MT.dim }, children: adText(r, tt) }) : null
+              originText(r, tt) ? /* @__PURE__ */ jsx("div", { "data-testid": `rec-origin-${r.id}`, style: { fontSize: lt(12, large), color: MT.dim, overflowWrap: "anywhere" }, children: originText(r, tt) }) : null,
+              adText(r, tt) ? /* @__PURE__ */ jsx("div", { "data-testid": `rec-ads-${r.id}`, style: { fontSize: lt(12, large), color: MT.dim }, children: adText(r, tt) }) : null
             ] })
           ]
         },
@@ -92003,11 +92323,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsxs("div", { "data-scroll": "", "data-testid": "tv-recordings", style: { flex: 1, overflowY: "auto", padding: `0 ${MT.PAD}px`, paddingBottom: MT.SCROLL_PAD_BOTTOM, display: "flex", flexDirection: "column", gap: 4 }, children: [
       /* @__PURE__ */ jsx("div", { style: { margin: `0 -${MT.PAD}px` }, children: /* @__PURE__ */ jsx(MobileHeader, { title: tt("railRecordings") }) }),
       list && groups.length === 0 ? /* @__PURE__ */ jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24, gap: 8 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 16, fontWeight: 600 }, children: tt("recordingsEmpty") }),
-        /* @__PURE__ */ jsx("div", { style: { color: MT.dim, fontSize: 14 }, children: tt("recordingsEmptyHint") })
+        /* @__PURE__ */ jsx("div", { style: { fontSize: lt(16, large), fontWeight: 600 }, children: tt("recordingsEmpty") }),
+        /* @__PURE__ */ jsx("div", { style: { color: MT.dim, fontSize: lt(14, large) }, children: tt("recordingsEmptyHint") })
       ] }) : null,
       groups.map(({ section, items: items2 }) => /* @__PURE__ */ jsxs("section", { "data-testid": "rec-section", "data-section": section, style: { display: "flex", flexDirection: "column", marginTop: 10 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: MT.dim, marginBottom: 8 }, children: tt(SECTION_LABEL[section]) }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: lt(12, large), fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: MT.dim, marginBottom: 8 }, children: tt(SECTION_LABEL[section]) }),
         items2.map(row)
       ] }, section))
     ] });
@@ -92185,6 +92505,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_mobile_tokens();
   init_mobile_icons();
+  init_use_large_text2();
   init_supporter();
   init_jsx_runtime_shim();
   var BASE_TABS = [
@@ -92212,6 +92533,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const active5 = activeOverride ?? tabForView(view);
     const sportLocked = useFeatureLocked("sportsMode");
     const tabs = tabsFor(showLibrary, !sportLocked);
+    const large = useLargeText2();
     return /* @__PURE__ */ jsx(
       "nav",
       {
@@ -92241,20 +92563,21 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               ...station(() => key === "more" ? onMore() : onGo(key), void 0, { ...isActive ? { "aria-current": "page" } : {}, "aria-label": tt(label) }),
               style: {
                 flex: 1,
-                minHeight: MT.TAB_BAR,
+                minWidth: 0,
+                minHeight: large.active ? Math.max(48, MT.TAB_BAR) : MT.TAB_BAR,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 3,
                 color: isActive ? MT.acc : "rgba(243,244,248,0.55)",
-                fontSize: 11,
+                fontSize: lt(11, large),
                 fontWeight: isActive ? 600 : 400,
                 cursor: "pointer"
               },
               children: [
-                /* @__PURE__ */ jsx(Icon2, { size: 22 }),
-                /* @__PURE__ */ jsx("span", { children: tt(label) })
+                /* @__PURE__ */ jsx(Icon2, { size: large.active ? 28 : 22 }),
+                large.active && !isActive ? null : /* @__PURE__ */ jsx("span", { style: large.active ? { overflow: "visible", whiteSpace: "nowrap" } : void 0, children: tt(label) })
               ]
             },
             key
@@ -93130,7 +93453,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
   var line = { display: "block", minWidth: 0, maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
-  var twoLines = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", minWidth: 0, maxWidth: "100%", overflow: "hidden", whiteSpace: "normal", overflowWrap: "anywhere" };
+  var twoLines3 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", minWidth: 0, maxWidth: "100%", overflow: "hidden", whiteSpace: "normal", overflowWrap: "anywhere" };
   var CARD_BG = "rgba(17, 20, 32, 0.94)";
   function SportRowCard({ match: m, now: now2, locale, tt, overrides, hideScore, width, mirror, onOpen }) {
     const st = statusAt(m, now2);
@@ -93183,7 +93506,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             score ? /* @__PURE__ */ jsx("span", { "data-testid": "sport-row-score", style: { flexShrink: 0, fontSize: "var(--st-h3, 1rem)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: side3 === "home" ? score.home : score.away }) : null
           ] }, side3)) }) : (
             // maxHeight = två rader även där line-clamp saknas (gamla webbvyer).
-            /* @__PURE__ */ jsx("span", { "data-testid": "sport-row-title", style: { ...twoLines, fontSize: "var(--st-body, 0.875rem)", fontWeight: 600, lineHeight: 1.3, maxHeight: "2.6em" }, children: matchTitle(m) })
+            /* @__PURE__ */ jsx("span", { "data-testid": "sport-row-title", style: { ...twoLines3, fontSize: "var(--st-body, 0.875rem)", fontWeight: 600, lineHeight: 1.3, maxHeight: "2.6em" }, children: matchTitle(m) })
           ),
           /* @__PURE__ */ jsx("span", { "data-testid": "sport-row-channel", style: { ...line, fontSize: "var(--st-small, 0.75rem)", color: DIM3 }, children: channel })
         ] })
@@ -93373,13 +93696,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         return;
       }
       let frame = 0;
-      const read13 = () => {
+      const read15 = () => {
         frame = 0;
         setUrl(readHomeHeroImage(document));
       };
-      read13();
+      read15();
       const observer = new MutationObserver(() => {
-        if (!frame) frame = requestAnimationFrame(read13);
+        if (!frame) frame = requestAnimationFrame(read15);
       });
       observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-active"] });
       return () => {
@@ -93557,7 +93880,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.23.1"
+      version: "0.24.0"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -93578,7 +93901,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.23.1",
+    version: "0.24.0",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",
