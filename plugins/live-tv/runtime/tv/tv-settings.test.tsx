@@ -413,6 +413,19 @@ describe('TvSettingsView', () => {
     expect(paths.some((p) => p.startsWith('/api/stalker'))).toBe(false)
   })
 
+  it('Guide alerts: OK på valraden växlar Påminn → Spela in → Båda', async () => {
+    const { addEpgWatch, getEpgWatches } = await import('../epg-watches')
+    const [w] = addEpgWatch('Bond')
+    mount('alerts')
+    const row = await screen.findByTestId(`guide-alert-action-${w.id}`)
+    expect(row).toHaveTextContent('Remind')
+    fireEvent.click(row)
+    expect(getEpgWatches()[0].action).toBe('record')
+    expect(await screen.findByTestId(`guide-alert-action-${w.id}`)).toHaveTextContent('Record')
+    // Raden för att ta bort finns kvar.
+    expect(screen.getByTestId(`guide-alert-${w.id}`)).toHaveTextContent('Remove')
+  })
+
   it('Förskjut tablån: väljaren sparar värdet och raden visar det', async () => {
     const { getEpgShiftMinutes, setEpgShiftMinutes } = await import('../epg-shift')
     setEpgShiftMinutes(0)

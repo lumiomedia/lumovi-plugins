@@ -6,6 +6,7 @@ import { epgSearch } from './index-client'
 import { resolveChannelKeys } from './channel-resolver'
 import { getReminders, reminderId, replaceKeywordReminders, type Reminder } from './reminders'
 import type { EpgProgramme } from './epg/types'
+import { reconcileAutoRecordings, type AutoRecordWant } from './auto-record'
 
 /*
   BEVAKA I TABLÅN.
@@ -38,7 +39,17 @@ export interface EpgWatch {
   primedAt?: number
   /** Påminnelse-id:n som redan setts för sökordet (kommande program). */
   seen?: string[]
+  /**
+   * Vad en träff gör: påminn (standard, även när fältet saknas), spela in
+   * (auto-record.ts) eller båda. Inspelning kräver Plus; utan blir det en
+   * påminnelse.
+   */
+  action?: EpgWatchAction
 }
+
+export type EpgWatchAction = 'remind' | 'record' | 'both'
+const ACTIONS: EpgWatchAction[] = ['remind', 'record', 'both']
+const actionOf = (w: EpgWatch): EpgWatchAction => w.action ?? 'remind'
 
 export interface EpgWatchHit {
   watch: EpgWatch
@@ -62,6 +73,7 @@ function sanitize(raw: unknown): EpgWatch[] {
       createdAt: typeof w.createdAt === 'number' ? w.createdAt : 0,
       primedAt: typeof w.primedAt === 'number' ? w.primedAt : undefined,
       seen: Array.isArray(w.seen) ? w.seen.filter((s): s is string => typeof s === 'string') : undefined,
+      ...(w.action && ACTIONS.includes(w.action) && w.action !== 'remind' ? { action: w.action } : {}),
     })
   }
   return out
@@ -87,6 +99,27 @@ export function addEpgWatch(query: string, now: number = Date.now()): EpgWatch[]
   const next = [...current, { id: `w${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, query: q, createdAt: now }]
   write(next)
   // Användarens eget ord: sök direkt, inte om en halvtimme.
+  syncNow?.()
+  return next
+}
+
+/** Nästa val i ordningen Påminn → Spela in → Båda (TV:ns OK-knapp). */
+export function nextEpgWatchAction(current: EpgWatchAction): EpgWatchAction {
+  return ACTIONS[(ACTIONS.indexOf(current) + 1) % ACTIONS.length]
+}
+
+export function epgWatchAction(w: EpgWatch): EpgWatchAction {
+  return actionOf(w)
+}
+
+/** Påminn / Spela in / Båda för ett sökord. `remind` lagras som frånvaro. */
+export function setEpgWatchAction(id: string, action: EpgWatchAction): EpgWatch[] {
+  const next = getEpgWatches().map((w) => {
+    if (w.id !== id) return w
+    const { action: _old, ...rest } = w
+    return ACTIONS.includes(action) && action !== 'remind' ? { ...rest, action } : rest
+  })
+  write(next)
   syncNow?.()
   return next
 }
@@ -171,6 +204,8 @@ export function updateWatchSeen(
 export interface EpgWatchSyncDeps {
   search: typeof epgSearch
   resolve: (keys: string[]) => Promise<Array<M3uChannel & { key: string }>>
+  /** Avstämningen av inspelningar (auto-record.ts); utbytbar i tester. */
+  reconcile?: typeof reconcileAutoRecordings
 }
 
 const defaultDeps: EpgWatchSyncDeps = {
@@ -184,10 +219,17 @@ export async function syncEpgWatches(
   deps: EpgWatchSyncDeps = defaultDeps,
 ): Promise<{ watch: EpgWatch; reminders: Reminder[] }[]> {
   const watches = getEpgWatches()
+  const reconcile = deps.reconcile ?? reconcileAutoRecordings
   if (watches.length === 0) {
     replaceKeywordReminders([], now)
+    // Sista sökordet borttaget: dess planerade inspelningar ska bort också.
+    await reconcile('watch', [], { now }).catch(() => 'unavailable' as const)
     return []
   }
+  const wants: AutoRecordWant[] = []
+  const failedIds: string[] = []
+  /** Påminnelser för sökord som bara ska spela in — används om Plus saknas. */
+  const recordOnly: Reminder[] = []
   const all: Reminder[] = []
   const updated: EpgWatch[] = []
   const discovered: { watch: EpgWatch; reminders: Reminder[] }[] = []
@@ -209,16 +251,23 @@ export async function syncEpgWatches(
       // och låt nästa synk försöka. Inga påminnelser tas bort på ett fel.
       updated.push(watch)
       failed = true
+      failedIds.push(watch.id)
       continue
     }
     const result = updateWatchSeen(watch, reminders, now)
     updated.push(result.watch)
-    all.push(...reminders)
+    const action = actionOf(watch)
+    if (action !== 'record') all.push(...reminders)
+    else recordOnly.push(...reminders)
+    if (action !== 'remind') for (const reminder of reminders) wants.push({ originId: watch.id, reminder })
     if (result.discovered.length > 0) discovered.push({ watch, reminders: result.discovered })
   }
   // Påminnelserna bär inte sitt sökord, så ett misslyckat sökord kan inte
   // pekas ut: behåll då de befintliga och lägg de nya ovanpå.
   const keep = failed ? getReminders(now).filter((r) => r.origin === 'keyword') : []
+  const recorded = await reconcile('watch', wants, { keepOriginIds: failedIds, now }).catch(() => 'unavailable' as const)
+  // Utan Plus spelas ingenting in — då påminner "Spela in"-sökorden i stället.
+  if (recorded === 'locked') all.push(...recordOnly)
   replaceKeywordReminders([...keep, ...all], now)
   // Sökorden kan ha ändrats under synken: skriv bara tillbaka dem som finns kvar.
   // Bara när något faktiskt ändrats: listan synkas mellan enheter.

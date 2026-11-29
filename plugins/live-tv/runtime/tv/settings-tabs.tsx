@@ -1,6 +1,8 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isFeatureLocked } from '../supporter'
+import { showPlusLocked } from './plus-lock'
 import { playlistTitle } from '../playlist-title'
 import {
   addChannelToLiveTvList,
@@ -55,8 +57,8 @@ import type { TvNav, TvViewProps } from './tv-shell'
 import { TvCategoryPicker, TvListPicker } from './tv-list-picker'
 import { TvCurationPicker } from './tv-curation-picker'
 import { useTextPrompt } from './tv-text-entry'
-import { addEpgWatch, removeEpgWatch } from '../epg-watches'
-import { useEpgWatches } from '../epg-watches-settings'
+import { addEpgWatch, epgWatchAction, nextEpgWatchAction, removeEpgWatch, setEpgWatchAction } from '../epg-watches'
+import { epgWatchActionLabel, useEpgWatches } from '../epg-watches-settings'
 import { hubText } from '../hub-strings'
 import { helpSections } from './help-content'
 import { PickerPanel } from './picker-panel'
@@ -1199,7 +1201,21 @@ export function GuideAlertsTab({ nav, phone = false }: { nav: TvNav; phone?: boo
         />
       ) : null}
       {watches.map((watch) => (
-        <Row phone={phone} key={watch.id} testId={`guide-alert-${watch.id}`} label={watch.query} right={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />
+        <Fragment key={watch.id}>
+          {/* Påminn → Spela in → Båda; inspelning är Plus (låst visar förklaringen). */}
+          <Row
+            phone={phone}
+            testId={`guide-alert-action-${watch.id}`}
+            label={h('epgWatchActionFor', { query: watch.query })}
+            right={epgWatchActionLabel(h, epgWatchAction(watch))}
+            onOk={() => {
+              const next = nextEpgWatchAction(epgWatchAction(watch))
+              if (next !== 'remind' && isFeatureLocked('liveTvRecording')) { showPlusLocked(lang, 'liveTvRecording'); return }
+              setEpgWatchAction(watch.id, next)
+            }}
+          />
+          <Row phone={phone} testId={`guide-alert-${watch.id}`} label={watch.query} right={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />
+        </Fragment>
       ))}
       {keyboard.node}
     </section>

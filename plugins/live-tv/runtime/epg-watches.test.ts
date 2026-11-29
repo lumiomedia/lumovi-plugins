@@ -5,11 +5,13 @@ import {
   getEpgWatches,
   keywordReminders,
   removeEpgWatch,
+  setEpgWatchAction,
   syncEpgWatches,
   updateWatchSeen,
   type EpgWatchSyncDeps,
 } from './epg-watches'
 import { getReminders, replaceSportReminders, toggleReminder } from './reminders'
+import type { AutoRecordResult, AutoRecordWant } from './auto-record'
 
 const NOW = Date.now()
 const H = 60 * 60_000
@@ -22,6 +24,7 @@ function deps(items: { key: string; programme: { title: string; start: number; s
   return {
     search: async () => items,
     resolve: async (keys) => channels.filter((c) => keys.includes(c.key)),
+    reconcile: async () => 'ok',
   }
 }
 
@@ -108,9 +111,82 @@ describe('bevaka i tablån', () => {
   it('ett sökfel tar inte bort befintliga påminnelser', async () => {
     addEpgWatch('Bond', NOW)
     await syncEpgWatches(NOW, deps([{ key: 'k-svt', programme: { title: 'Goldfinger', start: NOW + H, stop: NOW + 2 * H } }]))
-    await syncEpgWatches(NOW, { search: async () => { throw new Error('busy') }, resolve: async () => [] })
+    await syncEpgWatches(NOW, { search: async () => { throw new Error('busy') }, resolve: async () => [], reconcile: async () => 'ok' })
     // Felet hoppas över för sökordet; listan som skrivs är den tomma för just det — påminnelsen
     // ska ändå inte försvinna förrän en lyckad sökning säger det.
     expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
+  })
+
+  describe('spela in i stället för att påminna', () => {
+    type Call = { kind: string; wants: AutoRecordWant[]; keep: string[] }
+    function recDeps(items: Parameters<typeof deps>[0], result: AutoRecordResult = 'ok', fail = false) {
+      const calls: Call[] = []
+      const base = deps(items)
+      const d: EpgWatchSyncDeps = {
+        ...base,
+        ...(fail ? { search: async () => { throw new Error('busy') } } : {}),
+        reconcile: async (kind, wants, opts) => { calls.push({ kind, wants, keep: opts?.keepOriginIds ?? [] }); return result },
+      }
+      return { d, calls }
+    }
+    const hit = [{ key: 'k-svt', programme: { title: 'Goldfinger', start: NOW + H, stop: NOW + 2 * H } }]
+
+    it('gammal lagring utan action påminner och önskar inga inspelningar', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      expect(getEpgWatches().find((x) => x.id === w.id)?.action).toBeUndefined()
+      const { d, calls } = recDeps(hit)
+      await syncEpgWatches(NOW, d)
+      expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
+      expect(calls).toEqual([{ kind: 'watch', wants: [], keep: [] }])
+    })
+
+    it('Spela in: ingen påminnelse, men ett önskemål med bevakningens id', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'record')
+      const { d, calls } = recDeps(hit)
+      await syncEpgWatches(NOW, d)
+      expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(0)
+      expect(calls[0].wants.map((x) => x.originId)).toEqual([w.id])
+      expect(calls[0].wants[0].reminder.title).toBe('Goldfinger')
+    })
+
+    it('Båda: påminnelse och inspelning', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'both')
+      const { d, calls } = recDeps(hit)
+      await syncEpgWatches(NOW, d)
+      expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
+      expect(calls[0].wants).toHaveLength(1)
+    })
+
+    it('ett sökord vars sökning föll skyddas från borttagning', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'record')
+      const { d, calls } = recDeps(hit, 'ok', true)
+      await syncEpgWatches(NOW, d)
+      expect(calls[0].keep).toEqual([w.id])
+    })
+
+    it('utan Plus (locked) blir Spela in en påminnelse', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'record')
+      const { d } = recDeps(hit, 'locked')
+      await syncEpgWatches(NOW, d)
+      expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
+    })
+
+    it('inga sökord kvar: avstämningen får en tom lista (tar bort planerade)', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      removeEpgWatch(w.id)
+      const { d, calls } = recDeps([])
+      await syncEpgWatches(NOW, d)
+      expect(calls).toEqual([{ kind: 'watch', wants: [], keep: [] }])
+    })
+
+    it('okänd action i lagringen tolkas som påminn', () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'konstig' as never)
+      expect(getEpgWatches()[0].action).toBeUndefined()
+    })
   })
 })

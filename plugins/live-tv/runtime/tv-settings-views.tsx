@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { isFeatureLocked, openSupporterSettings } from './supporter'
 import { getTvKeyboardPanel, useLang } from '@/lib/plugin-sdk'
 import { TVS, TvBtns, TvConfirmPanel, TvEyebrow, TvFocusStyle, TvNote, TvPanel, TvRow } from './tv-settings-ui'
 import { fmtInt, useToast } from './settings-ui'
@@ -14,8 +15,8 @@ import { curationSummary, formatFetchedAt } from './playlist-card'
 import { playlistTitle } from './playlist-title'
 import { isStalkerList } from './stalker-logins'
 import { useEpgStatus } from './hooks/useEpgStatus'
-import { useEpgWatches } from './epg-watches-settings'
-import { EPG_WATCH_MIN_QUERY, addEpgWatch, removeEpgWatch } from './epg-watches'
+import { epgWatchActionLabel, useEpgWatches } from './epg-watches-settings'
+import { EPG_WATCH_MIN_QUERY, addEpgWatch, epgWatchAction, nextEpgWatchAction, removeEpgWatch, setEpgWatchAction } from './epg-watches'
 import { useVodLibrarySources } from './hooks/useVodLibrarySources'
 import { TvVodCategoriesPanel, useSourceHasVod } from './vod-categories-picker'
 import { useTvText } from './tv/tv-strings'
@@ -174,7 +175,20 @@ export function TvSettingsPage() {
             onOk={() => { addEpgWatch(watchDraft); setWatchDraft('') }}
           />
           {watches.map((watch) => (
-            <TvRow key={watch.id} testId={`tv-epg-watch-${watch.id}`} label={watch.query} value={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />
+            <Fragment key={watch.id}>
+              {/* Påminn → Spela in → Båda; inspelning är Plus (låst öppnar supporterinställningarna). */}
+              <TvRow
+                testId={`tv-epg-watch-action-${watch.id}`}
+                label={h('epgWatchActionFor', { query: watch.query })}
+                value={epgWatchActionLabel(h, epgWatchAction(watch))}
+                onOk={() => {
+                  const next = nextEpgWatchAction(epgWatchAction(watch))
+                  if (next !== 'remind' && isFeatureLocked('liveTvRecording')) { openSupporterSettings(); return }
+                  setEpgWatchAction(watch.id, next)
+                }}
+              />
+              <TvRow testId={`tv-epg-watch-${watch.id}`} label={watch.query} value={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />
+            </Fragment>
           ))}
         </>
       ) : null}
