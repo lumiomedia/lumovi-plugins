@@ -33,6 +33,14 @@ export interface Recording {
   createdAt: number
   /** Satt när en tablåbevakning eller sportföljning planerade jobbet (auto-record.ts). */
   origin?: RecordingOrigin | null
+  /** Reklampauser (sekunder) som värden hittat i den färdiga filen. */
+  adBreaks?: AdBreak[] | null
+  analysis?: 'pending' | 'running' | 'done' | 'failed' | null
+}
+
+export interface AdBreak {
+  start: number
+  end: number
 }
 
 export interface RecordingOrigin {

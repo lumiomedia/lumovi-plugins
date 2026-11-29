@@ -113,6 +113,8 @@ export interface StreamPlayRequest {
   year?: number | null
   season?: number
   episode?: number
+  /** Inspelningens reklampauser (sekunder) — spelarens "Hoppa över reklam". */
+  adBreaks?: { start: number; end: number }[]
 }
 
 export interface TvNav {
@@ -960,6 +962,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
             year={stream.year ?? undefined}
             season={stream.season}
             episode={stream.episode}
+            adBreaks={stream.adBreaks}
             onClose={() => setStream(null)}
           />
         </div>

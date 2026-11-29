@@ -12,6 +12,12 @@ import { skipAutoRecording } from '../auto-record'
 import { getEpgWatches } from '../epg-watches'
 import { followOriginId, getFollows } from '../sport/sport-store'
 
+/** "Reklam hittad: 2 pauser" när värdens analys är klar och hittade något. */
+function adText(r: Recording, tt: (k: TvStringKey, v?: Record<string, string | number>) => string): string | null {
+  const n = r.analysis === 'done' ? r.adBreaks?.length ?? 0 : 0
+  return n > 0 ? tt(n === 1 ? 'recAdsFoundOne' : 'recAdsFound', { n }) : null
+}
+
 /** "Från bevakning: Bond" för automatiska inspelningar (auto-record.ts); null för manuella. */
 function originText(r: Recording, tt: (k: TvStringKey, v?: Record<string, string | number>) => string): string | null {
   const origin = r.origin
@@ -76,7 +82,7 @@ export function TvRecordings(props: TvViewProps) {
 }
 
 function useActions(nav: TvViewProps['nav'], tt: ReturnType<typeof useTvText>['tt']) {
-  const play = (r: Recording) => nav.playStream({ url: recordingPlayUrl(r.id), title: r.title })
+  const play = (r: Recording) => nav.playStream({ url: recordingPlayUrl(r.id), title: r.title, ...(r.adBreaks && r.adBreaks.length > 0 ? { adBreaks: r.adBreaks } : {}) })
   const confirmDelete = (r: Recording, element: HTMLElement) => nav.openMenu({
     title: tt('recDeleteConfirm'),
     element,
@@ -167,6 +173,7 @@ function RecordingCard({ r, locale, tt, onOk, onHold, init }: { r: Recording; lo
         </div>
         <div style={{ fontSize: dp(15), color: 'rgba(243,244,248,0.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
         {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: dp(14), color: 'rgba(243,244,248,0.5)', overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
+        {adText(r, tt) ? <div data-testid={`rec-ads-${r.id}`} style={{ fontSize: dp(14), color: 'rgba(243,244,248,0.5)' }}>{adText(r, tt)}</div> : null}
       </div>
     </div>
   )
@@ -193,6 +200,7 @@ function TvRecordingsPhone({ nav }: TvViewProps) {
           <div style={{ fontSize: 15, fontWeight: 600, ...ellipsis }}>{r.title}</div>
           <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
           {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: 12, color: MT.dim, overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
+          {adText(r, tt) ? <div data-testid={`rec-ads-${r.id}`} style={{ fontSize: 12, color: MT.dim }}>{adText(r, tt)}</div> : null}
         </div>
       </div>
     )

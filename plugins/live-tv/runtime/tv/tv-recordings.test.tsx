@@ -72,6 +72,19 @@ describe('TvRecordings', () => {
     expect(screen.queryAllByTestId(/^rec-origin-/)).toHaveLength(3)
   })
 
+  it('en analyserad inspelning skickar reklampauserna till spelaren och visar antalet', async () => {
+    const breaks = [{ start: 600, end: 840 }, { start: 1800, end: 2040 }]
+    const done = rec({ id: 'ad1', title: 'Fotboll', status: 'done', adBreaks: breaks, analysis: 'done' })
+    const seeded: RecordingList = { ...list, recordings: [done] }
+    __seedRecordingsForTests(seeded)
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => json(String(input).endsWith('/list') ? seeded : {})))
+    const n = nav()
+    render(<TvRecordings model={model} nav={n} />)
+    expect(await screen.findByText('Ads found: 2 breaks')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Fotboll'))
+    expect(n.playStream).toHaveBeenCalledWith(expect.objectContaining({ adBreaks: breaks }))
+  })
+
   it('groups recordings into sections in order', () => {
     __seedRecordingsForTests(list)
     render(<TvRecordings model={model} nav={nav()} params={{}} settings={getTvSettings()} phone={false} />)
