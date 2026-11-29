@@ -11,7 +11,9 @@
  * Portal i appen: http://127.0.0.1:8788/c/  MAC: valfri (loggas maskerad)
  *
  * --cookie-on-stream: strömmarna (/stream/*) kräver MAC-cookien, som hos
- * portaler där bryggan måste proxa i stället för att peka vidare (302).
+ * portaler där bryggan måste proxa i stället för att peka vidare (302). Då
+ * serveras en lokal HLS (huvudlista → variant → segment, relativa och
+ * absoluta adresser) där varje steg kräver cookien.
  *
  * Svarar på de två vanliga sökvägarna: /portal.php och
  * /stalker_portal/server/load.php. get_all_channels svarar TOMT så att
@@ -164,11 +166,49 @@ function api(req, res, url) {
   return js(res, [])
 }
 
-function proxyStream(req, res) {
+/** En MPEG-TS-nullpaketsföljd: giltig TS, ingen bild — räcker för att se att kedjan går. */
+function nullSegment(packets = 64) {
+  const buf = Buffer.alloc(188 * packets, 0xff)
+  for (let i = 0; i < packets; i++) buf.set([0x47, 0x1f, 0xff, 0x10], i * 188)
+  return buf
+}
+
+/**
+ * Lokal HLS bakom cookien (--cookie-on-stream): huvudlistan pekar RELATIVT på
+ * varianten, varianten har ett relativt och ett ABSOLUT segment. Varje steg
+ * kräver MAC-cookien — precis det bryggans proxyläge måste klara.
+ */
+function localHls(res, pathname) {
+  if (/^\/stream\/[a-z_]+\.m3u8$/.test(pathname)) {
+    res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' })
+    return res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nhls/variant.m3u8?v=1\n')
+  }
+  if (pathname === '/stream/hls/variant.m3u8') {
+    res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' })
+    return res.end([
+      '#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', '#EXT-X-MEDIA-SEQUENCE:0',
+      '#EXTINF:2.0,', 'seg0.ts',
+      '#EXTINF:2.0,', `http://127.0.0.1:${port}/stream/hls/seg1.ts`,
+      '#EXT-X-ENDLIST', '',
+    ].join('\n'))
+  }
+  if (/^\/stream\/hls\/seg\d+\.ts$/.test(pathname)) {
+    res.writeHead(200, { 'Content-Type': 'video/mp2t' })
+    return res.end(nullSegment())
+  }
+  res.writeHead(404)
+  res.end()
+}
+
+function proxyStream(req, res, url) {
   if (cookieOnStream && !/mac=/.test(req.headers.cookie ?? '')) {
-    console.log('[portal] ström utan cookie → 403')
+    console.log(`[portal] ${url.pathname} utan cookie → 403`)
     res.writeHead(403)
     return res.end()
+  }
+  if (cookieOnStream) {
+    console.log(`[portal] ${url.pathname} med cookie`)
+    return localHls(res, url.pathname)
   }
   const target = new URL(req.url.includes('/stream/vod') ? BIPBOP : HLS)
   console.log(`[portal] ström → ${target.host}`)
@@ -179,7 +219,7 @@ function proxyStream(req, res) {
 createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${port}`)
   if (url.pathname === '/portal.php' || url.pathname === '/stalker_portal/server/load.php') return api(req, res, url)
-  if (url.pathname.startsWith('/stream/')) return proxyStream(req, res)
+  if (url.pathname.startsWith('/stream/')) return proxyStream(req, res, url)
   res.writeHead(404)
   res.end()
 }).listen(port, '127.0.0.1', () => {
