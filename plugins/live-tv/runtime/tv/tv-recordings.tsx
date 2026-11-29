@@ -8,6 +8,21 @@ import { useTvText, type TvStringKey } from './tv-strings'
 import { deleteRecording, formatBytes, recordingPlayUrl, stopRecording, useRecordings, type RecStatus, type Recording } from '../recordings'
 import { MT, ellipsis } from './mobile/mobile-tokens'
 import { MobileHeader } from './mobile/mobile-header'
+import { getEpgWatches } from '../epg-watches'
+import { getFollows } from '../sport/sport-store'
+import { followOriginId } from '../sport/sport-alerts'
+
+/** "Från bevakning: Bond" för automatiska inspelningar (auto-record.ts); null för manuella. */
+function originText(r: Recording, tt: (k: TvStringKey, v?: Record<string, string | number>) => string): string | null {
+  const origin = r.origin
+  if (!origin) return null
+  if (origin.kind === 'watch') {
+    const query = getEpgWatches().find((w) => w.id === origin.id)?.query
+    return query ? tt('recFromWatch', { name: query }) : tt('recFromWatchBare')
+  }
+  const name = getFollows().find((f) => followOriginId(f) === origin.id)?.name
+  return name ? tt('recFromSport', { name }) : tt('recFromSportBare')
+}
 
 /*
   INSPELNINGAR — vyn i rälsen (skrivbord/TV) och i telefonens Mer-ark.
@@ -149,6 +164,7 @@ function RecordingCard({ r, locale, tt, onOk, onHold, init }: { r: Recording; lo
           {live ? <Tag variant="live">{tt('recording')}</Tag> : null}
         </div>
         <div style={{ fontSize: dp(15), color: 'rgba(243,244,248,0.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
+        {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: dp(14), color: 'rgba(243,244,248,0.5)', overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
       </div>
     </div>
   )
@@ -174,6 +190,7 @@ function TvRecordingsPhone({ nav }: TvViewProps) {
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <div style={{ fontSize: 15, fontWeight: 600, ...ellipsis }}>{r.title}</div>
           <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{r.channelName} · {timeLine(r, locale, tt)}</div>
+          {originText(r, tt) ? <div data-testid={`rec-origin-${r.id}`} style={{ fontSize: 12, color: MT.dim, overflowWrap: 'anywhere' }}>{originText(r, tt)}</div> : null}
         </div>
       </div>
     )

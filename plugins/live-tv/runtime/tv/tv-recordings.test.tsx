@@ -38,6 +38,26 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('TvRecordings', () => {
+  it('en automatisk inspelning säger vilken bevakning eller följning som gjorde den', async () => {
+    const { addEpgWatch } = await import('../epg-watches')
+    const { toggleFollow } = await import('../sport/sport-store')
+    const [w] = addEpgWatch('Bond')
+    toggleFollow({ sport: 'football', kind: 'team', key: 'hammarby', name: 'Hammarby' })
+    const seeded: RecordingList = { ...list, recordings: [
+      rec({ id: 'a1', title: 'Goldfinger', origin: { kind: 'watch', id: w.id } }),
+      rec({ id: 'a2', title: 'AIK - Hammarby', origin: { kind: 'sport', id: 'football:team:hammarby' } }),
+      rec({ id: 'a3', title: 'Gammal', origin: { kind: 'watch', id: 'borta' } }),
+      rec({ id: 'm1', title: 'Manuell' }),
+    ] }
+    __seedRecordingsForTests(seeded)
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => json(String(input).endsWith('/list') ? seeded : {})))
+    render(<TvRecordings model={model} nav={nav()} />)
+    expect(await screen.findByText('From guide alert: Bond')).toBeInTheDocument()
+    expect(screen.getByText('From sport: Hammarby')).toBeInTheDocument()
+    expect(screen.getByText('From a guide alert')).toBeInTheDocument()
+    expect(screen.queryAllByTestId(/^rec-origin-/)).toHaveLength(3)
+  })
+
   it('groups recordings into sections in order', () => {
     __seedRecordingsForTests(list)
     render(<TvRecordings model={model} nav={nav()} params={{}} settings={getTvSettings()} phone={false} />)
