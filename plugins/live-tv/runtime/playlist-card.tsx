@@ -11,6 +11,8 @@ import { getLiveTvListFormat, getLiveTvLists, getXtreamLogins, isLogoFallbackEna
 import { LIVE_FORMATS } from './live-format'
 import { listHasLiveFormat, liveFormatOptionLabel } from './live-format-resolve'
 import { playlistTitle } from './playlist-title'
+import { isStalkerList } from './stalker-logins'
+import { ExperimentalBadge } from './stalker-login-section'
 
 /**
  * Kvittots tidsstämpel. Idag räcker klockslaget; är hämtningen äldre säger
@@ -107,7 +109,7 @@ export function PlaylistCard({ list, busy, onCategories, onUpdate, onRemove, onR
       setLogoComplete({ status: 'error', error: err instanceof Error ? err.message : String(err) })
     }
   }
-  const kindLabel = kind === 'xtream' ? h('kindXtream') : kind === 'm3u' ? h('kindM3u') : h('kindCustom')
+  const kindLabel = isStalkerList(list) ? h('kindStalker') : kind === 'xtream' ? h('kindXtream') : kind === 'm3u' ? h('kindM3u') : h('kindCustom')
   const meta = busy
     ? h('fetching')
     : h('playlistMeta', {
@@ -152,6 +154,7 @@ export function PlaylistCard({ list, busy, onCategories, onUpdate, onRemove, onR
       >
         <span style={{ minWidth: 0, flex: 1 }}>
           <span style={{ display: 'block', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13.5, fontWeight: 500, color: UI.text }}>{host}</span>
+          {isStalkerList(list) ? <span style={{ display: 'flex', marginTop: 4 }}><ExperimentalBadge /></span> : null}
           <span style={{ display: 'block', margin: '4px 0 0', fontSize: 12.5, color: UI.muted }}>{meta}</span>
           {!open && status ? (
             <span data-testid={`playlist-status-${list.id}`} style={{ display: 'block', margin: '2px 0 0', fontSize: 12.5, color: status.color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{status.text}</span>

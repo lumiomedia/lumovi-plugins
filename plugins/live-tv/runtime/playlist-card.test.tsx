@@ -92,6 +92,13 @@ describe('PlaylistCard (handoff §3.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Categories' }))
     expect(spies.onCategories).toHaveBeenCalledTimes(2)
   })
+  it('Stalker: etiketten Stalker och märket Experimental', () => {
+    const stalker = list({ id: 's1', name: 'Stalker', kind: 'xtream', source: 'xtream://127.0.0.1:3012/stk-1', xtreamLoginId: 'stk-1', channelCount: 12, fetchedAt: today.toISOString(), groups: [] })
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login, { id: 'stk-1', base: 'http://127.0.0.1:3012', username: 'stk-1', password: 'k', format: 'ts', categoryIds: [], via: 'stalker' }])
+    mount(stalker)
+    expect(screen.getByText(/^Stalker · 12 channels/)).toBeInTheDocument()
+    expect(screen.getByText('Experimental')).toBeInTheDocument()
+  })
   it('Xtream: "Update channels", och kontostatus från panelen på statusraden', async () => {
     mount(xtream)
     expect(screen.getByRole('button', { name: 'Update channels' })).toBeInTheDocument()

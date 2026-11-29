@@ -49,6 +49,8 @@ import { PlusLockedPanel } from './tv/plus-lock-panel'
 import { SportBackdropSettingsDesktop } from './sport/sport-backdrop-settings'
 import { SportSpoilerSettingsDesktop } from './sport/sport-spoiler-settings'
 import { XtreamLoginSection, prefillXtreamLogin } from './xtream-login-section'
+import { StalkerLoginSection, prefillStalkerLogin } from './stalker-login-section'
+import { isStalkerList } from './stalker-logins'
 import { VodLibraryCardView } from './vod-library-card'
 import { useVodLibrarySources } from './hooks/useVodLibrarySources'
 import { CategoriesDialog } from './category-curation-panel'
@@ -195,6 +197,11 @@ export function useLiveTvSettings() {
 
   function relogin(list: LiveTvList) {
     const xtreamSource = parseXtreamSource(list.source)
+    // Stalker-listans "server" är bryggan — portal och MAC måste skrivas om.
+    if (isStalkerList(list) && xtreamSource) {
+      prefillStalkerLogin(xtreamSource.loginId)
+      return
+    }
     prefillXtreamLogin({ server: xtreamSource ? `http://${xtreamSource.host}` : '', loginId: xtreamSource?.loginId })
   }
 
@@ -340,6 +347,11 @@ function DesktopPage() {
           <div>
             <LtSection eyebrow={h('xtreamLogin')} title={h('xtreamLogin')} hint={h('xtreamHint')} />
             <XtreamLoginSection onImported={(listId, existedBefore) => { if (!existedBefore) s.maybeOpenCurationAfterImport(listId) }} />
+          </div>
+
+          <div>
+            <LtSection eyebrow={h('kindStalker')} title={h('stalkerTitle')} hint={h('stalkerHint')} />
+            <StalkerLoginSection onImported={(listId, existedBefore) => { if (!existedBefore) s.maybeOpenCurationAfterImport(listId) }} />
           </div>
         </>
       ))}

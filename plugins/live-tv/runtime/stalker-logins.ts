@@ -21,7 +21,9 @@ import {
   deleteXtreamLoginAndData,
   ensureXtreamList,
   getXtreamLogins,
+  parseXtreamSource,
   saveXtreamLogin,
+  type LiveTvList,
   type XtreamLogin,
 } from './live-tv-data'
 
@@ -67,6 +69,15 @@ function randomKey(): string {
   const bytes = new Uint8Array(16)
   crypto.getRandomValues(bytes)
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * En spellista mot Stalker-bryggan — avgjort på källan, så att det stämmer
+ * även på en enhet dit listan synkats men inloggningen inte (stalker_logins
+ * följer inte med).
+ */
+export function isStalkerList(list: Pick<LiveTvList, 'kind' | 'source'>): boolean {
+  return list.kind === 'xtream' && parseXtreamSource(list.source)?.host === new URL(STALKER_BRIDGE_BASE).host
 }
 
 export function isStalkerXtream(login: Pick<XtreamLogin, 'base'> & { via?: XtreamLogin['via'] }): boolean {

@@ -1,4 +1,5 @@
 import { getXtreamLogins, type LiveTvList } from './live-tv-data'
+import { isStalkerList } from './stalker-logins'
 
 /**
  * Samma som `hostOf` i settings-ui, här för att datalagret (live-tv-model)
@@ -27,7 +28,8 @@ export function playlistTitle(list: LiveTvList, all: readonly LiveTvList[]): str
   const host = playlistHost(list)
   const sameHost = all.filter((other) => !other.label?.trim() && playlistHost(other) === host)
   if (sameHost.length < 2) return host
-  if (list.kind === 'xtream') {
+  // En Stalker-inloggnings användarnamn är bryggans interna id — inget att visa.
+  if (list.kind === 'xtream' && !isStalkerList(list)) {
     const user = getXtreamLogins().find((login) => login.id === list.xtreamLoginId)?.username?.trim()
     if (user) return `${host} · ${user}`
   }

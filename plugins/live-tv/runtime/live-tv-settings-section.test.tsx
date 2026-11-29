@@ -271,6 +271,31 @@ describe('LiveTvSettingsSection', () => {
     expect(screen.getByPlaceholderText('http://host:8080')).toHaveValue('http://panel.test:8080')
   })
 
+  it('Stalker-portalen har en egen sektion, märkt Experimental', () => {
+    render(<LiveTvSettingsSection />)
+    const section = screen.getByTestId('stalker-login')
+    expect(section).toBeInTheDocument()
+    expect(screen.getByText('Stalker portal')).toBeInTheDocument()
+    expect(screen.getByLabelText('Portal URL')).toBeInTheDocument()
+  })
+
+  it('en överförd Stalker-lista utan inloggning öppnar Stalker-formuläret, inte Xtreams med bryggans adress', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list({
+      id: 's1',
+      name: 'Stalker',
+      kind: 'xtream',
+      source: 'xtream://127.0.0.1:3012/stk-1',
+      xtreamLoginId: 'stk-1',
+      channelCount: 0,
+      needsReimport: true,
+    })])
+    render(<LiveTvSettingsSection />)
+    fireEvent.click(screen.getByText('Sign in again'))
+    expect(screen.getByPlaceholderText('http://host:8080')).toHaveValue('')
+    expect(screen.getByLabelText('Portal URL')).toHaveValue('')
+    expect(document.activeElement).toBe(screen.getByLabelText('Portal URL'))
+  })
+
   it('visar switchen påslagen för en lista utan fältet', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list({ id: 'a', name: 'A', kind: 'm3u', source: 'http://lista' })])
     render(<LiveTvSettingsSection />)

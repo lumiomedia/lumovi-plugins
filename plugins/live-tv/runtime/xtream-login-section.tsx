@@ -29,6 +29,38 @@ function formatXtreamExpiry(expDate: number | null, locale: string): string | nu
 }
 
 /**
+ * Importerar kanalerna för en sparad Xtream-inloggning (även en mot
+ * Stalker-bryggan). Om importen misslyckas för en HELT NY lista lämnas den
+ * inte kvar som en tom, orimporterad post — spec §5. En befintlig lista rörs
+ * inte vid ett fel, men får "behöver hämtas om".
+ */
+export async function importXtreamLoginChannels(
+  login: XtreamLogin,
+  onProgress?: (progress: { received: number; total: number | null }) => void,
+  onImported?: (listId: string, existedBefore: boolean) => void,
+): Promise<void> {
+  const source = xtreamPseudoUrl(login)
+  const existedBefore = getLiveTvLists().some((entry) => entry.source === source)
+  const list = ensureXtreamList(login)
+  onProgress?.({ received: 0, total: null })
+  try {
+    const status = await importList(list, (s) => onProgress?.({ received: s.received, total: s.total ?? null }))
+    clearLiveTvMemoryCache()
+    clearStoredLiveTvChannels()
+    if (status.state === 'error') {
+      if (!existedBefore) deleteLiveTvList(list.id)
+      throw new Error(status.error ?? 'xtream import failed')
+    }
+    // Ominloggningen ÄR fixen på "behöver hämtas om".
+    recordListImportOutcome(list.id)
+    onImported?.(list.id, existedBefore)
+  } catch (err) {
+    if (existedBefore) recordListImportOutcome(list.id, err instanceof Error ? err.message : String(err))
+    throw err
+  }
+}
+
+/**
  * Kontoraden på spellistans kort (§3.1: `Active · expires 16 Dec 2026`):
  * status, utgång och max anslutningar ur panelen. `fetchXtreamAccount`
  * cachar 5 minuter per bas+användare, så det här kör högst en riktig
@@ -131,27 +163,9 @@ export function useXtreamLoginForm({ onImported, onPrefill }: { onImported?: (li
   }), [])
 
   async function refreshChannels(login: XtreamLogin): Promise<void> {
-    const source = xtreamPseudoUrl(login)
-    // Om importen misslyckas för en HELT NY lista ska den inte lämnas kvar
-    // som en tom, orimporterad post — spec §5. En redan befintlig lista rörs
-    // inte vid ett fel.
-    const existedBefore = getLiveTvLists().some((entry) => entry.source === source)
-    const list = ensureXtreamList(login)
     setImportProgress({ received: 0, total: null })
     try {
-      const status = await importList(list, (s) => setImportProgress({ received: s.received, total: s.total ?? null }))
-      clearLiveTvMemoryCache()
-      clearStoredLiveTvChannels()
-      if (status.state === 'error') {
-        if (!existedBefore) deleteLiveTvList(list.id)
-        throw new Error(status.error ?? 'xtream import failed')
-      }
-      // Ominloggningen ÄR fixen på "behöver hämtas om".
-      recordListImportOutcome(list.id)
-      onImported?.(list.id, existedBefore)
-    } catch (err) {
-      if (existedBefore) recordListImportOutcome(list.id, err instanceof Error ? err.message : String(err))
-      throw err
+      await importXtreamLoginChannels(login, (s) => setImportProgress(s), onImported)
     } finally {
       setImportProgress(null)
     }

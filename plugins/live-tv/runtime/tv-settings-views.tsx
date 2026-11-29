@@ -12,6 +12,7 @@ import { applyServerCategories, isCategorySelected, toggleCategory, useXtreamCat
 import { completeLogos } from './index-client'
 import { curationSummary, formatFetchedAt } from './playlist-card'
 import { playlistTitle } from './playlist-title'
+import { isStalkerList } from './stalker-logins'
 import { useEpgStatus } from './hooks/useEpgStatus'
 import { useEpgWatches } from './epg-watches-settings'
 import { EPG_WATCH_MIN_QUERY, addEpgWatch, removeEpgWatch } from './epg-watches'
@@ -50,7 +51,7 @@ const titleOf = (list: LiveTvList) => playlistTitle(list, getLiveTvLists())
 /* ------------------------------------------------------------ hjälpare */
 
 function kindLabel(list: LiveTvList, h: ReturnType<typeof useHubText>['h']): string {
-  return list.kind === 'xtream' ? h('kindXtream') : list.kind === 'm3u' ? h('kindM3u') : h('kindCustom')
+  return isStalkerList(list) ? h('kindStalker') : list.kind === 'xtream' ? h('kindXtream') : list.kind === 'm3u' ? h('kindM3u') : h('kindCustom')
 }
 
 /** `N categories` + ` · N hidden` + ` · N merged`, nollor utelämnade (TV-raden, facit 2622). */
