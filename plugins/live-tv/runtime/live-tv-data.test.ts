@@ -314,6 +314,39 @@ describe('deleteLiveTvList', () => {
     await vi.waitFor(() => expect(libraryResets).toEqual(expect.arrayContaining(['xtream-vod:xtream://panel.test/login1', 'xtream-vod:xtream://panel.test/old-login'])))
   })
 
+  it('en Stalker-lista sveper inte bort andra Stalker-källor (alla delar bryggans värd)', async () => {
+    // Varje Stalker-portal är en egen källa på 127.0.0.1:3014. En annan profils
+    // lista syns inte härifrån — värdsvepet tömde dess kanaler och bibliotek.
+    const resets: string[] = []
+    const forgets: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const s = String(url)
+      const body = () => JSON.parse(String(init?.body ?? '{}')) as { source?: string; sourceId?: string }
+      if (s.includes('/api/library/reset')) return jsonResponse({ ok: true, removed: 1 })
+      if (s.includes('/api/live-tv/status')) {
+        return jsonResponse({ sources: [
+          { id: 'xtream://127.0.0.1:3014/A', channels: 5, updatedAt: 1 },
+          { id: 'xtream://127.0.0.1:3014/annan-profil', channels: 3, updatedAt: 1 },
+        ] })
+      }
+      if (s.includes('/api/live-tv/vod/status')) return jsonResponse({ sources: [{ id: 'xtream://127.0.0.1:3014/annan-profil', movies: 1, series: 0, total: 1, updatedAt: 1, importing: false }] })
+      if (s.includes('/api/live-tv/vod/forget')) { forgets.push(body().source ?? ''); return jsonResponse({ ok: true }) }
+      if (s.includes('/api/live-tv/reset')) { resets.push(body().source ?? ''); return jsonResponse({ ok: true, removed: 1 }) }
+      throw new Error(`unexpected fetch: ${s}`)
+    }))
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+      rawList({ id: 'sA', name: 'Portal A', kind: 'xtream', source: 'xtream://127.0.0.1:3014/A', xtreamLoginId: 'A' }),
+    ])
+
+    deleteLiveTvList('sA')
+
+    await vi.waitFor(() => expect(resets).toContain('xtream://127.0.0.1:3014/A'))
+    // Ge ett eventuellt svep tid att köra klart.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(resets).not.toContain('xtream://127.0.0.1:3014/annan-profil')
+    expect(forgets).not.toContain('xtream://127.0.0.1:3014/annan-profil')
+  })
+
   it('rör inte indexet för en custom-lista (kanalerna bor i listan)', async () => {
     const { fetch: fetchMock } = stubReset()
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
@@ -461,3 +494,4 @@ describe('fetchXtreamAccount: kontocachen', () => {
     expect(panel.calls()).toBe(4)
   })
 })
+

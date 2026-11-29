@@ -624,8 +624,18 @@ export function deleteLiveTvList(listId: string): void {
   // Samma panel kan ligga i indexet under ett ÄLDRE inloggnings-id (kontot
   // sparades om, listan fick det nya id:t). Då nollade raden ovan fel källa,
   // och kanaler, guide och bibliotek levde kvar utan någon lista att ta bort.
-  void sweepOrphanIndexSources(sourceHost(source), remaining).catch(() => {})
+  // Stalker-listor sveps inte: ALLA portaler delar bryggans värd, så svepet
+  // tömde andra portaler (även andra profilers). Den exakta källan nollas ovan.
+  const host = sourceHost(source)
+  if (host === STALKER_BRIDGE_HOST) return
+  void sweepOrphanIndexSources(host, remaining).catch(() => {})
 }
+
+/**
+ * Stalker-bryggans värd (stalker-logins.ts: STALKER_BRIDGE_BASE). Inskriven
+ * här — den modulen importerar den här, och en import tillbaka vore en cykel.
+ */
+const STALKER_BRIDGE_HOST = '127.0.0.1:3014'
 
 /**
  * Släpper en källas film och serier överallt: ur Live TV:s VOD-index och ur
