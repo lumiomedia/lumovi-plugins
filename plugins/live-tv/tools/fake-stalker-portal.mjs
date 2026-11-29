@@ -67,10 +67,14 @@ let tokenCounter = 0
 let playCounter = 0
 const tokens = new Set()
 
-function maskMac(cookie) {
+function macOf(cookie) {
   const m = /mac=([^;]+)/.exec(cookie ?? '')
-  if (!m) return '(ingen mac)'
-  const mac = decodeURIComponent(m[1])
+  return m ? decodeURIComponent(m[1]) : null
+}
+
+function maskMac(cookie) {
+  const mac = macOf(cookie)
+  if (!mac) return '(ingen mac)'
   return `${mac.slice(0, 8)}:**:**:**`
 }
 
@@ -152,7 +156,10 @@ function api(req, res, url) {
     const cmd = q.get('cmd') ?? ''
     const archive = type === 'tv_archive' ? ' (arkiv)' : ''
     console.log(`[portal] create_link ${type} → ny play_token=${token}${archive}`)
-    return js(res, { cmd: `ffmpeg http://127.0.0.1:${port}/stream/${type}.m3u8?play_token=${token}&src=${encodeURIComponent(cmd)}` })
+    // Riktiga portaler lägger MAC:en i länken (`mac=…`): bryggan får aldrig
+    // logga länken eller skicka den i ett felsvar.
+    const mac = macOf(req.headers.cookie) ?? ''
+    return js(res, { cmd: `ffmpeg http://127.0.0.1:${port}/stream/${type}.m3u8?play_token=${token}&mac=${encodeURIComponent(mac)}&src=${encodeURIComponent(cmd)}` })
   }
   return js(res, [])
 }
