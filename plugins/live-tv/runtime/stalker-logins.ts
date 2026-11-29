@@ -30,6 +30,8 @@ import {
 export const STALKER_BRIDGE_BASE = 'http://127.0.0.1:3014'
 const STALKER_LOGINS_KEY = 'stalker_logins'
 const MAG_PREFIX = '00:1A:79'
+/** Tak för värdens test (handskakning, konto och strömprov). */
+const TEST_TIMEOUT_MS = 30_000
 
 export interface StalkerLogin {
   id: string
@@ -178,6 +180,8 @@ export async function testStalkerLogin(input: StalkerLoginInput): Promise<Stalke
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ login: hostLogin({ ...clean, id: input.id }) }),
+      // En portal som aldrig svarar får inte hänga formuläret i "Testar…".
+      signal: AbortSignal.timeout(TEST_TIMEOUT_MS),
     })
     const body = (await res.json()) as StalkerTestResult
     if (body && typeof body === 'object' && 'ok' in body) return body

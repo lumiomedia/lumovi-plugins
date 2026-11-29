@@ -178,6 +178,22 @@ describe('testStalkerLogin', () => {
     expect(body.login.mac).toBe('00:1A:79:12:34:56')
   })
 
+  it('ger upp efter 30 s och svarar unreachable', async () => {
+    const asked: number[] = []
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+      asked.push(ms)
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), 0)
+      return controller.signal
+    })
+    // Värden svarar aldrig — bara signalen kan avbryta.
+    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))
+    })))
+    await expect(testStalkerLogin(INPUT)).resolves.toMatchObject({ ok: false, error: 'unreachable' })
+    expect(asked).toEqual([30_000])
+  })
+
   it('ett nätverksfel blir error unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('nere') }))
     await expect(testStalkerLogin(INPUT)).resolves.toMatchObject({ ok: false, error: 'unreachable' })
