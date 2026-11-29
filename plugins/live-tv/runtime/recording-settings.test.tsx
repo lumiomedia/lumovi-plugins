@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 vi.mock('@/lib/plugin-sdk', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/plugin-sdk')
   return { ...actual, isAndroidTauriEnv: false }
@@ -7,6 +7,7 @@ vi.mock('@/lib/plugin-sdk', async () => {
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { RecordingSettingsDesktop, RecordingSettingsRows, RecordingSettingsTvRows } from './recording-settings'
 import { getTvSettings } from './tv/tv-settings-store'
+import { getAutoRecordHere } from './auto-record'
 import { tvText, type TvStringKey } from './tv/tv-strings'
 
 const tt = (key: TvStringKey, vars?: Record<string, string | number>) => tvText('en', key, vars)
@@ -39,3 +40,22 @@ describe('recording settings parity (Jerry 2026-11-10: every setting on every su
     expect(screen.getByTestId('setting-recordFreeSpace')).toBeTruthy()
   })
 })
+
+describe('Spela in automatiskt på den här enheten', () => {
+  it('finns på alla tre ytorna och växlar enhetens val', () => {
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    const desk = screen.getByTestId('lt-record-auto-here')
+    expect(desk).toHaveTextContent('Record automatically on this device')
+    const before = getAutoRecordHere()
+    fireEvent.click(desk.querySelector('button, [role="switch"], input') as HTMLElement)
+    expect(getAutoRecordHere()).toBe(!before)
+    cleanup()
+    render(<RecordingSettingsRows settings={getTvSettings()} tt={tt} phone onOpen={() => {}} />)
+    fireEvent.click(screen.getByTestId('setting-recordAutoHere'))
+    expect(getAutoRecordHere()).toBe(before)
+    cleanup()
+    render(<RecordingSettingsTvRows tvSettings={getTvSettings()} tt={tt} />)
+    expect(screen.getByTestId('tv-record-auto-here')).toHaveTextContent('Record automatically on this device')
+  })
+})
+

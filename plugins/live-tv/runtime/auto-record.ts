@@ -26,7 +26,7 @@ import {
 } from './recordings'
 import { reminderToChannel, type Reminder } from './reminders'
 import { getTvSettings, recordMargins } from './tv/tv-settings-store'
-import { readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
+import { isAndroidTauriEnv, isDesktopTauriEnv, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from './live-tv-data'
 
 export type AutoRecordKind = 'watch' | 'sport'
@@ -53,7 +53,34 @@ const defaultDeps: AutoRecordDeps = {
   schedule: scheduleRecording,
   remove: deleteRecording,
   margins: () => recordMargins(getTvSettings()),
-  enabled: () => getTvSettings().recordingEnabled !== false,
+  enabled: () => getTvSettings().recordingEnabled !== false && getAutoRecordHere(),
+}
+
+/**
+ * SPELA IN AUTOMATISKT PÅ DEN HÄR ENHETEN. Bevakningar och följningar synkas,
+ * men varje enhet spelar in till sin egen disk — utan valet hade samma match
+ * spelats in på dator, box och telefon. Enhetslokalt (kärnans
+ * DEVICE_LOCAL_KEYS). Standard: på för dator och Android TV-box, av för
+ * telefon och webb (Jerry 2026-11-29).
+ */
+const HERE_KEY = 'auto_record_device_v1'
+
+export function autoRecordHereDefault(env: { desktop: boolean; android: boolean; androidTv: boolean }): boolean {
+  return env.desktop || (env.android && env.androidTv)
+}
+
+function currentEnv() {
+  const androidTv = typeof window !== 'undefined' && (window as unknown as { __LUMIO_ANDROID_TV__?: unknown }).__LUMIO_ANDROID_TV__ === true
+  return { desktop: Boolean(isDesktopTauriEnv), android: Boolean(isAndroidTauriEnv), androidTv }
+}
+
+export function getAutoRecordHere(): boolean {
+  const stored = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, HERE_KEY, null)
+  return typeof stored === 'boolean' ? stored : autoRecordHereDefault(currentEnv())
+}
+
+export function setAutoRecordHere(on: boolean): void {
+  writePluginJson(LIVE_TV_PLUGIN_ID, HERE_KEY, on)
 }
 
 export type AutoRecordResult = 'ok' | 'locked' | 'unavailable'

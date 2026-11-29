@@ -14,6 +14,14 @@ import { RECORD_END_LATE_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_START_EARLY_O
 import { formatBytes, saveRecordSettings, useRecordings } from './recordings'
 import { LIVE_TV_BROWSE_PAGE_ID } from './live-tv-shell'
 import { setTimeshiftOnDevice, useTimeshiftOnDevice } from './timeshift-device'
+import { getAutoRecordHere, setAutoRecordHere } from './auto-record'
+import { useState } from 'react'
+
+/** "Spela in automatiskt på den här enheten" (auto-record.ts) — enhetens eget val. */
+function useAutoRecordHere(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => getAutoRecordHere())
+  return [on, (next: boolean) => { setAutoRecordHere(next); setOn(next) }]
+}
 
 /*
   INSPELNINGENS INSTÄLLNINGAR — samma fyra värden på tre ytor.
@@ -65,6 +73,7 @@ function keepFreeGbOf(list: { keepFreeBytes: number } | null | undefined): numbe
 }
 
 export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSettings; tt: TT }) {
+  const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
   const { list } = useRecordings(false)
   const keepFreeGb = list ? Math.round(list.keepFreeBytes / 1_000_000_000) : 2
@@ -89,6 +98,7 @@ export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSet
   return (
     <LtRows>
       <LtToggleRow first testId="lt-record-enabled" label={tt('settingRecording')} desc={tt('settingRecordingHint')} checked={tvSettings.recordingEnabled} onChange={(recordingEnabled) => setTvSettings({ recordingEnabled })} />
+      <LtToggleRow first={false} testId="lt-record-auto-here" label={tt('settingAutoRecordHere')} desc={tt('settingAutoRecordHereHint')} checked={autoHere} onChange={setAutoHere} />
       <LtTextRow
         testId="lt-record-folder"
         label={tt('settingRecordFolder')}
@@ -149,6 +159,7 @@ function timeshiftDesktopRows(tvSettings: TvSettings, tt: TT, onDevice: boolean)
 
 /** Live TV:s egna inställningar (skrivbord/TV i skalet och telefonen): rader i Beteende-stil. */
 export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: { settings: TvSettings; tt: TT; phone?: boolean; onOpen: () => void }) {
+  const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
   const { lang } = useTvText()
   const locked = useFeatureLocked('liveTvRecording')
@@ -162,6 +173,7 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
       ) : (
         <>
           <Row phone={phone} testId="setting-recordingEnabled" label={tt('settingRecording')} right={<Toggle on={settings.recordingEnabled} />} onOk={() => setTvSettings({ recordingEnabled: !settings.recordingEnabled })} />
+          <Row phone={phone} testId="setting-recordAutoHere" label={tt('settingAutoRecordHere')} right={<Toggle on={autoHere} />} onOk={() => setAutoHere(!autoHere)} />
           <Row phone={phone} testId="setting-recordStartEarlyMin" label={tt('settingRecordStartEarly')} right={minutesLabel(tt, settings.recordStartEarlyMin)} onOk={() => setTvSettings({ recordStartEarlyMin: nextRecordStartEarly(settings.recordStartEarlyMin) })} />
           <Row phone={phone} testId="setting-recordEndLateMin" label={tt('settingRecordEndLate')} right={minutesLabel(tt, settings.recordEndLateMin)} onOk={() => setTvSettings({ recordEndLateMin: nextRecordEndLate(settings.recordEndLateMin) })} />
           <Row phone={phone} testId="setting-recordNotify" label={tt('settingRecordNotify')} right={<Toggle on={settings.recordNotify} />} onOk={() => setTvSettings({ recordNotify: !settings.recordNotify })} />
@@ -190,6 +202,7 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
 
 /** Appens Inställningar i TV-läget: TvRow-rader med hjälptext. */
 export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSettings; tt: TT }) {
+  const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
   const locked = useFeatureLocked('liveTvRecording')
   const { list } = useRecordings(false)
@@ -202,6 +215,7 @@ export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSett
       ) : (
         <>
           <TvRow testId="tv-record-enabled" label={tt('settingRecording')} hint={tt('settingRecordingHint')} toggle={tvSettings.recordingEnabled} onToggle={(recordingEnabled) => setTvSettings({ recordingEnabled })} />
+          <TvRow testId="tv-record-auto-here" label={tt('settingAutoRecordHere')} hint={tt('settingAutoRecordHereHint')} toggle={autoHere} onToggle={setAutoHere} />
           <TvRow testId="tv-record-start-early" label={tt('settingRecordStartEarly')} value={minutesLabel(tt, tvSettings.recordStartEarlyMin)} onOk={() => setTvSettings({ recordStartEarlyMin: nextRecordStartEarly(tvSettings.recordStartEarlyMin) })} />
           <TvRow testId="tv-record-end-late" label={tt('settingRecordEndLate')} value={minutesLabel(tt, tvSettings.recordEndLateMin)} onOk={() => setTvSettings({ recordEndLateMin: nextRecordEndLate(tvSettings.recordEndLateMin) })} />
           <TvRow testId="tv-record-notify" label={tt('settingRecordNotify')} toggle={tvSettings.recordNotify} onToggle={(recordNotify) => setTvSettings({ recordNotify })} />

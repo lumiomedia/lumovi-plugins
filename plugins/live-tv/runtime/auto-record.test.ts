@@ -3,7 +3,7 @@ import { __resetForTests } from '@/lib/plugin-sdk'
 import type { Reminder } from './reminders'
 import type { Recording, RecordingList, ScheduleBody } from './recordings'
 import { RecordRequestError } from './recordings'
-import { AUTO_RECORD_DELETE_GRACE_MS, __resetAutoRecordForTests, hasAutoRecordings, reconcileAutoRecordings, reconcileIfNeeded, skipAutoRecording, type AutoRecordDeps } from './auto-record'
+import { AUTO_RECORD_DELETE_GRACE_MS, __resetAutoRecordForTests, autoRecordHereDefault, getAutoRecordHere, hasAutoRecordings, setAutoRecordHere, reconcileAutoRecordings, reconcileIfNeeded, skipAutoRecording, type AutoRecordDeps } from './auto-record'
 
 const NOW = Date.UTC(2026, 10, 29, 12, 0)
 const H = 3_600_000
@@ -165,6 +165,22 @@ describe('reconcileIfNeeded', () => {
     await reconcileIfNeeded('sport', [{ originId: 'a', reminder: reminder('SVT1', NOW + 3 * H) }], { reconcile: async () => 'ok', now: NOW })
     await reconcileIfNeeded('sport', [], { reconcile: async () => 'unavailable', now: NOW })
     expect(hasAutoRecordings('sport')).toBe(true)
+  })
+})
+
+describe('Spela in automatiskt på den här enheten', () => {
+  beforeEach(() => __resetForTests())
+  it('standard: dator och Android TV på, telefon och webb av', () => {
+    expect(autoRecordHereDefault({ desktop: true, android: false, androidTv: false })).toBe(true)
+    expect(autoRecordHereDefault({ desktop: false, android: true, androidTv: true })).toBe(true)
+    expect(autoRecordHereDefault({ desktop: false, android: true, androidTv: false })).toBe(false)
+    expect(autoRecordHereDefault({ desktop: false, android: false, androidTv: false })).toBe(false)
+  })
+  it('eget val sparas och vinner över standarden', () => {
+    setAutoRecordHere(true)
+    expect(getAutoRecordHere()).toBe(true)
+    setAutoRecordHere(false)
+    expect(getAutoRecordHere()).toBe(false)
   })
 })
 
