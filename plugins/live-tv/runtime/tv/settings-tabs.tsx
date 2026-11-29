@@ -66,7 +66,7 @@ import { formatEpgShift, getEpgShiftMinutes, setEpgShiftMinutes, EPG_SHIFT_LIMIT
 const EPG_SHIFT_CHOICES: number[] = Array.from({ length: (2 * EPG_SHIFT_LIMIT_MIN) / EPG_SHIFT_STEP_MIN + 1 }, (_, i) => -EPG_SHIFT_LIMIT_MIN + i * EPG_SHIFT_STEP_MIN)
 import { PhoneAddPanel } from './phone-add-panel'
 import { phoneFormSupported, playlistFromPhone, type PhoneValues } from '../phone-form'
-import { isStalkerList, normalizeMac, saveStalkerLogin, testStalkerLogin, type StalkerLoginInput } from '../stalker-logins'
+import { isStalkerList, isStalkerXtream, normalizeMac, saveStalkerLogin, testStalkerLogin, type StalkerLoginInput } from '../stalker-logins'
 import { useLang } from '@/lib/plugin-sdk'
 import { TV, Toggle, dp, station } from './tv-ui'
 import type { useTvText } from './tv-strings'
@@ -860,6 +860,8 @@ function XtreamAccountCard({ login, tt, locale, onCategories, onRemove, orphan =
   }, [login.base, login.username, login.password])
   let host = login.base
   try { host = new URL(login.base).host } catch { /* behåll basen */ }
+  // Bryggans adress (127.0.0.1:3014) säger ingenting — kontot är en Stalker-portal.
+  if (isStalkerXtream(login)) host = tt('stalkerAccount')
   // Samma namn som spellistan kontot hör till, så två konton hos samma
   // leverantör inte blir två identiska rader.
   const allLists = getLiveTvLists()

@@ -546,6 +546,17 @@ describe('TvSettingsView: snabbknapparna (spec 4.4)', () => {
     expect(card).toHaveTextContent('2')
   })
 
+  it('ett föräldralöst Stalker-konto heter Stalker-portal, inte bryggans adress', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [{ id: 'st-1', base: 'http://127.0.0.1:3014', username: 'st-1', password: 'k', format: 'ts', categoryIds: [], via: 'stalker' }])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
+    seedLiveTvIndex()
+    stubXtreamPanel()
+    mount('playlists')
+    const card = await screen.findByTestId('xtream-account-st-1')
+    expect(card).not.toHaveTextContent('127.0.0.1:3014')
+    expect(card).toHaveTextContent('Stalker portal')
+  })
+
   it('Xtream-kortet har liveformatet som en knapp som stegar Auto → TS → HLS och sparar på spellistan', async () => {
     // Auto blir HLS bara med appens spellisteproxy.
     __setHlsPlaylistProxyForTests(true)
