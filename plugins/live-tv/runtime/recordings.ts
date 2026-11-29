@@ -31,6 +31,13 @@ export interface Recording {
   endedAt?: number | null
   error?: string | null
   createdAt: number
+  /** Satt när en tablåbevakning eller sportföljning planerade jobbet (auto-record.ts). */
+  origin?: RecordingOrigin | null
+}
+
+export interface RecordingOrigin {
+  kind: 'watch' | 'sport'
+  id: string
 }
 
 export interface RecordingList {
@@ -50,6 +57,7 @@ export interface ScheduleBody {
   stopAt: number
   programmeStart?: number
   programmeStop?: number
+  origin?: RecordingOrigin
 }
 
 export const RECORD_API = '/api/live-tv/record'

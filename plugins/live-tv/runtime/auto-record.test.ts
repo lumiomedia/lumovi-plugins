@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Reminder } from './reminders'
+import type { Recording, RecordingList, ScheduleBody } from './recordings'
+import { RecordRequestError } from './recordings'
+import { reconcileAutoRecordings, type AutoRecordDeps } from './auto-record'
+
+const NOW = Date.UTC(2026, 10, 29, 12, 0)
+const H = 3_600_000
+
+function reminder(channel: string, start: number, title = 'Match'): Reminder {
+  return {
+    id: `${channel}@${start}`,
+    channelKey: `${channel}::http://tv/${channel}`,
+    channelName: channel,
+    channelUrl: `http://tv/${channel}`,
+    channelLogo: null,
+    channelGroup: 'Sport',
+    channelTvgId: null,
+    title,
+    start,
+    stop: start + 2 * H,
+    createdAt: NOW,
+  }
+}
+
+function rec(over: Partial<Recording> & Pick<Recording, 'id' | 'channelKey' | 'programmeStart' | 'status'>): Recording {
+  return { title: 't', channelName: 'c', playUrl: 'http://x', startAt: 0, stopAt: 1, bytes: 0, createdAt: 0, ...over } as Recording
+}
+
+function deps(recordings: Recording[], opts: { scheduleError?: unknown; listError?: unknown } = {}) {
+  const scheduled: ScheduleBody[] = []
+  const deleted: string[] = []
+  const d: AutoRecordDeps = {
+    list: vi.fn(async (): Promise<RecordingList> => {
+      if (opts.listError) throw opts.listError
+      return { recordings, folder: '/rec', freeBytes: null, keepFreeBytes: 0 }
+    }),
+    schedule: vi.fn(async (body: ScheduleBody) => {
+      if (opts.scheduleError) throw opts.scheduleError
+      scheduled.push(body)
+      return rec({ id: 'new', channelKey: body.channelKey, programmeStart: body.programmeStart ?? null, status: 'scheduled' })
+    }),
+    remove: vi.fn(async (id: string) => { deleted.push(id) }),
+    margins: () => ({ startEarlyMin: 2, endLateMin: 10 }),
+  }
+  return { d, scheduled, deleted }
+}
+
+describe('reconcileAutoRecordings', () => {
+  it('schemalägger det som saknas, med källa och marginaler', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    const { d, scheduled } = deps([])
+    await expect(reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: r }], { now: NOW, deps: d })).resolves.toBe('ok')
+    expect(scheduled).toHaveLength(1)
+    expect(scheduled[0]).toMatchObject({ channelKey: r.channelKey, programmeStart: r.start, startAt: r.start - 2 * 60_000, stopAt: r.stop + 10 * 60_000, origin: { kind: 'watch', id: 'w1' } })
+  })
+
+  it('en befintlig inspelning (manuell eller klar) på samma program ger inget nytt anrop', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    const { d, scheduled } = deps([rec({ id: 'm', channelKey: r.channelKey, programmeStart: r.start, status: 'scheduled' })])
+    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: r }], { now: NOW, deps: d })
+    expect(scheduled).toHaveLength(0)
+  })
+
+  it('två önskemål på samma program blir ett anrop', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    const { d, scheduled } = deps([])
+    await reconcileAutoRecordings('sport', [{ originId: 'a', reminder: r }, { originId: 'b', reminder: r }], { now: NOW, deps: d })
+    expect(scheduled).toHaveLength(1)
+  })
+
+  it('tar bort planerade av samma typ som inte längre önskas — men inget annat', async () => {
+    const kept = reminder('SVT1', NOW + 3 * H)
+    const { d, deleted } = deps([
+      rec({ id: 'still-wanted', channelKey: kept.channelKey, programmeStart: kept.start, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'gone', channelKey: 'x', programmeStart: NOW + 5 * H, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'running', channelKey: 'y', programmeStart: NOW, status: 'recording', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'done', channelKey: 'z', programmeStart: NOW - 5 * H, status: 'done', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'manual', channelKey: 'm', programmeStart: NOW + 6 * H, status: 'scheduled' }),
+      rec({ id: 'sport', channelKey: 's', programmeStart: NOW + 6 * H, status: 'scheduled', origin: { kind: 'sport', id: 's1' } }),
+      rec({ id: 'failed-search', channelKey: 'f', programmeStart: NOW + 7 * H, status: 'scheduled', origin: { kind: 'watch', id: 'w2' } }),
+    ])
+    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: kept }], { now: NOW, deps: d, keepOriginIds: ['w2'] })
+    expect(deleted).toEqual(['gone'])
+  })
+
+  it('402 (Plus saknas) → locked, och ingenting tas bort', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    const { d, deleted } = deps(
+      [rec({ id: 'gone', channelKey: 'x', programmeStart: NOW + 5 * H, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } })],
+      { scheduleError: new RecordRequestError('supporter_required', 402, null) },
+    )
+    await expect(reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: r }], { now: NOW, deps: d })).resolves.toBe('locked')
+    expect(deleted).toEqual([])
+  })
+
+  it('ingen lagring hos värden (503) eller nätfel → unavailable', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    const a = deps([], { listError: new RecordRequestError('No storage location', 503, null) })
+    await expect(reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: r }], { now: NOW, deps: a.d })).resolves.toBe('unavailable')
+    const b = deps([], { listError: new TypeError('Failed to fetch') })
+    await expect(reconcileAutoRecordings('watch', [], { now: NOW, deps: b.d })).resolves.toBe('unavailable')
+  })
+
+  it('redan passerade program schemaläggs inte', async () => {
+    const past = reminder('SVT1', NOW - 3 * H)
+    const { d, scheduled } = deps([])
+    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: past }], { now: NOW, deps: d })
+    expect(scheduled).toHaveLength(0)
+  })
+})
