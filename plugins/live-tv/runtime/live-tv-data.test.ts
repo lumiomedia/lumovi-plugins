@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
+import { __resetForTests, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import {
   LIVE_TV_PLUGIN_ID,
   MAX_CUSTOM_LIST_CHANNELS,
   __resetXtreamAccountCacheForTests,
   addChannelToLiveTvList,
   deleteLiveTvList,
+  deleteXtreamLoginAndData,
   getLiveTvLists,
   importList,
   fetchXtreamAccount,
@@ -495,3 +496,23 @@ describe('fetchXtreamAccount: kontocachen', () => {
   })
 })
 
+describe('deleteXtreamLoginAndData: Stalker-inloggning', () => {
+  it('glömmer portalen även när via saknas men adressen är bryggans', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${(init?.method ?? 'GET').toUpperCase()} ${String(url)}`)
+      return jsonResponse({ ok: true, removed: 0 })
+    }))
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [
+      { id: 'S1', base: 'http://127.0.0.1:3014', username: 'S1', password: 'k', format: 'ts', categoryIds: [] },
+    ])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'stalker_logins', [
+      { id: 'S1', portal: 'http://p/c/', mac: '00:1A:79:00:00:01', bridgeKey: 'k' },
+    ])
+
+    deleteXtreamLoginAndData('S1')
+
+    expect(readPluginJson(LIVE_TV_PLUGIN_ID, 'stalker_logins', [])).toEqual([])
+    await vi.waitFor(() => expect(calls).toContain('DELETE /api/stalker/register/S1'))
+  })
+})

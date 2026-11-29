@@ -636,6 +636,7 @@ export function deleteLiveTvList(listId: string): void {
  * här — den modulen importerar den här, och en import tillbaka vore en cykel.
  */
 const STALKER_BRIDGE_HOST = '127.0.0.1:3014'
+const STALKER_BRIDGE_BASE = `http://${STALKER_BRIDGE_HOST}`
 
 /**
  * Släpper en källas film och serier överallt: ur Live TV:s VOD-index och ur
@@ -919,7 +920,8 @@ export function deleteXtreamLoginAndData(loginId: string): void {
   // En inloggning mot Stalker-bryggan: portalen och MAC:en (stalker_logins)
   // och värdens registrering ska gå med. Här och inte i stalker-logins.ts —
   // den modulen importerar den här.
-  if (login?.via === 'stalker') forgetStalkerLogin(login.username)
+  // Samma test som isStalkerXtream: en äldre post kan sakna `via`.
+  if (login && (login.via === 'stalker' || login.base === STALKER_BRIDGE_BASE)) forgetStalkerLogin(login.username)
 
   if (list) {
     // Städar index och bibliotek åt oss.
