@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { formatClock } from '../live-tv-ui'
-import type { TvViewProps } from './tv-shell'
+import type { StreamPlayRequest, TvViewProps } from './tv-shell'
 import { Icons, TV, Tag, cardStyle, dp, station } from './tv-ui'
 import { useTvText, type TvStringKey } from './tv-strings'
 import { deleteRecording, formatBytes, recordingPlayUrl, stopRecording, useRecordings, type RecStatus, type Recording } from '../recordings'
@@ -83,8 +83,17 @@ export function TvRecordings(props: TvViewProps) {
   return props.phone ? <TvRecordingsPhone {...props} /> : <TvRecordingsDesktop {...props} />
 }
 
+/**
+ * Inspelningen spelas i appens spelare. Den är Live TV-innehåll (ingen
+ * TMDb-titel): `sourceKind: 'liveTv'` låter appens barnspärr styras av
+ * barnprofilens Live TV-val i stället för åldersregistret.
+ */
+export function recordingStreamRequest(r: Recording): StreamPlayRequest {
+  return { url: recordingPlayUrl(r.id), title: r.title, sourceKind: 'liveTv', ...(r.adBreaks && r.adBreaks.length > 0 ? { adBreaks: r.adBreaks } : {}) }
+}
+
 function useActions(nav: TvViewProps['nav'], tt: ReturnType<typeof useTvText>['tt']) {
-  const play = (r: Recording) => nav.playStream({ url: recordingPlayUrl(r.id), title: r.title, ...(r.adBreaks && r.adBreaks.length > 0 ? { adBreaks: r.adBreaks } : {}) })
+  const play = (r: Recording) => nav.playStream(recordingStreamRequest(r))
   const confirmDelete = (r: Recording, element: HTMLElement) => nav.openMenu({
     title: tt('recDeleteConfirm'),
     element,

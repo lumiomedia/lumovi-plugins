@@ -42,6 +42,7 @@ import {
   usePipAvailable,
   mpvSetPropertyStrings,
 } from '@/lib/plugin-sdk'
+import { KidsLiveTvPlayerGate } from './kids-gate'
 import { recordChannelWatch } from './channel-history'
 import { channelSnapshot, runChannelCommand } from './couch-channel-player'
 import { channelKey } from './live-tv-data'
@@ -121,7 +122,21 @@ const MPV_FIRST_ATTEMPT_TIMEOUT_MS = 9_000
 
 export { isHlsPlayUrl as isHlsUrl } from './live-format'
 
-export function LiveTvPlayer({ channel, onClose, listId = null, epgUrls = [], tv }: LiveTvPlayerProps) {
+/**
+ * Spelarens ingång. Barnprofilen (runtime/kids.ts): Live TV avstängt eller
+ * dagens tid slut -> ingen uppspelning alls (den riktiga spelaren avmonteras,
+ * vilket stänger mpv/native), och medan den spelar meddelar den värdens
+ * tidsräknare via `lumio-player-open`. Vanlig profil: spelaren rakt av.
+ */
+export function LiveTvPlayer(props: LiveTvPlayerProps) {
+  return (
+    <KidsLiveTvPlayerGate onClose={props.onClose}>
+      <LiveTvPlayerInner {...props} />
+    </KidsLiveTvPlayerGate>
+  )
+}
+
+function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }: LiveTvPlayerProps) {
   const { t } = useLang()
   /**
    * TV-läget: spelaren är en helskärmsoverlay och därmed fokusfälla

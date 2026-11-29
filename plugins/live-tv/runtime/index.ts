@@ -1,10 +1,11 @@
 import { gatedMount, installSupporterApi, type SupporterApiLike } from './supporter'
-import { createElement } from 'react'
+import { createElement, type ComponentType } from 'react'
 import * as sdk from '@/lib/plugin-sdk'
 import { type BrowsePageProps, type LumioPlugin } from '@/lib/plugin-sdk'
 import { getLiveTvHideHero, onLiveTvHideHeroChanged } from './live-tv-data'
 import { LiveTvSettingsSection } from './live-tv-settings-section'
 import { LiveTvHomeOverride } from './live-tv-home-override'
+import { KidsLiveTvPageGate } from './kids-gate'
 import { LiveTvRemindersMount } from './live-tv-reminders-mount'
 import { SportGoalMount } from './sport/sport-goal-mount'
 import { SportCouchMount } from './sport/couch/sport-couch-mount'
@@ -77,8 +78,20 @@ const LIVE_TV_BROWSE_PAGE_ID = 'live-tv-browse'
 // multi, settings) och en direktlänkad kanal via `url`; skalet tolkar dem i
 // `viewFromParams`.
 export function LiveTvBrowsePage(props: BrowsePageProps) {
-  return createElement(LiveTvTvShell, props)
+  return createElement(KidsLiveTvPageGate, null, createElement(LiveTvTvShell, props))
 }
+
+/**
+ * Barnprofil med Live TV avstängt: sidans och hubbens yta byts mot ett
+ * meddelande (runtime/kids-gate.tsx). Vanlig profil: rakt igenom.
+ */
+function kidsGated<P extends object>(Inner: ComponentType<P>): ComponentType<P> {
+  const Gated = (props: P) => createElement(KidsLiveTvPageGate, null, createElement(Inner, props))
+  Gated.displayName = `KidsGated(${Inner.displayName || Inner.name || 'Page'})`
+  return Gated
+}
+const GatedLiveTvHomeOverride = kidsGated(LiveTvHomeOverride)
+const GatedLiveTvSportPage = kidsGated(LiveTvSportPage)
 
 export const LiveTvPlugin: LumioPlugin = {
   id: 'com.lumio.live-tv',
@@ -119,7 +132,7 @@ export const LiveTvPlugin: LumioPlugin = {
     ctx.registerHomeOverride({
       id: 'live-tv-home',
       label: { en: 'Live TV', sv: 'Live TV', de: 'Live-TV', fr: 'TV en direct', es: 'TV en directo' },
-      View: LiveTvHomeOverride,
+      View: GatedLiveTvHomeOverride,
     })
     // hideHero läses av appar från 0.1.57; typen saknas i äldre SDK, därför
     // castet. Vid ändring i inställningarna knuffas registret så heron
@@ -145,7 +158,7 @@ export const LiveTvPlugin: LumioPlugin = {
     ctx.registerBrowsePage({
       id: SPORT_PAGE_ID,
       label: { en: 'Sport', sv: 'Sport', de: 'Sport', fr: 'Sport', es: 'Deportes' },
-      Page: LiveTvSportPage,
+      Page: GatedLiveTvSportPage,
       hideHero: true,
       tvSceneBox: true,
     } as Parameters<typeof ctx.registerBrowsePage>[0])

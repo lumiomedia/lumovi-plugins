@@ -21,6 +21,7 @@ import { fallBackToTs, noteLiveStreamEnded, resolveLivePlayUrl, shouldFallBackTo
 import { hlsDemuxerLavfO } from '../hls-recovery'
 import { nativeLiveOpenUrl } from '../hls-playlist-proxy'
 import { isHlsPlayUrl } from '../live-format'
+import { useAnnounceLivePlayer, useKidsLiveTvState } from '../kids'
 
 export interface SurfaceSource { channel: M3uChannel; url: string }
 export interface VideoSurfaceOptions { muted: boolean; audio?: boolean; enabled?: boolean }
@@ -296,7 +297,11 @@ export function useVideoSurface(rectRef: RefObject<HTMLElement | null>, source: 
   const idRef = useRef<symbol>(Symbol('surface'))
   // Omtag utan bildruta (värdytor): en gång per kanal-URL.
   const noFrameRetryRef = useRef<{ url: string | null; count: number }>({ url: null, count: 0 })
-  const enabled = options.enabled !== false && source !== null
+  // Barnprofil: Live TV avstängt eller dagens tid slut -> ingen yta öppnas.
+  const kidsState = useKidsLiveTvState()
+  const enabled = options.enabled !== false && source !== null && kidsState === 'ok'
+  // En levande yta räknas som en öppen spelare för barnprofilens tidsräknare.
+  useAnnounceLivePlayer(live)
   const url = source?.url ?? null
   const muted = options.muted
   const audio = options.audio === true

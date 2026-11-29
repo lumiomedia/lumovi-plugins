@@ -1054,6 +1054,11 @@ const EN = {
   behindLive: '{t} behind',
   jumpBack30: 'Back 30 s',
   jumpForward30: 'Forward 30 s',
+  kidsLiveTvOff: 'Live TV is turned off in this kids profile',
+  kidsLiveTvOffHint: 'A parent can turn it on under Settings, Profiles.',
+  kidsTimeUp: 'Time is up for today',
+  kidsTimeUpHint: 'Ask a parent for more time.',
+  kidsClose: 'Close',
 } as const
 
 const SV: Record<keyof typeof EN, string> = {
@@ -2057,6 +2062,11 @@ const SV: Record<keyof typeof EN, string> = {
   behindLive: '{t} efter',
   jumpBack30: 'Bakåt 30 s',
   jumpForward30: 'Framåt 30 s',
+  kidsLiveTvOff: 'Live TV är avstängt i barnprofilen',
+  kidsLiveTvOffHint: 'En förälder kan slå på det under Inställningar, Profiler.',
+  kidsTimeUp: 'Tiden är slut för idag',
+  kidsTimeUpHint: 'Fråga en förälder om mer tid.',
+  kidsClose: 'Stäng',
 }
 
 const DE: Record<keyof typeof EN, string> = {
@@ -3056,6 +3066,11 @@ const DE: Record<keyof typeof EN, string> = {
   behindLive: '{t} zurück',
   jumpBack30: '30 s zurück',
   jumpForward30: '30 s vor',
+  kidsLiveTvOff: 'Live-TV ist in diesem Kinderprofil ausgeschaltet',
+  kidsLiveTvOffHint: 'Ein Elternteil kann es unter Einstellungen, Profile einschalten.',
+  kidsTimeUp: 'Die Zeit für heute ist um',
+  kidsTimeUpHint: 'Frag ein Elternteil nach mehr Zeit.',
+  kidsClose: 'Schließen',
 }
 
 const FR: Record<keyof typeof EN, string> = {
@@ -4055,6 +4070,11 @@ const FR: Record<keyof typeof EN, string> = {
   behindLive: '{t} de retard',
   jumpBack30: 'Reculer de 30 s',
   jumpForward30: 'Avancer de 30 s',
+  kidsLiveTvOff: 'La TV en direct est désactivée dans ce profil enfant',
+  kidsLiveTvOffHint: 'Un parent peut l\'activer dans Réglages, Profils.',
+  kidsTimeUp: 'Le temps est écoulé pour aujourd\'hui',
+  kidsTimeUpHint: 'Demande plus de temps à un parent.',
+  kidsClose: 'Fermer',
 }
 
 const ES: Record<keyof typeof EN, string> = {
@@ -5054,6 +5074,11 @@ const ES: Record<keyof typeof EN, string> = {
   behindLive: '{t} de retraso',
   jumpBack30: 'Atrás 30 s',
   jumpForward30: 'Adelante 30 s',
+  kidsLiveTvOff: 'La TV en directo está desactivada en este perfil infantil',
+  kidsLiveTvOffHint: 'Un adulto puede activarla en Ajustes, Perfiles.',
+  kidsTimeUp: 'Se acabó el tiempo de hoy',
+  kidsTimeUpHint: 'Pide más tiempo a un adulto.',
+  kidsClose: 'Cerrar',
 }
 
 const TABLES = { en: EN, sv: SV, de: DE, fr: FR, es: ES } as const

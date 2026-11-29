@@ -115,6 +115,8 @@ export interface StreamPlayRequest {
   episode?: number
   /** Inspelningens reklampauser (sekunder) — spelarens "Hoppa över reklam". */
   adBreaks?: { start: number; end: number }[]
+  /** Live TV-innehåll utan TMDb-titel (inspelning): barnprofilens Live TV-val styr i appens spelare. */
+  sourceKind?: 'liveTv'
 }
 
 export interface TvNav {
@@ -963,6 +965,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
             season={stream.season}
             episode={stream.episode}
             adBreaks={stream.adBreaks}
+            {...(stream.sourceKind ? { sourceKind: stream.sourceKind } : {})}
             onClose={() => setStream(null)}
           />
         </div>

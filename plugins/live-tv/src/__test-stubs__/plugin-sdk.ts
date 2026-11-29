@@ -224,12 +224,46 @@ export function useLang() {
   }
 }
 
+// ---- Barnprofil (värdens lib/kids via SDK:n) ----
+// Speglar lib/plugin-sdk.ts: inställningar, aktiv-flagga, lyssnare och
+// kvarvarande tid idag för den aktiva profilen (null = ingen budget/ej barn).
+export interface KidsSettings {
+  enabled: boolean
+  maxAge: number
+  dailyMinutes: number | null
+  liveTv: boolean
+  allowUnratedAddons: boolean
+}
+const DEFAULT_KIDS: KidsSettings = { enabled: false, maxAge: 7, dailyMinutes: 60, liveTv: false, allowUnratedAddons: false }
+let kidsForTests: KidsSettings = { ...DEFAULT_KIDS }
+let kidsRemainingForTests: number | null = null
+const kidsListeners = new Set<() => void>()
+/** Sätter barnläget i test; meddelar lyssnare. `remaining` = sekunder kvar (null = ingen budget). */
+export function __setKidsForTests(patch: Partial<KidsSettings> & { remaining?: number | null }): void {
+  const { remaining, ...settings } = patch
+  kidsForTests = { ...kidsForTests, ...settings }
+  if (remaining !== undefined) kidsRemainingForTests = remaining
+  for (const cb of kidsListeners) cb()
+}
+export function getKidsSettings(): KidsSettings { return kidsForTests }
+export function isKidsProfileActive(): boolean { return kidsForTests.enabled }
+export function onKidsSettingsChanged(cb: () => void): () => void {
+  kidsListeners.add(cb)
+  return () => { kidsListeners.delete(cb) }
+}
+export function getKidsRemainingSeconds(): number | null {
+  return kidsForTests.enabled ? kidsRemainingForTests : null
+}
+
 // __resetForTests is convenient for tests that need a clean slate
 export function __resetForTests(): void {
   memory.clear()
   listeners.clear()
   pluginMemoryCache.clear()
   langForTests = 'en'
+  kidsForTests = { ...DEFAULT_KIDS }
+  kidsRemainingForTests = null
+  kidsListeners.clear()
   pinForTests = null
   sceneBoxPortalTargetForTests = null
   hostClockForTests = null
