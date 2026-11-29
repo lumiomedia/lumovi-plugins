@@ -426,6 +426,9 @@ export function toggleFollow(f: SportFollow): SportFollow[] {
 export const followAlert = (f: SportFollow, global: KickoffAlert): KickoffAlert => f.alert ?? global
 
 /** Sätter klockan på den följda posten (samma matchningsregel som `isFollowing`); en okänd post lämnas orörd. */
+/** Följningens id som källa på automatiska inspelningar (auto-record.ts). */
+export const followOriginId = (f: Pick<SportFollow, 'sport' | 'kind' | 'key'>) => `${f.sport}:${f.kind}:${f.key}`
+
 /** Spela in matcher för en följning. Av lagras som frånvaro. */
 export function setFollowRecord(f: Pick<SportFollow, 'sport' | 'kind' | 'key'>, on: boolean): SportFollow[] {
   const next = getFollows().map((x) => {

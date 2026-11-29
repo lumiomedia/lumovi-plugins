@@ -5,6 +5,7 @@ import { channelKey, type M3uChannel } from './live-tv-data'
 import type { EpgProgramme } from './epg/types'
 import { planFromNow } from './recording-plan'
 import { RecordRequestError, isSupporterRequired, recordingFor, scheduleRecording, stopRecording, useRecordings, type Recording } from './recordings'
+import { skipAutoRecording } from './auto-record'
 import { openSupporterSettings, useFeatureLocked } from './supporter'
 import { recordMargins, useTvSettings } from './tv/tv-settings-store'
 
@@ -80,7 +81,10 @@ export function useChannelRecording(channel: M3uChannel, now: EpgProgramme | nul
     }
     busy.current = true
     try {
-      if (active) await stopRecording(active.id)
+      if (active) {
+        skipAutoRecording(active)
+        await stopRecording(active.id)
+      }
       else await scheduleRecording(planFromNow(channel, now, nowMs, recordMargins(settings)))
       setError(null)
     } catch (e) {

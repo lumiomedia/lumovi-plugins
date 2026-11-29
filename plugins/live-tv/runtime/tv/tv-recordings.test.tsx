@@ -38,6 +38,20 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('TvRecordings', () => {
+  it('att avbryta en automatisk inspelning gör att den inte schemaläggs igen', async () => {
+    const autoRec = rec({ id: 'a9', title: 'Goldfinger', status: 'scheduled', startAt: NOW + H, stopAt: NOW + 2 * H, programmeStart: NOW + H, origin: { kind: 'watch', id: 'w1' } })
+    const seeded: RecordingList = { ...list, recordings: [autoRec] }
+    __seedRecordingsForTests(seeded)
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => json(String(input).endsWith('/list') ? seeded : {})))
+    const n = nav()
+    render(<TvRecordings model={model} nav={n} />)
+    fireEvent.click(await screen.findByText('Goldfinger'))
+    const actions = n.openMenu.mock.calls[0][0].actions as { key: string; run: () => void }[]
+    actions.find((a) => a.key === 'cancel')!.run()
+    const { readPluginJson } = await import('@/lib/plugin-sdk')
+    expect(JSON.stringify(readPluginJson('com.lumio.live-tv', 'auto_record_skips_v1', []))).toContain(`${autoRec.channelKey}@${NOW + H}`)
+  })
+
   it('en automatisk inspelning säger vilken bevakning eller följning som gjorde den', async () => {
     const { addEpgWatch } = await import('../epg-watches')
     const { toggleFollow } = await import('../sport/sport-store')

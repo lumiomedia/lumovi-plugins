@@ -125,7 +125,7 @@ describe('bevaka i tablån', () => {
       const d: EpgWatchSyncDeps = {
         ...base,
         ...(fail ? { search: async () => { throw new Error('busy') } } : {}),
-        reconcile: async (kind, wants, opts) => { calls.push({ kind, wants, keep: opts?.keepOriginIds ?? [] }); return result },
+        reconcile: async (kind, wants, opts) => { calls.push({ kind, wants, keep: opts?.activeOriginIds ?? [] }); return result },
       }
       return { d, calls }
     }
@@ -160,7 +160,7 @@ describe('bevaka i tablån', () => {
       expect(calls[0].wants).toHaveLength(1)
     })
 
-    it('ett sökord vars sökning föll skyddas från borttagning', async () => {
+    it('ett sökord vars sökning föll räknas som aktivt (skyddas från borttagning)', async () => {
       const [w] = addEpgWatch('Bond', NOW)
       setEpgWatchAction(w.id, 'record')
       const { d, calls } = recDeps(hit, 'ok', true)
@@ -187,6 +187,14 @@ describe('bevaka i tablån', () => {
       expect(calls).toEqual([{ kind: 'watch', wants: [], keep: [] }])
       await syncEpgWatches(NOW, d)
       expect(calls).toHaveLength(1)
+    })
+
+    it('ingen värd/inspelning avstängd (unavailable): Spela in påminner i stället', async () => {
+      const [w] = addEpgWatch('Bond', NOW)
+      setEpgWatchAction(w.id, 'record')
+      const { d } = recDeps(hit, 'unavailable')
+      await syncEpgWatches(NOW, d)
+      expect(getReminders(NOW).filter((r) => r.origin === 'keyword')).toHaveLength(1)
     })
 
     it('okänd action i lagringen tolkas som påminn', () => {

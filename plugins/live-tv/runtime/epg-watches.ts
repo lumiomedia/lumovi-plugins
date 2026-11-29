@@ -227,7 +227,6 @@ export async function syncEpgWatches(
     return []
   }
   const wants: AutoRecordWant[] = []
-  const failedIds: string[] = []
   /** Påminnelser för sökord som bara ska spela in — används om Plus saknas. */
   const recordOnly: Reminder[] = []
   const all: Reminder[] = []
@@ -251,7 +250,6 @@ export async function syncEpgWatches(
       // och låt nästa synk försöka. Inga påminnelser tas bort på ett fel.
       updated.push(watch)
       failed = true
-      failedIds.push(watch.id)
       continue
     }
     const result = updateWatchSeen(watch, reminders, now)
@@ -265,9 +263,13 @@ export async function syncEpgWatches(
   // Påminnelserna bär inte sitt sökord, så ett misslyckat sökord kan inte
   // pekas ut: behåll då de befintliga och lägg de nya ovanpå.
   const keep = failed ? getReminders(now).filter((r) => r.origin === 'keyword') : []
-  const recorded = await reconcileIfNeeded('watch', wants, { keepOriginIds: failedIds, now, reconcile })
-  // Utan Plus spelas ingenting in — då påminner "Spela in"-sökorden i stället.
-  if (recorded === 'locked') all.push(...recordOnly)
+  // Aktiva källor = sökord som spelar in, även de vars sökning föll: deras
+  // planerade inspelningar får stå kvar.
+  const activeOriginIds = watches.filter((w) => actionOf(w) !== 'remind').map((w) => w.id)
+  const recorded = await reconcileIfNeeded('watch', wants, { activeOriginIds, now, reconcile })
+  // Spelas ingenting in (Plus saknas, inspelning avstängd, ingen värd) påminner
+  // "Spela in"-sökorden i stället — hellre en påminnelse än ingenting alls.
+  if (recorded !== 'ok') all.push(...recordOnly)
   replaceKeywordReminders([...keep, ...all], now)
   // Sökorden kan ha ändrats under synken: skriv bara tillbaka dem som finns kvar.
   // Bara när något faktiskt ändrats: listan synkas mellan enheter.

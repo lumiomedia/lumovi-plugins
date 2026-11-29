@@ -10,6 +10,7 @@ import { displayTitle } from '../display-title'
 import { addEpgWatch, getEpgWatches, hasEpgWatch, normalizeWatchQuery, removeEpgWatch } from '../epg-watches'
 import { hubText } from '../hub-strings'
 import { getCachedRecordings, isSupporterRequired, recordingFor, scheduleRecording, stopRecording } from '../recordings'
+import { skipAutoRecording } from '../auto-record'
 import { isFeatureLocked } from '../supporter'
 import { showPlusLocked } from './plus-lock'
 import { planFromNow, planFromProgramme } from '../recording-plan'
@@ -100,7 +101,7 @@ export function holdMenu(ctx: Ctx & { element: HTMLElement; tt: TT; locale: stri
         void run().catch(explainIfPlus)
       }
       if (existing) {
-        extra.push({ key: 'record', label: tt('cancelRecording'), run: () => { void stopRecording(existing.id).catch(() => {}) } })
+        extra.push({ key: 'record', label: tt('cancelRecording'), run: () => { skipAutoRecording(existing); void stopRecording(existing.id).catch(() => {}) } })
       } else if (state === 'future') {
         extra.push({ key: 'record', label: lockedLabel(tt('recordProgramme', { time: formatClock(programme.start, locale) })), run: schedule(() => scheduleRecording(planFromProgramme(channel, programme, recordMargins(settings)))) })
       } else {

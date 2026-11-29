@@ -182,9 +182,14 @@ export function TvSettingsPage() {
                 label={h('epgWatchActionFor', { query: watch.query })}
                 value={epgWatchActionLabel(h, epgWatchAction(watch))}
                 onOk={() => {
-                  const next = nextEpgWatchAction(epgWatchAction(watch))
-                  if (next !== 'remind' && isFeatureLocked('liveTvRecording')) { openSupporterSettings(); return }
-                  setEpgWatchAction(watch.id, next)
+                  const current = epgWatchAction(watch)
+                  // Utan Plus: tillbaka till Påminn går alltid; från Påminn öppnas supporter.
+                  if (isFeatureLocked('liveTvRecording')) {
+                    if (current !== 'remind') setEpgWatchAction(watch.id, 'remind')
+                    else openSupporterSettings()
+                    return
+                  }
+                  setEpgWatchAction(watch.id, nextEpgWatchAction(current))
                 }}
               />
               <TvRow testId={`tv-epg-watch-${watch.id}`} label={watch.query} value={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />

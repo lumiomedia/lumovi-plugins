@@ -426,6 +426,17 @@ describe('TvSettingsView', () => {
     expect(screen.getByTestId(`guide-alert-${w.id}`)).toHaveTextContent('Remove')
   })
 
+  it('Guide alerts utan Plus: OK på ett inspelningsval går tillbaka till Påminn', async () => {
+    const { addEpgWatch, getEpgWatches, setEpgWatchAction } = await import('../epg-watches')
+    const supporter = await import('../supporter')
+    const [w] = addEpgWatch('Bond')
+    setEpgWatchAction(w.id, 'record')
+    vi.spyOn(supporter, 'isFeatureLocked').mockReturnValue(true)
+    mount('alerts')
+    fireEvent.click(await screen.findByTestId(`guide-alert-action-${w.id}`))
+    expect(getEpgWatches()[0].action).toBeUndefined()
+  })
+
   it('Förskjut tablån: väljaren sparar värdet och raden visar det', async () => {
     const { getEpgShiftMinutes, setEpgShiftMinutes } = await import('../epg-shift')
     setEpgShiftMinutes(0)

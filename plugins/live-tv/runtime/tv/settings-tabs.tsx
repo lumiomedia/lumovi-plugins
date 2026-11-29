@@ -1209,9 +1209,15 @@ export function GuideAlertsTab({ nav, phone = false }: { nav: TvNav; phone?: boo
             label={h('epgWatchActionFor', { query: watch.query })}
             right={epgWatchActionLabel(h, epgWatchAction(watch))}
             onOk={() => {
-              const next = nextEpgWatchAction(epgWatchAction(watch))
-              if (next !== 'remind' && isFeatureLocked('liveTvRecording')) { showPlusLocked(lang, 'liveTvRecording'); return }
-              setEpgWatchAction(watch.id, next)
+              const current = epgWatchAction(watch)
+              // Utan Plus: från ett inspelningsval går OK alltid tillbaka till
+              // Påminn (man ska kunna stänga av); från Påminn visas låset.
+              if (isFeatureLocked('liveTvRecording')) {
+                if (current !== 'remind') setEpgWatchAction(watch.id, 'remind')
+                else showPlusLocked(lang, 'liveTvRecording')
+                return
+              }
+              setEpgWatchAction(watch.id, nextEpgWatchAction(current))
             }}
           />
           <Row phone={phone} testId={`guide-alert-${watch.id}`} label={watch.query} right={h('epgWatchRemove')} onOk={() => removeEpgWatch(watch.id)} />

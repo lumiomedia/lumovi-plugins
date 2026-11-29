@@ -8,9 +8,9 @@ import { useTvText, type TvStringKey } from './tv-strings'
 import { deleteRecording, formatBytes, recordingPlayUrl, stopRecording, useRecordings, type RecStatus, type Recording } from '../recordings'
 import { MT, ellipsis } from './mobile/mobile-tokens'
 import { MobileHeader } from './mobile/mobile-header'
+import { skipAutoRecording } from '../auto-record'
 import { getEpgWatches } from '../epg-watches'
-import { getFollows } from '../sport/sport-store'
-import { followOriginId } from '../sport/sport-alerts'
+import { followOriginId, getFollows } from '../sport/sport-store'
 
 /** "Från bevakning: Bond" för automatiska inspelningar (auto-record.ts); null för manuella. */
 function originText(r: Recording, tt: (k: TvStringKey, v?: Record<string, string | number>) => string): string | null {
@@ -80,13 +80,15 @@ function useActions(nav: TvViewProps['nav'], tt: ReturnType<typeof useTvText>['t
   const confirmDelete = (r: Recording, element: HTMLElement) => nav.openMenu({
     title: tt('recDeleteConfirm'),
     element,
-    actions: [{ key: 'delete', label: tt('recDelete'), run: () => { void deleteRecording(r.id).catch(() => {}) } }],
+    actions: [{ key: 'delete', label: tt('recDelete'), run: () => { skipAutoRecording(r); void deleteRecording(r.id).catch(() => {}) } }],
   })
   const menu = (r: Recording, element: HTMLElement) => {
     const actions = []
     if (playable(r)) actions.push({ key: 'play', label: tt('recPlay'), run: () => play(r) })
-    if (r.status === 'recording') actions.push({ key: 'stop', label: tt('stopRecording'), run: () => { void stopRecording(r.id).catch(() => {}) } })
-    if (r.status === 'scheduled') actions.push({ key: 'cancel', label: tt('cancelRecording'), run: () => { void stopRecording(r.id).catch(() => {}) } })
+    if (r.status === 'recording') actions.push({ key: 'stop', label: tt('stopRecording'), run: () => { skipAutoRecording(r); void stopRecording(r.id).catch(() => {}) } })
+    // En automatisk inspelning som användaren själv avbryter eller tar bort ska inte
+    // schemaläggas igen av nästa synk (auto-record.ts).
+    if (r.status === 'scheduled') actions.push({ key: 'cancel', label: tt('cancelRecording'), run: () => { skipAutoRecording(r); void stopRecording(r.id).catch(() => {}) } })
     // Värdens glasmeny kör `run()` och stänger sig direkt efteråt — en meny som
     // öppnas inuti `run` stängs i samma svep. Därför ett steg senare.
     actions.push({ key: 'delete', label: tt('recDelete'), run: () => { window.setTimeout(() => confirmDelete(r, element), 60) } })

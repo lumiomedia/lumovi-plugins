@@ -9,7 +9,7 @@ import { matchTitle, sourceChannel, type SportDay } from './sport-model'
 import { followState, rankedSources, statusAt } from './sport-day-model'
 import {
   SPORT_ALERT_SKIP_KEY, SPORT_FOLLOWS_KEY, SPORT_OVERRIDES_KEY, SPORT_SETTINGS_KEY, getAlertSkips, getFollows, getOverrides, getSportSettings,
-  followAlert, type KickoffAlert, type SportFollow, type SportOverrides,
+  followAlert, followOriginId, type KickoffAlert, type SportFollow, type SportOverrides,
 } from './sport-store'
 
 /*
@@ -77,7 +77,6 @@ function matchReminder(m: Match, overrides: SportOverrides, now: number, leadMs:
   }
 }
 
-export const followOriginId = (f: Pick<SportFollow, 'sport' | 'kind' | 'key'>) => `${f.sport}:${f.kind}:${f.key}`
 const anyRecordOn = (follows: SportFollow[]) => follows.some((f) => f.record === true)
 
 /**
@@ -99,7 +98,7 @@ export function kickoffWants(
       const owner = recording.find((f) => followState(m, [f]).any)
       if (!owner) continue
       const reminder = matchReminder(m, overrides, now, KICKOFF_LEAD_MS['15'])
-      if (reminder) out.push({ originId: followOriginId(owner), reminder })
+      if (reminder) out.push({ originId: followOriginId(owner), reminder, matchId: m.id })
     }
   }
   return out
@@ -121,13 +120,17 @@ export async function syncKickoffReminders(
   const today = localDayKey(now)
   const days = await Promise.all([today, shiftDay(today, 1)].map((day) => fetchSportDay(day, now).catch(() => null)))
   const reminders = kickoffReminders(days, follows, alert, getOverrides(), now, getAlertSkips())
-  // En dag som inte gick att läsa: rör inte de planerade (keep alla sport-källor).
-  const incomplete = days.some((d) => d === null)
+  const skips = getAlertSkips()
   const wants = kickoffWants(days, follows, getOverrides(), now)
-  const keepOriginIds = incomplete ? follows.filter((f) => f.record === true).map(followOriginId) : []
-  const recorded = await reconcileIfNeeded('sport', wants, { keepOriginIds, now, reconcile })
-  // Utan Plus spelas ingenting in: påminn om matcherna i stället (en gång per sändning).
-  const extra = recorded === 'locked' ? wants.map((w) => w.reminder).filter((r) => !reminders.some((x) => x.id === r.id)) : []
+  // Aktiva källor = följningar som spelar in; deras planerade får stå kvar även
+  // om en dag inte gick att läsa.
+  const activeOriginIds = follows.filter((f) => f.record === true).map(followOriginId)
+  const recorded = await reconcileIfNeeded('sport', wants, { activeOriginIds, now, reconcile })
+  // Spelas ingenting in: påminn om matcherna i stället (en gång per sändning,
+  // inte de användaren bockat av).
+  const extra = recorded !== 'ok'
+    ? wants.filter((w) => !(w.matchId && w.matchId in skips)).map((w) => w.reminder).filter((r) => !reminders.some((x) => x.id === r.id))
+    : []
   replaceSportReminders([...reminders, ...extra], now)
 }
 

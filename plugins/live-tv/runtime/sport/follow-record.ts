@@ -10,11 +10,12 @@ import type { SportCtx } from './sport-ctx'
  * låst visar förklaringen i stället. Sportläget självt är redan upplåst här.
  */
 export function toggleFollowRecord(ctx: Pick<SportCtx, 'tt' | 'locale' | 'nav'>, follow: SportFollow, name: string = follow.name): void {
-  if (isFeatureLocked('liveTvRecording')) {
+  const on = follow.record !== true
+  // Bara PÅslag kräver Plus — av ska alltid gå, även när Plus fallit bort.
+  if (on && isFeatureLocked('liveTvRecording')) {
     showPlusLocked(ctx.locale, 'liveTvRecording')
     return
   }
-  const on = follow.record !== true
   setFollowRecord(follow, on)
   ctx.nav.toast(ctx.tt(on ? 'sportRecordOn' : 'sportRecordOff', { name }))
 }

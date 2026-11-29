@@ -3,7 +3,7 @@ import { __resetForTests } from '@/lib/plugin-sdk'
 import type { Reminder } from './reminders'
 import type { Recording, RecordingList, ScheduleBody } from './recordings'
 import { RecordRequestError } from './recordings'
-import { hasAutoRecordings, reconcileAutoRecordings, reconcileIfNeeded, type AutoRecordDeps } from './auto-record'
+import { AUTO_RECORD_DELETE_GRACE_MS, __resetAutoRecordForTests, hasAutoRecordings, reconcileAutoRecordings, reconcileIfNeeded, skipAutoRecording, type AutoRecordDeps } from './auto-record'
 
 const NOW = Date.UTC(2026, 10, 29, 12, 0)
 const H = 3_600_000
@@ -28,7 +28,7 @@ function rec(over: Partial<Recording> & Pick<Recording, 'id' | 'channelKey' | 'p
   return { title: 't', channelName: 'c', playUrl: 'http://x', startAt: 0, stopAt: 1, bytes: 0, createdAt: 0, ...over } as Recording
 }
 
-function deps(recordings: Recording[], opts: { scheduleError?: unknown; listError?: unknown } = {}) {
+function deps(recordings: Recording[], opts: { scheduleError?: unknown; listError?: unknown; enabled?: boolean } = {}) {
   const scheduled: ScheduleBody[] = []
   const deleted: string[] = []
   const d: AutoRecordDeps = {
@@ -43,11 +43,13 @@ function deps(recordings: Recording[], opts: { scheduleError?: unknown; listErro
     }),
     remove: vi.fn(async (id: string) => { deleted.push(id) }),
     margins: () => ({ startEarlyMin: 2, endLateMin: 10 }),
+    enabled: () => opts.enabled !== false,
   }
   return { d, scheduled, deleted }
 }
 
 describe('reconcileAutoRecordings', () => {
+  beforeEach(() => { __resetForTests(); __resetAutoRecordForTests() })
   it('schemalägger det som saknas, med källa och marginaler', async () => {
     const r = reminder('SVT1', NOW + 3 * H)
     const { d, scheduled } = deps([])
@@ -70,19 +72,51 @@ describe('reconcileAutoRecordings', () => {
     expect(scheduled).toHaveLength(1)
   })
 
-  it('tar bort planerade av samma typ som inte längre önskas — men inget annat', async () => {
+  it('tar bort planerade bara när källan inte längre spelar in — inget annat', async () => {
     const kept = reminder('SVT1', NOW + 3 * H)
+    const far = NOW + 5 * H
     const { d, deleted } = deps([
-      rec({ id: 'still-wanted', channelKey: kept.channelKey, programmeStart: kept.start, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
-      rec({ id: 'gone', channelKey: 'x', programmeStart: NOW + 5 * H, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
-      rec({ id: 'running', channelKey: 'y', programmeStart: NOW, status: 'recording', origin: { kind: 'watch', id: 'w1' } }),
-      rec({ id: 'done', channelKey: 'z', programmeStart: NOW - 5 * H, status: 'done', origin: { kind: 'watch', id: 'w1' } }),
-      rec({ id: 'manual', channelKey: 'm', programmeStart: NOW + 6 * H, status: 'scheduled' }),
-      rec({ id: 'sport', channelKey: 's', programmeStart: NOW + 6 * H, status: 'scheduled', origin: { kind: 'sport', id: 's1' } }),
-      rec({ id: 'failed-search', channelKey: 'f', programmeStart: NOW + 7 * H, status: 'scheduled', origin: { kind: 'watch', id: 'w2' } }),
+      rec({ id: 'still-wanted', channelKey: kept.channelKey, programmeStart: kept.start, startAt: kept.start, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'dropped-from-guide', channelKey: 'x', programmeStart: far, startAt: far, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } }),
+      rec({ id: 'source-gone', channelKey: 'g', programmeStart: far, startAt: far, status: 'scheduled', origin: { kind: 'watch', id: 'w9' } }),
+      rec({ id: 'too-close', channelKey: 'c', programmeStart: NOW + 60_000, startAt: NOW + AUTO_RECORD_DELETE_GRACE_MS - 1, status: 'scheduled', origin: { kind: 'watch', id: 'w9' } }),
+      rec({ id: 'running', channelKey: 'y', programmeStart: NOW, status: 'recording', origin: { kind: 'watch', id: 'w9' } }),
+      rec({ id: 'done', channelKey: 'z', programmeStart: NOW - 5 * H, status: 'done', origin: { kind: 'watch', id: 'w9' } }),
+      rec({ id: 'manual', channelKey: 'm', programmeStart: far, startAt: far, status: 'scheduled' }),
+      rec({ id: 'sport', channelKey: 's', programmeStart: far, startAt: far, status: 'scheduled', origin: { kind: 'sport', id: 's1' } }),
     ])
-    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: kept }], { now: NOW, deps: d, keepOriginIds: ['w2'] })
-    expect(deleted).toEqual(['gone'])
+    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: kept }], { now: NOW, deps: d, activeOriginIds: ['w1'] })
+    expect(deleted).toEqual(['source-gone'])
+  })
+
+  it('ett tomt tablåsvar tar inte bort något så länge bevakningen spelar in', async () => {
+    const far = NOW + 5 * H
+    const { d, deleted } = deps([rec({ id: 'a', channelKey: 'x', programmeStart: far, startAt: far, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } })])
+    await reconcileAutoRecordings('watch', [], { now: NOW, deps: d, activeOriginIds: ['w1'] })
+    expect(deleted).toEqual([])
+  })
+
+  it('ett program den andra typen vill ha tas inte bort', async () => {
+    const r = reminder('TV4', NOW + 5 * H)
+    const sport = deps([])
+    await reconcileAutoRecordings('sport', [{ originId: 'football:team:aik', reminder: r }], { now: NOW, deps: sport.d })
+    const w = deps([rec({ id: 'shared', channelKey: r.channelKey, programmeStart: r.start, startAt: r.start, status: 'scheduled', origin: { kind: 'watch', id: 'w1' } })])
+    await reconcileAutoRecordings('watch', [], { now: NOW, deps: w.d, activeOriginIds: [] })
+    expect(w.deleted).toEqual([])
+  })
+
+  it('ett program användaren tagit bort schemaläggs inte igen', async () => {
+    const r = reminder('SVT1', NOW + 3 * H)
+    skipAutoRecording({ origin: { kind: 'watch', id: 'w1' }, channelKey: r.channelKey, programmeStart: r.start, stopAt: r.stop }, NOW)
+    const { d, scheduled } = deps([])
+    await reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: r }], { now: NOW, deps: d })
+    expect(scheduled).toHaveLength(0)
+  })
+
+  it('inspelning avstängd på enheten → unavailable, värden frågas inte', async () => {
+    const { d } = deps([], { enabled: false })
+    await expect(reconcileAutoRecordings('watch', [{ originId: 'w1', reminder: reminder('SVT1', NOW + 3 * H) }], { now: NOW, deps: d })).resolves.toBe('unavailable')
+    expect(d.list).not.toHaveBeenCalled()
   })
 
   it('402 (Plus saknas) → locked, och ingenting tas bort', async () => {
