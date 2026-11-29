@@ -275,7 +275,7 @@
           this.channelId = channelId;
         }
         async unregister() {
-          return invoke7(`plugin:${this.plugin}|remove_listener`, {
+          return invoke8(`plugin:${this.plugin}|remove_listener`, {
             event: this.event,
             channelId: this.channelId
           });
@@ -284,23 +284,23 @@
       async function addPluginListener(plugin2, event, cb) {
         const handler = new Channel(cb);
         try {
-          await invoke7(`plugin:${plugin2}|register_listener`, {
+          await invoke8(`plugin:${plugin2}|register_listener`, {
             event,
             handler
           });
           return new PluginListener(plugin2, event, handler.id);
         } catch {
-          await invoke7(`plugin:${plugin2}|registerListener`, { event, handler });
+          await invoke8(`plugin:${plugin2}|registerListener`, { event, handler });
           return new PluginListener(plugin2, event, handler.id);
         }
       }
       async function checkPermissions(plugin2) {
-        return invoke7(`plugin:${plugin2}|check_permissions`);
+        return invoke8(`plugin:${plugin2}|check_permissions`);
       }
       async function requestPermissions(plugin2) {
-        return invoke7(`plugin:${plugin2}|request_permissions`);
+        return invoke8(`plugin:${plugin2}|request_permissions`);
       }
-      async function invoke7(cmd, args = {}, options) {
+      async function invoke8(cmd, args = {}, options) {
         return window.__TAURI_INTERNALS__.invoke(cmd, args, options);
       }
       function convertFileSrc(filePath, protocol = "asset") {
@@ -319,7 +319,7 @@
          * **You should not call any method on this object anymore and should drop any reference to it.**
          */
         async close() {
-          return invoke7("plugin:resources|close", {
+          return invoke8("plugin:resources|close", {
             rid: this.rid
           });
         }
@@ -335,7 +335,7 @@
       exports.addPluginListener = addPluginListener;
       exports.checkPermissions = checkPermissions;
       exports.convertFileSrc = convertFileSrc;
-      exports.invoke = invoke7;
+      exports.invoke = invoke8;
       exports.isTauri = isTauri;
       exports.requestPermissions = requestPermissions;
       exports.transformCallback = transformCallback;
@@ -371,7 +371,7 @@
           eventId
         });
       }
-      async function listen3(event, handler, options) {
+      async function listen4(event, handler, options) {
         var _a;
         const target2 = typeof (options === null || options === void 0 ? void 0 : options.target) === "string" ? { kind: "AnyLabel", label: options.target } : (_a = options === null || options === void 0 ? void 0 : options.target) !== null && _a !== void 0 ? _a : { kind: "Any" };
         return core.invoke("plugin:event|listen", {
@@ -383,12 +383,12 @@
         });
       }
       async function once(event, handler, options) {
-        return listen3(event, (eventData) => {
+        return listen4(event, (eventData) => {
           void _unlisten(event, eventData.id);
           handler(eventData);
         }, options);
       }
-      async function emit4(event, payload) {
+      async function emit6(event, payload) {
         await core.invoke("plugin:event|emit", {
           event,
           payload
@@ -402,9 +402,9 @@
           payload
         });
       }
-      exports.emit = emit4;
+      exports.emit = emit6;
       exports.emitTo = emitTo;
-      exports.listen = listen3;
+      exports.listen = listen4;
       exports.once = once;
     }
   });
@@ -478,6 +478,7 @@
   function isOrphanedProfileKey(key, liveIds) {
     if (!liveIds) return false;
     const { profileId } = splitProfileKey(key);
+    if (profileId === "__guest") return false;
     return profileId !== null && !liveIds.has(profileId);
   }
   function keyFamily(key) {
@@ -755,6 +756,17 @@
       } catch {
       }
     }
+    if (typeof window !== "undefined") {
+      const GUEST_SESSION_STORAGE_KEY = "guest_session_v1";
+      const snapshot = window.__lumioNativeStorageSnapshot;
+      if (snapshot && !(GUEST_SESSION_STORAGE_KEY in snapshot) && seeded.has(GUEST_SESSION_STORAGE_KEY)) {
+        seeded.delete(GUEST_SESSION_STORAGE_KEY);
+        try {
+          localStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
+        } catch {
+        }
+      }
+    }
     store = seeded;
     return seeded;
   }
@@ -891,15 +903,15 @@
   });
 
   // lib/plugin-state.ts
-  function normalizeState(state4, fallback) {
+  function normalizeState(state4, fallback2) {
     return {
-      ...fallback,
+      ...fallback2,
       ...state4,
-      installed: state4?.installed ?? fallback.installed,
-      active: state4?.active ?? fallback.active,
-      order: state4?.order ?? fallback.order,
-      sourceType: state4?.sourceType ?? fallback.sourceType,
-      runtimeAvailable: state4?.runtimeAvailable ?? fallback.runtimeAvailable
+      installed: state4?.installed ?? fallback2.installed,
+      active: state4?.active ?? fallback2.active,
+      order: state4?.order ?? fallback2.order,
+      sourceType: state4?.sourceType ?? fallback2.sourceType,
+      runtimeAvailable: state4?.runtimeAvailable ?? fallback2.runtimeAvailable
     };
   }
   function readAll() {
@@ -993,7 +1005,7 @@
       return null;
     }
   }
-  function text(value, fallback) {
+  function text(value, fallback2) {
     if (typeof value === "string" && value.trim()) return value;
     if (value && typeof value === "object") {
       const out = {};
@@ -1002,7 +1014,7 @@
       }
       if (Object.keys(out).length > 0) return out;
     }
-    return fallback;
+    return fallback2;
   }
   function sanitizeAvatarPack(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -1161,13 +1173,23 @@
         continueFrames: "supporter",
         trickplay: "supporter",
         supporterBadge: "supporter",
+        /** Barnprofil med åldersgräns och daglig tittartid (lib/kids). En befintlig barnprofil behåller spärrarna utan nivå. */
+        kidsProfiles: "supporter",
+        /** RTX Video Super Resolution och RTX HDR på Windows med NVIDIA (lib/rtx-video.ts). Experimentell. */
+        rtxVideo: "supporter",
         // ── Plus ──
         playerLayoutEditor: "plus",
         clipExport: "plus",
         sportsMode: "plus",
         dualSubtitles: "plus",
         learnedSkip: "plus",
-        liveTvRecording: "plus"
+        liveTvRecording: "plus",
+        /** Hoppa över reklam i Live TV-inspelningar (lib/ad-skip.ts). */
+        adSkip: "plus",
+        /** Filmens ljud i hörlurar via en kopplad telefon (spärren gäller värdens konto). */
+        headphonesAudio: "plus",
+        /** Undertexter översatta till ditt språk på enheten (lib/subtitle-translate). */
+        subtitleTranslation: "plus"
       };
       TIER_RANK = { supporter: 1, plus: 2 };
       SUPPORTER_FEATURE_LABEL_KEYS = {
@@ -1190,12 +1212,17 @@
         continueFrames: "supporterFeatContinueFrames",
         trickplay: "supporterFeatTrickplay",
         supporterBadge: "supporterFeatSupporterBadge",
+        kidsProfiles: "supporterFeatKidsProfiles",
+        rtxVideo: "supporterFeatRtxVideo",
         playerLayoutEditor: "supporterFeatPlayerLayoutEditor",
         clipExport: "supporterFeatClipExport",
         sportsMode: "supporterFeatSportsMode",
         dualSubtitles: "supporterFeatDualSubtitles",
         learnedSkip: "supporterFeatLearnedSkip",
-        liveTvRecording: "supporterFeatLiveTvRecording"
+        liveTvRecording: "supporterFeatLiveTvRecording",
+        adSkip: "supporterFeatAdSkip",
+        headphonesAudio: "supporterFeatHeadphonesAudio",
+        subtitleTranslation: "supporterFeatSubtitleTranslation"
       };
     }
   });
@@ -1794,9 +1821,9 @@
   });
 
   // lib/playback-settings.ts
-  function getStoredString(key, fallback = "") {
-    if (typeof window === "undefined") return fallback;
-    return getScopedStorageItem(key) ?? fallback;
+  function getStoredString(key, fallback2 = "") {
+    if (typeof window === "undefined") return fallback2;
+    return getScopedStorageItem(key) ?? fallback2;
   }
   function emitPlaybackSettingsChanged() {
     if (typeof window === "undefined") return;
@@ -1941,6 +1968,14 @@
   function getAutoSkipIntro() {
     if (typeof window === "undefined") return DEFAULT_AUTO_SKIP_INTRO;
     return (getScopedStorageItem(KEY_AUTO_SKIP_INTRO) ?? "0") === "1";
+  }
+  function getAutoSkipAds() {
+    if (typeof window === "undefined") return false;
+    return getScopedStorageItem(KEY_AUTO_SKIP_ADS) === "1";
+  }
+  function setAutoSkipAds(value) {
+    setScopedStorageItem(KEY_AUTO_SKIP_ADS, value ? "1" : "0");
+    emitPlaybackSettingsChanged();
   }
   function setAutoSkipIntro(value) {
     setScopedStorageItem(KEY_AUTO_SKIP_INTRO, value ? "1" : "0");
@@ -2163,9 +2198,9 @@
   function getSecondarySubtitleColor() {
     return getStoredString(KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR);
   }
-  function getStoredOption(key, options, fallback) {
+  function getStoredOption(key, options, fallback2) {
     const raw = Number(getStoredString(key, ""));
-    return options.includes(raw) ? raw : fallback;
+    return options.includes(raw) ? raw : fallback2;
   }
   function getSubtitleLegibility() {
     const font = getStoredString(KEY_SUBTITLE_FONT, DEFAULT_SUBTITLE_FONT);
@@ -2177,7 +2212,7 @@
       bold: bold === "" ? DEFAULT_SUBTITLE_BOLD : bold === "1"
     };
   }
-  var KEY_DEFAULT_SUBTITLE_LANGUAGE, KEY_FALLBACK_SUBTITLE_LANGUAGE, KEY_DEFAULT_AUDIO_LANGUAGE, KEY_AUDIO_OUTPUT_MODE, KEY_DEFAULT_SUBTITLE_SIZE, KEY_DEFAULT_SUBTITLE_VERTICAL_POSITION, KEY_DEFAULT_SUBTITLE_OPACITY, KEY_SUBTITLE_TEXT_COLOR, KEY_SUBTITLE_BACKGROUND_COLOR, KEY_SUBTITLE_OUTLINE_COLOR, KEY_DEFAULT_ASPECT_RATIO, KEY_REMEMBER_ASPECT_RATIO, KEY_AUTO_SKIP_INTRO, KEY_SUBTITLE_AUTO_SYNC, KEY_SUBTITLE_SYNC_FAST_READ_AHEAD, KEY_MATCH_FRAME_RATE, KEY_MATCH_RESOLUTION, KEY_ALLOW_SOFTWARE_VIDEO_DECODING, KEY_DV7_AS_HDR10, KEY_STYLED_ASS_SUBTITLES, KEY_HIDE_WATCHED_MOVIES_HOME, KEY_STILL_WATCHING_ENABLED, KEY_STILL_WATCHING_MAX_MINUTES, KEY_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, KEY_CREDITS_RECOMMENDATIONS, KEY_CREDITS_THRESHOLD_MINUTES, KEY_CREDITS_RECOMMENDATIONS_TV, KEY_CREDITS_THRESHOLD_MINUTES_TV, KEY_NIGHT_MODE, KEY_AUDIO_DELAY_MS, KEY_BT_AUTO_OFFSET, KEY_STAY_FULLSCREEN_ON_CLOSE, KEY_HIDE_SKIP_BUTTON_AFTER, KEY_CONTROLS_HIDE_AFTER, KEY_SHOW_TITLE_ON_START, KEY_SERIES_NAME_FIRST, HIDE_SKIP_BUTTON_OPTIONS, CONTROLS_HIDE_OPTIONS, CONTROLS_HIDE_DEFAULT_SECONDS, PLAYBACK_SETTINGS_CHANGED_EVENT, LANG_NAMES, NIGHT_MODE_OPTIONS, ASPECT_RATIO_MODES, LANG3_TO_2, DEFAULT_SUBTITLE_SIZE, DEFAULT_AUDIO_OUTPUT_MODE, DEFAULT_SUBTITLE_VERTICAL_POSITION, DEFAULT_SUBTITLE_OPACITY, DEFAULT_SUBTITLE_TEXT_COLOR, DEFAULT_SUBTITLE_BACKGROUND_COLOR, DEFAULT_SUBTITLE_OUTLINE_COLOR, DEFAULT_ASPECT_RATIO, DEFAULT_REMEMBER_ASPECT_RATIO, DEFAULT_AUTO_SKIP_INTRO, DEFAULT_HIDE_WATCHED_MOVIES_HOME, DEFAULT_STILL_WATCHING_ENABLED, DEFAULT_STILL_WATCHING_MAX_MINUTES, DEFAULT_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, DEFAULT_CREDITS_RECOMMENDATIONS, DEFAULT_CREDITS_THRESHOLD_MINUTES, DEFAULT_CREDITS_RECOMMENDATIONS_TV, DEFAULT_CREDITS_THRESHOLD_MINUTES_TV, DEFAULT_NIGHT_MODE, KEY_SLEEP_FADE, KEY_SCRUB_PREVIEWS, KEY_SCRUB_PREVIEWS_PREPARE, KEY_SCRUB_PREVIEWS_FAST, DEFAULT_DV7_AS_HDR10, KEY_UPGRADE_SUBTITLE_WHEN_BETTER, KEY_FORCED_SUBS_WHEN_AUDIO_MATCHES, KEY_EXTRA_SUBTITLE_LANGUAGES, KEY_RAW_MPV_CONF, KEY_CUSTOM_SHADERS, KEY_SUBTITLE_ORDER, KEY_PREFER_EMBEDDED_SUBTITLES, KEY_EXTERNAL_PLAYER_APP, AUDIO_DELAY_STEP_MS, AUDIO_DELAY_LIMIT_MS, KEY_EXTERNAL_DISPLAY_VIDEO_ONLY, BLUETOOTH_AUDIO_OFFSET_MS, KEY_STATS_HUD, KEY_STRIP_SDH, KEY_LEARNING_MODE, KEY_SECONDARY_SUBTITLE_LANGUAGE, KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR, KEY_SUBTITLE_FONT, KEY_SUBTITLE_LETTER_SPACING, KEY_SUBTITLE_LINE_SPACING, KEY_SUBTITLE_BOLD;
+  var KEY_DEFAULT_SUBTITLE_LANGUAGE, KEY_FALLBACK_SUBTITLE_LANGUAGE, KEY_DEFAULT_AUDIO_LANGUAGE, KEY_AUDIO_OUTPUT_MODE, KEY_DEFAULT_SUBTITLE_SIZE, KEY_DEFAULT_SUBTITLE_VERTICAL_POSITION, KEY_DEFAULT_SUBTITLE_OPACITY, KEY_SUBTITLE_TEXT_COLOR, KEY_SUBTITLE_BACKGROUND_COLOR, KEY_SUBTITLE_OUTLINE_COLOR, KEY_DEFAULT_ASPECT_RATIO, KEY_REMEMBER_ASPECT_RATIO, KEY_AUTO_SKIP_INTRO, KEY_AUTO_SKIP_ADS, KEY_SUBTITLE_AUTO_SYNC, KEY_SUBTITLE_SYNC_FAST_READ_AHEAD, KEY_MATCH_FRAME_RATE, KEY_MATCH_RESOLUTION, KEY_ALLOW_SOFTWARE_VIDEO_DECODING, KEY_DV7_AS_HDR10, KEY_STYLED_ASS_SUBTITLES, KEY_HIDE_WATCHED_MOVIES_HOME, KEY_STILL_WATCHING_ENABLED, KEY_STILL_WATCHING_MAX_MINUTES, KEY_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, KEY_CREDITS_RECOMMENDATIONS, KEY_CREDITS_THRESHOLD_MINUTES, KEY_CREDITS_RECOMMENDATIONS_TV, KEY_CREDITS_THRESHOLD_MINUTES_TV, KEY_NIGHT_MODE, KEY_AUDIO_DELAY_MS, KEY_BT_AUTO_OFFSET, KEY_STAY_FULLSCREEN_ON_CLOSE, KEY_HIDE_SKIP_BUTTON_AFTER, KEY_CONTROLS_HIDE_AFTER, KEY_SHOW_TITLE_ON_START, KEY_SERIES_NAME_FIRST, HIDE_SKIP_BUTTON_OPTIONS, CONTROLS_HIDE_OPTIONS, CONTROLS_HIDE_DEFAULT_SECONDS, PLAYBACK_SETTINGS_CHANGED_EVENT, LANG_NAMES, NIGHT_MODE_OPTIONS, ASPECT_RATIO_MODES, LANG3_TO_2, DEFAULT_SUBTITLE_SIZE, DEFAULT_AUDIO_OUTPUT_MODE, DEFAULT_SUBTITLE_VERTICAL_POSITION, DEFAULT_SUBTITLE_OPACITY, DEFAULT_SUBTITLE_TEXT_COLOR, DEFAULT_SUBTITLE_BACKGROUND_COLOR, DEFAULT_SUBTITLE_OUTLINE_COLOR, DEFAULT_ASPECT_RATIO, DEFAULT_REMEMBER_ASPECT_RATIO, DEFAULT_AUTO_SKIP_INTRO, DEFAULT_HIDE_WATCHED_MOVIES_HOME, DEFAULT_STILL_WATCHING_ENABLED, DEFAULT_STILL_WATCHING_MAX_MINUTES, DEFAULT_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, DEFAULT_CREDITS_RECOMMENDATIONS, DEFAULT_CREDITS_THRESHOLD_MINUTES, DEFAULT_CREDITS_RECOMMENDATIONS_TV, DEFAULT_CREDITS_THRESHOLD_MINUTES_TV, DEFAULT_NIGHT_MODE, KEY_SLEEP_FADE, KEY_SCRUB_PREVIEWS, KEY_SCRUB_PREVIEWS_PREPARE, KEY_SCRUB_PREVIEWS_FAST, DEFAULT_DV7_AS_HDR10, KEY_UPGRADE_SUBTITLE_WHEN_BETTER, KEY_FORCED_SUBS_WHEN_AUDIO_MATCHES, KEY_EXTRA_SUBTITLE_LANGUAGES, KEY_RAW_MPV_CONF, KEY_CUSTOM_SHADERS, KEY_SUBTITLE_ORDER, KEY_PREFER_EMBEDDED_SUBTITLES, KEY_EXTERNAL_PLAYER_APP, AUDIO_DELAY_STEP_MS, AUDIO_DELAY_LIMIT_MS, KEY_EXTERNAL_DISPLAY_VIDEO_ONLY, BLUETOOTH_AUDIO_OFFSET_MS, KEY_STATS_HUD, KEY_STRIP_SDH, KEY_LEARNING_MODE, KEY_SECONDARY_SUBTITLE_LANGUAGE, KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR, KEY_SUBTITLE_FONT, KEY_SUBTITLE_LETTER_SPACING, KEY_SUBTITLE_LINE_SPACING, KEY_SUBTITLE_BOLD;
   var init_playback_settings = __esm({
     "lib/playback-settings.ts"() {
       "use strict";
@@ -2197,6 +2232,7 @@
       KEY_DEFAULT_ASPECT_RATIO = "playback_defaultAspectRatio";
       KEY_REMEMBER_ASPECT_RATIO = "playback_rememberAspectRatio";
       KEY_AUTO_SKIP_INTRO = "playback_autoSkipIntro";
+      KEY_AUTO_SKIP_ADS = "playback_autoSkipAds";
       KEY_SUBTITLE_AUTO_SYNC = "playback_subtitleAutoSync";
       KEY_SUBTITLE_SYNC_FAST_READ_AHEAD = "playback_subtitleSyncFastReadAhead";
       KEY_MATCH_FRAME_RATE = "playback_matchFrameRateMode";
@@ -2564,7 +2600,8 @@
     setTvMenuVariant: () => setTvMenuVariant,
     setUiScale: () => setUiScale,
     setVhsCardsMode: () => setVhsCardsMode,
-    startAppearance: () => startAppearance
+    startAppearance: () => startAppearance,
+    tvSmoothCardsFor: () => tvSmoothCardsFor
   });
   function getAppTheme() {
     if (typeof window === "undefined") return "pitch";
@@ -2655,6 +2692,27 @@
     if (stored === "1") return true;
     if (stored === "0") return false;
     return perfDefault && document.documentElement.getAttribute("data-tv") === "1";
+  }
+  function tvSmoothCardsFor(o) {
+    if (!o.tv || o.perf) return false;
+    if (!o.android) return true;
+    return o.cores >= 8 && o.memoryGb != null && o.memoryGb >= 4;
+  }
+  function syncTvSmooth(root) {
+    const on = tvSmoothCards();
+    if (on && root.dataset.tvSmooth !== "1") root.dataset.tvSmooth = "1";
+    else if (!on && root.dataset.tvSmooth != null) delete root.dataset.tvSmooth;
+  }
+  function tvSmoothCards() {
+    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+    const nav = navigator;
+    return tvSmoothCardsFor({
+      tv: document.documentElement.getAttribute("data-tv") === "1",
+      perf: getPerformanceMode(),
+      android: /Android/i.test(nav.userAgent),
+      cores: nav.hardwareConcurrency ?? 0,
+      memoryGb: typeof nav.deviceMemory === "number" ? nav.deviceMemory : null
+    });
   }
   function isPerformanceModeExplicit() {
     if (typeof window === "undefined") return false;
@@ -2810,6 +2868,11 @@
     else delete root.dataset.reduceMotion;
     if (getPerformanceMode()) root.dataset.perf = "1";
     else delete root.dataset.perf;
+    syncTvSmooth(root);
+    if (!tvSmoothObserver && typeof MutationObserver !== "undefined") {
+      tvSmoothObserver = new MutationObserver(() => syncTvSmooth(root));
+      tvSmoothObserver.observe(root, { attributes: true, attributeFilter: ["data-tv", "data-perf"] });
+    }
     if (getCardSheen()) delete root.dataset.cardSheen;
     else root.dataset.cardSheen = "0";
     const vhs = getVhsCardsMode();
@@ -2858,7 +2921,7 @@
       if (getAppTheme() === "system") applyAppearance();
     });
   }
-  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT2, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
+  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT2, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, tvSmoothObserver, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
   var init_appearance_settings = __esm({
     "lib/appearance-settings.ts"() {
       "use strict";
@@ -2889,6 +2952,7 @@
       TV_MENU_VARIANT_KEY = "appearance_tv_menu_variant";
       CORNER_SCALE_KEY = "appearance_corner_scale";
       CORNER_SCALE_OPTIONS = [100, 115, 130, 150];
+      tvSmoothObserver = null;
       perfDefault = false;
       TRAILER_OVERRIDE_KEYS = {
         hero: "hero_trailer_over_appearance",
@@ -3022,6 +3086,8 @@
       // Tung film bakom en resolver vars slutadress inte är känd än:
       // spelaren avgör efter första omdirigeringen.
       ...!wrapped && parallelIfFileHost ? { parallelIfFileHost: true, parallelHosts: getSourceHints().parallelHosts } : {},
+      // Direktsändning: äldre appar läser inte fälten, och då gäller filmvägen.
+      ...opts.live ? { live: true, liveRebufferMs: Math.max(0, Math.round(opts.live.rebufferMs ?? 0)) } : {},
       // Bara när spelaren hämtar direkt: genom källcachen sätter cachen dem.
       ...!wrapped && opts.requestHeaders ? { headers: opts.requestHeaders } : {}
     });
@@ -3404,14 +3470,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners10 = /* @__PURE__ */ new Set();
+        const listeners11 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
         let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-        const emit4 = (patch) => {
+        const emit6 = (patch) => {
           state4 = { ...state4, ...patch };
-          for (const l of [...listeners10]) l(state4);
+          for (const l of [...listeners11]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -3434,10 +3500,10 @@
             v.playsInline = true;
             v.style.cssText = "position:absolute;object-fit:contain;background:#000;left:0;top:0;width:0;height:0";
             if (pendingRect) applyRect(v, pendingRect);
-            v.addEventListener("loadeddata", () => emit4({ fileLoaded: true }));
-            v.addEventListener("playing", () => emit4({ firstFrameRendered: true, paused: false }));
-            v.addEventListener("pause", () => emit4({ paused: true }));
-            v.addEventListener("error", () => emit4({ loadFailed: true }));
+            v.addEventListener("loadeddata", () => emit6({ fileLoaded: true }));
+            v.addEventListener("playing", () => emit6({ firstFrameRendered: true, paused: false }));
+            v.addEventListener("pause", () => emit6({ paused: true }));
+            v.addEventListener("error", () => emit6({ loadFailed: true }));
             ensureLayer().appendChild(v);
             video = v;
             const src = sourceCacheUrl(opts.url, opts.requestHeaders) ?? opts.url;
@@ -3484,15 +3550,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners10.add(l);
-            return () => listeners10.delete(l);
+            listeners11.add(l);
+            return () => listeners11.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
-            if (reason) emit4({ loadFailed: true });
-            listeners10.clear();
+            if (reason) emit6({ loadFailed: true });
+            listeners11.clear();
           }
         };
       }
@@ -3546,21 +3612,21 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners10 = /* @__PURE__ */ new Set();
+    const listeners11 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit4 = (patch) => {
+    const emit6 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners10]) listener(state4);
+      for (const listener of [...listeners11]) listener(state4);
     };
     const dispatch = (next2) => {
       state4 = next2;
-      for (const listener of [...listeners10]) listener(next2);
+      for (const listener of [...listeners11]) listener(next2);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
-        if (!destroyed) emit4({ loadFailed: true });
+        if (!destroyed) emit6({ loadFailed: true });
         return null;
       }
       rustId = sid;
@@ -3582,7 +3648,7 @@
             }
           });
         } catch {
-          emit4({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
+          emit6({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
           return;
         }
         if (!opts.muted) {
@@ -3633,15 +3699,15 @@
         }
       },
       onState(listener) {
-        listeners10.add(listener);
+        listeners11.add(listener);
         return () => {
-          listeners10.delete(listener);
+          listeners11.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
-        if (reason) emit4({ loadFailed: true });
-        listeners10.clear();
+        if (reason) emit6({ loadFailed: true });
+        listeners11.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -3704,11 +3770,11 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners10 = /* @__PURE__ */ new Set();
+    const listeners11 = /* @__PURE__ */ new Set();
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit4 = (patch) => {
+    const emit6 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners10]) listener(state4);
+      for (const listener of [...listeners11]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
@@ -3748,7 +3814,7 @@
           const next2 = toSurfaceState(value);
           if (!next2) return;
           state4 = next2;
-          for (const listener of [...listeners10]) listener(next2);
+          for (const listener of [...listeners11]) listener(next2);
         });
       }, 250);
     }
@@ -3769,7 +3835,7 @@
       if (!createPromise) {
         createPromise = createNativeSurface().then((id) => {
           if (id === null) {
-            if (!destroyed) emit4({ loadFailed: true });
+            if (!destroyed) emit6({ loadFailed: true });
             return null;
           }
           nativeId = id;
@@ -3824,17 +3890,17 @@
         return false;
       },
       onState(listener) {
-        listeners10.add(listener);
+        listeners11.add(listener);
         return () => {
-          listeners10.delete(listener);
+          listeners11.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         generation++;
         stopPolling();
-        if (reason) emit4({ loadFailed: true });
-        listeners10.clear();
+        if (reason) emit6({ loadFailed: true });
+        listeners11.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -4096,11 +4162,16 @@
     }).catch(() => {
     });
   }
+  function absoluteAppUrl(url) {
+    if (typeof window === "undefined" || !url.startsWith("/") || url.startsWith("//")) return url;
+    return `${window.location.origin}${url}`;
+  }
   async function openMpvPlayer(args) {
     const { shouldAbort: _ignored, ...rest } = args;
+    const sourceUrl = absoluteAppUrl(args.url);
     const { closeAllAuxSurfaces: closeAllAuxSurfaces3 } = await Promise.resolve().then(() => (init_video_surfaces(), video_surfaces_exports));
     await closeAllAuxSurfaces3("primary-open");
-    const cached = sourceCacheUrl(args.url, args.requestHeaders);
+    const cached = sourceCacheUrl(sourceUrl, args.requestHeaders);
     if (cached) {
       if (args.shouldAbort?.()) return;
       markStreamPhase("mpv-open", { via: "source-cache", fastStart: args.fastStart === true });
@@ -4108,7 +4179,7 @@
       markStreamPhase("mpv-open-done");
       return;
     }
-    let url = args.url;
+    let url = sourceUrl;
     let via = "direct";
     for (const rewriter of getPlayableUrlRewriters()) {
       try {
@@ -4446,6 +4517,57 @@
         nextEpisodesTab: "Next episode",
         nextEpisodesEmpty: "Nothing new to watch next. Finish an episode of a series and the next one shows up here.",
         homeSourceNextEpisodes: "Next episode",
+        homeSourceDecades: "100 years of film",
+        decadeRowTitle: "100 years of film",
+        decadeRowSubtitle: "Two films from every decade \xB7 new picks every day",
+        decadeRowDecade: "{decade}s",
+        djDirectedBy: "Directed by",
+        djRowSettingTitle: "Director row",
+        djRowSettingDesc: `Shows "Directed by \u2026" under the facts line, leading to the director's films. Off = the old look.`,
+        djSeenOf: "{seen} of {total} seen",
+        djUpcomingMore: "+ {n} upcoming",
+        djDirector: "Director",
+        djNextUp: "Next to watch",
+        djStartHere: "Start here",
+        djSortRating: "Highest rated",
+        djSortOrder: "In order",
+        djSortRandom: "Random",
+        djReasonRating: "Highest rated of the {n} films you have left.",
+        djReasonOrder: "Oldest of the {n} films you have left.",
+        djReasonRandom: "Picked at random from the {n} films you have left.",
+        djReasonNoHistory: "Their highest-rated film. Rather start from the beginning? Choose In order.",
+        djFilmography: "Filmography",
+        djFeatures: "Features \xB7 {n}",
+        djShorts: "Shorts \xB7 {n}",
+        djTv: "TV \xB7 {n}",
+        djFeatureCount: "{n} features",
+        djGapYears: "{n} yrs",
+        djSeenOn: "Seen {date}",
+        djOnMyList: "On My list",
+        djPremiere: "Premiere",
+        djNext: "Next",
+        djDone: "Completed",
+        djDoneTitle: "You\u2019ve seen all {n} films by {name}",
+        djFirst: "First",
+        djLatest: "Latest",
+        djPremiereIn: "Next \xB7 premiere in {n} days",
+        djAddToList: "Add to My list",
+        djTrailer: "Watch trailer",
+        djShowAll: "Show all",
+        djWith: "With {names}",
+        djPlayAgain: "Play again",
+        djMarkSeen: "Mark as seen",
+        djRetry: "Try again",
+        djError: "Couldn\u2019t load the filmography.",
+        djSeenUpper: "Seen {date}",
+        djMoreInfo: "More info",
+        djMyList: "My list",
+        djPlay: "Play",
+        djBack: "Back",
+        djClose: "Close",
+        djBorn: "b. {year} ({age})",
+        djDecade: "{decade}s",
+        djOpenFailed: "The film couldn't be opened.",
         watchHistory: "History",
         startNextSource: "The source didn\u2019t respond \u2014 trying the next\u2026",
         startNextSourceNamed: "The source didn\u2019t respond \u2014 trying {stream}\u2026",
@@ -4800,6 +4922,8 @@
         tvSearchHistory: "Search history",
         tvSearchHistoryHint: "Or pick something from your search history.",
         tvSearchHitsFor: "Hits for",
+        mobileSearchPeople: "People",
+        mobileSearchEmpty: "Search for movies, series and people.",
         pairUnknownDevice: "Unknown device",
         pairTooManyTries: "Too many attempts \u2014 wait a moment.",
         pairBadCode: "Wrong or expired code.",
@@ -5035,6 +5159,7 @@
         castRescan: "Search again",
         castScanFailed: "Could not search for devices.",
         castFailed: "The device would not accept playback.",
+        castStalkerUnsupported: "Casting isn't supported for Stalker portals yet.",
         castPlayingOn: "Playing on",
         castStop: "Stop casting",
         castPause: "Pause",
@@ -5338,6 +5463,8 @@
         clipFormatStill: "Image",
         clipRendering: "Creating clip \xB7 {pct} %",
         clipFailed: "The clip couldn't be created",
+        stingerStayDuring: "Stay put \u2014 there's a scene during the credits",
+        stingerStayAfter: "Stay put \u2014 there's a scene after the credits",
         clipLinkCopied: "Link copied",
         clipImageCopied: "Image copied",
         clipSaved: "Clip saved",
@@ -5364,6 +5491,9 @@
         plSleepMinutes: "{n} min",
         plSleepRemaining: "{n} min left",
         plSleepEnd: "End of episode or film",
+        plSleepGoodnight: "Goodnight \u2014 one episode",
+        goodnightTitle: "Goodnight",
+        goodnightSubtitle: "Sleep tight. See you tomorrow.",
         plSleepStillThere: "Are you still there?",
         plSleepStillThereBody: "The sleep timer paused playback. Move or press anything to keep watching.",
         plSleepFade: "Fade out over the last 2 min",
@@ -5371,6 +5501,15 @@
         incognitoToggle: "Watch without it showing",
         incognitoTurnOff: "Turn off incognito",
         incognitoPlay: "Play incognito",
+        guestMode: "Guest mode",
+        guestName: "Guest",
+        guestBadge: "Guest",
+        guestStart: "Start guest mode",
+        guestStartDesc: "A visiting friend can search, browse and play. Nothing they do is saved, synced or scrobbled, and everything is cleared when guest mode ends.",
+        guestLeave: "Leave guest mode",
+        guestSettingsLockedTitle: "Settings are locked in guest mode",
+        guestSettingsLockedBody: "Changes made here would only last until guest mode ends. Player options such as subtitle size still work, and are forgotten when you leave.",
+        guestLeavePinTitle: "Enter {name}\u2019s PIN to leave guest mode",
         plCompanions: "Who's watching",
         plWhoWatches: "Who's watching with you?",
         plCompanionsJustMe: "Just me",
@@ -7184,6 +7323,11 @@
         advTransferSent: "Sent. The other device takes the settings in and restarts \u2013 if it is in the setup guide, the guide continues first and the restart comes when it finishes.",
         advTransferFailed: "Could not send",
         advTransferWrongCode: "Wrong code. Attempts left: {n}.",
+        advTransferUnreachable: "Could not reach the other device ({ip}). Check that it still shows the code, that both devices are on the same Wi-Fi, and that no VPN is on. On a computer, a firewall may need to let Lumovi through.",
+        advTransferNotReceiving: "The other device is not waiting for settings. Press Receive on it and try again.",
+        advTransferCodeExpired: "The code has expired. Press Receive on the other device again to get a new one.",
+        advTransferTooManyAttempts: "Too many wrong codes. Press Receive on the other device again to get a new one.",
+        advTransferReceiveBlocked: "This device could not open itself to the network, so other devices may not reach it. Check the Wi-Fi connection and any firewall, then press Receive again.",
         syncWebdavTitle: "Cloud sync (WebDAV)",
         syncWebdavHint: "Sync your settings and watch progress to a WebDAV server you already have \u2014 Nextcloud, ownCloud, Koofr, a NAS, or anything else that speaks WebDAV. Nothing is hosted by Lumovi; you bring your own storage.",
         syncWebdavServerLabel: "Server address",
@@ -8282,6 +8426,7 @@
         edit: "Edit",
         editMetadata: "Edit metadata",
         ownFiles: "Own files",
+        libraryFile: "Library file",
         localBadge: "Local",
         noFolderSelected: "No folder selected. Pick a folder in Settings.",
         readFolderFailed: "Could not read folder: {error}",
@@ -9146,7 +9291,59 @@
         supporterFeatHrtf: "Binaural sound (HRTF)",
         supporterFeatDualSubtitles: "Dual subtitles",
         supporterFeatLearnedSkip: "Learned intro skipping",
+        skipAd: "Skip ad",
+        plGearSkipAds: "Skip ads automatically",
+        supporterFeatAdSkip: "Skip ads in recordings",
         supporterFeatLiveTvRecording: "Live TV recording",
+        supporterFeatHeadphonesAudio: "Movie audio in headphones via your phone",
+        supporterFeatSubtitleTranslation: "Subtitles translated into your language",
+        subtitleTranslation: "Translate subtitles",
+        subtitleTranslationDesc: "When the subtitle track isn't in your language, it's translated on this device, offline. Only the translation is shown; a line that isn't ready yet shows in the original.",
+        subtitleTranslationTarget: "Translate subtitles to",
+        subtitleTranslationTargetUnavailable: "{lang} (not available here)",
+        subtitleTranslationTargetDefault: "Default subtitle language",
+        subtitleTranslationNeedsModel: "Translation needs a language pack. Download it under Translate subtitles in the player menu.",
+        subtitleTranslationDownload: "Download language pack",
+        subtitleTranslationDownloading: "Downloading language pack\u2026",
+        subtitleTranslationFailed: "Couldn't translate the subtitles \u2014 showing the original.",
+        subtitleTranslationTo: "Translate to {lang}",
+        subtitleTranslationWeakDevice: "This device has little memory. The language pack is about 30 MB per language, and translating while you watch can make playback less smooth.",
+        supporterFeatKidsProfiles: "Kids profile with age limit and daily time",
+        kidsRowPopular: "Popular for kids",
+        kidsRowFamilyMovies: "Family movies",
+        kidsRowAnimatedMovies: "Animated movies",
+        kidsRowAdventureMovies: "Adventure movies",
+        kidsRowKidsSeries: "Kids series",
+        kidsRowFamilySeries: "Family series",
+        kidsRowAnimatedSeries: "Animated series",
+        kidsRowAdventureSeries: "Adventure series",
+        kidsChecking: "Checking the age rating\u2026",
+        kidsBlockedTitle: "Not available in the kids profile",
+        kidsBlockedBody: "This title has no age rating we can verify, or it is above the limit set for this profile.",
+        kidsTimeUpTitle: "That's all for today",
+        kidsTimeUpBody: "Today's screen time is used up. Ask a parent if you want more.",
+        kidsTimeUpMore: "More time (PIN)",
+        kidsTimeUpPinTitle: "Parent PIN",
+        kidsTimeUpPinBody: "Adds 30 minutes for today only.",
+        kidsSettingsPinBody: "Enter the parent PIN to open settings.",
+        kidsSectionTitle: "Kids profile",
+        kidsEnableTitle: "Use as a kids profile",
+        kidsEnableDesc: "A home screen with only age-checked titles, a daily viewing limit and settings locked behind your PIN.",
+        kidsMaxAgeTitle: "Highest age rating",
+        kidsAgeOption: "Up to {n} years",
+        kidsLimitTitle: "Daily viewing time",
+        kidsLimitNone: "No limit",
+        kidsLimitMinutes: "{n} min",
+        kidsLiveTvTitle: "Allow Live TV",
+        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, the IPTV library's posters are visible too, and channel previews count toward today's time.",
+        kidsUnratedTitle: "Allow sources without age rating",
+        kidsUnratedDesc: "Add-on sources that cannot be checked are hidden unless you allow them.",
+        kidsEditorPinBody: "Enter your PIN to change kids settings.",
+        kidsNoPinWarning: "Set a PIN on {name} \u2014 otherwise the child can leave the profile.",
+        kidsNoPinAction: "Set PIN",
+        kidsSyncNote: "Kids mode follows to other devices only where this same profile exists (a synced profile). A profile created separately on another device is not affected. Today's viewing time is counted per device.",
+        kidsMinutesLeft: "{n} minutes left",
+        kidsMinutesLeftOne: "1 minute left",
         // Egen TMDB-nyckel: guide, banner och autodetektering (lib/tmdb-key).
         tkBannerText: "Add your free TMDB key to see posters and information",
         tkBannerButton: "Show the guide",
@@ -9249,7 +9446,117 @@
         avatarPackMonster: "Monsters",
         avatarPackRetro: "Retro",
         avatarPackAbstract: "Abstract",
-        avatarPackLockedHint: "Avatars with a lock are for supporters. A chosen avatar is kept and comes back when you support."
+        avatarPackLockedHint: "Avatars with a lock are for supporters. A chosen avatar is kept and comes back when you support.",
+        migrateTitle: "Move from Stremio or Nuvio",
+        migrateHint: "Bring your addons, library, watched history and progress.",
+        migrateOnboardingPrompt: "Coming from Stremio or Nuvio?",
+        migrateOnboardingOpen: "Bring my stuff",
+        migrateChooseStremioDesc: "Addons, library, watched and Continue watching from your Stremio account.",
+        migrateChooseNuvioDesc: "Addons, library, watched and progress from your Nuvio account.",
+        migrateEmail: "Email",
+        migratePassword: "Password",
+        migrateLogin: "Sign in",
+        migratePrivacy: "Your password goes straight to {service} and is never stored. The sign-in is only used for this import.",
+        migrateStremioCode: "Sign in with a code",
+        migrateStremioCodeSteps: "Open {link} on your phone or computer and sign in to Stremio.",
+        migrateStremioCodeWaiting: "Waiting for you to sign in\u2026",
+        migrateStremioAuthKey: "Paste authKey",
+        migrateStremioAuthKeyHint: 'In Stremio Web (signed in), open the browser console and run: JSON.parse(localStorage.getItem("profile")).auth.key',
+        migrateUseKey: "Continue",
+        migrateNuvioServer: "Server (only for self-hosted Nuvio)",
+        migrateNuvioFile: "Choose backup file",
+        migrateNuvioPhone: "Sign in to Nuvio",
+        migrateNuvioPhoneHint: "Scan the code and enter your Nuvio email and password on your phone.",
+        migrateUseKeyboard: "Type on the TV instead",
+        migrateProfile: "Which Nuvio profile?",
+        migrateLoading: "Reading your account\u2026",
+        migrateLoadingEpisodes: "Reading watched episodes\u2026",
+        migrateMatching: "Matching titles\u2026 {done}/{total}",
+        migratePreviewTitle: "This is what will be imported",
+        migrateAddons: "Addons",
+        migrateLibrary: "Titles for My list",
+        migrateProgress: "Continue watching",
+        migrateWatched: "Watched (movies and episodes)",
+        migrateUnmatched: "{count} entries couldn't be matched to a title and will be skipped.",
+        migrateNoTmdb: "Some titles couldn't be looked up on TMDB (no TMDB key or no connection). Import the rest now and run the import again later \u2014 nothing is added twice.",
+        migrateSkippedSeries: "Watched episodes for {count} series couldn't be read.",
+        migrateTraktNote: "The import sends nothing to Trakt. If two-way sync is on, the regular sync fills Trakt in gradually.",
+        migrateImport: "Import",
+        migrateImporting: "Importing\u2026",
+        migrateDoneTitle: "Import finished",
+        migrateResultLine: "{imported} imported \xB7 {duplicates} already here \xB7 {skipped} skipped \xB7 {failed} failed",
+        migrateAddonProblem: "{name}: {reason}",
+        migrateReasonUnreachable: "isn't responding (the addon may be gone or need Stremio)",
+        migrateReasonConfig: "needs configuration \u2014 open its configure page and add the new link",
+        migrateReasonNoResources: "has no catalogs, streams or subtitles Lumovi can use",
+        migrateRunAgain: "Start over",
+        migrateClose: "Done",
+        migrateBack: "Back",
+        migrateErrAuth: "Wrong email or password, or the sign-in has expired.",
+        migrateErrNetwork: "Couldn't reach {service}. Check the connection and try again.",
+        migrateErrServer: "{service} answered with an error. Try again later.",
+        migrateErrFormat: "That isn't a Nuvio account backup.",
+        migrateErrCodeExpired: "The code expired. Get a new one.",
+        migrateNothing: "Nothing to import.",
+        // Offline-nedladdning (lib/offline-downloads)
+        offlineDownload: "Download for offline",
+        offlineDownloadAnyway: "Download anyway",
+        offlineDialogTitle: "Download to watch offline",
+        offlineSize: "Size",
+        offlineSizeUnknown: "Unknown",
+        offlineSizeUnknownHint: "The source did not say how big the file is. The download stops by itself if the storage runs low.",
+        offlineFreeSpace: "Free",
+        offlineUsed: "Downloads",
+        offlineStorage: "Storage",
+        offlineNoRoom: "Not enough free space on the device. Delete something and try again.",
+        offlineCellularWarning: "You are on mobile data. A film can use several GB of your data plan.",
+        offlineCellularBlocked: "You are on mobile data and have chosen to block playback over mobile data. Download anyway?",
+        offlineBackgroundHint: "The download continues while the app is in the background. If Android closes the app, it is paused \u2014 open Downloads and tap Resume.",
+        offlineTitle: "Downloads",
+        offlineMenuLabel: "Downloads",
+        offlineLoadFailed: "Could not read the downloads.",
+        offlineEmpty: "Nothing downloaded yet",
+        offlineEmptyHint: "Open a film or an episode and tap the download icon on a stream.",
+        offlineDone: "Downloaded",
+        offlineQueued: "Waiting\u2026",
+        offlinePaused: "Paused",
+        offlinePause: "Pause",
+        offlineResume: "Resume",
+        offlineDelete: "Delete",
+        offlineCancel: "Cancel download",
+        offlineConfirmDelete: "Delete file?",
+        offlineConfirmCancel: "Cancel and delete?",
+        offlineErrLinkExpired: "The link has expired. Open the title and tap download on the same stream to continue where it stopped.",
+        offlineErrDiskFull: "The storage is full. Free up space and resume.",
+        offlineErrNetwork: "The connection dropped. Resume when you have a network.",
+        offlineErrInterrupted: "Stopped when the app closed. Tap Resume.",
+        offlineErrMissingFile: "The file is gone from the device.",
+        offlineErrGeneric: "The download failed.",
+        subtitleTranslationPackOffer: "Download {from} \u2192 {to} now?",
+        subtitleTranslationPackOfferDesc: "The language pack is about {size} and downloads in the background. Until it's ready, subtitles show in the original language.",
+        subtitleTranslationPackOfferDescSystem: "The language pack downloads in the background. Until it's ready, subtitles show in the original language.",
+        subtitleTranslationPackNotNow: "Not now",
+        subtitleTranslationPackDownloading: "Downloading {from} \u2192 {to}\u2026",
+        subtitleTranslationPackDone: "{from} \u2192 {to} is ready.",
+        subtitleTranslationPackFailed: "Couldn't download the language pack. Check the connection and try again.",
+        subtitleTranslationPackCancelled: "The download was cancelled.",
+        subtitleTranslationPackUnavailable: "Language packs aren't available yet. Subtitles show in the original language for now.",
+        subtitleTranslationPackRetry: "Try again",
+        subtitleTranslationPacks: "Language packs",
+        subtitleTranslationPacksDesc: "{size} on this device. Removed packs download again when they're needed.",
+        subtitleTranslationPacksRemove: "Remove language packs",
+        subtitleTranslationPacksRemoveConfirm: "Translated subtitles show in the original language until the packs are downloaded again.",
+        subtitleTranslationDownloadingPct: "Downloading language pack\u2026 {pct}%",
+        supporterFeatRtxVideo: "RTX Video upscaling and RTX HDR (Windows)",
+        rtxTitle: "RTX Video (NVIDIA)",
+        rtxExperimental: "Experimental",
+        rtxHint: 'Uses your NVIDIA graphics card to improve the picture. Turn on "RTX Video" in the NVIDIA app or NVIDIA Control Panel first.',
+        rtxVsr: "RTX Video Super Resolution",
+        rtxVsrDesc: 'Sharper picture: the graphics card upscales the video. Needs "RTX Video" turned on in the NVIDIA app.',
+        rtxHdr: "RTX HDR",
+        rtxHdrDesc: 'Turns SDR video into HDR. Needs HDR turned on in Windows display settings, an HDR display, and "RTX Video" turned on in the NVIDIA app. HDR videos are left as they are.',
+        rtxConflictNote: "While RTX is on, hardware decoding is used and Anime4K and the Max profile's scalers are paused.",
+        rtxRejected: "RTX Video isn't available here \u2014 playing without it."
       };
     }
   });
@@ -9279,21 +9586,21 @@
   }
   function dateLocale(lang) {
     if (isBuiltinLang(lang)) return LANG_INFO[lang].locale;
-    const current2 = loaded();
-    return current2?.lang === lang && current2.locale ? current2.locale : "en-US";
+    const current3 = loaded();
+    return current3?.lang === lang && current3.locale ? current3.locale : "en-US";
   }
   function baseLang(lang) {
     if (isBuiltinLang(lang)) return lang;
-    const current2 = loaded();
-    return current2?.lang === lang && current2.base ? current2.base : "en";
+    const current3 = loaded();
+    return current3?.lang === lang && current3.base ? current3.base : "en";
   }
   function windowsDesktop() {
     if (windowsDesktopCache === null) windowsDesktopCache = isWindowsDesktop();
     return windowsDesktopCache;
   }
   function lookup(lang, key) {
-    const current2 = loaded();
-    const pack = lang !== "en" && current2?.lang === lang ? current2.pack : null;
+    const current3 = loaded();
+    const pack = lang !== "en" && current3?.lang === lang ? current3.pack : null;
     const base = en;
     if (windowsDesktop()) {
       const variant = pack?.[`${key}Windows`] ?? base[`${key}Windows`];
@@ -10035,6 +10342,121 @@
     }
   });
 
+  // lib/kids/settings.ts
+  function sanitizeAge(v) {
+    return typeof v === "number" && KIDS_AGE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.maxAge;
+  }
+  function sanitizeMinutes(v) {
+    if (v === null) return null;
+    return typeof v === "number" && KIDS_MINUTE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.dailyMinutes;
+  }
+  function sanitizeKidsSettings(raw) {
+    if (!raw || typeof raw !== "object") return { ...DEFAULT_KIDS_SETTINGS };
+    const o = raw;
+    return {
+      enabled: o.enabled === true,
+      maxAge: sanitizeAge(o.maxAge),
+      // Saknat fält ger standard (60), uttryckligt null betyder "ingen gräns".
+      dailyMinutes: "dailyMinutes" in o ? sanitizeMinutes(o.dailyMinutes) : DEFAULT_KIDS_SETTINGS.dailyMinutes,
+      liveTv: o.liveTv === true,
+      allowUnratedAddons: o.allowUnratedAddons === true
+    };
+  }
+  function parse(raw) {
+    if (!raw) return { ...DEFAULT_KIDS_SETTINGS };
+    try {
+      return sanitizeKidsSettings(JSON.parse(raw));
+    } catch {
+      return { ...DEFAULT_KIDS_SETTINGS };
+    }
+  }
+  function getKidsSettings(profileId) {
+    const raw = profileId ? getItem(getProfileStorageKey(KIDS_STORAGE_KEY, profileId)) : getScopedStorageItem(KIDS_STORAGE_KEY);
+    return parse(raw);
+  }
+  function isKidsProfileActive() {
+    if (!getActiveProfileId()) return false;
+    return getKidsSettings().enabled;
+  }
+  function onKidsSettingsChanged(cb) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(KIDS_EVENT, cb);
+    const offProfile = onProfileChanged(cb);
+    return () => {
+      window.removeEventListener(KIDS_EVENT, cb);
+      offProfile();
+    };
+  }
+  var KIDS_AGE_OPTIONS, KIDS_MINUTE_OPTIONS, KIDS_STORAGE_KEY, KIDS_EVENT, DEFAULT_KIDS_SETTINGS;
+  var init_settings = __esm({
+    "lib/kids/settings.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      KIDS_AGE_OPTIONS = [3, 7, 11, 13, 15];
+      KIDS_MINUTE_OPTIONS = [null, 30, 60, 90, 120, 180];
+      KIDS_STORAGE_KEY = "kids_v1";
+      KIDS_EVENT = "lumio-kids-settings-changed";
+      DEFAULT_KIDS_SETTINGS = Object.freeze({
+        enabled: false,
+        maxAge: 7,
+        dailyMinutes: 60,
+        liveTv: false,
+        allowUnratedAddons: false
+      });
+    }
+  });
+
+  // lib/kids/budget.ts
+  function kidsDayKey(now2) {
+    const d = new Date(now2);
+    if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function storageKey(profileId) {
+    return getProfileStorageKey(KIDS_USAGE_KEY, profileId);
+  }
+  function getKidsUsage(profileId, now2) {
+    const day = kidsDayKey(now2);
+    try {
+      const raw = getItem(storageKey(profileId));
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (o && o.day === day) return { day, seconds: num(o.seconds), bonusSeconds: num(o.bonusSeconds) };
+      }
+    } catch {
+    }
+    return { day, seconds: 0, bonusSeconds: 0 };
+  }
+  function save(profileId, u) {
+    setItem(storageKey(profileId), JSON.stringify(u));
+  }
+  function grantKidsBonus(profileId, minutes, now2) {
+    if (!(minutes > 0)) return;
+    const u = getKidsUsage(profileId, now2);
+    save(profileId, { ...u, bonusSeconds: u.bonusSeconds + minutes * 60 });
+  }
+  function remainingKidsSeconds(profileId, now2) {
+    const { dailyMinutes } = getKidsSettings(profileId);
+    if (dailyMinutes === null) return null;
+    const u = getKidsUsage(profileId, now2);
+    return Math.max(0, dailyMinutes * 60 + u.bonusSeconds - u.seconds);
+  }
+  var KIDS_USAGE_KEY, DAY_START_HOUR, num;
+  var init_budget = __esm({
+    "lib/kids/budget.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      init_settings();
+      KIDS_USAGE_KEY = "kids_usage_v1";
+      DAY_START_HOUR = 4;
+      num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+    }
+  });
+
   // lib/tv-scene.ts
   function tvSceneScale() {
     if (typeof document === "undefined") return 1;
@@ -10164,10 +10586,10 @@
     if (cuts.length > 0) work = work.slice(0, Math.min(...cuts));
     let title = work.replace(/[\s\-–(\[]+$/g, "").trim();
     if (!se) {
-      const absolute = absoluteEpisode(stem.replace(/[._]+/g, " ").replace(/\s+/g, " ").trim(), parentFolder);
-      if (absolute) {
+      const absolute2 = absoluteEpisode(stem.replace(/[._]+/g, " ").replace(/\s+/g, " ").trim(), parentFolder);
+      if (absolute2) {
         const qualityLabel = qualityTokens.length > 0 ? [...new Set(qualityTokens)].slice(0, 3).join(" \xB7 ") : (filename.split(".").pop() ?? "Video").toUpperCase();
-        return { title: absolute.title, year: null, season: 1, episode: absolute.episode, qualityLabel };
+        return { title: absolute2.title, year: null, season: 1, episode: absolute2.episode, qualityLabel };
       }
     }
     if (se && (title.length === 0 || /^(season|säsong|s)\s*\d+/i.test(title)) && parentFolder) {
@@ -10201,9 +10623,9 @@
       return {};
     }
   }
-  function writeMatchCache(cache7) {
+  function writeMatchCache(cache8) {
     try {
-      setScopedStorageItem(MATCH_CACHE_KEY, JSON.stringify(cache7));
+      setScopedStorageItem(MATCH_CACHE_KEY, JSON.stringify(cache8));
     } catch {
     }
   }
@@ -10222,17 +10644,17 @@
     }
     return results[0] ?? null;
   }
-  async function matchCached(title, year, kind, cache7) {
+  async function matchCached(title, year, kind, cache8) {
     const key = `${kind}:${normalizeKey(title)}:${year ?? ""}`;
-    const cached = cache7[key];
+    const cached = cache8[key];
     if (cached && (cached.hit || Date.now() - cached.at < MISS_TTL_MS)) return cached.hit;
     const hit = await searchTmdb(title, year, kind).catch(() => void 0);
     if (hit === void 0) return null;
-    cache7[key] = { hit, at: Date.now() };
+    cache8[key] = { hit, at: Date.now() };
     return hit;
   }
   async function matchTitlesByName(wanted, signal) {
-    const cache7 = readMatchCache();
+    const cache8 = readMatchCache();
     const out = new Array(wanted.length).fill(null);
     for (let index2 = 0; index2 < wanted.length; index2 += 2) {
       if (signal?.aborted) break;
@@ -10240,10 +10662,10 @@
         const parsed = parseLocalName(`${entry.title}.mkv`);
         const looksLikeEpisode2 = parsed.season != null && parsed.episode != null;
         if (looksLikeEpisode2 && entry.kind === "movie") return;
-        out[index2 + offset] = await matchCached(parsed.title || entry.title, entry.year ?? parsed.year, entry.kind, cache7);
+        out[index2 + offset] = await matchCached(parsed.title || entry.title, entry.year ?? parsed.year, entry.kind, cache8);
       }));
     }
-    writeMatchCache(cache7);
+    writeMatchCache(cache8);
     return out;
   }
   var QUALITY_TOKENS, MATCH_CACHE_KEY, LEGACY_MATCH_CACHE_KEY, MISS_TTL_MS;
@@ -10375,7 +10797,7 @@
     let titles = 0;
     let unmatched = 0;
     const report = (progress) => options.onProgress?.(progress);
-    const emit4 = async (incoming) => {
+    const emit6 = async (incoming) => {
       if (options.signal?.aborted) return;
       const batch = incoming.upsert?.length ? { ...incoming, upsert: await fillIds(incoming.upsert, options.signal) } : incoming;
       for (const title of batch.upsert ?? []) {
@@ -10388,7 +10810,7 @@
     };
     report({ phase: "listing", done: 0 });
     const before = options.mode === "full" ? new Set(await io.fetchKeys(source.id)) : /* @__PURE__ */ new Set();
-    const result = options.mode === "full" ? await provider.scanAll(source, emit4, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit4, report, options.signal ?? new AbortController().signal);
+    const result = options.mode === "full" ? await provider.scanAll(source, emit6, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit6, report, options.signal ?? new AbortController().signal);
     let removed = 0;
     if (options.mode === "full" && !options.signal?.aborted) {
       report({ phase: "pruning", done: titles });
@@ -10652,11 +11074,11 @@
     return () => window.removeEventListener(eventName, listener);
   }
   function readPluginStorageItem(pluginId, key) {
-    const storageKey = getPluginStorageKey(pluginId, key);
+    const storageKey2 = getPluginStorageKey(pluginId, key);
     const nativeSnapshot = typeof window === "undefined" ? null : window.__lumioNativeStorageSnapshot;
-    const nativeValue = nativeSnapshot?.[getProfileStorageKey(storageKey)] ?? null;
+    const nativeValue = nativeSnapshot?.[getProfileStorageKey(storageKey2)] ?? null;
     if (nativeValue !== null) return nativeValue;
-    return getScopedStorageItem(storageKey);
+    return getScopedStorageItem(storageKey2);
   }
   function writePluginStorageItem(pluginId, key, value, options) {
     setScopedStorageItem(getPluginStorageKey(pluginId, key), value);
@@ -10682,13 +11104,13 @@
     }
     if (options?.emitChange !== false) emitPluginStorageChanged(pluginId, keyPrefix);
   }
-  function readPluginJson(pluginId, key, fallback) {
+  function readPluginJson(pluginId, key, fallback2) {
     try {
       const raw = readPluginStorageItem(pluginId, key);
-      if (!raw) return fallback;
+      if (!raw) return fallback2;
       return JSON.parse(raw);
     } catch {
-      return fallback;
+      return fallback2;
     }
   }
   function writePluginJson(pluginId, key, value, options) {
@@ -10859,9 +11281,9 @@
   function tryEnableHomeOverridePlugin(pluginId) {
     const normalized = pluginId.trim();
     if (!normalized) return { ok: true };
-    const current2 = getHomeOverridePluginId();
-    if (current2 && current2 !== normalized) {
-      return { ok: false, activePluginId: current2 };
+    const current3 = getHomeOverridePluginId();
+    if (current3 && current3 !== normalized) {
+      return { ok: false, activePluginId: current3 };
     }
     setHomeOverridePluginId(normalized);
     return { ok: true };
@@ -10889,12 +11311,12 @@
   });
 
   // lib/spoiler-settings.ts
-  function getStoredBool(key, fallback) {
-    if (typeof window === "undefined") return fallback;
+  function getStoredBool(key, fallback2) {
+    if (typeof window === "undefined") return fallback2;
     const raw = getScopedStorageItem(key);
     if (raw === "1") return true;
     if (raw === "0") return false;
-    return fallback;
+    return fallback2;
   }
   function getSpoilerBlurEnabled() {
     return getStoredBool(KEY_ENABLED, DEFAULT_ENABLED);
@@ -10937,9 +11359,52 @@
     }
   });
 
+  // lib/guest-session.ts
+  function readGuestSession() {
+    if (typeof window === "undefined") return null;
+    let raw = null;
+    try {
+      raw = getItem(GUEST_SESSION_KEY);
+    } catch {
+      return null;
+    }
+    if (!raw) return null;
+    if (raw === sessionCacheRaw) return sessionCache;
+    let session2;
+    try {
+      const parsed = JSON.parse(raw);
+      session2 = {
+        since: typeof parsed.since === "number" ? parsed.since : 0,
+        returnTo: typeof parsed.returnTo === "string" && parsed.returnTo ? parsed.returnTo : null
+      };
+    } catch {
+      session2 = { since: 0, returnTo: null };
+    }
+    sessionCacheRaw = raw;
+    sessionCache = session2;
+    return session2;
+  }
+  function isGuestMode() {
+    return readGuestSession() !== null;
+  }
+  var GUEST_PROFILE_ID, GUEST_PREFIX, GUEST_SESSION_KEY, GUEST_REMOVED_KEY, sessionCacheRaw, sessionCache;
+  var init_guest_session = __esm({
+    "lib/guest-session.ts"() {
+      "use client";
+      init_app_storage();
+      GUEST_PROFILE_ID = "__guest";
+      GUEST_PREFIX = `profile:${GUEST_PROFILE_ID}:`;
+      GUEST_SESSION_KEY = "guest_session_v1";
+      GUEST_REMOVED_KEY = `${GUEST_PREFIX}__guest_removed`;
+      sessionCacheRaw = null;
+      sessionCache = null;
+    }
+  });
+
   // lib/trakt-storage.ts
   function getTraktAuth() {
     if (typeof window === "undefined") return null;
+    if (isGuestMode()) return null;
     try {
       const raw = getScopedStorageItem(AUTH_KEY);
       if (!raw) return null;
@@ -10995,6 +11460,7 @@
       "use client";
       init_profile_storage_shim();
       init_spoiler_settings();
+      init_guest_session();
       AUTH_KEY = "trakt_auth";
       EVENT7 = "lumio-trakt-auth-changed";
       SCROBBLE_KEY = "trakt_scrobble_enabled";
@@ -11589,9 +12055,9 @@
     const title = entry.title ?? null;
     const year = normalizeYear(entry.year);
     if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) return;
-    const current2 = readEntries();
-    if (watched && (options?.source ?? "local") !== "local" && !current2.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
-    const next2 = current2.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
+    const current3 = readEntries();
+    if (watched && (options?.source ?? "local") !== "local" && !current3.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
+    const next2 = current3.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
     const nextEntry = {
       tmdbId,
       imdbId,
@@ -11612,7 +12078,7 @@
   }
   function applyRemoteWatchedMovies(remote, options) {
     if (typeof window === "undefined") return { kept: 0, removed: 0 };
-    const current2 = readEntries();
+    const current3 = readEntries();
     const next2 = [];
     for (const movie of remote) {
       const tmdbId = normalizeId(movie.tmdbId);
@@ -11621,7 +12087,7 @@
       const year = normalizeYear(movie.year);
       if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) continue;
       if (next2.some((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }))) continue;
-      const existing = current2.find((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }));
+      const existing = current3.find((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }));
       if (!existing && isRemoteMovieEcho(tmdbId, movie.watchedAt)) continue;
       next2.push({
         tmdbId,
@@ -11633,7 +12099,7 @@
       });
     }
     let removed = 0;
-    for (const entry of current2) {
+    for (const entry of current3) {
       if (next2.some((kept) => sameMovie(kept, entry))) continue;
       if (options?.keepLocal?.(entry)) {
         next2.push(entry);
@@ -11646,7 +12112,7 @@
   }
   function addWatchedMovies(movies, options) {
     if (typeof window === "undefined") return 0;
-    const current2 = readEntries();
+    const current3 = readEntries();
     const added = [];
     for (const movie of movies) {
       const tmdbId = normalizeId(movie.tmdbId);
@@ -11655,7 +12121,7 @@
       const year = normalizeYear(movie.year);
       if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) continue;
       const target2 = { tmdbId, imdbId, title, year };
-      if (current2.some((entry) => sameMovie(entry, target2))) continue;
+      if (current3.some((entry) => sameMovie(entry, target2))) continue;
       if (added.some((entry) => sameMovie(entry, target2))) continue;
       if ((options?.source ?? "local") !== "local" && isRemoteMovieEcho(tmdbId, movie.watchedAt)) continue;
       added.push({
@@ -11668,7 +12134,7 @@
       });
     }
     if (added.length === 0) return 0;
-    const next2 = [...added.slice().reverse(), ...current2];
+    const next2 = [...added.slice().reverse(), ...current3];
     writeEntries(next2);
     const source = options?.source ?? "local";
     for (const entry of added) {
@@ -11826,25 +12292,25 @@
       return {};
     }
   }
-  function write4(cache7) {
-    setScopedStorageItem(KEY7, JSON.stringify(cache7));
+  function write4(cache8) {
+    setScopedStorageItem(KEY7, JSON.stringify(cache8));
   }
   function getCachedWatchlistItems(entries) {
-    const cache7 = read4();
+    const cache8 = read4();
     return Object.fromEntries(
-      entries.map(({ tmdbId, type }) => [tmdbId, cache7[buildKey(tmdbId, type)] ?? null])
+      entries.map(({ tmdbId, type }) => [tmdbId, cache8[buildKey(tmdbId, type)] ?? null])
     );
   }
   function cacheWatchlistItems(items2) {
     if (typeof window === "undefined" || items2.length === 0) return;
-    const cache7 = read4();
+    const cache8 = read4();
     let changed2 = false;
     for (const { tmdbId, item } of items2) {
       if (!tmdbId || !item) continue;
-      cache7[buildKey(tmdbId, item.type)] = item;
+      cache8[buildKey(tmdbId, item.type)] = item;
       changed2 = true;
     }
-    if (changed2) write4(cache7);
+    if (changed2) write4(cache8);
   }
   var KEY7;
   var init_watchlist_item_cache = __esm({
@@ -11855,12 +12321,12 @@
   });
 
   // lib/trakt-sync.ts
-  async function readTraktError(response, fallback) {
+  async function readTraktError(response, fallback2) {
     try {
       const payload = await response.clone().json();
-      return payload.error || fallback;
+      return payload.error || fallback2;
     } catch {
-      return fallback;
+      return fallback2;
     }
   }
   async function isLimitPayload(response) {
@@ -11891,17 +12357,17 @@
   }
   function applyAuthUpdate(nextAuth) {
     if (!nextAuth) return getTraktAuth();
-    const current2 = getTraktAuth();
+    const current3 = getTraktAuth();
     const merged = {
       accessToken: nextAuth.accessToken,
       refreshToken: nextAuth.refreshToken,
       expiresAt: nextAuth.expiresAt,
       scope: nextAuth.scope ?? "",
       tokenType: nextAuth.tokenType ?? "bearer",
-      username: nextAuth.username ?? current2?.username ?? null,
-      name: nextAuth.name ?? current2?.name ?? null
+      username: nextAuth.username ?? current3?.username ?? null,
+      name: nextAuth.name ?? current3?.name ?? null
     };
-    if (current2?.accessToken === merged.accessToken && (current2.username ?? null) === merged.username && (current2.name ?? null) === merged.name) return merged;
+    if (current3?.accessToken === merged.accessToken && (current3.username ?? null) === merged.username && (current3.name ?? null) === merged.name) return merged;
     setTraktAuth(merged);
     return merged;
   }
@@ -12502,8 +12968,8 @@
     }
     if (isTauriEnv) {
       try {
-        const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-        await invoke7("open_external_url", { url });
+        const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+        await invoke8("open_external_url", { url });
         return;
       } catch {
       }
@@ -14872,9 +15338,9 @@
       return {};
     }
   }
-  function writeStreamCache(cache7) {
+  function writeStreamCache(cache8) {
     if (typeof window === "undefined") return;
-    setScopedStorageItem(STREAM_CACHE_KEY, JSON.stringify(cache7));
+    setScopedStorageItem(STREAM_CACHE_KEY, JSON.stringify(cache8));
   }
   function getCacheKey(imdbId, season, episode) {
     const filters = getStreamFilters();
@@ -15000,8 +15466,8 @@
   async function checkEpisodeHasStream(imdbId, season, episode) {
     if (typeof window === "undefined" || !imdbId) return null;
     const cacheKey2 = getCacheKey(imdbId, season, episode);
-    const cache7 = readStreamCache();
-    const cached = cache7[cacheKey2];
+    const cache8 = readStreamCache();
+    const cached = cache8[cacheKey2];
     if (cached && Date.now() - cached.checkedAt < streamCacheTtl(cached.hasStream)) {
       return cached.hasStream;
     }
@@ -15016,8 +15482,8 @@
         try {
           const providerResult = await resolveEpisodeStreamAvailabilityFromProviders(imdbId, season, episode);
           if (providerResult === true) {
-            cache7[cacheKey2] = { checkedAt: Date.now(), hasStream: true };
-            writeStreamCache(cache7);
+            cache8[cacheKey2] = { checkedAt: Date.now(), hasStream: true };
+            writeStreamCache(cache8);
             return true;
           }
         } finally {
@@ -15025,15 +15491,15 @@
         }
       }
       if (coreLookupAnsweredEmpty({ imdbId, type: "series", season, episode })) {
-        cache7[cacheKey2] = { checkedAt: Date.now(), hasStream: false };
-        writeStreamCache(cache7);
+        cache8[cacheKey2] = { checkedAt: Date.now(), hasStream: false };
+        writeStreamCache(cache8);
         return false;
       }
       const streams = await fetchEpisodeStreamResults(imdbId, season, episode);
       const visibility = applyStreamFilters(streams, filters);
       const hasStream = streams.some((_, index2) => visibility[index2]);
-      cache7[cacheKey2] = { checkedAt: Date.now(), hasStream };
-      writeStreamCache(cache7);
+      cache8[cacheKey2] = { checkedAt: Date.now(), hasStream };
+      writeStreamCache(cache8);
       return hasStream;
     })().catch(() => {
       rememberFailedCheck(cacheKey2, Date.now() + FAILED_CHECK_RETRY_MS);
@@ -15083,9 +15549,9 @@
       return {};
     }
   }
-  function writeStreamCache2(cache7) {
+  function writeStreamCache2(cache8) {
     if (typeof window === "undefined") return;
-    setScopedStorageItem(STREAM_CACHE_KEY2, JSON.stringify(cache7));
+    setScopedStorageItem(STREAM_CACHE_KEY2, JSON.stringify(cache8));
   }
   function getCacheKey2(imdbId) {
     const filters = getStreamFilters();
@@ -15204,8 +15670,8 @@
   async function checkMovieHasStream(imdbId) {
     if (typeof window === "undefined" || !imdbId) return null;
     const cacheKey2 = getCacheKey2(imdbId);
-    const cache7 = readStreamCache2();
-    const cached = cache7[cacheKey2];
+    const cache8 = readStreamCache2();
+    const cached = cache8[cacheKey2];
     if (cached && Date.now() - cached.checkedAt < streamCacheTtl2(cached.hasStream)) {
       return cached.hasStream;
     }
@@ -15220,8 +15686,8 @@
         try {
           const providerResult = await resolveMovieStreamAvailabilityFromProviders(imdbId);
           if (providerResult !== null) {
-            cache7[cacheKey2] = { checkedAt: Date.now(), hasStream: providerResult };
-            writeStreamCache2(cache7);
+            cache8[cacheKey2] = { checkedAt: Date.now(), hasStream: providerResult };
+            writeStreamCache2(cache8);
             return providerResult;
           }
         } finally {
@@ -15231,8 +15697,8 @@
       const streams = await fetchStreamResults(imdbId);
       const visibility = applyStreamFilters(streams, filters);
       const hasStream = streams.some((_, index2) => visibility[index2]);
-      cache7[cacheKey2] = { checkedAt: Date.now(), hasStream };
-      writeStreamCache2(cache7);
+      cache8[cacheKey2] = { checkedAt: Date.now(), hasStream };
+      writeStreamCache2(cache8);
       return hasStream;
     })().catch(() => {
       rememberFailedCheck2(cacheKey2, Date.now() + FAILED_CHECK_RETRY_MS2);
@@ -16094,9 +16560,59 @@
     }
   });
 
+  // lib/ad-skip.ts
+  function normalizeAdBreaks(raw) {
+    if (!raw) return [];
+    const clean = raw.filter((b) => Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start && b.start >= 0).map((b) => ({ start: b.start, end: b.end })).sort((a, b) => a.start - b.start);
+    const out = [];
+    for (const b of clean) {
+      const last2 = out[out.length - 1];
+      if (last2 && b.start - last2.end <= JOIN_S) last2.end = Math.max(last2.end, b.end);
+      else out.push(b);
+    }
+    return out;
+  }
+  function activeAdBreak(time, breaks) {
+    return breaks.find((b) => time >= b.start && time < b.end - TAIL_S) ?? null;
+  }
+  function autoSkipTarget(time, breaks, done) {
+    const b = activeAdBreak(time, breaks);
+    if (!b || done.has(b.start)) return null;
+    done.add(b.start);
+    return b.end;
+  }
+  function showAdSkipButton(active3, autoSkip, autoDone, dismissed) {
+    if (!active3 || dismissed.has(active3.start)) return false;
+    return !autoSkip || autoDone.has(active3.start);
+  }
+  var TAIL_S, JOIN_S;
+  var init_ad_skip = __esm({
+    "lib/ad-skip.ts"() {
+      TAIL_S = 0.5;
+      JOIN_S = 1;
+    }
+  });
+
+  // lib/live-tv/stalker-bridge-url.ts
+  function isStalkerBridgeUrl(url) {
+    try {
+      const parsed = new URL(url);
+      const loopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+      return loopback && parsed.port === String(STALKER_BRIDGE_PORT);
+    } catch {
+      return false;
+    }
+  }
+  var STALKER_BRIDGE_PORT;
+  var init_stalker_bridge_url = __esm({
+    "lib/live-tv/stalker-bridge-url.ts"() {
+      STALKER_BRIDGE_PORT = 3014;
+    }
+  });
+
   // lib/start-title.ts
-  function startTitleVisible({ armed, controlsVisible }) {
-    return armed && !controlsVisible;
+  function startTitleVisible({ armed: armed2, controlsVisible }) {
+    return armed2 && !controlsVisible;
   }
   var init_start_title = __esm({
     "lib/start-title.ts"() {
@@ -16132,6 +16648,10 @@
   function parseNetworkKind(raw) {
     const type = raw?.type;
     return type === "wifi" || type === "ethernet" || type === "cellular" || type === "none" || type === "other" ? type : "unknown";
+  }
+  function parseNetworkMetered(raw) {
+    const metered = raw?.metered;
+    return typeof metered === "boolean" ? metered : null;
   }
   async function confirmPlaybackNetwork(query) {
     if (!getBlockMobileData() || allowedThisSession) return true;
@@ -16322,6 +16842,12 @@
         return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M4 10v4h3l4 3.5v-11L7 10z" }),
           /* @__PURE__ */ jsx("path", { d: "M15 9.5a3.5 3.5 0 0 1 0 5M17.8 7a7 7 0 0 1 0 10" })
+        ] });
+      case "translate":
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
+          /* @__PURE__ */ jsx("path", { d: "M4 5h8M8 3v2M10 5c-.6 3.5-2.8 6.3-6 8" }),
+          /* @__PURE__ */ jsx("path", { d: "M5.5 8.5c1.2 2 3 3.4 5 4" }),
+          /* @__PURE__ */ jsx("path", { d: "m12 21 4.5-10L21 21M13.6 17.5h5.8" })
         ] });
     }
   }
@@ -16666,6 +17192,572 @@
       } else {
         module.exports = null;
       }
+    }
+  });
+
+  // lib/kids/ratings-client.ts
+  function kidsRefOf(item) {
+    const id = tmdbIdOf(item);
+    return id == null ? null : { type: item.type, id };
+  }
+  async function fetchBatch(refs) {
+    try {
+      const res = await fetch("/api/kids/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: refs })
+      });
+      if (!res.ok) return;
+      const body = await res.json();
+      const ratings = body?.ratings;
+      if (!ratings || typeof ratings !== "object") return;
+      for (const ref of refs) {
+        const key = kidsRatingKey(ref);
+        if (!(key in ratings)) continue;
+        const v = ratings[key];
+        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
+      }
+    } catch {
+    }
+  }
+  async function ensureRated(refs) {
+    const wait = [];
+    const missing = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      if (seen.has(key) || ageCache.has(key)) continue;
+      seen.add(key);
+      const pending5 = inflight3.get(key);
+      if (pending5) wait.push(pending5);
+      else missing.push(ref);
+    }
+    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+      const chunk = missing.slice(i, i + BATCH_SIZE);
+      const run = fetchBatch(chunk).finally(() => {
+        for (const ref of chunk) inflight3.delete(kidsRatingKey(ref));
+      });
+      for (const ref of chunk) inflight3.set(kidsRatingKey(ref), run);
+      wait.push(run);
+    }
+    await Promise.all(wait);
+  }
+  async function kidsAllowed(items2, maxAge) {
+    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
+    await ensureRated(refs);
+    const out = /* @__PURE__ */ new Map();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      const age = ageCache.get(key);
+      out.set(key, typeof age === "number" && age <= maxAge);
+    }
+    return out;
+  }
+  async function filterKidsAllowed(items2, maxAge) {
+    if (items2.length === 0) return items2;
+    const allowed = await kidsAllowed(items2, maxAge);
+    return items2.filter((item) => {
+      const ref = kidsRefOf(item);
+      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
+    });
+  }
+  var BATCH_SIZE, ageCache, inflight3, kidsRatingKey;
+  var init_ratings_client = __esm({
+    "lib/kids/ratings-client.ts"() {
+      init_ids();
+      BATCH_SIZE = 60;
+      ageCache = /* @__PURE__ */ new Map();
+      inflight3 = /* @__PURE__ */ new Map();
+      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
+    }
+  });
+
+  // lib/kids/playback-gate.ts
+  function kidsPlaybackRef(input) {
+    const type = input.mediaType === "tv" ? "tv" : input.mediaType === "movie" ? "movie" : null;
+    const fromProp = input.tmdbId != null && /^\d+$/.test(String(input.tmdbId).trim()) ? Number.parseInt(String(input.tmdbId).trim(), 10) : null;
+    if (fromProp != null && type) return { type, id: fromProp };
+    const m = input.mediaId ? /^(movie|tv)-\d+$/.exec(input.mediaId) : null;
+    if (m && input.mediaId) {
+      const id = tmdbIdOf({ id: input.mediaId });
+      if (id != null) return { type: m[1], id };
+    }
+    return null;
+  }
+  function kidsPlaybackDecision(input, settings) {
+    if (!settings.enabled) return { kind: "allow" };
+    if (input.sourceKind === "liveTv") {
+      return settings.liveTv ? { kind: "allow" } : { kind: "block", reason: "live-tv-off" };
+    }
+    const ref = kidsPlaybackRef(input);
+    if (!ref) return settings.allowUnratedAddons ? { kind: "allow" } : { kind: "block", reason: "no-id" };
+    return { kind: "check", ref };
+  }
+  var init_playback_gate = __esm({
+    "lib/kids/playback-gate.ts"() {
+      init_ids();
+    }
+  });
+
+  // components/player/goodnight-screen.tsx
+  function GoodnightScreen({ dark, title, subtitle, onDismiss, actions, dataAttr = "data-goodnight" }) {
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        "data-goodnight": "",
+        ...dataAttr !== "data-goodnight" ? { [dataAttr]: "" } : {},
+        role: "status",
+        "aria-live": "polite",
+        onClick: (e) => {
+          e.stopPropagation();
+          onDismiss();
+        },
+        className: "absolute inset-0 z-[59] flex cursor-default items-center justify-center overflow-hidden bg-[#05060d]",
+        children: [
+          /* @__PURE__ */ jsx("style", { children: `
+        @keyframes gn-breathe { 0%,100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.04); opacity: 1 } }
+        @keyframes gn-twinkle { 0%,100% { opacity: .15 } 50% { opacity: .7 } }
+        @keyframes gn-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+        @media (prefers-reduced-motion: reduce) { [data-goodnight] * { animation: none !important } }
+      ` }),
+          /* @__PURE__ */ jsx("svg", { className: "absolute inset-0 h-full w-full", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMid slice", "aria-hidden": true, children: STARS.map((s, i) => /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: s.x,
+              cy: s.y,
+              r: s.r * 0.25,
+              fill: "#e8e6ff",
+              style: { animation: `gn-twinkle 4.5s ease-in-out ${s.d}s infinite` }
+            },
+            i
+          )) }),
+          /* @__PURE__ */ jsxs("div", { className: "relative flex flex-col items-center px-6 text-center", style: { animation: "gn-in 1.6s ease-out both" }, children: [
+            /* @__PURE__ */ jsx(
+              "svg",
+              {
+                width: "120",
+                height: "120",
+                viewBox: "0 0 120 120",
+                "aria-hidden": true,
+                className: "mb-8 drop-shadow-[0_0_40px_rgba(253,230,170,0.25)]",
+                style: { animation: "gn-breathe 7s ease-in-out infinite" },
+                children: /* @__PURE__ */ jsx(
+                  "path",
+                  {
+                    d: "M78 20a44 44 0 1 0 22 62A36 36 0 0 1 78 20Z",
+                    fill: "#fde6aa",
+                    opacity: "0.92"
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ jsx("h2", { className: "text-4xl font-semibold tracking-tight text-[#f3eedd] sm:text-5xl", children: title }),
+            /* @__PURE__ */ jsx("p", { className: "mt-3 max-w-sm text-base text-[#b9b4cf] sm:text-lg", children: subtitle }),
+            actions ? /* @__PURE__ */ jsx("div", { className: "mt-8 flex flex-wrap items-center justify-center gap-3", onClick: (e) => e.stopPropagation(), children: actions }) : null
+          ] }),
+          /* @__PURE__ */ jsx(
+            "div",
+            {
+              "aria-hidden": true,
+              className: "pointer-events-none absolute inset-0 bg-black",
+              style: { opacity: dark ? 1 : 0, transition: "opacity 12s ease-in" }
+            }
+          )
+        ]
+      }
+    );
+  }
+  var STARS;
+  var init_goodnight_screen = __esm({
+    "components/player/goodnight-screen.tsx"() {
+      "use client";
+      init_jsx_runtime_shim();
+      STARS = [
+        { x: 12, y: 18, r: 1.4, d: 0 },
+        { x: 24, y: 64, r: 1, d: 1.3 },
+        { x: 36, y: 30, r: 1.8, d: 2.1 },
+        { x: 58, y: 14, r: 1.2, d: 0.7 },
+        { x: 70, y: 72, r: 1.5, d: 2.8 },
+        { x: 82, y: 26, r: 1, d: 1.9 },
+        { x: 90, y: 58, r: 1.6, d: 0.4 },
+        { x: 46, y: 84, r: 1.1, d: 3.3 },
+        { x: 8, y: 80, r: 1.3, d: 2.4 }
+      ];
+    }
+  });
+
+  // components/ui/profile-pin-dialog.tsx
+  function ProfilePinDialog({ title, subtitle, confirm = false, onSubmit, onClose }) {
+    const { t } = useLang();
+    const isTv = useTvMode();
+    const [value, setValue] = useState("");
+    const [firstPin, setFirstPin] = useState(null);
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const inputRef = useRef(null);
+    useEffect(() => {
+      inputRef.current?.focus();
+    }, [firstPin]);
+    useEffect(() => {
+      const onKeyDown = (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onClose();
+      };
+      window.addEventListener("keydown", onKeyDown, true);
+      return () => window.removeEventListener("keydown", onKeyDown, true);
+    }, [onClose]);
+    useEffect(() => {
+      const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return () => {
+        if (previous && previous.isConnected) previous.focus({ preventScroll: true });
+      };
+    }, []);
+    async function handleComplete(pin) {
+      if (confirm && firstPin === null) {
+        setFirstPin(pin);
+        setValue("");
+        setError("");
+        return;
+      }
+      if (confirm && firstPin !== null && pin !== firstPin) {
+        setFirstPin(null);
+        setValue("");
+        setError(t("profilePinMismatch"));
+        return;
+      }
+      setBusy(true);
+      const accepted = await onSubmit(pin).catch(() => false);
+      setBusy(false);
+      if (!accepted) {
+        setValue("");
+        setFirstPin(null);
+        setError(t("profilePinWrong"));
+        inputRef.current?.focus();
+      }
+    }
+    function handleChange(raw) {
+      if (busy) return;
+      const digits = raw.replace(/\D/g, "").slice(0, 4);
+      setValue(digits);
+      if (digits.length === 4) void handleComplete(digits);
+    }
+    const stageLabel = confirm && firstPin !== null ? t("profilePinConfirm") : subtitle;
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        ...isTv ? { "data-panel-root": "", role: "dialog", "aria-modal": "true" } : {},
+        className: "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm",
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget) onClose();
+        },
+        children: /* @__PURE__ */ jsxs("div", { className: "w-72 rounded-2xl border border-white/10 bg-slate-950/95 p-5 shadow-xl", children: [
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-100", children: title }),
+          stageLabel ? /* @__PURE__ */ jsx("p", { className: "mt-1 text-xs text-slate-400", children: stageLabel }) : null,
+          /* @__PURE__ */ jsx(
+            "input",
+            {
+              ref: inputRef,
+              ...isTv ? { "data-f": "", "data-init": "" } : {},
+              type: "password",
+              inputMode: "numeric",
+              autoComplete: "off",
+              value,
+              disabled: busy,
+              onChange: (event) => handleChange(event.target.value),
+              "aria-label": t("profilePinLabel"),
+              className: `mt-4 h-12 w-full rounded-xl border bg-slate-900/80 text-center text-2xl tracking-[0.6em] text-slate-50 outline-none transition ${error ? "border-red-400/60" : "border-white/10 focus:border-accent-400/60"}`
+            }
+          ),
+          error ? /* @__PURE__ */ jsx("p", { className: "mt-2 text-xs text-red-400", children: error }) : null,
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              ...isTv ? { "data-f": "" } : {},
+              onClick: onClose,
+              className: "mt-4 w-full rounded-xl border border-white/10 px-3 py-2 text-xs uppercase tracking-[0.16em] text-slate-400 transition hover:border-white/25 hover:text-white",
+              children: t("cancel")
+            }
+          )
+        ] })
+      }
+    );
+  }
+  var init_profile_pin_dialog = __esm({
+    "components/ui/profile-pin-dialog.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_tv_focus_shim();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/kids/parent-pin.ts
+  function kidsPrimaryPinProfileId() {
+    const primary = getProfiles().find((p) => p.isPrimary);
+    return primary && profileHasPin(primary.id) ? primary.id : null;
+  }
+  async function verifyParentPin(pin) {
+    const id = kidsPrimaryPinProfileId();
+    return id ? checkProfilePin(id, pin) : false;
+  }
+  var init_parent_pin = __esm({
+    "lib/kids/parent-pin.ts"() {
+      init_profile_storage_shim();
+      init_settings();
+    }
+  });
+
+  // components/player/kids-time-up-screen.tsx
+  async function grantKidsMoreTime(pin, now2 = Date.now()) {
+    const active3 = getActiveProfileId();
+    if (!active3 || !await verifyParentPin(pin)) return false;
+    grantKidsBonus(active3, KIDS_BONUS_MINUTES, now2);
+    return true;
+  }
+  function KidsTimeUpScreen({ onClose, onResume }) {
+    const { t } = useLang();
+    const [pinOpen, setPinOpen] = useState(false);
+    const canAskMore = kidsPrimaryPinProfileId() !== null;
+    const rootRef = useRef(null);
+    const buttons = () => {
+      const screen = rootRef.current?.parentElement?.querySelector("[data-kids-timeup]");
+      return screen ? [...screen.querySelectorAll("button")] : [];
+    };
+    useEffect(() => {
+      if (pinOpen) return;
+      buttons()[0]?.focus();
+    }, [pinOpen]);
+    useEffect(() => {
+      if (pinOpen) return;
+      const onKey = (e) => {
+        const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+        if (e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace" && !typing) {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+          return;
+        }
+        const list = buttons();
+        const at = list.indexOf(document.activeElement);
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "Tab" ? e.shiftKey ? -1 : 1 : 0;
+        if (step !== 0 && list.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          const next2 = at < 0 ? 0 : e.key === "Tab" ? (at + step + list.length) % list.length : Math.min(list.length - 1, Math.max(0, at + step));
+          list[next2]?.focus();
+          return;
+        }
+        if (at >= 0 && (e.key === "Enter" || e.key === " ")) return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [pinOpen, onClose]);
+    const submit = useCallback(async (pin) => {
+      const ok = await grantKidsMoreTime(pin);
+      if (ok) {
+        setPinOpen(false);
+        onResume();
+      }
+      return ok;
+    }, [onResume]);
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsx("span", { ref: rootRef, hidden: true }),
+      /* @__PURE__ */ jsx(
+        GoodnightScreen,
+        {
+          dark: false,
+          dataAttr: "data-kids-timeup",
+          title: t("kidsTimeUpTitle"),
+          subtitle: t("kidsTimeUpBody"),
+          onDismiss: onClose,
+          actions: /* @__PURE__ */ jsxs(Fragment2, { children: [
+            canAskMore ? /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-f": "1",
+                "data-init": "",
+                onClick: () => setPinOpen(true),
+                className: "min-h-11 rounded-full bg-[#fde6aa] px-6 py-2 text-base font-semibold text-[#2a2310]",
+                children: t("kidsTimeUpMore")
+              }
+            ) : null,
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-f": "1",
+                onClick: onClose,
+                className: "min-h-11 rounded-full border border-white/25 px-6 py-2 text-base font-semibold text-[#f3eedd]",
+                children: t("close")
+              }
+            )
+          ] })
+        }
+      ),
+      pinOpen && typeof document !== "undefined" ? (0, import_react_dom.createPortal)(
+        /* @__PURE__ */ jsx("div", { style: { position: "relative", zIndex: 2147483e3 }, children: /* @__PURE__ */ jsx(
+          ProfilePinDialog,
+          {
+            title: t("kidsTimeUpPinTitle"),
+            subtitle: t("kidsTimeUpPinBody"),
+            onSubmit: submit,
+            onClose: () => setPinOpen(false)
+          }
+        ) }),
+        document.fullscreenElement ?? document.body
+      ) : null
+    ] });
+  }
+  var import_react_dom, KIDS_BONUS_MINUTES;
+  var init_kids_time_up_screen = __esm({
+    "components/player/kids-time-up-screen.tsx"() {
+      "use client";
+      init_react_shim();
+      import_react_dom = __toESM(require_react_dom());
+      init_i18n();
+      init_goodnight_screen();
+      init_profile_pin_dialog();
+      init_budget();
+      init_profile_storage_shim();
+      init_parent_pin();
+      init_jsx_runtime_shim();
+      KIDS_BONUS_MINUTES = 30;
+    }
+  });
+
+  // lib/kids/budget-ticker.ts
+  var KIDS_TIME_UP_EVENT, KIDS_TICK_MS, MAX_GAP_MS;
+  var init_budget_ticker = __esm({
+    "lib/kids/budget-ticker.ts"() {
+      init_profile_storage_shim();
+      init_budget();
+      init_settings();
+      KIDS_TIME_UP_EVENT = "lumio-kids-time-up";
+      KIDS_TICK_MS = 15e3;
+      MAX_GAP_MS = KIDS_TICK_MS * 4;
+    }
+  });
+
+  // components/player/kids-player-gate.tsx
+  function kidsTimeIsUp(settings) {
+    if (!settings.enabled) return false;
+    const id = getActiveProfileId();
+    return Boolean(id) && remainingKidsSeconds(id, Date.now()) === 0;
+  }
+  function KidsPlayerGate(props) {
+    const { input } = props;
+    const key = `${input.tmdbId ?? ""}|${input.mediaType ?? ""}|${input.mediaId ?? ""}|${input.sourceKind ?? ""}`;
+    return /* @__PURE__ */ jsx(KidsPlayerGateForTitle, { ...props }, key);
+  }
+  function KidsPlayerGateForTitle({ input, onClose, children, checkTime = true }) {
+    const settings = useMemo(() => getKidsSettings(), []);
+    const decision = useMemo(() => kidsPlaybackDecision(input, settings), []);
+    const [timeUp, setTimeUp] = useState(() => checkTime && kidsTimeIsUp(settings));
+    const [state4, setState] = useState(
+      decision.kind === "allow" ? "allowed" : decision.kind === "block" ? "blocked" : "checking"
+    );
+    useEffect(() => {
+      if (decision.kind !== "check" || timeUp) return;
+      let cancelled = false;
+      const timer4 = window.setTimeout(() => {
+        if (!cancelled) setState((s) => s === "checking" ? "blocked" : s);
+      }, KIDS_GATE_TIMEOUT_MS);
+      void kidsAllowed([{ id: `${decision.ref.type}-${decision.ref.id}`, type: decision.ref.type }], settings.maxAge).then((map) => {
+        if (cancelled) return;
+        setState((s) => s === "checking" ? map.get(kidsRatingKey(decision.ref)) === true ? "allowed" : "blocked" : s);
+      });
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer4);
+      };
+    }, [decision, settings.maxAge, timeUp]);
+    if (timeUp) {
+      const node = /* @__PURE__ */ jsx("div", { className: "fixed inset-0 z-[70]", children: /* @__PURE__ */ jsx(KidsTimeUpScreen, { onClose, onResume: () => setTimeUp(false) }) });
+      return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+    }
+    if (state4 === "allowed") return /* @__PURE__ */ jsx(Fragment2, { children });
+    if (state4 === "checking") return /* @__PURE__ */ jsx(KidsCheckingScreen, {});
+    return /* @__PURE__ */ jsx(KidsBlockedScreen, { onClose });
+  }
+  function KidsCheckingScreen() {
+    const { t } = useLang();
+    const node = /* @__PURE__ */ jsxs(
+      "div",
+      {
+        role: "status",
+        "aria-live": "polite",
+        "data-kids-checking": "",
+        className: "fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white",
+        children: [
+          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" }),
+          /* @__PURE__ */ jsx("p", { className: "max-w-xl text-base text-white/80", children: t("kidsChecking") })
+        ]
+      }
+    );
+    return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+  }
+  function KidsBlockedScreen({ onClose }) {
+    const { t } = useLang();
+    const buttonRef = useRef(null);
+    useEffect(() => {
+      buttonRef.current?.focus();
+      const onKey = (e) => {
+        if (e.key === "Escape") onClose();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
+    const node = /* @__PURE__ */ jsxs(
+      "div",
+      {
+        role: "alertdialog",
+        "aria-modal": "true",
+        "aria-labelledby": "kids-blocked-title",
+        "aria-describedby": "kids-blocked-body",
+        "data-kids-blocked": "",
+        className: "fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white",
+        children: [
+          /* @__PURE__ */ jsx("h2", { id: "kids-blocked-title", className: "max-w-xl text-2xl font-semibold", children: t("kidsBlockedTitle") }),
+          /* @__PURE__ */ jsx("p", { id: "kids-blocked-body", className: "max-w-xl text-base text-white/70", children: t("kidsBlockedBody") }),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              ref: buttonRef,
+              type: "button",
+              "data-f": "1",
+              onClick: onClose,
+              className: "mt-2 min-h-11 rounded-full bg-white px-6 py-2 text-base font-semibold text-black",
+              children: t("close")
+            }
+          )
+        ]
+      }
+    );
+    return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+  }
+  var import_react_dom2, KIDS_GATE_TIMEOUT_MS;
+  var init_kids_player_gate = __esm({
+    "components/player/kids-player-gate.tsx"() {
+      "use client";
+      init_react_shim();
+      import_react_dom2 = __toESM(require_react_dom());
+      init_i18n();
+      init_settings();
+      init_budget();
+      init_profile_storage_shim();
+      init_playback_gate();
+      init_ratings_client();
+      init_kids_time_up_screen();
+      init_budget_ticker();
+      init_jsx_runtime_shim();
+      KIDS_GATE_TIMEOUT_MS = 8e3;
     }
   });
 
@@ -17120,8 +18212,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners10 = this.listeners[event$1];
-              listeners10.splice(listeners10.indexOf(handler), 1);
+              const listeners11 = this.listeners[event$1];
+              listeners11.splice(listeners11.indexOf(handler), 1);
             };
           }
           return event.listen(event$1, handler, {
@@ -17150,8 +18242,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners10 = this.listeners[event$1];
-              listeners10.splice(listeners10.indexOf(handler), 1);
+              const listeners11 = this.listeners[event$1];
+              listeners11.splice(listeners11.indexOf(handler), 1);
             };
           }
           return event.once(event$1, handler, {
@@ -18740,11 +19832,11 @@
   function markWindowFullscreenKeyHandled(event) {
     event[HANDLED] = true;
   }
-  var import_react_dom, import_core3, import_window, INTERACTIVE_SELECTOR, EDGE, CORNER, HANDLES, HANDLED;
+  var import_react_dom3, import_core3, import_window, INTERACTIVE_SELECTOR, EDGE, CORNER, HANDLES, HANDLED;
   var init_window_controls = __esm({
     "components/window-controls.tsx"() {
       init_react_shim();
-      import_react_dom = __toESM(require_react_dom());
+      import_react_dom3 = __toESM(require_react_dom());
       import_core3 = __toESM(require_core());
       import_window = __toESM(require_window());
       init_platform_os();
@@ -18825,7 +19917,7 @@
     return s;
   }
   function isIncognito() {
-    return state2().on === true;
+    return state2().on === true || isGuestMode();
   }
   function incognitoBlocks(path) {
     void path;
@@ -18833,6 +19925,7 @@
   }
   function setIncognito(on) {
     const s = state2();
+    if (!on && isGuestMode()) on = true;
     if (s.on === on) return;
     s.on = on;
     s.since = on ? Date.now() : null;
@@ -18853,6 +19946,7 @@
   var INCOGNITO_EVENT, GLOBAL_KEY;
   var init_incognito = __esm({
     "lib/incognito.ts"() {
+      init_guest_session();
       INCOGNITO_EVENT = "lumio-incognito-changed";
       GLOBAL_KEY = "__lumioIncognitoSession";
     }
@@ -19089,14 +20183,14 @@
   function appendHistoryEntry(entry) {
     const sanitized = sanitizeEntry(entry);
     const incomingKey = historyDedupeKey(sanitized);
-    const current2 = readHistory();
-    const previous = current2.find((existing) => historyDedupeKey(existing) === incomingKey);
+    const current3 = readHistory();
+    const previous = current3.find((existing) => historyDedupeKey(existing) === incomingKey);
     const winner = previous && watchedAtMs(previous) > watchedAtMs(sanitized) ? {
       ...previous,
       posterUrl: previous.posterUrl ?? sanitized.posterUrl ?? null,
       backdropUrl: previous.backdropUrl ?? sanitized.backdropUrl ?? null
     } : sanitized;
-    const filtered = current2.filter((existing) => historyDedupeKey(existing) !== incomingKey);
+    const filtered = current3.filter((existing) => historyDedupeKey(existing) !== incomingKey);
     const next2 = sortByWatchedAtDesc([winner, ...filtered]).slice(0, HISTORY_MAX);
     writeHistory(next2);
   }
@@ -19336,6 +20430,7 @@
     else setTimeout(fn, 0);
   }
   async function put(s) {
+    if (isGuestMode()) return true;
     try {
       const r = await fetch(`/api/journal?profile=${encodeURIComponent(s.profileId)}&id=${encodeURIComponent(s.id)}`, {
         method: "PUT",
@@ -19384,6 +20479,7 @@
     "lib/watch-journal/store.ts"() {
       "use strict";
       init_profile_storage_shim();
+      init_guest_session();
       JOURNAL_CHANGED_EVENT = "lumio-watch-journal-changed";
       JOURNAL_SYNC_WORTHY_EVENT = "lumio-journal-sync-worthy";
       sessions = /* @__PURE__ */ new Map();
@@ -19397,20 +20493,50 @@
   });
 
   // lib/watch-journal/player-open.ts
+  function tellHost(on) {
+    try {
+      if (typeof fetch !== "function") return;
+      void fetch(PLAYING_ROUTE, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ on }),
+        keepalive: true
+      }).catch(() => {
+      });
+    } catch {
+    }
+  }
   function setPlayerOpen(value) {
     if (open === value) return;
     open = value;
+    if (renewTimer) {
+      clearInterval(renewTimer);
+      renewTimer = null;
+    }
+    tellHost(value);
+    if (value) renewTimer = setInterval(() => tellHost(true), RENEW_MS);
     for (const listener of listeners5) listener();
+    try {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { open: value, id: SOURCE_ID } }));
+      }
+    } catch {
+    }
   }
   function isPlayerOpen() {
     return open;
   }
-  var open, listeners5;
+  var open, SOURCE_ID, OPEN_EVENT, listeners5, PLAYING_ROUTE, RENEW_MS, renewTimer;
   var init_player_open = __esm({
     "lib/watch-journal/player-open.ts"() {
       init_react_shim();
       open = false;
+      SOURCE_ID = `po-${Math.random().toString(36).slice(2, 10)}`;
+      OPEN_EVENT = "lumio-player-open";
       listeners5 = /* @__PURE__ */ new Set();
+      PLAYING_ROUTE = "/api/live-tv/adbreaks/playing";
+      RENEW_MS = 4 * 6e4;
+      renewTimer = null;
     }
   });
 
@@ -19828,9 +20954,90 @@
     }
   });
 
+  // lib/kids/ring.ts
+  function kidsRingState(profileId, now2) {
+    if (getActiveProfileId() !== profileId) return null;
+    const settings = getKidsSettings(profileId);
+    if (!settings.enabled || settings.dailyMinutes === null) return null;
+    const left = remainingKidsSeconds(profileId, now2);
+    if (left === null) return null;
+    const total = settings.dailyMinutes * 60 + getKidsUsage(profileId, now2).bonusSeconds;
+    return {
+      fraction: total > 0 ? Math.min(1, left / total) : 0,
+      minutesLeft: Math.ceil(left / 60),
+      red: left <= KIDS_RING_RED_MINUTES * 60
+    };
+  }
+  function kidsRingLabelKey(minutesLeft) {
+    return minutesLeft === 1 ? "kidsMinutesLeftOne" : "kidsMinutesLeft";
+  }
+  function kidsRingLabel(name, template, minutesLeft) {
+    const left = template.replace("{n}", String(minutesLeft));
+    const who = (name ?? "").trim();
+    return who ? `${who}, ${left}` : left;
+  }
+  var KIDS_RING_RED_MINUTES;
+  var init_ring = __esm({
+    "lib/kids/ring.ts"() {
+      init_profile_storage_shim();
+      init_budget();
+      init_settings();
+      KIDS_RING_RED_MINUTES = 10;
+    }
+  });
+
   // components/ui/profile-avatar.tsx
   function profileColor(profile) {
     return profile.color ?? DEFAULT_COLOR;
+  }
+  function useKidsRing(profileId) {
+    const read12 = () => profileId ? kidsRingState(profileId, Date.now()) : null;
+    const [ring, setRing] = useState(read12);
+    const active3 = ring !== null;
+    useEffect(() => {
+      if (!profileId) {
+        setRing(null);
+        return;
+      }
+      const update = () => setRing(kidsRingState(profileId, Date.now()));
+      update();
+      return onKidsSettingsChanged(update);
+    }, [profileId]);
+    useEffect(() => {
+      if (!profileId || !active3) return;
+      const timer4 = window.setInterval(() => setRing(kidsRingState(profileId, Date.now())), 3e4);
+      return () => window.clearInterval(timer4);
+    }, [profileId, active3]);
+    return ring;
+  }
+  function KidsRing({ ring, color }) {
+    return /* @__PURE__ */ jsxs(
+      "svg",
+      {
+        "data-kids-ring": "",
+        viewBox: "0 0 100 100",
+        "aria-hidden": true,
+        className: "pointer-events-none absolute inset-0 h-full w-full -rotate-90",
+        children: [
+          /* @__PURE__ */ jsx("circle", { cx: "50", cy: "50", r: "46", fill: "none", stroke: "rgba(255,255,255,0.18)", strokeWidth: "8" }),
+          /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: "50",
+              cy: "50",
+              r: "46",
+              fill: "none",
+              stroke: ring.red ? "#ef4444" : color,
+              strokeWidth: "8",
+              strokeLinecap: "round",
+              pathLength: 100,
+              strokeDasharray: `${Math.round(ring.fraction * 1e3) / 10} 100`,
+              style: { transition: "stroke-dasharray 0.6s ease" }
+            }
+          )
+        ]
+      }
+    );
   }
   function ProfileAvatar({
     profile,
@@ -19844,16 +21051,22 @@
     const resolved = resolveAvatar(profile.avatar);
     const avatarSrc = resolved && !(resolved.gated && packsLocked) ? resolved.url : null;
     const [failedUrls, setFailedUrls] = useState(() => /* @__PURE__ */ new Set());
-    const markFailed = (url) => setFailedUrls((current2) => new Set(current2).add(url));
+    const markFailed = (url) => setFailedUrls((current3) => new Set(current3).add(url));
     const showPhoto = photoUrl !== null && !failedUrls.has(photoUrl);
     const showAvatar = !showPhoto && avatarSrc !== null && !failedUrls.has(avatarSrc);
-    return /* @__PURE__ */ jsx(
+    const { t } = useLang();
+    const ring = useKidsRing(profile.id);
+    return /* @__PURE__ */ jsxs(
       "span",
       {
         className: `relative flex items-center justify-center overflow-hidden rounded-full bg-white/[0.06] ${className ?? "h-12 w-12"}`,
         style: { boxShadow: `0 0 0 2px ${color}` },
         "data-profile-photo": showPhoto ? "1" : void 0,
-        children: showPhoto ? /* @__PURE__ */ jsx("img", { src: photoUrl, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(photoUrl) }) : showAvatar ? /* @__PURE__ */ jsx("img", { src: avatarSrc, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(avatarSrc) }) : /* @__PURE__ */ jsx("span", { className: "text-lg font-semibold", style: { color }, children: profile.name.trim().charAt(0).toUpperCase() || "?" })
+        ...ring ? { role: "img", "aria-label": kidsRingLabel(profile.name, t(kidsRingLabelKey(ring.minutesLeft)), ring.minutesLeft) } : {},
+        children: [
+          showPhoto ? /* @__PURE__ */ jsx("img", { src: photoUrl, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(photoUrl) }) : showAvatar ? /* @__PURE__ */ jsx("img", { src: avatarSrc, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(avatarSrc) }) : /* @__PURE__ */ jsx("span", { className: "text-lg font-semibold", style: { color }, children: profile.name.trim().charAt(0).toUpperCase() || "?" }),
+          ring ? /* @__PURE__ */ jsx(KidsRing, { ring, color }) : null
+        ]
       }
     );
   }
@@ -19866,12 +21079,31 @@
       init_resolve();
       init_api2();
       init_use_supporter();
+      init_i18n();
+      init_ring();
+      init_settings();
       init_jsx_runtime_shim();
       DEFAULT_COLOR = PROFILE_COLORS[0];
     }
   });
 
+  // lib/goodnight.ts
+  function setGoodnightArmed(on) {
+    armed = on;
+  }
+  var armed, GOODNIGHT_SCREEN_MS, GOODNIGHT_DARKEN_MS;
+  var init_goodnight = __esm({
+    "lib/goodnight.ts"() {
+      armed = false;
+      GOODNIGHT_SCREEN_MS = 6e4;
+      GOODNIGHT_DARKEN_MS = 15e3;
+    }
+  });
+
   // lib/sleep-timer.ts
+  function isEpisodeEndMode(mode) {
+    return mode === "end" || mode === "goodnight";
+  }
   function armSleepTimer(mode, nowMs) {
     return mode === "off" ? DISARMED : { mode, armedAtMs: nowMs };
   }
@@ -19879,18 +21111,29 @@
     if (typeof state4.mode !== "number" || state4.armedAtMs == null) return null;
     return Math.max(0, state4.armedAtMs + state4.mode * 6e4 - nowMs);
   }
+  function episodeEndTarget(mode, c) {
+    if (!(c.duration > 0)) return null;
+    const end = c.duration - SLEEP_END_MARGIN_S;
+    if (mode === "goodnight" && c.creditsAt != null && c.creditsAt > 0 && c.creditsAt < end) return c.creditsAt;
+    return end;
+  }
   function sleepTimerDue(state4, c) {
     if (state4.mode === "off" || state4.armedAtMs == null) return false;
-    if (state4.mode === "end") return c.ended || c.duration > 0 && c.duration - c.position <= SLEEP_END_MARGIN_S;
+    if (isEpisodeEndMode(state4.mode)) {
+      if (c.ended) return true;
+      const target2 = episodeEndTarget(state4.mode, c);
+      return target2 != null && c.position >= target2;
+    }
     return c.nowMs - state4.armedAtMs >= state4.mode * 6e4;
   }
   function sleepFadeLevel(state4, c, fadeMs = SLEEP_FADE_MS) {
     if (state4.mode === "off" || state4.armedAtMs == null || fadeMs <= 0) return 1;
     let remainingMs;
-    if (state4.mode === "end") {
+    if (isEpisodeEndMode(state4.mode)) {
       if (c.ended) return 0;
-      if (!(c.duration > 0)) return 1;
-      remainingMs = (c.duration - SLEEP_END_MARGIN_S - c.position) * 1e3;
+      const target2 = episodeEndTarget(state4.mode, c);
+      if (target2 == null) return 1;
+      remainingMs = (target2 - c.position) * 1e3;
     } else {
       remainingMs = state4.armedAtMs + state4.mode * 6e4 - c.nowMs;
     }
@@ -19907,7 +21150,7 @@
   var SLEEP_TIMER_OPTIONS, SLEEP_PROMPT_SECONDS, SLEEP_END_MARGIN_S, DISARMED, SLEEP_FADE_MS, SLEEP_DIM_MAX;
   var init_sleep_timer = __esm({
     "lib/sleep-timer.ts"() {
-      SLEEP_TIMER_OPTIONS = ["off", 15, 30, 45, 60, 90, "end"];
+      SLEEP_TIMER_OPTIONS = ["off", 15, 30, 45, 60, 90, "end", "goodnight"];
       SLEEP_PROMPT_SECONDS = 60;
       SLEEP_END_MARGIN_S = 20;
       DISARMED = { mode: "off", armedAtMs: null };
@@ -20071,7 +21314,7 @@
       synth.addEventListener?.("voiceschanged", loadVoices);
     } catch {
     }
-    let current2 = null;
+    let current3 = null;
     let finish = null;
     let guard;
     return {
@@ -20083,7 +21326,7 @@
           window.clearTimeout(guard);
           if (finish === end) {
             finish = null;
-            current2 = null;
+            current3 = null;
           }
           onEnd();
         };
@@ -20097,7 +21340,7 @@
         utterance.rate = rate;
         utterance.onend = end;
         utterance.onerror = end;
-        current2 = utterance;
+        current3 = utterance;
         finish = end;
         guard = window.setTimeout(end, estimatedSpeechMs(text3, rate) + 4e3);
         try {
@@ -20222,6 +21465,610 @@
     }
   });
 
+  // lib/subtitle-translate/decide.ts
+  function normalizeLang(value) {
+    if (!value) return null;
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return null;
+    if (NAME_TO_CODE[trimmed]) return NAME_TO_CODE[trimmed];
+    const primary = trimmed.split(/[-_]/)[0];
+    if (!primary || UNKNOWN.has(primary)) return null;
+    const code = normalizeLanguageCode(ALIASES[primary] ?? primary) ?? primary;
+    return ALIASES[code] ?? code;
+  }
+  function shouldTranslate({ trackLang, target: target2, enabled, locked }) {
+    if (!enabled || locked) return false;
+    const to = normalizeLang(target2);
+    if (!to) return false;
+    const from = normalizeLang(trackLang);
+    if (!from) return true;
+    return from !== to;
+  }
+  var UNKNOWN, ALIASES, NAME_TO_CODE;
+  var init_decide = __esm({
+    "lib/subtitle-translate/decide.ts"() {
+      init_playback_settings();
+      UNKNOWN = /* @__PURE__ */ new Set(["und", "unk", "unknown", "mul", "zxx", "mis", "xx", "none"]);
+      ALIASES = {
+        nb: "no",
+        nn: "no",
+        nob: "no",
+        nno: "no",
+        iw: "he",
+        in: "id",
+        ji: "yi"
+      };
+      NAME_TO_CODE = Object.fromEntries(
+        Object.entries(LANG_NAMES).map(([code, name]) => [name.toLowerCase(), code])
+      );
+    }
+  });
+
+  // lib/subtitle-translate/queue.ts
+  function normalizeCueText(text3) {
+    return text3.replace(/\{\\[^}]*\}/g, "").replace(/\\[Nn]/g, "\n").replace(/<[^>]+>/g, "").split("\n").map((line) => line.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n");
+  }
+  function createTranslateQueue(engine, from, to, options = {}) {
+    const opts = { ...DEFAULTS, ...options };
+    const target2 = normalizeLang(to) ?? to;
+    const cache8 = /* @__PURE__ */ new Map();
+    const failed = /* @__PURE__ */ new Set();
+    let urgent = [];
+    let prefetchList = [];
+    let sample = [];
+    let source = normalizeLang(from);
+    let sourceKnown = source !== null || typeof engine.detect !== "function";
+    let modelChecked = false;
+    let status = "idle";
+    let lastRequested = null;
+    let consecutiveFailures = 0;
+    let generation = 0;
+    let runToken = null;
+    const setStatus = (next2) => {
+      if (status === next2) return;
+      status = next2;
+      options.onStatus?.(next2);
+    };
+    const stopped = () => status === "same-language" || status === "needs-model" || status === "failed";
+    const done = (key) => cache8.has(key) || failed.has(key);
+    const addSample = (key) => {
+      if (sourceKnown || sample.length >= opts.detectSample || sample.includes(key)) return;
+      sample.push(key);
+    };
+    const takeBatch = () => {
+      const lines2 = [];
+      for (let i = urgent.length - 1; i >= 0 && lines2.length < opts.batchSize; i -= 1) {
+        const key = urgent[i];
+        if (!done(key) && !lines2.includes(key)) lines2.push(key);
+      }
+      const urgentCount = lines2.length;
+      urgent = urgent.filter((key) => !lines2.includes(key) && !done(key));
+      while (lines2.length < opts.batchSize && prefetchList.length > 0) {
+        const key = prefetchList.shift();
+        if (!done(key) && !lines2.includes(key)) lines2.push(key);
+      }
+      return { lines: lines2, urgentCount };
+    };
+    const pump = async () => {
+      if (runToken || stopped()) return;
+      const token = {};
+      runToken = token;
+      const gen = generation;
+      const live2 = () => gen === generation && !stopped();
+      try {
+        await Promise.resolve();
+        if (!live2()) return;
+        if (!sourceKnown) {
+          if (sample.length < opts.detectSample) return;
+          setStatus("detecting");
+          let detected = null;
+          try {
+            detected = await engine.detect(sample);
+          } catch {
+            detected = null;
+          }
+          if (gen !== generation) return;
+          sourceKnown = true;
+          source = normalizeLang(detected);
+          if (source && source === target2) {
+            urgent = [];
+            prefetchList = [];
+            setStatus("same-language");
+            return;
+          }
+        }
+        if (!modelChecked) {
+          if (source && typeof engine.modelReady === "function") {
+            setStatus("checking");
+            let ready = false;
+            try {
+              ready = await engine.modelReady(source, target2);
+            } catch {
+              ready = false;
+            }
+            if (gen !== generation) return;
+            if (!ready) {
+              setStatus("needs-model");
+              return;
+            }
+          }
+          modelChecked = true;
+          setStatus("active");
+        }
+        for (; ; ) {
+          if (!live2()) return;
+          const { lines: lines2, urgentCount } = takeBatch();
+          if (lines2.length === 0) return;
+          let result = null;
+          const began = opts.now();
+          try {
+            const out = await engine.translate(lines2, source, target2);
+            result = Array.isArray(out) && out.length === lines2.length ? out : null;
+          } catch {
+            result = null;
+          }
+          const took = Math.max(0, opts.now() - began);
+          if (gen !== generation) return;
+          if (!result) {
+            for (const key of lines2) failed.add(key);
+            consecutiveFailures += 1;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+              urgent = [];
+              prefetchList = [];
+              setStatus("failed");
+              return;
+            }
+            continue;
+          }
+          consecutiveFailures = 0;
+          lines2.forEach((key, index2) => {
+            const translated = typeof result[index2] === "string" ? result[index2].trim() : "";
+            if (translated) cache8.set(key, translated);
+            else failed.add(key);
+          });
+          if (lastRequested && lines2.includes(lastRequested) && cache8.has(lastRequested)) {
+            options.onUpdate?.(lastRequested);
+          }
+          if (urgentCount === 0 && opts.prefetchGapMs > 0 && prefetchList.length > 0 && urgent.length === 0) {
+            const adaptive = typeof opts.adaptiveGap === "function" ? opts.adaptiveGap() : opts.adaptiveGap;
+            await opts.sleep(adaptive ? Math.max(opts.prefetchGapMs, took) : opts.prefetchGapMs);
+          }
+        }
+      } finally {
+        if (runToken === token) runToken = null;
+      }
+    };
+    const schedule3 = () => {
+      void pump();
+    };
+    return {
+      request(text3) {
+        const key = normalizeCueText(text3);
+        if (!key) return null;
+        lastRequested = key;
+        const hit = cache8.get(key);
+        if (hit !== void 0) return hit;
+        if (stopped() || failed.has(key)) return null;
+        urgent = urgent.filter((queued) => queued !== key);
+        urgent.push(key);
+        if (urgent.length > opts.keepRequested) urgent = urgent.slice(-opts.keepRequested);
+        addSample(key);
+        schedule3();
+        return null;
+      },
+      prefetch(lines2) {
+        const next2 = [];
+        const seen = /* @__PURE__ */ new Set();
+        for (const line of lines2) {
+          const key = normalizeCueText(line);
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          addSample(key);
+          if (!done(key)) next2.push(key);
+        }
+        prefetchList = next2;
+        if (stopped()) return;
+        schedule3();
+      },
+      dropPrefetch() {
+        prefetchList = [];
+      },
+      reset() {
+        generation += 1;
+        runToken = null;
+        cache8.clear();
+        failed.clear();
+        urgent = [];
+        prefetchList = [];
+        sample = [];
+        source = normalizeLang(from);
+        sourceKnown = source !== null || typeof engine.detect !== "function";
+        modelChecked = false;
+        lastRequested = null;
+        consecutiveFailures = 0;
+        setStatus("idle");
+      },
+      peek(text3) {
+        return cache8.get(normalizeCueText(text3)) ?? null;
+      },
+      status: () => status,
+      source: () => source
+    };
+  }
+  var DEFAULTS, MAX_CONSECUTIVE_FAILURES;
+  var init_queue = __esm({
+    "lib/subtitle-translate/queue.ts"() {
+      init_decide();
+      DEFAULTS = {
+        batchSize: 12,
+        keepRequested: 4,
+        prefetchGapMs: 150,
+        detectSample: 5,
+        adaptiveGap: false,
+        now: () => Date.now(),
+        sleep: (ms2) => new Promise((resolve) => {
+          setTimeout(resolve, ms2);
+        })
+      };
+      MAX_CONSECUTIVE_FAILURES = 3;
+    }
+  });
+
+  // lib/subtitle-translate/settings.ts
+  function emit3() {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new Event(SUBTITLE_TRANSLATION_CHANGED_EVENT));
+  }
+  function getSubtitleTranslation() {
+    if (typeof window === "undefined") return false;
+    return getScopedStorageItem(KEY_ENABLED4) === "1";
+  }
+  function setSubtitleTranslation(value) {
+    setScopedStorageItem(KEY_ENABLED4, value ? "1" : "0");
+    if (value && getLearningMode()) setLearningMode(false);
+    emit3();
+  }
+  function getStoredSubtitleTranslationTarget() {
+    if (typeof window === "undefined") return "";
+    return normalizeLang(getScopedStorageItem(KEY_TARGET)) ?? "";
+  }
+  function getSubtitleTranslationTarget(fallback2) {
+    return getStoredSubtitleTranslationTarget() || normalizeLang(getDefaultSubtitleLanguage()) || normalizeLang(fallback2) || "";
+  }
+  function setSubtitleTranslationTarget(value) {
+    const code = normalizeLang(value);
+    if (!code) removeScopedStorageItem(KEY_TARGET);
+    else setScopedStorageItem(KEY_TARGET, code);
+    emit3();
+  }
+  function onSubtitleTranslationChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(SUBTITLE_TRANSLATION_CHANGED_EVENT, listener);
+    return () => window.removeEventListener(SUBTITLE_TRANSLATION_CHANGED_EVENT, listener);
+  }
+  var KEY_ENABLED4, KEY_TARGET, SUBTITLE_TRANSLATION_CHANGED_EVENT;
+  var init_settings2 = __esm({
+    "lib/subtitle-translate/settings.ts"() {
+      init_profile_storage_shim();
+      init_playback_settings();
+      init_decide();
+      KEY_ENABLED4 = "subtitleTranslation";
+      KEY_TARGET = "subtitleTranslationTarget";
+      SUBTITLE_TRANSLATION_CHANGED_EVENT = "lumio:subtitle-translation-changed";
+    }
+  });
+
+  // lib/subtitle-translate/engine-router.ts
+  function createRoutedTranslateEngine(primary, fallback2) {
+    const availability2 = /* @__PURE__ */ new Map();
+    const choice = /* @__PURE__ */ new Map();
+    const handedOver = /* @__PURE__ */ new Set();
+    const isAvailable = (engine) => {
+      let pending5 = availability2.get(engine);
+      if (!pending5) {
+        pending5 = Promise.resolve().then(() => engine.available()).then((ok) => ok === true, () => false);
+        availability2.set(engine, pending5);
+      }
+      return pending5;
+    };
+    const supports2 = async (engine, from, to) => {
+      if (!await isAvailable(engine)) return false;
+      if (!engine.supports) return true;
+      try {
+        return await engine.supports(from, to) === true;
+      } catch {
+        return false;
+      }
+    };
+    const decide = async (from, to) => {
+      const key = `${from}>${to}`;
+      if (!handedOver.has(key) && await supports2(primary, from, to)) return primary;
+      if (await supports2(fallback2, from, to)) return fallback2;
+      return await isAvailable(primary) ? primary : fallback2;
+    };
+    const pick2 = (from, to) => {
+      if (from === null) {
+        return isAvailable(primary).then((ok) => ok ? primary : fallback2);
+      }
+      const key = `${from}>${to}`;
+      let pending5 = choice.get(key);
+      if (!pending5) {
+        pending5 = decide(from, to);
+        choice.set(key, pending5);
+      }
+      return pending5;
+    };
+    return {
+      id: "routed",
+      async available() {
+        return await isAvailable(primary) || await isAvailable(fallback2);
+      },
+      async translate(lines2, from, to) {
+        return (await pick2(from, to)).translate(lines2, from, to);
+      },
+      async detect(sample) {
+        for (const engine of [primary, fallback2]) {
+          if (!engine.detect || !await isAvailable(engine)) continue;
+          try {
+            const lang = await engine.detect(sample);
+            if (lang) return lang;
+          } catch {
+          }
+        }
+        return null;
+      },
+      async supports(from, to) {
+        return await supports2(primary, from, to) || await supports2(fallback2, from, to);
+      },
+      async modelReady(from, to) {
+        const engine = await pick2(from, to);
+        return engine.modelReady ? engine.modelReady(from, to) : true;
+      },
+      async downloadModel(from, to, onProgress) {
+        const engine = await pick2(from, to);
+        if (!engine.downloadModel) return;
+        try {
+          await engine.downloadModel(from, to, onProgress);
+        } catch (error) {
+          if (engine !== primary || !isPlatformMissingPair(error)) throw error;
+          if (!await supports2(fallback2, from, to) || !fallback2.downloadModel) throw error;
+          const key = `${from}>${to}`;
+          handedOver.add(key);
+          choice.set(key, Promise.resolve(fallback2));
+          await fallback2.downloadModel(from, to, onProgress);
+        }
+      },
+      async downloadSize(from, to) {
+        const engine = await pick2(from, to);
+        return engine.downloadSize ? engine.downloadSize(from, to) : null;
+      },
+      async engineIdFor(from, to) {
+        return (await pick2(from, to)).id;
+      },
+      async lowMemory() {
+        const engine = primary.lowMemory ? primary : fallback2;
+        return engine.lowMemory ? engine.lowMemory() : false;
+      },
+      async storedBytes() {
+        return fallback2.storedBytes ? fallback2.storedBytes() : 0;
+      },
+      async removeStored() {
+        await fallback2.removeStored?.();
+      }
+    };
+  }
+  var init_engine_router = __esm({
+    "lib/subtitle-translate/engine-router.ts"() {
+      init_engine();
+    }
+  });
+
+  // lib/subtitle-translate/engine.ts
+  async function chosenEngineId(engine, from, to) {
+    if (!engine.engineIdFor) return engine.id;
+    try {
+      return await engine.engineIdFor(from, to);
+    } catch {
+      return null;
+    }
+  }
+  function isPackUnavailable(error) {
+    return error?.code === "pack-unavailable";
+  }
+  function isPlatformMissingPair(error) {
+    return error?.code === "platform-missing";
+  }
+  function isTranslateCancelled(error) {
+    return error?.code === "cancelled";
+  }
+  function getTranslateEngine() {
+    if (current2 && fallback) {
+      if (!routed || routed.primary !== current2 || routed.fallback !== fallback) {
+        routed = { primary: current2, fallback, engine: createRoutedTranslateEngine(current2, fallback) };
+      }
+      return routed.engine;
+    }
+    return current2 ?? fallback;
+  }
+  function onTranslateEngineChanged(listener) {
+    listeners6.add(listener);
+    return () => {
+      listeners6.delete(listener);
+    };
+  }
+  function isTranslateEngineAvailable(engine) {
+    let pending5 = availability.get(engine);
+    if (!pending5) {
+      pending5 = Promise.resolve().then(() => engine.available()).then((ok) => ok === true, () => false);
+      availability.set(engine, pending5);
+    }
+    return pending5;
+  }
+  var current2, fallback, routed, listeners6, availability;
+  var init_engine = __esm({
+    "lib/subtitle-translate/engine.ts"() {
+      init_engine_router();
+      current2 = null;
+      fallback = null;
+      routed = null;
+      listeners6 = /* @__PURE__ */ new Set();
+      availability = /* @__PURE__ */ new WeakMap();
+    }
+  });
+
+  // lib/subtitle-translate/use-translate-engine.ts
+  function useAvailableTranslateEngine(active3 = true) {
+    const [engine, setEngine] = useState(null);
+    useEffect(() => {
+      if (!active3) {
+        setEngine(null);
+        return;
+      }
+      let alive = true;
+      const check = () => {
+        const candidate = getTranslateEngine();
+        if (!candidate) {
+          setEngine(null);
+          return;
+        }
+        void isTranslateEngineAvailable(candidate).then((ok) => {
+          if (alive) setEngine(ok && getTranslateEngine() === candidate ? candidate : null);
+        });
+      };
+      check();
+      const off = onTranslateEngineChanged(check);
+      return () => {
+        alive = false;
+        off();
+      };
+    }, [active3]);
+    return engine;
+  }
+  var init_use_translate_engine = __esm({
+    "lib/subtitle-translate/use-translate-engine.ts"() {
+      init_react_shim();
+      init_engine();
+    }
+  });
+
+  // lib/subtitle-translate/pack-download.ts
+  function downloadErrorNoticeKey(error) {
+    if (isTranslateCancelled(error)) return null;
+    return isPackUnavailable(error) ? "subtitleTranslationPackUnavailable" : "subtitleTranslationFailed";
+  }
+  function onPackReady(listener) {
+    readyListeners.add(listener);
+    return () => {
+      readyListeners.delete(listener);
+    };
+  }
+  var readyListeners;
+  var init_pack_download = __esm({
+    "lib/subtitle-translate/pack-download.ts"() {
+      init_engine();
+      readyListeners = /* @__PURE__ */ new Set();
+    }
+  });
+
+  // lib/subtitle-translate/prefetch.ts
+  function prefetchWindow(cues, at, maxLines = PREFETCH_WINDOW_LINES, maxSeconds = PREFETCH_WINDOW_SECONDS) {
+    const first = cues.findIndex((cue) => cue.end >= at);
+    if (first < 0) return { lines: [], refillAt: Infinity };
+    const picked = [];
+    for (let i = first; i < cues.length && picked.length < maxLines; i += 1) {
+      if (cues[i].start > at + maxSeconds) break;
+      picked.push(cues[i]);
+    }
+    if (picked.length === 0) return { lines: [], refillAt: cues[first].start };
+    const last2 = picked[picked.length - 1];
+    const middle = picked[Math.floor(picked.length / 2)];
+    const refillAt = first + picked.length >= cues.length ? Infinity : Math.max(at + 1, Math.min(middle.start, last2.start));
+    return { lines: picked.map((cue) => cue.text), refillAt };
+  }
+  async function wantsSlidingPrefetch(engine, from, to) {
+    if (await chosenEngineId(engine, from, to) === "bergamot") return true;
+    if (!engine.lowMemory) return false;
+    try {
+      return await engine.lowMemory() === true;
+    } catch {
+      return false;
+    }
+  }
+  var PREFETCH_WINDOW_LINES, PREFETCH_WINDOW_SECONDS;
+  var init_prefetch = __esm({
+    "lib/subtitle-translate/prefetch.ts"() {
+      init_engine();
+      PREFETCH_WINDOW_LINES = 40;
+      PREFETCH_WINDOW_SECONDS = 150;
+    }
+  });
+
+  // lib/subtitle-translate/targets.ts
+  async function supports(engine, from, to) {
+    if (!engine.supports) return true;
+    try {
+      return await engine.supports(from, to) === true;
+    } catch {
+      return false;
+    }
+  }
+  async function translatableTargets(engine, codes) {
+    const results = await Promise.all(codes.map(async (code) => {
+      if (code !== SOURCE) return await supports(engine, SOURCE, code) ? code : null;
+      for (const from of TO_ENGLISH_SOURCES) {
+        if (await supports(engine, from, SOURCE)) return code;
+      }
+      return null;
+    }));
+    return new Set(results.filter((code) => code !== null));
+  }
+  function targetOptions(codes, available, selected, names, markUnavailable) {
+    const out = [];
+    for (const code of codes) {
+      const name = names[code] ?? code.toUpperCase();
+      if (!available || available.has(code)) out.push({ value: code, label: name });
+      else if (code === selected) out.push({ value: code, label: markUnavailable(name) });
+    }
+    return out;
+  }
+  function useTranslatableTargets(engine, codes) {
+    const [available, setAvailable] = useState(null);
+    const key = codes.join(",");
+    useEffect(() => {
+      setAvailable(null);
+      if (!engine) return;
+      let perEngine = cache3.get(engine);
+      if (!perEngine) {
+        perEngine = /* @__PURE__ */ new Map();
+        cache3.set(engine, perEngine);
+      }
+      let pending5 = perEngine.get(key);
+      if (!pending5) {
+        pending5 = translatableTargets(engine, key.split(","));
+        perEngine.set(key, pending5);
+      }
+      let alive = true;
+      pending5.then((set) => {
+        if (alive) setAvailable(set);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [engine, key]);
+    return available;
+  }
+  var SOURCE, TO_ENGLISH_SOURCES, cache3;
+  var init_targets = __esm({
+    "lib/subtitle-translate/targets.ts"() {
+      init_react_shim();
+      SOURCE = "en";
+      TO_ENGLISH_SOURCES = ["sv", "de", "fr", "es"];
+      cache3 = /* @__PURE__ */ new WeakMap();
+    }
+  });
+
   // lib/barcode/barcode-samplers.ts
   function toLinear(c) {
     const v = c / 255;
@@ -20286,11 +22133,11 @@
   });
 
   // lib/barcode/barcode-settings.ts
-  function pick(value, allowed, fallback) {
-    return allowed.includes(value) ? value : fallback;
+  function pick(value, allowed, fallback2) {
+    return allowed.includes(value) ? value : fallback2;
   }
-  function bool(value, fallback) {
-    return typeof value === "boolean" ? value : fallback;
+  function bool(value, fallback2) {
+    return typeof value === "boolean" ? value : fallback2;
   }
   function getBarcodeSettings() {
     const d = DEFAULT_BARCODE_SETTINGS;
@@ -20434,6 +22281,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -20488,7 +22336,7 @@
   function profileParam() {
     return encodeURIComponent(getActiveProfileId() ?? "default");
   }
-  function emit3() {
+  function emit4() {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(BARCODES_CHANGED_EVENT));
   }
   function emitSyncWorthy() {
@@ -20521,7 +22369,7 @@
       }
       loadedFor2 = profile;
       loading = null;
-      emit3();
+      emit4();
       return listBarcodes();
     })();
     return loading;
@@ -20559,13 +22407,13 @@
   function recordColumn(meta, columns, i, color) {
     if (incognitoBlocks("barcode")) return;
     const now2 = (/* @__PURE__ */ new Date()).toISOString();
-    const current2 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
-    const next2 = withColumn(current2, i, color, now2);
-    if (next2 === current2 && items.has(meta.id)) return;
+    const current3 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
+    const next2 = withColumn(current3, i, color, now2);
+    if (next2 === current3 && items.has(meta.id)) return;
     items.set(meta.id, next2);
     dirty.add(meta.id);
     schedule2(meta.id);
-    emit3();
+    emit4();
   }
   async function flushBarcode(id) {
     const t = timers.get(id);
@@ -20581,7 +22429,7 @@
     if (!b) return;
     items.set(id, markComplete(b, endAt, (/* @__PURE__ */ new Date()).toISOString()));
     dirty.add(id);
-    emit3();
+    emit4();
     await flushBarcode(id);
     emitSyncWorthy();
   }
@@ -20589,7 +22437,7 @@
     const b = items.get(id);
     if (!b) return;
     items.set(id, { ...b, meta });
-    emit3();
+    emit4();
     await put2(id);
   }
   function onBarcodesChanged(listener) {
@@ -20728,15 +22576,15 @@
     return isTvSurface() ? 10 : 6;
   }
   function rememberResponse(key, entry) {
-    cache3.delete(key);
-    cache3.set(key, entry);
-    if (cache3.size <= CACHE_MAX_ENTRIES) return;
+    cache4.delete(key);
+    cache4.set(key, entry);
+    if (cache4.size <= CACHE_MAX_ENTRIES) return;
     const now2 = Date.now();
-    for (const [k, v] of cache3) if (v.expiresAt <= now2) cache3.delete(k);
-    while (cache3.size > CACHE_MAX_ENTRIES) {
-      const oldest = cache3.keys().next().value;
+    for (const [k, v] of cache4) if (v.expiresAt <= now2) cache4.delete(k);
+    while (cache4.size > CACHE_MAX_ENTRIES) {
+      const oldest = cache4.keys().next().value;
       if (oldest === void 0) break;
-      cache3.delete(oldest);
+      cache4.delete(oldest);
     }
   }
   function classifyRequestGroup(pathAndQuery) {
@@ -20886,12 +22734,12 @@
       if (cachedError && cachedError.expiresAt > now2) {
         throw new Error(cachedError.message);
       }
-      const cached = cache3.get(key);
+      const cached = cache4.get(key);
       if (cached && cached.expiresAt > now2) {
         return cached.data;
       }
     }
-    const existing = inflight3.get(key);
+    const existing = inflight4.get(key);
     if (existing) return withAbortSignal(existing, options.signal);
     const request = (async () => {
       const release = await acquireRequestSlot(options.priority ?? "normal", requestGroup);
@@ -20936,12 +22784,12 @@
       }
       throw error;
     }).finally(() => {
-      inflight3.delete(key);
+      inflight4.delete(key);
     });
-    inflight3.set(key, request);
+    inflight4.set(key, request);
     return withAbortSignal(request, options.signal);
   }
-  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache3, CACHE_MAX_ENTRIES, errorCache, inflight3, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
+  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache4, CACHE_MAX_ENTRIES, errorCache, inflight4, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
   var init_api_json_cache = __esm({
     "lib/services/api-json-cache.ts"() {
       init_tv_focus_shim();
@@ -20949,10 +22797,10 @@
       init_fetch_client();
       DEFAULT_TTL_MS = 2 * 6e4;
       QUEUE_BYPASS_MS = 8e3;
-      cache3 = /* @__PURE__ */ new Map();
+      cache4 = /* @__PURE__ */ new Map();
       CACHE_MAX_ENTRIES = 400;
       errorCache = /* @__PURE__ */ new Map();
-      inflight3 = /* @__PURE__ */ new Map();
+      inflight4 = /* @__PURE__ */ new Map();
       queue = [];
       activeRequests = 0;
       queueSeq = 0;
@@ -20977,12 +22825,12 @@
     const key = params.toString();
     const now2 = Date.now();
     if (!options.forceRefresh) {
-      const cached = cache4.get(key);
+      const cached = cache5.get(key);
       if (cached && cached.expiresAt > now2) {
         return cached.data;
       }
     }
-    const existing = inflight4.get(key);
+    const existing = inflight5.get(key);
     if (existing) return withAbortSignal2(existing, options.signal);
     const request = fetchApiJsonCached(`/api/wiki?${key}`, {
       timeoutMs: options.timeoutMs ?? 5200,
@@ -20993,24 +22841,24 @@
       forceRefresh: options.forceRefresh,
       priority: "normal"
     }).then((data) => {
-      cache4.set(key, {
+      cache5.set(key, {
         expiresAt: Date.now() + WIKI_TTL_MS,
         data
       });
       return data;
     }).finally(() => {
-      inflight4.delete(key);
+      inflight5.delete(key);
     });
-    inflight4.set(key, request);
+    inflight5.set(key, request);
     return withAbortSignal2(request, options.signal);
   }
-  var WIKI_TTL_MS, cache4, inflight4;
+  var WIKI_TTL_MS, cache5, inflight5;
   var init_wiki_request_cache = __esm({
     "lib/services/wiki-request-cache.ts"() {
       init_api_json_cache();
       WIKI_TTL_MS = 5 * 6e4;
-      cache4 = /* @__PURE__ */ new Map();
-      inflight4 = /* @__PURE__ */ new Map();
+      cache5 = /* @__PURE__ */ new Map();
+      inflight5 = /* @__PURE__ */ new Map();
     }
   });
 
@@ -21089,17 +22937,17 @@
   function ensureBarcodeMeta(b) {
     if (b.meta !== void 0) return Promise.resolve(b.meta);
     if (b.tmdbId == null) return Promise.resolve(null);
-    const pending5 = inflight5.get(b.id);
+    const pending5 = inflight6.get(b.id);
     if (pending5) return pending5;
     const task = chain.then(async () => {
-      const current2 = getBarcode(b.id);
-      if (current2 && current2.meta !== void 0) return current2.meta;
+      const current3 = getBarcode(b.id);
+      if (current3 && current3.meta !== void 0) return current3.meta;
       const meta = await fetchPosterMeta(b.tmdbId);
       if (meta) await setBarcodeMeta(b.id, meta);
       await new Promise((resolve) => setTimeout(resolve, GAP_MS));
       return meta;
-    }).finally(() => inflight5.delete(b.id));
-    inflight5.set(b.id, task);
+    }).finally(() => inflight6.delete(b.id));
+    inflight6.set(b.id, task);
     chain = task.catch(() => void 0);
     return task;
   }
@@ -21108,13 +22956,13 @@
     if (b) void ensureBarcodeMeta(b).catch(() => {
     });
   }
-  var GAP_MS, inflight5, chain;
+  var GAP_MS, inflight6, chain;
   var init_barcode_meta = __esm({
     "lib/barcode/barcode-meta.ts"() {
       init_barcode_poster();
       init_barcode_store();
       GAP_MS = 250;
-      inflight5 = /* @__PURE__ */ new Map();
+      inflight6 = /* @__PURE__ */ new Map();
       chain = Promise.resolve();
     }
   });
@@ -21274,14 +23122,14 @@
     return { background: `${head}${stops.join(",")})`, underlay };
   }
   function cachedBarcodeBackground(key, colors, unseen, shape, tailFrom2 = null) {
-    const hit = cache5.get(key);
+    const hit = cache6.get(key);
     if (hit) return hit;
     const value = barcodeBackground(colors, unseen, shape, tailFrom2);
-    if (cache5.size >= CACHE_MAX) cache5.delete(cache5.keys().next().value);
-    cache5.set(key, value);
+    if (cache6.size >= CACHE_MAX) cache6.delete(cache6.keys().next().value);
+    cache6.set(key, value);
     return value;
   }
-  var HATCH_UNDERLAY, DIM, EMPTY3, TAIL, RING_HATCH, cache5, CACHE_MAX;
+  var HATCH_UNDERLAY, DIM, EMPTY3, TAIL, RING_HATCH, cache6, CACHE_MAX;
   var init_barcode_gradient = __esm({
     "lib/barcode/barcode-gradient.ts"() {
       HATCH_UNDERLAY = "repeating-linear-gradient(135deg,#1c1d23 0 3px,#111216 3px 7px)";
@@ -21289,7 +23137,7 @@
       EMPTY3 = "#141519";
       TAIL = "#0b0b0d";
       RING_HATCH = ["#1b1c22", "#111216"];
-      cache5 = /* @__PURE__ */ new Map();
+      cache6 = /* @__PURE__ */ new Map();
       CACHE_MAX = 400;
     }
   });
@@ -21834,9 +23682,9 @@
     };
   }
   function onPlayerTitleMetaUpdated(listener) {
-    listeners6.add(listener);
+    listeners7.add(listener);
     return () => {
-      listeners6.delete(listener);
+      listeners7.delete(listener);
     };
   }
   function needsItem(entry) {
@@ -21899,7 +23747,7 @@
       if (cancelled) return;
       if (changed2) {
         onUpdate();
-        for (const listener of [...listeners6]) listener();
+        for (const listener of [...listeners7]) listener();
       }
       if (networkError && !isRetry) {
         timer4 = deps.setTimeout(() => schedule3(true), PLAYER_META_RETRY_DELAY_MS);
@@ -21922,7 +23770,7 @@
       cancelIdle?.();
     };
   }
-  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners6;
+  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners7;
   var init_player_title_meta = __esm({
     "lib/player-title-meta.ts"() {
       init_api_json_cache();
@@ -21974,7 +23822,7 @@
         }
       };
       attempted = /* @__PURE__ */ new Set();
-      listeners6 = /* @__PURE__ */ new Set();
+      listeners7 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -22121,20 +23969,20 @@
       const detail = event.detail;
       if (detail?.action) listener(detail.action);
     };
-    listeners7 += 1;
+    listeners8 += 1;
     window.addEventListener(EVENT13, handler);
     return () => {
-      listeners7 -= 1;
+      listeners8 -= 1;
       window.removeEventListener(EVENT13, handler);
     };
   }
-  var EVENT13, listeners7;
+  var EVENT13, listeners8;
   var init_android_media_keys = __esm({
     "lib/android-media-keys.ts"() {
       "use client";
       init_key_hold();
       EVENT13 = "lumio-media-key";
-      listeners7 = 0;
+      listeners8 = 0;
     }
   });
 
@@ -22185,8 +24033,8 @@
   });
 
   // lib/subtitle-autopick.ts
-  function nextSubtitlePreference(current2, picked, manual) {
-    if (!manual) return current2;
+  function nextSubtitlePreference(current3, picked, manual) {
+    if (!manual) return current3;
     return picked ? { mode: "language", language: picked.language } : { mode: "off" };
   }
   function orderAutoPickLanguages(args) {
@@ -22195,11 +24043,11 @@
     return chosen ? [chosen, ...settings.filter((lang) => lang !== chosen)] : settings;
   }
   function pickAutoSubtitle(args) {
-    const current2 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
+    const current3 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
     const hitIn = (pool, lang) => {
       const hit2 = pool.find((option) => !args.isBlocked(option) && args.matchesLanguage(option, lang));
       if (!hit2) return null;
-      if (current2 && current2 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current2) && !args.isBlocked(current2) && args.matchesLanguage(current2, lang)) return current2;
+      if (current3 && current3 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current3) && !args.isBlocked(current3) && args.matchesLanguage(current3, lang)) return current3;
       return hit2;
     };
     const firstHit = (pool) => {
@@ -22571,10 +24419,10 @@
   }
   function getLearnSkipsEnabled() {
     if (typeof window === "undefined") return true;
-    return getScopedStorageItem(KEY_ENABLED4) !== "0";
+    return getScopedStorageItem(KEY_ENABLED5) !== "0";
   }
   function setLearnSkipsEnabled(on) {
-    setScopedStorageItem(KEY_ENABLED4, on ? "1" : "0");
+    setScopedStorageItem(KEY_ENABLED5, on ? "1" : "0");
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(LEARNED_SKIPS_EVENT));
   }
   function recordLearnedSkip(seriesId, obs) {
@@ -22601,14 +24449,14 @@
     window.addEventListener(LEARNED_SKIPS_EVENT, listener);
     return () => window.removeEventListener(LEARNED_SKIPS_EVENT, listener);
   }
-  var KEY15, KEY_ENABLED4, LEARNED_SKIPS_EVENT;
+  var KEY15, KEY_ENABLED5, LEARNED_SKIPS_EVENT;
   var init_learned_skip_store = __esm({
     "lib/learned-skip-store.ts"() {
       "use client";
       init_profile_storage_shim();
       init_learned_skip();
       KEY15 = "learned_skips_v1";
-      KEY_ENABLED4 = "playback_learnSkips";
+      KEY_ENABLED5 = "playback_learnSkips";
       LEARNED_SKIPS_EVENT = "lumio-learned-skips-changed";
     }
   });
@@ -22801,456 +24649,13 @@
     }
   });
 
-  // components/player/player-tuning-panel.tsx
-  function useCustomShaderFiles(enabled) {
-    const [files, setFiles] = useState(null);
-    const [selected, setSelected] = useState(() => getCustomShaders());
-    useEffect(() => onPlaybackSettingsChanged(() => setSelected(getCustomShaders())), []);
-    useEffect(() => {
-      if (!enabled) return;
-      let cancelled = false;
-      const refresh = () => {
-        void fetch("/api/custom-shaders").then((r) => r.json()).then((data) => {
-          if (!cancelled) setFiles(data.files ?? []);
-        }).catch(() => {
-          if (!cancelled) setFiles([]);
-        });
-      };
-      refresh();
-      window.addEventListener("focus", refresh);
-      return () => {
-        cancelled = true;
-        window.removeEventListener("focus", refresh);
-      };
-    }, [enabled]);
-    const toggle = (name) => {
-      const next2 = toggleCustomShaderSelection(selected, name);
-      setSelected(next2);
-      setCustomShaders(next2);
-    };
-    const openFolder = () => {
-      void fetch("/api/custom-shaders/open", { method: "POST" });
-    };
-    return { files, selected, toggle, openFolder };
-  }
-  function MiniHeader({ children }) {
-    return /* @__PURE__ */ jsx("p", { className: "mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 first:mt-0", children });
-  }
-  function MiniToggle({ checked, onChange, tv }) {
-    return /* @__PURE__ */ jsx(
-      "button",
-      {
-        type: "button",
-        role: "switch",
-        "aria-checked": checked,
-        ...tv ? { "data-f": "" } : {},
-        onClick: onChange,
-        className: `relative h-5 w-9 flex-none rounded-full transition ${checked ? "bg-accent-500" : "bg-white/10"}`,
-        children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? "left-[1.125rem]" : "left-0.5"}` })
-      }
-    );
-  }
-  function PlayerTuningPanel({ onClose, surface, shaders }) {
-    const { t } = useLang();
-    const isTv = useTvMode();
-    const closeRef = useRef(null);
-    const panelRef = useRef(null);
-    const droid = isAndroidTauriEnv;
-    const [tuning, setTuningState] = useState(() => getVideoTuning());
-    const [render, setRenderState] = useState(() => getRenderTuning());
-    const [audio, setAudioState] = useState(() => getAudioTuning());
-    useEffect(() => onVideoTuningChanged(() => {
-      setTuningState(getVideoTuning());
-      setRenderState(getRenderTuning());
-    }), []);
-    useEffect(() => onAudioTuningChanged(() => setAudioState(getAudioTuning())), []);
-    const showShaders = Boolean(shaders) && !droid;
-    const customShaders = useCustomShaderFiles(showShaders);
-    const shaderStatusText = shaders?.status ? formatShaderStatus(shaders.status, t) : null;
-    const [scope, setScope] = useState(() => getVideoTuningScope() === "film" || !isVideoTuningActive(getStoredVideoTuning()) ? "film" : "all");
-    function apply(next2) {
-      setTuningState(next2);
-      if (scope === "film") setFilmVideoTuning(next2);
-      else setVideoTuning(next2);
-    }
-    function changeScope(next2) {
-      if (next2 === scope) return;
-      setScope(next2);
-      if (next2 === "all") {
-        setVideoTuning(tuning);
-        clearFilmVideoTuning();
-      } else {
-        setFilmVideoTuning(tuning);
-      }
-    }
-    function applyRender(next2) {
-      setRenderState(next2);
-      setRenderTuning(next2);
-    }
-    function applyAudio(next2) {
-      setAudioState(next2);
-      setAudioTuning(next2);
-    }
-    const matchesPreset = (patch) => {
-      const full = { ...DEFAULT_TUNING, ...patch };
-      return Object.keys(full).every((k) => full[k] === tuning[k]);
-    };
-    useEffect(() => {
-      if (!isTv) return;
-      let cancelled = false;
-      let frames = 0;
-      let held2 = 0;
-      const attempt = () => {
-        if (cancelled) return;
-        const btn2 = panelRef.current?.querySelector("[data-init]") ?? null;
-        if (btn2 && btn2.offsetParent !== null) {
-          if (document.activeElement === btn2) {
-            if (++held2 >= 5) return;
-          } else {
-            held2 = 0;
-            btn2.focus();
-          }
-        }
-        if (frames++ < 60) requestAnimationFrame(attempt);
-      };
-      requestAnimationFrame(attempt);
-      return () => {
-        cancelled = true;
-      };
-    }, [isTv]);
-    const tvRow = (onStep) => isTv ? {
-      "data-f": "",
-      tabIndex: 0,
-      onKeyDown: (e) => {
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault();
-        e.stopPropagation();
-        onStep(e.key === "ArrowRight" ? 1 : -1);
-      }
-    } : {};
-    if (isTv) {
-      const presets = presetsFor(droid);
-      const presetAt = presets.findIndex(([, preset2]) => matchesPreset(preset2.patch));
-      const stepPreset = (dir) => {
-        const next2 = presets[((presetAt < 0 ? 0 : presetAt) + dir + presets.length) % presets.length];
-        if (next2) apply({ ...DEFAULT_TUNING, ...next2[1].patch });
-      };
-      const stepTone = (dir) => {
-        const at = TONE_MAPPINGS.indexOf(render.toneMapping);
-        applyRender({ ...render, toneMapping: TONE_MAPPINGS[(at + dir + TONE_MAPPINGS.length) % TONE_MAPPINGS.length] });
-      };
-      const stepKeys = (onStep) => ({
-        onKeyDown: (e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-          e.preventDefault();
-          e.stopPropagation();
-          onStep(e.key === "ArrowRight" ? 1 : -1);
-        }
-      });
-      const value = (text3) => /* @__PURE__ */ jsx("span", { className: "flex-none text-[13px] text-slate-400", children: text3 });
-      const toggle = (key, label, on, flip) => /* @__PURE__ */ jsxs("button", { type: "button", role: "switch", "aria-checked": on, "data-f": "1", onClick: flip, className: TV_ROW, children: [
-        /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: label }),
-        /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: `relative h-5 w-9 flex-none rounded-full transition ${on ? "bg-[rgb(var(--player-accent))]" : "bg-white/20"}`, children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}` }) })
-      ] }, key);
-      return /* @__PURE__ */ jsxs("div", { ...surface, ref: panelRef, onClick: (e) => e.stopPropagation(), onMouseMove: (e) => e.stopPropagation(), children: [
-        /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("vtTitle") }),
-        /* @__PURE__ */ jsxs(
-          "button",
-          {
-            type: "button",
-            "data-f": "1",
-            "data-init": "",
-            className: TV_ROW,
-            onClick: () => changeScope(scope === "film" ? "all" : "film"),
-            ...stepKeys(() => changeScope(scope === "film" ? "all" : "film")),
-            children: [
-              /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("vtScopeLabel") }),
-              value(t(scope === "film" ? "vtScopeFilm" : "vtScopeAll"))
-            ]
-          }
-        ),
-        /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepPreset(1), ...stepKeys(stepPreset), children: [
-          /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("vtPresetLabel") }),
-          value(presetAt >= 0 ? t(presets[presetAt][1].labelKey) : "\u2013")
-        ] }),
-        dialsFor(droid).map(({ key, labelKey, min, max, step }) => {
-          const remoteStep = key === "sharpen" ? 0.1 : Math.max(step, 5);
-          const stepDial = (dir) => apply({ ...tuning, [key]: Math.min(max, Math.max(min, Number((tuning[key] + dir * remoteStep).toFixed(2)))) });
-          const v = tuning[key];
-          return /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepDial(1), ...stepKeys(stepDial), children: [
-            /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t(labelKey) }),
-            /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "relative h-1 w-20 flex-none rounded-full bg-white/20", children: /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-[rgb(var(--player-accent))]", style: { width: `${(v - min) / (max - min) * 100}%` } }) }),
-            /* @__PURE__ */ jsx("span", { className: "w-12 flex-none text-right text-[13px] tabular-nums text-slate-400", children: key === "sharpen" ? v.toFixed(2) : v > 0 ? `+${v}` : String(v) })
-          ] }, key);
-        }),
-        droid ? null : /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("atEyebrow") }),
-          AUDIO_TOGGLES.map(([key, labelKey]) => toggle(key, t(labelKey), audio[key], () => applyAudio({ ...audio, [key]: !audio[key] }))),
-          /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("rtEyebrow") }),
-          /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepTone(1), ...stepKeys(stepTone), children: [
-            /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("rtToneMapping") }),
-            value(render.toneMapping)
-          ] }),
-          [
-            ["inverseToneMapping", "rtInverseTm"],
-            ["hwdec", "rtHwdec"],
-            ["interpolation", "rtInterpolation"],
-            ["anime4k", "rtAnime4k"],
-            ["largeBuffer", "rtBuffer"]
-          ].map(([key, labelKey]) => toggle(key, t(labelKey), Boolean(render[key]), () => applyRender({ ...render, [key]: !render[key] }))),
-          showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("advCustomShadersTitle") }),
-            shaderStatusText ? /* @__PURE__ */ jsx("div", { "data-shader-status": "", className: "px-3 pb-1.5 text-[12px] text-slate-400", children: shaderStatusText }) : null,
-            customShaders.files?.length === 0 ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 text-[12px] text-slate-500", children: t("rtShadersEmpty") }) : null,
-            (customShaders.files ?? []).map((file2) => toggle(`shader:${file2.name}`, file2.name, customShaders.selected.includes(file2.name), () => customShaders.toggle(file2.name))),
-            /* @__PURE__ */ jsx("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: customShaders.openFolder, children: /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("advCustomShadersOpen") }) })
-          ] }) : null
-        ] }),
-        /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            "data-f": "1",
-            className: `${TV_ROW} mt-1 border-t border-white/[0.08]`,
-            onClick: () => {
-              apply({ ...DEFAULT_TUNING });
-              applyRender({ ...DEFAULT_RENDER_TUNING });
-            },
-            children: /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("shortcutsReset") })
-          }
-        )
-      ] });
-    }
-    return /* @__PURE__ */ jsxs(
-      "div",
-      {
-        className: "absolute bottom-24 right-4 z-[60] max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-white/10 bg-black/85 p-4 shadow-2xl backdrop-blur-xl",
-        onClick: (e) => e.stopPropagation(),
-        onMouseMove: (e) => e.stopPropagation(),
-        ...isTv ? { "data-panel-root": "", "data-scroll": "" } : {},
-        onKeyDown: (e) => {
-          if (!isTv) return;
-          if (e.key === "Escape" || e.key === "Backspace") {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose();
-          }
-        },
-        children: [
-          /* @__PURE__ */ jsxs("div", { className: "mb-3 flex items-center justify-between", children: [
-            /* @__PURE__ */ jsx("p", { className: "text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400", children: t("vtTitle") }),
-            /* @__PURE__ */ jsx("button", { type: "button", ref: closeRef, ...isTv ? { "data-f": "", "data-init": "" } : {}, onClick: onClose, className: "text-slate-400 transition hover:text-white", "aria-label": t("close"), children: /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", children: /* @__PURE__ */ jsx("path", { d: "M18 6 6 18M6 6l12 12" }) }) })
-          ] }),
-          /* @__PURE__ */ jsxs("div", { className: "mb-3", children: [
-            /* @__PURE__ */ jsx("p", { className: "mb-1.5 text-[10.5px] text-slate-400", children: t("vtScopeLabel") }),
-            /* @__PURE__ */ jsx("div", { className: "flex gap-1.5", role: "radiogroup", "aria-label": t("vtScopeLabel"), children: ["film", "all"].map((option) => /* @__PURE__ */ jsx(
-              "button",
-              {
-                type: "button",
-                role: "radio",
-                "aria-checked": scope === option,
-                ...isTv ? { "data-f": "" } : {},
-                onClick: () => changeScope(option),
-                className: `flex-1 rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${scope === option ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
-                children: t(option === "film" ? "vtScopeFilm" : "vtScopeAll")
-              },
-              option
-            )) })
-          ] }),
-          /* @__PURE__ */ jsx("div", { className: "mb-3 flex flex-wrap gap-1.5", children: presetsFor(droid).map(([id, preset2]) => /* @__PURE__ */ jsx(
-            "button",
-            {
-              type: "button",
-              ...isTv ? { "data-f": "" } : {},
-              onClick: () => apply({ ...DEFAULT_TUNING, ...preset2.patch }),
-              className: `rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${matchesPreset(preset2.patch) ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
-              children: t(preset2.labelKey)
-            },
-            id
-          )) }),
-          /* @__PURE__ */ jsx("div", { className: "space-y-2.5", children: dialsFor(droid).map(({ key, labelKey, min, max, step }) => (
-            // TV: HELA raden är stationen (reglaget går inte att dra med
-            // fjärrkontroll) — vänster/höger stegar värdet, upp/ner byter rad.
-            /* @__PURE__ */ jsxs(
-              "div",
-              {
-                className: "flex items-center gap-2.5 rounded-lg",
-                ...tvRow((dir) => {
-                  const next2 = Math.min(max, Math.max(min, Number((tuning[key] + dir * step).toFixed(2))));
-                  apply({ ...tuning, [key]: next2 });
-                }),
-                children: [
-                  /* @__PURE__ */ jsx("span", { className: "w-16 flex-none text-[11px] text-slate-300", children: t(labelKey) }),
-                  /* @__PURE__ */ jsx(
-                    "input",
-                    {
-                      type: "range",
-                      min,
-                      max,
-                      step,
-                      value: tuning[key],
-                      tabIndex: isTv ? -1 : void 0,
-                      onChange: (e) => apply({ ...tuning, [key]: Number(e.target.value) }),
-                      className: "h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-aurora-400"
-                    }
-                  ),
-                  /* @__PURE__ */ jsx("span", { className: "w-9 flex-none text-right text-[10.5px] tabular-nums text-slate-400", children: key === "sharpen" ? tuning[key].toFixed(2) : tuning[key] > 0 ? `+${tuning[key]}` : tuning[key] })
-                ]
-              },
-              key
-            )
-          )) }),
-          droid ? null : /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx(MiniHeader, { children: t("atEyebrow") }),
-            /* @__PURE__ */ jsx("div", { className: "space-y-2", children: AUDIO_TOGGLES.map(([key, labelKey]) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-              /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t(labelKey) }),
-              /* @__PURE__ */ jsx(MiniToggle, { tv: isTv, checked: audio[key], onChange: () => applyAudio({ ...audio, [key]: !audio[key] }) })
-            ] }, key)) }),
-            /* @__PURE__ */ jsx(MiniHeader, { children: t("rtEyebrow") }),
-            /* @__PURE__ */ jsxs("div", { className: "space-y-2.5", children: [
-              /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1.5", children: ["light", "balanced", "max"].map((profile) => /* @__PURE__ */ jsx(
-                "button",
-                {
-                  type: "button",
-                  ...isTv ? { "data-f": "" } : {},
-                  onClick: () => applyRender({ ...render, profile }),
-                  className: `rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${render.profile === profile ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
-                  children: t(profile === "light" ? "rtProfileLight" : profile === "max" ? "rtProfileMax" : "rtProfileBalanced")
-                },
-                profile
-              )) }),
-              /* @__PURE__ */ jsxs(
-                "div",
-                {
-                  className: "flex items-center justify-between gap-2 rounded-lg",
-                  ...tvRow((dir) => {
-                    const at = TONE_MAPPINGS.indexOf(render.toneMapping);
-                    const next2 = TONE_MAPPINGS[(at + dir + TONE_MAPPINGS.length) % TONE_MAPPINGS.length];
-                    applyRender({ ...render, toneMapping: next2 });
-                  }),
-                  children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t("rtToneMapping") }),
-                    /* @__PURE__ */ jsx(
-                      "select",
-                      {
-                        value: render.toneMapping,
-                        tabIndex: isTv ? -1 : void 0,
-                        onChange: (e) => applyRender({ ...render, toneMapping: e.target.value }),
-                        className: "cursor-pointer rounded-lg border border-white/10 bg-transparent px-2 py-1 text-[11px] text-slate-200 outline-none hover:text-white",
-                        children: TONE_MAPPINGS.map((mode) => /* @__PURE__ */ jsx("option", { value: mode, className: "bg-slate-900", children: mode }, mode))
-                      }
-                    )
-                  ]
-                }
-              ),
-              [
-                ["inverseToneMapping", "rtInverseTm"],
-                ["hwdec", "rtHwdec"],
-                ["interpolation", "rtInterpolation"],
-                ["anime4k", "rtAnime4k"],
-                ["largeBuffer", "rtBuffer"]
-              ].map(([key, labelKey]) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t(labelKey) }),
-                /* @__PURE__ */ jsx(
-                  MiniToggle,
-                  {
-                    tv: isTv,
-                    checked: Boolean(render[key]),
-                    onChange: () => applyRender({ ...render, [key]: !render[key] })
-                  }
-                )
-              ] }, key))
-            ] }),
-            showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx(MiniHeader, { children: t("advCustomShadersTitle") }),
-              shaderStatusText ? /* @__PURE__ */ jsx("p", { "data-shader-status": "", className: `mb-2 text-[10.5px] ${shaders?.status && (shaders.status.anime4k || shaders.status.custom > 0) ? "text-accent-200" : "text-slate-400"}`, children: shaderStatusText }) : null,
-              /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
-                customShaders.files?.length === 0 ? /* @__PURE__ */ jsx("p", { className: "text-[10.5px] text-slate-500", children: t("rtShadersEmpty") }) : null,
-                (customShaders.files ?? []).map((file2) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "min-w-0 truncate font-mono text-[11px] text-slate-300", title: file2.name, children: file2.name }),
-                  /* @__PURE__ */ jsx(
-                    MiniToggle,
-                    {
-                      tv: isTv,
-                      checked: customShaders.selected.includes(file2.name),
-                      onChange: () => customShaders.toggle(file2.name)
-                    }
-                  )
-                ] }, file2.name)),
-                /* @__PURE__ */ jsx(
-                  "button",
-                  {
-                    type: "button",
-                    ...isTv ? { "data-f": "" } : {},
-                    onClick: customShaders.openFolder,
-                    className: "rounded-full border border-white/10 px-2.5 py-1 text-[10.5px] font-medium text-slate-300 transition hover:border-white/25",
-                    children: t("advCustomShadersOpen")
-                  }
-                )
-              ] })
-            ] }) : null
-          ] }),
-          /* @__PURE__ */ jsxs("div", { className: "mt-4 flex items-center justify-between", children: [
-            /* @__PURE__ */ jsx(
-              "button",
-              {
-                type: "button",
-                ...isTv ? { "data-f": "" } : {},
-                disabled: isDefaultTuning(tuning),
-                onClick: () => {
-                  apply({ ...DEFAULT_TUNING });
-                  applyRender({ ...DEFAULT_RENDER_TUNING });
-                },
-                className: "rounded-full border border-white/10 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300 transition hover:border-white/30 hover:text-white disabled:opacity-30",
-                children: t("shortcutsReset")
-              }
-            ),
-            /* @__PURE__ */ jsx("span", { className: "text-[10px] text-slate-500", children: t("vtLiveNote") })
-          ] })
-        ]
-      }
-    );
-  }
-  var DIALS, AUDIO_TOGGLES, ANDROID_DIALS, dialsFor, presetsFor, TV_ROW, TV_LABEL;
-  var init_player_tuning_panel = __esm({
-    "components/player/player-tuning-panel.tsx"() {
-      "use client";
-      init_react_shim();
-      init_i18n();
-      init_tv_focus_shim();
-      init_video_tuning();
-      init_audio_tuning();
-      init_tauri_native_player();
-      init_playback_settings();
-      init_jsx_runtime_shim();
-      DIALS = [
-        { key: "brightness", labelKey: "vtBrightness", min: -50, max: 50, step: 1 },
-        { key: "contrast", labelKey: "vtContrast", min: -50, max: 50, step: 1 },
-        { key: "saturation", labelKey: "vtSaturation", min: -50, max: 50, step: 1 },
-        { key: "gamma", labelKey: "vtGamma", min: -50, max: 50, step: 1 },
-        { key: "sharpen", labelKey: "vtSharpen", min: 0, max: 2, step: 0.05 }
-      ];
-      AUDIO_TOGGLES = [
-        ["normalize", "atNormalize"],
-        ["bassBoost", "atBass"],
-        ["voiceClarity", "atVoice"],
-        ["downmixStereo", "atDownmix"]
-      ];
-      ANDROID_DIALS = /* @__PURE__ */ new Set(["brightness", "contrast", "saturation"]);
-      dialsFor = (droid) => droid ? DIALS.filter((d) => ANDROID_DIALS.has(d.key)) : DIALS;
-      presetsFor = (droid) => Object.entries(TUNING_PRESETS).filter(([, preset2]) => !droid || Object.keys(preset2.patch).every((k) => ANDROID_DIALS.has(k)));
-      TV_ROW = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-slate-100 transition hover:bg-[rgb(var(--player-accent)/0.14)]";
-      TV_LABEL = "flex-1 text-left text-sm leading-tight";
-    }
-  });
-
   // lib/supporter/link.ts
   function createSupporterLink(options) {
     const now2 = options.now ?? Date.now;
     let session2 = 0;
     let timer4 = null;
     let snapshot = IDLE_LINK;
-    const emit4 = (next2) => {
+    const emit6 = (next2) => {
       snapshot = next2;
       options.onChange(next2);
     };
@@ -23261,7 +24666,7 @@
     const poll = async (id, code, intervalMs) => {
       if (id !== session2) return;
       if (snapshot.expiresAt !== null && now2() >= snapshot.expiresAt) {
-        emit4({ ...snapshot, phase: "expired" });
+        emit6({ ...snapshot, phase: "expired" });
         return;
       }
       let result;
@@ -23274,16 +24679,16 @@
       switch (result.status) {
         case "ok":
           setSupporterStatus(result.supporter);
-          emit4({ ...snapshot, phase: "done", reason: null });
+          emit6({ ...snapshot, phase: "done", reason: null });
           return;
         case "expired":
-          emit4({ ...snapshot, phase: "expired" });
+          emit6({ ...snapshot, phase: "expired" });
           return;
         case "denied":
-          emit4({ ...snapshot, phase: "denied", reason: result.reason ?? null });
+          emit6({ ...snapshot, phase: "denied", reason: result.reason ?? null });
           return;
         case "error":
-          emit4({ ...snapshot, phase: "error", reason: result.error ?? null });
+          emit6({ ...snapshot, phase: "error", reason: result.error ?? null });
           return;
         default:
           timer4 = setTimeout(() => void poll(id, code, intervalMs), intervalMs);
@@ -23293,23 +24698,23 @@
       async start() {
         stopTimer();
         const id = ++session2;
-        emit4({ ...IDLE_LINK, phase: "starting" });
+        emit6({ ...IDLE_LINK, phase: "starting" });
         try {
           const link = await startSupporterLink(options.deviceName);
           if (id !== session2) return;
           const intervalMs = Math.max(2, Number(link.interval) || 3) * 1e3;
-          emit4({ phase: "waiting", code: link.code, url: link.url, expiresAt: now2() + (Number(link.expiresIn) || 900) * 1e3, reason: null });
+          emit6({ phase: "waiting", code: link.code, url: link.url, expiresAt: now2() + (Number(link.expiresIn) || 900) * 1e3, reason: null });
           if (options.openUrl) void options.openUrl(link.url);
           timer4 = setTimeout(() => void poll(id, link.code, intervalMs), intervalMs);
         } catch (error) {
           if (id !== session2) return;
-          emit4({ ...IDLE_LINK, phase: "error", reason: error instanceof SupporterApiError ? error.code : "network" });
+          emit6({ ...IDLE_LINK, phase: "error", reason: error instanceof SupporterApiError ? error.code : "network" });
         }
       },
       cancel() {
         session2 += 1;
         stopTimer();
-        emit4(IDLE_LINK);
+        emit6(IDLE_LINK);
       },
       /** Öppnar sidan igen (användaren stängde fliken). */
       reopen() {
@@ -23714,8 +25119,8 @@
       normalized.push(opt);
     }
     const selectedIndex = normalized.findIndex((o) => o.value === value);
-    const current2 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
-    const label = current2 ? current2.triggerLabel ?? current2.label : placeholder ?? String(value);
+    const current3 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
+    const label = current3 ? current3.triggerLabel ?? current3.label : placeholder ?? String(value);
     const focusOnOpen = useRef(false);
     useEffect(() => {
       if (!open2 || !menuPos || !focusOnOpen.current) return;
@@ -23829,7 +25234,7 @@
           ]
         }
       ),
-      open2 && menuPos ? (0, import_react_dom2.createPortal)(
+      open2 && menuPos ? (0, import_react_dom4.createPortal)(
         /* @__PURE__ */ jsx(
           "div",
           {
@@ -24137,14 +25542,14 @@
       }
     );
   }
-  var import_react_dom2, TOKENS, TYPE, inputStyle, monoFont, eyebrowStyle, ICON_PATHS;
+  var import_react_dom4, TOKENS, TYPE, inputStyle, monoFont, eyebrowStyle, ICON_PATHS;
   var init_primitives = __esm({
     "components/settings/redesigned/primitives.tsx"() {
       "use client";
       init_react_shim();
       init_tv_tab_heading();
       init_settings_heading();
-      import_react_dom2 = __toESM(require_react_dom());
+      import_react_dom4 = __toESM(require_react_dom());
       init_jsx_runtime_shim();
       TOKENS = {
         bg: "var(--tk-bg)",
@@ -24460,7 +25865,7 @@
     const insert = (text3) => {
       const cleaned = numeric ? text3.replace(/\D/g, "") : text3.replace(/\s+/g, " ");
       if (!cleaned) return;
-      setValue((current2) => clamp2(current2 + cleaned));
+      setValue((current3) => clamp2(current3 + cleaned));
     };
     useEffect(() => {
       const onKeyDown = (event) => {
@@ -24682,7 +26087,7 @@
       }
     );
   }
-  var import_react_dom3, TV_FONT, TV, ROW_STYLE, KEY_ROWS, NUM_ROWS;
+  var import_react_dom5, TV_FONT, TV, ROW_STYLE, KEY_ROWS, NUM_ROWS;
   var init_tv_settings_rows = __esm({
     "components/tv/tv-settings-rows.tsx"() {
       "use client";
@@ -24696,7 +26101,7 @@
       init_tv_keyboard_settings();
       init_tv_hint_mode();
       init_i18n();
-      import_react_dom3 = __toESM(require_react_dom());
+      import_react_dom5 = __toESM(require_react_dom());
       init_supporter_gate();
       init_jsx_runtime_shim();
       TV_FONT = "var(--font-sans, sans-serif)";
@@ -25023,6 +26428,787 @@
     }
   });
 
+  // components/supporter/supporter-badge.tsx
+  function SupporterLockBadge({ feature, className = "" }) {
+    return /* @__PURE__ */ jsxs(
+      "span",
+      {
+        "data-supporter-lock-badge": feature,
+        className: `inline-flex shrink-0 items-center gap-1 rounded-full border border-accent-400/40 bg-accent-500/10 px-2 py-0.5 text-[11px] font-semibold leading-none text-accent-300 ${className}`,
+        children: [
+          /* @__PURE__ */ jsxs("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "11", height: "11", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+            /* @__PURE__ */ jsx("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }),
+            /* @__PURE__ */ jsx("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })
+          ] }),
+          SUPPORTER_FEATURES[feature] === "plus" ? "Plus" : "Supporter"
+        ]
+      }
+    );
+  }
+  function SupporterLockedButton({ feature, children, className = "" }) {
+    const [open2, setOpen] = useState(false);
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs(
+        "button",
+        {
+          type: "button",
+          "data-supporter-locked-button": feature,
+          onClick: () => setOpen(true),
+          className: `inline-flex items-center gap-2 text-left ${className}`,
+          children: [
+            children,
+            /* @__PURE__ */ jsx(SupporterLockBadge, { feature })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsx(SupporterLockedSheet, { feature, open: open2, onClose: () => setOpen(false) })
+    ] });
+  }
+  var init_supporter_badge = __esm({
+    "components/supporter/supporter-badge.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_features();
+      init_use_supporter();
+      init_supporter_gate();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/rtx-video.ts
+  function rtxVfString({ vsr, hdr, sourceIsHdr }) {
+    const withHdr = hdr && !sourceIsHdr;
+    if (vsr && withHdr) return `d3d11vpp=${VSR_PART}:${HDR_PART},${HDR_OUTPUT}`;
+    if (vsr) return `d3d11vpp=${VSR_PART}`;
+    if (withHdr) return `d3d11vpp=${HDR_PART},${HDR_OUTPUT}`;
+    return "";
+  }
+  function rtxVfPlan(settings) {
+    if (!settings.vsr && !settings.hdr) return null;
+    return {
+      sdrVf: rtxVfString({ ...settings, sourceIsHdr: false }),
+      hdrVf: rtxVfString({ ...settings, sourceIsHdr: true })
+    };
+  }
+  function rtxSuppressedRenderTuning(t, active3) {
+    if (!active3) return t;
+    return { ...t, anime4k: false, profile: t.profile === "max" ? "balanced" : t.profile };
+  }
+  function rtxRenderProperties(t, isNetworkStream, active3) {
+    if (!active3) return renderTuningProperties(t, isNetworkStream);
+    const props = renderTuningProperties(rtxSuppressedRenderTuning(t, true), isNetworkStream);
+    for (const [name, value] of RTX_COMPANION_PROPERTIES) {
+      const at = props.findIndex(([key]) => key === name);
+      if (at >= 0) props[at] = [name, value];
+      else props.push([name, value]);
+    }
+    return props;
+  }
+  function rtxVisible({ isWindows, capable }) {
+    return isWindows && capable;
+  }
+  function rtxActive({ settings, capable, locked, rejected: rejected2, rawConfHasVf }) {
+    return capable && !locked && !rejected2 && !rawConfHasVf && (settings.vsr || settings.hdr);
+  }
+  function rtxDesiredPlan({ capable, active: active3, settings, rawConfHasVf }) {
+    if (!capable || !active3 || rawConfHasVf) return null;
+    return rtxVfPlan(settings);
+  }
+  function rtxPlanKey(plan) {
+    return plan ? `${plan.sdrVf}|${plan.hdrVf}` : "null";
+  }
+  function rtxPlanSync({ capable, opened, desired, lastSentKey }) {
+    if (!opened) return null;
+    const key = rtxPlanKey(capable ? desired : null);
+    if (key === lastSentKey) return null;
+    return { plan: capable ? desired : null, key };
+  }
+  function rtxOpenField({ capable, desired }) {
+    return capable ? { rtx: desired } : {};
+  }
+  function rtxEffectKey({ capability, settings, locked, rejected: rejected2 }) {
+    if (capability === "no" || !settings.vsr && !settings.hdr) return "off";
+    if (capability === "unknown") return "pending";
+    return `${settings.vsr ? 1 : 0}${settings.hdr ? 1 : 0}${rejected2 ? 1 : 0}${locked ? 1 : 0}`;
+  }
+  function rtxEffectWaits(key) {
+    return key === "pending";
+  }
+  function shaderNoticeRequest(stored, custom) {
+    return `${stored.anime4k ? 1 : 0}|${custom.join("\n")}`;
+  }
+  function rtxNeedsCapability(settings) {
+    return settings.vsr || settings.hdr;
+  }
+  function peekRtxVideoCapable() {
+    return capableValue;
+  }
+  function getRtxVideoCapable() {
+    if (!isWindowsDesktop()) return Promise.resolve(false);
+    if (capableValue !== null) return Promise.resolve(capableValue);
+    if (capablePromise) return capablePromise;
+    if (Date.now() - lastFailureAt < RTX_CAPABLE_RETRY_MS) return Promise.resolve(null);
+    const asked = (0, import_core4.invoke)("gpu_rtx_video_capable").then((v) => {
+      capableValue = v === true;
+      if (lastFailureAt !== -Infinity) emit5();
+      return capableValue;
+    });
+    let timer4;
+    const timeout = new Promise((resolve) => {
+      timer4 = setTimeout(() => resolve(null), RTX_CAPABLE_TIMEOUT_MS);
+    });
+    const pending5 = Promise.race([asked, timeout]).catch(() => null).then((v) => {
+      clearTimeout(timer4);
+      if (capablePromise === pending5) capablePromise = null;
+      if (v === null) lastFailureAt = Date.now();
+      return v;
+    });
+    asked.catch(() => {
+    });
+    capablePromise = pending5;
+    return pending5;
+  }
+  function sendRtxVideoPlan(plan) {
+    void (0, import_core4.invoke)("mpv_rtx_video", { plan }).catch(() => {
+    });
+  }
+  function markRtxRejected() {
+    if (rejected) return false;
+    rejected = true;
+    emit5();
+    return true;
+  }
+  function isRtxRejected() {
+    return rejected;
+  }
+  function getRtxVideoSettings() {
+    if (typeof window === "undefined") return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+    try {
+      const raw = getScopedStorageItem(RTX_VIDEO_STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+      const parsed = JSON.parse(raw);
+      return { vsr: parsed.vsr === true, hdr: parsed.hdr === true };
+    } catch {
+      return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+    }
+  }
+  function setRtxVideoSettings(settings) {
+    setScopedStorageItem(RTX_VIDEO_STORAGE_KEY, JSON.stringify({ vsr: settings.vsr, hdr: settings.hdr }));
+    emit5();
+  }
+  function onRtxVideoChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(EVENT16, listener);
+    return () => window.removeEventListener(EVENT16, listener);
+  }
+  function emit5() {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT16));
+  }
+  var import_core4, DEFAULT_RTX_VIDEO_SETTINGS, RTX_VIDEO_STORAGE_KEY, EVENT16, VSR_PART, HDR_PART, HDR_OUTPUT, RTX_COMPANION_PROPERTIES, capablePromise, capableValue, lastFailureAt, RTX_CAPABLE_RETRY_MS, RTX_CAPABLE_TIMEOUT_MS, rejected;
+  var init_rtx_video = __esm({
+    "lib/rtx-video.ts"() {
+      "use client";
+      import_core4 = __toESM(require_core());
+      init_platform_os();
+      init_profile_storage_shim();
+      init_video_tuning();
+      DEFAULT_RTX_VIDEO_SETTINGS = { vsr: false, hdr: false };
+      RTX_VIDEO_STORAGE_KEY = "rtx_video";
+      EVENT16 = "lumio-rtx-video-changed";
+      VSR_PART = "scale=2:scaling-mode=nvidia";
+      HDR_PART = "format=x2bgr10:nvidia-true-hdr";
+      HDR_OUTPUT = "format=x2bgr10:transfer=pq:primaries=bt.2020";
+      RTX_COMPANION_PROPERTIES = [
+        ["hwdec", "d3d11va"],
+        ["tone-mapping", "bt.2390"]
+      ];
+      capablePromise = null;
+      capableValue = null;
+      lastFailureAt = -Infinity;
+      RTX_CAPABLE_RETRY_MS = 5e3;
+      RTX_CAPABLE_TIMEOUT_MS = 5e3;
+      rejected = false;
+    }
+  });
+
+  // components/settings/rtx-video-controls.tsx
+  function useRtxVideoCapability(enabled) {
+    const windows = isWindowsDesktop();
+    const [answer, setAnswer] = useState(() => peekRtxVideoCapable());
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!enabled || !windows || answer !== null || failed) return;
+      let live2 = true;
+      void getRtxVideoCapable().then((value) => {
+        if (!live2) return;
+        if (value === null) setFailed(true);
+        else setAnswer(value);
+      });
+      return () => {
+        live2 = false;
+      };
+    }, [enabled, windows, answer, failed]);
+    useEffect(() => {
+      if (!failed || answer !== null) return;
+      return onRtxVideoChanged(() => {
+        const cached = peekRtxVideoCapable();
+        if (cached !== null) setAnswer(cached);
+      });
+    }, [failed, answer]);
+    if (!enabled || !windows) return "no";
+    if (answer === null) return failed ? "no" : "unknown";
+    return rtxVisible({ isWindows: windows, capable: answer }) ? "yes" : "no";
+  }
+  function useRtxVideoSettings() {
+    const [settings, setSettings] = useState(() => getRtxVideoSettings());
+    useEffect(() => onRtxVideoChanged(() => setSettings(getRtxVideoSettings())), []);
+    const update = (next2) => {
+      setSettings(next2);
+      setRtxVideoSettings(next2);
+    };
+    return [settings, update];
+  }
+  function ExperimentalBadge() {
+    const { t } = useLang();
+    return /* @__PURE__ */ jsx("span", { "data-rtx-experimental": "", className: "inline-flex shrink-0 items-center rounded-full border border-amber-300/40 bg-amber-400/10 px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight text-amber-200", children: t("rtxExperimental") });
+  }
+  function Switch2({ checked, label, onChange, small, tv }) {
+    const size = small ? "h-5 w-9" : "h-6 w-11";
+    const knob = small ? "h-4 w-4" : "h-5 w-5";
+    const on = small ? "left-[1.125rem]" : "left-[1.375rem]";
+    return /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        role: "switch",
+        "aria-checked": checked,
+        "aria-label": label,
+        ...tv ? { "data-f": "" } : {},
+        onClick: onChange,
+        className: `relative ${size} flex-none rounded-full transition ${checked ? "bg-accent-500" : "bg-white/10"}`,
+        children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 ${knob} rounded-full bg-white shadow transition-all ${checked ? on : "left-0.5"}` })
+      }
+    );
+  }
+  function RtxVideoControls({ variant, tvRowClassName = "", tvLabelClassName = "" }) {
+    const { t } = useLang();
+    const capable = useRtxVideoCapability(true) === "yes";
+    const locked = useFeatureLocked("rtxVideo");
+    const [settings, update] = useRtxVideoSettings();
+    if (!capable) return null;
+    const rows = [
+      { key: "vsr", label: t("rtxVsr"), desc: t("rtxVsrDesc") },
+      { key: "hdr", label: t("rtxHdr"), desc: t("rtxHdrDesc") }
+    ];
+    const toggle = (key) => update({ ...settings, [key]: !settings[key] });
+    const anyOn = settings.vsr || settings.hdr;
+    if (variant === "tv") {
+      return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "tv", children: [
+        /* @__PURE__ */ jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-2 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-slate-500", children: [
+          /* @__PURE__ */ jsx("span", { children: t("rtxTitle") }),
+          /* @__PURE__ */ jsx(ExperimentalBadge, {})
+        ] }),
+        locked ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5", children: /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo", children: /* @__PURE__ */ jsx("span", { className: "text-[0.8125rem] text-slate-300", children: t("rtxHint") }) }) }) : rows.map(({ key, label }) => /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", role: "switch", "aria-checked": settings[key], className: tvRowClassName, onClick: () => toggle(key), children: [
+          /* @__PURE__ */ jsx("span", { className: tvLabelClassName, children: label }),
+          /* @__PURE__ */ jsx("span", { className: "text-[0.8125rem] text-slate-400", children: settings[key] ? t("on") : t("off") })
+        ] }, key)),
+        !locked && anyOn ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 text-[0.75rem] leading-snug text-slate-500", children: t("rtxConflictNote") }) : null
+      ] });
+    }
+    if (variant === "panel") {
+      return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "panel", children: [
+        /* @__PURE__ */ jsxs("div", { className: "mb-2 mt-4 flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsx("p", { className: "text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("rtxTitle") }),
+          /* @__PURE__ */ jsx(ExperimentalBadge, {})
+        ] }),
+        locked ? /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo", children: /* @__PURE__ */ jsx("span", { className: "text-[0.6875rem] text-slate-300", children: t("rtxHint") }) }) : /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
+          rows.map(({ key, label }) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsx("span", { className: "min-w-0 text-[0.6875rem] leading-snug text-slate-300", children: label }),
+            /* @__PURE__ */ jsx(Switch2, { small: true, checked: settings[key], label, onChange: () => toggle(key) })
+          ] }, key)),
+          /* @__PURE__ */ jsx("p", { className: "text-[0.65625rem] leading-snug text-slate-500", children: anyOn ? t("rtxConflictNote") : t("rtxHint") })
+        ] })
+      ] });
+    }
+    return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "settings", className: "rounded-[0.875rem] border border-[var(--tk-border)] bg-[var(--tk-surface1)] px-5 py-4", children: [
+      /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-slate-100", children: t("rtxTitle") }),
+        /* @__PURE__ */ jsx(ExperimentalBadge, {})
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-[0.78125rem] text-slate-500", children: t("rtxHint") }),
+      locked ? /* @__PURE__ */ jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo" }) }) : /* @__PURE__ */ jsxs("div", { className: "mt-3 space-y-3", children: [
+        rows.map(({ key, label, desc }) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-4", children: [
+          /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-200", children: label }),
+            /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-[0.78125rem] text-slate-500", children: desc })
+          ] }),
+          /* @__PURE__ */ jsx(Switch2, { checked: settings[key], label, onChange: () => toggle(key) })
+        ] }, key)),
+        anyOn ? /* @__PURE__ */ jsx("p", { className: "text-[0.78125rem] text-slate-400", children: t("rtxConflictNote") }) : null
+      ] })
+    ] });
+  }
+  var init_rtx_video_controls = __esm({
+    "components/settings/rtx-video-controls.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_platform_os();
+      init_use_supporter();
+      init_supporter_badge();
+      init_rtx_video();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // components/player/player-tuning-panel.tsx
+  function useCustomShaderFiles(enabled) {
+    const [files, setFiles] = useState(null);
+    const [selected, setSelected] = useState(() => getCustomShaders());
+    useEffect(() => onPlaybackSettingsChanged(() => setSelected(getCustomShaders())), []);
+    useEffect(() => {
+      if (!enabled) return;
+      let cancelled = false;
+      const refresh = () => {
+        void fetch("/api/custom-shaders").then((r) => r.json()).then((data) => {
+          if (!cancelled) setFiles(data.files ?? []);
+        }).catch(() => {
+          if (!cancelled) setFiles([]);
+        });
+      };
+      refresh();
+      window.addEventListener("focus", refresh);
+      return () => {
+        cancelled = true;
+        window.removeEventListener("focus", refresh);
+      };
+    }, [enabled]);
+    const toggle = (name) => {
+      const next2 = toggleCustomShaderSelection(selected, name);
+      setSelected(next2);
+      setCustomShaders(next2);
+    };
+    const openFolder = () => {
+      void fetch("/api/custom-shaders/open", { method: "POST" });
+    };
+    return { files, selected, toggle, openFolder };
+  }
+  function MiniHeader({ children }) {
+    return /* @__PURE__ */ jsx("p", { className: "mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 first:mt-0", children });
+  }
+  function MiniToggle({ checked, onChange, tv }) {
+    return /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        role: "switch",
+        "aria-checked": checked,
+        ...tv ? { "data-f": "" } : {},
+        onClick: onChange,
+        className: `relative h-5 w-9 flex-none rounded-full transition ${checked ? "bg-accent-500" : "bg-white/10"}`,
+        children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? "left-[1.125rem]" : "left-0.5"}` })
+      }
+    );
+  }
+  function PlayerTuningPanel({ onClose, surface, shaders }) {
+    const { t } = useLang();
+    const isTv = useTvMode();
+    const closeRef = useRef(null);
+    const panelRef = useRef(null);
+    const droid = isAndroidTauriEnv;
+    const [tuning, setTuningState] = useState(() => getVideoTuning());
+    const [render, setRenderState] = useState(() => getRenderTuning());
+    const [audio, setAudioState] = useState(() => getAudioTuning());
+    useEffect(() => onVideoTuningChanged(() => {
+      setTuningState(getVideoTuning());
+      setRenderState(getRenderTuning());
+    }), []);
+    useEffect(() => onAudioTuningChanged(() => setAudioState(getAudioTuning())), []);
+    const showShaders = Boolean(shaders) && !droid;
+    const customShaders = useCustomShaderFiles(showShaders);
+    const shaderStatusText = shaders?.status ? formatShaderStatus(shaders.status, t) : null;
+    const [scope, setScope] = useState(() => getVideoTuningScope() === "film" || !isVideoTuningActive(getStoredVideoTuning()) ? "film" : "all");
+    function apply(next2) {
+      setTuningState(next2);
+      if (scope === "film") setFilmVideoTuning(next2);
+      else setVideoTuning(next2);
+    }
+    function changeScope(next2) {
+      if (next2 === scope) return;
+      setScope(next2);
+      if (next2 === "all") {
+        setVideoTuning(tuning);
+        clearFilmVideoTuning();
+      } else {
+        setFilmVideoTuning(tuning);
+      }
+    }
+    function applyRender(next2) {
+      setRenderState(next2);
+      setRenderTuning(next2);
+    }
+    function applyAudio(next2) {
+      setAudioState(next2);
+      setAudioTuning(next2);
+    }
+    const matchesPreset = (patch) => {
+      const full = { ...DEFAULT_TUNING, ...patch };
+      return Object.keys(full).every((k) => full[k] === tuning[k]);
+    };
+    useEffect(() => {
+      if (!isTv) return;
+      let cancelled = false;
+      let frames = 0;
+      let held2 = 0;
+      const attempt = () => {
+        if (cancelled) return;
+        const btn2 = panelRef.current?.querySelector("[data-init]") ?? null;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
+            if (++held2 >= 5) return;
+          } else {
+            held2 = 0;
+            btn2.focus();
+          }
+        }
+        if (frames++ < 60) requestAnimationFrame(attempt);
+      };
+      requestAnimationFrame(attempt);
+      return () => {
+        cancelled = true;
+      };
+    }, [isTv]);
+    const tvRow = (onStep) => isTv ? {
+      "data-f": "",
+      tabIndex: 0,
+      onKeyDown: (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onStep(e.key === "ArrowRight" ? 1 : -1);
+      }
+    } : {};
+    if (isTv) {
+      const presets = presetsFor(droid);
+      const presetAt = presets.findIndex(([, preset2]) => matchesPreset(preset2.patch));
+      const stepPreset = (dir) => {
+        const next2 = presets[((presetAt < 0 ? 0 : presetAt) + dir + presets.length) % presets.length];
+        if (next2) apply({ ...DEFAULT_TUNING, ...next2[1].patch });
+      };
+      const stepTone = (dir) => {
+        const at = TONE_MAPPINGS.indexOf(render.toneMapping);
+        applyRender({ ...render, toneMapping: TONE_MAPPINGS[(at + dir + TONE_MAPPINGS.length) % TONE_MAPPINGS.length] });
+      };
+      const stepKeys = (onStep) => ({
+        onKeyDown: (e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          e.stopPropagation();
+          onStep(e.key === "ArrowRight" ? 1 : -1);
+        }
+      });
+      const value = (text3) => /* @__PURE__ */ jsx("span", { className: "flex-none text-[13px] text-slate-400", children: text3 });
+      const toggle = (key, label, on, flip) => /* @__PURE__ */ jsxs("button", { type: "button", role: "switch", "aria-checked": on, "data-f": "1", onClick: flip, className: TV_ROW, children: [
+        /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: label }),
+        /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: `relative h-5 w-9 flex-none rounded-full transition ${on ? "bg-[rgb(var(--player-accent))]" : "bg-white/20"}`, children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}` }) })
+      ] }, key);
+      return /* @__PURE__ */ jsxs("div", { ...surface, ref: panelRef, onClick: (e) => e.stopPropagation(), onMouseMove: (e) => e.stopPropagation(), children: [
+        /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("vtTitle") }),
+        /* @__PURE__ */ jsxs(
+          "button",
+          {
+            type: "button",
+            "data-f": "1",
+            "data-init": "",
+            className: TV_ROW,
+            onClick: () => changeScope(scope === "film" ? "all" : "film"),
+            ...stepKeys(() => changeScope(scope === "film" ? "all" : "film")),
+            children: [
+              /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("vtScopeLabel") }),
+              value(t(scope === "film" ? "vtScopeFilm" : "vtScopeAll"))
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepPreset(1), ...stepKeys(stepPreset), children: [
+          /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("vtPresetLabel") }),
+          value(presetAt >= 0 ? t(presets[presetAt][1].labelKey) : "\u2013")
+        ] }),
+        dialsFor(droid).map(({ key, labelKey, min, max, step }) => {
+          const remoteStep = key === "sharpen" ? 0.1 : Math.max(step, 5);
+          const stepDial = (dir) => apply({ ...tuning, [key]: Math.min(max, Math.max(min, Number((tuning[key] + dir * remoteStep).toFixed(2)))) });
+          const v = tuning[key];
+          return /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepDial(1), ...stepKeys(stepDial), children: [
+            /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t(labelKey) }),
+            /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "relative h-1 w-20 flex-none rounded-full bg-white/20", children: /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-[rgb(var(--player-accent))]", style: { width: `${(v - min) / (max - min) * 100}%` } }) }),
+            /* @__PURE__ */ jsx("span", { className: "w-12 flex-none text-right text-[13px] tabular-nums text-slate-400", children: key === "sharpen" ? v.toFixed(2) : v > 0 ? `+${v}` : String(v) })
+          ] }, key);
+        }),
+        droid ? null : /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("atEyebrow") }),
+          AUDIO_TOGGLES.map(([key, labelKey]) => toggle(key, t(labelKey), audio[key], () => applyAudio({ ...audio, [key]: !audio[key] }))),
+          /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("rtEyebrow") }),
+          /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: () => stepTone(1), ...stepKeys(stepTone), children: [
+            /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("rtToneMapping") }),
+            value(render.toneMapping)
+          ] }),
+          [
+            ["inverseToneMapping", "rtInverseTm"],
+            ["hwdec", "rtHwdec"],
+            ["interpolation", "rtInterpolation"],
+            ["anime4k", "rtAnime4k"],
+            ["largeBuffer", "rtBuffer"]
+          ].map(([key, labelKey]) => toggle(key, t(labelKey), Boolean(render[key]), () => applyRender({ ...render, [key]: !render[key] }))),
+          /* @__PURE__ */ jsx(RtxVideoControls, { variant: "tv", tvRowClassName: TV_ROW, tvLabelClassName: TV_LABEL }),
+          showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("advCustomShadersTitle") }),
+            shaderStatusText ? /* @__PURE__ */ jsx("div", { "data-shader-status": "", className: "px-3 pb-1.5 text-[12px] text-slate-400", children: shaderStatusText }) : null,
+            customShaders.files?.length === 0 ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 text-[12px] text-slate-500", children: t("rtShadersEmpty") }) : null,
+            (customShaders.files ?? []).map((file2) => toggle(`shader:${file2.name}`, file2.name, customShaders.selected.includes(file2.name), () => customShaders.toggle(file2.name))),
+            /* @__PURE__ */ jsx("button", { type: "button", "data-f": "1", className: TV_ROW, onClick: customShaders.openFolder, children: /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("advCustomShadersOpen") }) })
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            "data-f": "1",
+            className: `${TV_ROW} mt-1 border-t border-white/[0.08]`,
+            onClick: () => {
+              apply({ ...DEFAULT_TUNING });
+              applyRender({ ...DEFAULT_RENDER_TUNING });
+            },
+            children: /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: t("shortcutsReset") })
+          }
+        )
+      ] });
+    }
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        className: "absolute bottom-24 right-4 z-[60] max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-white/10 bg-black/85 p-4 shadow-2xl backdrop-blur-xl",
+        onClick: (e) => e.stopPropagation(),
+        onMouseMove: (e) => e.stopPropagation(),
+        ...isTv ? { "data-panel-root": "", "data-scroll": "" } : {},
+        onKeyDown: (e) => {
+          if (!isTv) return;
+          if (e.key === "Escape" || e.key === "Backspace") {
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+          }
+        },
+        children: [
+          /* @__PURE__ */ jsxs("div", { className: "mb-3 flex items-center justify-between", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400", children: t("vtTitle") }),
+            /* @__PURE__ */ jsx("button", { type: "button", ref: closeRef, ...isTv ? { "data-f": "", "data-init": "" } : {}, onClick: onClose, className: "text-slate-400 transition hover:text-white", "aria-label": t("close"), children: /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", children: /* @__PURE__ */ jsx("path", { d: "M18 6 6 18M6 6l12 12" }) }) })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "mb-3", children: [
+            /* @__PURE__ */ jsx("p", { className: "mb-1.5 text-[10.5px] text-slate-400", children: t("vtScopeLabel") }),
+            /* @__PURE__ */ jsx("div", { className: "flex gap-1.5", role: "radiogroup", "aria-label": t("vtScopeLabel"), children: ["film", "all"].map((option) => /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                role: "radio",
+                "aria-checked": scope === option,
+                ...isTv ? { "data-f": "" } : {},
+                onClick: () => changeScope(option),
+                className: `flex-1 rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${scope === option ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
+                children: t(option === "film" ? "vtScopeFilm" : "vtScopeAll")
+              },
+              option
+            )) })
+          ] }),
+          /* @__PURE__ */ jsx("div", { className: "mb-3 flex flex-wrap gap-1.5", children: presetsFor(droid).map(([id, preset2]) => /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              ...isTv ? { "data-f": "" } : {},
+              onClick: () => apply({ ...DEFAULT_TUNING, ...preset2.patch }),
+              className: `rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${matchesPreset(preset2.patch) ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
+              children: t(preset2.labelKey)
+            },
+            id
+          )) }),
+          /* @__PURE__ */ jsx("div", { className: "space-y-2.5", children: dialsFor(droid).map(({ key, labelKey, min, max, step }) => (
+            // TV: HELA raden är stationen (reglaget går inte att dra med
+            // fjärrkontroll) — vänster/höger stegar värdet, upp/ner byter rad.
+            /* @__PURE__ */ jsxs(
+              "div",
+              {
+                className: "flex items-center gap-2.5 rounded-lg",
+                ...tvRow((dir) => {
+                  const next2 = Math.min(max, Math.max(min, Number((tuning[key] + dir * step).toFixed(2))));
+                  apply({ ...tuning, [key]: next2 });
+                }),
+                children: [
+                  /* @__PURE__ */ jsx("span", { className: "w-16 flex-none text-[11px] text-slate-300", children: t(labelKey) }),
+                  /* @__PURE__ */ jsx(
+                    "input",
+                    {
+                      type: "range",
+                      min,
+                      max,
+                      step,
+                      value: tuning[key],
+                      tabIndex: isTv ? -1 : void 0,
+                      onChange: (e) => apply({ ...tuning, [key]: Number(e.target.value) }),
+                      className: "h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-aurora-400"
+                    }
+                  ),
+                  /* @__PURE__ */ jsx("span", { className: "w-9 flex-none text-right text-[10.5px] tabular-nums text-slate-400", children: key === "sharpen" ? tuning[key].toFixed(2) : tuning[key] > 0 ? `+${tuning[key]}` : tuning[key] })
+                ]
+              },
+              key
+            )
+          )) }),
+          droid ? null : /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx(MiniHeader, { children: t("atEyebrow") }),
+            /* @__PURE__ */ jsx("div", { className: "space-y-2", children: AUDIO_TOGGLES.map(([key, labelKey]) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+              /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t(labelKey) }),
+              /* @__PURE__ */ jsx(MiniToggle, { tv: isTv, checked: audio[key], onChange: () => applyAudio({ ...audio, [key]: !audio[key] }) })
+            ] }, key)) }),
+            /* @__PURE__ */ jsx(MiniHeader, { children: t("rtEyebrow") }),
+            /* @__PURE__ */ jsxs("div", { className: "space-y-2.5", children: [
+              /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-1.5", children: ["light", "balanced", "max"].map((profile) => /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  ...isTv ? { "data-f": "" } : {},
+                  onClick: () => applyRender({ ...render, profile }),
+                  className: `rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${render.profile === profile ? "border-accent-400/60 bg-accent-500/15 text-accent-200" : "border-white/10 text-slate-300 hover:border-white/25"}`,
+                  children: t(profile === "light" ? "rtProfileLight" : profile === "max" ? "rtProfileMax" : "rtProfileBalanced")
+                },
+                profile
+              )) }),
+              /* @__PURE__ */ jsxs(
+                "div",
+                {
+                  className: "flex items-center justify-between gap-2 rounded-lg",
+                  ...tvRow((dir) => {
+                    const at = TONE_MAPPINGS.indexOf(render.toneMapping);
+                    const next2 = TONE_MAPPINGS[(at + dir + TONE_MAPPINGS.length) % TONE_MAPPINGS.length];
+                    applyRender({ ...render, toneMapping: next2 });
+                  }),
+                  children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t("rtToneMapping") }),
+                    /* @__PURE__ */ jsx(
+                      "select",
+                      {
+                        value: render.toneMapping,
+                        tabIndex: isTv ? -1 : void 0,
+                        onChange: (e) => applyRender({ ...render, toneMapping: e.target.value }),
+                        className: "cursor-pointer rounded-lg border border-white/10 bg-transparent px-2 py-1 text-[11px] text-slate-200 outline-none hover:text-white",
+                        children: TONE_MAPPINGS.map((mode) => /* @__PURE__ */ jsx("option", { value: mode, className: "bg-slate-900", children: mode }, mode))
+                      }
+                    )
+                  ]
+                }
+              ),
+              [
+                ["inverseToneMapping", "rtInverseTm"],
+                ["hwdec", "rtHwdec"],
+                ["interpolation", "rtInterpolation"],
+                ["anime4k", "rtAnime4k"],
+                ["largeBuffer", "rtBuffer"]
+              ].map(([key, labelKey]) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                /* @__PURE__ */ jsx("span", { className: "text-[11px] text-slate-300", children: t(labelKey) }),
+                /* @__PURE__ */ jsx(
+                  MiniToggle,
+                  {
+                    tv: isTv,
+                    checked: Boolean(render[key]),
+                    onChange: () => applyRender({ ...render, [key]: !render[key] })
+                  }
+                )
+              ] }, key))
+            ] }),
+            /* @__PURE__ */ jsx(RtxVideoControls, { variant: "panel" }),
+            showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+              /* @__PURE__ */ jsx(MiniHeader, { children: t("advCustomShadersTitle") }),
+              shaderStatusText ? /* @__PURE__ */ jsx("p", { "data-shader-status": "", className: `mb-2 text-[10.5px] ${shaders?.status && (shaders.status.anime4k || shaders.status.custom > 0) ? "text-accent-200" : "text-slate-400"}`, children: shaderStatusText }) : null,
+              /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
+                customShaders.files?.length === 0 ? /* @__PURE__ */ jsx("p", { className: "text-[10.5px] text-slate-500", children: t("rtShadersEmpty") }) : null,
+                (customShaders.files ?? []).map((file2) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                  /* @__PURE__ */ jsx("span", { className: "min-w-0 truncate font-mono text-[11px] text-slate-300", title: file2.name, children: file2.name }),
+                  /* @__PURE__ */ jsx(
+                    MiniToggle,
+                    {
+                      tv: isTv,
+                      checked: customShaders.selected.includes(file2.name),
+                      onChange: () => customShaders.toggle(file2.name)
+                    }
+                  )
+                ] }, file2.name)),
+                /* @__PURE__ */ jsx(
+                  "button",
+                  {
+                    type: "button",
+                    ...isTv ? { "data-f": "" } : {},
+                    onClick: customShaders.openFolder,
+                    className: "rounded-full border border-white/10 px-2.5 py-1 text-[10.5px] font-medium text-slate-300 transition hover:border-white/25",
+                    children: t("advCustomShadersOpen")
+                  }
+                )
+              ] })
+            ] }) : null
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "mt-4 flex items-center justify-between", children: [
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                ...isTv ? { "data-f": "" } : {},
+                disabled: isDefaultTuning(tuning),
+                onClick: () => {
+                  apply({ ...DEFAULT_TUNING });
+                  applyRender({ ...DEFAULT_RENDER_TUNING });
+                },
+                className: "rounded-full border border-white/10 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300 transition hover:border-white/30 hover:text-white disabled:opacity-30",
+                children: t("shortcutsReset")
+              }
+            ),
+            /* @__PURE__ */ jsx("span", { className: "text-[10px] text-slate-500", children: t("vtLiveNote") })
+          ] })
+        ]
+      }
+    );
+  }
+  var DIALS, AUDIO_TOGGLES, ANDROID_DIALS, dialsFor, presetsFor, TV_ROW, TV_LABEL;
+  var init_player_tuning_panel = __esm({
+    "components/player/player-tuning-panel.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_tv_focus_shim();
+      init_video_tuning();
+      init_audio_tuning();
+      init_tauri_native_player();
+      init_rtx_video_controls();
+      init_playback_settings();
+      init_jsx_runtime_shim();
+      DIALS = [
+        { key: "brightness", labelKey: "vtBrightness", min: -50, max: 50, step: 1 },
+        { key: "contrast", labelKey: "vtContrast", min: -50, max: 50, step: 1 },
+        { key: "saturation", labelKey: "vtSaturation", min: -50, max: 50, step: 1 },
+        { key: "gamma", labelKey: "vtGamma", min: -50, max: 50, step: 1 },
+        { key: "sharpen", labelKey: "vtSharpen", min: 0, max: 2, step: 0.05 }
+      ];
+      AUDIO_TOGGLES = [
+        ["normalize", "atNormalize"],
+        ["bassBoost", "atBass"],
+        ["voiceClarity", "atVoice"],
+        ["downmixStereo", "atDownmix"]
+      ];
+      ANDROID_DIALS = /* @__PURE__ */ new Set(["brightness", "contrast", "saturation"]);
+      dialsFor = (droid) => droid ? DIALS.filter((d) => ANDROID_DIALS.has(d.key)) : DIALS;
+      presetsFor = (droid) => Object.entries(TUNING_PRESETS).filter(([, preset2]) => !droid || Object.keys(preset2.patch).every((k) => ANDROID_DIALS.has(k)));
+      TV_ROW = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-slate-100 transition hover:bg-[rgb(var(--player-accent)/0.14)]";
+      TV_LABEL = "flex-1 text-left text-sm leading-tight";
+    }
+  });
+
   // lib/haptics-filter.ts
   function hapticFilter(channelCount, sampleRate) {
     if (!Number.isFinite(channelCount) || !Number.isFinite(sampleRate) || sampleRate <= 0) return null;
@@ -25089,24 +27275,24 @@
       again = true;
       return;
     }
-    if (listeners8.size === 0) return;
+    if (listeners9.size === 0) return;
     inFlight = true;
     latest = getHapticsHostEnabled() ? await fetchHapticsHostStatus() : null;
     inFlight = false;
-    listeners8.forEach((l) => l(latest));
+    listeners9.forEach((l) => l(latest));
     if (again) {
       again = false;
       void tick();
       return;
     }
-    if (listeners8.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
+    if (listeners9.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
   }
   function subscribeHapticsHostStatus(listener) {
-    listeners8.add(listener);
+    listeners9.add(listener);
     listener(latest);
     if (!timer2 && !inFlight) void tick();
     return () => {
-      listeners8.delete(listener);
+      listeners9.delete(listener);
     };
   }
   function useHapticsHostStatus() {
@@ -25114,7 +27300,7 @@
     useEffect(() => subscribeHapticsHostStatus(setStatus), []);
     return status;
   }
-  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners8, timer2, latest, inFlight, again;
+  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners9, timer2, latest, inFlight, again;
   var init_haptics_host = __esm({
     "lib/haptics-host.ts"() {
       "use client";
@@ -25124,7 +27310,7 @@
       POLL_MS = 1e3;
       unsupportedReason = null;
       lastSent = "";
-      listeners8 = /* @__PURE__ */ new Set();
+      listeners9 = /* @__PURE__ */ new Set();
       timer2 = null;
       latest = null;
       inFlight = false;
@@ -25190,13 +27376,13 @@
   // lib/core-streams/lighter-stream.ts
   function pickLighterStream(items2, currentUrl, maxShare = 0.6) {
     if (!currentUrl) return null;
-    const current2 = items2.find((item) => item.directUrl === currentUrl);
-    if (!current2) return null;
-    const size = getStreamSizeBytes(current2);
+    const current3 = items2.find((item) => item.directUrl === currentUrl);
+    if (!current3) return null;
+    const size = getStreamSizeBytes(current3);
     if (!size) return null;
-    const group = streamGroup(current2);
+    const group = streamGroup(current3);
     const resolutionOf = (item) => streamResolution(`${item.name} ${item.title}`);
-    const currentResolution = resolutionOf(current2);
+    const currentResolution = resolutionOf(current3);
     const candidates = items2.filter((item) => item.directUrl && item.directUrl !== currentUrl && !item.library && streamGroup(item) === group).map((item) => ({ item, bytes: getStreamSizeBytes(item), resolution: resolutionOf(item) })).filter((c) => c.bytes != null && c.bytes <= size * maxShare && c.bytes >= size * 0.15).filter((c) => currentResolution == null || c.resolution == null || c.resolution <= currentResolution);
     if (candidates.length === 0) return null;
     const sameResolution = candidates.filter((c) => c.resolution === currentResolution);
@@ -25265,20 +27451,20 @@
     const preset2 = getDownloadDir();
     if (preset2) return preset2;
     if (isAndroidTauriEnv) {
-      return await (0, import_core4.invoke)("default_download_dir");
+      return await (0, import_core5.invoke)("default_download_dir");
     }
     if (isTauriEnv) {
-      const picked = await (0, import_core4.invoke)("pick_folder");
-      return picked ?? await (0, import_core4.invoke)("default_download_dir");
+      const picked = await (0, import_core5.invoke)("pick_folder");
+      return picked ?? await (0, import_core5.invoke)("default_download_dir");
     }
     const response = await fetch("/api/pick-folder", { method: "POST" });
     if (!response.ok) throw new Error("Folder picker failed");
     return (await response.json()).path;
   }
-  var import_core4;
+  var import_core5;
   var init_download_target = __esm({
     "lib/download-target.ts"() {
-      import_core4 = __toESM(require_core());
+      import_core5 = __toESM(require_core());
       init_tauri_mpv();
       init_tauri_native_player();
       init_playback_settings();
@@ -25529,7 +27715,7 @@
     const cacheKey2 = `${stremioType}:${videoId}:${addons.map((a) => a.url).join("|")}:${languages}:${mediaUrl ? "hash" : "nohash"}`;
     const cached = resultCache.get(cacheKey2);
     if (cached && cached.expiresAt > Date.now()) return cached.result;
-    const running2 = inflight6.get(cacheKey2);
+    const running2 = inflight7.get(cacheKey2);
     if (running2) return running2;
     const parseSubtitles = (payload) => {
       const body = payload;
@@ -25604,12 +27790,12 @@
       });
       return result;
     })().finally(() => {
-      inflight6.delete(cacheKey2);
+      inflight7.delete(cacheKey2);
     });
-    inflight6.set(cacheKey2, request);
+    inflight7.set(cacheKey2, request);
     return request;
   }
-  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight6, LANG3_TO_22, SubtitleSearchError;
+  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight7, LANG3_TO_22, SubtitleSearchError;
   var init_os_client = __esm({
     "lib/opensubtitles/os-client.ts"() {
       init_opensubtitles_addon();
@@ -25619,7 +27805,7 @@
       FETCH_TIMEOUT_MS2 = 4800;
       MAX_CACHE_ENTRIES = 600;
       resultCache = /* @__PURE__ */ new Map();
-      inflight6 = /* @__PURE__ */ new Map();
+      inflight7 = /* @__PURE__ */ new Map();
       LANG3_TO_22 = {
         eng: "en",
         swe: "sv",
@@ -25687,23 +27873,23 @@
   async function prefetchOnce(kind, identity, fn, signal) {
     const key = buildKey2(kind, identity);
     const now2 = Date.now();
-    const expiresAt = cache6.get(key);
+    const expiresAt = cache7.get(key);
     if (expiresAt && expiresAt > now2) return;
-    const running2 = inflight7.get(key);
+    const running2 = inflight8.get(key);
     if (running2) {
       await withAbort(running2, signal);
       return;
     }
     const request = fn().catch(() => {
     }).finally(() => {
-      inflight7.delete(key);
+      inflight8.delete(key);
     });
-    inflight7.set(key, request);
+    inflight8.set(key, request);
     await withAbort(request, signal);
-    cache6.set(key, Date.now() + PREFETCH_TTL_MS);
-    if (cache6.size > 500) {
+    cache7.set(key, Date.now() + PREFETCH_TTL_MS);
+    if (cache7.size > 500) {
       const now3 = Date.now();
-      for (const [k, at] of cache6) if (at <= now3) cache6.delete(k);
+      for (const [k, at] of cache7) if (at <= now3) cache7.delete(k);
     }
   }
   async function prefetchMediaWarmup(options) {
@@ -25809,15 +27995,15 @@
     }
     await Promise.allSettled(tasks);
   }
-  var inflight7, cache6, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
+  var inflight8, cache7, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
   var init_media_prefetch_cache = __esm({
     "lib/services/media-prefetch-cache.ts"() {
       init_wiki_request_cache();
       init_soundtrack_request_cache();
       init_api_json_cache();
       init_core_addons();
-      inflight7 = /* @__PURE__ */ new Map();
-      cache6 = /* @__PURE__ */ new Map();
+      inflight8 = /* @__PURE__ */ new Map();
+      cache7 = /* @__PURE__ */ new Map();
       PREFETCH_TTL_MS = 5 * 6e4;
       PREFETCH_RECOMMENDATIONS = false;
     }
@@ -26998,6 +29184,23 @@
     }
   });
 
+  // lib/couch/headphones-host.ts
+  function headphonesState(source, locked) {
+    if (!source) return null;
+    return locked ? "locked" : "ok";
+  }
+  function headphonesSourceFor(p) {
+    if (p.kind === "channel" || !p.url) return null;
+    if (!/^https?:\/\//i.test(p.url) && !p.url.startsWith("/")) return null;
+    if (p.isLive(p.url)) return null;
+    const headers = p.headers && Object.keys(p.headers).length > 0 ? p.headers : void 0;
+    return { url: p.url, audioIndex: p.audioIndex >= 0 ? p.audioIndex : 0, ...headers ? { headers } : {} };
+  }
+  var init_headphones_host = __esm({
+    "lib/couch/headphones-host.ts"() {
+    }
+  });
+
   // lib/couch/host-bridge.ts
   function registerCouchPlayer(handlers) {
     const token = /* @__PURE__ */ Symbol("couch-player");
@@ -27016,6 +29219,13 @@
     } catch {
       player = null;
     }
+    const hp = top()?.handlers.headphones;
+    if (player && hp) {
+      try {
+        player = { ...player, headphones: headphonesState(hp.source(), isFeatureLocked("headphonesAudio")) };
+      } catch {
+      }
+    }
     let sport = null;
     try {
       sport = isFeatureLocked("sportsMode") ? null : sportSurface?.surface.snapshot() ?? null;
@@ -27031,10 +29241,11 @@
       flushQueued2 = false;
       const acks = pendingAcks;
       pendingAcks = [];
+      headphones?.sync();
       post?.(buildStateBody(acks));
     });
   }
-  var sportSurface, tipSummary, players, top, pendingAcks, flushQueued2, post;
+  var sportSurface, tipSummary, headphones, players, top, pendingAcks, flushQueued2, post;
   var init_host_bridge = __esm({
     "lib/couch/host-bridge.ts"() {
       init_host_trakt();
@@ -27044,8 +29255,10 @@
       init_video_progress();
       init_gate();
       init_store();
+      init_headphones_host();
       sportSurface = null;
       tipSummary = null;
+      headphones = null;
       players = [];
       top = () => players[players.length - 1] ?? null;
       pendingAcks = [];
@@ -27078,7 +29291,7 @@
   }
   function couchSleep(state4, nowMs, pos, dur) {
     if (state4.mode === "off") return { mode: "off" };
-    if (state4.mode === "end") {
+    if (state4.mode === "end" || state4.mode === "goodnight") {
       const left = Math.max(0, dur - pos - SLEEP_END_MARGIN_S);
       return { mode: "end", endsAt: nowMs + left * 1e3 };
     }
@@ -27127,6 +29340,53 @@
       init_sleep_timer();
       SAID_WINDOW_S = 30;
       SAID_MAX_CUES = 40;
+    }
+  });
+
+  // lib/couch/host-info.ts
+  function hasStinger(keywords) {
+    const k = keywords.map((x) => x.toLowerCase().replace(/[\s-]/g, ""));
+    if (k.includes("aftercreditsstinger")) return "after";
+    if (k.includes("duringcreditsstinger")) return "during";
+    return null;
+  }
+  async function fetchKeywords(tmdbId) {
+    const r = await fetchApiJsonCached(`/api/item?tmdbId=${q(tmdbId)}&type=movie`, { ttlMs: H24, retries: 1 });
+    const kw = r.item?.keywords ?? r.keywords;
+    return Array.isArray(kw) ? kw : [];
+  }
+  var H24, D7, q;
+  var init_host_info = __esm({
+    "lib/couch/host-info.ts"() {
+      init_api_json_cache();
+      H24 = 24 * 60 * 6e4;
+      D7 = 7 * H24;
+      q = (v) => encodeURIComponent(String(v));
+    }
+  });
+
+  // lib/credits-stinger.ts
+  function stingerNoticeAt(input) {
+    if (input.mediaType !== "movie" || !input.stinger) return null;
+    const d = input.totalDuration;
+    if (!(d > 600)) return null;
+    if (input.outroStartSeconds != null && input.outroStartSeconds > 0 && input.outroStartSeconds < d) {
+      return input.outroStartSeconds;
+    }
+    return Math.max(d - STINGER_HEADS_UP_SECONDS, d * STINGER_EARLIEST_FRACTION);
+  }
+  function creditsModeBlockedByStinger(mediaType, stinger) {
+    return mediaType === "movie" && Boolean(stinger);
+  }
+  function stingerNoticeKey(stinger) {
+    return stinger === "during" ? "stingerStayDuring" : "stingerStayAfter";
+  }
+  var STINGER_HEADS_UP_SECONDS, STINGER_EARLIEST_FRACTION, STINGER_NOTICE_MS;
+  var init_credits_stinger = __esm({
+    "lib/credits-stinger.ts"() {
+      STINGER_HEADS_UP_SECONDS = 8 * 60;
+      STINGER_EARLIEST_FRACTION = 0.85;
+      STINGER_NOTICE_MS = 1e4;
     }
   });
 
@@ -27220,9 +29480,9 @@
       });
     }, []);
     const wasPlayingRef = useRef(false);
-    const { playing, armed, engine } = options;
+    const { playing, armed: armed2, engine } = options;
     useEffect(() => {
-      if (!armed) {
+      if (!armed2) {
         wasPlayingRef.current = false;
         return;
       }
@@ -27256,7 +29516,7 @@
       }
       const interval = window.setInterval(captureNow, CONTINUE_FRAME_PERIOD_MS);
       return () => window.clearInterval(interval);
-    }, [playing, armed, engine, captureNow]);
+    }, [playing, armed2, engine, captureNow]);
     return captureNow;
   }
   var CONTINUE_FRAME_MIN_GAP_MS, CONTINUE_FRAME_PERIOD_MS, CONTINUE_FRAME_PUSH_DELAY_MS;
@@ -27278,10 +29538,10 @@
   async function invokeDesktop(command, payload) {
     if (!isPluginDesktopHost()) return null;
     tauriCore ?? (tauriCore = Promise.resolve().then(() => __toESM(require_core())));
-    const { invoke: invoke7 } = await tauriCore;
+    const { invoke: invoke8 } = await tauriCore;
     try {
-      if (payload) return await invoke7(command, payload);
-      return await invoke7(command);
+      if (payload) return await invoke8(command, payload);
+      return await invoke8(command);
     } catch {
       return null;
     }
@@ -27326,7 +29586,7 @@
     }
   }
   function getShortcutKey(commandId) {
-    return readOverrides()[commandId] ?? DEFAULTS[commandId];
+    return readOverrides()[commandId] ?? DEFAULTS2[commandId];
   }
   function normalizeShortcutKey(rawKey) {
     if (rawKey === "Spacebar") return " ";
@@ -27346,7 +29606,7 @@
   function hasCommandModifier(e) {
     return e.metaKey || e.ctrlKey || e.altKey;
   }
-  var KEY19, SHORTCUT_COMMANDS, SUBTITLE_DELAY_STEP_SECONDS, DEFAULTS, NON_TEXT_INPUT_TYPES;
+  var KEY19, SHORTCUT_COMMANDS, SUBTITLE_DELAY_STEP_SECONDS, DEFAULTS2, NON_TEXT_INPUT_TYPES;
   var init_keyboard_shortcuts = __esm({
     "lib/keyboard-shortcuts.ts"() {
       init_profile_storage_shim();
@@ -27366,7 +29626,7 @@
         { id: "focusSearch", category: "global", defaultKey: "0", labelKey: "shortcutsGoToSearch" }
       ];
       SUBTITLE_DELAY_STEP_SECONDS = 0.1;
-      DEFAULTS = SHORTCUT_COMMANDS.reduce(
+      DEFAULTS2 = SHORTCUT_COMMANDS.reduce(
         (acc, command) => ({ ...acc, [command.id]: command.defaultKey }),
         {}
       );
@@ -27454,9 +29714,9 @@
   function markPlayerReadyToReveal() {
     if (state3().holders > 0) state3().ready = true;
   }
-  function captureUserMutedOnce(current2) {
+  function captureUserMutedOnce(current3) {
     const s = state3();
-    if (s.userMuted === null) s.userMuted = current2;
+    if (s.userMuted === null) s.userMuted = current3;
     return s.userMuted;
   }
   var CINEMA_REVEAL_HOLD_MAX_MS, KEY20;
@@ -27568,7 +29828,7 @@
       onInteract();
     }, [onInteract]);
     const count = recommendations.length;
-    const current2 = recommendations[Math.min(index2, Math.max(0, count - 1))] ?? null;
+    const current3 = recommendations[Math.min(index2, Math.max(0, count - 1))] ?? null;
     const step = useCallback((direction) => {
       markInteracted();
       setIndex((value) => {
@@ -27605,15 +29865,15 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [step]);
     const metaParts = useMemo(() => {
-      if (!current2) return [];
+      if (!current3) return [];
       const parts = [];
-      const genres = current2.item.genres?.slice(0, 3) ?? [];
+      const genres = current3.item.genres?.slice(0, 3) ?? [];
       if (genres.length > 0) parts.push(genres.join(" / "));
-      if (current2.item.year) parts.push(String(current2.item.year));
+      if (current3.item.year) parts.push(String(current3.item.year));
       return parts;
-    }, [current2]);
-    if (!current2) return null;
-    const backdrop = current2.item.backdropUrl ?? current2.item.posterUrl ?? null;
+    }, [current3]);
+    if (!current3) return null;
+    const backdrop = current3.item.backdropUrl ?? current3.item.posterUrl ?? null;
     return /* @__PURE__ */ jsxs(
       "div",
       {
@@ -27681,30 +29941,30 @@
               className: `absolute inset-0 flex flex-col justify-center ${isTv ? "" : "max-w-[58%] gap-[clamp(0.4rem,1.5vh,1rem)] px-[clamp(1rem,4vw,3.5rem)] py-[clamp(0.75rem,3vh,2rem)]"}`,
               style: isTv ? { gap: "calc(16 * var(--tv-u))", paddingInline: "calc(100 * var(--tv-u))" } : void 0,
               children: [
-                current2.logoUrl && !failedLogos.has(current2.logoUrl) ? /* @__PURE__ */ jsx(
+                current3.logoUrl && !failedLogos.has(current3.logoUrl) ? /* @__PURE__ */ jsx(
                   "img",
                   {
-                    src: current2.logoUrl,
-                    alt: current2.heading,
+                    src: current3.logoUrl,
+                    alt: current3.heading,
                     className: `w-auto self-start object-contain object-left drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "max-h-[clamp(2.25rem,10vh,6rem)] max-w-[min(100%,26rem)]"}`,
                     style: isTv ? { maxHeight: "calc(70 * var(--tv-u))", maxWidth: "calc(380 * var(--tv-u))" } : void 0,
-                    onError: () => setFailedLogos((prev) => new Set(prev).add(current2.logoUrl))
+                    onError: () => setFailedLogos((prev) => new Set(prev).add(current3.logoUrl))
                   }
-                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current2.heading }),
-                (metaParts.length > 0 || current2.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
+                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current3.heading }),
+                (metaParts.length > 0 || current3.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
                   metaParts.map((part, partIndex) => /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     partIndex > 0 && /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsx("span", { children: part })
                   ] }, part)),
-                  current2.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
+                  current3.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
                       /* @__PURE__ */ jsx("span", { className: `rounded bg-[#f5c518] px-1.5 py-0.5 font-bold tracking-wide text-black ${isTv ? "" : "text-[10px]"}`, style: isTv ? { fontSize: "calc(10 * var(--tv-u))" } : void 0, children: "IMDb" }),
-                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current2.item.ratings.imdb })
+                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current3.item.ratings.imdb })
                     ] })
                   ] })
                 ] }),
-                current2.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current2.item.overview }),
+                current3.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current3.item.overview }),
                 /* @__PURE__ */ jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-3", children: [
                   /* @__PURE__ */ jsxs(
                     "button",
@@ -27714,12 +29974,12 @@
                       "data-init": "",
                       onClick: () => {
                         markInteracted();
-                        current2.onPrimary();
+                        current3.onPrimary();
                       },
                       className: "inline-flex h-10 items-center gap-2 rounded-full bg-accent-500 px-6 text-sm font-semibold text-white transition hover:bg-accent-400",
                       children: [
                         /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) }),
-                        current2.primaryLabel
+                        current3.primaryLabel
                       ]
                     }
                   ),
@@ -28213,8 +30473,8 @@
     return `${sign}${(abs / 1e3).toFixed(1).replace(".", ",")} s`;
   }
   function createSyncGuard() {
-    let current2 = 0;
-    return { begin: () => ++current2, isCurrent: (token) => token === current2 };
+    let current3 = 0;
+    return { begin: () => ++current3, isCurrent: (token) => token === current3 };
   }
   function playedDelta(last2, now2) {
     const d = now2 - last2;
@@ -28430,8 +30690,8 @@ ${effectiveName(url, id)}`;
   function inheritedDelay(entry) {
     return entry && !entry.userSet ? entry.delay : null;
   }
-  function clearsInheritedDelay(inherited, current2) {
-    return inherited !== null && inherited !== 0 && current2 === inherited;
+  function clearsInheritedDelay(inherited, current3) {
+    return inherited !== null && inherited !== 0 && current3 === inherited;
   }
   function persistAfterRestore(pending5, subDelay) {
     if (pending5 === null) return { skip: false, pending: null };
@@ -28641,17 +30901,17 @@ ${effectiveName(url, id)}`;
       const controller = new AbortController();
       abortRef.current = controller;
       const token = guardRef.current.begin();
-      const current2 = () => guardRef.current.isCurrent(token) && !controller.signal.aborted;
-      const valid = () => isRunValid({ current: current2(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel.id) });
+      const current3 = () => guardRef.current.isCurrent(token) && !controller.signal.aborted;
+      const valid = () => isRunValid({ current: current3(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel.id) });
       inFlightRef.current = !cont;
       let dropLogged = false;
       const drop = () => {
         if (!dropLogged) {
           dropLogged = true;
-          const why = !current2() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
+          const why = !current3() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
           logSubsyncClient(`${CLIENT_PREFIX} k\xF6rning sl\xE4ppt (${why}) fil=${file2} undertext=${subLabel(sel.id)}`);
         }
-        if (current2() && inFlightRef.current) {
+        if (current3() && inFlightRef.current) {
           inFlightRef.current = false;
           live2().setStatus({ type: "idle" });
         }
@@ -28859,13 +31119,13 @@ ${effectiveName(url, id)}`;
                 ...identity,
                 selected: toCandidate(sel),
                 candidates,
-                ...syncRequestExtras(health ? { playerBufferAheadS: health.playerBufferAheadS, isBuffering: health.isBuffering, isPaused: health.isPaused, playPositionS: l.getPlayTime() } : null, getSubtitleSyncFastReadAhead())
+                ...syncRequestExtras(health ? { playerBufferAheadS: health.playerBufferAheadS, isBuffering: health.isBuffering, isPaused: health.isPaused, networkMetered: health.networkMetered ?? null, playPositionS: l.getPlayTime() } : null, getSubtitleSyncFastReadAhead())
               }, controller.signal);
             },
             waitPlayed,
             onResult: async (r, final, wait) => {
               logSubsyncClient(describeResult(r, attempt));
-              if (!current2()) return;
+              if (!current3()) return;
               if (!isAboutSelected(r, sel.id)) {
                 if (switched === null) await switchTo(r);
                 return;
@@ -28874,13 +31134,13 @@ ${effectiveName(url, id)}`;
               markFinal(r);
             }
           });
-          if (!last2 || !current2()) return;
+          if (!last2 || !current3()) return;
           if (last2.status === "ambiguous" && last2.jobId) {
             if (await waitPlayed(AUDIO_WAIT_PLAYED_SECONDS) === false) return;
             logSubsyncClient(`${CLIENT_PREFIX} ljudkontroll skickad fil=${file2} undertext=${subLabel(sel.id)}`);
             const v = await requestAudioVerification(last2.jobId, a.mediaUrl, controller.signal);
             logSubsyncClient(describeResult(v, "ljud"));
-            if (!current2()) return;
+            if (!current3()) return;
             if (!isAboutSelected(v, sel.id)) {
               if (await switchTo(v)) return;
             } else if (await applyResult(v, false)) {
@@ -29084,7 +31344,7 @@ ${effectiveName(url, id)}`;
   async function avplayerPrepare(url, start2, sub) {
     if (!isTauriEnv) return { streamUrl: url, offset: 0 };
     if (isWindowsDesktop()) throw new Error("AirPlay is not available on Windows");
-    return (0, import_core5.invoke)("avplayer_prepare", {
+    return (0, import_core6.invoke)("avplayer_prepare", {
       url,
       start: start2 ?? null,
       subContent: sub?.subContent ?? null,
@@ -29095,18 +31355,18 @@ ${effectiveName(url, id)}`;
   }
   async function avplayerTeardown() {
     if (!isTauriEnv) return;
-    await (0, import_core5.invoke)("avplayer_teardown");
+    await (0, import_core6.invoke)("avplayer_teardown");
   }
   function airplayLog(msg) {
     if (!isTauriEnv) return;
-    void (0, import_core5.invoke)("lumio_debug_log", { msg: `airplay: ${msg}` }).catch(() => {
+    void (0, import_core6.invoke)("lumio_debug_log", { msg: `airplay: ${msg}` }).catch(() => {
     });
   }
-  var import_core5;
+  var import_core6;
   var init_tauri_avplayer = __esm({
     "lib/tauri-avplayer.ts"() {
       "use client";
-      import_core5 = __toESM(require_core());
+      import_core6 = __toESM(require_core());
       init_tauri_mpv();
       init_platform_os();
     }
@@ -29117,17 +31377,17 @@ ${effectiveName(url, id)}`;
     return session;
   }
   function onBingeSessionChanged(listener) {
-    listeners9.add(listener);
+    listeners10.add(listener);
     return () => {
-      listeners9.delete(listener);
+      listeners10.delete(listener);
     };
   }
-  var session, listeners9;
+  var session, listeners10;
   var init_binge_session = __esm({
     "lib/binge-session.ts"() {
       "use client";
       session = null;
-      listeners9 = /* @__PURE__ */ new Set();
+      listeners10 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -29317,6 +31577,7 @@ ${effectiveName(url, id)}`;
       "use client";
       init_app_storage();
       init_profile_storage_shim();
+      init_guest_session();
       SERIES_LOCKS_KEY = "series_locks";
       lastReadFailed = false;
     }
@@ -29600,8 +31861,8 @@ ${effectiveName(url, id)}`;
         return normalize4({ ...state4, ...moved, activeHandle: action.handle, scrubbing: true }, other);
       }
       case "nudge": {
-        const current2 = action.handle === "in" ? state4.inSec : state4.outSec;
-        return clipReducer(state4, { type: "setHandle", handle: action.handle, sec: current2 + action.delta });
+        const current3 = action.handle === "in" ? state4.inSec : state4.outSec;
+        return clipReducer(state4, { type: "setHandle", handle: action.handle, sec: current3 + action.delta });
       }
       case "setLength": {
         const len = Math.min(action.sec, maxLengthFor(state4.format));
@@ -29895,7 +32156,7 @@ ${effectiveName(url, id)}`;
     return surface === "clip";
   }
   function tvClipKey(p) {
-    const lengthOr = (fallback) => p.lengthAvailable === false ? fallback : "length";
+    const lengthOr = (fallback2) => p.lengthAvailable === false ? fallback2 : "length";
     const { station, key } = p;
     if (BACK_KEYS.has(key)) return station === "qr" ? { kind: "close-qr" } : { kind: "cancel" };
     if (station === "qr") return { kind: "none" };
@@ -30173,6 +32434,7 @@ ${effectiveName(url, id)}`;
       "use client";
       init_app_storage();
       init_platform_os();
+      init_guest_session();
     }
   });
 
@@ -30843,8 +33105,8 @@ ${effectiveName(url, id)}`;
   async function saveCanvasPng(canvas2, name) {
     const blob = await canvasToBlob(canvas2);
     if (isTauriEnv) {
-      const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-      const path = await invoke7("save_png_file", { suggestedName: name, dataBase64: await blobToBase64(blob) });
+      const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+      const path = await invoke8("save_png_file", { suggestedName: name, dataBase64: await blobToBase64(blob) });
       return path ? "saved" : "cancelled";
     }
     const url = URL.createObjectURL(blob);
@@ -30925,8 +33187,8 @@ ${effectiveName(url, id)}`;
     return `${safe || "Klipp"}.${ext}`;
   }
   async function tauriInvoke(cmd, args) {
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7(cmd, args);
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8(cmd, args);
   }
   function downloadUrl(url, name) {
     const a = document.createElement("a");
@@ -31189,6 +33451,22 @@ ${effectiveName(url, id)}`;
     }
     return index2;
   }
+  function chapterTicks(list, durationSec) {
+    if (!(durationSec > 0)) return [];
+    const ticks = [];
+    for (const c of list) {
+      if (c.kind !== "chapter" || c.startSec <= 0 || c.startSec >= durationSec) continue;
+      const pct2 = c.startSec / durationSec * 100;
+      const prev = ticks.length > 0 ? ticks[ticks.length - 1] : 0;
+      if (pct2 - prev < MIN_TICK_GAP_PCT || 100 - pct2 < MIN_TICK_GAP_PCT) continue;
+      ticks.push(pct2);
+    }
+    return ticks;
+  }
+  function chapterLabelAt(list, positionSec) {
+    const i = currentChapterIndex(list, positionSec);
+    return i >= 0 && list[i].kind === "chapter" ? list[i].label : null;
+  }
   function formatChapterDuration(seconds2, lang) {
     const s = Math.max(0, Math.round(seconds2));
     const min = Math.floor(s / 60);
@@ -31199,11 +33477,77 @@ ${effectiveName(url, id)}`;
     if (sek === 0 || min >= 10) return `${min} ${enhetMin}`;
     return `${min} ${enhetMin} ${sek} ${enhetSek}`;
   }
-  var GENERISK;
+  var GENERISK, MIN_TICK_GAP_PCT;
   var init_player_chapters = __esm({
     "lib/player-chapters.ts"() {
       init_i18n();
       GENERISK = /^(chapter|kapitel|chap\.?|ch\.?)?\s*\d+$/i;
+      MIN_TICK_GAP_PCT = 1;
+    }
+  });
+
+  // lib/file-chapters.ts
+  function looksLikeManifest(url) {
+    const path = url.toLowerCase().split("#")[0].split("?")[0];
+    return path.endsWith(".m3u8") || path.endsWith(".mpd");
+  }
+  function absolute(url, origin) {
+    if (/^https?:\/\//i.test(url)) return url;
+    if (!url.startsWith("/") || url.startsWith("//")) return null;
+    try {
+      const parsed = new URL(url, origin);
+      if (parsed.pathname.startsWith("/api/proxy-stream")) {
+        const original = parsed.searchParams.get("url");
+        return original && /^https?:\/\//i.test(original) ? original : null;
+      }
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  }
+  function shouldFetchFileChapters(args) {
+    if (args.engine === "mpv" || !args.started || args.live || !args.url) return false;
+    if (looksLikeManifest(args.url)) return false;
+    return /^https?:\/\//i.test(args.url) || args.url.startsWith("/") && !args.url.startsWith("//");
+  }
+  function fileChaptersRequestUrl(url, opts) {
+    const target2 = absolute(url, opts.origin);
+    if (!target2) return null;
+    const params = new URLSearchParams({ url: target2 });
+    if (opts.lang) params.set("lang", opts.lang);
+    if (opts.finalUrl && /^https?:\/\//i.test(opts.finalUrl) && opts.finalUrl !== target2) params.set("f", opts.finalUrl);
+    return `/api/file-chapters?${params.toString()}`;
+  }
+  function parseFileChaptersResponse(json) {
+    if (!json || typeof json !== "object" || Array.isArray(json)) return [];
+    const raw = json.chapters;
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const item of raw) {
+      if (!item || typeof item !== "object") continue;
+      const { title, time } = item;
+      if (typeof time !== "number" || !Number.isFinite(time) || time < 0) continue;
+      out.push({ title: typeof title === "string" ? title : "", time });
+    }
+    out.sort((a, b) => a.time - b.time);
+    return out.slice(0, MAX_CHAPTERS);
+  }
+  async function fetchFileChapters(url, opts) {
+    const req = fileChaptersRequestUrl(url, opts);
+    if (!req) return [];
+    try {
+      const res = await (opts.fetchImpl ?? fetch)(req, { signal: opts.signal });
+      if (!res.ok) return [];
+      return parseFileChaptersResponse(await res.json());
+    } catch {
+      return [];
+    }
+  }
+  var FILE_CHAPTERS_DELAY_MS, MAX_CHAPTERS;
+  var init_file_chapters = __esm({
+    "lib/file-chapters.ts"() {
+      FILE_CHAPTERS_DELAY_MS = 4e3;
+      MAX_CHAPTERS = 500;
     }
   });
 
@@ -31236,7 +33580,7 @@ ${effectiveName(url, id)}`;
       setScopedStorageItem(KEY21, JSON.stringify(store2));
     } catch {
     }
-    if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT16));
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT17));
   }
   function getMoments(titleKey) {
     if (!titleKey) return [];
@@ -31271,15 +33615,15 @@ ${effectiveName(url, id)}`;
   function onMomentsChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT16, listener);
-    return () => window.removeEventListener(EVENT16, listener);
+    window.addEventListener(EVENT17, listener);
+    return () => window.removeEventListener(EVENT17, listener);
   }
-  var KEY21, EVENT16, MOMENT_DEDUPE_SECONDS, MAX_PER_TITLE, MAX_TITLES;
+  var KEY21, EVENT17, MOMENT_DEDUPE_SECONDS, MAX_PER_TITLE, MAX_TITLES;
   var init_player_moments = __esm({
     "lib/player-moments.ts"() {
       init_profile_storage_shim();
       KEY21 = "player_moments_v1";
-      EVENT16 = "lumio-player-moments-changed";
+      EVENT17 = "lumio-player-moments-changed";
       MOMENT_DEDUPE_SECONDS = 3;
       MAX_PER_TITLE = 50;
       MAX_TITLES = 200;
@@ -31719,7 +34063,7 @@ ${cue.text}`).join("\n\n")}
     } catch {
     }
   }
-  function VideoPlayerModal({ url, filename, title, onClose, imdbId, tmdbId, mediaType, season, episode, mediaId, mediaTitle, mediaSource, posterUrl, backdropUrl, year, initialTime, expectedDurationSeconds, expectedBitrateBps, onFirstPlay, onStartProgress, onDurationKnown, fastStart, hideStartSplash, forceProxy, requestHeaders, onTimeUpdate, onOutroStart, onCreditsOpenDetails, onCreditsFinished, episodes, streams, onLoadFailed, onPlaybackEnded, onOpenedExternally, skipHomeKitOnClose, skipHomeKitOnOpen, overlayContent, autoFullscreen, sourceInfoHash, playbackTraceId, scrubPreview: scrubPreviewProp, librarySubtitles }) {
+  function VideoPlayerModalInner({ url, filename, title, onClose, imdbId, tmdbId, mediaType, season, episode, mediaId, mediaTitle, mediaSource, posterUrl, backdropUrl, year, initialTime, expectedDurationSeconds, expectedBitrateBps, onFirstPlay, onStartProgress, onDurationKnown, fastStart, hideStartSplash, forceProxy, requestHeaders, onTimeUpdate, onOutroStart, onCreditsOpenDetails, onCreditsFinished, episodes, streams, onLoadFailed, onPlaybackEnded, onOpenedExternally, skipHomeKitOnClose, skipHomeKitOnOpen, overlayContent, autoFullscreen, sourceInfoHash, playbackTraceId, scrubPreview: scrubPreviewProp, librarySubtitles, adBreaks }) {
     const STILL_WATCHING_CLOSE_SECONDS = 20;
     useEffect(() => {
       if (mediaType !== "tv" || season == null || episode == null || !tmdbId) return;
@@ -31944,6 +34288,8 @@ ${cue.text}`).join("\n\n")}
     const [stillWatchingCountdown, setStillWatchingCountdown] = useState(STILL_WATCHING_CLOSE_SECONDS);
     const [stillWatchingReason, setStillWatchingReason] = useState("episodes");
     const [sleepTimer, setSleepTimer] = useState(DISARMED);
+    const [goodnightScreen, setGoodnightScreen] = useState(false);
+    const subtitleCreditsAtRef = useRef(null);
     const incognito = useIncognito();
     const sleepFiredAtRef = useRef(0);
     const sleepFadeCancelRef = useRef(() => {
@@ -31996,8 +34342,8 @@ ${cue.text}`).join("\n\n")}
     const anchorCacheRef = useRef({ surface: null, w: 0, h: 0, styles: /* @__PURE__ */ new Map() });
     const anchoredMenuStyle = (trigger, menuWidth = 0) => {
       if (!trigger || typeof window === "undefined") return getAnchoredMenuStyle(trigger, menuWidth);
-      const cache7 = anchorCacheRef.current;
-      if (cache7.surface !== openSurface || cache7.w !== window.innerWidth || cache7.h !== window.innerHeight) {
+      const cache8 = anchorCacheRef.current;
+      if (cache8.surface !== openSurface || cache8.w !== window.innerWidth || cache8.h !== window.innerHeight) {
         anchorCacheRef.current = { surface: openSurface, w: window.innerWidth, h: window.innerHeight, styles: /* @__PURE__ */ new Map() };
       }
       const byTrigger = anchorCacheRef.current.styles;
@@ -32020,9 +34366,9 @@ ${cue.text}`).join("\n\n")}
     playbackSpeedRef.current = playbackSpeed;
     const openSurfaceRef = useRef(null);
     openSurfaceRef.current = openSurface;
-    const surfaceSetter = (id) => (value) => setOpenSurface((current2) => {
-      const next2 = typeof value === "function" ? value(current2 === id) : value;
-      return next2 ? id : current2 === id ? null : current2;
+    const surfaceSetter = (id) => (value) => setOpenSurface((current3) => {
+      const next2 = typeof value === "function" ? value(current3 === id) : value;
+      return next2 ? id : current3 === id ? null : current3;
     });
     const showSubMenu = openSurface === "subs";
     const setShowSubMenu = surfaceSetter("subs");
@@ -32066,7 +34412,7 @@ ${cue.text}`).join("\n\n")}
     const [chromeViewport, setChromeViewport] = useState(readPlayerChromeViewport);
     useEffect(() => {
       if (typeof window.matchMedia !== "function") return;
-      const queries = [DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY].map((q) => window.matchMedia(q));
+      const queries = [DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY].map((q2) => window.matchMedia(q2));
       const sync = () => setChromeViewport(readPlayerChromeViewport());
       sync();
       queries.forEach((mq) => mq.addEventListener("change", sync));
@@ -32228,15 +34574,57 @@ ${cue.text}`).join("\n\n")}
     const [shaderStatus, setShaderStatus] = useState(null);
     const lastShaderRequestRef = useRef(null);
     const shaderApplySeqRef = useRef(0);
+    const rtxLocked = isPlayerFeatureLocked("rtxVideo");
+    const [rtxSettingsNow, setRtxSettingsNow] = useState(() => ({ settings: getRtxVideoSettings(), rejected: isRtxRejected() }));
+    useEffect(() => onRtxVideoChanged(() => setRtxSettingsNow({ settings: getRtxVideoSettings(), rejected: isRtxRejected() })), []);
+    const rtxCapability = useRtxVideoCapability(rtxNeedsCapability(rtxSettingsNow.settings) && isMpvEngine);
+    const rtxCapable = rtxCapability === "yes";
+    const rtxLastSentKeyRef = useRef(rtxPlanKey(null));
+    const rtxOpenedRef = useRef(false);
+    const rtxDesiredRef = useRef(() => null);
+    rtxDesiredRef.current = () => {
+      if (!(rtxCapable && isMpvEngine)) return null;
+      const settings = getRtxVideoSettings();
+      const rawConfHasVf = parseRawMpvConf(getRawMpvConf()).some(([prop]) => prop === "vf");
+      const active3 = rtxActive({ settings, capable: true, locked: rtxLocked, rejected: isRtxRejected(), rawConfHasVf });
+      return rtxDesiredPlan({ capable: true, active: active3, settings, rawConfHasVf });
+    };
+    const rtxOpenAtOpenRef = useRef(() => ({}));
+    rtxOpenAtOpenRef.current = () => {
+      const capable = rtxCapable && isMpvEngine;
+      rtxOpenedRef.current = false;
+      const desired = rtxDesiredRef.current();
+      rtxLastSentKeyRef.current = rtxPlanKey(capable ? desired : null);
+      return rtxOpenField({ capable, desired });
+    };
+    const rtxSyncRef = useRef(() => {
+    });
+    rtxSyncRef.current = () => {
+      const capable = rtxCapable && isMpvEngine;
+      if (!capable && rtxLastSentKeyRef.current === rtxPlanKey(null)) return;
+      const send = rtxPlanSync({ capable, opened: rtxOpenedRef.current, desired: capable ? rtxDesiredRef.current() : null, lastSentKey: rtxLastSentKeyRef.current });
+      if (!send) return;
+      rtxLastSentKeyRef.current = send.key;
+      sendRtxVideoPlan(send.plan);
+    };
+    const rtxDepKey = rtxEffectKey({ capability: isMpvEngine ? rtxCapability : "no", ...rtxSettingsNow, locked: rtxLocked });
     useEffect(() => {
       if (!useMpv) return;
-      const renderTuning = getRenderTuning();
-      for (const [prop, value] of renderTuningProperties(renderTuning, !isDirectLocalFileSource)) {
+      if (rtxEffectWaits(rtxDepKey)) return;
+      const rtxOn = rtxDepKey !== "off" && rtxActive({
+        settings: getRtxVideoSettings(),
+        capable: rtxCapable && isMpvEngine,
+        locked: rtxLocked,
+        rejected: isRtxRejected(),
+        rawConfHasVf: parseRawMpvConf(getRawMpvConf()).some(([prop]) => prop === "vf")
+      });
+      const renderTuning = rtxSuppressedRenderTuning(getRenderTuning(), rtxOn);
+      for (const [prop, value] of rtxRenderProperties(getRenderTuning(), !isDirectLocalFileSource, rtxOn)) {
         void mpvCommand2(["set_property", prop, value]);
       }
       if (isMpvEngine) {
         const customSelected = getCustomShaders();
-        const request = `${renderTuning.anime4k ? 1 : 0}|${customSelected.join("\n")}`;
+        const request = shaderNoticeRequest(getRenderTuning(), customSelected);
         const changed2 = lastShaderRequestRef.current !== null && lastShaderRequestRef.current !== request;
         lastShaderRequestRef.current = request;
         const seq = ++shaderApplySeqRef.current;
@@ -32260,6 +34648,7 @@ ${cue.text}`).join("\n\n")}
           report({ ...readActiveShaders(readback, anime4k, custom), mpvConf: false });
         });
       }
+      rtxSyncRef.current();
       for (const [prop, value] of parseRawMpvConf(getRawMpvConf())) {
         void mpvCommand2(["set_property", prop, value]);
       }
@@ -32272,7 +34661,7 @@ ${cue.text}`).join("\n\n")}
       void mpvCommand2(["set_property", "saturation", effectiveVideoTuning.saturation]);
       void mpvCommand2(["set_property", "gamma", effectiveVideoTuning.gamma]);
       void mpvCommand2(["set_property", "sharpen", effectiveVideoTuning.sharpen]);
-    }, [useMpv, effectiveVideoTuning, hasStarted, isDirectLocalFileSource, customShadersKey]);
+    }, [useMpv, effectiveVideoTuning, hasStarted, isDirectLocalFileSource, customShadersKey, rtxDepKey]);
     const [requiresUserStart, setRequiresUserStart] = useState(false);
     const [hasEnded, setHasEnded] = useState(false);
     const [mpvStartupHoldReady, setMpvStartupHoldReady] = useState(false);
@@ -32331,6 +34720,7 @@ ${cue.text}`).join("\n\n")}
     const [secondaryCues, setSecondaryCues] = useState([]);
     const [secondarySubDelay, setSecondarySubDelay] = useState(0);
     const [secondaryViaMpv, setSecondaryViaMpv] = useState(false);
+    const [translateOverlay, setTranslateOverlay] = useState(false);
     const [subMenuSlot, setSubMenuSlot] = useState("primary");
     const manualSecondaryOverrideRef = useRef(false);
     const secondaryRequestIdRef = useRef(0);
@@ -32482,6 +34872,10 @@ ${cue.text}`).join("\n\n")}
       };
     }, []);
     const [autoSkipIntro, setAutoSkipIntroState] = useState(() => getAutoSkipIntro());
+    const [autoSkipAds, setAutoSkipAdsState] = useState(() => getAutoSkipAds());
+    const adBreakList = useMemo(() => normalizeAdBreaks(adBreaks), [adBreaks]);
+    const autoSkippedAdsRef = useRef(/* @__PURE__ */ new Set());
+    const [adDismissed, setAdDismissed] = useState(() => /* @__PURE__ */ new Set());
     const [rememberAspectRatio] = useState(() => getRememberAspectRatio());
     const [aspectRatioMode, setAspectRatioMode] = useState(() => getRememberAspectRatio() ? getDefaultAspectRatio() : "auto");
     const [cropZoomMode, setCropZoomMode] = useState("off");
@@ -32553,6 +34947,23 @@ ${cue.text}`).join("\n\n")}
       return () => window.clearTimeout(id);
     }, [momentNotice]);
     const showMomentNotice = (text3) => setMomentNotice({ text: text3, id: Date.now() });
+    const rtxListen = rtxCapable && rtxNeedsCapability(rtxSettingsNow.settings);
+    useEffect(() => {
+      if (!rtxListen) return;
+      let live2 = true;
+      let unlisten = null;
+      void (0, import_event3.listen)("mpv://rtx-video-rejected", () => {
+        if (markRtxRejected()) showMomentNotice(t("rtxRejected"));
+      }).then((u) => {
+        if (live2) unlisten = u;
+        else u();
+      }).catch(() => {
+      });
+      return () => {
+        live2 = false;
+        unlisten?.();
+      };
+    }, [rtxListen]);
     useEffect(() => {
       if (!showMoreMenu || !isTv) return;
       moreMenuRef.current?.querySelector("[data-f]")?.focus();
@@ -32624,6 +35035,30 @@ ${cue.text}`).join("\n\n")}
     }
     const mpvDesktop = useMpvPlayer(isMpvEngine);
     const droid = useNativePlayer(isDroidEngine);
+    const networkMeteredRef = useRef(null);
+    useEffect(() => {
+      if (!isDroidEngine) {
+        networkMeteredRef.current = null;
+        return;
+      }
+      let alive = true;
+      const ask = () => {
+        void Promise.resolve(np({ cmd: "networkType" }, 800)).then(
+          (raw) => {
+            if (alive) networkMeteredRef.current = parseNetworkMetered(raw);
+          },
+          () => {
+            if (alive) networkMeteredRef.current = null;
+          }
+        );
+      };
+      ask();
+      const id = setInterval(ask, 15e3);
+      return () => {
+        alive = false;
+        clearInterval(id);
+      };
+    }, [isDroidEngine]);
     const mpv = isDroidEngine ? droid : mpvDesktop;
     const externalDisplayActive = isDroidEngine && droid.externalDisplay;
     useEffect(() => {
@@ -33350,11 +35785,11 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       if (!isMpvEngine || !mpv.fileLoaded) return;
       const on = learningMode;
-      void mpvCommand2(["set_property", "sub-visibility", on ? "no" : "yes"]);
+      void mpvCommand2(["set_property", "sub-visibility", on || translateOverlay ? "no" : "yes"]);
       void mpvCommand2(["set_property", "secondary-sub-visibility", "no"]);
       void mpvCommand2(["set_property", "secondary-sub-delay", String(on ? secondarySubDelay : 0)]);
       if (!on) void mpvCommand2(["set_property", "secondary-sid", "no"]);
-    }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubDelay]);
+    }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubDelay, translateOverlay]);
     useEffect(() => {
       if (!isDroidEngine) return;
       void nativeSetNightMode(nightMode).catch(() => {
@@ -33461,8 +35896,8 @@ ${cue.text}`).join("\n\n")}
         }
         const values = await Promise.all(props.map((name) => mpvCommand2(["get_property", name]).catch(() => null)));
         if (cancelled) return;
-        const [codec, hwdec, w, h, bitrate, fps, drops, cache7, acodec, arate, spd] = values;
-        const num = (v) => {
+        const [codec, hwdec, w, h, bitrate, fps, drops, cache8, acodec, arate, spd] = values;
+        const num2 = (v) => {
           if (typeof v === "number") return Number.isFinite(v) ? v : null;
           if (typeof v === "string") {
             const parsed = Number.parseFloat(v.trim());
@@ -33472,12 +35907,12 @@ ${cue.text}`).join("\n\n")}
         };
         const heap = performance.memory?.usedJSHeapSize;
         const lines2 = [
-          `Video  ${String(codec ?? "\u2013")}  ${num(w) ?? "?"}\xD7${num(h) ?? "?"}  ${num(fps) != null ? `${num(fps).toFixed(1)} fps` : ""}`,
+          `Video  ${String(codec ?? "\u2013")}  ${num2(w) ?? "?"}\xD7${num2(h) ?? "?"}  ${num2(fps) != null ? `${num2(fps).toFixed(1)} fps` : ""}`,
           `Hwdec  ${String(hwdec ?? "no")}`,
-          `Bitrate  ${num(bitrate) != null ? `${(num(bitrate) / 1e6).toFixed(1)} Mbit/s` : "\u2013"}`,
-          `Drops  ${num(drops) ?? 0}   Cache  ${num(cache7) != null ? `${num(cache7).toFixed(0)} s` : "\u2013"}`,
-          `Audio  ${String(acodec ?? "\u2013")}  ${num(arate) != null ? `${num(arate)} Hz` : ""}`,
-          `Speed  ${num(spd) ?? 1}\xD7${heap ? `   Heap ${(heap / 1048576).toFixed(0)} MB` : ""}`
+          `Bitrate  ${num2(bitrate) != null ? `${(num2(bitrate) / 1e6).toFixed(1)} Mbit/s` : "\u2013"}`,
+          `Drops  ${num2(drops) ?? 0}   Cache  ${num2(cache8) != null ? `${num2(cache8).toFixed(0)} s` : "\u2013"}`,
+          `Audio  ${String(acodec ?? "\u2013")}  ${num2(arate) != null ? `${num2(arate)} Hz` : ""}`,
+          `Speed  ${num2(spd) ?? 1}\xD7${heap ? `   Heap ${(heap / 1048576).toFixed(0)} MB` : ""}`
         ];
         setStatsLines(lines2);
       };
@@ -33896,8 +36331,13 @@ ${cue.text}`).join("\n\n")}
           // nyckelbild i stället för exakt sekund. Den exakta sökningen avkodade
           // 5–10 s video och läste 30–40 MB före första bilden (~6 s, 2026-10-18).
           fastStart: fastStart ?? (initialTime ?? 0) > 0,
+          // RTX Video (Windows med NVIDIA): planen sätts i öppningsjobbet,
+          // efter stängningen i kön. Annars finns fältet inte alls.
+          ...rtxOpenAtOpenRef.current(),
           shouldAbort: () => cancelled
         }).then(() => {
+          rtxOpenedRef.current = true;
+          rtxSyncRef.current();
           if (silent && !cancelled && silentStartRef.current.held) void mpvCommand2(["set_property", "mute", "yes"]);
         });
         if (silentReload) {
@@ -34249,8 +36689,8 @@ ${cue.text}`).join("\n\n")}
       }
       setStillWatchingCountdown(seconds2);
       const interval = window.setInterval(() => {
-        setStillWatchingCountdown((current2) => {
-          if (current2 <= 1) {
+        setStillWatchingCountdown((current3) => {
+          if (current3 <= 1) {
             window.clearInterval(interval);
             window.setTimeout(() => {
               if (stillWatchingReason === "sleep") journalMarkAsleep(realTimeRef.current, sleepFiredAtRef.current);
@@ -34258,7 +36698,7 @@ ${cue.text}`).join("\n\n")}
             }, 0);
             return 0;
           }
-          return current2 - 1;
+          return current3 - 1;
         });
       }, 1e3);
       return () => window.clearInterval(interval);
@@ -34280,7 +36720,7 @@ ${cue.text}`).join("\n\n")}
           }
           setPlaying(false);
           setControlsPaused(true);
-          await (0, import_core6.invoke)("open_in_vlc", { url, app: getExternalPlayerApp() });
+          await (0, import_core7.invoke)("open_in_vlc", { url, app: getExternalPlayerApp() });
         } else {
           if (useMpv) {
             void setMpvPause2(true);
@@ -34787,7 +37227,7 @@ ${cue.text}`).join("\n\n")}
               if (!data.path) throw new Error("subtitle_upload_failed");
               return data.path;
             })(), 1e4, "subtitle_temp_download_timeout") : await withTimeout(
-              (0, import_core6.invoke)("download_subtitle_to_temp", { url: sub.url }),
+              (0, import_core7.invoke)("download_subtitle_to_temp", { url: sub.url }),
               5e3,
               "subtitle_temp_download_timeout"
             );
@@ -34905,7 +37345,7 @@ ${cue.text}`).join("\n\n")}
           if (isEmbedded) {
             await mpvCommand2(["set_property", "secondary-sid", sub.id.slice("embedded:".length)]);
           } else {
-            const path = sub.source === "external" ? sub.url : await (0, import_core6.invoke)("download_subtitle_to_temp", { url: sub.url });
+            const path = sub.source === "external" ? sub.url : await (0, import_core7.invoke)("download_subtitle_to_temp", { url: sub.url });
             if (stale()) return;
             await mpvCommand2(["sub-add", path, "auto"]);
             const tracks = await getMpvSubtitleTracks2();
@@ -34999,7 +37439,7 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       if (!mediaId || !url) return;
       let lastSavedPosition = null;
-      function save(final = false) {
+      function save2(final = false) {
         const snapshot = progressSnapshotRef.current;
         if (!mediaId || !url || snapshot.totalDuration <= 0) return;
         if (!final && lastSavedPosition != null && Math.abs(snapshot.realTime - lastSavedPosition) < 0.5) return;
@@ -35038,10 +37478,10 @@ ${cue.text}`).join("\n\n")}
         }, final);
         lastSavedPosition = snapshot.realTime;
       }
-      const interval = setInterval(() => save(), 5e3);
+      const interval = setInterval(() => save2(), 5e3);
       return () => {
         clearInterval(interval);
-        save(true);
+        save2(true);
       };
     }, [backdropUrl, episode, imdbId, mediaId, mediaSource, mediaTitle, mediaType, posterUrl, season, sourceInfoHash, title, url, wikiTmdbId, year]);
     useEffect(() => {
@@ -35317,8 +37757,10 @@ ${cue.text}`).join("\n\n")}
       setShowStillWatchingPrompt(true);
     }, [hasEndedPlayback, hasStarted, isPlaying, mediaType, realTime, showStillWatchingPrompt, useMpv]);
     useEffect(() => {
-      if (sleepTimer.mode === "off" || showStillWatchingPrompt || !hasStarted) return;
-      if (!sleepTimerDue(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback })) return;
+      if (sleepTimer.mode === "off" || showStillWatchingPrompt || goodnightScreen || !hasStarted) return;
+      const creditsAt = outroSegment ? outroSegment.startMs / 1e3 : subtitleCreditsAtRef.current;
+      if (!sleepTimerDue(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback, creditsAt })) return;
+      const wasGoodnight = sleepTimer.mode === "goodnight";
       setSleepTimer(DISARMED);
       sleepFiredAtRef.current = Date.now();
       sleepFadeEndingRef.current = sleepFadeRef.current < 1;
@@ -35329,9 +37771,63 @@ ${cue.text}`).join("\n\n")}
         sleepFadeEndingRef.current = false;
         sleepFadeApplyRef.current(1);
       });
+      if (wasGoodnight) {
+        setOpenSurface(null);
+        setGoodnightScreen(true);
+        return;
+      }
       setStillWatchingReason("sleep");
       setShowStillWatchingPrompt(true);
-    }, [hasEndedPlayback, hasStarted, realTime, showStillWatchingPrompt, sleepTimer, totalDuration, useMpv]);
+    }, [goodnightScreen, hasEndedPlayback, hasStarted, outroSegment, realTime, showStillWatchingPrompt, sleepTimer, totalDuration, useMpv]);
+    useEffect(() => {
+      setGoodnightArmed(sleepTimer.mode === "goodnight" || goodnightScreen);
+    }, [sleepTimer.mode, goodnightScreen]);
+    useEffect(() => () => setGoodnightArmed(false), []);
+    const [goodnightDark, setGoodnightDark] = useState(false);
+    useEffect(() => {
+      if (!goodnightScreen) {
+        setGoodnightDark(false);
+        return;
+      }
+      const dark = window.setTimeout(() => setGoodnightDark(true), GOODNIGHT_SCREEN_MS - GOODNIGHT_DARKEN_MS);
+      const close2 = window.setTimeout(() => {
+        journalMarkAsleep(realTimeRef.current, sleepFiredAtRef.current);
+        handleClose();
+      }, GOODNIGHT_SCREEN_MS);
+      const onKey = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleClose();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => {
+        window.clearTimeout(dark);
+        window.clearTimeout(close2);
+        window.removeEventListener("keydown", onKey, true);
+      };
+    }, [goodnightScreen, handleClose]);
+    const [kidsTimeUp, setKidsTimeUp] = useState(false);
+    useEffect(() => {
+      const trip = () => {
+        if (!isKidsProfileActive()) return;
+        setOpenSurface(null);
+        setKidsTimeUp(true);
+        if (useMpv) void Promise.resolve(setMpvPause2(true)).catch(() => {
+        });
+        else videoRef.current?.pause();
+      };
+      window.addEventListener(KIDS_TIME_UP_EVENT, trip);
+      const id = getActiveProfileId();
+      if (id && isKidsProfileActive() && remainingKidsSeconds(id, Date.now()) === 0) trip();
+      return () => window.removeEventListener(KIDS_TIME_UP_EVENT, trip);
+    }, [useMpv]);
+    const resumeAfterKidsBonus = useCallback(() => {
+      setKidsTimeUp(false);
+      if (useMpv) void Promise.resolve(setMpvPause2(false)).catch(() => {
+      });
+      else void videoRef.current?.play()?.catch?.(() => {
+      });
+    }, [useMpv]);
     const [sleepFadeOn, setSleepFadeOn] = useState(() => getSleepFade());
     const [sleepFade, setSleepFadeState] = useState(1);
     const sleepFadeRef = useRef(1);
@@ -35387,11 +37883,11 @@ ${cue.text}`).join("\n\n")}
     };
     useEffect(() => {
       if (sleepFadeEndingRef.current) return;
-      const armed = sleepTimer.mode !== "off" && sleepTimer.armedAtMs != null;
-      const cancelled = armed && sleepFadeCancelledForRef.current === sleepTimer.armedAtMs;
-      const level = !sleepFadeOn || !armed || cancelled || showStillWatchingPrompt || !hasStarted ? 1 : sleepFadeLevel(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback });
+      const armed2 = sleepTimer.mode !== "off" && sleepTimer.armedAtMs != null;
+      const cancelled = armed2 && sleepFadeCancelledForRef.current === sleepTimer.armedAtMs;
+      const level = !sleepFadeOn || !armed2 || cancelled || showStillWatchingPrompt || !hasStarted ? 1 : sleepFadeLevel(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback, creditsAt: outroSegment ? outroSegment.startMs / 1e3 : subtitleCreditsAtRef.current });
       sleepFadeApplyRef.current(level);
-    }, [hasEndedPlayback, hasStarted, realTime, showStillWatchingPrompt, sleepFadeOn, sleepTimer, totalDuration]);
+    }, [hasEndedPlayback, hasStarted, outroSegment, realTime, showStillWatchingPrompt, sleepFadeOn, sleepTimer, totalDuration]);
     useEffect(() => {
       if (sleepFade >= 1) return;
       const cancel = () => sleepFadeCancelRef.current();
@@ -35605,6 +38101,22 @@ ${cue.text}`).join("\n\n")}
         cancelled = true;
       };
     }, [isMpvEngine, mpv.fileLoaded, url]);
+    useEffect(() => {
+      if (!shouldFetchFileChapters({ engine: engineKind, url, started: hasStarted, live: isLiveStreamUrl(url) || isHlsUrl2(url) })) return;
+      if (chapterProbeKeyRef.current === url) return;
+      const controller = new AbortController();
+      const timer4 = setTimeout(() => {
+        void fetchFileChapters(url, { origin: window.location.origin, lang, finalUrl: knownFinalUrl(url), signal: controller.signal }).then((list) => {
+          if (controller.signal.aborted) return;
+          chapterProbeKeyRef.current = url;
+          setMpvChapters({ url, list });
+        });
+      }, FILE_CHAPTERS_DELAY_MS);
+      return () => {
+        clearTimeout(timer4);
+        controller.abort();
+      };
+    }, [engineKind, url, hasStarted, lang]);
     useEffect(() => {
       if (!introDataReady || introSegment) return;
       if (!mpvChapters || mpvChapters.url !== url || mpvChapters.list.length === 0) return;
@@ -36142,9 +38654,9 @@ ${cue.text}`).join("\n\n")}
       });
     }, [subtitles, embeddedSubtitleOptions, externalSubtitles, librarySubtitleOptions]);
     const applySyncedSubtitle = useCallback(async (sub, vttUrl) => {
-      const current2 = activeSubIdRef.current;
-      if (!current2 || current2.startsWith("embedded:")) {
-        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current2 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
+      const current3 = activeSubIdRef.current;
+      if (!current3 || current3.startsWith("embedded:")) {
+        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current3 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
         return;
       }
       const inherited = inheritedSubDelayRef.current;
@@ -36156,7 +38668,7 @@ ${cue.text}`).join("\n\n")}
         logSubsyncClient(`${CLIENT_PREFIX} \xE4rvd f\xF6rdr\xF6jning ${inherited}s nollad inf\xF6r synken`);
       }
       if (isMpvEngine) {
-        const path = await (0, import_core6.invoke)("download_subtitle_to_temp", { url: `${window.location.origin}${vttUrl}` });
+        const path = await (0, import_core7.invoke)("download_subtitle_to_temp", { url: `${window.location.origin}${vttUrl}` });
         await swapSyncedTrack({ command: (args) => Promise.resolve(mpvCommand2(args)), tracks: getMpvSubtitleTracks2 }, mpvSyncedTracksRef.current, url, path);
         await refreshMpvSubtitleTracks();
       }
@@ -36206,7 +38718,8 @@ ${cue.text}`).join("\n\n")}
       getPlaybackHealth: () => ({
         playerBufferAheadS: isDroidEngine ? droid.stats?.buffered ?? null : null,
         isBuffering: !!mpv.pausedForCache,
-        isPaused: !!mpv.paused
+        isPaused: !!mpv.paused,
+        networkMetered: isDroidEngine ? networkMeteredRef.current : null
       }),
       applySynced: applySyncedSubtitle,
       isPlayerReady: () => !useMpv || firstFrameRenderedRef.current,
@@ -36283,7 +38796,7 @@ ${cue.text}`).join("\n\n")}
     }, [ownTrackPrompt, url, selectSubtitle, showSyncNotice, t]);
     useEffect(() => {
       if (embeddedSubtitleOptions.length === 0) return;
-      setSubtitleLoadError((current2) => current2 === t("vpNoSubsFound") ? null : current2);
+      setSubtitleLoadError((current3) => current3 === t("vpNoSubsFound") ? null : current3);
     }, [embeddedSubtitleOptions.length]);
     useEffect(() => {
       if (manualSubtitleOverrideRef.current) return;
@@ -36365,14 +38878,14 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSubReapplyTokenRef.current) return;
       lastSubReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!activeSubId || activeSubId.startsWith("embedded:")) return;
-      const current2 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
-      if (!current2) return;
-      const synced = syncedVttRef.current.get(current2.id);
+      const current3 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
+      if (!current3) return;
+      const synced = syncedVttRef.current.get(current3.id);
       if (synced && synced.url === url) {
-        void applySyncedSubtitleRef.current?.(current2, synced.vtt);
+        void applySyncedSubtitleRef.current?.(current3, synced.vtt);
         return;
       }
-      void selectSubtitle(current2, { noAutoSync: true });
+      void selectSubtitle(current3, { noAutoSync: true });
     }, [useMpv, mpv.fileLoaded, mpv.fileLoadedToken, activeSubId, subtitleOptions]);
     const lastSecondaryReapplyTokenRef = useRef(0);
     useEffect(() => {
@@ -36380,8 +38893,8 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSecondaryReapplyTokenRef.current) return;
       lastSecondaryReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!secondarySubId) return;
-      const current2 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
-      if (current2) void selectSecondarySubtitle(current2);
+      const current3 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
+      if (current3) void selectSecondarySubtitle(current3);
     }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubId, subtitleOptions]);
     const seekToAbsolute = useCallback((targetTime) => {
       setSubtitleClockOverride(Math.max(0, targetTime));
@@ -36459,8 +38972,11 @@ ${cue.text}`).join("\n\n")}
     const shouldShowLearnedSkipButton = Boolean(
       hasStarted && activeLearnedSkip && !skipIntroDismissed && !(skipButtonAutoHideSeconds > 0 && activeLearnedSkip && realTime - activeLearnedSkip.start > skipButtonAutoHideSeconds)
     );
-    const skipButtonUp = shouldShowSkipIntroButton && activeIntro != null || shouldShowLearnedSkipButton;
-    const skipButtonEnd = shouldShowSkipIntroButton && activeIntro ? activeIntro.endMs / 1e3 : activeLearnedSkip?.end ?? 0;
+    const adSkipOn = adBreakList.length > 0 && !isPlayerFeatureLocked("adSkip");
+    const activeAd = adSkipOn && hasStarted ? activeAdBreak(realTime, adBreakList) : null;
+    const showAdSkip = showAdSkipButton(activeAd, autoSkipAds, autoSkippedAdsRef.current, adDismissed);
+    const skipButtonUp = showAdSkip || shouldShowSkipIntroButton && activeIntro != null || shouldShowLearnedSkipButton;
+    const skipButtonEnd = showAdSkip && activeAd ? activeAd.end : shouldShowSkipIntroButton && activeIntro ? activeIntro.endMs / 1e3 : activeLearnedSkip?.end ?? 0;
     const controlsReady = useMpv ? hasEverStarted || hasStarted || mpv.firstFrameRendered || mpvRevealPlaybackReady : hasEverStarted || hasStarted;
     const collapseMpvTopBar = useMpv && !controlsVisible && !desktopFullscreen;
     const isLastEpisodeOfSeason = useMemo(() => {
@@ -36496,8 +39012,46 @@ ${cue.text}`).join("\n\n")}
       });
       return () => controller.abort();
     }, [mediaType, isLastEpisodeOfSeason, wikiTmdbId, tmdbId, episodes?.seasonNumber, season]);
+    const [stinger, setStinger] = useState(void 0);
+    useEffect(() => {
+      setStinger(void 0);
+      if (mediaType !== "movie" || !wikiTmdbId) return;
+      let cancelled = false;
+      fetchKeywords(wikiTmdbId).then((keywords) => {
+        if (!cancelled) setStinger(hasStinger(keywords));
+      }).catch(() => {
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [mediaType, wikiTmdbId]);
+    const stingerAt = stingerNoticeAt({
+      mediaType,
+      stinger,
+      totalDuration: durationConfirmed ? totalDuration : 0,
+      outroStartSeconds: outroSegment ? outroSegment.startMs / 1e3 : null
+    });
+    const [stingerNotice, setStingerNotice] = useState(null);
+    const stingerShownRef = useRef(false);
+    useEffect(() => {
+      stingerShownRef.current = false;
+      setStingerNotice(null);
+    }, [url]);
+    useEffect(() => {
+      if (stingerAt == null || !stinger || stingerShownRef.current) return;
+      if (!hasStarted || !hasStartedForUrlRef.current) return;
+      if (realTime < stingerAt || totalDuration - realTime < 5) return;
+      stingerShownRef.current = true;
+      queueDebugLog(`[stinger] ${stinger} \u2014 varning vid ${Math.round(realTime)}s av ${Math.round(totalDuration)}s`);
+      setStingerNotice(t(stingerNoticeKey(stinger)));
+    }, [stingerAt, stinger, hasStarted, realTime, totalDuration, t]);
+    useEffect(() => {
+      if (!stingerNotice) return;
+      const id = window.setTimeout(() => setStingerNotice(null), STINGER_NOTICE_MS);
+      return () => window.clearTimeout(id);
+    }, [stingerNotice]);
     const creditsModeAllowed = Boolean(
-      getCreditsRecommendations() && !getAdvanceAtOutro() && (mediaType === "tv" ? getCreditsRecommendationsTv() && isLastEpisodeOfSeason && seasonLookupSettled && nextSeasonNumber === null : true)
+      getCreditsRecommendations() && !creditsModeBlockedByStinger(mediaType, stinger) && !getAdvanceAtOutro() && (mediaType === "tv" ? getCreditsRecommendationsTv() && isLastEpisodeOfSeason && seasonLookupSettled && nextSeasonNumber === null : true)
     );
     const nextEpAfterLastSubSeconds = getNextEpAfterLastSubSeconds();
     const hasLearnedEndSkip = learnSkipsOn && usableLearnedSkip(learnedSkips.end, "end", learnedSkipCtx) != null;
@@ -36518,6 +39072,7 @@ ${cue.text}`).join("\n\n")}
       queueDebugLog(`[credits-subs] ${result.reason}${result.start != null ? ` vid ${Math.round(result.start)}s` : ""} av ${roundedDuration}s (${creditsCueSource.length} rader, +${nextEpAfterLastSubSeconds}s)`);
       return result.start;
     }, [mediaType, nextEpAfterLastSubSeconds, introDataReady, outroSegment, hasLearnedEndSkip, durationConfirmed, roundedDuration, creditsCueSource, subDelay]);
+    subtitleCreditsAtRef.current = subtitleCreditsStart;
     const creditsTriggerSeconds = (() => {
       if (totalDuration <= 600) return null;
       const tailSeconds = (mediaType === "tv" ? getCreditsThresholdMinutesTv() : getCreditsThresholdMinutes()) * 60;
@@ -36598,7 +39153,9 @@ ${cue.text}`).join("\n\n")}
             }
           }));
           if (controller.signal.aborted) return;
-          const hydratedItems = hydrated.filter((entry) => entry !== null);
+          const hydratedAll = hydrated.filter((entry) => entry !== null);
+          const hydratedItems = isKidsProfileActive() ? await filterKidsAllowed(hydratedAll, getKidsSettings().maxAge) : hydratedAll;
+          if (controller.signal.aborted) return;
           const usable2 = creditsLibraryIdSets ? hydratedItems.filter((entry) => itemInLibrary(entry, creditsLibraryIdSets)).slice(0, 5) : hydratedItems;
           if (usable2.length === 0) {
             leaveCreditsModeRef.current();
@@ -36743,6 +39300,11 @@ ${cue.text}`).join("\n\n")}
       finishCredits();
     }, [creditsMode, mpv.ended, durationConfirmed, creditsRemainingSeconds, finishCredits]);
     useEffect(() => {
+      if (!autoSkipAds || !adSkipOn || !hasStarted) return;
+      const target2 = autoSkipTarget(realTime, adBreakList, autoSkippedAdsRef.current);
+      if (target2 != null) seekToAbsolute(target2);
+    }, [autoSkipAds, adSkipOn, hasStarted, realTime, adBreakList, seekToAbsolute]);
+    useEffect(() => {
       if (!autoSkipIntro || !activeIntro || !hasStarted || autoSkippedIntroRef.current) return;
       autoSkippedIntroRef.current = true;
       seekToAbsolute(activeIntro.endMs / 1e3);
@@ -36816,7 +39378,7 @@ ${cue.text}`).join("\n\n")}
           `[ext-sub] ${file2.name} bytes=${bytes.length} vtt=${payload.vtt ? payload.vtt.length : "null"} cues=${payload.vtt ? parseVtt(payload.vtt).length : 0} mpv=${useMpv}`
         )}`).catch(() => {
         });
-        setExternalSubtitles((current2) => [option, ...current2]);
+        setExternalSubtitles((current3) => [option, ...current3]);
         void selectSubtitle(option, { manual: true });
       } catch (error) {
         setSubtitleLoadError(
@@ -36845,6 +39407,10 @@ ${cue.text}`).join("\n\n")}
     }, [t]);
     const sendToCast = useCallback(async (device, action, positionOverride) => {
       setCastError(null);
+      if (action === "play" && isStalkerBridgeUrl(url)) {
+        setCastError(t("castStalkerUnsupported"));
+        return;
+      }
       try {
         const res = await fetch("/api/cast/control", {
           signal: AbortSignal.timeout(3e4),
@@ -36881,6 +39447,10 @@ ${cue.text}`).join("\n\n")}
     }, [castTarget, sendToCast]);
     const prepareAirplaySession = useCallback(async () => {
       if (isWindowsDesktop()) return;
+      if (isStalkerBridgeUrl(url)) {
+        setCastError(t("castStalkerUnsupported"));
+        return;
+      }
       setAirplayPrepare("preparing");
       try {
         const subContent = activeSubId && cues.length > 0 ? cuesToSrt(cues) : void 0;
@@ -36924,9 +39494,9 @@ ${cue.text}`).join("\n\n")}
       void v.play().catch(() => {
       });
       const availabilityHandler = (event) => {
-        const availability = event.availability;
-        airplayLog(`target availability -> ${availability}`);
-        setAirplayTargetReady(availability === "available");
+        const availability2 = event.availability;
+        airplayLog(`target availability -> ${availability2}`);
+        setAirplayTargetReady(availability2 === "available");
       };
       v.addEventListener("webkitplaybacktargetavailabilitychanged", availabilityHandler);
       const availabilityRetry = window.setTimeout(() => {
@@ -37070,6 +39640,7 @@ ${cue.text}`).join("\n\n")}
       }
     }), [mpvChapters, url, introSegment, introKind, outroSegment, totalDuration, mediaType, season, episode, mediaTitle, title, t]);
     const chapterIndexNow = currentChapterIndex(chapterList, realTime);
+    const chapterTickPcts = useMemo(() => chapterTicks(chapterList, totalDuration), [chapterList, totalDuration]);
     const pendingClipRef = useRef(null);
     useEffect(() => {
       if (!hasStarted) return;
@@ -37560,13 +40131,19 @@ ${cue.text}`).join("\n\n")}
         playerIcon("clip", dtMoreIconClass),
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("clipTitle") })
       ] }, "clip") : null,
-      gearToggleRow("incognito", "incognito", t("incognitoToggle"), incognito, () => setIncognito(!incognito)),
+      isGuestMode() ? null : gearToggleRow("incognito", "incognito", t("incognitoToggle"), incognito, () => setIncognito(!incognito)),
       spokenSubsSupported ? gearToggleRow("spokenSubs", "speak", t("spokenSubtitles"), spokenSubsOn, () => setSpokenSubtitles(!spokenSubsOn)) : null,
+      translateEngine ? gearNavRow("translate", t("subtitleTranslation"), translateOn ? translateTargetLabel : t("off"), "translate") : null,
       gearNavRow("speed", t("playbackSpeedMenuLabel"), speedLabel(playbackSpeed), "speed"),
       gearNavRow("aspect", t("aspectRatio"), aspectLabel, "aspect"),
       gearNavRow("zoom", t("cropZoom"), cropZoomLabel, "zoom"),
       gearNavRow("sleep", t("plSleepTimer"), sleepStateLabel(), "sleep"),
       isMpvEngine || isDroidEngine ? gearNavRow("night", t("nightModeMenuLabel"), nightLabel(nightMode), "night") : null,
+      adSkipOn ? gearToggleRow("skipAds", "skip", t("plGearSkipAds"), autoSkipAds, () => {
+        const next2 = !autoSkipAds;
+        setAutoSkipAds(next2);
+        setAutoSkipAdsState(next2);
+      }) : null,
       mediaType === "tv" ? gearToggleRow("skip", "skip", t("plGearSkipIntros"), autoSkipIntro, () => {
         const next2 = !autoSkipIntro;
         setAutoSkipIntro(next2);
@@ -37628,6 +40205,22 @@ ${cue.text}`).join("\n\n")}
             gearSubHeader(t("nightModeMenuLabel"), nightLabel(nightMode)),
             gearOptions(NIGHT_MODE_OPTIONS, nightMode, nightLabel, setNightMode)
           ] });
+        case "translate":
+          return /* @__PURE__ */ jsxs(Fragment2, { children: [
+            gearSubHeader(t("subtitleTranslation"), translateOn ? translateTargetLabel : t("off")),
+            gearToggleRow("translateOn", "translate", t("subtitleTranslation"), translateOn, toggleTranslate),
+            translateCanDownload ? /* @__PURE__ */ jsxs("button", { type: "button", ...dtStation, disabled: translateDownloading, onClick: () => void downloadTranslateModel(), className: dtMoreRowClass, children: [
+              gearRowIcon("translate", dtMoreIconClass),
+              /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: translateDownloadLabel })
+            ] }, "translateDownload") : null,
+            translateCanDownload && translateWeakDevice ? /* @__PURE__ */ jsx("p", { className: "px-4 pb-2 text-xs leading-snug text-amber-200/90", children: t("subtitleTranslationWeakDevice") }, "translateWeakDevice") : null,
+            /* @__PURE__ */ jsx("div", { className: "max-h-[45vh] overflow-y-auto overscroll-contain", children: gearOptions(
+              targetOptions(TRANSLATE_LANG_CODES, translateTargets, translateTarget, LANG_NAMES, (name) => name).map((o) => o.value),
+              translateTarget,
+              (code) => translateTargets && !translateTargets.has(code) ? t("subtitleTranslationTargetUnavailable").replace("{lang}", LANG_NAMES[code] ?? code) : LANG_NAMES[code] ?? code,
+              setSubtitleTranslationTarget
+            ) })
+          ] });
         default:
           return null;
       }
@@ -37677,7 +40270,7 @@ ${cue.text}`).join("\n\n")}
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("plMomentsClear") })
       ] }) : null
     ] });
-    const gearOptions = (options, current2, label, pick2) => options.map((option) => /* @__PURE__ */ jsxs(
+    const gearOptions = (options, current3, label, pick2) => options.map((option) => /* @__PURE__ */ jsxs(
       "button",
       {
         type: "button",
@@ -37686,10 +40279,10 @@ ${cue.text}`).join("\n\n")}
           pick2(option);
           setGearPage("root");
         },
-        className: dtMenuRowClass(option === current2),
+        className: dtMenuRowClass(option === current3),
         children: [
           /* @__PURE__ */ jsx("span", { children: label(option) }),
-          option === current2 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
+          option === current3 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
         ]
       },
       String(option)
@@ -37782,13 +40375,13 @@ ${cue.text}`).join("\n\n")}
       const timer4 = window.setInterval(() => {
         void fetch(`${scrubPrepareBase}&progress=1`).then((r) => r.ok ? r.json() : null).then((progress2) => {
           if (!progress2) return;
-          setScrubPrepare((current2) => {
-            if (!current2 || current2.base !== scrubPrepareBase) return current2;
-            if (progress2.done >= progress2.total || Date.now() - current2.startedAt > 18e4) {
+          setScrubPrepare((current3) => {
+            if (!current3 || current3.base !== scrubPrepareBase) return current3;
+            if (progress2.done >= progress2.total || Date.now() - current3.startedAt > 18e4) {
               setPlaybackPaused(false);
               return null;
             }
-            return { ...current2, ...progress2 };
+            return { ...current3, ...progress2 };
           });
         }).catch(() => {
         });
@@ -38484,9 +41077,184 @@ ${cue.text}`).join("\n\n")}
       if (!spokenActive || !isPlaying) return;
       spokenQueueRef.current?.line(saidText ?? "");
     }, [spokenActive, isPlaying, saidText]);
+    const [translateSetting, setTranslateSettingState] = useState(() => getSubtitleTranslation());
+    const [translateTarget, setTranslateTargetState] = useState(() => getSubtitleTranslationTarget(lang));
+    useEffect(() => {
+      const sync = () => {
+        setTranslateSettingState(getSubtitleTranslation());
+        setTranslateTargetState(getSubtitleTranslationTarget(lang));
+      };
+      sync();
+      const offTranslate = onSubtitleTranslationChanged(sync);
+      const offPlayback = onPlaybackSettingsChanged(sync);
+      return () => {
+        offTranslate();
+        offPlayback();
+      };
+    }, [lang]);
+    const translateEngine = useAvailableTranslateEngine(translateSetting || showSubMenu || showMoreMenu);
+    const translateTargets = useTranslatableTargets(showMoreMenu && gearPage === "translate" ? translateEngine : null, TRANSLATE_LANG_CODES);
+    const translateLocked = isPlayerFeatureLocked("subtitleTranslation");
+    const translateOn = translateSetting && !translateLocked;
+    const translateTargetLabel = LANG_NAMES[translateTarget] ?? (translateTarget.toUpperCase() || "\u2014");
+    const translateTrackLang = activeSubtitleOption ? activeSubtitleOption.lang3 || activeSubtitleOption.language || null : null;
+    const translateFrom = normalizeLang(translateTrackLang);
+    const translateApplies = Boolean(translateEngine && activeSubtitleOption) && !learningMode && shouldTranslate({
+      trackLang: translateTrackLang,
+      target: translateTarget,
+      enabled: translateSetting,
+      locked: translateLocked
+    });
+    const [translateQueue, setTranslateQueue] = useState(null);
+    const [translateStatus, setTranslateStatus] = useState("idle");
+    const [, setTranslateTick] = useState(0);
+    const [translateModelNonce, setTranslateModelNonce] = useState(0);
+    const [translateDownloading, setTranslateDownloading] = useState(false);
+    const [translateDownloadPct, setTranslateDownloadPct] = useState(null);
+    const [translateSliding, setTranslateSliding] = useState(false);
+    const translateSlidingRef = useRef(false);
+    translateSlidingRef.current = translateSliding;
+    useEffect(() => {
+      if (!translateApplies || !translateEngine) {
+        setTranslateQueue(null);
+        setTranslateStatus("idle");
+        return;
+      }
+      const queue2 = createTranslateQueue(translateEngine, translateFrom, translateTarget, {
+        onUpdate: () => setTranslateTick((n) => n + 1),
+        onStatus: setTranslateStatus,
+        adaptiveGap: () => translateSlidingRef.current
+      });
+      setTranslateQueue(queue2);
+      return () => queue2.reset();
+    }, [translateApplies, translateEngine, translateFrom, translateTarget, activeSubId, url, translateModelNonce]);
+    const translateSourceText = translateQueue ? isMpvEngine ? mpv.subText ? stripSdh ? stripSdhText(mpv.subText) || null : mpv.subText : null : renderedSubtitleText : null;
+    const translatedText = translateQueue && translateSourceText ? translateQueue.peek(translateSourceText) : null;
+    useEffect(() => {
+      if (translateQueue && translateSourceText) translateQueue.request(translateSourceText);
+    }, [translateQueue, translateSourceText]);
+    const [translateTextProven, setTranslateTextProven] = useState(false);
+    useEffect(() => {
+      setTranslateTextProven(false);
+    }, [activeSubId, url]);
+    useEffect(() => {
+      if (translateQueue && isMpvEngine && mpv.subText) setTranslateTextProven(true);
+    }, [translateQueue, isMpvEngine, mpv.subText]);
+    const translateShowing = translateQueue !== null && translateStatus !== "same-language" && translateStatus !== "failed" && translateStatus !== "needs-model" && (!isMpvEngine || translateTextProven);
+    useEffect(() => {
+      setTranslateOverlay(translateShowing && isMpvEngine);
+    }, [translateShowing, isMpvEngine]);
+    const displayPrimaryText = translateShowing ? translatedText ?? translateSourceText : overlayPrimaryText;
+    const translateNoticeRef = useRef(null);
+    useEffect(() => {
+      if (translateStatus !== "failed" && translateStatus !== "needs-model") return;
+      const key = `${translateStatus}:${activeSubId}:${translateTarget}`;
+      if (translateNoticeRef.current === key) return;
+      translateNoticeRef.current = key;
+      showSecondaryNotice(t(translateStatus === "failed" ? "subtitleTranslationFailed" : "subtitleTranslationNeedsModel"));
+    }, [translateStatus]);
+    const translateFirstFrame = useMpv ? mpv.firstFrameRendered : hasStarted;
+    const [translateSeekNonce, setTranslateSeekNonce] = useState(0);
+    const translateLastTimeRef = useRef(realTime);
+    const translateRefillAtRef = useRef(Infinity);
+    useEffect(() => {
+      if (!translateQueue || !translateEngine) {
+        setTranslateSliding(false);
+        return;
+      }
+      let alive = true;
+      void wantsSlidingPrefetch(translateEngine, translateFrom, translateTarget).then((sliding) => {
+        if (alive) setTranslateSliding(sliding);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [translateQueue, translateEngine, translateFrom, translateTarget]);
+    useEffect(() => {
+      const prev = translateLastTimeRef.current;
+      translateLastTimeRef.current = realTime;
+      if (!translateQueue || cues.length === 0) return;
+      if (Math.abs(realTime - prev) > 3) {
+        translateQueue.dropPrefetch();
+        setTranslateSeekNonce((n) => n + 1);
+      } else if (translateSliding && realTime - subDelay >= translateRefillAtRef.current) {
+        translateRefillAtRef.current = Infinity;
+        setTranslateSeekNonce((n) => n + 1);
+      }
+    }, [realTime, translateQueue, cues.length, translateSliding]);
+    useEffect(() => {
+      if (!translateQueue || !translateFirstFrame || cues.length === 0) return;
+      const timer4 = window.setTimeout(() => {
+        const at = realTimeRef.current - subDelay;
+        const text3 = (raw) => stripSdh ? stripSdhText(raw) : raw;
+        if (translateSliding) {
+          const window_ = prefetchWindow(cues, at);
+          translateRefillAtRef.current = window_.refillAt;
+          if (window_.lines.length > 0) translateQueue.prefetch(window_.lines.map(text3));
+          return;
+        }
+        const startIndex = cues.findIndex((cue) => cue.end >= at);
+        if (startIndex < 0) return;
+        translateQueue.prefetch(cues.slice(startIndex).map((cue) => text3(cue.text)));
+      }, 1500);
+      return () => window.clearTimeout(timer4);
+    }, [translateQueue, translateFirstFrame, cues, translateSeekNonce, stripSdh, translateSliding]);
+    const downloadTranslateModel = useCallback(async () => {
+      const engine = translateEngine;
+      const from = translateQueue?.source();
+      if (!engine?.downloadModel || !from || translateDownloading) return;
+      setTranslateDownloading(true);
+      setTranslateDownloadPct(null);
+      try {
+        await engine.downloadModel(from, translateTarget, (fraction) => {
+          setTranslateDownloadPct(fraction === null ? null : Math.round(fraction * 100));
+        });
+        setTranslateModelNonce((n) => n + 1);
+      } catch (error) {
+        const notice = downloadErrorNoticeKey(error);
+        if (notice) showSecondaryNotice(t(notice));
+      } finally {
+        setTranslateDownloading(false);
+      }
+    }, [translateEngine, translateQueue, translateDownloading, translateTarget, showSecondaryNotice, t]);
+    useEffect(() => {
+      if (translateStatus !== "needs-model") return;
+      return onPackReady(() => setTranslateModelNonce((n) => n + 1));
+    }, [translateStatus]);
+    const translateCanDownload = translateStatus === "needs-model" && Boolean(translateEngine?.downloadModel);
+    const translateDownloadLabel = !translateDownloading ? t("subtitleTranslationDownload") : translateDownloadPct === null ? t("subtitleTranslationDownloading") : t("subtitleTranslationDownloadingPct").replace("{pct}", String(translateDownloadPct));
+    const [translateWeakDevice, setTranslateWeakDevice] = useState(false);
+    useEffect(() => {
+      if (!translateCanDownload || !translateEngine?.lowMemory) {
+        setTranslateWeakDevice(false);
+        return;
+      }
+      let alive = true;
+      void translateEngine.lowMemory().then((weak) => {
+        if (alive) setTranslateWeakDevice(weak);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [translateCanDownload, translateEngine]);
+    const toggleTranslate = () => {
+      if (translateLocked) {
+        setPlayerLockedSheet("subtitleTranslation");
+        return;
+      }
+      setSubtitleTranslation(!translateSetting);
+    };
+    const hpClockRef = useRef({ pos: 0, playing: false, at: Date.now() });
+    useEffect(() => {
+      hpClockRef.current = { pos: Math.max(0, realTime), playing: isPlaying, at: Date.now() };
+    }, [realTime, isPlaying]);
     const couchRef = useRef({ snapshot: () => null, run: () => {
-    }, said: () => [] });
+    }, said: () => [], hpSource: () => null });
     couchRef.current = {
+      // Samma ingång och samma ljudspår som spelas (ljudspårets plats = ffmpegs 0:a:N, som klippet).
+      hpSource: () => headphonesSourceFor({ kind: mediaType === "tv" ? "episode" : "movie", url, audioIndex: clipAudioPos, headers: requestHeaders, isLive: isLiveStreamUrl }),
       said: () => {
         const now2 = realTimeRef.current;
         return saidBufferRef.current.filter((c) => c.start >= now2 - 30 && c.start <= now2 + 1);
@@ -38583,6 +41351,9 @@ ${cue.text}`).join("\n\n")}
             case "sleep":
               setSleepTimer(sleepStateFor(cmd.mode, Date.now()));
               return;
+            case "host-mute":
+              if (muted !== cmd.on) toggleMute();
+              return;
             default:
               throw new Error("unsupported");
           }
@@ -38594,11 +41365,16 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => registerCouchPlayer({
       snapshot: () => couchRef.current.snapshot(),
       run: (cmd) => couchRef.current.run(cmd),
-      said: () => couchRef.current.said()
+      said: () => couchRef.current.said(),
+      headphones: {
+        clock: () => hpClockRef.current,
+        source: () => couchRef.current.hpSource(),
+        mute: (on) => couchRef.current.run({ id: "hp-restore", type: "host-mute", on })
+      }
     }), []);
     useEffect(() => {
       notifyCouchState();
-    }, [isPlaying, title, season, episode, totalDuration, volume, muted, activeAudioTrack, audioTracks.length, activeSubId, subtitleOptions.length, subDelay, nightMode, Boolean(activeIntro), outroSegment, streams?.currentUrl, streams?.items.length, sleepTimer, episodes?.current]);
+    }, [isPlaying, title, season, episode, totalDuration, volume, muted, activeAudioTrack, audioTracks.length, activeSubId, subtitleOptions.length, subDelay, nightMode, Boolean(activeIntro), outroSegment, streams?.currentUrl, streams?.items.length, sleepTimer, episodes?.current, url]);
     const couchPosRef = useRef(null);
     useEffect(() => {
       const now2 = Date.now();
@@ -38754,13 +41530,31 @@ ${cue.text}`).join("\n\n")}
                   thumb && thumb.single && scrubPreview && scrubPreview.urlTemplate.includes("/api/trickplay/grab") ? (gridIndices(scrubPreview.intervalMs, totalDuration, thumb.idx).forEach((n) => {
                     loadScrubThumb(`${scrubPreview.urlTemplate.replace("{index}", String(n))}&peek=1`);
                   }), null) : null,
-                  /* @__PURE__ */ jsx("div", { className: "px-2 py-1", children: fmt(seekTime) })
+                  (() => {
+                    const kapitel = chapterLabelAt(chapterList, seekTime);
+                    return /* @__PURE__ */ jsxs("div", { className: "px-2 py-1", children: [
+                      fmt(seekTime),
+                      kapitel ? /* @__PURE__ */ jsxs("span", { className: "ml-1.5 text-white/70", children: [
+                        "\xB7 ",
+                        kapitel
+                      ] }) : null
+                    ] });
+                  })()
                 ]
               }
             );
           })() : null,
           totalDuration > 0 ? /* @__PURE__ */ jsxs(Fragment2, { children: [
             /* @__PURE__ */ jsx("div", { className: `absolute inset-y-0 left-0 rounded-full ${seekFillColorClass} ${seekFillStyleClass}`, style: { width: `${seekPercent}%` } }),
+            chapterTickPcts.map((pct2) => /* @__PURE__ */ jsx(
+              "div",
+              {
+                "aria-hidden": true,
+                className: "pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-black/70",
+                style: { left: `${pct2}%` }
+              },
+              `chapter-${pct2}`
+            )),
             playerLayout.seekBarDot ? /* @__PURE__ */ jsx(
               "div",
               {
@@ -38884,8 +41678,8 @@ ${cue.text}`).join("\n\n")}
         if (!pinch.handled && (ratio > 1.25 || ratio < 0.8)) {
           pinch.handled = true;
           const modes = ASPECT_RATIO_MODES;
-          const current2 = modes.indexOf(aspectRatioMode);
-          const next3 = modes[(current2 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
+          const current3 = modes.indexOf(aspectRatioMode);
+          const next3 = modes[(current3 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
           setAspectRatioMode(next3);
           showGestureHud("aspect", 0, getAspectRatioLabel(next3, t));
         }
@@ -38982,7 +41776,7 @@ ${cue.text}`).join("\n\n")}
       if (opening && castDevices.length === 0) void scanCastDevices();
       if (opening && isMpvEngine && !airplaySession) void prepareAirplaySession();
     };
-    const sleepModeLabel = (mode) => mode === "off" ? t("plSleepOff") : mode === "end" ? t("plSleepEnd") : t("plSleepMinutes").replace("{n}", String(mode));
+    const sleepModeLabel = (mode) => mode === "off" ? t("plSleepOff") : mode === "end" ? t("plSleepEnd") : mode === "goodnight" ? t("plSleepGoodnight") : t("plSleepMinutes").replace("{n}", String(mode));
     const sleepStateLabel = () => {
       const remaining = sleepTimerRemainingMs(sleepTimer, Date.now());
       if (remaining == null) return sleepModeLabel(sleepTimer.mode);
@@ -39574,9 +42368,9 @@ ${cue.text}`).join("\n\n")}
                           let mpvMediaTitle = null;
                           if (useMpv) {
                             try {
-                              const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-                              mpvFilename = await invoke7("mpv_get_property_ts", { name: "filename" }).catch(() => null);
-                              mpvMediaTitle = await invoke7("mpv_get_property_ts", { name: "media-title" }).catch(() => null);
+                              const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+                              mpvFilename = await invoke8("mpv_get_property_ts", { name: "filename" }).catch(() => null);
+                              mpvMediaTitle = await invoke8("mpv_get_property_ts", { name: "media-title" }).catch(() => null);
                             } catch {
                             }
                           }
@@ -39972,7 +42766,7 @@ ${cue.text}`).join("\n\n")}
                   },
                   index2
                 )) }),
-                (overlayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
+                (displayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
                    seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30). */
                 /* @__PURE__ */ jsxs(
                   "div",
@@ -39982,7 +42776,7 @@ ${cue.text}`).join("\n\n")}
                     children: [
                       secondaryNotice && /* @__PURE__ */ jsx("div", { className: "mb-1 rounded-md bg-black/70 px-3 py-1 text-xs text-white/90", children: secondaryNotice }),
                       [
-                        { text: overlayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
+                        { text: displayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
                         { text: overlaySecondaryText, scale: 0.85, color: secondarySubColor, key: "secondary" }
                       ].filter((line) => line.text).map((line) => /* @__PURE__ */ jsx(
                         "div",
@@ -40225,6 +43019,7 @@ ${cue.text}`).join("\n\n")}
                                 return;
                               }
                               const next2 = !learningMode;
+                              if (next2 && translateSetting) setSubtitleTranslation(false);
                               setLearningModeState(next2);
                               setLearningMode(next2);
                               if (!next2) setSubMenuSlot("primary");
@@ -40237,6 +43032,36 @@ ${cue.text}`).join("\n\n")}
                             ]
                           }
                         ) }),
+                        translateEngine && /* @__PURE__ */ jsxs("div", { className: "px-4 pb-2", children: [
+                          /* @__PURE__ */ jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              "aria-pressed": translateOn,
+                              onClick: toggleTranslate,
+                              className: `flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${translateOn ? "border-white/25 bg-white/10 text-white" : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"}`,
+                              title: t("subtitleTranslationDesc"),
+                              children: [
+                                /* @__PURE__ */ jsx("span", { children: t("subtitleTranslationTo").replace("{lang}", translateTargetLabel) }),
+                                /* @__PURE__ */ jsx("span", { className: "text-slate-400", children: t(translateOn ? "on" : "off") })
+                              ]
+                            }
+                          ),
+                          translateCanDownload && /* @__PURE__ */ jsx(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              disabled: translateDownloading,
+                              onClick: () => void downloadTranslateModel(),
+                              className: "mt-1 flex w-full items-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-xs text-slate-200 transition hover:border-white/20",
+                              children: translateDownloadLabel
+                            }
+                          ),
+                          translateCanDownload && translateWeakDevice && /* rem, inte px: växer med gränssnittsskalan (synläget) som knapparna ovanför. */
+                          /* @__PURE__ */ jsx("p", { className: "mt-1 px-1 text-[0.6875rem] leading-snug text-amber-200/90", children: t("subtitleTranslationWeakDevice") })
+                        ] }),
                         spokenSubsSupported && /* @__PURE__ */ jsx("div", { className: "px-4 pb-2", children: /* @__PURE__ */ jsxs(
                           "button",
                           {
@@ -40367,6 +43192,16 @@ ${cue.text}`).join("\n\n")}
                     style: { opacity: sleepDimOpacity(sleepFade), transition: "opacity 1.2s linear" }
                   }
                 ),
+                goodnightScreen && /* @__PURE__ */ jsx(
+                  GoodnightScreen,
+                  {
+                    dark: goodnightDark,
+                    title: t("goodnightTitle"),
+                    subtitle: t("goodnightSubtitle"),
+                    onDismiss: handleClose
+                  }
+                ),
+                kidsTimeUp && /* @__PURE__ */ jsx(KidsTimeUpScreen, { onClose: handleClose, onResume: resumeAfterKidsBonus }),
                 showStillWatchingPrompt && /* @__PURE__ */ jsx("div", { "data-still-watching": "", ...isTv ? { "data-panel-root": "1" } : {}, className: "absolute inset-0 z-[58] flex items-center justify-center bg-black/55 px-4 backdrop-blur-sm", onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ jsxs("div", { className: "w-full max-w-md rounded-3xl border border-white/10 bg-slate-950/90 p-6 text-center shadow-2xl", children: [
                   /* @__PURE__ */ jsx("p", { className: "text-xs uppercase tracking-[0.24em] text-slate-400", children: t("playbackTitle") }),
                   /* @__PURE__ */ jsx("h3", { className: "mt-3 text-2xl font-semibold text-white", children: stillWatchingReason === "sleep" ? t("plSleepStillThere") : t("stillWatching") }),
@@ -40420,6 +43255,20 @@ ${cue.text}`).join("\n\n")}
                   },
                   momentNotice.id
                 ) : null,
+                stingerNotice ? /* @__PURE__ */ jsxs(
+                  "div",
+                  {
+                    role: "status",
+                    className: "pointer-events-none absolute right-6 top-16 z-[56] flex items-center gap-3 rounded-full border border-amber-200/20 bg-[rgba(13,14,22,0.88)] px-5 py-2.5 text-[15px] font-medium text-white shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-md",
+                    children: [
+                      /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", className: "flex-shrink-0 text-amber-200", "aria-hidden": "true", children: [
+                        /* @__PURE__ */ jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
+                        /* @__PURE__ */ jsx("path", { d: "M2 8h20M6 4l2 4M11 4l2 4M16 4l2 4" })
+                      ] }),
+                      stingerNotice
+                    ]
+                  }
+                ) : null,
                 skipButtonUp && openSurface === null && /* @__PURE__ */ jsxs(
                   "div",
                   {
@@ -40442,7 +43291,7 @@ ${cue.text}`).join("\n\n")}
                           onClick: () => seekToAbsolute(skipButtonEnd),
                           className: "flex items-center gap-2 py-1.5 pr-2 text-sm font-medium text-white",
                           children: [
-                            shouldShowSkipIntroButton && activeIntro ? t("skipIntro") : t("skipLearned"),
+                            showAdSkip ? t("skipAd") : shouldShowSkipIntroButton && activeIntro ? t("skipIntro") : t("skipLearned"),
                             /* @__PURE__ */ jsx("svg", { className: "h-[15px] w-[15px]", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", children: /* @__PURE__ */ jsx("path", { d: "m9 6 6 6-6 6" }) })
                           ]
                         }
@@ -40452,7 +43301,14 @@ ${cue.text}`).join("\n\n")}
                         {
                           type: "button",
                           "data-f": isTv ? "1" : void 0,
-                          onClick: () => setSkipIntroDismissed(true),
+                          onClick: () => {
+                            if (showAdSkip && activeAd) {
+                              const start2 = activeAd.start;
+                              setAdDismissed((prev) => new Set(prev).add(start2));
+                            } else {
+                              setSkipIntroDismissed(true);
+                            }
+                          },
                           title: t("dismiss"),
                           "aria-label": t("dismiss"),
                           className: "flex h-7 w-7 flex-none items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white",
@@ -41036,7 +43892,7 @@ ${cue.text}`).join("\n\n")}
                                   type: "button",
                                   ...dtStation,
                                   "data-f": isTv ? "1" : void 0,
-                                  onClick: () => setDvColorFallbackMuted((current2) => !current2),
+                                  onClick: () => setDvColorFallbackMuted((current3) => !current3),
                                   className: dtMoreRowClass,
                                   children: [
                                     /* @__PURE__ */ jsxs("svg", { className: dtMoreIconClass, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", children: [
@@ -41188,13 +44044,27 @@ ${cue.text}`).join("\n\n")}
         ]
       }
     );
-    return portalEl ? (0, import_react_dom4.createPortal)(content, portalEl) : content;
+    return portalEl ? (0, import_react_dom6.createPortal)(content, portalEl) : content;
   }
-  var import_react_dom4, import_core6, import_window2, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
+  function VideoPlayerModal(props) {
+    const [kidsProfile] = useState(() => isKidsProfileActive());
+    if (!kidsProfile) return /* @__PURE__ */ jsx(VideoPlayerModalInner, { ...props });
+    return /* @__PURE__ */ jsx(
+      KidsPlayerGate,
+      {
+        input: { tmdbId: props.tmdbId, mediaType: props.mediaType, mediaId: props.mediaId, sourceKind: props.sourceKind },
+        onClose: props.onClose,
+        children: /* @__PURE__ */ jsx(VideoPlayerModalInner, { ...props })
+      }
+    );
+  }
+  var import_react_dom6, import_core7, import_window2, import_event3, TRANSLATE_LANG_CODES, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
   var init_video_player_modal = __esm({
     "components/player/video-player-modal.tsx"() {
       "use strict";
       "use client";
+      init_ad_skip();
+      init_stalker_bridge_url();
       init_start_title();
       init_watched_threshold();
       init_mobile_data_guard();
@@ -41209,8 +44079,14 @@ ${cue.text}`).join("\n\n")}
       init_series_track_store();
       init_react_shim();
       init_timing();
-      import_react_dom4 = __toESM(require_react_dom());
-      import_core6 = __toESM(require_core());
+      import_react_dom6 = __toESM(require_react_dom());
+      init_settings();
+      init_ratings_client();
+      init_kids_player_gate();
+      init_kids_time_up_screen();
+      init_budget_ticker();
+      init_budget();
+      import_core7 = __toESM(require_core());
       import_window2 = __toESM(require_window());
       init_transparent_webview();
       init_platform_os();
@@ -41219,11 +44095,20 @@ ${cue.text}`).join("\n\n")}
       init_recorder();
       init_profile_storage_shim();
       init_profile_avatar();
+      init_goodnight_screen();
+      init_goodnight();
       init_sleep_timer();
       init_playback_settings();
       init_spoken_subtitles();
       init_spoken_subtitles_engine();
       init_spoken_subtitles_settings();
+      init_decide();
+      init_queue();
+      init_settings2();
+      init_use_translate_engine();
+      init_pack_download();
+      init_prefetch();
+      init_targets();
       init_player_open();
       init_use_barcode_recorder();
       init_barcode_settings();
@@ -41238,12 +44123,16 @@ ${cue.text}`).join("\n\n")}
       init_playback_watched();
       init_incognito();
       init_use_incognito();
+      init_guest_session();
       init_scrobble_fanout();
       init_learned_skip();
       init_learned_skip_store();
       init_player_layout();
       init_player_tuning_panel();
       init_use_supporter();
+      import_event3 = __toESM(require_event());
+      init_rtx_video();
+      init_rtx_video_controls();
       init_supporter_gate();
       init_video_tuning();
       init_audio_tuning();
@@ -41272,7 +44161,10 @@ ${cue.text}`).join("\n\n")}
       init_player_episodes_panel();
       init_player_streams_panel();
       init_host_bridge();
+      init_headphones_host();
       init_player_snapshot();
+      init_host_info();
+      init_credits_stinger();
       init_homekit_client();
       init_plugin_sdk();
       init_use_continue_frame_capture();
@@ -41320,9 +44212,12 @@ ${cue.text}`).join("\n\n")}
       init_tauri_native_player();
       init_clip_export();
       init_player_chapters();
+      init_file_chapters();
+      init_android_direct_stream();
       init_player_moments();
       init_debug_log_queue();
       init_jsx_runtime_shim();
+      TRANSLATE_LANG_CODES = Object.keys(LANG_NAMES);
       EMBEDDED_SUBTITLES_ENABLED = true;
       PLAYER_UI_TICK_MS = 250;
       BROWSER_START_TIMEOUT_MS = 3e4;
@@ -41532,7 +44427,7 @@ ${cue.text}`).join("\n\n")}
     if (failed !== void 0 && Date.now() - failed < FAILURE_BACKOFF_MS) {
       return Promise.resolve(stale ? creditsOf(stale) : null);
     }
-    const running2 = inflight8.get(personId);
+    const running2 = inflight9.get(personId);
     if (running2) return running2;
     const request = (async () => {
       try {
@@ -41549,10 +44444,10 @@ ${cue.text}`).join("\n\n")}
         failedAt.set(personId, Date.now());
         return stale ? creditsOf(stale) : null;
       } finally {
-        inflight8.delete(personId);
+        inflight9.delete(personId);
       }
     })();
-    inflight8.set(personId, request);
+    inflight9.set(personId, request);
     return request;
   }
   function readWatchedIndex() {
@@ -41629,7 +44524,7 @@ ${cue.text}`).join("\n\n")}
       return matchWatchedCreditItems(credits, index2);
     }, [credits, index2]);
   }
-  var CACHE_KEY, FAILURE_BACKOFF_MS, SAVE_DEBOUNCE_MS, file, saveTimer, inflight8, failedAt;
+  var CACHE_KEY, FAILURE_BACKOFF_MS, SAVE_DEBOUNCE_MS, file, saveTimer, inflight9, failedAt;
   var init_cast_recognition = __esm({
     "lib/cast-recognition.ts"() {
       "use client";
@@ -41645,7 +44540,7 @@ ${cue.text}`).join("\n\n")}
       SAVE_DEBOUNCE_MS = 400;
       file = null;
       saveTimer = null;
-      inflight8 = /* @__PURE__ */ new Map();
+      inflight9 = /* @__PURE__ */ new Map();
       failedAt = /* @__PURE__ */ new Map();
     }
   });
@@ -41860,9 +44755,9 @@ ${cue.text}`).join("\n\n")}
     const [stillIndex, setStillIndex] = useState(null);
     const stillLightbox = stillIndex != null ? stills[stillIndex] ?? null : null;
     const setStillLightbox = (still) => setStillIndex(still ? Math.max(0, stills.indexOf(still)) : null);
-    const stepStill = (delta) => setStillIndex((current2) => {
-      if (current2 == null || stills.length === 0) return current2;
-      return (current2 + delta + stills.length) % stills.length;
+    const stepStill = (delta) => setStillIndex((current3) => {
+      if (current3 == null || stills.length === 0) return current3;
+      return (current3 + delta + stills.length) % stills.length;
     });
     const swipeStartRef = useRef(null);
     useEffect(() => {
@@ -41989,7 +44884,7 @@ ${cue.text}`).join("\n\n")}
                 ...station,
                 "data-cast-sort": "",
                 "data-f-left": "[data-cast-search]",
-                onClick: () => setSort((current2) => current2 === "billing" ? "name" : current2 === "name" ? "popularity" : "billing"),
+                onClick: () => setSort((current3) => current3 === "billing" ? "name" : current3 === "name" ? "popularity" : "billing"),
                 className: `flex items-center gap-2 rounded-full bg-[#fcfcff14] text-slate-100 transition hover:bg-[#fcfcff22] h-10 px-4 text-sm`,
                 children: [
                   sortLabel,
@@ -42702,8 +45597,8 @@ ${cue.text}`).join("\n\n")}
          */
         emit(eventName, arg) {
           if (eventName in this.eventListeners) {
-            const listeners10 = this.eventListeners[eventName];
-            for (const listener of listeners10)
+            const listeners11 = this.eventListeners[eventName];
+            for (const listener of listeners11)
               listener(arg);
             return true;
           }
@@ -43013,6 +45908,8 @@ ${cue.text}`).join("\n\n")}
     getHls: () => getHls,
     getHomeBackgroundUrls: () => getHomeBackgroundUrls,
     getHomeOverridePluginId: () => getHomeOverridePluginId,
+    getKidsRemainingSeconds: () => getKidsRemainingSeconds,
+    getKidsSettings: () => getKidsSettings,
     getLibraryMode: () => getLibraryMode,
     getMdblistApiKey: () => getMdblistApiKey,
     getMovieWatchlist: () => getMovieWatchlist,
@@ -43048,6 +45945,7 @@ ${cue.text}`).join("\n\n")}
     isAutoRemoveWatchedMoviesEnabled: () => isAutoRemoveWatchedMoviesEnabled,
     isAutoUnfollowFinishedSeriesEnabled: () => isAutoUnfollowFinishedSeriesEnabled,
     isDesktopTauriEnv: () => isDesktopTauriEnv,
+    isKidsProfileActive: () => isKidsProfileActive,
     isLibraryScanRunning: () => isLibraryScanRunning2,
     isMovieWatched: () => isMovieWatched,
     isPluginDesktopHost: () => isPluginDesktopHost,
@@ -43080,6 +45978,7 @@ ${cue.text}`).join("\n\n")}
     onAuthCapabilitiesChanged: () => onAuthCapabilitiesChanged,
     onHomeBackgroundChanged: () => onHomeBackgroundChanged,
     onHomeOverridePluginChanged: () => onHomeOverridePluginChanged,
+    onKidsSettingsChanged: () => onKidsSettingsChanged,
     onLibraryModeChanged: () => onLibraryModeChanged,
     onLibraryScanChanged: () => onLibraryScanChanged2,
     onLibretroStopped: () => onLibretroStopped,
@@ -43187,6 +46086,10 @@ ${cue.text}`).join("\n\n")}
     if (typeof window === "undefined") return;
     window.dispatchEvent(new CustomEvent(BROWSE_BACK_EVENT));
   }
+  function getKidsRemainingSeconds() {
+    const id = getActiveProfileId();
+    return id && isKidsProfileActive() ? remainingKidsSeconds(id, Date.now()) : null;
+  }
   function activeProfileHasPin() {
     const id = getActiveProfileId();
     return id ? profileHasPin(id) : false;
@@ -43277,9 +46180,9 @@ ${cue.text}`).join("\n\n")}
     channelHost()?.rememberChannelStream?.(token);
   }
   function channelSourceCacheSetting() {
-    const cache7 = channelHost()?.sourceCache;
-    if (!cache7 || !cache7.isAndroid()) return null;
-    return { isPhone: cache7.isPhone(), get: cache7.get, set: cache7.set };
+    const cache8 = channelHost()?.sourceCache;
+    if (!cache8 || !cache8.isAndroid()) return null;
+    return { isPhone: cache8.isPhone(), get: cache8.get, set: cache8.set };
   }
   function resolvePluginText(text3, lang) {
     if (typeof text3 === "string") return text3;
@@ -43302,8 +46205,8 @@ ${cue.text}`).join("\n\n")}
   async function pickPluginFolder() {
     if (typeof window === "undefined") return null;
     if (isPluginDesktopHost()) {
-      const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-      return invoke7("pick_folder");
+      const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+      return invoke8("pick_folder");
     }
     try {
       const response = await fetch("/api/pick-folder", { method: "POST" });
@@ -43316,13 +46219,13 @@ ${cue.text}`).join("\n\n")}
   }
   async function pickPluginFiles(filters) {
     if (!isPluginDesktopHost()) return null;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7("pick_files", { filters: filters ?? null });
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8("pick_files", { filters: filters ?? null });
   }
   async function scanPluginDirectory(directory, extensions) {
     if (!isPluginDesktopHost()) return null;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    const files = await invoke7("scan_directory_files", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const files = await invoke8("scan_directory_files", {
       directory,
       extensions: extensions ?? null
     });
@@ -43363,8 +46266,8 @@ ${cue.text}`).join("\n\n")}
   }
   async function checkPluginPathExists(path) {
     if (!isPluginDesktopHost()) return false;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7("check_path_exists", { path });
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8("check_path_exists", { path });
   }
   async function launchPluginProgram(program, args) {
     if (!isPluginDesktopHost()) {
@@ -43379,9 +46282,9 @@ ${cue.text}`).join("\n\n")}
       const candidate = args[0]?.trim() ?? "";
       return /^https?:\/\//i.test(candidate) ? candidate : null;
     };
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
     try {
-      return await invoke7("launch_program", { program, args });
+      return await invoke8("launch_program", { program, args });
     } catch (error) {
       const url = inferUrlFromLaunchArgs();
       if (url && typeof window !== "undefined") {
@@ -43398,8 +46301,8 @@ ${cue.text}`).join("\n\n")}
       beginStreamTimelineFor(getStreamTimingTarget() ?? url);
       markStreamPhase("request-sent", { via: "plugin" });
     }
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    const payload = await invoke7("desktop_stream_lookup", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const payload = await invoke8("desktop_stream_lookup", {
       url,
       streamProviderName: streamProviderName ?? null,
       timeoutMs: timeoutMs ?? null
@@ -43411,8 +46314,8 @@ ${cue.text}`).join("\n\n")}
   async function lookupPluginStreamsBatch(requests) {
     if (!isPluginDesktopHost()) return null;
     if (requests.length === 0) return { streams: [], failures: [] };
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7("desktop_stream_lookup_batch", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8("desktop_stream_lookup_batch", {
       requests: requests.map((request) => ({
         url: request.url,
         streamProviderName: request.streamProviderName ?? null,
@@ -43424,8 +46327,8 @@ ${cue.text}`).join("\n\n")}
   async function lookupPluginStreamsBatchRanked(requests, mediaType, season, episode) {
     if (!isPluginDesktopHost()) return null;
     if (requests.length === 0) return { streams: [], failures: [] };
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7("desktop_stream_lookup_batch_ranked", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8("desktop_stream_lookup_batch_ranked", {
       requests: requests.map((request) => ({
         url: request.url,
         streamProviderName: request.streamProviderName ?? null,
@@ -43441,9 +46344,9 @@ ${cue.text}`).join("\n\n")}
     if (!isPluginDesktopHost()) return false;
     const stage = payload.stage.trim();
     if (!stage) return false;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
     try {
-      return await invoke7("playback_session_telemetry", {
+      return await invoke8("playback_session_telemetry", {
         payload: {
           sessionId: payload.sessionId ?? null,
           stage,
@@ -43458,8 +46361,8 @@ ${cue.text}`).join("\n\n")}
   }
   async function cancelDesktopPlaybackSessions(reason) {
     if (!isPluginDesktopHost()) return;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    await invoke7("playback_session_cancel_all", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    await invoke8("playback_session_cancel_all", {
       reason: reason?.trim() || null
     });
   }
@@ -43468,8 +46371,8 @@ ${cue.text}`).join("\n\n")}
     const normalized = pathAndQuery.trim();
     if (!normalized.startsWith("/api/")) return null;
     try {
-      const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-      return await invoke7("desktop_api_query", {
+      const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+      return await invoke8("desktop_api_query", {
         pathAndQuery: normalized,
         timeoutMs: timeoutMs ?? null
       });
@@ -43481,30 +46384,30 @@ ${cue.text}`).join("\n\n")}
     if (!isPluginDesktopHost()) {
       throw new Error("Libretro embedding is only available in the desktop app.");
     }
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    await invoke7("libretro_launch", { corePath, romPath });
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    await invoke8("libretro_launch", { corePath, romPath });
   }
   async function stopLibretroGame() {
     if (!isPluginDesktopHost()) return;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    await invoke7("libretro_stop");
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    await invoke8("libretro_stop");
   }
   async function setLibretroBounds(x, y, w, h, windowHeight, scale) {
     if (!isPluginDesktopHost()) return;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    await invoke7("libretro_set_bounds", { x, y, w, h, windowHeight, scale });
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    await invoke8("libretro_set_bounds", { x, y, w, h, windowHeight, scale });
   }
   async function sendLibretroInput(buttons) {
     if (!isPluginDesktopHost()) return;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    await invoke7("libretro_set_input", { buttons });
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    await invoke8("libretro_set_input", { buttons });
   }
   function onLibretroStopped(handler) {
     if (!isPluginDesktopHost()) return () => {
     };
     let unlisten = null;
-    Promise.resolve().then(() => __toESM(require_event())).then(({ listen: listen3 }) => {
-      listen3("libretro://stopped", handler).then((fn) => {
+    Promise.resolve().then(() => __toESM(require_event())).then(({ listen: listen4 }) => {
+      listen4("libretro://stopped", handler).then((fn) => {
         unlisten = fn;
       });
     });
@@ -43581,9 +46484,12 @@ ${cue.text}`).join("\n\n")}
       init_client();
       init_mode();
       init_profile_storage_shim();
+      init_budget();
+      init_settings();
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
+      init_settings();
       init_tv_focus_shim();
       init_tv_hold();
       init_tv_hold();
@@ -43645,14 +46551,14 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/index.ts
   var runtime_exports = {};
   __export(runtime_exports, {
     ChannelsPlugin: () => ChannelsPlugin,
     default: () => runtime_default
   });
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/strings.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/strings.ts
   var S = {
     pluginName: { en: "LumoviTV", sv: "LumoviTV", de: "LumoviTV", fr: "LumoviTV", es: "LumoviTV" },
     description: { en: "Personal linear TV channels", sv: "Personliga linj\xE4ra TV-kanaler", de: "Pers\xF6nliche lineare TV-Sender", fr: "Cha\xEEnes de t\xE9l\xE9vision lin\xE9aires personnelles", es: "Canales de televisi\xF3n lineal personales" },
@@ -43865,14 +46771,14 @@ ${cue.text}`).join("\n\n")}
     Politics: { en: "Politics", sv: "Politik", de: "Politik", fr: "Politique", es: "Pol\xEDtica" }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/bootstrap.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/bootstrap.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/state/store.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/state/store.ts
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/genres.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/genres.ts
   var ALIAS = {
     "sci-fi": "science fiction",
     "sci fi": "science fiction",
@@ -43902,7 +46808,7 @@ ${cue.text}`).join("\n\n")}
     return [...set];
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/model/channel.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/model/channel.ts
   var ERA_RANGES = {
     "70s": [1970, 1979],
     "80s": [1980, 1989],
@@ -44038,7 +46944,7 @@ ${cue.text}`).join("\n\n")}
     return words.slice(0, 2).map((w) => w[0].toLocaleUpperCase()).join("");
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/model/lock.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/model/lock.ts
   var MIN = 6e4;
   var LOCK_SPAN_MS = 6 * 36e5;
   var LOCK_RENEW_MS = 3 * 36e5;
@@ -44113,7 +47019,7 @@ ${cue.text}`).join("\n\n")}
     return ok ? { sig, slots } : null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/model/schedule.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/model/schedule.ts
   var EPOCH = new Date(2026, 0, 1, 0, 0, 0).getTime();
   var MIN2 = 6e4;
   var DAY_MIN = 24 * 60;
@@ -44298,7 +47204,7 @@ ${cue.text}`).join("\n\n")}
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/pool.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/pool.ts
   var DEFAULT_RUNTIME = { movie: 100, episode: 45 };
   var LENGTH_TEST = {
     any: () => true,
@@ -44330,9 +47236,9 @@ ${cue.text}`).join("\n\n")}
     for (const item of items2) {
       const identified = item.tmdbId != null && (item.kind === "movie" || item.season != null && item.episode != null);
       const key = identified ? `tmdb:${item.tmdbId}:${item.season ?? ""}:${item.episode ?? ""}` : `ref:${item.ref}`;
-      const current2 = best.get(key);
-      if (!current2) best.set(key, item);
-      else if (better(item, current2)) best.set(key, item);
+      const current3 = best.get(key);
+      if (!current3) best.set(key, item);
+      else if (better(item, current3)) best.set(key, item);
     }
     return [...best.values()];
   }
@@ -44428,7 +47334,7 @@ ${cue.text}`).join("\n\n")}
     return items2.filter((item) => kept.has(item.seriesKey ?? item.ref));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/pool-pack.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/pool-pack.ts
   var POOL_PACK_VERSION = 3;
   function packPlay(play, source) {
     if (play.type === "library") {
@@ -44513,7 +47419,7 @@ ${cue.text}`).join("\n\n")}
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/title-clean.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/title-clean.ts
   var JUNK_WORDS = /* @__PURE__ */ new Set(["com", "net", "org", "www", "mkv", "mp4", "avi", "rip", "dual", "multi", "latino", "castellano", "subs", "sub"]);
   var mixed = (w) => /[a-z]/i.test(w) && /\d/.test(w);
   function cleanTitle(raw) {
@@ -44533,7 +47439,7 @@ ${cue.text}`).join("\n\n")}
     return /\bs\d{1,2}\s*[-e]\s*\d{1,3}\b|\b\d{1,2}x\d{1,3}\b|\bs\d{1,2}e\d{1,3}/i.test(raw);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/runtime-fix.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/runtime-fix.ts
   var MAX_FIXES = 600;
   function noteDuration(fixes, ref, seconds2) {
     if (!Number.isFinite(seconds2) || seconds2 < 60 || seconds2 > 12 * 3600) return null;
@@ -44571,7 +47477,7 @@ ${cue.text}`).join("\n\n")}
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/sources.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/sources.ts
   var isVodSourceId = (id) => id.startsWith("xtream-vod:");
   function librarySides(t) {
     const ids = t.sources && t.sources.length > 0 ? t.sources : t.sourceId ? [t.sourceId] : [];
@@ -44601,10 +47507,10 @@ ${cue.text}`).join("\n\n")}
   var PAGE = 200;
   var MAX_TITLES2 = 600;
   var WATCHLIST_SEASONS = 3;
-  function pickRuntime(known, metaMin, fallback) {
+  function pickRuntime(known, metaMin, fallback2) {
     if (known != null && known > 0) return { runtimeMin: known, runtimeKnown: true };
     if (metaMin != null && metaMin > 0) return { runtimeMin: metaMin, runtimeKnown: true };
-    return { runtimeMin: fallback, runtimeKnown: false };
+    return { runtimeMin: fallback2, runtimeKnown: false };
   }
   var uncached = (deps, refs) => refs.filter((r) => deps.meta.get(r.kind, r.tmdbId) == null);
   var idle = (deps) => deps.waitForIdle ? deps.waitForIdle().catch(() => {
@@ -44689,10 +47595,10 @@ ${cue.text}`).join("\n\n")}
     }
     return items2;
   }
-  var libraryStream = (side) => async (deps, emit4, opts = {}) => {
+  var libraryStream = (side) => async (deps, emit6, opts = {}) => {
     const all = await sharedLibraryTitles(deps, opts);
     const titles = all.filter((t) => librarySides(t)[side]);
-    const rebuild = () => emit4(buildLibraryItems(titles, deps, side));
+    const rebuild = () => emit6(buildLibraryItems(titles, deps, side));
     rebuild();
     const kindOf = (t) => t.kind === "movie" ? "movie" : "tv";
     const matched = await matchUnmatched(deps, titles.filter((t) => t.tmdbId == null).map((t) => matchRef(kindOf(t), t.title, t.year)));
@@ -44732,17 +47638,17 @@ ${cue.text}`).join("\n\n")}
     }
     return items2;
   }
-  var streamWatchlistItems = async (deps, emit4) => {
+  var streamWatchlistItems = async (deps, emit6) => {
     await idle(deps);
     const movies = deps.getMovieWatchlist();
     const shows = deps.getWatchlist();
     const perShow = shows.map(() => []);
     const build = () => [...buildWatchlistMovies(movies, deps), ...perShow.flat()];
-    emit4(build());
+    emit6(build());
     await enrich(deps, [
       ...movies.map((m) => ({ kind: "movie", tmdbId: m.tmdbId })),
       ...shows.map((s) => ({ kind: "tv", tmdbId: s.tmdbId }))
-    ], () => emit4(build()));
+    ], () => emit6(build()));
     if (shows.length === 0) return;
     await idle(deps);
     let cursor = 0;
@@ -44782,9 +47688,9 @@ ${cue.text}`).join("\n\n")}
       }
     };
     await Promise.all(Array.from({ length: Math.min(2, shows.length) }, worker));
-    emit4(build());
+    emit6(build());
   };
-  async function loadTitleFallback(titles, deps, emit4, opts = {}) {
+  async function loadTitleFallback(titles, deps, emit6, opts = {}) {
     const wanted = titles.filter((t) => t.tmdbId != null);
     if (wanted.length === 0) return;
     const movies = wanted.filter((t) => t.kind === "movie");
@@ -44848,7 +47754,7 @@ ${cue.text}`).join("\n\n")}
     await idle(deps);
     await deps.meta.ensure(wanted.map((t) => ({ kind: t.kind, tmdbId: t.tmdbId }))).catch(() => {
     });
-    emit4(build());
+    emit6(build());
     if (shows.length === 0) return;
     let cursor = 0;
     const worker = async () => {
@@ -44856,7 +47762,7 @@ ${cue.text}`).join("\n\n")}
         const idx = cursor++;
         if (!deps.meta.get("tv", shows[idx].tmdbId)?.imdbId) continue;
         addSeasons(idx, await deps.fetchSeasons(shows[idx].tmdbId).catch(() => []));
-        emit4(build());
+        emit6(build());
       }
     };
     await Promise.all(Array.from({ length: Math.min(2, shows.length) }, worker));
@@ -44867,7 +47773,7 @@ ${cue.text}`).join("\n\n")}
       const rest = await deps.fetchRestSeasons(shows[idx].tmdbId).catch(() => []);
       if (rest.length === 0) continue;
       addSeasons(idx, rest);
-      emit4(build());
+      emit6(build());
     }
   }
   async function collect(stream, deps, opts) {
@@ -44890,7 +47796,7 @@ ${cue.text}`).join("\n\n")}
     vod: streamVodItems
   };
   var sharedRuns = /* @__PURE__ */ new WeakMap();
-  function runShared(source, deps, emit4) {
+  function runShared(source, deps, emit6) {
     let runs = sharedRuns.get(deps);
     if (!runs) {
       runs = /* @__PURE__ */ new Map();
@@ -44898,21 +47804,21 @@ ${cue.text}`).join("\n\n")}
     }
     const existing = runs.get(source);
     if (existing) {
-      existing.listeners.add(emit4);
-      if (existing.latest) emit4(existing.latest);
+      existing.listeners.add(emit6);
+      if (existing.latest) emit6(existing.latest);
       return existing.done.finally(() => {
-        existing.listeners.delete(emit4);
+        existing.listeners.delete(emit6);
       });
     }
     const map = runs;
-    const run = { latest: null, listeners: /* @__PURE__ */ new Set([emit4]), done: Promise.resolve() };
+    const run = { latest: null, listeners: /* @__PURE__ */ new Set([emit6]), done: Promise.resolve() };
     map.set(source, run);
     run.done = STREAMS[source](deps, (items2) => {
       run.latest = items2;
       for (const fn of [...run.listeners]) fn(items2);
     }).finally(() => {
       if (map.get(source) === run) map.delete(source);
-      run.listeners.delete(emit4);
+      run.listeners.delete(emit6);
     });
     return run.done;
   }
@@ -44954,7 +47860,7 @@ ${cue.text}`).join("\n\n")}
     let extra = [];
     const all = () => dedupePool(channel.sources.flatMap((s) => bySource.get(s) ?? []));
     const merged = () => applyChannelRules(all(), channel, extra);
-    const fallback = hasTitles(channel) ? loadTitleFallback(channel.titles, deps, (items2) => {
+    const fallback2 = hasTitles(channel) ? loadTitleFallback(channel.titles, deps, (items2) => {
       extra = items2;
       onUpdate?.(merged());
     }, { allSeasons: true }).catch(() => {
@@ -44967,7 +47873,7 @@ ${cue.text}`).join("\n\n")}
         }).catch(() => {
         })
       ),
-      fallback
+      fallback2
     ]);
     const pool = merged();
     const timed = await withEpisodeRuntimes(pool, deps).catch(() => pool);
@@ -44975,17 +47881,17 @@ ${cue.text}`).join("\n\n")}
     return timed;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/host.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/host.ts
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/data/meta-cache.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/data/meta-cache.ts
   var TTL_MS = 30 * 24 * 3600 * 1e3;
   var PARALLEL = 2;
   function metaKey(kind, tmdbId, season, episode) {
     return season != null && episode != null ? `${kind}:${tmdbId}:${season}:${episode}` : `${kind}:${tmdbId}`;
   }
   function createMetaCache(store2, fetcher, now2 = Date.now) {
-    const inflight9 = /* @__PURE__ */ new Map();
+    const inflight10 = /* @__PURE__ */ new Map();
     const pending5 = {};
     const fresh = (entry) => entry != null && now2() - entry.at < TTL_MS;
     let snapshot = null;
@@ -45011,7 +47917,7 @@ ${cue.text}`).join("\n\n")}
     };
     function fetchOne(kind, tmdbId) {
       const key = metaKey(kind, tmdbId);
-      const running2 = inflight9.get(key);
+      const running2 = inflight10.get(key);
       if (running2) return running2;
       const job = (async () => {
         await acquire();
@@ -45022,8 +47928,8 @@ ${cue.text}`).join("\n\n")}
         } finally {
           release();
         }
-      })().finally(() => inflight9.delete(key));
-      inflight9.set(key, job);
+      })().finally(() => inflight10.delete(key));
+      inflight10.set(key, job);
       return job;
     }
     function flush3() {
@@ -45037,13 +47943,13 @@ ${cue.text}`).join("\n\n")}
     }
     async function ensure(list) {
       snapshot = store2.read();
-      const current2 = snapshot;
+      const current3 = snapshot;
       const seen = /* @__PURE__ */ new Set();
       const missing = list.filter(({ kind, tmdbId }) => {
         const key = metaKey(kind, tmdbId);
         if (seen.has(key)) return false;
         seen.add(key);
-        return !fresh(pending5[key] ?? current2[key]);
+        return !fresh(pending5[key] ?? current3[key]);
       });
       try {
         await Promise.all(missing.map(({ kind, tmdbId }) => fetchOne(kind, tmdbId)));
@@ -45054,7 +47960,7 @@ ${cue.text}`).join("\n\n")}
     return { get, ensure };
   }
   function createSeasonsCache(store2, fetcher, now2 = Date.now, prefix = "seasons") {
-    const inflight9 = /* @__PURE__ */ new Map();
+    const inflight10 = /* @__PURE__ */ new Map();
     const pending5 = {};
     let timer4;
     const fresh = (e) => e != null && now2() - e.at < TTL_MS;
@@ -45076,7 +47982,7 @@ ${cue.text}`).join("\n\n")}
       const key = `${prefix}:${tmdbId}`;
       const hit = pending5[key] ?? (snapshot ?? (snapshot = store2.read()))[key];
       if (fresh(hit)) return Promise.resolve(hit.seasons);
-      const running2 = inflight9.get(tmdbId);
+      const running2 = inflight10.get(tmdbId);
       if (running2) return running2;
       const job = fetcher(tmdbId).then((seasons) => {
         if (seasons.length > 0) {
@@ -45084,8 +47990,8 @@ ${cue.text}`).join("\n\n")}
           timer4 ?? (timer4 = setTimeout(flush3, 1e3));
         }
         return seasons;
-      }).finally(() => inflight9.delete(tmdbId));
-      inflight9.set(tmdbId, job);
+      }).finally(() => inflight10.delete(tmdbId));
+      inflight10.set(tmdbId, job);
       return job;
     }
     return Object.assign(load, { flush: flush3 });
@@ -45096,7 +48002,7 @@ ${cue.text}`).join("\n\n")}
   function createTitleMatchCache(store2, search, now2 = Date.now, perEnsure = 60) {
     let snapshot = null;
     const pending5 = {};
-    const inflight9 = /* @__PURE__ */ new Map();
+    const inflight10 = /* @__PURE__ */ new Map();
     const fresh = (e) => e != null && now2() - e.at < (e.id != null ? HIT_TTL_MS : MISS_TTL_MS2);
     function get(ref) {
       const key = matchKey(ref);
@@ -45126,13 +48032,13 @@ ${cue.text}`).join("\n\n")}
         while (cursor < todo.length) {
           const ref = todo[cursor++];
           const key = matchKey(ref);
-          let job = inflight9.get(key);
+          let job = inflight10.get(key);
           if (!job) {
             job = search(ref).then((id) => {
               if (id !== void 0) pending5[key] = { id, at: now2() };
             }).catch(() => {
-            }).finally(() => inflight9.delete(key));
-            inflight9.set(key, job);
+            }).finally(() => inflight10.delete(key));
+            inflight10.set(key, job);
           }
           await job;
         }
@@ -45146,10 +48052,10 @@ ${cue.text}`).join("\n\n")}
     return { get, ensure };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/resolve.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/resolve.ts
   var TTL_MS2 = 10 * 6e4;
   function createResolver(deps, now2 = Date.now) {
-    const cache7 = /* @__PURE__ */ new Map();
+    const cache8 = /* @__PURE__ */ new Map();
     const pending5 = /* @__PURE__ */ new Map();
     function call2(play, exclude, allowCatalog) {
       if (play.type === "library") return allowCatalog === false ? deps.library(play, exclude, false) : deps.library(play, exclude);
@@ -45158,7 +48064,7 @@ ${cue.text}`).join("\n\n")}
     }
     const keyOf2 = (ref, allowCatalog) => allowCatalog === false ? `${ref}|novod` : ref;
     async function resolveNext(item, exclude, allowCatalog) {
-      cache7.delete(keyOf2(item.ref, allowCatalog));
+      cache8.delete(keyOf2(item.ref, allowCatalog));
       const value = await Promise.resolve().then(() => call2(item.play, exclude, allowCatalog)).catch(() => null);
       return value && !exclude.includes(value.url) ? value : null;
     }
@@ -45166,12 +48072,12 @@ ${cue.text}`).join("\n\n")}
       const { allowCatalog } = opts;
       if (exclude.length > 0) return resolveNext(item, exclude, allowCatalog);
       const key = keyOf2(item.ref, allowCatalog);
-      const hit = cache7.get(key);
+      const hit = cache8.get(key);
       if (hit && now2() - hit.at < TTL_MS2) return hit.value;
       const running2 = pending5.get(key);
       if (running2) return running2;
       const job = Promise.resolve().then(() => call2(item.play, void 0, allowCatalog)).catch(() => null).then((value) => {
-        if (value) cache7.set(key, { at: now2(), value });
+        if (value) cache8.set(key, { at: now2(), value });
         return value;
       }).finally(() => {
         pending5.delete(key);
@@ -45180,12 +48086,12 @@ ${cue.text}`).join("\n\n")}
       return job;
     }
     function peek(ref, allowCatalog) {
-      const hit = cache7.get(keyOf2(ref, allowCatalog));
+      const hit = cache8.get(keyOf2(ref, allowCatalog));
       return !!hit && now2() - hit.at < TTL_MS2;
     }
     return { resolve, peek, forget: (ref) => {
-      cache7.delete(ref);
-      cache7.delete(keyOf2(ref, false));
+      cache8.delete(ref);
+      cache8.delete(keyOf2(ref, false));
     } };
   }
   function createLatestGate() {
@@ -45196,7 +48102,7 @@ ${cue.text}`).join("\n\n")}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/trace.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/trace.ts
   function trace(msg) {
     console.info(`[channels] ${msg}`);
     try {
@@ -45206,7 +48112,7 @@ ${cue.text}`).join("\n\n")}
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/host.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/host.ts
   var PLUGIN_ID = "com.lumio.channels";
   var object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
   function readChannels() {
@@ -45379,7 +48285,7 @@ ${cue.text}`).join("\n\n")}
     }
   }
   var sourceDeps = {
-    queryLibrary: (q) => queryLibrary(q),
+    queryLibrary: (q2) => queryLibrary(q2),
     getMovieWatchlist: () => getMovieWatchlist().map((e) => ({ ...e, tmdbId: Number(e.tmdbId) })),
     getWatchlist: () => getWatchlist().map((e) => ({ ...e, tmdbId: Number(e.tmdbId) })),
     fetchSeasons: createSeasonsCache(seasonsStore, fetchSeasonsUncached),
@@ -45447,7 +48353,7 @@ ${cue.text}`).join("\n\n")}
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/state/store.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/state/store.ts
   function saveChannel(def) {
     const all = readChannels();
     const before = all.find((c) => c.id === def.id);
@@ -45499,20 +48405,20 @@ ${cue.text}`).join("\n\n")}
     }, done: Promise.resolve(pool) };
   }
   function startJob(channel, sig, deps, key) {
-    const listeners10 = /* @__PURE__ */ new Set();
+    const listeners11 = /* @__PURE__ */ new Set();
     const job = {
       view: { pool: null, complete: false },
       subscribe(fn) {
-        listeners10.add(fn);
+        listeners11.add(fn);
         return () => {
-          listeners10.delete(fn);
+          listeners11.delete(fn);
         };
       },
       done: Promise.resolve(EMPTY5)
     };
     const publish = (view) => {
       job.view = view;
-      for (const fn of [...listeners10]) fn(view);
+      for (const fn of [...listeners11]) fn(view);
     };
     const fixes = readRuntimeFixes();
     job.done = loadPoolProgressive(channel, deps, (partial) => publish({ pool: capPool(applyRuntimeFixes(partial, fixes), MAX_POOL_ITEMS, channel.seed), complete: false })).then((items2) => {
@@ -45670,7 +48576,7 @@ ${cue.text}`).join("\n\n")}
     return now2;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/bootstrap.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/bootstrap.tsx
   function seedForActiveProfile() {
     try {
       seedDefaultChannels(readStoredLang() || "en");
@@ -45685,11 +48591,11 @@ ${cue.text}`).join("\n\n")}
     return null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/home-row.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/home-row-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/home-row-logic.ts
   var HOME_DEFAULT_COUNT = 20;
   function homeChannels(channels, count = HOME_DEFAULT_COUNT) {
     return channels.filter((c) => c.showOnHome).sort((a, b) => a.number - b.number).slice(0, Math.max(0, count));
@@ -45722,7 +48628,7 @@ ${cue.text}`).join("\n\n")}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/guide-layout.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/guide-layout.ts
   var MIN3 = 6e4;
   var HALF_HOUR = 30 * MIN3;
   var GUIDE_SPAN_MIN = 210;
@@ -45762,7 +48668,7 @@ ${cue.text}`).join("\n\n")}
     return Math.max(0, Math.min(Math.max(0, maxScroll), index2 * rowH));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/tv.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/tv.ts
   init_react_shim();
   init_tv_focus_shim();
   var tvu = (n) => `calc(${n} * var(--tv-u, 1px))`;
@@ -45838,7 +48744,7 @@ ${cue.text}`).join("\n\n")}
   }
   var tvType = (role) => typeSize(0, true, role);
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/tokens.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/tokens.ts
   var C = {
     /** Appens grund (--base-950, följer temat; svart som standard). */
     base: "rgb(var(--base-950, 5 5 7))",
@@ -45913,7 +48819,7 @@ ${cue.text}`).join("\n\n")}
   var RADIUS = { chip: 8, card: 10, osd: 18, pill: 999 };
   var fontSize = (px, tv) => typeSize(px, tv);
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/use-text.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/use-text.ts
   init_react_shim();
   init_plugin_sdk();
   function useText() {
@@ -45928,7 +48834,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/home-row.tsx
   init_jsx_runtime_shim();
   function ChannelsHomeRow({ onNavigate, layout = "slider", count, sliderCardWidth = "16rem" }) {
     const t = useText();
@@ -46111,11 +49017,11 @@ ${cue.text}`).join("\n\n")}
     }, [id, rundown, report]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channels-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channels-page.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/player-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/player-logic.ts
   function startSeconds(slot, mode) {
     if (mode === "start") return 0;
     return Math.max(0, slot.minsIn * 60);
@@ -46181,7 +49087,7 @@ ${cue.text}`).join("\n\n")}
     return runtimeS != null && runtimeS > 0 && duration2 < runtimeS * SHORT_FILE_RATIO ? "other-version" : "ended";
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/warm.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/warm.ts
   var WEBDAV_STREAM = "/api/webdav-library/stream?";
   function isFileUrl(url) {
     if (!/^https?:\/\//i.test(url)) return false;
@@ -46242,7 +49148,7 @@ ${cue.text}`).join("\n\n")}
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/start-channel.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/start-channel.ts
   function onAirNow(channel, rundown, now2) {
     if (rundown == null) return isOnAir(channel.airWindow, now2);
     return rundown.length > 0 && programmeAt(rundown, channel.airWindow, now2).kind === "programme";
@@ -46254,11 +49160,11 @@ ${cue.text}`).join("\n\n")}
     return sorted.find(live2) ?? sorted[0] ?? null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channel-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channel-guide.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/badge.tsx
   init_jsx_runtime_shim();
   function ChannelBadge({ channel, size = 44, isTv = false, style }) {
     return /* @__PURE__ */ jsx(
@@ -46290,7 +49196,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channel-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channel-guide.tsx
   init_jsx_runtime_shim();
   var ROW_H = 54;
   var TV_ROW_H = 72;
@@ -46636,7 +49542,7 @@ ${cue.text}`).join("\n\n")}
     const visibleMin = (Math.min(slot.stop, win.to) - Math.max(slot.start, win.from)) / MIN4;
     const showTime = visibleMin >= 30;
     const isRest = slot.kind === "rest";
-    const current2 = !isRest && slot.start <= now2 && now2 < slot.stop;
+    const current3 = !isRest && slot.start <= now2 && now2 < slot.stop;
     const cutLeft = slot.start < win.from;
     const cutRight = slot.stop > win.to;
     const radius = dim(8, isTv);
@@ -46646,7 +49552,7 @@ ${cue.text}`).join("\n\n")}
       /* @__PURE__ */ jsxs(
         "div",
         {
-          "data-guide-block": isRest ? "rest" : current2 ? "current" : "idle",
+          "data-guide-block": isRest ? "rest" : current3 ? "current" : "idle",
           style: {
             position: "absolute",
             top: dim(6, isTv),
@@ -46668,14 +49574,14 @@ ${cue.text}`).join("\n\n")}
             lineHeight: 1.2,
             // Ljusgrå tät yta (läsbar även över herobilden), ett steg ljusare på raden
             // under pekaren/fokus. Pågående program tydligt orange. Vila = dämpad, streckad.
-            background: isRest ? C.glassDenseSoft : current2 ? lit ? C.guideCurrentLit : C.guideCurrent : lit ? C.guideBlockLit : C.guideBlock,
-            border: isRest ? `1px dashed ${C.glassBorder}` : `1px solid ${current2 ? C.guideCurrentBorder : C.guideBlockBorder}`,
-            boxShadow: !isRest && current2 ? lit ? C.guideCurrentTintLit : C.guideCurrentTint : void 0,
+            background: isRest ? C.glassDenseSoft : current3 ? lit ? C.guideCurrentLit : C.guideCurrent : lit ? C.guideBlockLit : C.guideBlock,
+            border: isRest ? `1px dashed ${C.glassBorder}` : `1px solid ${current3 ? C.guideCurrentBorder : C.guideBlockBorder}`,
+            boxShadow: !isRest && current3 ? lit ? C.guideCurrentTintLit : C.guideCurrentTint : void 0,
             transition: "background 150ms ease",
             color: isRest ? C.textMute : C.text
           },
           children: [
-            /* @__PURE__ */ jsx("span", { "data-guide-block-title": "", style: { fontSize: fontSize(12, isTv), lineHeight: 1.2, fontWeight: current2 ? 600 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }, children: title }),
+            /* @__PURE__ */ jsx("span", { "data-guide-block-title": "", style: { fontSize: fontSize(12, isTv), lineHeight: 1.2, fontWeight: current3 ? 600 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }, children: title }),
             showTime ? /* @__PURE__ */ jsx("span", { style: { fontFamily: FONT3.mono, fontSize: fontSize(10, isTv), lineHeight: 1.2, color: isRest ? C.textMute : C.textDim, whiteSpace: "nowrap", flexShrink: 0 }, children: formatClock2(slot.start) }) : null
           ]
         }
@@ -46683,7 +49589,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channel-hero.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channel-hero.tsx
   init_react_shim();
   init_jsx_runtime_shim();
   var FADE_EXTRA = { desktop: 170, mobile: 110, tv: 262 };
@@ -47011,12 +49917,12 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channel-player.tsx
-  var import_react_dom5 = __toESM(require_react_dom(), 1);
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channel-player.tsx
+  var import_react_dom7 = __toESM(require_react_dom(), 1);
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/zap-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/zap-logic.ts
   var NOISE_MS = 320;
   var OSD_IDLE_MS = 4e3;
   var MAX_DIGITS = 3;
@@ -47046,7 +49952,7 @@ ${cue.text}`).join("\n\n")}
     return channels.find((c) => c.number === n) ?? null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/player-state.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/player-state.ts
   var POSITION_SLACK_S = 20;
   var TRUSTED_FIRST_PLAY_MS = 4800;
   var MAX_VERSIONS = 3;
@@ -47172,7 +50078,7 @@ ${cue.text}`).join("\n\n")}
     return Math.min(fileEnd, cap);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/guide-overlay.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/guide-overlay.tsx
   init_react_shim();
   init_jsx_runtime_shim();
   var HALF_HOUR2 = 30 * 6e4;
@@ -47296,7 +50202,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/host-controls.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/host-controls.ts
   init_react_shim();
   var HOST_CONTROLS_SELECTOR = ".vp-controls";
   var HIDE_HOST_CHROME_CSS = "[data-lumio-player-open] .vp-topbar, [data-lumio-player-open] .vp-controls { opacity: 0 !important; pointer-events: none !important; }";
@@ -47476,7 +50382,7 @@ ${cue.text}`).join("\n\n")}
     return spot;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/tuning-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/tuning-card.tsx
   init_jsx_runtime_shim();
   var FADE_MS = 220;
   var KEYFRAMES = `
@@ -47545,7 +50451,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/zap-overlay.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/zap-overlay.tsx
   init_react_shim();
   init_jsx_runtime_shim();
   var NOISE_SVG = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")`;
@@ -47775,7 +50681,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channel-player.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channel-player.tsx
   init_jsx_runtime_shim();
   var PRELOAD_LEAD_MS = 3e4;
   var RAPID_ZAP_MS = 700;
@@ -48036,8 +50942,8 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       if (!framedNow) return;
       const id = window.setTimeout(() => {
-        const current2 = stateRef.current.request.channelId;
-        for (const { item, allowCatalog } of neighbourPrefetch(channelsRef.current, current2, cachedRundown, Date.now())) {
+        const current3 = stateRef.current.request.channelId;
+        for (const { item, allowCatalog } of neighbourPrefetch(channelsRef.current, current3, cachedRundown, Date.now())) {
           void resolver.resolve(item, [], { allowCatalog }).then((p) => {
             if (p) warmPlayable(p, item.play.type);
           });
@@ -48320,7 +51226,7 @@ ${cue.text}`).join("\n\n")}
         t
       }
     );
-    const tuningLayer = typeof document !== "undefined" ? (0, import_react_dom5.createPortal)(/* @__PURE__ */ jsx("div", { "data-channels-tuning-layer": "", "data-cinema-overlay": "", style: { position: "fixed", inset: 0, zIndex: TUNING_LAYER_Z, pointerEvents: "none" }, children: tuningCard }), document.body) : null;
+    const tuningLayer = typeof document !== "undefined" ? (0, import_react_dom7.createPortal)(/* @__PURE__ */ jsx("div", { "data-channels-tuning-layer": "", "data-cinema-overlay": "", style: { position: "fixed", inset: 0, zIndex: TUNING_LAYER_Z, pointerEvents: "none" }, children: tuningCard }), document.body) : null;
     if (onScreen && Player) {
       const { playable, slot, seq } = onScreen;
       return /* @__PURE__ */ jsxs("div", { "data-channels-player": "", onMouseMove: poke, children: [
@@ -48701,11 +51607,11 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/studio.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/studio.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/studio-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/studio-logic.ts
   var WINDOW_LABEL = {
     always: "windowAlways",
     evenings: "windowEvenings",
@@ -48729,9 +51635,9 @@ ${cue.text}`).join("\n\n")}
     if (typed) return typed;
     return draft.titles?.length === 1 ? draft.titles[0].title : "";
   }
-  function orderForTitles(titles, current2, touched) {
-    if (touched) return current2;
-    return titles.length === 1 && titles[0].kind === "tv" ? "episodes" : current2;
+  function orderForTitles(titles, current3, touched) {
+    if (touched) return current3;
+    return titles.length === 1 && titles[0].kind === "tv" ? "episodes" : current3;
   }
   function titleOfItem(item) {
     const tv = item.kind === "episode";
@@ -48753,18 +51659,18 @@ ${cue.text}`).join("\n\n")}
   }
   var SUGGESTION_LIMIT = 8;
   function localTitleSuggestions(pools, query, limit = SUGGESTION_LIMIT) {
-    const q = normTitle(query);
-    if (q.length < 2) return [];
+    const q2 = normTitle(query);
+    if (q2.length < 2) return [];
     const byKey = /* @__PURE__ */ new Map();
     for (const item of [...pools.library, ...pools.watchlist, ...pools.vod]) {
       const s = titleOfItem(item);
       const name = normTitle(s.title);
-      const at = name.indexOf(q);
+      const at = name.indexOf(q2);
       if (at < 0) continue;
       const key = channelTitleKey(s);
-      const current2 = byKey.get(key);
-      if (!current2) byKey.set(key, { s, rank: at === 0 ? 0 : 1 });
-      else if (!current2.s.posterUrl && s.posterUrl) current2.s = { ...current2.s, posterUrl: s.posterUrl };
+      const current3 = byKey.get(key);
+      if (!current3) byKey.set(key, { s, rank: at === 0 ? 0 : 1 });
+      else if (!current3.s.posterUrl && s.posterUrl) current3.s = { ...current3.s, posterUrl: s.posterUrl };
     }
     return [...byKey.values()].sort((a, b) => a.rank - b.rank || (a.s.title.toLowerCase() < b.s.title.toLowerCase() ? -1 : a.s.title.toLowerCase() > b.s.title.toLowerCase() ? 1 : 0)).slice(0, limit).map((x) => x.s);
   }
@@ -48783,11 +51689,11 @@ ${cue.text}`).join("\n\n")}
     return rankSuggestions(out, query).slice(0, limit);
   }
   function rankSuggestions(list, query) {
-    const q = (query ?? "").trim().toLowerCase();
-    if (!q) return [...list];
+    const q2 = (query ?? "").trim().toLowerCase();
+    if (!q2) return [...list];
     const level = (t) => {
       const n = t.title.trim().toLowerCase();
-      return n === q ? 0 : n.startsWith(q) ? 1 : 2;
+      return n === q2 ? 0 : n.startsWith(q2) ? 1 : 2;
     };
     return list.map((t, i) => ({ t, i })).sort((a, b) => level(a.t) - level(b.t) || (a.t.kind === b.t.kind ? 0 : a.t.kind === "tv" ? -1 : 1) || a.i - b.i).map((x) => x.t);
   }
@@ -48857,67 +51763,67 @@ ${cue.text}`).join("\n\n")}
     return row?.[lang] ?? row?.en ?? name;
   }
   function createTitleSearch(search, onState, debounceMs = 350, minChars = 2) {
-    const cache7 = /* @__PURE__ */ new Map();
-    let current2 = "";
+    const cache8 = /* @__PURE__ */ new Map();
+    let current3 = "";
     let timer4;
-    let inflight9 = false;
+    let inflight10 = false;
     let queued = null;
     let disposed = false;
-    const emit4 = (state4) => {
+    const emit6 = (state4) => {
       if (!disposed) onState(state4);
     };
-    const keyOf2 = (q) => q.toLowerCase();
-    function run(q) {
-      inflight9 = true;
-      search(q).then(
+    const keyOf2 = (q2) => q2.toLowerCase();
+    function run(q2) {
+      inflight10 = true;
+      search(q2).then(
         (results) => {
-          cache7.set(keyOf2(q), results);
-          if (keyOf2(q) === current2) emit4({ query: q, results, status: "done" });
+          cache8.set(keyOf2(q2), results);
+          if (keyOf2(q2) === current3) emit6({ query: q2, results, status: "done" });
         },
         () => {
-          if (keyOf2(q) === current2) emit4({ query: q, results: [], status: "failed" });
+          if (keyOf2(q2) === current3) emit6({ query: q2, results: [], status: "failed" });
         }
       ).finally(() => {
-        inflight9 = false;
+        inflight10 = false;
         const next2 = queued;
         queued = null;
-        if (!disposed && next2 != null && keyOf2(next2) === current2 && !cache7.has(current2)) run(next2);
+        if (!disposed && next2 != null && keyOf2(next2) === current3 && !cache8.has(current3)) run(next2);
       });
     }
-    function fire(q) {
-      const hit = cache7.get(keyOf2(q));
+    function fire(q2) {
+      const hit = cache8.get(keyOf2(q2));
       if (hit) {
-        emit4({ query: q, results: hit, status: "done" });
+        emit6({ query: q2, results: hit, status: "done" });
         return;
       }
-      if (inflight9) {
-        queued = q;
+      if (inflight10) {
+        queued = q2;
         return;
       }
-      run(q);
+      run(q2);
     }
     return {
       set(raw) {
-        const q = raw.trim();
-        current2 = keyOf2(q);
+        const q2 = raw.trim();
+        current3 = keyOf2(q2);
         if (timer4) {
           clearTimeout(timer4);
           timer4 = void 0;
         }
-        if (q.length < minChars) {
+        if (q2.length < minChars) {
           queued = null;
-          emit4({ query: q, results: [], status: "idle" });
+          emit6({ query: q2, results: [], status: "idle" });
           return;
         }
-        const hit = cache7.get(current2);
+        const hit = cache8.get(current3);
         if (hit) {
-          emit4({ query: q, results: hit, status: "done" });
+          emit6({ query: q2, results: hit, status: "done" });
           return;
         }
-        emit4({ query: q, results: [], status: "searching" });
+        emit6({ query: q2, results: [], status: "searching" });
         timer4 = setTimeout(() => {
           timer4 = void 0;
-          fire(q);
+          fire(q2);
         }, debounceMs);
       },
       dispose() {
@@ -48927,7 +51833,7 @@ ${cue.text}`).join("\n\n")}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/title-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/title-picker.tsx
   init_react_shim();
   init_plugin_sdk();
   init_jsx_runtime_shim();
@@ -48941,7 +51847,7 @@ ${cue.text}`).join("\n\n")}
     const posters = useRef(/* @__PURE__ */ new Map());
     const listRef = useRef(null);
     const inputRef = useRef(null);
-    const searcher = useMemo(() => createTitleSearch((q) => searchTmdbTitles(q), setRemote), []);
+    const searcher = useMemo(() => createTitleSearch((q2) => searchTmdbTitles(q2), setRemote), []);
     useEffect(() => () => searcher.dispose(), [searcher]);
     useEffect(() => {
       searcher.set(query);
@@ -49152,7 +52058,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/studio.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/studio.tsx
   init_jsx_runtime_shim();
   var LOADERS = {
     library: loadLibraryItems,
@@ -49269,7 +52175,7 @@ ${cue.text}`).join("\n\n")}
       [pools]
     );
     const loading2 = draft.sources.some((s) => pools[s] === void 0);
-    const [fallback, setFallback] = useState({});
+    const [fallback2, setFallback] = useState({});
     const fallbackStarted = useRef(/* @__PURE__ */ new Set());
     useEffect(() => {
       if (loading2 || !hasTitles(draft)) return;
@@ -49283,7 +52189,7 @@ ${cue.text}`).join("\n\n")}
         });
       }
     }, [draft, full, loading2]);
-    const extra = useMemo(() => (draft.titles ?? []).flatMap((x) => fallback[channelTitleKey(x)] ?? []), [draft.titles, fallback]);
+    const extra = useMemo(() => (draft.titles ?? []).flatMap((x) => fallback2[channelTitleKey(x)] ?? []), [draft.titles, fallback2]);
     const titled = hasTitles(draft);
     const preview = useMemo(() => previewFor(draft, full, seed, now2, extra), [draft, full, seed, now2, extra]);
     const counts = useMemo(() => sourceCounts(full), [full]);
@@ -49304,7 +52210,7 @@ ${cue.text}`).join("\n\n")}
     const anyFailed = draft.sources.some((s) => failedSources[s]);
     const validation = validateDraft({ ...draft, name: effectiveName2(draft) }, loading2 || anyFailed ? null : preview.count);
     const showError = (field2) => attempted2 && validation.errors.includes(field2);
-    const save = () => {
+    const save2 = () => {
       setAttempted(true);
       if (validation.errors.length > 0) return;
       const { titles, ...rest } = draft;
@@ -49529,7 +52435,7 @@ ${cue.text}`).join("\n\n")}
       editing ? /* @__PURE__ */ jsx(FocusPill, { isTv, variant: "danger", data: "studio-delete", onClick: onDelete, children: t(confirmDelete ? "studioDeleteConfirm" : "studioDelete") }) : null,
       /* @__PURE__ */ jsx("div", { style: { flex: 1 } }),
       /* @__PURE__ */ jsx(FocusPill, { isTv, variant: "ghost", data: "studio-cancel", onClick: cancel, children: t("studioCancel") }),
-      /* @__PURE__ */ jsx(FocusPill, { isTv, variant: "primary", data: "studio-save", onClick: save, children: t(editing ? "studioSave" : "studioCreate") })
+      /* @__PURE__ */ jsx(FocusPill, { isTv, variant: "primary", data: "studio-save", onClick: save2, children: t(editing ? "studioSave" : "studioCreate") })
     ] });
     return /* @__PURE__ */ jsxs(
       "div",
@@ -49651,7 +52557,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/empty-state.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/empty-state.tsx
   init_jsx_runtime_shim();
   function EmptyState({ isTv, isMobile, t, onRestore }) {
     const fs = (px) => fontSize(px, isTv);
@@ -49699,7 +52605,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/play/guide-warm.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/play/guide-warm.ts
   function guideWarmTargets(channels, rundowns, now2, done) {
     const out = [];
     for (const channel of channels) {
@@ -49716,7 +52622,7 @@ ${cue.text}`).join("\n\n")}
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/channels-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/channels-page.tsx
   init_jsx_runtime_shim();
   var GUIDE_WARM_SETTLE_MS = 2e3;
   var GUIDE_WARM_GAP_MS = 1500;
@@ -50009,10 +52915,10 @@ ${cue.text}`).join("\n\n")}
     useTvViewFocus(viewRef, isTv && view !== "player", view);
     const fillHeight = useFillHeight(viewRef, view);
     const closePlayer = useCallback(() => {
-      const current2 = playerRef.current;
-      if (current2) {
+      const current3 = playerRef.current;
+      if (current3) {
         autoPick.current = false;
-        setSelectedId(readZapMemory().lastChannelId ?? current2.channelId);
+        setSelectedId(readZapMemory().lastChannelId ?? current3.channelId);
       }
       setPlayer(null);
     }, []);
@@ -50156,7 +53062,7 @@ ${cue.text}`).join("\n\n")}
     return /* @__PURE__ */ jsx(ChannelStudio, { studio, channels, isTv, isMobile, t, onDone }, studio);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/ui/settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/ui/settings-section.tsx
   init_react_shim();
   init_plugin_sdk();
   init_jsx_runtime_shim();
@@ -50189,10 +53095,10 @@ ${cue.text}`).join("\n\n")}
       });
     }
     rows.push({ t: "action", label: S.settingsNewRow, run: actions.create });
-    const cache7 = sourceCacheSetting();
-    if (cache7) {
+    const cache8 = sourceCacheSetting();
+    if (cache8) {
       rows.push({ t: "eyebrow", label: S.settingsCacheTitle });
-      rows.push({ t: "toggle", label: S.settingsCacheLabel, hint: S.settingsCacheHint, value: cache7.get(), set: (on) => cache7.set(on) });
+      rows.push({ t: "toggle", label: S.settingsCacheLabel, hint: S.settingsCacheHint, value: cache8.get(), set: (on) => cache8.set(on) });
     }
     return rows;
   }
@@ -50226,16 +53132,16 @@ ${cue.text}`).join("\n\n")}
   }
   function SourceCacheCard() {
     const t = useText();
-    const cache7 = useMemo(() => sourceCacheSetting(), []);
-    const [on, setOn] = useState(() => cache7?.get() ?? false);
-    if (!cache7) return null;
+    const cache8 = useMemo(() => sourceCacheSetting(), []);
+    const [on, setOn] = useState(() => cache8?.get() ?? false);
+    if (!cache8) return null;
     return /* @__PURE__ */ jsx(Section, { title: t("settingsCacheTitle"), children: /* @__PURE__ */ jsxs(Card, { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }, children: [
       /* @__PURE__ */ jsxs("div", { children: [
         /* @__PURE__ */ jsx("div", { style: { color: TOKENS.text, fontWeight: 600 }, children: t("settingsCacheLabel") }),
         /* @__PURE__ */ jsx("div", { style: { color: TOKENS.textDim, marginTop: 4, lineHeight: 1.5, maxWidth: "62ch" }, children: t("settingsCacheHint") })
       ] }),
       /* @__PURE__ */ jsx(Switch, { checked: on, onChange: (value) => {
-        cache7.set(value);
+        cache8.set(value);
         setOn(value);
       } })
     ] }) });
@@ -50290,7 +53196,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/sale-plugins/plugins/channels/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/index.ts
   var ChannelsPlugin = {
     id: "com.lumio.channels",
     name: S.pluginName,

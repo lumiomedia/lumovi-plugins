@@ -89,16 +89,16 @@
   var require_tslib_es6 = __commonJS({
     "../../node_modules/@tauri-apps/api/external/tslib/tslib.es6.cjs"(exports) {
       "use strict";
-      function __classPrivateFieldGet(receiver, state3, kind, f) {
+      function __classPrivateFieldGet(receiver, state4, kind, f) {
         if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
-        if (typeof state3 === "function" ? receiver !== state3 || !f : !state3.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
-        return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state3.get(receiver);
+        if (typeof state4 === "function" ? receiver !== state4 || !f : !state4.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+        return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state4.get(receiver);
       }
-      function __classPrivateFieldSet(receiver, state3, value, kind, f) {
+      function __classPrivateFieldSet(receiver, state4, value, kind, f) {
         if (kind === "m") throw new TypeError("Private method is not writable");
         if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
-        if (typeof state3 === "function" ? receiver !== state3 || !f : !state3.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
-        return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state3.set(receiver, value), value;
+        if (typeof state4 === "function" ? receiver !== state4 || !f : !state4.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
+        return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state4.set(receiver, value), value;
       }
       exports.__classPrivateFieldGet = __classPrivateFieldGet;
       exports.__classPrivateFieldSet = __classPrivateFieldSet;
@@ -128,17 +128,17 @@
           tslib_es6.__classPrivateFieldSet(this, _Channel_onmessage, onmessage || (() => {
           }), "f");
           this.id = transformCallback((rawMessage) => {
-            const index = rawMessage.index;
+            const index2 = rawMessage.index;
             if ("end" in rawMessage) {
-              if (index == tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f")) {
+              if (index2 == tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f")) {
                 this.cleanupCallback();
               } else {
-                tslib_es6.__classPrivateFieldSet(this, _Channel_messageEndIndex, index, "f");
+                tslib_es6.__classPrivateFieldSet(this, _Channel_messageEndIndex, index2, "f");
               }
               return;
             }
             const message = rawMessage.message;
-            if (index == tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f")) {
+            if (index2 == tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f")) {
               tslib_es6.__classPrivateFieldGet(this, _Channel_onmessage, "f").call(this, message);
               tslib_es6.__classPrivateFieldSet(this, _Channel_nextMessageIndex, tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f") + 1, "f");
               while (tslib_es6.__classPrivateFieldGet(this, _Channel_nextMessageIndex, "f") in tslib_es6.__classPrivateFieldGet(this, _Channel_pendingMessages, "f")) {
@@ -151,7 +151,7 @@
                 this.cleanupCallback();
               }
             } else {
-              tslib_es6.__classPrivateFieldGet(this, _Channel_pendingMessages, "f")[index] = message;
+              tslib_es6.__classPrivateFieldGet(this, _Channel_pendingMessages, "f")[index2] = message;
             }
           });
         }
@@ -178,7 +178,7 @@
           this.channelId = channelId;
         }
         async unregister() {
-          return invoke7(`plugin:${this.plugin}|remove_listener`, {
+          return invoke8(`plugin:${this.plugin}|remove_listener`, {
             event: this.event,
             channelId: this.channelId
           });
@@ -187,23 +187,23 @@
       async function addPluginListener(plugin2, event, cb) {
         const handler = new Channel(cb);
         try {
-          await invoke7(`plugin:${plugin2}|register_listener`, {
+          await invoke8(`plugin:${plugin2}|register_listener`, {
             event,
             handler
           });
           return new PluginListener(plugin2, event, handler.id);
         } catch {
-          await invoke7(`plugin:${plugin2}|registerListener`, { event, handler });
+          await invoke8(`plugin:${plugin2}|registerListener`, { event, handler });
           return new PluginListener(plugin2, event, handler.id);
         }
       }
       async function checkPermissions(plugin2) {
-        return invoke7(`plugin:${plugin2}|check_permissions`);
+        return invoke8(`plugin:${plugin2}|check_permissions`);
       }
       async function requestPermissions(plugin2) {
-        return invoke7(`plugin:${plugin2}|request_permissions`);
+        return invoke8(`plugin:${plugin2}|request_permissions`);
       }
-      async function invoke7(cmd, args = {}, options) {
+      async function invoke8(cmd, args = {}, options) {
         return window.__TAURI_INTERNALS__.invoke(cmd, args, options);
       }
       function convertFileSrc(filePath, protocol = "asset") {
@@ -222,7 +222,7 @@
          * **You should not call any method on this object anymore and should drop any reference to it.**
          */
         async close() {
-          return invoke7("plugin:resources|close", {
+          return invoke8("plugin:resources|close", {
             rid: this.rid
           });
         }
@@ -238,7 +238,7 @@
       exports.addPluginListener = addPluginListener;
       exports.checkPermissions = checkPermissions;
       exports.convertFileSrc = convertFileSrc;
-      exports.invoke = invoke7;
+      exports.invoke = invoke8;
       exports.isTauri = isTauri;
       exports.requestPermissions = requestPermissions;
       exports.transformCallback = transformCallback;
@@ -274,7 +274,7 @@
           eventId
         });
       }
-      async function listen3(event, handler, options) {
+      async function listen4(event, handler, options) {
         var _a;
         const target2 = typeof (options === null || options === void 0 ? void 0 : options.target) === "string" ? { kind: "AnyLabel", label: options.target } : (_a = options === null || options === void 0 ? void 0 : options.target) !== null && _a !== void 0 ? _a : { kind: "Any" };
         return core.invoke("plugin:event|listen", {
@@ -286,12 +286,12 @@
         });
       }
       async function once(event, handler, options) {
-        return listen3(event, (eventData) => {
+        return listen4(event, (eventData) => {
           void _unlisten(event, eventData.id);
           handler(eventData);
         }, options);
       }
-      async function emit5(event, payload) {
+      async function emit7(event, payload) {
         await core.invoke("plugin:event|emit", {
           event,
           payload
@@ -305,9 +305,9 @@
           payload
         });
       }
-      exports.emit = emit5;
+      exports.emit = emit7;
       exports.emitTo = emitTo;
-      exports.listen = listen3;
+      exports.listen = listen4;
       exports.once = once;
     }
   });
@@ -436,23 +436,279 @@
   });
 
   // lib/storage-cache-keys.ts
+  function splitProfileKey(key) {
+    if (!key.startsWith(PROFILE_PREFIX)) return { profileId: null, baseKey: key };
+    const rest = key.slice(PROFILE_PREFIX.length);
+    const colon = rest.indexOf(":");
+    if (colon <= 0) return { profileId: null, baseKey: key };
+    return { profileId: rest.slice(0, colon), baseKey: rest.slice(colon + 1) };
+  }
+  function baseKeyOf(key) {
+    return splitProfileKey(key).baseKey;
+  }
+  function isDeadStorageKey(key) {
+    return /^lumio_tv_calendar_v[12]:/.test(baseKeyOf(key));
+  }
+  function isRebuildableCacheKey(key) {
+    if (isDeadStorageKey(key)) return true;
+    const baseKey = baseKeyOf(key);
+    return CACHE_BASE_PATTERNS.some((pattern) => pattern.test(baseKey));
+  }
+  function isPressureEvictableKey(key) {
+    if (isRebuildableCacheKey(key)) return true;
+    return PRESSURE_ONLY_PATTERNS.some((pattern) => pattern.test(key));
+  }
+  function profileIdsFromRaw(raw) {
+    if (raw === null || raw === void 0) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : parsed?.profiles;
+      if (!Array.isArray(list)) return null;
+      const ids = /* @__PURE__ */ new Set();
+      for (const entry of list) {
+        const id = entry?.id;
+        if (typeof id === "string" && id) ids.add(id);
+      }
+      if (list.length > 0 && ids.size === 0) return null;
+      return ids;
+    } catch {
+      return null;
+    }
+  }
+  function isOrphanedProfileKey(key, liveIds) {
+    if (!liveIds) return false;
+    const { profileId } = splitProfileKey(key);
+    if (profileId === "__guest") return false;
+    return profileId !== null && !liveIds.has(profileId);
+  }
+  function keyFamily(key) {
+    const baseKey = baseKeyOf(key);
+    const colon = baseKey.indexOf(":");
+    return colon > 0 ? baseKey.slice(0, colon) : baseKey;
+  }
+  var PROFILE_PREFIX, CACHE_BASE_PATTERNS, PRESSURE_ONLY_PATTERNS;
   var init_storage_cache_keys = __esm({
     "lib/storage-cache-keys.ts"() {
+      PROFILE_PREFIX = "profile:";
+      CACHE_BASE_PATTERNS = [
+        // Startsidans rader — lib/home-rows/row-sources.ts, en nyckel per källa/filter.
+        /^home_row_cache_/,
+        // MDBList-pluginets listcache — byggs om från MDBList, säger inget om smaken.
+        /^mdblist_list_items_/,
+        /^mdblist_lists_cache$/,
+        // SIMKL-pluginets listcache (statuslistor och trendande) — byggs om från SIMKL.
+        /^simkl_list_items_/,
+        // Skådespelarnas krediter för "Känner du igen dem?" — lib/cast-recognition.ts.
+        // Hämtas om från TMDb (TTL 7 dygn).
+        /^cast_credits_cache_v\d+$/,
+        // Egna Trakt-betyg — lib/trakt-ratings.ts. Hämtas om från Trakt (TTL 6 h).
+        /^trakt_ratings_cache_v\d+$/,
+        // Kalenderfönster — lib/use-series-schedule.ts. Alla versioner, så att nästa
+        // prefixbyte inte tyst gör fönstren synkade och omöjliga att utrymma.
+        /^lumio_tv_calendar_v\d+:/,
+        // Matchning av lokala mappar — lib/library/local-folder-provider.ts.
+        /^local_library_match_cache_/,
+        // Lumioplay-pluginets posterluckor.
+        /poster_miss_cache/,
+        // Strömstatus för releasebevakningen — release-watchlist-feed.ts.
+        /^release_watchlist_stream_status$/,
+        /^series_watchlist_stream_status/,
+        // Hero och dess platshållare — media-explorer.tsx, hero-pool.ts,
+        // tv-view-hero.ts, hero-rotation-ledger.ts.
+        /^hero_banner_playable_candidates:/,
+        /^hero_backdrops/,
+        /^hero_pool_cache$/,
+        /^hero_cooldown_ledger$/,
+        /^tv_view_hero_/,
+        // Sedan tidigare i utrymningslistan.
+        /(^|:)last_backdrop/,
+        /(^|:)backdrop_data_url/,
+        /(^|:)live-tv-cache:/,
+        /plugin:com\.lumio\.live-tv:channels:/,
+        // Kanalpluginets poolcache, tablålås, TMDb-metadata och säsongslistor —
+        // byggs om från källorna. `:channels` och `:zap` (kanalerna och zappminnet) är användardata.
+        /plugin:com\.lumio\.channels:(poolCache:|lock:|(meta|seasons|poolIndex)$)/,
+        /:epg_cache:/,
+        /(^|:)watchlist_item_cache/,
+        /(^|:)plex_library_cache/,
+        /(^|:)plugin_youtube_cache/
+      ];
+      PRESSURE_ONLY_PATTERNS = [
+        /lumio:plugin-runtime-cache:/
+      ];
     }
   });
 
   // lib/storage-quota.ts
-  var lastEmptyPassAt;
+  function storageKeys() {
+    const keys2 = [];
+    for (let index2 = 0; index2 < localStorage.length; index2 += 1) {
+      const key = localStorage.key(index2);
+      if (key) keys2.push(key);
+    }
+    return keys2;
+  }
+  function entrySize(key) {
+    try {
+      return key.length + (localStorage.getItem(key)?.length ?? 0);
+    } catch {
+      return key.length;
+    }
+  }
+  function liveProfileIds() {
+    try {
+      return profileIdsFromRaw(getItem("app_profiles"));
+    } catch {
+      return null;
+    }
+  }
+  function orphanedProfileKeys(keys2) {
+    const liveIds = liveProfileIds();
+    if (!liveIds) return [];
+    try {
+      const active3 = getItem("app_active_profile");
+      if (active3) liveIds.add(active3);
+    } catch {
+    }
+    return keys2.filter((key) => isOrphanedProfileKey(key, liveIds));
+  }
+  function evictionCandidates(keys2, underPressure) {
+    const isCandidateCache = underPressure ? isPressureEvictableKey : isRebuildableCacheKey;
+    const orphans = new Set(orphanedProfileKeys(keys2));
+    const hasProfiles = (liveProfileIds()?.size ?? 0) > 0;
+    const rank = (key) => {
+      if (isDeadStorageKey(key)) return 0;
+      if (orphans.has(key)) return 1;
+      if (hasProfiles && splitProfileKey(key).profileId === null) return 2;
+      return 3;
+    };
+    return keys2.filter((key) => orphans.has(key) || isCandidateCache(key)).map((key) => ({ key, size: entrySize(key), rank: rank(key) })).sort((a, b) => a.rank - b.rank || b.size - a.size).map(({ key, size }) => ({ key, size }));
+  }
+  function evictCaches(targetChars = Number.POSITIVE_INFINITY, underPressure = false) {
+    if (typeof window === "undefined") return 0;
+    let freed = 0;
+    let removed = 0;
+    try {
+      for (const { key, size } of evictionCandidates(storageKeys(), underPressure)) {
+        if (freed >= targetChars) break;
+        try {
+          localStorage.removeItem(key);
+          freed += size;
+          removed += 1;
+        } catch {
+        }
+      }
+    } catch {
+    }
+    return removed;
+  }
+  function localStorageHolds(key, value) {
+    try {
+      return localStorage.getItem(key) === value;
+    } catch {
+      return false;
+    }
+  }
+  function setItemWithQuotaRecovery(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      if (localStorageHolds(key, value)) return true;
+    } catch {
+    }
+    if (isPressureEvictableKey(key)) return false;
+    if (Date.now() - lastEmptyPassAt < EMPTY_PASS_COOLDOWN_MS) return false;
+    const removed = evictCaches(key.length + value.length + 256e3, true);
+    if (removed === 0) {
+      lastEmptyPassAt = Date.now();
+      return false;
+    }
+    try {
+      localStorage.setItem(key, value);
+      return localStorageHolds(key, value);
+    } catch {
+      return false;
+    }
+  }
+  var EMPTY_PASS_COOLDOWN_MS, lastEmptyPassAt;
   var init_storage_quota = __esm({
     "lib/storage-quota.ts"() {
       "use client";
       init_app_storage();
       init_storage_cache_keys();
+      EMPTY_PASS_COOLDOWN_MS = 3e4;
       lastEmptyPassAt = Number.NEGATIVE_INFINITY;
     }
   });
 
   // lib/app-storage.ts
+  function tauriInternals() {
+    if (typeof window === "undefined") return null;
+    const internals = window.__TAURI_INTERNALS__;
+    return internals && typeof internals.invoke === "function" ? internals : null;
+  }
+  function isAndroidWebview() {
+    try {
+      return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent ?? "");
+    } catch {
+      return false;
+    }
+  }
+  function isMissingCommandError(error) {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    return /not found|unknown command|no such command|command .* not (registered|allowed)/i.test(message);
+  }
+  function markRejected(error) {
+    if (isMissingCommandError(error)) markNative("absent");
+  }
+  function markNative(state4) {
+    if (nativeState === state4) return;
+    nativeState = state4;
+    if (state4 === "absent" && tauriInternals()) {
+      console.warn("[app-storage] ingen nativ lagring bakom invoke \u2014 localStorage \xE4r den enda durabla kopian");
+    }
+  }
+  function probeNativeStore() {
+    if (nativeProbed) return;
+    nativeProbed = true;
+    const internals = tauriInternals();
+    if (!internals) {
+      nativeState = "absent";
+      return;
+    }
+    if (nativeState === "unknown" && isAndroidWebview()) nativeState = "absent";
+    try {
+      const result = internals.invoke("storage_get_item", { key: "app_profiles" });
+      if (result && typeof result.then === "function") {
+        ;
+        result.then(() => markNative("durable"), markRejected);
+      }
+    } catch (error) {
+      markRejected(error);
+    }
+  }
+  function nativeIsDurable() {
+    ensureStore();
+    probeNativeStore();
+    return nativeState === "durable";
+  }
+  function nativeInvoke(command, payload) {
+    const internals = tauriInternals();
+    if (!internals) return false;
+    try {
+      const result = internals.invoke(command, payload);
+      if (result && typeof result.then === "function") {
+        const tracked = result.then(
+          () => markNative("durable"),
+          markRejected
+        );
+        pending.add(tracked);
+        void tracked.finally(() => pending.delete(tracked));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
   function ensureStore() {
     if (store) return store;
     const seeded = /* @__PURE__ */ new Map();
@@ -465,8 +721,8 @@
         }
       }
       try {
-        for (let index = 0; index < localStorage.length; index += 1) {
-          const key = localStorage.key(index);
+        for (let index2 = 0; index2 < localStorage.length; index2 += 1) {
+          const key = localStorage.key(index2);
           if (key === null) continue;
           const value = localStorage.getItem(key);
           if (value !== null) seeded.set(key, value);
@@ -500,21 +756,88 @@
       } catch {
       }
     }
+    if (typeof window !== "undefined") {
+      const GUEST_SESSION_STORAGE_KEY = "guest_session_v1";
+      const snapshot = window.__lumioNativeStorageSnapshot;
+      if (snapshot && !(GUEST_SESSION_STORAGE_KEY in snapshot) && seeded.has(GUEST_SESSION_STORAGE_KEY)) {
+        seeded.delete(GUEST_SESSION_STORAGE_KEY);
+        try {
+          localStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
+        } catch {
+        }
+      }
+    }
     store = seeded;
     return seeded;
+  }
+  function updateSnapshot(key, value) {
+    if (typeof window === "undefined") return;
+    try {
+      const holder = window;
+      if (!holder.__lumioNativeStorageSnapshot) return;
+      if (value === null) delete holder.__lumioNativeStorageSnapshot[key];
+      else holder.__lumioNativeStorageSnapshot[key] = value;
+    } catch {
+    }
   }
   function getItem(key) {
     if (typeof window === "undefined") return null;
     return ensureStore().get(key) ?? null;
   }
-  var nativeState, store;
+  function setItem(key, value) {
+    if (typeof window === "undefined") return false;
+    ensureStore().set(key, value);
+    const nativeDurable = nativeIsDurable();
+    const durableNative = nativeInvoke("storage_set_item", { key, value }) && nativeDurable;
+    updateSnapshot(key, value);
+    if (durableNative && value.length > 2e5) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+      }
+      notifyWrite(key);
+      return true;
+    }
+    const wroteLocal = setItemWithQuotaRecovery(key, value);
+    if (!wroteLocal) {
+      if (durableNative) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+        }
+      } else {
+        warnWriteFailed(key, value.length);
+      }
+    }
+    notifyWrite(key);
+    return durableNative || wroteLocal;
+  }
+  function warnWriteFailed(key, length) {
+    const family = keyFamily(key);
+    if (warnedFamilies.has(family)) return;
+    warnedFamilies.add(family);
+    try {
+      console.warn(`[app-storage] kunde inte spara ${family} (${length} tecken) \u2014 lagringen \xE4r full, gamla v\xE4rdet ligger kvar p\xE5 disk`);
+    } catch {
+    }
+  }
+  function notifyWrite(key) {
+    try {
+      window.dispatchEvent(new CustomEvent("lumio-storage-write", { detail: { key } }));
+    } catch {
+    }
+  }
+  var pending, nativeState, nativeProbed, store, warnedFamilies;
   var init_app_storage = __esm({
     "lib/app-storage.ts"() {
       "use client";
       init_storage_quota();
       init_storage_cache_keys();
+      pending = /* @__PURE__ */ new Set();
       nativeState = "unknown";
+      nativeProbed = false;
       store = null;
+      warnedFamilies = /* @__PURE__ */ new Set();
     }
   });
 
@@ -549,7 +872,7 @@
   });
 
   // ../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/profile-storage-shim.ts
-  var sdk, getActiveProfileId, getProfiles, getProfileStorageKey, getScopedStorageItem, setScopedStorageItem, removeScopedStorageItem, onProfileChanged;
+  var sdk, getActiveProfileId, getProfiles, getProfileStorageKey, getScopedStorageItem, setScopedStorageItem, removeScopedStorageItem, onProfileChanged, profileHasPin, checkProfilePin;
   var init_profile_storage_shim = __esm({
     "../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/profile-storage-shim.ts"() {
       sdk = globalThis.__lumioPluginRuntime?.sdk;
@@ -563,19 +886,21 @@
       setScopedStorageItem = (baseKey, value) => sdk.setScopedStorageItem(baseKey, value);
       removeScopedStorageItem = (baseKey) => sdk.removeScopedStorageItem(baseKey);
       onProfileChanged = (listener) => sdk.onProfileChanged(listener);
+      profileHasPin = () => typeof sdk?.activeProfileHasPin === "function" ? sdk.activeProfileHasPin() : false;
+      checkProfilePin = (_profileId, pin) => typeof sdk?.verifyActiveProfilePin === "function" ? sdk.verifyActiveProfilePin(pin) : Promise.resolve(false);
     }
   });
 
   // lib/plugin-state.ts
-  function normalizeState(state3, fallback) {
+  function normalizeState(state4, fallback2) {
     return {
-      ...fallback,
-      ...state3,
-      installed: state3?.installed ?? fallback.installed,
-      active: state3?.active ?? fallback.active,
-      order: state3?.order ?? fallback.order,
-      sourceType: state3?.sourceType ?? fallback.sourceType,
-      runtimeAvailable: state3?.runtimeAvailable ?? fallback.runtimeAvailable
+      ...fallback2,
+      ...state4,
+      installed: state4?.installed ?? fallback2.installed,
+      active: state4?.active ?? fallback2.active,
+      order: state4?.order ?? fallback2.order,
+      sourceType: state4?.sourceType ?? fallback2.sourceType,
+      runtimeAvailable: state4?.runtimeAvailable ?? fallback2.runtimeAvailable
     };
   }
   function readAll() {
@@ -598,16 +923,361 @@
       order: defaults.order ?? defaultOrder
     });
   }
-  function isPluginEnabled(pluginId, defaultOrder = 0, defaults = {}) {
-    const state3 = getPluginPersistedState(pluginId, defaultOrder, defaults);
-    return Boolean(state3.installed && state3.active);
+  function getAllPluginPersistedStates() {
+    const raw = readAll();
+    return Object.fromEntries(
+      Object.entries(raw).map(([pluginId, state4]) => [
+        pluginId,
+        normalizeState(state4, {
+          installed: true,
+          active: true,
+          order: 0,
+          sourceType: "builtin",
+          runtimeAvailable: true
+        })
+      ])
+    );
   }
-  var STORAGE_KEY;
+  function isPluginEnabled(pluginId, defaultOrder = 0, defaults = {}) {
+    const state4 = getPluginPersistedState(pluginId, defaultOrder, defaults);
+    return Boolean(state4.installed && state4.active);
+  }
+  function onPluginStateChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(EVENT, listener);
+    return () => window.removeEventListener(EVENT, listener);
+  }
+  var STORAGE_KEY, EVENT;
   var init_plugin_state = __esm({
     "lib/plugin-state.ts"() {
       "use strict";
       init_profile_storage_shim();
       STORAGE_KEY = "lumio:plugin-state";
+      EVENT = "lumio-plugin-state-changed";
+    }
+  });
+
+  // lib/avatars/plugin-packs.ts
+  function changed() {
+    index = null;
+    revision += 1;
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.warn("[avatars] listener failed", error);
+      }
+    }
+  }
+  function hasRecord(pluginId) {
+    try {
+      return Object.prototype.hasOwnProperty.call(getAllPluginPersistedStates(), pluginId);
+    } catch {
+      return false;
+    }
+  }
+  function isEnabled(entry) {
+    try {
+      if (entry.hadRecord && !hasRecord(entry.pluginId)) return false;
+      return isPluginEnabled(entry.pluginId, 0, { installed: true, active: true });
+    } catch {
+      return true;
+    }
+  }
+  function httpUrl(value) {
+    if (typeof value !== "string" || !value) return null;
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  function text(value, fallback2) {
+    if (typeof value === "string" && value.trim()) return value;
+    if (value && typeof value === "object") {
+      const out = {};
+      for (const [key, entry] of Object.entries(value)) {
+        if (typeof entry === "string" && entry.trim()) out[key] = entry;
+      }
+      if (Object.keys(out).length > 0) return out;
+    }
+    return fallback2;
+  }
+  function sanitizeAvatarPack(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const source = raw;
+    if (typeof source.id !== "string" || !source.id) return null;
+    const groups = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const group of Array.isArray(source.groups) ? source.groups : []) {
+      if (!group || typeof group !== "object" || typeof group.id !== "string") continue;
+      const items2 = [];
+      for (const item of Array.isArray(group.items) ? group.items : []) {
+        if (!item || typeof item !== "object" || typeof item.id !== "string" || !item.id) continue;
+        if (seen.has(item.id)) continue;
+        const url = httpUrl(item.url);
+        if (!url) continue;
+        seen.add(item.id);
+        items2.push({ id: item.id, name: text(item.name, item.id), url });
+      }
+      if (items2.length > 0) groups.push({ id: group.id, name: text(group.name, group.id), items: items2 });
+    }
+    if (groups.length === 0) return null;
+    return { id: source.id, name: text(source.name, source.id), groups };
+  }
+  function registerPluginAvatarPack(pluginId, pluginName, raw) {
+    const pack = sanitizeAvatarPack(raw);
+    if (!pack) {
+      console.warn(`[avatars] ${pluginId}: ignorerar ogiltigt avatarpaket`);
+      return () => {
+      };
+    }
+    ensurePluginStateListener();
+    const existing = packs.findIndex((entry2) => entry2.pluginId === pluginId && entry2.pack.id === pack.id);
+    const entry = { pluginId, pluginName, pack, hadRecord: hasRecord(pluginId) };
+    if (existing >= 0) packs[existing] = entry;
+    else packs.push(entry);
+    changed();
+    return () => {
+      const at = packs.indexOf(entry);
+      if (at < 0) return;
+      packs.splice(at, 1);
+      changed();
+    };
+  }
+  function ensurePluginStateListener() {
+    if (pluginStateUnsubscribe) return;
+    pluginStateUnsubscribe = onPluginStateChanged(() => changed());
+  }
+  function getPluginAvatarPacks() {
+    return packs.filter(isEnabled);
+  }
+  function buildIndex() {
+    const next = /* @__PURE__ */ new Map();
+    for (const entry of getPluginAvatarPacks()) {
+      for (const group of entry.pack.groups) {
+        for (const item of group.items) {
+          if (!next.has(item.id)) next.set(item.id, { item, entry });
+        }
+      }
+    }
+    return next;
+  }
+  function pluginAvatarUrl(id) {
+    index ?? (index = buildIndex());
+    return index.get(id)?.item.url ?? null;
+  }
+  function getPluginAvatarRevision() {
+    return revision;
+  }
+  function subscribePluginAvatars(listener) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+  var packs, index, revision, listeners, pluginStateUnsubscribe;
+  var init_plugin_packs = __esm({
+    "lib/avatars/plugin-packs.ts"() {
+      "use strict";
+      init_plugin_state();
+      packs = [];
+      index = null;
+      revision = 0;
+      listeners = /* @__PURE__ */ new Set();
+      pluginStateUnsubscribe = null;
+    }
+  });
+
+  // lib/supporter/api.ts
+  async function call(path, body) {
+    let response;
+    try {
+      response = await fetch(path, body === void 0 ? void 0 : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    } catch {
+      throw new SupporterApiError("network");
+    }
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new SupporterApiError(payload?.error ?? "http", response.status);
+    if (payload === null) throw new SupporterApiError("bad_response", response.status);
+    return payload;
+  }
+  var SupporterApiError, fetchSupporterStatus, startSupporterLink, pollSupporterLink, SUPPORTER_LINK_ADDRESS, SUPPORTER_PATREON_URL;
+  var init_api = __esm({
+    "lib/supporter/api.ts"() {
+      "use strict";
+      SupporterApiError = class extends Error {
+        constructor(code, httpStatus) {
+          super(`supporter: ${code}`);
+          __publicField(this, "code", code);
+          __publicField(this, "httpStatus", httpStatus);
+        }
+      };
+      fetchSupporterStatus = () => call("/api/supporter/status");
+      startSupporterLink = (deviceName) => call("/api/supporter/link/start", deviceName ? { deviceName } : {});
+      pollSupporterLink = (code) => call("/api/supporter/link/poll", { code });
+      SUPPORTER_LINK_ADDRESS = "lumovi.se/link";
+      SUPPORTER_PATREON_URL = "https://www.patreon.com/Lumovi";
+    }
+  });
+
+  // lib/supporter/features.ts
+  function isSupporterFeature(id) {
+    return Object.prototype.hasOwnProperty.call(SUPPORTER_FEATURES, id);
+  }
+  function tierAllows(tier, required) {
+    if (!tier) return false;
+    return TIER_RANK[tier] >= TIER_RANK[required];
+  }
+  function tierHasFeature(tier, feature) {
+    if (feature === "supporter" || feature === "plus") return tierAllows(tier, feature);
+    if (!isSupporterFeature(feature)) return false;
+    return tierAllows(tier, SUPPORTER_FEATURES[feature]);
+  }
+  var SUPPORTER_FEATURES, TIER_RANK, SUPPORTER_FEATURE_LABEL_KEYS;
+  var init_features = __esm({
+    "lib/supporter/features.ts"() {
+      "use strict";
+      SUPPORTER_FEATURES = {
+        // ── Supporter ──
+        themes: "supporter",
+        customBackgrounds: "supporter",
+        avatarPacks: "supporter",
+        customProfilePhoto: "supporter",
+        tvHomeRowsCustomize: "supporter",
+        customPages: "supporter",
+        /** Gratis: högst FREE_MAX_PROFILES profiler. */
+        extraProfiles: "supporter",
+        couchMode: "supporter",
+        movieBarcodes: "supporter",
+        posterOfTheDay: "supporter",
+        cinemaNight: "supporter",
+        filmQuiz: "supporter",
+        yearInReview: "supporter",
+        extendedStats: "supporter",
+        watchDiaryWeather: "supporter",
+        momentRow: "supporter",
+        continueFrames: "supporter",
+        trickplay: "supporter",
+        supporterBadge: "supporter",
+        /** Barnprofil med åldersgräns och daglig tittartid (lib/kids). En befintlig barnprofil behåller spärrarna utan nivå. */
+        kidsProfiles: "supporter",
+        /** RTX Video Super Resolution och RTX HDR på Windows med NVIDIA (lib/rtx-video.ts). Experimentell. */
+        rtxVideo: "supporter",
+        // ── Plus ──
+        playerLayoutEditor: "plus",
+        clipExport: "plus",
+        sportsMode: "plus",
+        dualSubtitles: "plus",
+        learnedSkip: "plus",
+        liveTvRecording: "plus",
+        /** Hoppa över reklam i Live TV-inspelningar (lib/ad-skip.ts). */
+        adSkip: "plus",
+        /** Filmens ljud i hörlurar via en kopplad telefon (spärren gäller värdens konto). */
+        headphonesAudio: "plus",
+        /** Undertexter översatta till ditt språk på enheten (lib/subtitle-translate). */
+        subtitleTranslation: "plus"
+      };
+      TIER_RANK = { supporter: 1, plus: 2 };
+      SUPPORTER_FEATURE_LABEL_KEYS = {
+        themes: "supporterFeatThemes",
+        customBackgrounds: "supporterFeatCustomBackgrounds",
+        avatarPacks: "supporterFeatAvatarPacks",
+        customProfilePhoto: "supporterFeatCustomProfilePhoto",
+        tvHomeRowsCustomize: "supporterFeatTvHomeRowsCustomize",
+        customPages: "supporterFeatCustomPages",
+        extraProfiles: "supporterFeatExtraProfiles",
+        couchMode: "supporterFeatCouchMode",
+        movieBarcodes: "supporterFeatMovieBarcodes",
+        posterOfTheDay: "supporterFeatPosterOfTheDay",
+        cinemaNight: "supporterFeatCinemaNight",
+        filmQuiz: "supporterFeatFilmQuiz",
+        yearInReview: "supporterFeatYearInReview",
+        extendedStats: "supporterFeatExtendedStats",
+        watchDiaryWeather: "supporterFeatWatchDiaryWeather",
+        momentRow: "supporterFeatMomentRow",
+        continueFrames: "supporterFeatContinueFrames",
+        trickplay: "supporterFeatTrickplay",
+        supporterBadge: "supporterFeatSupporterBadge",
+        kidsProfiles: "supporterFeatKidsProfiles",
+        rtxVideo: "supporterFeatRtxVideo",
+        playerLayoutEditor: "supporterFeatPlayerLayoutEditor",
+        clipExport: "supporterFeatClipExport",
+        sportsMode: "supporterFeatSportsMode",
+        dualSubtitles: "supporterFeatDualSubtitles",
+        learnedSkip: "supporterFeatLearnedSkip",
+        liveTvRecording: "supporterFeatLiveTvRecording",
+        adSkip: "supporterFeatAdSkip",
+        headphonesAudio: "supporterFeatHeadphonesAudio",
+        subtitleTranslation: "supporterFeatSubtitleTranslation"
+      };
+    }
+  });
+
+  // lib/supporter/store.ts
+  function getSupporterStatusSnapshot() {
+    return state.current;
+  }
+  function subscribeSupporterStatus(listener) {
+    state.listeners.add(listener);
+    return () => {
+      state.listeners.delete(listener);
+    };
+  }
+  function setSupporterStatus(next) {
+    state.current = next;
+    state.loadedAt = Date.now();
+    for (const listener of [...state.listeners]) listener();
+  }
+  function loadSupporterStatus({ force = false } = {}) {
+    if (!force && state.current && Date.now() - state.loadedAt < STALE_MS) return Promise.resolve(state.current);
+    if (state.inflight) return state.inflight;
+    state.inflight = fetchSupporterStatus().then((status) => {
+      setSupporterStatus(status);
+      return status;
+    }).catch(() => state.current).finally(() => {
+      state.inflight = null;
+    });
+    return state.inflight;
+  }
+  function hasFeature(feature) {
+    return tierHasFeature(state.current?.tier, feature);
+  }
+  var STORE_KEY, state, STALE_MS;
+  var init_store = __esm({
+    "lib/supporter/store.ts"() {
+      "use strict";
+      init_api();
+      init_features();
+      STORE_KEY = "__lumioSupporterStore";
+      state = (() => {
+        const holder = globalThis;
+        const existing = holder[STORE_KEY];
+        if (existing) return existing;
+        const created = { current: null, loadedAt: 0, inflight: null, listeners: /* @__PURE__ */ new Set() };
+        holder[STORE_KEY] = created;
+        return created;
+      })();
+      STALE_MS = 5 * 6e4;
+    }
+  });
+
+  // lib/supporter/plugin-api.ts
+  var pluginSupporterApi;
+  var init_plugin_api = __esm({
+    "lib/supporter/plugin-api.ts"() {
+      "use strict";
+      init_store();
+      pluginSupporterApi = {
+        status: () => {
+          const known = getSupporterStatusSnapshot();
+          return known ? Promise.resolve(known) : loadSupporterStatus();
+        },
+        hasFeature: (id) => hasFeature(id),
+        subscribe: (listener) => subscribeSupporterStatus(listener)
+      };
     }
   });
 
@@ -668,8 +1338,10 @@
       notifyRegistryChanged();
     });
   }
-  function makeContext(pluginId) {
+  function makeContext(pluginId, pluginName = pluginId) {
     const ctx = {
+      // Värdens supporterstatus — plugin har ingen egen kopia av den (se plugin-api.ts).
+      supporter: pluginSupporterApi,
       registerStreamProvider(provider) {
         if (streamProviders.find((p) => p.id === provider.id)) return;
         streamProviders.push(provider);
@@ -789,6 +1461,11 @@
       registerManagedAuthConsumer(consumer) {
         if (managedAuthConsumers.find((entry) => entry.id === consumer.id)) return;
         managedAuthConsumers.push(consumer);
+      },
+      // Avatarpaket bor i lib/avatars/plugin-packs.ts (ProfileAvatar läser dem
+      // utan att importera registret). Synligt bara medan pluginet är påslaget.
+      registerAvatarPack(pack) {
+        registerPluginAvatarPack(pluginId, pluginName, pack);
       }
     };
     for (const key of Object.keys(ctx)) {
@@ -807,7 +1484,7 @@
   function registerPlugin(plugin2, options = {}) {
     if (registeredPluginIds.has(plugin2.id)) return;
     registeredPluginIds.add(plugin2.id);
-    const ctx = makeContext(plugin2.id);
+    const ctx = makeContext(plugin2.id, plugin2.name);
     if (options.suppressStreamContributions) {
       const noop = () => {
       };
@@ -904,8 +1581,8 @@
   }
   function replaceMainMenuItems(owner, items2) {
     const previous = new Set(ownedMainMenuItemIds.get(owner) ?? []);
-    for (let index = mainMenuItems.length - 1; index >= 0; index -= 1) {
-      if (previous.has(mainMenuItems[index].id)) mainMenuItems.splice(index, 1);
+    for (let index2 = mainMenuItems.length - 1; index2 >= 0; index2 -= 1) {
+      if (previous.has(mainMenuItems[index2].id)) mainMenuItems.splice(index2, 1);
     }
     for (const item of items2) {
       if (!mainMenuItems.find((entry) => entry.id === item.id)) mainMenuItems.push(item);
@@ -938,7 +1615,9 @@
   var init_plugin_registry = __esm({
     "lib/plugin-registry.ts"() {
       "use strict";
+      init_plugin_packs();
       init_plugin_state();
+      init_plugin_api();
       streamProviders = [];
       libraryProviders = [];
       mediaStreamCatalogProviders = [];
@@ -980,16 +1659,16 @@
     if (!Array.isArray(value)) return [];
     const out = [];
     for (const entry of value) {
-      const id = text(entry?.id);
+      const id = text2(entry?.id);
       if (!id) continue;
-      const keys2 = (Array.isArray(entry.keys) ? entry.keys : []).map((k) => ({ storage: text(k?.storage), cookies: Array.isArray(k?.cookies) ? k.cookies.map(text).filter(Boolean) : [] })).filter((k) => k.storage || k.cookies.length > 0);
-      out.push({ id, ...text(entry.legacyId) ? { legacyId: text(entry.legacyId) } : {}, keys: keys2 });
+      const keys2 = (Array.isArray(entry.keys) ? entry.keys : []).map((k) => ({ storage: text2(k?.storage), cookies: Array.isArray(k?.cookies) ? k.cookies.map(text2).filter(Boolean) : [] })).filter((k) => k.storage || k.cookies.length > 0);
+      out.push({ id, ...text2(entry.legacyId) ? { legacyId: text2(entry.legacyId) } : {}, keys: keys2 });
     }
     return out;
   }
   function mirrorRules(value) {
     if (!Array.isArray(value)) return [];
-    return value.map((r) => ({ cookiePrefix: text(r?.cookiePrefix), storagePrefix: text(r?.storagePrefix), cookie: text(r?.cookie), storage: text(r?.storage) })).filter((r) => r.cookiePrefix && r.storagePrefix || r.cookie && r.storage);
+    return value.map((r) => ({ cookiePrefix: text2(r?.cookiePrefix), storagePrefix: text2(r?.storagePrefix), cookie: text2(r?.cookie), storage: text2(r?.storage) })).filter((r) => r.cookiePrefix && r.storagePrefix || r.cookie && r.storage);
   }
   function strings(value) {
     return Array.isArray(value) ? value.filter((v) => typeof v === "string" && v.trim() !== "").map((v) => v.trim().toLowerCase()) : [];
@@ -1001,7 +1680,7 @@
     const aliases = {};
     if (record.groupAliases && typeof record.groupAliases === "object") {
       for (const [from, to] of Object.entries(record.groupAliases)) {
-        if (from && text(to)) aliases[from] = text(to);
+        if (from && text2(to)) aliases[from] = text2(to);
       }
     }
     return {
@@ -1036,13 +1715,13 @@
     const h = host.toLowerCase();
     return suffixes.some((suffix) => h === suffix || h.endsWith(`.${suffix}`));
   }
-  var SOURCE_HINTS_KEY, EMPTY, text, memo2;
+  var SOURCE_HINTS_KEY, EMPTY, text2, memo2;
   var init_source_hints = __esm({
     "lib/source-hints.ts"() {
       init_app_storage();
       SOURCE_HINTS_KEY = "source_hints_v1";
       EMPTY = { parallelHosts: [], resolverSegments: [] };
-      text = (value) => typeof value === "string" ? value.trim() : "";
+      text2 = (value) => typeof value === "string" ? value.trim() : "";
       memo2 = { raw: null, value: EMPTY };
     }
   });
@@ -1131,9 +1810,9 @@
   });
 
   // lib/playback-settings.ts
-  function getStoredString(key, fallback = "") {
-    if (typeof window === "undefined") return fallback;
-    return getScopedStorageItem(key) ?? fallback;
+  function getStoredString(key, fallback2 = "") {
+    if (typeof window === "undefined") return fallback2;
+    return getScopedStorageItem(key) ?? fallback2;
   }
   function emitPlaybackSettingsChanged() {
     if (typeof window === "undefined") return;
@@ -1278,6 +1957,14 @@
   function getAutoSkipIntro() {
     if (typeof window === "undefined") return DEFAULT_AUTO_SKIP_INTRO;
     return (getScopedStorageItem(KEY_AUTO_SKIP_INTRO) ?? "0") === "1";
+  }
+  function getAutoSkipAds() {
+    if (typeof window === "undefined") return false;
+    return getScopedStorageItem(KEY_AUTO_SKIP_ADS) === "1";
+  }
+  function setAutoSkipAds(value) {
+    setScopedStorageItem(KEY_AUTO_SKIP_ADS, value ? "1" : "0");
+    emitPlaybackSettingsChanged();
   }
   function setAutoSkipIntro(value) {
     setScopedStorageItem(KEY_AUTO_SKIP_INTRO, value ? "1" : "0");
@@ -1500,9 +2187,9 @@
   function getSecondarySubtitleColor() {
     return getStoredString(KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR);
   }
-  function getStoredOption(key, options, fallback) {
+  function getStoredOption(key, options, fallback2) {
     const raw = Number(getStoredString(key, ""));
-    return options.includes(raw) ? raw : fallback;
+    return options.includes(raw) ? raw : fallback2;
   }
   function getSubtitleLegibility() {
     const font = getStoredString(KEY_SUBTITLE_FONT, DEFAULT_SUBTITLE_FONT);
@@ -1514,7 +2201,7 @@
       bold: bold === "" ? DEFAULT_SUBTITLE_BOLD : bold === "1"
     };
   }
-  var KEY_DEFAULT_SUBTITLE_LANGUAGE, KEY_FALLBACK_SUBTITLE_LANGUAGE, KEY_DEFAULT_AUDIO_LANGUAGE, KEY_AUDIO_OUTPUT_MODE, KEY_DEFAULT_SUBTITLE_SIZE, KEY_DEFAULT_SUBTITLE_VERTICAL_POSITION, KEY_DEFAULT_SUBTITLE_OPACITY, KEY_SUBTITLE_TEXT_COLOR, KEY_SUBTITLE_BACKGROUND_COLOR, KEY_SUBTITLE_OUTLINE_COLOR, KEY_DEFAULT_ASPECT_RATIO, KEY_REMEMBER_ASPECT_RATIO, KEY_AUTO_SKIP_INTRO, KEY_SUBTITLE_AUTO_SYNC, KEY_SUBTITLE_SYNC_FAST_READ_AHEAD, KEY_MATCH_FRAME_RATE, KEY_MATCH_RESOLUTION, KEY_ALLOW_SOFTWARE_VIDEO_DECODING, KEY_DV7_AS_HDR10, KEY_STYLED_ASS_SUBTITLES, KEY_HIDE_WATCHED_MOVIES_HOME, KEY_STILL_WATCHING_ENABLED, KEY_STILL_WATCHING_MAX_MINUTES, KEY_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, KEY_CREDITS_RECOMMENDATIONS, KEY_CREDITS_THRESHOLD_MINUTES, KEY_CREDITS_RECOMMENDATIONS_TV, KEY_CREDITS_THRESHOLD_MINUTES_TV, KEY_NIGHT_MODE, KEY_AUDIO_DELAY_MS, KEY_BT_AUTO_OFFSET, KEY_STAY_FULLSCREEN_ON_CLOSE, KEY_HIDE_SKIP_BUTTON_AFTER, KEY_CONTROLS_HIDE_AFTER, KEY_SHOW_TITLE_ON_START, KEY_SERIES_NAME_FIRST, HIDE_SKIP_BUTTON_OPTIONS, CONTROLS_HIDE_OPTIONS, CONTROLS_HIDE_DEFAULT_SECONDS, PLAYBACK_SETTINGS_CHANGED_EVENT, LANG_NAMES, NIGHT_MODE_OPTIONS, ASPECT_RATIO_MODES, LANG3_TO_2, DEFAULT_SUBTITLE_SIZE, DEFAULT_AUDIO_OUTPUT_MODE, DEFAULT_SUBTITLE_VERTICAL_POSITION, DEFAULT_SUBTITLE_OPACITY, DEFAULT_SUBTITLE_TEXT_COLOR, DEFAULT_SUBTITLE_BACKGROUND_COLOR, DEFAULT_SUBTITLE_OUTLINE_COLOR, DEFAULT_ASPECT_RATIO, DEFAULT_REMEMBER_ASPECT_RATIO, DEFAULT_AUTO_SKIP_INTRO, DEFAULT_HIDE_WATCHED_MOVIES_HOME, DEFAULT_STILL_WATCHING_ENABLED, DEFAULT_STILL_WATCHING_MAX_MINUTES, DEFAULT_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, DEFAULT_CREDITS_RECOMMENDATIONS, DEFAULT_CREDITS_THRESHOLD_MINUTES, DEFAULT_CREDITS_RECOMMENDATIONS_TV, DEFAULT_CREDITS_THRESHOLD_MINUTES_TV, DEFAULT_NIGHT_MODE, KEY_SLEEP_FADE, KEY_SCRUB_PREVIEWS, KEY_SCRUB_PREVIEWS_PREPARE, KEY_SCRUB_PREVIEWS_FAST, DEFAULT_DV7_AS_HDR10, KEY_UPGRADE_SUBTITLE_WHEN_BETTER, KEY_FORCED_SUBS_WHEN_AUDIO_MATCHES, KEY_EXTRA_SUBTITLE_LANGUAGES, KEY_RAW_MPV_CONF, KEY_CUSTOM_SHADERS, KEY_SUBTITLE_ORDER, KEY_PREFER_EMBEDDED_SUBTITLES, KEY_EXTERNAL_PLAYER_APP, AUDIO_DELAY_STEP_MS, AUDIO_DELAY_LIMIT_MS, KEY_EXTERNAL_DISPLAY_VIDEO_ONLY, BLUETOOTH_AUDIO_OFFSET_MS, KEY_STATS_HUD, KEY_STRIP_SDH, KEY_LEARNING_MODE, KEY_SECONDARY_SUBTITLE_LANGUAGE, KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR, KEY_SUBTITLE_FONT, KEY_SUBTITLE_LETTER_SPACING, KEY_SUBTITLE_LINE_SPACING, KEY_SUBTITLE_BOLD;
+  var KEY_DEFAULT_SUBTITLE_LANGUAGE, KEY_FALLBACK_SUBTITLE_LANGUAGE, KEY_DEFAULT_AUDIO_LANGUAGE, KEY_AUDIO_OUTPUT_MODE, KEY_DEFAULT_SUBTITLE_SIZE, KEY_DEFAULT_SUBTITLE_VERTICAL_POSITION, KEY_DEFAULT_SUBTITLE_OPACITY, KEY_SUBTITLE_TEXT_COLOR, KEY_SUBTITLE_BACKGROUND_COLOR, KEY_SUBTITLE_OUTLINE_COLOR, KEY_DEFAULT_ASPECT_RATIO, KEY_REMEMBER_ASPECT_RATIO, KEY_AUTO_SKIP_INTRO, KEY_AUTO_SKIP_ADS, KEY_SUBTITLE_AUTO_SYNC, KEY_SUBTITLE_SYNC_FAST_READ_AHEAD, KEY_MATCH_FRAME_RATE, KEY_MATCH_RESOLUTION, KEY_ALLOW_SOFTWARE_VIDEO_DECODING, KEY_DV7_AS_HDR10, KEY_STYLED_ASS_SUBTITLES, KEY_HIDE_WATCHED_MOVIES_HOME, KEY_STILL_WATCHING_ENABLED, KEY_STILL_WATCHING_MAX_MINUTES, KEY_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, KEY_CREDITS_RECOMMENDATIONS, KEY_CREDITS_THRESHOLD_MINUTES, KEY_CREDITS_RECOMMENDATIONS_TV, KEY_CREDITS_THRESHOLD_MINUTES_TV, KEY_NIGHT_MODE, KEY_AUDIO_DELAY_MS, KEY_BT_AUTO_OFFSET, KEY_STAY_FULLSCREEN_ON_CLOSE, KEY_HIDE_SKIP_BUTTON_AFTER, KEY_CONTROLS_HIDE_AFTER, KEY_SHOW_TITLE_ON_START, KEY_SERIES_NAME_FIRST, HIDE_SKIP_BUTTON_OPTIONS, CONTROLS_HIDE_OPTIONS, CONTROLS_HIDE_DEFAULT_SECONDS, PLAYBACK_SETTINGS_CHANGED_EVENT, LANG_NAMES, NIGHT_MODE_OPTIONS, ASPECT_RATIO_MODES, LANG3_TO_2, DEFAULT_SUBTITLE_SIZE, DEFAULT_AUDIO_OUTPUT_MODE, DEFAULT_SUBTITLE_VERTICAL_POSITION, DEFAULT_SUBTITLE_OPACITY, DEFAULT_SUBTITLE_TEXT_COLOR, DEFAULT_SUBTITLE_BACKGROUND_COLOR, DEFAULT_SUBTITLE_OUTLINE_COLOR, DEFAULT_ASPECT_RATIO, DEFAULT_REMEMBER_ASPECT_RATIO, DEFAULT_AUTO_SKIP_INTRO, DEFAULT_HIDE_WATCHED_MOVIES_HOME, DEFAULT_STILL_WATCHING_ENABLED, DEFAULT_STILL_WATCHING_MAX_MINUTES, DEFAULT_DISABLE_SUBTITLES_WHEN_AUDIO_MATCHES, DEFAULT_CREDITS_RECOMMENDATIONS, DEFAULT_CREDITS_THRESHOLD_MINUTES, DEFAULT_CREDITS_RECOMMENDATIONS_TV, DEFAULT_CREDITS_THRESHOLD_MINUTES_TV, DEFAULT_NIGHT_MODE, KEY_SLEEP_FADE, KEY_SCRUB_PREVIEWS, KEY_SCRUB_PREVIEWS_PREPARE, KEY_SCRUB_PREVIEWS_FAST, DEFAULT_DV7_AS_HDR10, KEY_UPGRADE_SUBTITLE_WHEN_BETTER, KEY_FORCED_SUBS_WHEN_AUDIO_MATCHES, KEY_EXTRA_SUBTITLE_LANGUAGES, KEY_RAW_MPV_CONF, KEY_CUSTOM_SHADERS, KEY_SUBTITLE_ORDER, KEY_PREFER_EMBEDDED_SUBTITLES, KEY_EXTERNAL_PLAYER_APP, AUDIO_DELAY_STEP_MS, AUDIO_DELAY_LIMIT_MS, KEY_EXTERNAL_DISPLAY_VIDEO_ONLY, BLUETOOTH_AUDIO_OFFSET_MS, KEY_STATS_HUD, KEY_STRIP_SDH, KEY_LEARNING_MODE, KEY_SECONDARY_SUBTITLE_LANGUAGE, KEY_SECONDARY_SUBTITLE_COLOR, DEFAULT_SECONDARY_SUBTITLE_COLOR, KEY_SUBTITLE_FONT, KEY_SUBTITLE_LETTER_SPACING, KEY_SUBTITLE_LINE_SPACING, KEY_SUBTITLE_BOLD;
   var init_playback_settings = __esm({
     "lib/playback-settings.ts"() {
       "use strict";
@@ -1534,6 +2221,7 @@
       KEY_DEFAULT_ASPECT_RATIO = "playback_defaultAspectRatio";
       KEY_REMEMBER_ASPECT_RATIO = "playback_rememberAspectRatio";
       KEY_AUTO_SKIP_INTRO = "playback_autoSkipIntro";
+      KEY_AUTO_SKIP_ADS = "playback_autoSkipAds";
       KEY_SUBTITLE_AUTO_SYNC = "playback_subtitleAutoSync";
       KEY_SUBTITLE_SYNC_FAST_READ_AHEAD = "playback_subtitleSyncFastReadAhead";
       KEY_MATCH_FRAME_RATE = "playback_matchFrameRateMode";
@@ -1837,6 +2525,19 @@
     }
   });
 
+  // lib/supporter/gate.ts
+  function isFeatureLocked(feature) {
+    if (getSupporterStatusSnapshot() === null) return false;
+    return !hasFeature(feature);
+  }
+  var RELOAD_MS;
+  var init_gate = __esm({
+    "lib/supporter/gate.ts"() {
+      init_store();
+      RELOAD_MS = 30 * 6e4;
+    }
+  });
+
   // lib/appearance-settings.ts
   var appearance_settings_exports = {};
   __export(appearance_settings_exports, {
@@ -1888,7 +2589,8 @@
     setTvMenuVariant: () => setTvMenuVariant,
     setUiScale: () => setUiScale,
     setVhsCardsMode: () => setVhsCardsMode,
-    startAppearance: () => startAppearance
+    startAppearance: () => startAppearance,
+    tvSmoothCardsFor: () => tvSmoothCardsFor
   });
   function getAppTheme() {
     if (typeof window === "undefined") return "pitch";
@@ -1979,6 +2681,27 @@
     if (stored === "1") return true;
     if (stored === "0") return false;
     return perfDefault && document.documentElement.getAttribute("data-tv") === "1";
+  }
+  function tvSmoothCardsFor(o) {
+    if (!o.tv || o.perf) return false;
+    if (!o.android) return true;
+    return o.cores >= 8 && o.memoryGb != null && o.memoryGb >= 4;
+  }
+  function syncTvSmooth(root) {
+    const on = tvSmoothCards();
+    if (on && root.dataset.tvSmooth !== "1") root.dataset.tvSmooth = "1";
+    else if (!on && root.dataset.tvSmooth != null) delete root.dataset.tvSmooth;
+  }
+  function tvSmoothCards() {
+    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+    const nav = navigator;
+    return tvSmoothCardsFor({
+      tv: document.documentElement.getAttribute("data-tv") === "1",
+      perf: getPerformanceMode(),
+      android: /Android/i.test(nav.userAgent),
+      cores: nav.hardwareConcurrency ?? 0,
+      memoryGb: typeof nav.deviceMemory === "number" ? nav.deviceMemory : null
+    });
   }
   function isPerformanceModeExplicit() {
     if (typeof window === "undefined") return false;
@@ -2082,13 +2805,13 @@
     emitChanged();
   }
   function emitChanged() {
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT2));
   }
   function onAppearanceChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT, listener);
-    return () => window.removeEventListener(EVENT, listener);
+    window.addEventListener(EVENT2, listener);
+    return () => window.removeEventListener(EVENT2, listener);
   }
   function resolveTheme(theme) {
     if (theme === "custom") return "midnight";
@@ -2099,7 +2822,11 @@
   function applyAppearance() {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
-    const resolved = resolveTheme(getAppTheme());
+    const themesLocked = isFeatureLocked("themes");
+    const storedTheme = getAppTheme();
+    const theme = themesLocked && storedTheme === "custom" ? "pitch" : storedTheme;
+    const accentId = themesLocked ? "sunset" : getAccent();
+    const resolved = resolveTheme(theme);
     if (resolved === "pitch") root.dataset.theme = "pitch";
     else delete root.dataset.theme;
     const scale = getUiScale();
@@ -2130,6 +2857,11 @@
     else delete root.dataset.reduceMotion;
     if (getPerformanceMode()) root.dataset.perf = "1";
     else delete root.dataset.perf;
+    syncTvSmooth(root);
+    if (!tvSmoothObserver && typeof MutationObserver !== "undefined") {
+      tvSmoothObserver = new MutationObserver(() => syncTvSmooth(root));
+      tvSmoothObserver.observe(root, { attributes: true, attributeFilter: ["data-tv", "data-perf"] });
+    }
     if (getCardSheen()) delete root.dataset.cardSheen;
     else root.dataset.cardSheen = "0";
     const vhs = getVhsCardsMode();
@@ -2139,8 +2871,8 @@
     else delete root.dataset.heroActionLabels;
     if (getTvHeroFull()) root.dataset.tvHeroFull = "1";
     else delete root.dataset.tvHeroFull;
-    if (getAppTheme() === "custom") {
-      const active3 = getCustomThemes().find((theme) => theme.id === getActiveCustomThemeId());
+    if (theme === "custom") {
+      const active3 = getCustomThemes().find((theme2) => theme2.id === getActiveCustomThemeId());
       applyCustomThemeVars(active3 ?? null);
     } else {
       applyCustomThemeVars(null);
@@ -2156,9 +2888,9 @@
     const radius = getCardRadius();
     if (radius === 8) root.style.removeProperty("--card-radius");
     else root.style.setProperty("--card-radius", `${radius}px`);
-    const accent = ACCENT_PRESETS[getAccent()];
+    const accent = ACCENT_PRESETS[accentId];
     const [a400, a500, a600] = accent.shades;
-    if (getAccent() === "sunset") {
+    if (accentId === "sunset") {
       root.style.removeProperty("--accent-400");
       root.style.removeProperty("--accent-500");
       root.style.removeProperty("--accent-600");
@@ -2173,17 +2905,19 @@
     applyAppearance();
     if (systemWatcherStarted || !window.matchMedia) return;
     systemWatcherStarted = true;
+    subscribeSupporterStatus(() => applyAppearance());
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (getAppTheme() === "system") applyAppearance();
     });
   }
-  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
+  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT2, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, tvSmoothObserver, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
   var init_appearance_settings = __esm({
     "lib/appearance-settings.ts"() {
       "use strict";
       "use client";
       init_profile_storage_shim();
       init_custom_themes();
+      init_gate();
       THEME_KEY = "appearance_theme_v2";
       SCALE_KEY = "appearance_ui_scale";
       MOTION_KEY = "appearance_reduce_motion";
@@ -2194,7 +2928,7 @@
       FONT_KEY = "appearance_font_pair";
       RADIUS_KEY = "appearance_card_radius";
       RADIUS_KEY_V2 = "appearance_card_radius_v2";
-      EVENT = "lumio-appearance-changed";
+      EVENT2 = "lumio-appearance-changed";
       UI_SCALE_OPTIONS = [75, 85, 90, 100, 110, 125, 140, 150];
       MENU_SCALE_KEY = "appearance_menu_scale";
       MENU_SCALE_OPTIONS = [70, 80, 90, 100];
@@ -2207,6 +2941,7 @@
       TV_MENU_VARIANT_KEY = "appearance_tv_menu_variant";
       CORNER_SCALE_KEY = "appearance_corner_scale";
       CORNER_SCALE_OPTIONS = [100, 115, 130, 150];
+      tvSmoothObserver = null;
       perfDefault = false;
       TRAILER_OVERRIDE_KEYS = {
         hero: "hero_trailer_over_appearance",
@@ -2223,7 +2958,7 @@
         gold: { label: "Gold", shades: ["251 191 36", "245 158 11", "217 119 6"] }
       };
       FONT_PAIRS = {
-        lumio: { label: "Lumio", sans: "'Avenir Next', 'Segoe UI Variable', 'Segoe UI', 'Trebuchet MS', sans-serif", display: "Georgia, 'Times New Roman', serif" },
+        lumio: { label: "Lumovi", sans: "'Avenir Next', 'Segoe UI Variable', 'Segoe UI', 'Trebuchet MS', sans-serif", display: "Georgia, 'Times New Roman', serif" },
         system: { label: "System", sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", display: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
         classic: { label: "Klassisk", sans: "'Helvetica Neue', Helvetica, Arial, sans-serif", display: "Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif" },
         editorial: { label: "Editorial", sans: "Palatino, 'Palatino Linotype', Georgia, serif", display: "Palatino, 'Palatino Linotype', Georgia, serif" },
@@ -2237,8 +2972,8 @@
   // lib/tauri-native-player.ts
   function sameNativeTracks(a, b) {
     if (a.length !== b.length) return false;
-    return a.every((track, index) => {
-      const other = b[index];
+    return a.every((track, index2) => {
+      const other = b[index2];
       return other !== void 0 && track.id === other.id && track.lang === other.lang && track.title === other.title && track.channels === other.channels && track.forced === other.forced && track.sdh === other.sdh && track.codec === other.codec;
     });
   }
@@ -2340,6 +3075,8 @@
       // Tung film bakom en resolver vars slutadress inte är känd än:
       // spelaren avgör efter första omdirigeringen.
       ...!wrapped && parallelIfFileHost ? { parallelIfFileHost: true, parallelHosts: getSourceHints().parallelHosts } : {},
+      // Direktsändning: äldre appar läser inte fälten, och då gäller filmvägen.
+      ...opts.live ? { live: true, liveRebufferMs: Math.max(0, Math.round(opts.live.rebufferMs ?? 0)) } : {},
       // Bara när spelaren hämtar direkt: genom källcachen sätter cachen dem.
       ...!wrapped && opts.requestHeaders ? { headers: opts.requestHeaders } : {}
     });
@@ -2464,8 +3201,8 @@
         setDuration(s.duration);
         setIsLive(s.isLive === true);
         setBehindWindow(s.behindWindow === true);
-        const pending4 = pendingPauseRef.current;
-        if (pending4 && (s.paused === pending4.value || Date.now() > pending4.until)) pendingPauseRef.current = null;
+        const pending5 = pendingPauseRef.current;
+        if (pending5 && (s.paused === pending5.value || Date.now() > pending5.until)) pendingPauseRef.current = null;
         if (!pendingPauseRef.current) setPaused(s.paused);
         setEnded(s.ended);
         setPausedForCache(s.pausedForCache);
@@ -2715,14 +3452,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners8 = /* @__PURE__ */ new Set();
+        const listeners10 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
-        let state3 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-        const emit5 = (patch) => {
-          state3 = { ...state3, ...patch };
-          for (const l of [...listeners8]) l(state3);
+        let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
+        const emit7 = (patch) => {
+          state4 = { ...state4, ...patch };
+          for (const l of [...listeners10]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -2745,10 +3482,10 @@
             v.playsInline = true;
             v.style.cssText = "position:absolute;object-fit:contain;background:#000;left:0;top:0;width:0;height:0";
             if (pendingRect) applyRect(v, pendingRect);
-            v.addEventListener("loadeddata", () => emit5({ fileLoaded: true }));
-            v.addEventListener("playing", () => emit5({ firstFrameRendered: true, paused: false }));
-            v.addEventListener("pause", () => emit5({ paused: true }));
-            v.addEventListener("error", () => emit5({ loadFailed: true }));
+            v.addEventListener("loadeddata", () => emit7({ fileLoaded: true }));
+            v.addEventListener("playing", () => emit7({ firstFrameRendered: true, paused: false }));
+            v.addEventListener("pause", () => emit7({ paused: true }));
+            v.addEventListener("error", () => emit7({ loadFailed: true }));
             ensureLayer().appendChild(v);
             video = v;
             const src = sourceCacheUrl(opts.url, opts.requestHeaders) ?? opts.url;
@@ -2795,15 +3532,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners8.add(l);
-            return () => listeners8.delete(l);
+            listeners10.add(l);
+            return () => listeners10.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
-            if (reason) emit5({ loadFailed: true });
-            listeners8.clear();
+            if (reason) emit7({ loadFailed: true });
+            listeners10.clear();
           }
         };
       }
@@ -2825,16 +3562,16 @@
     closingSharedListener = false;
     if (sharedUnlisten) return;
     sharedUnlisten = (0, import_event.listen)("mpv-surface-state", (event) => {
-      const { surface, ...state3 } = event.payload;
-      dispatchersByRustId.get(surface)?.(state3);
+      const { surface, ...state4 } = event.payload;
+      dispatchersByRustId.get(surface)?.(state4);
     });
   }
   function teardownSharedListenerIfIdle() {
     if (dispatchersByRustId.size > 0) return;
-    const pending4 = sharedUnlisten;
-    if (!pending4) return;
+    const pending5 = sharedUnlisten;
+    if (!pending5) return;
     closingSharedListener = true;
-    void pending4.then((unlisten) => {
+    void pending5.then((unlisten) => {
       if (!closingSharedListener) return;
       sharedUnlisten = null;
       unlisten();
@@ -2857,21 +3594,21 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners8 = /* @__PURE__ */ new Set();
+    const listeners10 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
-    let state3 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit5 = (patch) => {
-      state3 = { ...state3, ...patch };
-      for (const listener of [...listeners8]) listener(state3);
+    let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
+    const emit7 = (patch) => {
+      state4 = { ...state4, ...patch };
+      for (const listener of [...listeners10]) listener(state4);
     };
     const dispatch = (next) => {
-      state3 = next;
-      for (const listener of [...listeners8]) listener(next);
+      state4 = next;
+      for (const listener of [...listeners10]) listener(next);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
-        if (!destroyed) emit5({ loadFailed: true });
+        if (!destroyed) emit7({ loadFailed: true });
         return null;
       }
       rustId = sid;
@@ -2893,7 +3630,7 @@
             }
           });
         } catch {
-          emit5({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
+          emit7({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
           return;
         }
         if (!opts.muted) {
@@ -2909,7 +3646,7 @@
         if (rect.width <= 0 || rect.height <= 0) return;
         const send = (surface) => {
           if (surface === null) return;
-          void (0, import_core.invoke)("mpv_surface_set_bounds", {
+          (0, import_core.invoke)("mpv_surface_set_bounds", {
             surface,
             x: rect.left,
             y: rect.top,
@@ -2917,6 +3654,7 @@
             h: rect.height,
             windowHeight: window.innerHeight,
             scale: window.devicePixelRatio
+          }).catch(() => {
           });
         };
         if (rustId !== null) send(rustId);
@@ -2943,15 +3681,15 @@
         }
       },
       onState(listener) {
-        listeners8.add(listener);
+        listeners10.add(listener);
         return () => {
-          listeners8.delete(listener);
+          listeners10.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
-        if (reason) emit5({ loadFailed: true });
-        listeners8.clear();
+        if (reason) emit7({ loadFailed: true });
+        listeners10.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -3014,11 +3752,11 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners8 = /* @__PURE__ */ new Set();
-    let state3 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit5 = (patch) => {
-      state3 = { ...state3, ...patch };
-      for (const listener of [...listeners8]) listener(state3);
+    const listeners10 = /* @__PURE__ */ new Set();
+    let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
+    const emit7 = (patch) => {
+      state4 = { ...state4, ...patch };
+      for (const listener of [...listeners10]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
@@ -3057,8 +3795,8 @@
           if (myGeneration !== generation) return;
           const next = toSurfaceState(value);
           if (!next) return;
-          state3 = next;
-          for (const listener of [...listeners8]) listener(next);
+          state4 = next;
+          for (const listener of [...listeners10]) listener(next);
         });
       }, 250);
     }
@@ -3079,7 +3817,7 @@
       if (!createPromise) {
         createPromise = createNativeSurface().then((id) => {
           if (id === null) {
-            if (!destroyed) emit5({ loadFailed: true });
+            if (!destroyed) emit7({ loadFailed: true });
             return null;
           }
           nativeId = id;
@@ -3134,17 +3872,17 @@
         return false;
       },
       onState(listener) {
-        listeners8.add(listener);
+        listeners10.add(listener);
         return () => {
-          listeners8.delete(listener);
+          listeners10.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         generation++;
         stopPolling();
-        if (reason) emit5({ loadFailed: true });
-        listeners8.clear();
+        if (reason) emit7({ loadFailed: true });
+        listeners10.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -3406,11 +4144,16 @@
     }).catch(() => {
     });
   }
+  function absoluteAppUrl(url) {
+    if (typeof window === "undefined" || !url.startsWith("/") || url.startsWith("//")) return url;
+    return `${window.location.origin}${url}`;
+  }
   async function openMpvPlayer(args) {
     const { shouldAbort: _ignored, ...rest } = args;
+    const sourceUrl = absoluteAppUrl(args.url);
     const { closeAllAuxSurfaces: closeAllAuxSurfaces3 } = await Promise.resolve().then(() => (init_video_surfaces(), video_surfaces_exports));
     await closeAllAuxSurfaces3("primary-open");
-    const cached = sourceCacheUrl(args.url, args.requestHeaders);
+    const cached = sourceCacheUrl(sourceUrl, args.requestHeaders);
     if (cached) {
       if (args.shouldAbort?.()) return;
       markStreamPhase("mpv-open", { via: "source-cache", fastStart: args.fastStart === true });
@@ -3418,7 +4161,7 @@
       markStreamPhase("mpv-open-done");
       return;
     }
-    let url = args.url;
+    let url = sourceUrl;
     let via = "direct";
     for (const rewriter of getPlayableUrlRewriters()) {
       try {
@@ -3745,6 +4488,57 @@
         nextEpisodesTab: "Next episode",
         nextEpisodesEmpty: "Nothing new to watch next. Finish an episode of a series and the next one shows up here.",
         homeSourceNextEpisodes: "Next episode",
+        homeSourceDecades: "100 years of film",
+        decadeRowTitle: "100 years of film",
+        decadeRowSubtitle: "Two films from every decade \xB7 new picks every day",
+        decadeRowDecade: "{decade}s",
+        djDirectedBy: "Directed by",
+        djRowSettingTitle: "Director row",
+        djRowSettingDesc: `Shows "Directed by \u2026" under the facts line, leading to the director's films. Off = the old look.`,
+        djSeenOf: "{seen} of {total} seen",
+        djUpcomingMore: "+ {n} upcoming",
+        djDirector: "Director",
+        djNextUp: "Next to watch",
+        djStartHere: "Start here",
+        djSortRating: "Highest rated",
+        djSortOrder: "In order",
+        djSortRandom: "Random",
+        djReasonRating: "Highest rated of the {n} films you have left.",
+        djReasonOrder: "Oldest of the {n} films you have left.",
+        djReasonRandom: "Picked at random from the {n} films you have left.",
+        djReasonNoHistory: "Their highest-rated film. Rather start from the beginning? Choose In order.",
+        djFilmography: "Filmography",
+        djFeatures: "Features \xB7 {n}",
+        djShorts: "Shorts \xB7 {n}",
+        djTv: "TV \xB7 {n}",
+        djFeatureCount: "{n} features",
+        djGapYears: "{n} yrs",
+        djSeenOn: "Seen {date}",
+        djOnMyList: "On My list",
+        djPremiere: "Premiere",
+        djNext: "Next",
+        djDone: "Completed",
+        djDoneTitle: "You\u2019ve seen all {n} films by {name}",
+        djFirst: "First",
+        djLatest: "Latest",
+        djPremiereIn: "Next \xB7 premiere in {n} days",
+        djAddToList: "Add to My list",
+        djTrailer: "Watch trailer",
+        djShowAll: "Show all",
+        djWith: "With {names}",
+        djPlayAgain: "Play again",
+        djMarkSeen: "Mark as seen",
+        djRetry: "Try again",
+        djError: "Couldn\u2019t load the filmography.",
+        djSeenUpper: "Seen {date}",
+        djMoreInfo: "More info",
+        djMyList: "My list",
+        djPlay: "Play",
+        djBack: "Back",
+        djClose: "Close",
+        djBorn: "b. {year} ({age})",
+        djDecade: "{decade}s",
+        djOpenFailed: "The film couldn't be opened.",
         watchHistory: "History",
         startNextSource: "The source didn\u2019t respond \u2014 trying the next\u2026",
         startNextSourceNamed: "The source didn\u2019t respond \u2014 trying {stream}\u2026",
@@ -3976,29 +4770,7 @@
         activeFiltersTitle: "Active filters",
         activeFiltersHintPrefix: "Provider availability is scoped to Sweden (",
         activeFiltersHintSuffix: "), and multiple selected chips match any of the chosen labels, not all of them at once.",
-        streamProviderGlobalDefaults: "Stream provider defaults",
-        streamProviderApiKey: "API key",
-        streamProviderApiKeyPlaceholder: "Your API key",
-        streamProviderApiKeyPerSource: "API key (per provider)",
-        streamProviderUsingGlobalKey: "Using global API key",
         apiKeyLabel: "API key",
-        streamProviderDefaultQualityFilter: "Default quality filter (exclude)",
-        streamProviderDefaultLanguages: "Default languages",
-        streamProviderDefaultSource: "Default stream provider",
-        streamProviderDefaultMaxResults: "Default max results per quality",
-        streamProviderQualityFilter: "Quality filter (exclude)",
-        streamProviderLanguages: "Languages",
-        streamProviderSources: "Providers (empty = all)",
-        streamProviderSelectQualities: "Select qualities",
-        streamProviderSelectLanguages: "Select languages",
-        streamProviderSelectSources: "Select providers",
-        streamProviderMaxResults: "Max results",
-        streamProviderMaxSize: "Max size (MB, 0 = no limit)",
-        streamProviderSelection: "Stream provider",
-        streamProviderCustomUrl: "Custom URL",
-        streamProviderNoUrl: "No URL set",
-        streamProviderAddComet: "+ Comet",
-        streamProviderAddCustom: "+ Custom URL",
         useGlobal: "Use global",
         clearFilters: "Clear filters",
         moviesOnly: "Movies only",
@@ -4007,8 +4779,6 @@
         ratingLabel: "Rating",
         ratingLabelTmdb: "TMDb",
         noStreamsYet: "Nothing streamed yet.",
-        noScrapersEnabled: "No stream providers enabled.",
-        streamNotCached: "Stream not cached \u2014 try another",
         streamUnreachable: "Stream URL unreachable \u2014 try another",
         downloadTimeout: "Download timeout \u2014 try another stream",
         openToContinue: "\u2014 open to continue",
@@ -4070,7 +4840,6 @@
         nextAirs: "Next",
         noOverview: "No description available.",
         cached: "Cached",
-        notCached: "not cached (will download)",
         play: "Play",
         noStreamsAvailable: "No streams",
         noStreamYet: "No stream yet",
@@ -4124,12 +4893,14 @@
         tvSearchHistory: "Search history",
         tvSearchHistoryHint: "Or pick something from your search history.",
         tvSearchHitsFor: "Hits for",
+        mobileSearchPeople: "People",
+        mobileSearchEmpty: "Search for movies, series and people.",
         pairUnknownDevice: "Unknown device",
         pairTooManyTries: "Too many attempts \u2014 wait a moment.",
         pairBadCode: "Wrong or expired code.",
         pairUnstable: "The connection is unstable right now \u2014 try again shortly.",
-        pairTitle: "Pair this device with Lumio",
-        pairIntro: "Create an invite code in Lumio on your computer (Settings \u2192 Remote access) and enter it here.",
+        pairTitle: "Pair this device with Lumovi",
+        pairIntro: "Create an invite code in Lumovi on your computer (Settings \u2192 Remote access) and enter it here.",
         watchUnknownTitle: "Unknown title",
         watchWaiting: "Waiting for playback\u2026",
         lanLocalAddrTip: "This .local address keeps working even when the computer\u2019s IP address changes. On iPhone: open the link in Safari and choose Share \u2192 Add to Home Screen for fullscreen.",
@@ -4182,7 +4953,7 @@
         externalPlayerPick: "Choose\u2026",
         licensesTitle: "Licenses",
         appUpdateTitle: "App update",
-        appUpdateDesc: "Check if a newer Lumio version is available.",
+        appUpdateDesc: "Check if a newer Lumovi version is available.",
         appUpdateCheck: "Check for update",
         appUpdateCheckFailed: "Could not fetch update information",
         appUpdateAvailable: "Update available:",
@@ -4190,22 +4961,22 @@
         appUpdateUpToDate: "You are on the latest version",
         appUpdateInstall: "Download & install",
         appUpdatePromptTitle: "Update available",
-        appUpdatePromptBody: "Lumio {version} is ready to install. Update now?",
+        appUpdatePromptBody: "Lumovi {version} is ready to install. Update now?",
         appUpdateNotesTitle: "What\u2019s new",
         appUpdatePromptInstall: "Update now",
         appUpdatePromptInstalling: "Updating\u2026",
         appUpdateDownloading: "Downloading update",
-        appUpdateInstallingStep: "Installing the update \u2013 Lumio will restart",
+        appUpdateInstallingStep: "Installing the update \u2013 Lumovi will restart",
         appUpdatePromptLater: "Not now",
         appAnnouncementClose: "Close",
         appAnnouncementOpen: "Open",
-        appUpdateRestarting: "Update installed \u2014 Lumio is restarting\u2026",
-        appUpdateInstallerStarted: "Installing the update \u2014 Lumio closes and opens again on the new version\u2026",
-        appUpdateDmgOpened: "The installer was downloaded and opened \u2014 drag Lumio to Applications.",
-        appUpdateDmgOpenedWindows: "The installer was downloaded and started \u2014 follow it to update Lumio.",
+        appUpdateRestarting: "Update installed \u2014 Lumovi is restarting\u2026",
+        appUpdateInstallerStarted: "Installing the update \u2014 Lumovi closes and opens again on the new version\u2026",
+        appUpdateDmgOpened: "The installer was downloaded and opened \u2014 drag Lumovi to Applications.",
+        appUpdateDmgOpenedWindows: "The installer was downloaded and started \u2014 follow it to update Lumovi.",
         appUpdateBrowserStarted: "The download started in the browser \u2014 open the APK to install.",
-        licensesDesc: "Open-source components and services Lumio is built on.",
-        licensesIntro: "Lumio bundles the following open-source software. GPL-licensed components include a pointer to their source code.",
+        licensesDesc: "Open-source components and services Lumovi is built on.",
+        licensesIntro: "Lumovi bundles the following open-source software. GPL-licensed components include a pointer to their source code.",
         remoteAccessTitle: "Remote access",
         remoteAccessDesc: "Reach your library from outside your home network over an encrypted peer-to-peer connection.",
         remoteConnectionTitle: "Remote connection",
@@ -4226,9 +4997,6 @@
         retry: "Retry",
         // Audiobook
         audiobooks: "Audiobook",
-        resumeAudiobook: "Resume audiobook",
-        searchingAudiobooks: "Searching for audiobooks\u2026",
-        noAudiobooks: "No audiobooks found for",
         dismiss: "Dismiss",
         // Filters
         filters: "Filters",
@@ -4362,6 +5130,7 @@
         castRescan: "Search again",
         castScanFailed: "Could not search for devices.",
         castFailed: "The device would not accept playback.",
+        castStalkerUnsupported: "Casting isn't supported for Stalker portals yet.",
         castPlayingOn: "Playing on",
         castStop: "Stop casting",
         castPause: "Pause",
@@ -4381,7 +5150,7 @@
         size: "Size",
         verticalPosition: "Vertical Position",
         subtitlesLabel: "Subtitles",
-        subtitleProvider: "OpenSubtitles v3",
+        subtitleProvider: "Downloaded",
         undo: "Undo",
         audio: "Audio",
         audioLanguage: "Audio language",
@@ -4446,7 +5215,7 @@
         webhooksTest: "Test",
         webhooksTestOk: "Sent!",
         webhooksTestFailed: "Test failed",
-        webhooksTestMessage: "Lumio: webhook works \u{1F389}",
+        webhooksTestMessage: "Lumovi: webhook works \u{1F389}",
         webhooksWhatTitle: "What gets sent",
         webhooksSourceCalendar: "My release calendar",
         webhooksSourceCalendarDesc: "Titles you watch in the release calendar, the day they premiere.",
@@ -4464,9 +5233,9 @@
         settingsGroupSystem: "SYSTEM",
         settingsPageTvMode: "TV mode",
         tvKeyboardModeLabel: "Keyboard on TV",
-        tvKeyboardModeDesc: "Automatic uses Lumio\u2019s own keys for search and filters, and the system keyboard for long or secret fields \u2014 where you can type from your phone, use voice or a password manager.",
+        tvKeyboardModeDesc: "Automatic uses Lumovi\u2019s own keys for search and filters, and the system keyboard for long or secret fields \u2014 where you can type from your phone, use voice or a password manager.",
         tvKeyboardModeAuto: "Automatic",
-        tvKeyboardModeLumio: "Lumio\u2019s own",
+        tvKeyboardModeLumio: "Lumovi\u2019s own",
         tvKeyboardModeSystem: "System",
         tvHintModeLabel: "Help text in settings",
         tvHintModeDesc: "A switch, a segment and a slider already show where the row stands \u2014 a sentence below them that repeats it is a second line to read from ten feet away.",
@@ -4581,7 +5350,7 @@
         plResetPage: "Reset page to default",
         plTimeFormatDesc: "What the clock labels show on the seek bar.",
         plVolumeTitle: "Volume control",
-        plVolumeDesc: "How the volume widget renders in the control row.",
+        plVolumeDesc: "How the volume renders in the control row. Computer only: the TV always shows \u2212/+ buttons, and phones use the device volume.",
         plVolSlider: "Slider",
         plVolSliderDesc: "A horizontal slider next to the speaker.",
         plVolStepper: "Stepper",
@@ -4589,7 +5358,7 @@
         plVolIcon: "Icon only",
         plVolIconDesc: "Just the speaker \u2014 click toggles mute.",
         plEditorEyebrow: "Layout editor",
-        plEditorClickHint: "Click any control in the preview to move or hide it.",
+        plEditorClickHint: "Click any control in the preview to move or hide it. Order applies on computer and TV; phones keep a fixed order.",
         plEditorSummary: "{visible} visible, {hidden} hidden.",
         plEditorOpen: "Edit layout",
         plEditorSave: "Save",
@@ -4665,6 +5434,8 @@
         clipFormatStill: "Image",
         clipRendering: "Creating clip \xB7 {pct} %",
         clipFailed: "The clip couldn't be created",
+        stingerStayDuring: "Stay put \u2014 there's a scene during the credits",
+        stingerStayAfter: "Stay put \u2014 there's a scene after the credits",
         clipLinkCopied: "Link copied",
         clipImageCopied: "Image copied",
         clipSaved: "Clip saved",
@@ -4691,6 +5462,9 @@
         plSleepMinutes: "{n} min",
         plSleepRemaining: "{n} min left",
         plSleepEnd: "End of episode or film",
+        plSleepGoodnight: "Goodnight \u2014 one episode",
+        goodnightTitle: "Goodnight",
+        goodnightSubtitle: "Sleep tight. See you tomorrow.",
         plSleepStillThere: "Are you still there?",
         plSleepStillThereBody: "The sleep timer paused playback. Move or press anything to keep watching.",
         plSleepFade: "Fade out over the last 2 min",
@@ -4698,6 +5472,15 @@
         incognitoToggle: "Watch without it showing",
         incognitoTurnOff: "Turn off incognito",
         incognitoPlay: "Play incognito",
+        guestMode: "Guest mode",
+        guestName: "Guest",
+        guestBadge: "Guest",
+        guestStart: "Start guest mode",
+        guestStartDesc: "A visiting friend can search, browse and play. Nothing they do is saved, synced or scrobbled, and everything is cleared when guest mode ends.",
+        guestLeave: "Leave guest mode",
+        guestSettingsLockedTitle: "Settings are locked in guest mode",
+        guestSettingsLockedBody: "Changes made here would only last until guest mode ends. Player options such as subtitle size still work, and are forgotten when you leave.",
+        guestLeavePinTitle: "Enter {name}\u2019s PIN to leave guest mode",
         plCompanions: "Who's watching",
         plWhoWatches: "Who's watching with you?",
         plCompanionsJustMe: "Just me",
@@ -4768,8 +5551,8 @@
         advAboutHint: "Version and platform \u2014 handy when reporting a bug.",
         advAboutVersion: "Version",
         advLegalEyebrow: "Legal",
-        advLegalP1: "Lumio is an independent media client. It is not affiliated with, endorsed by, sponsored by, or in any way associated with any streaming service, plugin or addon author, or trademark holder referenced inside the app. All names, logos and brand references are property of their respective owners and are used only for compatibility and identification.",
-        advLegalP2: "Lumio itself does not host, distribute, or index any media. All streams come from third-party sources, addons, or services that you configure yourself. You are responsible for what you choose to play and for complying with the laws of your jurisdiction.",
+        advLegalP1: "Lumovi is an independent media client. It is not affiliated with, endorsed by, sponsored by, or in any way associated with any streaming service, plugin or addon author, or trademark holder referenced inside the app. All names, logos and brand references are property of their respective owners and are used only for compatibility and identification.",
+        advLegalP2: "Lumovi itself does not host, distribute, or index any media. All streams come from third-party sources, addons, or services that you configure yourself. You are responsible for what you choose to play and for complying with the laws of your jurisdiction.",
         advAboutPlatform: "Platform",
         advAboutDisplay: "Display",
         subStyleEyebrow: "Subtitle style",
@@ -4779,7 +5562,7 @@
         langMetaTitle: "App & metadata language",
         langMetaHint: "What language the interface and the title information use.",
         langAppLanguage: "App language",
-        langAppLanguageDesc: "The interface language of Lumio itself.",
+        langAppLanguageDesc: "The interface language of Lumovi itself.",
         langMetadataLanguage: "Metadata language",
         langRegion: "Region",
         langRegionDesc: "The country that sets availability \u2014 which streaming services and release dates apply.",
@@ -4815,7 +5598,7 @@
         allowSoftwareDecoding: "Allow software decoding",
         allowSoftwareDecodingDesc: "Lets the phone or TV box decode video in software when its hardware can't. Can play files the hardware can't, but may stutter on weak devices.",
         blockMobileData: "Ask before streaming on mobile data",
-        blockMobileDataDesc: "When the phone is not on Wi-Fi, Lumio asks before playback starts. Play anyway applies for the rest of the session.",
+        blockMobileDataDesc: "When the phone is not on Wi-Fi, Lumovi asks before playback starts. Play anyway applies for the rest of the session.",
         mobileDataPromptTitle: "You are on mobile data",
         mobileDataPromptBody: "Streaming uses a lot of data. Do you want to play anyway?",
         mobileDataPromptPlay: "Play anyway",
@@ -4880,7 +5663,7 @@
         profilesWatchingEyebrow: "Who is watching now",
         profilesDeviceEyebrow: "On this device",
         profileColorDesc: "Used for the avatar ring and the initial.",
-        profileAvatarDesc: "621 avatars in the built-in catalog. Without one the profile shows its initial.",
+        profileAvatarDesc: "72 avatars in six packs \u2014 half free, half for supporters. Without one the profile shows its initial.",
         profilePinNoneDesc: "Optional \u2014 four digits. No PIN set.",
         profilePinSetDesc: "Optional \u2014 four digits. A PIN is set.",
         profileChooseAvatar: "Choose avatar",
@@ -4908,13 +5691,13 @@
         profileAvatarShowAll: "Show all avatars",
         srcCatalogs: "Catalogs",
         srcLibrary: "Library",
-        srcStremioAddons: "Stremio addons",
+        srcStremioAddons: "Stremio-compatible add-ons",
         srcCatalogsWord: "catalogs",
         srcCatalogsNote: "Catalogs from the community \u2014 add community addons that expose catalogs. Each catalog becomes selectable as the source of its own home row.",
         srcAddAddon: "Add addon",
         srcAddAddonHint: "Paste the addon manifest URL. Example: \u2026/manifest.json",
-        srcLibraryNote: "Pick a folder with video files. Lumio matches file names against TMDb and shows them in a library of its own.",
-        srcLibraryPathNote: "The path is read automatically when Lumio starts.",
+        srcLibraryNote: "Pick a folder with video files. Lumovi matches file names against TMDb and shows them in a library of its own.",
+        srcLibraryPathNote: "The path is read automatically when Lumovi starts.",
         pluginsCheckUpdates: "Check for updates",
         pluginsFindNew: "Find new plugins",
         pluginsMarketplace: "Official marketplace",
@@ -4951,7 +5734,7 @@
         pluginsPriorityOrder: "Priority order",
         pluginsPriorityOrderDesc: "Decides which source is asked first.",
         pluginsSignedOfficial: "Signed and listed in the official marketplace.",
-        pluginsNotSigned: "Not signed by Lumio.",
+        pluginsNotSigned: "Not signed by Lumovi.",
         pluginsRuntimeDownloaded: "Runtime downloaded from the maker repo on install.",
         pluginsBundledWithApp: "Bundled with the app.",
         yes: "Yes",
@@ -4963,7 +5746,7 @@
         pluginsUninstall: "Uninstall",
         pluginsBundled: "bundled",
         pluginsThirdParty: "third-party",
-        pluginsBundledCannotRemove: "Bundled plugins ship with Lumio and can only be turned off, not removed.",
+        pluginsBundledCannotRemove: "Bundled plugins ship with Lumovi and can only be turned off, not removed.",
         tvModeUse: "Use TV mode",
         tvModeUseDesc: "Bigger hit areas, remote-control focus and the side menu. On automatically on a TV. The view reloads when you change this.",
         tvModeAuto: "Auto",
@@ -4994,7 +5777,7 @@
         profileStartFromCurrent: "Everything as it looks now",
         profileStartFromDefaults: "Default settings",
         trackingSyncEyebrow: "What gets synced",
-        trackingSyncHint: "How Lumio and Trakt exchange playback and list changes.",
+        trackingSyncHint: "How Lumovi and Trakt exchange playback and list changes.",
         trackingCommunityEyebrow: "Community",
         trackingCommunityHint: "Public content from other Trakt users on your detail pages.",
         profileSharedHint: "Applies to the whole settings panel, not just this page.",
@@ -5133,7 +5916,6 @@
         settingsTabAddons: "Addons",
         settingsTabSourcesMain: "Sources & addons",
         settingsTabFolders: "Folders & WebDAV",
-        settingsTabScrapers: "Scrapers",
         settingsTabPlugins: "Plugins",
         cardTagNew: "New",
         showCardTags: "Show tags on cards",
@@ -5347,11 +6129,7 @@
         activeProfile: "Active profile",
         switchProfile: "Switch profile",
         profileSwitcher: "Profile",
-        streamProviderTitle: "Stream provider",
         configure: "Configure",
-        customScraper: "Custom",
-        rdApiKeyLabel: "Stream provider API key",
-        streamProviderManifestPlaceholder: "Paste manifest URL here...",
         customManifestPlaceholder: "https://your-stream-provider.example.com/manifest.json",
         hevcTitle: "HEVC / H.265 Codec",
         hevcDesc: "Required to play MKV/HEVC streams in the browser. Installs the Microsoft HEVC Video Extension via PowerShell.",
@@ -5366,19 +6144,19 @@
         region: "Region",
         tmdbEnvNote: "",
         tmdbDefaultHint: "Using bundled default \u2014 fill in to override.",
-        homekitTitle: "HomeKit",
-        homekitDesc: "Expose Lumio as its own HomeKit accessory and manage pairing from here.",
-        homekitEnableAccessory: "Enable HomeKit accessory",
+        homekitTitle: "Apple Home",
+        homekitDesc: "Works with Apple Home: Lumovi appears as its own accessory in the Home app, and pairing is managed from here.",
+        homekitEnableAccessory: "Enable Home accessory",
         name: "Name",
         homekitStatusLabel: "Status",
         homekitNotConnected: "Not connected",
         homekitDisabled: "Disabled",
         homekitReady: "Ready for pairing",
         homekitNotPublished: "Not published",
-        homekitStatusFetchError: "Could not fetch HomeKit status",
-        homekitServerError: "Could not contact HomeKit server",
-        homekitActionFailed: "HomeKit operation failed",
-        homekitResetInfo: "Pairing reset and a new HomeKit identity created. Restart Lumio before adding it in the Home app -- the network advertisement only refreshes on startup.",
+        homekitStatusFetchError: "Could not fetch the Apple Home status",
+        homekitServerError: "Could not contact the Apple Home bridge",
+        homekitActionFailed: "The Apple Home operation failed",
+        homekitResetInfo: "Pairing reset and a new accessory identity created. Restart Lumovi before adding it in the Home app -- the network advertisement only refreshes on startup.",
         homekitPublishedInfo: "Accessory published. Add it in the Home app.",
         homekitSavedInfo: "Saved. The changes are live \u2014 no restart needed.",
         homekitSaveFailed: "Could not save the settings.",
@@ -5393,7 +6171,7 @@
         refreshStatus: "Refresh status",
         starting: "Publishing...",
         resetting: "Resetting...",
-        homekitGuideTitle: "HomeKit guide",
+        homekitGuideTitle: "Apple Home guide",
         homekitGuideStep1: "Press Start pairing.",
         homekitGuideStep2: "Add the accessory in the Home app and enter the PIN code from the field above.",
         homekitGuideStep3: "Name the switches the same as the event rules.",
@@ -5405,7 +6183,7 @@
         groqDescPrefix: "Enable AI search with natural language.",
         spotifyTitle: "Spotify",
         localFilesTitle: "Local files",
-        localFilesDesc: "Choose a folder with video files. Lumio matches filenames to TMDb and shows them in a separate library.",
+        localFilesDesc: "Choose a folder with video files. Lumovi matches filenames to TMDb and shows them in a separate library.",
         chooseFolder: "Choose folder",
         removeFolder: "Remove folder",
         playbackTitle: "Playback",
@@ -5418,7 +6196,7 @@
         uploadImages: "Upload images",
         enabled: "Enabled",
         uploadedImage: "Uploaded image",
-        localUploadStored: "Saved locally in Lumio",
+        localUploadStored: "Saved locally in Lumovi",
         remove: "Remove",
         drag: "Drag",
         moveUp: "Move up",
@@ -5752,7 +6530,7 @@
         pluginActivate: "Activate",
         pluginUninstall: "Uninstall",
         pluginMarketplaceTitle: "Official marketplace",
-        pluginMarketplaceIntro: "Install official Lumio plugins from the shared marketplace repository.",
+        pluginMarketplaceIntro: "Install official Lumovi plugins from the shared marketplace repository.",
         pluginMarketplaceFallback: "Using fallback marketplace data",
         pluginMarketplaceLive: "Live manifest",
         pluginMarketplaceStatic: "Fallback manifest",
@@ -5765,16 +6543,16 @@
         pluginNoChangelogPreview: "No changelog preview available.",
         pluginAllOfficialInstalled: "All official marketplace plugins are installed.",
         pluginAddSourceTitle: "Add plugin source",
-        pluginAddSourceIntro: "Add a GitHub repository that contains a Lumio plugin marketplace manifest, or upload a plugin ZIP. Discovered plugins will appear below as installable options.",
+        pluginAddSourceIntro: "Add a GitHub repository that contains a Lumovi plugin marketplace manifest, or upload a plugin ZIP. Discovered plugins will appear below as installable options.",
         pluginGithubRepoUrl: "GitHub repo URL",
         pluginAddGithubSource: "Add GitHub source",
         pluginChooseReleaseZip: "Choose a release ZIP",
-        pluginChooseReleaseZipHelp: "This repository has multiple release ZIPs. Pick which asset Lumio should inspect.",
+        pluginChooseReleaseZipHelp: "This repository has multiple release ZIPs. Pick which asset Lumovi should inspect.",
         pluginUploadZipTitle: "Upload plugin ZIP",
         pluginUploadZipHelp: "Import a plugin ZIP directly, for example a downloaded stream provider package or a zipped plugin repository. You can also drag and drop a ZIP here.",
         pluginUploadZip: "Upload ZIP",
         pluginLastZipPreview: "Last ZIP preview",
-        pluginSourceHelp: "GitHub sources should ideally expose a root marketplace.json. If that is missing, Lumio also tries the latest GitHub release ZIP automatically. ZIP imports can contain either a marketplace.json or one or more plugin.json files.",
+        pluginSourceHelp: "GitHub sources should ideally expose a root marketplace.json. If that is missing, Lumovi also tries the latest GitHub release ZIP automatically. ZIP imports can contain either a marketplace.json or one or more plugin.json files.",
         pluginAddedSources: "Added sources",
         pluginGithubSourceBadge: "GitHub source",
         pluginZipSourceBadge: "ZIP source",
@@ -5896,10 +6674,10 @@
         liveTvChooseList: "Choose a Live TV list",
         homeMenuPremiereStar: "Premieres",
         traktTitle: "Trakt",
-        traktDesc: "Sign in with Trakt to sync watched TV episodes, watchlists, and your collection with Lumio.",
+        traktDesc: "Sign in with Trakt to sync watched TV episodes, watchlists, and your collection with Lumovi.",
         traktSignedInAs: "Signed in as",
         traktSignedInFallback: "Trakt user",
-        traktSyncDesc: "Sync pulls data from Trakt into Lumio and also pushes your local Lumio watchlists and watched episodes back to Trakt.",
+        traktSyncDesc: "Sync pulls data from Trakt into Lumovi and also pushes your local Lumovi watchlists and watched episodes back to Trakt.",
         traktImportData: "Sync Trakt data",
         traktImporting: "Syncing...",
         traktImportDone: "Trakt sync complete",
@@ -5910,14 +6688,14 @@
         traktStartLoginFailed: "Failed to start Trakt login",
         traktLoginFailed: "Trakt login failed",
         traktImportFailed: "Failed to sync with Trakt",
-        // Deliberately calm and not an error: the entries work everywhere in Lumio,
+        // Deliberately calm and not an error: the entries work everywhere in Lumovi,
         // only the Trakt mirror is incomplete. The calendar reads TMDB, not Trakt.
         traktMirrorIncomplete: "Trakt would not accept every item",
-        traktMirrorIncompleteBody: "Your Trakt watchlist is full, so {count} item(s) live only on this device. Everything works normally in Lumio \u2014 the calendar reads TMDB and is unaffected. Trakt announced a 250-item limit for free accounts, but their API still enforces 100; Lumio retries automatically, so the items sync themselves once Trakt raises it. To make room now, remove items from your watchlist on trakt.tv or upgrade to VIP.",
+        traktMirrorIncompleteBody: "Your Trakt watchlist is full, so {count} item(s) live only on this device. Everything works normally in Lumovi \u2014 the calendar reads TMDB and is unaffected. Trakt announced a 250-item limit for free accounts, but their API still enforces 100; Lumovi retries automatically, so the items sync themselves once Trakt raises it. To make room now, remove items from your watchlist on trakt.tv or upgrade to VIP.",
         traktMirrorLocalOnly: "On this device only",
         ovOpenSubsTitle: "Subtitles",
-        ovOpenSubsOkDesc: "OpenSubtitles key saved \u2014 subtitle search is available.",
-        ovOpenSubsMissingDesc: "No key \u2014 subtitle search is limited.",
+        ovOpenSubsOkDesc: "A subtitle source is set up \u2014 subtitle search works.",
+        ovOpenSubsMissingDesc: "No subtitle source \u2014 add OpenSubtitles under Integrations.",
         ovGroqTitle: "AI features",
         ovGroqOkDesc: "Groq key saved.",
         ovGroqMissingDesc: "No Groq key \u2014 AI features are off.",
@@ -5925,6 +6703,10 @@
         ovSpotifyOkDesc: "Spotify credentials saved.",
         ovSpotifyMissingDesc: "No credentials \u2014 soundtracks unavailable.",
         ovOpenSettings: "Open settings",
+        ovServiceConnectedDesc: "Connected.",
+        ovServiceConnectedAsDesc: "Connected as {name}.",
+        ovLibraryConnectedDesc: "Connected \u2014 its libraries are part of your library.",
+        ovServiceAttentionDesc: "Signed out \u2014 open its settings to connect again.",
         traktAutoRemoveMovies: "Remove watched movies from the watchlist",
         traktAutoRemoveMoviesHint: "A film you have seen leaves the list automatically \u2014 and frees a slot on Trakt.",
         traktAutoUnfollowSeries: "Unfollow series you have finished",
@@ -5932,12 +6714,12 @@
         // Named per operation: a 420 on history and a 420 on the watchlist are
         // different caps with different fixes, and a bare code taught us nothing.
         traktHistoryRefused: "Trakt would not accept your watch history",
-        traktHistoryRefusedBody: "Your watchlist synced fine \u2014 this only affects watch history. Trakt caps history at 100,000 plays. Your local history is intact and Lumio is unaffected.",
+        traktHistoryRefusedBody: "Your watchlist synced fine \u2014 this only affects watch history. Trakt caps history at 100,000 plays. Your local history is intact and Lumovi is unaffected.",
         traktRejectedBy: "Rejected by Trakt",
         traktCopyCode: "Copy code",
         traktCodeCopied: "Copied",
         traktOpenActivationPage: "Open trakt.tv/activate",
-        traktStepOpen: "Open the link \u2014 it opens in your browser, Lumio stays open.",
+        traktStepOpen: "Open the link \u2014 it opens in your browser, Lumovi stays open.",
         traktStepEnterCode: "Sign in to Trakt and enter the code above.",
         traktStepComeBack: "Come back here \u2014 we detect the approval automatically.",
         traktWaitingForApproval: "Waiting for your approval...",
@@ -6103,19 +6885,19 @@
         appUpdateChannelHint: "Beta gets test builds before they are released to everyone.",
         exitOnCloseTitle: "Quit fully on close",
         exitOnCloseHint: "Android/TV: end the process when you leave the app instead of keeping it in the background. Frees memory on small boxes.",
-        launcherModeTitle: "Use Lumio as home screen",
-        launcherModeHint: "The device starts in Lumio and your other apps sit in a row at the bottom of the home page. Android asks which home screen to use.",
-        launcherModeNotChosen: "Lumio is not the chosen home screen yet. Turn this off and on again to choose it.",
+        launcherModeTitle: "Use Lumovi as home screen",
+        launcherModeHint: "The device starts in Lumovi and your other apps sit in a row at the bottom of the home page. Android asks which home screen to use.",
+        launcherModeNotChosen: "Lumovi is not the chosen home screen yet. Turn this off and on again to choose it.",
         launcherModeBlocked: "This device doesn't let another app be the home screen (Google TV keeps its own). The apps row on the start page still works.",
         launcherAppsRow: "Apps",
-        exitAppAction: "Quit Lumio",
-        exitAppTitle: "Quit Lumio?",
+        exitAppAction: "Quit Lumovi",
+        exitAppTitle: "Quit Lumovi?",
         exitAppConfirm: "Quit",
         exitAppHoldHint: "Tip: hold Back anywhere to get here.",
         quizMenuLabel: "Film quiz",
         couchMenuLabel: "Couch mode",
         couchOpenButton: "Open Couch mode",
-        couchOpenHint: "Control your TV or computer running Lumio from this phone. Both must be on the same wifi.",
+        couchOpenHint: "Control your TV or computer running Lumovi from this phone. Both must be on the same wifi.",
         quizLobbyTitle: "Who knows their movies?",
         quizLobbyIntro: "Scan the code with your phone to join. The questions come from movies you have watched.",
         quizOrGoTo: "Or go to",
@@ -6463,8 +7245,8 @@
         hapticsPairCodeTitle: "{name} wants to feel the bass",
         hapticsPairCodeDesc: "Enter this code on the phone",
         hapticsConnectedNotice: "Bass is felt in {name}",
-        hapticsReceiverSearching: "Looking for Lumio on your Wi-Fi\u2026",
-        hapticsReceiverNone: "No Lumio found. Turn on \u201CAllow Feel the bass from a phone\u201D on the computer or TV.",
+        hapticsReceiverSearching: "Looking for Lumovi on your Wi-Fi\u2026",
+        hapticsReceiverNone: "No Lumovi found. Turn on \u201CAllow Feel the bass from a phone\u201D on the computer or TV.",
         hapticsReceiverConnect: "Connect",
         hapticsReceiverDisconnect: "Disconnect",
         hapticsReceiverForget: "Forget",
@@ -6491,9 +7273,9 @@
         hapticsNotifReconnecting: "Reconnecting\u2026",
         hapticsNotifStop: "Stop",
         advTransferTitle: "Move settings to another device",
-        advTransferHint: "Copy everything you have set up here \u2014 sources, keys, layout, lists \u2014 to another Lumio on the same Wi-Fi. Settings that belong to a particular device, like TV mode, audio output, gestures and autoplay limits, stay where they are.",
+        advTransferHint: "Copy everything you have set up here \u2014 sources, keys, layout, lists \u2014 to another Lumovi on the same Wi-Fi. Settings that belong to a particular device, like TV mode, audio output, gestures and autoplay limits, stay where they are.",
         advTransferReceiveTitle: "Receive from another device",
-        advTransferReceiveDesc: "Start here on the device that should get the settings. It shows a code and becomes visible to other Lumio devices on the network for ten minutes.",
+        advTransferReceiveDesc: "Start here on the device that should get the settings. It shows a code and becomes visible to other Lumovi devices on the network for ten minutes.",
         advTransferReceiveStart: "Receive",
         advTransferReceiveStop: "Stop",
         advTransferReceiveWaiting: "Waiting\u2026 On the other device, open Settings \u2192 Profiles \u2192 Send to another device, pick this one and enter the code:",
@@ -6512,8 +7294,13 @@
         advTransferSent: "Sent. The other device takes the settings in and restarts \u2013 if it is in the setup guide, the guide continues first and the restart comes when it finishes.",
         advTransferFailed: "Could not send",
         advTransferWrongCode: "Wrong code. Attempts left: {n}.",
+        advTransferUnreachable: "Could not reach the other device ({ip}). Check that it still shows the code, that both devices are on the same Wi-Fi, and that no VPN is on. On a computer, a firewall may need to let Lumovi through.",
+        advTransferNotReceiving: "The other device is not waiting for settings. Press Receive on it and try again.",
+        advTransferCodeExpired: "The code has expired. Press Receive on the other device again to get a new one.",
+        advTransferTooManyAttempts: "Too many wrong codes. Press Receive on the other device again to get a new one.",
+        advTransferReceiveBlocked: "This device could not open itself to the network, so other devices may not reach it. Check the Wi-Fi connection and any firewall, then press Receive again.",
         syncWebdavTitle: "Cloud sync (WebDAV)",
-        syncWebdavHint: "Sync your settings and watch progress to a WebDAV server you already have \u2014 Nextcloud, ownCloud, Koofr, a NAS, or anything else that speaks WebDAV. Nothing is hosted by Lumio; you bring your own storage.",
+        syncWebdavHint: "Sync your settings and watch progress to a WebDAV server you already have \u2014 Nextcloud, ownCloud, Koofr, a NAS, or anything else that speaks WebDAV. Nothing is hosted by Lumovi; you bring your own storage.",
         syncWebdavServerLabel: "Server address",
         syncWebdavServerPlaceholder: "https://your-server/remote.php/dav/files/you/lumio/",
         syncWebdavUsernameLabel: "Username",
@@ -6534,11 +7321,11 @@
         syncWebdavSyncing: "Syncing\u2026",
         syncWebdavSynced: "Synced just now",
         syncWebdavError: "Could not reach the server. Check the address, username and password.",
-        appStarting: "Starting Lumio",
+        appStarting: "Starting Lumovi",
         // Splashens statusrad, tre steg i samma slot (se BootSpinner).
         splashStatusLibrary: "Loading your library",
         splashStatusAlmost: "Almost there",
-        remoteConnecting: "Connecting to Lumio at home\u2026",
+        remoteConnecting: "Connecting to Lumovi at home\u2026",
         clientStartFailed: "The client could not start",
         clientStartFailedHint: "This is the actual error from the app, not a generic fallback.",
         loadingPlayer: "Loading player\u2026",
@@ -6588,7 +7375,7 @@
         nightModeMenuMedium: "Medium",
         nightModeMenuStrong: "Strong",
         onboardingIntegrationsEyebrow: "Integrations",
-        onboardingIntegrationsTitle: "Make Lumio even better",
+        onboardingIntegrationsTitle: "Make Lumovi even better",
         onboardingIntegrationsDesc: "Optional connections that enhance the experience \u2014 nothing here is required. Everything is configured later under Settings \u2192 Integrations.",
         onboardingIntTrakt: "Sync watched history and watchlists. Sign in with a code right here.",
         onboardingTraktInlineHint: "Sign in without leaving setup: the link opens in your browser, setup stays exactly where it is.",
@@ -6604,7 +7391,7 @@
         onboardingKeySpotifyId: "Spotify Client ID",
         onboardingKeySpotifySecret: "Spotify Client Secret",
         onboardingKeyOptional: "All of these are optional and can be added later under Settings \u2192 API keys \u2014 the same fields, the same values.",
-        onboardingIntOpenSubtitles: "Works without an account. With one, files are matched by hash for better subtitles.",
+        onboardingIntOpenSubtitles: "Optional. Your own API key searches the full OpenSubtitles catalogue and matches your exact file.",
         defaultSubtitleLanguage: "Default subtitles language",
         defaultSubtitleLanguageDesc: "Selected automatically when subtitles are available.",
         fallbackSubtitleLanguage: "Fallback subtitles language",
@@ -6684,7 +7471,6 @@
         preloadBeforePopup: "Preload before popup",
         preloadBeforePopupDesc: "How many seconds before the popup we start fetching the next episode.",
         seconds: "seconds",
-        rdApiKey: "Stream provider API key",
         rdApiPlaceholder: "Your stream provider API key",
         rdApiNote: "Stored only in your browser (localStorage).",
         streamQuality: "Stream quality filters",
@@ -6706,17 +7492,8 @@
         homePosterGenreChipsToggleLabel: "Show category chips on posters",
         settingsNavSources: "Sources & Catalogs",
         settingsNavIntegrations: "Integrations",
-        stremioAddonsTitle: "Stremio addons",
-        stremioAddonsDesc: "Install community addons that expose catalogs (anime, public domain, your trakt list, \u2026). Each catalog becomes selectable as a custom home row source.",
-        stremioAddonsEmpty: "No Stremio addons installed yet.",
-        stremioAddonAdd: "Add",
-        stremioAddonAdding: "Fetching\u2026",
         stremioAddonAdded: "Installed {{name}}",
         stremioAddonNoCatalog: "This addon doesn't expose any catalogs.",
-        stremioAddonFetchFailed: "Could not fetch the manifest.",
-        stremioAddonOneCatalog: "catalog",
-        stremioAddonManyCatalogs: "catalogs",
-        stremioAddonsHelpFromUrl: "Paste the addon manifest URL. Example: {{url}}/manifest.json",
         shortcutsTitle: "Shortcuts",
         shortcutsGeneral: "General",
         shortcutsPlayer: "Player",
@@ -6731,7 +7508,6 @@
         save: "Save",
         checkKey: "Check Key",
         testingConnection: "Testing connection\u2026",
-        enterApiKeyFirst: "Enter an API key first.",
         connectedAs: "Connected as",
         // Calendar
         seriesCalendar: "Series Calendar",
@@ -6802,7 +7578,7 @@
         onboardingGoToStep: "Go to step",
         onboardingLanguageLabel: "Language",
         onboardingWelcomeEyebrow: "WELCOME",
-        onboardingWelcomeTitle: "Welcome to Lumio",
+        onboardingWelcomeTitle: "Welcome to Lumovi",
         onboardingWelcomeDesc: "Your media player and hub for movies and series \u2014 play your own library and keep everything you follow in one place.",
         onboardingLanguageEyebrow: "Language",
         onboardingLanguageTitle: "Choose your language.",
@@ -6811,18 +7587,18 @@
         onboardingLanguageHint: "Subtitles in your preferred language are selected automatically when available, with the fallback used when the primary is missing.",
         onboardingPluginsEyebrow: "PLUGINS",
         onboardingPluginsTitle: "Choose your plugins",
-        onboardingPluginsDesc: "Tick the plugins you want active. Built-in plugins are enabled right away and fetch their latest runtime when online; community plugins are fetched from their developer. Everything can be added or removed later under Settings \u2192 Plugins.",
+        onboardingPluginsDesc: "Built-in plugins are enabled right away. You can add or remove anything later under Settings \u2192 Plugins.",
         onboardingBundledBadge: "Built in",
         onboardingInstalledBadge: "Already active",
         onboardingOfficialGroup: "Official",
         onboardingExternalGroup: "External",
         onboardingThirdParty: "Third-party",
-        onboardingExternalDisclaimer: "External plugins are developed and maintained by their respective developers \u2014 not by Lumio. They are fetched from the developer's own repository and used at your own risk.",
+        onboardingExternalDisclaimer: "External plugins are developed and maintained by their respective developers \u2014 not by Lumovi. They are fetched from the developer's own repository and used at your own risk.",
         onboardingSyncEyebrow: "SYNC",
-        onboardingSyncTitle: "Already using Lumio?",
-        onboardingSyncDesc: "Bring over sources, keys, layout and lists from another device or from your own WebDAV storage. Nothing to bring? Press Next.",
-        onboardingSyncReceiveDesc: "Same Wi-Fi. This device shows a code you enter on the other one.",
-        onboardingSyncWebdavDesc: "Nextcloud, ownCloud, Koofr, a NAS \u2014 your own storage. Keeps devices in sync from now on.",
+        onboardingSyncTitle: "Already using Lumovi?",
+        onboardingSyncDesc: "Bring sources, keys, layout and lists from another device or your own WebDAV storage. New here? Pick the last one.",
+        onboardingSyncReceiveDesc: "This device shows a code that you enter on the other one.",
+        onboardingSyncWebdavDesc: "Nextcloud, ownCloud, Koofr, a NAS. Keeps your devices in sync from now on.",
         onboardingSyncVisible: "Visible on the network \xB7 {time} left",
         onboardingSyncReceivedFrom: "Settings received from {device}",
         onboardingSyncReceivedGeneric: "Settings received",
@@ -6852,6 +7628,80 @@
         onboardingHintSelect: "Select",
         onboardingHintBack: "Previous step",
         onboardingHintBackKey: "BACK",
+        onboardingRailSubs: "Subtitles",
+        onboardingRailAccounts: "Accounts",
+        onboardingSubsEyebrow: "Language",
+        onboardingSubsTitle: "Which subtitles do you want?",
+        onboardingSubsDesc: "Both can be changed any time in Settings.",
+        onboardingSubsPreferred: "Preferred language",
+        onboardingSubsFallback: "Fallback language",
+        onboardingSubsNone: "None",
+        onboardingSyncFreshKicker: "First time",
+        onboardingSyncFreshTitle: "No, I'm new",
+        onboardingSyncFreshDesc: "Start from scratch. You can sync later under Settings \u2192 Profiles.",
+        onboardingSyncReceiveKicker: "Same Wi-Fi",
+        onboardingSyncWebdavKicker: "Your own storage",
+        onboardingSyncCodeLabel: "Your code",
+        onboardingSyncStep1: "Open Settings \u2192 Profiles on your other device",
+        onboardingSyncStep2: "Choose Send to another device and this device",
+        onboardingSyncStep2Tv: "Choose Send to another device and this TV",
+        onboardingSyncStep3: "Enter the code",
+        onboardingSyncIpHint: "Not showing up? Enter the address",
+        onboardingSyncReceivedTitle: "Received \u2713",
+        onboardingSyncReceivedShort: "Sources, keys, layout and lists are in place. The plugins are pre-checked in the next step.",
+        onboardingAppPassword: "App password",
+        onboardingWebdavPhone: "Scan and fill it in on your phone instead",
+        onboardingAccountsEyebrow: "Accounts",
+        onboardingAccountsDesc: "Add your TMDB key for posters, and connect Trakt and keys for AI search, subtitles and soundtracks.",
+        onboardingTmdbCardTitle: "TMDB \u2014 posters and info",
+        onboardingTmdbCardDesc: "The key is free and takes a couple of minutes to create. Without it, posters and descriptions are missing.",
+        onboardingRecommended: "Recommended",
+        onboardingTmdbCreate: "Create a free key",
+        onboardingReplace: "Replace",
+        onboardingKeyAdd: "Add",
+        onboardingKeyAdded: "Added \u2713",
+        onboardingKeyGroqDesc: "AI search in plain words",
+        onboardingKeyOsDesc: "More accurate subtitles",
+        onboardingKeySpotifyDesc: "Soundtracks on detail pages \xB7 Client ID + Secret",
+        onboardingKeyOptionalShort: "Everything except TMDB is optional and stays under Settings \u2192 Integrations.",
+        onboardingViaPhone: "via your phone",
+        onboardingPhoneHint: "Scan with your phone and paste the key there. It shows up here right away.",
+        onboardingPhoneHintTmdb: "Scan with your phone. The steps to create the key are there \u2014 paste it, or an add-on link, and it shows up here right away.",
+        onboardingPhoneUnavailable: "Phone setup can't be reached right now \u2014 fill it in here instead.",
+        onboardingPhoneExpired: "The code has expired. Close and open it again.",
+        onboardingPhoneDone: "Done",
+        onboardingPhoneSend: "Send to the TV",
+        onboardingPhoneIntro: "Paste it and tap Send \u2014 it's saved on the TV right away.",
+        onboardingPhoneTmdbValue: "TMDB key or add-on link",
+        onboardingPhoneTmdbPassword: "Add-on password (only if the add-on has one)",
+        onboardingTraktDesc: "Sync watched titles and watchlists.",
+        onboardingTraktLogin: "Sign in",
+        onboardingTraktConnected: "Connected \u2014 {name}",
+        onboardingTraktScan: "Scan, or go to",
+        onboardingTraktAndType: "and enter",
+        onboardingTraktWaitingApproval: "Waiting for your approval\u2026",
+        onboardingOsAddonTitle: "Add OpenSubtitles as a subtitle source",
+        onboardingDoneDesc: "Here's how Lumovi is set up. Everything can be changed in Settings.",
+        onboardingEdit: "Edit",
+        onboardingSumAccounts: "Accounts",
+        onboardingSumNoneSelected: "None selected",
+        onboardingSumFresh: "New install",
+        onboardingSumSubsOn: "subtitles {lang}",
+        onboardingSumSubsOff: "subtitles off",
+        onboardingSumSubsFallback: ", fallback {lang}",
+        onboardingSumTmdbOn: "TMDB \u2713",
+        onboardingSumTmdbMissing: "TMDB missing",
+        onboardingSumTraktOn: "Trakt connected",
+        onboardingSumKeysOne: "1 key",
+        onboardingSumKeys: "{n} keys",
+        onboardingPerfMeasured: "Measured \u2248 {mbps} Mbit/s",
+        onboardingPerfMeasuringShort: "Measuring\u2026",
+        onboardingPerfFailedShort: "Couldn't be measured",
+        onboardingTrialNote: "Every feature is unlocked for 14 days.",
+        onboardingProgress: "{n} of {total}",
+        onboardingOpenApp: "Open Lumovi",
+        onboardingOpening: "Opening Lumovi\u2026",
+        onboardingHintPrev: "Previous",
         onboardingControlEyebrow: "READY",
         onboardingControlTitle: "You are in control",
         onboardingControlDesc: "Customise the start page, filters, language and layout exactly the way you want before you begin.",
@@ -6905,17 +7755,17 @@
         onboardingPerfNetFailed: "Could not measure the connection; the suggestion is based on the device alone.",
         onboardingWillInstall: "{count} plugin(s) will be enabled \u2014 latest runtime fetched \u2014 when you finish.",
         onboardingInstallFailed: "{names} could not be installed right now \u2014 you can find them under Settings \u2192 Plugins.",
-        onboardingOpenAppNow: "Open Lumio",
+        onboardingOpenAppNow: "Open Lumovi",
         startupOfflineNote: "No connection to TMDb \u2014 rows are empty until it is reachable. Settings, Plex, Jellyfin and Live TV work as usual.",
         onboardingInstallProgress: "Enabling plugins and fetching latest runtimes {done} / {total}",
         onboardingInstallQueued: "Queued",
         onboardingInstallWorking: "Enabling \xB7 fetching latest\u2026",
         onboardingInstallDone: "Done",
         onboardingInstallError: "Failed",
-        onboardingInstallBackground: "This continues in the background \u2014 you can open Lumio right away and check Settings \u2192 Plugins later.",
+        onboardingInstallBackground: "This continues in the background \u2014 you can open Lumovi right away and check Settings \u2192 Plugins later.",
         onboardingServicesEyebrow: "SERVICES",
         onboardingServicesTitle: "Connect services",
-        onboardingServicesDesc: "Lumio uses TMDb for movie and series metadata. Create a free account at themoviedb.org and paste your API token (Bearer) here \u2014 all artwork and details are fetched with it. More integrations can be configured later under Settings \u2192 Integrations.",
+        onboardingServicesDesc: "Lumovi uses TMDb for movie and series metadata. Create a free account at themoviedb.org and paste your API token (Bearer) here \u2014 all artwork and details are fetched with it. More integrations can be configured later under Settings \u2192 Integrations.",
         onboardingTmdbLabel: "TMDb API token (Bearer)",
         onboardingTmdbPlaceholder: "Paste your token here",
         onboardingTmdbSaved: "Saved \u2014 the token is stored on this device.",
@@ -6959,7 +7809,7 @@
         ptManageHint: "Enable, disable or drag to change priority order.",
         ptNonePlugins: "No plugins installed yet.",
         ptAvailableTitle: "Available",
-        ptAvailableHint: "Known plugins that are not installed. External plugins are fetched from each developer's own repository and are not maintained by Lumio.",
+        ptAvailableHint: "Known plugins that are not installed. External plugins are fetched from each developer's own repository and are not maintained by Lumovi.",
         ptInstalling: "Installing\u2026",
         ptInstall: "Install",
         ptFindNewTitle: "Find new plugins",
@@ -7061,7 +7911,7 @@
         webdavLibraryErrUrl: "Enter a full address starting with http:// or https://, without username or password in it.",
         webdavLibraryErrTooLarge: "The folder is too large to list in one go. Point the address at a subfolder.",
         webdavLibraryErrUpstream: "The server answered with an error. Try again in a while.",
-        webdavLibraryErrLocalOnly: "Network folders can only be changed on the device running Lumio.",
+        webdavLibraryErrLocalOnly: "Network folders can only be changed on the device running Lumovi.",
         libraryRowUnmatched: "Not identified",
         librarySourceNotIndexed: "Not indexed yet \u2014 build the index in the plugin's settings.",
         libraryModeOff: "No library is set as the home page. Turn it on under the library plugin's settings.",
@@ -7105,7 +7955,7 @@
         libraryScanIndicatorHint: "Sorting, filters and library rows appear when it is done.",
         libraryScanUnreachable: "{name} is not responding \u2013 will try again later",
         plexIndexTitle: "Library index",
-        plexIndexDesc: "Lumio indexes your Plex libraries locally so the home page, recommendations and Zapp can run entirely on what you own.",
+        plexIndexDesc: "Lumovi indexes your Plex libraries locally so the home page, recommendations and Zapp can run entirely on what you own.",
         plexIndexEmpty: "No index yet.",
         plexIndexStatus: "{titles} titles \xB7 {unmatched} unmatched",
         plexIndexLastSync: "Last synced",
@@ -7116,36 +7966,36 @@
         plexIndexClear: "Remove index",
         plexIndexUseAsHome: "Use Plex as the home page",
         plexIndexUseAsHomeDesc: "Hero, rows, recommendations and Zapp come from your library only. Everything shown is playable.",
-        sourcesEmptyBody: "Lumio finds streams through sources you add yourself. Paste a source's manifest URL below \u2014 it usually ends in /manifest.json. Lumio does not host, index or recommend any source.",
+        sourcesEmptyBody: "Lumovi finds streams through sources you add yourself. Paste a source's manifest URL below \u2014 it usually ends in /manifest.json. Lumovi does not host, index or recommend any source.",
         sourceAddInvalid: "That URL did not return a valid manifest. Check the address and try again.",
         kpMetricActiveAddonsSub: "installed",
         kpMetricTotalCatalogs: "Total catalogs",
         kpMetricTotalCatalogsSub: "from all sources",
         kpMetricUsableRows: "Usable in rows",
         kpMetricUsableRowsSub: "as custom sources",
-        kpStremioEyebrow: "Stremio addons",
+        kpStremioEyebrow: "Stremio-compatible add-ons",
         kpCommunityTitle: "Catalogs from the community",
         kpCommunityHint: "Add community addons that expose catalogs. Each catalog becomes selectable as the source of its own home row.",
         kpManifestHint: "Paste the addon manifest URL. Example: \u2026/manifest.json",
         kpLocalFilesEyebrow: "Local files",
         kpLibraryTitle: "My own library",
-        kpLibraryHint: "Pick a folder with video files. Lumio matches file names against TMDb and shows them in a library of its own.",
+        kpLibraryHint: "Pick a folder with video files. Lumovi matches file names against TMDb and shows them in a library of its own.",
         kpFolderLabel: "Folder",
         kpFolderPlaceholder: "/Users/your-name/Movies",
         kpBrowse: "Browse",
         kpStorageAccessTitle: "Storage access",
-        kpStorageAccessHint: "Android needs all-files access before Lumio can read a folder you type here. Grant it once in system settings.",
+        kpStorageAccessHint: "Android needs all-files access before Lumovi can read a folder you type here. Grant it once in system settings.",
         kpStorageAccessAction: "Open settings",
         kpStorageAccessGranted: "Granted",
         kpFolderScanFailed: "Could not read that folder",
-        kpPathHint: "The path is read automatically when Lumio starts. Files are matched against TMDb in the background.",
+        kpPathHint: "The path is read automatically when Lumovi starts. Files are matched against TMDb in the background.",
         // Integrations panel
         ipCatAll: "All",
         ipCatNetwork: "Network",
-        ipDescTmdb: "Movies, series, posters and metadata. Required for most of Lumio.",
+        ipDescTmdb: "Movies, series, posters and metadata. Required for most of Lumovi.",
         ipDescGroq: 'Enables natural-language AI search. "Show cozy winter movies from the 90s" works.',
         ipDescSpotify: "Used to show soundtracks in the details panel. Create an app at developer.spotify.com.",
-        ipDescLan: "Share Lumio with other devices on the same network via a local web address.",
+        ipDescLan: "Share Lumovi with other devices on the same network via a local web address.",
         ipHide: "Hide",
         ipShow: "Show",
         ipTmdbTokenLabel: "API token (Bearer)",
@@ -7156,22 +8006,22 @@
         ipSecretStored: "A key is saved. Type a new one to replace it, or remove it to fall back to the built-in key.",
         ipSecretStoredPlaceholder: "Saved \u2014 type to replace",
         ipSecretRemove: "Remove saved key",
-        ipGroqKeyHint: "Get one from console.groq.com \u2014 the free tier is plenty for Lumio.",
+        ipGroqKeyHint: "Get one from console.groq.com \u2014 the free tier is plenty for Lumovi.",
         ipSaved: "Saved",
         ipSaveError: "Could not save",
         ipSaving: "Saving\u2026",
         ipUnsavedChanges: "Unsaved changes",
         ipNoUnsavedChanges: "No unsaved changes",
         ipLanEnable: "Enable LAN Streaming",
-        ipLanEnableDesc: "Makes Lumio reachable from other devices on your network",
+        ipLanEnableDesc: "Makes Lumovi reachable from other devices on your network",
         ipLanModeLabel: "Mode \u2014 what other devices see",
         ipLanModeApp: "Entire app",
         ipLanModePlayback: "Playback only",
         ipLanLocalUrl: "Local URL",
         ipLanFetchingIp: "Fetching IP address\u2026",
         ipCopy: "Copy",
-        ipLanRestartWarning: "Requires restarting Lumio to take effect. macOS may ask whether to allow incoming connections \u2014 click",
-        ipLanRestartWarningWindows: "Requires restarting Lumio to take effect. Windows Defender Firewall may ask whether Lumio may communicate on your networks \u2014 click",
+        ipLanRestartWarning: "Requires restarting Lumovi to take effect. macOS may ask whether to allow incoming connections \u2014 click",
+        ipLanRestartWarningWindows: "Requires restarting Lumovi to take effect. Windows Defender Firewall may ask whether Lumovi may communicate on your networks \u2014 click",
         ipLanAllow: "Allow",
         ipLanAllowWindows: "Allow access",
         ipConnected: "Connected",
@@ -7260,7 +8110,7 @@
         hpSliderCardsHint: "How many cards a slider shows at most, globally.",
         hpSliderCardsRowLabel: "Slider cards",
         hpSliderCardsGlobalOption: "Global ({count})",
-        ipDescOpenSubtitles: "Deeper subtitle search via your own OpenSubtitles API key (free at opensubtitles.com \u2192 API consumers). Without a key, only the community catalog is searched.",
+        ipDescOpenSubtitles: "Subtitles via the OpenSubtitles v3 addon (free) and, optionally, the official API with your own key and account.",
         tgSectionEyebrow: "Trailers page",
         tgColumnsLabel: "Columns",
         tgColumnsHint: "How many columns the trailer grid shows.",
@@ -7329,7 +8179,7 @@
         pluginUpdatedLess: "Less",
         pluginUpdatedClose: "OK",
         pluginUpdateNoticeLabel: "Show a notice when a plugin updates",
-        pluginUpdateNoticeHint: "Plugins update by themselves in the background. With this on, Lumio says which one and what changed, once per update.",
+        pluginUpdateNoticeHint: "Plugins update by themselves in the background. With this on, Lumovi says which one and what changed, once per update.",
         heroPageMinRatingShort: "Minimum rating (IMDb)",
         heroPageTitle: "Hero per page",
         heroPageHint: "Choose where the hero on Home, Movies and Series takes its titles from: Discover with its own category and minimum rating, or one of the page\u2019s rows or a collection \u2014 then the whole hero comes from there.",
@@ -7547,6 +8397,7 @@
         edit: "Edit",
         editMetadata: "Edit metadata",
         ownFiles: "Own files",
+        libraryFile: "Library file",
         localBadge: "Local",
         noFolderSelected: "No folder selected. Pick a folder in Settings.",
         readFolderFailed: "Could not read folder: {error}",
@@ -7638,7 +8489,7 @@
         homekitAccessoryIdLabel: "Accessory ID (MAC format)",
         homekitPinLabel: "PIN",
         homekitPairingCodeLabel: "Pairing code",
-        homekitPairingCodeHint: "Add it in the Home app on your iPhone: Add Accessory -> More options -> Lumio Cinema Sync, then enter this code.",
+        homekitPairingCodeHint: "Add it in the Home app on your iPhone: Add Accessory -> More options -> Lumovi Cinema Sync, then enter this code.",
         homekitEventRulesHint: "Each switch is a trigger. Build an automation per switch in the Home app to decide what happens.",
         homekitSetupIdLabel: "Setup ID",
         homekitPortLabel: "Port",
@@ -7662,7 +8513,7 @@
         pluginYoutubeDesktopLoginStartFailed: "Could not start desktop YouTube login.",
         pluginYoutubeLoginSessionExpired: "YouTube login session expired. Start the connection again.",
         pluginYoutubeLoginFailed: "YouTube login failed.",
-        pluginYoutubeLoginTimedOut: "YouTube login timed out before Lumio received the session.",
+        pluginYoutubeLoginTimedOut: "YouTube login timed out before Lumovi received the session.",
         pluginYoutubeMissingClientId: "Add a Google OAuth client ID first.",
         pluginYoutubeMissingPlaylistId: "Playlist ID is missing.",
         pluginYoutubeMissingChannelId: "Channel ID is missing.",
@@ -7670,7 +8521,7 @@
         ptScanSummary: "{updated} updated, {uptodate} already current, {failed} failed.",
         ptScanNoUpdates: "All plugins are on the latest version.",
         // Profile page (profilsida)
-        profKicker: "Lumio \xB7 Profile",
+        profKicker: "Lumovi \xB7 Profile",
         profYourProfile: "Your profile",
         profSince: "Since {date} \xB7 {movies} films \xB7 {series} series",
         profSwitch: "Switch profile",
@@ -7680,7 +8531,7 @@
         profTabGalaxy: "Taste galaxy",
         profTabDiary: "Film diary",
         profTabHunt: "Filmography hunt",
-        profTabWrapped: "Wrapped",
+        profTabWrapped: "Your Year in Lumovi",
         profTvHelp: "\u25C0 \u25B2 \u25BC \u25B6 Move \xB7 OK Select \xB7 Back Close",
         profEmptyFirstStar: "Watch your first film and the first star lights up.",
         profGalaxyLine: "{stars} stars, {constellations} constellations and {zones} dark zones",
@@ -7689,7 +8540,7 @@
         profSecondViewing: "Second time",
         profDiaryList: "Diary",
         profDiaryBook: "Autobiography",
-        profDiaryNote: "Written from what you watch in Lumio.",
+        profDiaryNote: "Written from what you watch in Lumovi.",
         profDiaryEmpty: "Nothing here yet.",
         profApprox: "Approximate",
         profChapters: "Chapters",
@@ -7725,7 +8576,7 @@
         profBadgeComplete: "Complete",
         profBadgeInOrder: "In order",
         profWrappedTeaser: "{h} hours.\nAnd more.",
-        profWrappedKicker: "Lumio Wrapped {year}",
+        profWrappedKicker: "Your Year in Lumovi {year}",
         profWrappedPlay: "Play your year \u2192",
         profMoreAboutYou: "More about you",
         profClose: "Close",
@@ -7759,7 +8610,7 @@
         profModClockDesc: "Weekday against time of day for everything you started. Pick a day to see your habits.",
         profModClockNote: "From start times in the diary",
         profModCapsuleTitle: "Send a film to the future",
-        profModCapsuleDesc: "Pick a film today. Lumio brings it back in a few years, together with today's diary page.",
+        profModCapsuleDesc: "Pick a film today. Lumovi brings it back in a few years, together with today's diary page.",
         profModCapsuleNote: "Opens on the home screen",
         profModRecordsTitle: "Your personal records",
         profModRecordsDesc: "Longest marathon, latest night and more. New records are marked when they fall.",
@@ -7815,7 +8666,7 @@
         profColorShareTitle: "Colour year {year}",
         profColorFilms: "{n} films",
         profColorEmpty: "No movies watched this year yet.",
-        profColorNoBarcodeNote: "Grey stripes = films without a barcode yet. Play them in Lumio to fill in the colour.",
+        profColorNoBarcodeNote: "Grey stripes = films without a barcode yet. Play them in Lumovi to fill in the colour.",
         profShareSaved: "Image saved.",
         profShareFailed: "Couldn't create the image.",
         profShareNoLan: "No network address found for the phone.",
@@ -7892,7 +8743,7 @@
         settingsPageProfilePage: "Profile page",
         settingsPagePairedPhones: "Paired phones",
         couchEyebrow: "COUCH MODE",
-        couchTitle: "Phones that control Lumio",
+        couchTitle: "Phones that control Lumovi",
         couchHint: "Your phone becomes a remote, shows info about what's playing and sends ratings to the profile's Trakt. Home network only.",
         couchPairNew: "Pair new phone",
         couchColPhone: "PHONE",
@@ -7901,11 +8752,11 @@
         couchBadgePwa: "PWA",
         couchBadgeAndroid: "ANDROID APP",
         couchSubPwa: "iPhone \xB7 launched from the home screen",
-        couchSubAndroid: "Lumio for Android \xB7 Feel the bass",
+        couchSubAndroid: "Lumovi for Android \xB7 Feel the bass",
         couchRemove: "Remove",
         couchCancel: "Cancel",
         couchRemoveConfirm: "Remove {name}? The phone stops working right away and has to be paired again with a new code.",
-        couchFootnote: "The profile decides whose Trakt account ratings and history go to. Feel the bass is only available on phones with Lumio for Android.",
+        couchFootnote: "The profile decides whose Trakt account ratings and history go to. Feel the bass is only available on phones with Lumovi for Android.",
         couchHapticsTitle: "Feel the bass",
         couchHapticsHint: "The phone vibrates in time with the film's bass hits. Moved here from Playback.",
         couchHapticsSensHint: "How faint the bass hits that count.",
@@ -7915,7 +8766,7 @@
         couchHapticsLegacy: "Re-pair with Couch mode to control Feel the bass here",
         couchHapticsLiveHint: "Strength and timing apply when Couch mode is open on the phone.",
         couchEmptyTitle: "No phones paired yet",
-        couchDialogInstr: "**Scan with the phone camera** and open the page \u2014 on iPhone, add it to the Home Screen. **Lumio app on Android:** open Couch mode, pick this computer and enter the code.",
+        couchDialogInstr: "**Scan with the phone camera** and open the page \u2014 on iPhone, add it to the Home Screen. **Lumovi app on Android:** open Couch mode, pick this computer and enter the code.",
         couchWaiting: "Waiting for the phone \u2026",
         couchClosesIn: "Closes in {time}",
         couchNewCode: "New code",
@@ -7947,20 +8798,21 @@
         couchTvEmptyHint: "No phones paired yet",
         ppWeatherGroup: "Weather in the diary",
         ppWeatherToggle: "Record the weather",
-        ppWeatherToggleDesc: "When a film ends, Lumio looks up the current weather for your town once (Open-Meteo, no account). Off: no lookups at all.",
+        ppWeatherToggleDesc: "When a film ends, Lumovi looks up the current weather for your town once (MET Norway, no account). Off: no lookups at all.",
         ppWeatherPlace: "Town",
         ppWeatherNoPlace: "No town chosen yet.",
         ppWeatherSearchPh: "e.g. Gothenburg",
         ppWeatherSearch: "Search",
         ppWeatherSearching: "Searching\u2026",
         ppWeatherNoResults: "No town found.",
+        ppWeatherMinChars: "Type at least 3 characters.",
         ppWeatherFailed: "The search failed. Check the connection and try again.",
-        ppWeatherCredit: "Weather data by Open-Meteo.com (CC BY 4.0).",
-        profWrKicker: "Lumio Wrapped \xB7 {year}",
+        ppWeatherCredit: "Weather data from MET Norway (CC BY 4.0). Place search \xA9 OpenStreetMap contributors (ODbL).",
+        profWrKicker: "Your Year in Lumovi \xB7 {year}",
         profWrSoFar: "so far this year",
         profWrPrev: "Previous",
         profWrNext: "Next",
-        profWrNotEnough: "Wrapped needs at least 10 sessions in {year}. Keep watching!",
+        profWrNotEnough: "Your Year in Lumovi needs at least 10 sessions in {year}. Keep watching!",
         profWrIntroTitle: "Your year\nin film.",
         profWrIntroBody: "{n} stars later. Tap to begin.",
         profWrIntroBodyTv: "{n} stars later. Press \u25B6 to begin.",
@@ -8027,7 +8879,7 @@
         langExport: "Export",
         langImport: "Import",
         langExportDone: "Language file saved.",
-        langImportNotJson: "That file is not a Lumio language file.",
+        langImportNotJson: "That file is not a Lumovi language file.",
         langImportFailed: "Could not import: {reason}",
         langImportDone: "{n} texts imported, {skipped} skipped (placeholders did not match English).",
         langResetOverrides: "Reset corrections ({n})",
@@ -8035,9 +8887,9 @@
         langRemoveCustom: "Remove this language",
         langMetadataFollowApp: "Same as the app ({locale})",
         bugLogPhoneTitle: "Get the log on your phone",
-        bugLogPhoneHint: "Scan with a phone or computer on the same network. The log downloads straight from this device while Lumio is running.",
+        bugLogPhoneHint: "Scan with a phone or computer on the same network. The log downloads straight from this device while Lumovi is running.",
         srcStreamSourceOnly: "Stream source",
-        srcStreamSourceOnlyHint: "Lumio asks this source for links on every title, but it has no catalogs. Remove it to stop its links from appearing.",
+        srcStreamSourceOnlyHint: "Lumovi asks this source for links on every title, but it has no catalogs. Remove it to stop its links from appearing.",
         tvRowsTab: "Rows",
         tvInterfaceEyebrow: "TV interface",
         // TV editor: collection rows & custom pages
@@ -8291,9 +9143,391 @@
         ratingSaveFailed: "Couldn't save to Trakt. Try again.",
         ratingExpired: "Your Trakt sign-in has expired. Connect Trakt again in Settings.",
         ratingHint: "Pick a star \u2014 each half is one point on Trakt's 1\u201310 scale.",
+        cwWidgetMinutesLeft: "{n} min left",
         castSeenIn: "You've seen them in {titles}",
         personSeenIn: "You've seen them in",
-        personSeenInSorted: "Most recently watched first"
+        personSeenInSorted: "Most recently watched first",
+        vpNoSubtitleSources: "No subtitle source is set up. Add OpenSubtitles v3 under Settings \u2192 Sources, or an OpenSubtitles API key under Integrations.",
+        subtitleAttributionOs: "Subtitles from OpenSubtitles.com",
+        osErrRateLimited: "OpenSubtitles is getting too many requests right now \u2014 wait a few seconds and try again.",
+        osErrQuotaExceeded: "Today's download quota at OpenSubtitles is used up. Log in with your OpenSubtitles account for a larger quota, or try again tomorrow.",
+        osErrUnauthorized: "OpenSubtitles did not accept the key or the login. Check the API key, username and password.",
+        osErrMissingKey: "An OpenSubtitles API key is needed for this.",
+        osErrGeneric: "OpenSubtitles did not respond. Try again in a moment.",
+        osAddonTitle: "OpenSubtitles v3 addon",
+        osAddonSuggestTitle: "Subtitles: OpenSubtitles v3",
+        osAddonSuggestEyebrow: "Suggested",
+        osAddonHint: "A free Stremio subtitle addon \u2014 no account needed. Added like any other addon and removable at any time.",
+        osAddonAdded: "Added",
+        onboardingSubtitleAddonHint: "Lumovi has no built-in subtitle source. One click adds OpenSubtitles v3, a free addon that finds subtitles in most languages.",
+        osApiKeyLabel: "OpenSubtitles API key",
+        osApiKeyHint: "Optional. Your own key (free at opensubtitles.com \u2192 API consumers) searches the full OpenSubtitles catalogue and finds subtitles made for your exact file.",
+        osApiKeyHintAppKey: "Optional. Lumovi includes a key already; your own key replaces it.",
+        osKeyRemoved: "Key removed.",
+        osAccountTitle: "OpenSubtitles account",
+        osAccountHint: "Log in to download from your account's own daily quota. Only a login token is stored \u2014 never your password.",
+        osAccountNeedsKey: "Logging in needs an OpenSubtitles API key first.",
+        osUsername: "Username",
+        osPassword: "Password",
+        osLogin: "Log in",
+        osLoggingIn: "Logging in\u2026",
+        osLogout: "Log out",
+        osLoggedInAs: "Logged in as {name}",
+        osLoggedInQuota: "Logged in \u2014 {count} downloads per day.",
+        osTvPasswordHint: "Enter the username above first. The password logs in right away and is not stored.",
+        osTvPhoneLogin: "Log in from your phone",
+        osTvPhoneLoginHint: "Scan with your phone and enter your username and password there. The password only logs in and is never stored.",
+        osAttribution: "Subtitles from OpenSubtitles.com. Lumovi is not affiliated with OpenSubtitles or Stremio.",
+        settingsPageSupporter: "Supporter",
+        supporterTitle: "Support Lumovi",
+        supporterIntro: "Lumovi is free. Supporters on Patreon keep it going and unlock extras.",
+        supporterStatusLabel: "Status",
+        supporterStateTrial: "Free trial \u2014 {days} days left",
+        supporterStateSupporter: "Supporter",
+        supporterStatePlus: "Supporter Plus",
+        supporterStateFree: "Free",
+        supporterFreeDetail: "Everything you need to watch is free. Supporter unlocks the extras below.",
+        supporterTrialIncluded: "Your trial includes everything in Plus.",
+        supporterTrialStillPlus: "Plus from your trial for {days} more days",
+        supporterLifetime: "Lifetime",
+        supporterValidUntil: "Valid until {date}",
+        supporterSignedInAs: "Signed in as {name}",
+        supporterSourcePatreon: "via Patreon",
+        supporterSourceGift: "gift license",
+        supporterSourceCode: "campaign code",
+        supporterUnavailable: "Supporter status is unavailable right now.",
+        supporterLinkPatreon: "Sign in with Patreon",
+        supporterLinkPatreonDesc: "Opens lumovi.se in your browser. Sign in there and this device is linked.",
+        supporterLinkTvDesc: "Scan the code with your phone, or go to {url} and enter the code.",
+        supporterLinkBrowserDesc: "Finish signing in in the browser. If it did not open, go to {url} and enter the code.",
+        supporterLinkCodeLabel: "CODE",
+        supporterLinkStarting: "Getting a code\u2026",
+        supporterLinkWaiting: "Waiting for sign-in\u2026",
+        supporterLinkOpenAgain: "Open the page again",
+        supporterLinkCancel: "Cancel",
+        supporterLinkRetry: "New code",
+        supporterLinkDone: "Linked! Thank you for supporting Lumovi.",
+        supporterLinkExpired: "The code expired. Get a new one.",
+        supporterLinkDenied: "No active membership was found on that Patreon account.",
+        supporterLinkError: "Could not reach lumovi.se. Check the connection and try again.",
+        supporterRedeemTitle: "Redeem code or license",
+        supporterRedeemDesc: "Gift licenses (LMVG-\u2026) and campaign codes.",
+        supporterRedeemPlaceholder: "Code or license",
+        supporterRedeemButton: "Redeem",
+        supporterRedeemOk: "Redeemed \u2014 thank you!",
+        supporterRedeemInvalid: "That code is not valid.",
+        supporterRedeemRevoked: "That code has been revoked.",
+        supporterRedeemUsed: "That code has already been used.",
+        supporterRedeemExpired: "That code has expired.",
+        supporterRedeemDeviceLimit: "That code is already used on the maximum number of devices.",
+        supporterLogout: "Sign out",
+        supporterLogoutDesc: "Removes the supporter link from this device and frees its slot.",
+        supporterLogoutConfirm: "Sign out of Supporter on this device?",
+        supporterRefresh: "Check again",
+        supporterRefreshDesc: "Fetches your current level from lumovi.se.",
+        supporterRefreshLapsed: "Your membership has ended. Thank you for your support!",
+        supporterPatreonLink: "Become a supporter on Patreon",
+        supporterPatreonDesc: "patreon.com/Lumovi",
+        supporterUnlocksSupporter: "Supporter unlocks",
+        supporterUnlocksPlus: "Plus also unlocks",
+        supporterAlwaysFree: "Always free: playback, subtitle auto-sync, readable subtitles, picture-in-picture and AirPlay.",
+        supporterLockedTitle: "This is a supporter feature",
+        supporterLockedTitlePlus: "This is a Plus feature",
+        supporterLockedBody: "Everyone can try everything free for 14 days. After that, {feature} is unlocked for supporters on Patreon.",
+        supporterLockedBecome: "Become a supporter",
+        supporterLockedHaveCode: "I have a code",
+        supporterFeatThemes: "Themes",
+        supporterFeatCustomBackgrounds: "Custom backgrounds",
+        supporterFeatAvatarPacks: "Avatar packs",
+        supporterFeatCustomProfilePhoto: "Your own profile photo",
+        supporterFeatTvHomeRowsCustomize: "Customise the TV home rows",
+        supporterFeatCustomPages: "Custom pages",
+        supporterFeatCustomStartup: "Custom start screen",
+        supporterFeatExtraProfiles: "More than 3 profiles",
+        supporterFeatCouchMode: "Couch mode",
+        supporterFeatMovieBarcodes: "Movie barcodes",
+        supporterFeatPosterOfTheDay: "Poster of the day",
+        supporterFeatCinemaNight: "Cinema night",
+        supporterFeatFilmQuiz: "Film quiz",
+        supporterFeatYearInReview: "Year in review",
+        supporterFeatExtendedStats: "Extended statistics",
+        supporterFeatWatchDiaryWeather: "Weather in the watch diary",
+        supporterFeatMomentRow: "Moments row",
+        supporterFeatContinueFrames: "Scene frames in Continue watching",
+        supporterFeatTrickplay: "Seek previews (trickplay)",
+        supporterFeatSupporterBadge: "Supporter badge",
+        supporterFeatPlayerLayoutEditor: "Player layout editor",
+        supporterFeatClipExport: "Clip export",
+        supporterFeatSportsMode: "Sports mode",
+        supporterFeatHrtf: "Binaural sound (HRTF)",
+        supporterFeatDualSubtitles: "Dual subtitles",
+        supporterFeatLearnedSkip: "Learned intro skipping",
+        skipAd: "Skip ad",
+        plGearSkipAds: "Skip ads automatically",
+        supporterFeatAdSkip: "Skip ads in recordings",
+        supporterFeatLiveTvRecording: "Live TV recording",
+        supporterFeatHeadphonesAudio: "Movie audio in headphones via your phone",
+        supporterFeatSubtitleTranslation: "Subtitles translated into your language",
+        subtitleTranslation: "Translate subtitles",
+        subtitleTranslationDesc: "When the subtitle track isn't in your language, it's translated on this device, offline. Only the translation is shown; a line that isn't ready yet shows in the original.",
+        subtitleTranslationTarget: "Translate subtitles to",
+        subtitleTranslationTargetUnavailable: "{lang} (not available here)",
+        subtitleTranslationTargetDefault: "Default subtitle language",
+        subtitleTranslationNeedsModel: "Translation needs a language pack. Download it under Translate subtitles in the player menu.",
+        subtitleTranslationDownload: "Download language pack",
+        subtitleTranslationDownloading: "Downloading language pack\u2026",
+        subtitleTranslationFailed: "Couldn't translate the subtitles \u2014 showing the original.",
+        subtitleTranslationTo: "Translate to {lang}",
+        subtitleTranslationWeakDevice: "This device has little memory. The language pack is about 30 MB per language, and translating while you watch can make playback less smooth.",
+        supporterFeatKidsProfiles: "Kids profile with age limit and daily time",
+        kidsRowPopular: "Popular for kids",
+        kidsRowFamilyMovies: "Family movies",
+        kidsRowAnimatedMovies: "Animated movies",
+        kidsRowAdventureMovies: "Adventure movies",
+        kidsRowKidsSeries: "Kids series",
+        kidsRowFamilySeries: "Family series",
+        kidsRowAnimatedSeries: "Animated series",
+        kidsRowAdventureSeries: "Adventure series",
+        kidsChecking: "Checking the age rating\u2026",
+        kidsBlockedTitle: "Not available in the kids profile",
+        kidsBlockedBody: "This title has no age rating we can verify, or it is above the limit set for this profile.",
+        kidsTimeUpTitle: "That's all for today",
+        kidsTimeUpBody: "Today's screen time is used up. Ask a parent if you want more.",
+        kidsTimeUpMore: "More time (PIN)",
+        kidsTimeUpPinTitle: "Parent PIN",
+        kidsTimeUpPinBody: "Adds 30 minutes for today only.",
+        kidsSettingsPinBody: "Enter the parent PIN to open settings.",
+        kidsSectionTitle: "Kids profile",
+        kidsEnableTitle: "Use as a kids profile",
+        kidsEnableDesc: "A home screen with only age-checked titles, a daily viewing limit and settings locked behind your PIN.",
+        kidsMaxAgeTitle: "Highest age rating",
+        kidsAgeOption: "Up to {n} years",
+        kidsLimitTitle: "Daily viewing time",
+        kidsLimitNone: "No limit",
+        kidsLimitMinutes: "{n} min",
+        kidsLiveTvTitle: "Allow Live TV",
+        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, the IPTV library's posters are visible too, and channel previews count toward today's time.",
+        kidsUnratedTitle: "Allow sources without age rating",
+        kidsUnratedDesc: "Add-on sources that cannot be checked are hidden unless you allow them.",
+        kidsEditorPinBody: "Enter your PIN to change kids settings.",
+        kidsNoPinWarning: "Set a PIN on {name} \u2014 otherwise the child can leave the profile.",
+        kidsNoPinAction: "Set PIN",
+        kidsSyncNote: "Kids mode follows to other devices only where this same profile exists (a synced profile). A profile created separately on another device is not affected. Today's viewing time is counted per device.",
+        kidsMinutesLeft: "{n} minutes left",
+        kidsMinutesLeftOne: "1 minute left",
+        // Egen TMDB-nyckel: guide, banner och autodetektering (lib/tmdb-key).
+        tkBannerText: "Add your free TMDB key to see posters and information",
+        tkBannerButton: "Show the guide",
+        tkLater: "Later",
+        tkDismiss: "Hide",
+        tkPromptTitle: "Lumovi needs your TMDB key",
+        tkPromptBody: "Posters, descriptions and rows come from TMDB. Lumovi can no longer ship a shared key, so everyone adds their own \u2014 it is free and takes a couple of minutes. Your library, Live TV and playback work without it.",
+        tkGuideTitle: "Your free TMDB key",
+        tkGuideIntro: "TMDB (The Movie Database) provides posters, descriptions and rows. A key for personal use is free.",
+        tkStep1: "Create a free account on themoviedb.org and sign in.",
+        tkStep2: "Go to Account settings \u2192 API (themoviedb.org/settings/api).",
+        tkStep3: 'Copy the "API Key" shown there.',
+        tkStep4: "Paste it below.",
+        tkOpenSite: "Open TMDB\u2019s API page",
+        tkInputLabel: "TMDB token or key",
+        tkCheck: "Check and save",
+        tkChecking: "Checking\u2026",
+        tkValid: "The key works and is saved.",
+        tkInvalid: "TMDB did not accept the key. Make sure you copied all of it.",
+        tkFormat: "That does not look like a TMDB key. The token starts with eyJ; the v3 key is 32 characters.",
+        tkUnreachable: "TMDB did not respond right now. Check the connection and try again.",
+        tkStorage: "The key works but could not be saved.",
+        tkActive: "Your own TMDB key is active.",
+        tkMissing: "No TMDB key yet.",
+        tkReplace: "Replace the key",
+        tkRemove: "Remove the key",
+        tkTvScanSite: "Open TMDB on your phone",
+        tkTvScanSiteHint: "Scan to create the account and the key on your phone.",
+        tkTvScanLan: "Paste the key from your phone",
+        tkAddonViaPhone: "Paste the link from your phone",
+        tkTvType: "Type the key with the remote",
+        tkAttribution: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+        tkFoundTitle: "Found a TMDB key",
+        tkFoundBody: "Found a TMDB key in your addon {source} \u2014 use it?",
+        tkFoundChecked: "Checked against TMDB \u2014 it works.",
+        tkFoundUse: "Use the key",
+        tkFoundSkip: "No thanks",
+        tkAioTitle: "Get the TMDB key from {source}?",
+        tkAioBody: "Your {source} configuration may hold a TMDB key, but it is encrypted in the link. Enter your {source} password once and Lumovi fetches it. The password is not stored.",
+        tkAioPassword: "Password",
+        tkAioFetch: "Get the key",
+        tkAioFetching: "Fetching\u2026",
+        tkAioAuth: "Wrong password, or the instance does not recognise this user.",
+        tkAioEmpty: "Your {source} configuration has no TMDB key of its own \u2014 the instance uses its own. Create your key with the guide instead.",
+        tkAioNetwork: "Could not reach {source}.",
+        tkAioRateLimited: "Wait a moment before trying again.",
+        tkAioNotFound: "The instance could not find your configuration.",
+        tkAddonTitle: "Already have a TMDB key in an add-on?",
+        tkAddonDesc: "Paste the add-on link here and we'll fetch your key.",
+        tkAddonLinkLabel: "Add-on link (stremio:// or \u2026/manifest.json)",
+        tkAddonFetch: "Fetch key",
+        tkAddonWorking: "Checking the link\u2026",
+        tkAddonSaved: "Key from {source} saved.",
+        tkAddonNoKey: "No TMDB key in that link \u2014 create a free one below.",
+        tkAddonBadLink: "That doesn't look like an add-on link.",
+        tkAddonRejected: "The key in {source} was not accepted by TMDB \u2014 create your own below.",
+        tkAddonPassword: "Your {source} password \u2014 used once and never saved",
+        tkAddonPasswordStep: "Added a TMDB key in {source}? Enter your password and we'll fetch it.",
+        tkAddonPasswordNote: "Used once and never saved.",
+        tkAddonInstalled: "{source} was also added under Sources.",
+        tkAddonTvPhone: 'Long link? Scan "Paste the key from your phone" below \u2014 the same shortcut is there, and what you paste on the phone is saved on this TV.',
+        tkAioInvalidKey: "TMDB did not accept the key from {source}.",
+        tkOpenGuide: "Open the guide",
+        tkClose: "Close",
+        tkOnboardingEyebrow: "Metadata",
+        tkOnboardingTitle: "Add your TMDB key",
+        tkOnboardingDesc: "Posters, descriptions and rows come from TMDB. The key is free \u2014 the guide takes a couple of minutes.",
+        tkOnboardingRail: "TMDB key",
+        tkOnboardingSkip: "You can skip this step and add the key later under Settings \u2192 Integrations \u2192 TMDb. Library, Live TV and playback work without it.",
+        tkSumLabel: "TMDB",
+        tkSumAdded: "Own key added",
+        tkSumMissing: "No key \u2014 add one later",
+        tkSettingsHint: "Paste a token or a v3 key \u2014 Lumovi checks it with TMDB and stores the right kind automatically.",
+        profilePhotoLabel: "Profile photo",
+        profilePhotoUpload: "Upload photo",
+        profilePhotoChange: "Change photo",
+        profilePhotoRemove: "Remove photo",
+        profilePhotoHint: "Your own photo replaces the avatar. It is stored on this device only.",
+        profilePhotoKeptLocked: "Your photo is kept and shows again when you become a supporter.",
+        profilePhotoCropTitle: "Crop photo",
+        profilePhotoCropHint: "Drag to move the photo, zoom with the slider.",
+        profilePhotoZoom: "Zoom",
+        profilePhotoSave: "Use photo",
+        profilePhotoSaving: "Saving\u2026",
+        profilePhotoUnreadable: "This image format can't be read here. Try a JPEG or PNG.",
+        profilePhotoTooLarge: "The image is too large.",
+        profilePhotoFailed: "Couldn't save the photo.",
+        profilePhotoFromPhone: "Photo from your phone",
+        profilePhotoFromPhoneHint: "Scan the code with your phone (same Wi-Fi) and pick a photo \u2014 it lands here on the TV.",
+        profilePhotoWaiting: "Waiting for the photo\u2026",
+        profilePhotoReceived: "Photo received.",
+        profilePhotoExpired: "The code has expired.",
+        profilePhotoNewCode: "New code",
+        profilePhotoNoLan: "Couldn't find the TV's network address. Check that it's on Wi-Fi or Ethernet.",
+        profilePhotoSet: "Own photo",
+        profilePhotoNone: "None",
+        avatarPackAnimals: "Animals",
+        avatarPackGenre: "Genres",
+        avatarPackCinema: "Cinema",
+        avatarPackMonster: "Monsters",
+        avatarPackRetro: "Retro",
+        avatarPackAbstract: "Abstract",
+        avatarPackLockedHint: "Avatars with a lock are for supporters. A chosen avatar is kept and comes back when you support.",
+        migrateTitle: "Move from Stremio or Nuvio",
+        migrateHint: "Bring your addons, library, watched history and progress.",
+        migrateOnboardingPrompt: "Coming from Stremio or Nuvio?",
+        migrateOnboardingOpen: "Bring my stuff",
+        migrateChooseStremioDesc: "Addons, library, watched and Continue watching from your Stremio account.",
+        migrateChooseNuvioDesc: "Addons, library, watched and progress from your Nuvio account.",
+        migrateEmail: "Email",
+        migratePassword: "Password",
+        migrateLogin: "Sign in",
+        migratePrivacy: "Your password goes straight to {service} and is never stored. The sign-in is only used for this import.",
+        migrateStremioCode: "Sign in with a code",
+        migrateStremioCodeSteps: "Open {link} on your phone or computer and sign in to Stremio.",
+        migrateStremioCodeWaiting: "Waiting for you to sign in\u2026",
+        migrateStremioAuthKey: "Paste authKey",
+        migrateStremioAuthKeyHint: 'In Stremio Web (signed in), open the browser console and run: JSON.parse(localStorage.getItem("profile")).auth.key',
+        migrateUseKey: "Continue",
+        migrateNuvioServer: "Server (only for self-hosted Nuvio)",
+        migrateNuvioFile: "Choose backup file",
+        migrateNuvioPhone: "Sign in to Nuvio",
+        migrateNuvioPhoneHint: "Scan the code and enter your Nuvio email and password on your phone.",
+        migrateUseKeyboard: "Type on the TV instead",
+        migrateProfile: "Which Nuvio profile?",
+        migrateLoading: "Reading your account\u2026",
+        migrateLoadingEpisodes: "Reading watched episodes\u2026",
+        migrateMatching: "Matching titles\u2026 {done}/{total}",
+        migratePreviewTitle: "This is what will be imported",
+        migrateAddons: "Addons",
+        migrateLibrary: "Titles for My list",
+        migrateProgress: "Continue watching",
+        migrateWatched: "Watched (movies and episodes)",
+        migrateUnmatched: "{count} entries couldn't be matched to a title and will be skipped.",
+        migrateNoTmdb: "Some titles couldn't be looked up on TMDB (no TMDB key or no connection). Import the rest now and run the import again later \u2014 nothing is added twice.",
+        migrateSkippedSeries: "Watched episodes for {count} series couldn't be read.",
+        migrateTraktNote: "The import sends nothing to Trakt. If two-way sync is on, the regular sync fills Trakt in gradually.",
+        migrateImport: "Import",
+        migrateImporting: "Importing\u2026",
+        migrateDoneTitle: "Import finished",
+        migrateResultLine: "{imported} imported \xB7 {duplicates} already here \xB7 {skipped} skipped \xB7 {failed} failed",
+        migrateAddonProblem: "{name}: {reason}",
+        migrateReasonUnreachable: "isn't responding (the addon may be gone or need Stremio)",
+        migrateReasonConfig: "needs configuration \u2014 open its configure page and add the new link",
+        migrateReasonNoResources: "has no catalogs, streams or subtitles Lumovi can use",
+        migrateRunAgain: "Start over",
+        migrateClose: "Done",
+        migrateBack: "Back",
+        migrateErrAuth: "Wrong email or password, or the sign-in has expired.",
+        migrateErrNetwork: "Couldn't reach {service}. Check the connection and try again.",
+        migrateErrServer: "{service} answered with an error. Try again later.",
+        migrateErrFormat: "That isn't a Nuvio account backup.",
+        migrateErrCodeExpired: "The code expired. Get a new one.",
+        migrateNothing: "Nothing to import.",
+        // Offline-nedladdning (lib/offline-downloads)
+        offlineDownload: "Download for offline",
+        offlineDownloadAnyway: "Download anyway",
+        offlineDialogTitle: "Download to watch offline",
+        offlineSize: "Size",
+        offlineSizeUnknown: "Unknown",
+        offlineSizeUnknownHint: "The source did not say how big the file is. The download stops by itself if the storage runs low.",
+        offlineFreeSpace: "Free",
+        offlineUsed: "Downloads",
+        offlineStorage: "Storage",
+        offlineNoRoom: "Not enough free space on the device. Delete something and try again.",
+        offlineCellularWarning: "You are on mobile data. A film can use several GB of your data plan.",
+        offlineCellularBlocked: "You are on mobile data and have chosen to block playback over mobile data. Download anyway?",
+        offlineBackgroundHint: "The download continues while the app is in the background. If Android closes the app, it is paused \u2014 open Downloads and tap Resume.",
+        offlineTitle: "Downloads",
+        offlineMenuLabel: "Downloads",
+        offlineLoadFailed: "Could not read the downloads.",
+        offlineEmpty: "Nothing downloaded yet",
+        offlineEmptyHint: "Open a film or an episode and tap the download icon on a stream.",
+        offlineDone: "Downloaded",
+        offlineQueued: "Waiting\u2026",
+        offlinePaused: "Paused",
+        offlinePause: "Pause",
+        offlineResume: "Resume",
+        offlineDelete: "Delete",
+        offlineCancel: "Cancel download",
+        offlineConfirmDelete: "Delete file?",
+        offlineConfirmCancel: "Cancel and delete?",
+        offlineErrLinkExpired: "The link has expired. Open the title and tap download on the same stream to continue where it stopped.",
+        offlineErrDiskFull: "The storage is full. Free up space and resume.",
+        offlineErrNetwork: "The connection dropped. Resume when you have a network.",
+        offlineErrInterrupted: "Stopped when the app closed. Tap Resume.",
+        offlineErrMissingFile: "The file is gone from the device.",
+        offlineErrGeneric: "The download failed.",
+        subtitleTranslationPackOffer: "Download {from} \u2192 {to} now?",
+        subtitleTranslationPackOfferDesc: "The language pack is about {size} and downloads in the background. Until it's ready, subtitles show in the original language.",
+        subtitleTranslationPackOfferDescSystem: "The language pack downloads in the background. Until it's ready, subtitles show in the original language.",
+        subtitleTranslationPackNotNow: "Not now",
+        subtitleTranslationPackDownloading: "Downloading {from} \u2192 {to}\u2026",
+        subtitleTranslationPackDone: "{from} \u2192 {to} is ready.",
+        subtitleTranslationPackFailed: "Couldn't download the language pack. Check the connection and try again.",
+        subtitleTranslationPackCancelled: "The download was cancelled.",
+        subtitleTranslationPackUnavailable: "Language packs aren't available yet. Subtitles show in the original language for now.",
+        subtitleTranslationPackRetry: "Try again",
+        subtitleTranslationPacks: "Language packs",
+        subtitleTranslationPacksDesc: "{size} on this device. Removed packs download again when they're needed.",
+        subtitleTranslationPacksRemove: "Remove language packs",
+        subtitleTranslationPacksRemoveConfirm: "Translated subtitles show in the original language until the packs are downloaded again.",
+        subtitleTranslationDownloadingPct: "Downloading language pack\u2026 {pct}%",
+        supporterFeatRtxVideo: "RTX Video upscaling and RTX HDR (Windows)",
+        rtxTitle: "RTX Video (NVIDIA)",
+        rtxExperimental: "Experimental",
+        rtxHint: 'Uses your NVIDIA graphics card to improve the picture. Turn on "RTX Video" in the NVIDIA app or NVIDIA Control Panel first.',
+        rtxVsr: "RTX Video Super Resolution",
+        rtxVsrDesc: 'Sharper picture: the graphics card upscales the video. Needs "RTX Video" turned on in the NVIDIA app.',
+        rtxHdr: "RTX HDR",
+        rtxHdrDesc: 'Turns SDR video into HDR. Needs HDR turned on in Windows display settings, an HDR display, and "RTX Video" turned on in the NVIDIA app. HDR videos are left as they are.',
+        rtxConflictNote: "While RTX is on, hardware decoding is used and Anime4K and the Max profile's scalers are paused.",
+        rtxRejected: "RTX Video isn't available here \u2014 playing without it."
       };
     }
   });
@@ -8323,21 +9557,21 @@
   }
   function dateLocale(lang) {
     if (isBuiltinLang(lang)) return LANG_INFO[lang].locale;
-    const current2 = loaded();
-    return current2?.lang === lang && current2.locale ? current2.locale : "en-US";
+    const current3 = loaded();
+    return current3?.lang === lang && current3.locale ? current3.locale : "en-US";
   }
   function baseLang(lang) {
     if (isBuiltinLang(lang)) return lang;
-    const current2 = loaded();
-    return current2?.lang === lang && current2.base ? current2.base : "en";
+    const current3 = loaded();
+    return current3?.lang === lang && current3.base ? current3.base : "en";
   }
   function windowsDesktop() {
     if (windowsDesktopCache === null) windowsDesktopCache = isWindowsDesktop();
     return windowsDesktopCache;
   }
   function lookup(lang, key) {
-    const current2 = loaded();
-    const pack = lang !== "en" && current2?.lang === lang ? current2.pack : null;
+    const current3 = loaded();
+    const pack = lang !== "en" && current3?.lang === lang ? current3.pack : null;
     const base = en;
     if (windowsDesktop()) {
       const variant = pack?.[`${key}Windows`] ?? base[`${key}Windows`];
@@ -8345,9 +9579,9 @@
     }
     return pack?.[key] ?? en[key];
   }
-  function pickLangText(text2, lang) {
-    const own = text2[baseLang(lang)];
-    return own ?? text2.en;
+  function pickLangText(text3, lang) {
+    const own = text3[baseLang(lang)];
+    return own ?? text3.en;
   }
   function readStoredLang() {
     if (typeof window === "undefined") return DEFAULT_LANG;
@@ -8506,11 +9740,22 @@
       return defaultLayout();
     }
   }
+  function getActivePlayerLayout() {
+    return isFeatureLocked("playerLayoutEditor") ? defaultLayout() : getPlayerLayout();
+  }
+  function onActivePlayerLayoutChanged(listener) {
+    const stopLayout = onPlayerLayoutChanged(listener);
+    const stopSupporter = subscribeSupporterStatus(listener);
+    return () => {
+      stopLayout();
+      stopSupporter();
+    };
+  }
   function onPlayerLayoutChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT2, listener);
-    return () => window.removeEventListener(EVENT2, listener);
+    window.addEventListener(EVENT3, listener);
+    return () => window.removeEventListener(EVENT3, listener);
   }
   function seekBarAppearance(layout) {
     return {
@@ -8538,11 +9783,12 @@
     if (typeof document === "undefined") return "244 132 95";
     return getComputedStyle(document.documentElement).getPropertyValue("--accent-500").trim() || "244 132 95";
   }
-  var PLAYER_CONTROL_IDS, DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY, DESKTOP_CONTROL_ZONES, PHONE_ROW_ORDER, LANDSCAPE_ROW_BUDGET, PHONE_DEDICATED_IDS, LAYOUT_KEY, EVENT2;
+  var PLAYER_CONTROL_IDS, DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY, DESKTOP_CONTROL_ZONES, PHONE_ROW_ORDER, LANDSCAPE_ROW_BUDGET, PHONE_DEDICATED_IDS, LAYOUT_KEY, EVENT3;
   var init_player_layout = __esm({
     "lib/player-layout.ts"() {
       "use client";
       init_profile_storage_shim();
+      init_gate();
       PLAYER_CONTROL_IDS = [
         "playPause",
         "seekBack",
@@ -8599,13 +9845,13 @@
         portrait: ["pip", "cast", "fullscreen"]
       };
       LAYOUT_KEY = "player_layout";
-      EVENT2 = "lumio-player-layout-changed";
+      EVENT3 = "lumio-player-layout-changed";
     }
   });
 
   // lib/pip.ts
   function notify() {
-    for (const fn of listeners) fn();
+    for (const fn of listeners2) fn();
   }
   function isTvDocument() {
     if (typeof document === "undefined") return false;
@@ -8736,9 +9982,9 @@
     return active;
   }
   function subscribe(fn) {
-    listeners.add(fn);
+    listeners2.add(fn);
     return () => {
-      listeners.delete(fn);
+      listeners2.delete(fn);
     };
   }
   function usePipMode() {
@@ -8776,7 +10022,7 @@
     }
     return false;
   }
-  var backendOverride, current, active, listeners, droidPipSupported, droidPipResolving;
+  var backendOverride, current, active, listeners2, droidPipSupported, droidPipResolving;
   var init_pip = __esm({
     "lib/pip.ts"() {
       "use strict";
@@ -8788,7 +10034,7 @@
       backendOverride = null;
       current = null;
       active = false;
-      listeners = /* @__PURE__ */ new Set();
+      listeners2 = /* @__PURE__ */ new Set();
       droidPipSupported = null;
       droidPipResolving = null;
       if (typeof window !== "undefined") {
@@ -8835,22 +10081,22 @@
   function setLibraryMode(mode) {
     const ids = mode ? normalizeIds(mode.sourceIds) : [];
     setScopedStorageItem(KEY, ids.length > 0 ? JSON.stringify({ sourceIds: ids }) : "");
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT3));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT4));
   }
   function onLibraryModeChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT3, listener);
-    return () => window.removeEventListener(EVENT3, listener);
+    window.addEventListener(EVENT4, listener);
+    return () => window.removeEventListener(EVENT4, listener);
   }
-  var KEY, EVENT3, libraryScope;
+  var KEY, EVENT4, libraryScope;
   var init_mode = __esm({
     "lib/library/mode.ts"() {
       "use client";
       init_react_shim();
       init_profile_storage_shim();
       KEY = "library_mode_v1";
-      EVENT3 = "lumio-library-mode";
+      EVENT4 = "lumio-library-mode";
       libraryScope = null;
     }
   });
@@ -8881,7 +10127,7 @@
         if ((librarySourceParam() ?? "") === key) {
           cache2 = next;
           cacheKey = key;
-          for (const listener of listeners2) listener();
+          for (const listener of listeners3) listener();
         }
         return next;
       } catch {
@@ -8915,7 +10161,7 @@
   function useLibraryIdSets() {
     const [mode, setMode] = useState(() => getLibraryMode());
     const key = modeKey(mode);
-    const [state3, setState] = useState(() => {
+    const [state4, setState] = useState(() => {
       const cached = key != null ? cachedLibraryIdSetsFor(key) : null;
       return key != null && cached ? { key, sets: cached } : null;
     });
@@ -8934,17 +10180,17 @@
       sync();
       const onChanged = () => sync();
       window.addEventListener(LIBRARY_INDEX_CHANGED_EVENT, onChanged);
-      listeners2.add(onChanged);
+      listeners3.add(onChanged);
       return () => {
         cancelled = true;
         window.removeEventListener(LIBRARY_INDEX_CHANGED_EVENT, onChanged);
-        listeners2.delete(onChanged);
+        listeners3.delete(onChanged);
       };
     }, [key]);
     if (key == null) return null;
-    return state3 && state3.key === key ? state3.sets : LIBRARY_ID_SETS_LOADING;
+    return state4 && state4.key === key ? state4.sets : LIBRARY_ID_SETS_LOADING;
   }
-  var LIBRARY_INDEX_CHANGED_EVENT, EMPTY2, LIBRARY_ID_SETS_LOADING, cache2, cacheKey, inflight, inflightKey, listeners2;
+  var LIBRARY_INDEX_CHANGED_EVENT, EMPTY2, LIBRARY_ID_SETS_LOADING, cache2, cacheKey, inflight, inflightKey, listeners3;
   var init_ids = __esm({
     "lib/library/ids.ts"() {
       "use strict";
@@ -8968,7 +10214,7 @@
       cacheKey = null;
       inflight = null;
       inflightKey = null;
-      listeners2 = /* @__PURE__ */ new Set();
+      listeners3 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -9031,6 +10277,121 @@
       init_ids();
       init_mode();
       BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
+    }
+  });
+
+  // lib/kids/settings.ts
+  function sanitizeAge(v) {
+    return typeof v === "number" && KIDS_AGE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.maxAge;
+  }
+  function sanitizeMinutes(v) {
+    if (v === null) return null;
+    return typeof v === "number" && KIDS_MINUTE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.dailyMinutes;
+  }
+  function sanitizeKidsSettings(raw) {
+    if (!raw || typeof raw !== "object") return { ...DEFAULT_KIDS_SETTINGS };
+    const o = raw;
+    return {
+      enabled: o.enabled === true,
+      maxAge: sanitizeAge(o.maxAge),
+      // Saknat fält ger standard (60), uttryckligt null betyder "ingen gräns".
+      dailyMinutes: "dailyMinutes" in o ? sanitizeMinutes(o.dailyMinutes) : DEFAULT_KIDS_SETTINGS.dailyMinutes,
+      liveTv: o.liveTv === true,
+      allowUnratedAddons: o.allowUnratedAddons === true
+    };
+  }
+  function parse(raw) {
+    if (!raw) return { ...DEFAULT_KIDS_SETTINGS };
+    try {
+      return sanitizeKidsSettings(JSON.parse(raw));
+    } catch {
+      return { ...DEFAULT_KIDS_SETTINGS };
+    }
+  }
+  function getKidsSettings(profileId) {
+    const raw = profileId ? getItem(getProfileStorageKey(KIDS_STORAGE_KEY, profileId)) : getScopedStorageItem(KIDS_STORAGE_KEY);
+    return parse(raw);
+  }
+  function isKidsProfileActive() {
+    if (!getActiveProfileId()) return false;
+    return getKidsSettings().enabled;
+  }
+  function onKidsSettingsChanged(cb) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(KIDS_EVENT, cb);
+    const offProfile = onProfileChanged(cb);
+    return () => {
+      window.removeEventListener(KIDS_EVENT, cb);
+      offProfile();
+    };
+  }
+  var KIDS_AGE_OPTIONS, KIDS_MINUTE_OPTIONS, KIDS_STORAGE_KEY, KIDS_EVENT, DEFAULT_KIDS_SETTINGS;
+  var init_settings = __esm({
+    "lib/kids/settings.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      KIDS_AGE_OPTIONS = [3, 7, 11, 13, 15];
+      KIDS_MINUTE_OPTIONS = [null, 30, 60, 90, 120, 180];
+      KIDS_STORAGE_KEY = "kids_v1";
+      KIDS_EVENT = "lumio-kids-settings-changed";
+      DEFAULT_KIDS_SETTINGS = Object.freeze({
+        enabled: false,
+        maxAge: 7,
+        dailyMinutes: 60,
+        liveTv: false,
+        allowUnratedAddons: false
+      });
+    }
+  });
+
+  // lib/kids/budget.ts
+  function kidsDayKey(now2) {
+    const d = new Date(now2);
+    if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function storageKey(profileId) {
+    return getProfileStorageKey(KIDS_USAGE_KEY, profileId);
+  }
+  function getKidsUsage(profileId, now2) {
+    const day = kidsDayKey(now2);
+    try {
+      const raw = getItem(storageKey(profileId));
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (o && o.day === day) return { day, seconds: num(o.seconds), bonusSeconds: num(o.bonusSeconds) };
+      }
+    } catch {
+    }
+    return { day, seconds: 0, bonusSeconds: 0 };
+  }
+  function save(profileId, u) {
+    setItem(storageKey(profileId), JSON.stringify(u));
+  }
+  function grantKidsBonus(profileId, minutes, now2) {
+    if (!(minutes > 0)) return;
+    const u = getKidsUsage(profileId, now2);
+    save(profileId, { ...u, bonusSeconds: u.bonusSeconds + minutes * 60 });
+  }
+  function remainingKidsSeconds(profileId, now2) {
+    const { dailyMinutes } = getKidsSettings(profileId);
+    if (dailyMinutes === null) return null;
+    const u = getKidsUsage(profileId, now2);
+    return Math.max(0, dailyMinutes * 60 + u.bonusSeconds - u.seconds);
+  }
+  var KIDS_USAGE_KEY, DAY_START_HOUR, num;
+  var init_budget = __esm({
+    "lib/kids/budget.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      init_settings();
+      KIDS_USAGE_KEY = "kids_usage_v1";
+      DAY_START_HOUR = 4;
+      num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
     }
   });
 
@@ -9149,10 +10510,10 @@
     if (cuts.length > 0) work = work.slice(0, Math.min(...cuts));
     let title = work.replace(/[\s\-–(\[]+$/g, "").trim();
     if (!se) {
-      const absolute = absoluteEpisode(stem.replace(/[._]+/g, " ").replace(/\s+/g, " ").trim(), parentFolder);
-      if (absolute) {
+      const absolute2 = absoluteEpisode(stem.replace(/[._]+/g, " ").replace(/\s+/g, " ").trim(), parentFolder);
+      if (absolute2) {
         const qualityLabel = qualityTokens.length > 0 ? [...new Set(qualityTokens)].slice(0, 3).join(" \xB7 ") : (filename.split(".").pop() ?? "Video").toUpperCase();
-        return { title: absolute.title, year: null, season: 1, episode: absolute.episode, qualityLabel };
+        return { title: absolute2.title, year: null, season: 1, episode: absolute2.episode, qualityLabel };
       }
     }
     if (se && (title.length === 0 || /^(season|säsong|s)\s*\d+/i.test(title)) && parentFolder) {
@@ -9186,9 +10547,9 @@
       return {};
     }
   }
-  function writeMatchCache(cache7) {
+  function writeMatchCache(cache8) {
     try {
-      setScopedStorageItem(MATCH_CACHE_KEY, JSON.stringify(cache7));
+      setScopedStorageItem(MATCH_CACHE_KEY, JSON.stringify(cache8));
     } catch {
     }
   }
@@ -9207,28 +10568,28 @@
     }
     return results[0] ?? null;
   }
-  async function matchCached(title, year, kind, cache7) {
+  async function matchCached(title, year, kind, cache8) {
     const key = `${kind}:${normalizeKey(title)}:${year ?? ""}`;
-    const cached = cache7[key];
+    const cached = cache8[key];
     if (cached && (cached.hit || Date.now() - cached.at < MISS_TTL_MS)) return cached.hit;
     const hit = await searchTmdb(title, year, kind).catch(() => void 0);
     if (hit === void 0) return null;
-    cache7[key] = { hit, at: Date.now() };
+    cache8[key] = { hit, at: Date.now() };
     return hit;
   }
   async function matchTitlesByName(wanted, signal) {
-    const cache7 = readMatchCache();
+    const cache8 = readMatchCache();
     const out = new Array(wanted.length).fill(null);
-    for (let index = 0; index < wanted.length; index += 2) {
+    for (let index2 = 0; index2 < wanted.length; index2 += 2) {
       if (signal?.aborted) break;
-      await Promise.all(wanted.slice(index, index + 2).map(async (entry, offset) => {
+      await Promise.all(wanted.slice(index2, index2 + 2).map(async (entry, offset) => {
         const parsed = parseLocalName(`${entry.title}.mkv`);
         const looksLikeEpisode = parsed.season != null && parsed.episode != null;
         if (looksLikeEpisode && entry.kind === "movie") return;
-        out[index + offset] = await matchCached(parsed.title || entry.title, entry.year ?? parsed.year, entry.kind, cache7);
+        out[index2 + offset] = await matchCached(parsed.title || entry.title, entry.year ?? parsed.year, entry.kind, cache8);
       }));
     }
-    writeMatchCache(cache7);
+    writeMatchCache(cache8);
     return out;
   }
   var QUALITY_TOKENS, MATCH_CACHE_KEY, LEGACY_MATCH_CACHE_KEY, MISS_TTL_MS;
@@ -9255,8 +10616,8 @@
       signal
     );
     const byKey = /* @__PURE__ */ new Map();
-    missing.forEach((title, index) => {
-      const hit = hits[index];
+    missing.forEach((title, index2) => {
+      const hit = hits[index2];
       if (hit) byKey.set(title.key, hit);
     });
     if (byKey.size === 0) return titles;
@@ -9357,7 +10718,7 @@
     let titles = 0;
     let unmatched = 0;
     const report = (progress) => options.onProgress?.(progress);
-    const emit5 = async (incoming) => {
+    const emit7 = async (incoming) => {
       if (options.signal?.aborted) return;
       const batch = incoming.upsert?.length ? { ...incoming, upsert: await fillIds(incoming.upsert, options.signal) } : incoming;
       for (const title of batch.upsert ?? []) {
@@ -9370,7 +10731,7 @@
     };
     report({ phase: "listing", done: 0 });
     const before = options.mode === "full" ? new Set(await io.fetchKeys(source.id)) : /* @__PURE__ */ new Set();
-    const result = options.mode === "full" ? await provider.scanAll(source, emit5, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit5, report, options.signal ?? new AbortController().signal);
+    const result = options.mode === "full" ? await provider.scanAll(source, emit7, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit7, report, options.signal ?? new AbortController().signal);
     let removed = 0;
     if (options.mode === "full" && !options.signal?.aborted) {
       report({ phase: "pruning", done: titles });
@@ -9449,22 +10810,22 @@
       held = held.filter((candidate) => candidate !== entry);
       entry = void 0;
     }
-    let state3;
+    let state4;
     if (entry) {
       entry.last = now2;
-      state3 = { repeat: true, synthetic: !event.repeat, heldMs: now2 - entry.since };
+      state4 = { repeat: true, synthetic: !event.repeat, heldMs: now2 - entry.since };
     } else {
       held.push({ key: event.key, keyCode, since: now2, last: now2 });
-      state3 = { repeat: event.repeat, synthetic: false, heldMs: 0 };
+      state4 = { repeat: event.repeat, synthetic: false, heldMs: 0 };
     }
-    answered.set(identity, state3);
-    return state3;
+    answered.set(identity, state4);
+    return state4;
   }
-  function heldLongerThan(state3, ms2) {
-    return state3.repeat && state3.heldMs > ms2;
+  function heldLongerThan(state4, ms2) {
+    return state4.repeat && state4.heldMs > ms2;
   }
-  function tvSeekStepSeconds(state3) {
-    return heldLongerThan(state3, 1e3) ? 60 : 10;
+  function tvSeekStepSeconds(state4) {
+    return heldLongerThan(state4, 1e3) ? 60 : 10;
   }
   var KEY_HOLD_STALE_MS, held, installed, answered;
   var init_key_hold = __esm({
@@ -9509,13 +10870,14 @@
       "use strict";
       "use client";
       init_profile_storage_shim();
+      init_gate();
     }
   });
 
   // lib/home-override-settings.ts
   function emitChanged2() {
     if (typeof window === "undefined") return;
-    window.dispatchEvent(new CustomEvent(EVENT4));
+    window.dispatchEvent(new CustomEvent(EVENT5));
   }
   function getHomeOverridePluginId() {
     if (typeof window === "undefined") return null;
@@ -9539,9 +10901,9 @@
   function tryEnableHomeOverridePlugin(pluginId) {
     const normalized = pluginId.trim();
     if (!normalized) return { ok: true };
-    const current2 = getHomeOverridePluginId();
-    if (current2 && current2 !== normalized) {
-      return { ok: false, activePluginId: current2 };
+    const current3 = getHomeOverridePluginId();
+    if (current3 && current3 !== normalized) {
+      return { ok: false, activePluginId: current3 };
     }
     setHomeOverridePluginId(normalized);
     return { ok: true };
@@ -9550,31 +10912,31 @@
     if (typeof window === "undefined") return () => {
     };
     const wrapped = () => listener();
-    window.addEventListener(EVENT4, wrapped);
+    window.addEventListener(EVENT5, wrapped);
     const offProfile = onProfileChanged(wrapped);
     return () => {
-      window.removeEventListener(EVENT4, wrapped);
+      window.removeEventListener(EVENT5, wrapped);
       offProfile();
     };
   }
-  var KEY2, EVENT4;
+  var KEY2, EVENT5;
   var init_home_override_settings = __esm({
     "lib/home-override-settings.ts"() {
       "use strict";
       "use client";
       init_profile_storage_shim();
       KEY2 = "custom_home_override_plugin";
-      EVENT4 = "lumio-home-override-changed";
+      EVENT5 = "lumio-home-override-changed";
     }
   });
 
   // lib/spoiler-settings.ts
-  function getStoredBool(key, fallback) {
-    if (typeof window === "undefined") return fallback;
+  function getStoredBool(key, fallback2) {
+    if (typeof window === "undefined") return fallback2;
     const raw = getScopedStorageItem(key);
     if (raw === "1") return true;
     if (raw === "0") return false;
-    return fallback;
+    return fallback2;
   }
   function getSpoilerBlurEnabled() {
     return getStoredBool(KEY_ENABLED, DEFAULT_ENABLED);
@@ -9617,9 +10979,52 @@
     }
   });
 
+  // lib/guest-session.ts
+  function readGuestSession() {
+    if (typeof window === "undefined") return null;
+    let raw = null;
+    try {
+      raw = getItem(GUEST_SESSION_KEY);
+    } catch {
+      return null;
+    }
+    if (!raw) return null;
+    if (raw === sessionCacheRaw) return sessionCache;
+    let session2;
+    try {
+      const parsed = JSON.parse(raw);
+      session2 = {
+        since: typeof parsed.since === "number" ? parsed.since : 0,
+        returnTo: typeof parsed.returnTo === "string" && parsed.returnTo ? parsed.returnTo : null
+      };
+    } catch {
+      session2 = { since: 0, returnTo: null };
+    }
+    sessionCacheRaw = raw;
+    sessionCache = session2;
+    return session2;
+  }
+  function isGuestMode() {
+    return readGuestSession() !== null;
+  }
+  var GUEST_PROFILE_ID, GUEST_PREFIX, GUEST_SESSION_KEY, GUEST_REMOVED_KEY, sessionCacheRaw, sessionCache;
+  var init_guest_session = __esm({
+    "lib/guest-session.ts"() {
+      "use client";
+      init_app_storage();
+      GUEST_PROFILE_ID = "__guest";
+      GUEST_PREFIX = `profile:${GUEST_PROFILE_ID}:`;
+      GUEST_SESSION_KEY = "guest_session_v1";
+      GUEST_REMOVED_KEY = `${GUEST_PREFIX}__guest_removed`;
+      sessionCacheRaw = null;
+      sessionCache = null;
+    }
+  });
+
   // lib/trakt-storage.ts
   function getTraktAuth() {
     if (typeof window === "undefined") return null;
+    if (isGuestMode()) return null;
     try {
       const raw = getScopedStorageItem(AUTH_KEY);
       if (!raw) return null;
@@ -9642,7 +11047,7 @@
   }
   function emitChanged3() {
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent(EVENT5));
+      window.dispatchEvent(new CustomEvent(EVENT6));
     }
   }
   function setTraktAuth(auth) {
@@ -9662,15 +11067,16 @@
     if (typeof window === "undefined") return false;
     return getScopedStorageItem(SCROBBLE_KEY) !== "0";
   }
-  var AUTH_KEY, EVENT5, SCROBBLE_KEY;
+  var AUTH_KEY, EVENT6, SCROBBLE_KEY;
   var init_trakt_storage = __esm({
     "lib/trakt-storage.ts"() {
       "use strict";
       "use client";
       init_profile_storage_shim();
       init_spoiler_settings();
+      init_guest_session();
       AUTH_KEY = "trakt_auth";
-      EVENT5 = "lumio-trakt-auth-changed";
+      EVENT6 = "lumio-trakt-auth-changed";
       SCROBBLE_KEY = "trakt_scrobble_enabled";
     }
   });
@@ -9822,7 +11228,7 @@
     setScopedStorageItem(KEY3, raw);
     parsedCache2 = { raw, data };
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent(EVENT6));
+      window.dispatchEvent(new CustomEvent(EVENT7));
     }
   }
   function timestampOf(value) {
@@ -9864,17 +11270,17 @@
   function onWatchedEpisodesChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT6, listener);
-    return () => window.removeEventListener(EVENT6, listener);
+    window.addEventListener(EVENT7, listener);
+    return () => window.removeEventListener(EVENT7, listener);
   }
-  var KEY3, EVENT6, DETAIL_EVENT, parsedCache2;
+  var KEY3, EVENT7, DETAIL_EVENT, parsedCache2;
   var init_watched_episodes = __esm({
     "lib/watched-episodes.ts"() {
       "use strict";
       init_profile_storage_shim();
       init_tracker_watched_echo();
       KEY3 = "watched_episodes";
-      EVENT6 = "lumio-watched-episodes-changed";
+      EVENT7 = "lumio-watched-episodes-changed";
       DETAIL_EVENT = "lumio-watched-episode-mutated";
       parsedCache2 = null;
     }
@@ -9963,9 +11369,9 @@
     const title = entry.title ?? null;
     const year = normalizeYear(entry.year);
     if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) return;
-    const current2 = readEntries();
-    if (watched && (options?.source ?? "local") !== "local" && !current2.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
-    const next = current2.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
+    const current3 = readEntries();
+    if (watched && (options?.source ?? "local") !== "local" && !current3.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
+    const next = current3.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
     const nextEntry = {
       tmdbId,
       imdbId,
@@ -10031,9 +11437,9 @@
     }
   }
   function getCachedWatchlistItems(entries) {
-    const cache7 = read2();
+    const cache8 = read2();
     return Object.fromEntries(
-      entries.map(({ tmdbId, type }) => [tmdbId, cache7[buildKey(tmdbId, type)] ?? null])
+      entries.map(({ tmdbId, type }) => [tmdbId, cache8[buildKey(tmdbId, type)] ?? null])
     );
   }
   var KEY4;
@@ -10166,6 +11572,39 @@
   });
 
   // lib/open-external.ts
+  async function openAndroidUrl(url) {
+    try {
+      const response = await fetch("/api/native-player", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cmd: "openUrl", url })
+      });
+      if (!response.ok) return false;
+      const payload = await response.json();
+      return payload?.ok === true;
+    } catch {
+      return false;
+    }
+  }
+  async function openExternalUrl(url) {
+    if (!url) return;
+    if (isAndroidTauri) {
+      if (await openAndroidUrl(url)) return;
+      console.warn("[open-external] Android intent failed, not falling back to window.open", url);
+      return;
+    }
+    if (isTauriEnv) {
+      try {
+        const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+        await invoke8("open_external_url", { url });
+        return;
+      } catch {
+      }
+    }
+    if (typeof window !== "undefined") {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
   var isAndroidTauri;
   var init_open_external = __esm({
     "lib/open-external.ts"() {
@@ -10385,8 +11824,8 @@
           // Unicode code points (not UTF-16 code units) if the low error correction level is used. The smallest possible
           // QR Code version is automatically chosen for the output. The ECC level of the result may be higher than the
           // ecl argument if it can be done without increasing the version.
-          static encodeText(text2, ecl) {
-            const segs = qrcodegen2.QrSegment.makeSegments(text2);
+          static encodeText(text3, ecl) {
+            const segs = qrcodegen2.QrSegment.makeSegments(text3);
             return _QrCode2.encodeSegments(segs, ecl);
           }
           // Returns a QR Code representing the given binary data at the given error correction level.
@@ -10899,31 +12338,31 @@
           // Returns a segment representing the given text string encoded in alphanumeric mode.
           // The characters allowed are: 0 to 9, A to Z (uppercase only), space,
           // dollar, percent, asterisk, plus, hyphen, period, slash, colon.
-          static makeAlphanumeric(text2) {
-            if (!_QrSegment2.isAlphanumeric(text2))
+          static makeAlphanumeric(text3) {
+            if (!_QrSegment2.isAlphanumeric(text3))
               throw new RangeError("String contains unencodable characters in alphanumeric mode");
             let bb = [];
             let i;
-            for (i = 0; i + 2 <= text2.length; i += 2) {
-              let temp = _QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text2.charAt(i)) * 45;
-              temp += _QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text2.charAt(i + 1));
+            for (i = 0; i + 2 <= text3.length; i += 2) {
+              let temp = _QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text3.charAt(i)) * 45;
+              temp += _QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text3.charAt(i + 1));
               appendBits(temp, 11, bb);
             }
-            if (i < text2.length)
-              appendBits(_QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text2.charAt(i)), 6, bb);
-            return new _QrSegment2(_QrSegment2.Mode.ALPHANUMERIC, text2.length, bb);
+            if (i < text3.length)
+              appendBits(_QrSegment2.ALPHANUMERIC_CHARSET.indexOf(text3.charAt(i)), 6, bb);
+            return new _QrSegment2(_QrSegment2.Mode.ALPHANUMERIC, text3.length, bb);
           }
           // Returns a new mutable list of zero or more segments to represent the given Unicode text string.
           // The result may use various segment modes and switch modes to optimize the length of the bit stream.
-          static makeSegments(text2) {
-            if (text2 == "")
+          static makeSegments(text3) {
+            if (text3 == "")
               return [];
-            else if (_QrSegment2.isNumeric(text2))
-              return [_QrSegment2.makeNumeric(text2)];
-            else if (_QrSegment2.isAlphanumeric(text2))
-              return [_QrSegment2.makeAlphanumeric(text2)];
+            else if (_QrSegment2.isNumeric(text3))
+              return [_QrSegment2.makeNumeric(text3)];
+            else if (_QrSegment2.isAlphanumeric(text3))
+              return [_QrSegment2.makeAlphanumeric(text3)];
             else
-              return [_QrSegment2.makeBytes(_QrSegment2.toUtf8ByteArray(text2))];
+              return [_QrSegment2.makeBytes(_QrSegment2.toUtf8ByteArray(text3))];
           }
           // Returns a segment representing an Extended Channel Interpretation
           // (ECI) designator with the given assignment value.
@@ -10945,14 +12384,14 @@
           }
           // Tests whether the given string can be encoded as a segment in numeric mode.
           // A string is encodable iff each character is in the range 0 to 9.
-          static isNumeric(text2) {
-            return _QrSegment2.NUMERIC_REGEX.test(text2);
+          static isNumeric(text3) {
+            return _QrSegment2.NUMERIC_REGEX.test(text3);
           }
           // Tests whether the given string can be encoded as a segment in alphanumeric mode.
           // A string is encodable iff each character is in the following set: 0 to 9, A to Z
           // (uppercase only), space, dollar, percent, asterisk, plus, hyphen, period, slash, colon.
-          static isAlphanumeric(text2) {
-            return _QrSegment2.ALPHANUMERIC_REGEX.test(text2);
+          static isAlphanumeric(text3) {
+            return _QrSegment2.ALPHANUMERIC_REGEX.test(text3);
           }
           /*-- Methods --*/
           // Returns a new copy of the data bits of this segment.
@@ -11411,8 +12850,8 @@
     if (normalized.includes("480p")) return 480;
     return null;
   }
-  function parseSizeBytes(text2) {
-    const match = /(\d+(?:[.,]\d+)?)\s*(tib|gib|mib|kib|tb|gb|mb|kb)\b/i.exec(text2);
+  function parseSizeBytes(text3) {
+    const match = /(\d+(?:[.,]\d+)?)\s*(tib|gib|mib|kib|tb|gb|mb|kb)\b/i.exec(text3);
     if (!match) return null;
     const value = Number.parseFloat(match[1].replace(",", "."));
     const unit = SIZE_UNITS[match[2].toLowerCase()];
@@ -11443,8 +12882,8 @@
     return INFORMATIONAL_STREAM_TEXT.test(`${stream.name ?? ""} ${stream.title ?? ""} ${stream.description ?? ""}`);
   }
   function streamLooksDolbyVision(stream) {
-    const text2 = `${stream.name} ${stream.title}`;
-    return /(?:^|[.\s_\-\[(])(dv|dovi)(?:$|[.\s_\-\])])/i.test(text2) || /dolby[.\s_-]?vision/i.test(text2);
+    const text3 = `${stream.name} ${stream.title}`;
+    return /(?:^|[.\s_\-\[(])(dv|dovi)(?:$|[.\s_\-\])])/i.test(text3) || /dolby[.\s_-]?vision/i.test(text3);
   }
   function streamLooksLosslessAudio(stream) {
     return /(true[.\s_-]?hd|dts[.\s_-]?hd|dts[.\s_-]?x|\bdtsma\b)/i.test(`${stream.name} ${stream.title}`);
@@ -11625,7 +13064,7 @@
   }
   function readStore(deps) {
     try {
-      const raw = deps.storage?.getItem(STORE_KEY);
+      const raw = deps.storage?.getItem(STORE_KEY2);
       const parsed = raw ? JSON.parse(raw) : null;
       return parsed && typeof parsed === "object" ? parsed : {};
     } catch {
@@ -11635,7 +13074,7 @@
   function writeStore(deps, store2) {
     try {
       const entries = Object.entries(store2).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_SERIES);
-      deps.storage?.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(entries)));
+      deps.storage?.setItem(STORE_KEY2, JSON.stringify(Object.fromEntries(entries)));
     } catch {
     }
   }
@@ -11741,11 +13180,11 @@
       if (hit && age < EPISODE_TTL_MS) return { season: hit[0], episode: hit[1] };
     }
     const key = `${imdbId}:${season}:${episode}`;
-    let pending4 = pendingEpisodes.get(key);
-    if (!pending4) {
-      pending4 = resolveUncached(imdbId, season, episode, deps).catch(() => original);
-      pendingEpisodes.set(key, pending4);
-      void pending4.finally(() => pendingEpisodes.delete(key));
+    let pending5 = pendingEpisodes.get(key);
+    if (!pending5) {
+      pending5 = resolveUncached(imdbId, season, episode, deps).catch(() => original);
+      pendingEpisodes.set(key, pending5);
+      void pending5.finally(() => pendingEpisodes.delete(key));
     }
     const budgetMs = options.budgetMs ?? ADDON_NUMBERING_BUDGET_MS;
     let timer4;
@@ -11753,19 +13192,19 @@
       timer4 = setTimeout(() => resolve(original), budgetMs);
     });
     try {
-      return await Promise.race([pending4, timeout]);
+      return await Promise.race([pending5, timeout]);
     } finally {
       if (timer4) clearTimeout(timer4);
     }
   }
-  var GENERIC_NAME, CINEMETA_META, STORE_KEY, SAME_TTL_MS, NO_DATA_TTL_MS, EPISODE_TTL_MS, MAX_SERIES, MAX_EPISODES_PER_SERIES, SERIES_MEMO_MS, FAILURE_MEMO_MS, FETCH_TIMEOUT_MS, ADDON_NUMBERING_BUDGET_MS, seriesMemo, pendingEpisodes;
+  var GENERIC_NAME, CINEMETA_META, STORE_KEY2, SAME_TTL_MS, NO_DATA_TTL_MS, EPISODE_TTL_MS, MAX_SERIES, MAX_EPISODES_PER_SERIES, SERIES_MEMO_MS, FAILURE_MEMO_MS, FETCH_TIMEOUT_MS, ADDON_NUMBERING_BUDGET_MS, seriesMemo, pendingEpisodes;
   var init_addon_episode_numbering = __esm({
     "lib/core-streams/addon-episode-numbering.ts"() {
       "use strict";
       "use client";
       GENERIC_NAME = /^(episode|episodio|épisode|epizod|folge|avsnitt|afsnit|jakso|aflevering|odcinek|ep)\s*\d+$/i;
       CINEMETA_META = "https://v3-cinemeta.strem.io/meta/series/";
-      STORE_KEY = "__addon_episode_numbering_v1";
+      STORE_KEY2 = "__addon_episode_numbering_v1";
       SAME_TTL_MS = 7 * 24 * 36e5;
       NO_DATA_TTL_MS = 24 * 36e5;
       EPISODE_TTL_MS = 7 * 24 * 36e5;
@@ -11967,8 +13406,8 @@
     const replay = (result) => replayLookup(result, options);
     const cached = freshMemo(target2);
     if (cached) return replay(cached);
-    const pending4 = inflight2.get(key);
-    if (pending4) return pending4.then(replay);
+    const pending5 = inflight2.get(key);
+    if (pending5) return pending5.then(replay);
     const run = lookupCoreStreamsUncached(target2, options).then((result) => {
       const answered2 = result.reports.some(isAnswered);
       const framedSkip = result.reports.some((report) => report.outcome.kind === "cooldown" && report.outcome.framed);
@@ -12193,8 +13632,8 @@
   }
   function getMediaItemTitleMatchScore(item, query) {
     const candidates = Array.from(new Set([item.title, ...item.searchTitles ?? []].filter(Boolean)));
-    return candidates.reduce((bestScore, candidate, index) => {
-      const candidateScore = getTitleMatchScore(candidate, query) + (index > 0 ? 18 : 0);
+    return candidates.reduce((bestScore, candidate, index2) => {
+      const candidateScore = getTitleMatchScore(candidate, query) + (index2 > 0 ? 18 : 0);
       return Math.max(bestScore, candidateScore);
     }, 0);
   }
@@ -12479,14 +13918,14 @@
         }
       ) }),
       items2.map(
-        (entry, index) => entry === "dots" ? /* @__PURE__ */ jsx(
+        (entry, index2) => entry === "dots" ? /* @__PURE__ */ jsx(
           "li",
           {
             "aria-hidden": "true",
             className: `${BASE_ITEM} ${classNames.ellipsis ?? item}`,
             children: "\u2026"
           },
-          `dots-${index}`
+          `dots-${index2}`
         ) : /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(
           "button",
           {
@@ -12733,6 +14172,65 @@
     }
   });
 
+  // lib/ad-skip.ts
+  function normalizeAdBreaks(raw) {
+    if (!raw) return [];
+    const clean = raw.filter((b) => Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start && b.start >= 0).map((b) => ({ start: b.start, end: b.end })).sort((a, b) => a.start - b.start);
+    const out = [];
+    for (const b of clean) {
+      const last2 = out[out.length - 1];
+      if (last2 && b.start - last2.end <= JOIN_S) last2.end = Math.max(last2.end, b.end);
+      else out.push(b);
+    }
+    return out;
+  }
+  function activeAdBreak(time, breaks) {
+    return breaks.find((b) => time >= b.start && time < b.end - TAIL_S) ?? null;
+  }
+  function autoSkipTarget(time, breaks, done) {
+    const b = activeAdBreak(time, breaks);
+    if (!b || done.has(b.start)) return null;
+    done.add(b.start);
+    return b.end;
+  }
+  function showAdSkipButton(active3, autoSkip, autoDone, dismissed) {
+    if (!active3 || dismissed.has(active3.start)) return false;
+    return !autoSkip || autoDone.has(active3.start);
+  }
+  var TAIL_S, JOIN_S;
+  var init_ad_skip = __esm({
+    "lib/ad-skip.ts"() {
+      TAIL_S = 0.5;
+      JOIN_S = 1;
+    }
+  });
+
+  // lib/live-tv/stalker-bridge-url.ts
+  function isStalkerBridgeUrl(url) {
+    try {
+      const parsed = new URL(url);
+      const loopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+      return loopback && parsed.port === String(STALKER_BRIDGE_PORT);
+    } catch {
+      return false;
+    }
+  }
+  var STALKER_BRIDGE_PORT;
+  var init_stalker_bridge_url = __esm({
+    "lib/live-tv/stalker-bridge-url.ts"() {
+      STALKER_BRIDGE_PORT = 3014;
+    }
+  });
+
+  // lib/start-title.ts
+  function startTitleVisible({ armed: armed2, controlsVisible }) {
+    return armed2 && !controlsVisible;
+  }
+  var init_start_title = __esm({
+    "lib/start-title.ts"() {
+    }
+  });
+
   // lib/core-streams/start-watchdog.ts
   function pauseStartWatchdogs() {
     pauseCount += 1;
@@ -12762,6 +14260,10 @@
   function parseNetworkKind(raw) {
     const type = raw?.type;
     return type === "wifi" || type === "ethernet" || type === "cellular" || type === "none" || type === "other" ? type : "unknown";
+  }
+  function parseNetworkMetered(raw) {
+    const metered = raw?.metered;
+    return typeof metered === "boolean" ? metered : null;
   }
   async function confirmPlaybackNetwork(query) {
     if (!getBlockMobileData() || allowedThisSession) return true;
@@ -12953,6 +14455,12 @@
           /* @__PURE__ */ jsx("path", { d: "M4 10v4h3l4 3.5v-11L7 10z" }),
           /* @__PURE__ */ jsx("path", { d: "M15 9.5a3.5 3.5 0 0 1 0 5M17.8 7a7 7 0 0 1 0 10" })
         ] });
+      case "translate":
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
+          /* @__PURE__ */ jsx("path", { d: "M4 5h8M8 3v2M10 5c-.6 3.5-2.8 6.3-6 8" }),
+          /* @__PURE__ */ jsx("path", { d: "M5.5 8.5c1.2 2 3 3.4 5 4" }),
+          /* @__PURE__ */ jsx("path", { d: "m12 21 4.5-10L21 21M13.6 17.5h5.8" })
+        ] });
     }
   }
   function clipUploadIcon(cls) {
@@ -12963,8 +14471,8 @@
     "components/player/player-control-icons.tsx"() {
       "use client";
       init_jsx_runtime_shim();
-      playerIconButtonClass = (state3 = "idle") => `flex h-[38px] w-[38px] flex-none items-center justify-center rounded-lg transition ${state3 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state3 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : "text-slate-300 hover:bg-[rgb(var(--player-accent)/0.16)] hover:text-white"}`;
-      playerLabelButtonClass = (state3 = "idle") => `flex h-[34px] flex-none items-center gap-[7px] rounded-lg px-3 text-[13px] font-semibold transition ${state3 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state3 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : "text-slate-300 hover:bg-[rgb(var(--player-accent)/0.16)] hover:text-white"}`;
+      playerIconButtonClass = (state4 = "idle") => `flex h-[38px] w-[38px] flex-none items-center justify-center rounded-lg transition ${state4 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state4 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : "text-slate-300 hover:bg-[rgb(var(--player-accent)/0.16)] hover:text-white"}`;
+      playerLabelButtonClass = (state4 = "idle") => `flex h-[34px] flex-none items-center gap-[7px] rounded-lg px-3 text-[13px] font-semibold transition ${state4 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state4 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : "text-slate-300 hover:bg-[rgb(var(--player-accent)/0.16)] hover:text-white"}`;
     }
   });
 
@@ -13010,8 +14518,8 @@
     return ordered.find((option) => matchesLanguage(option, language)) ?? null;
   }
   function buildDualSubtitleLines(primary, secondary, stripSdh, strip) {
-    const clean = (text2) => {
-      const trimmed = text2?.trim() ?? "";
+    const clean = (text3) => {
+      const trimmed = text3?.trim() ?? "";
       if (!trimmed) return null;
       const result = stripSdh ? strip(trimmed).trim() : trimmed;
       return result || null;
@@ -13056,7 +14564,7 @@
     if (speed === 1) delete store2[key];
     else store2[key] = speed;
     const keys2 = Object.keys(store2);
-    for (let index = 0; index < keys2.length - MAX_ENTRIES; index += 1) delete store2[keys2[index]];
+    for (let index2 = 0; index2 < keys2.length - MAX_ENTRIES; index2 += 1) delete store2[keys2[index2]];
     try {
       setScopedStorageItem(KEY6, JSON.stringify(store2));
     } catch {
@@ -13093,7 +14601,7 @@
     delete store2[tmdbId];
     store2[tmdbId] = value;
     const keys2 = Object.keys(store2);
-    for (let index = 0; index < keys2.length - MAX_ENTRIES2; index += 1) delete store2[keys2[index]];
+    for (let index2 = 0; index2 < keys2.length - MAX_ENTRIES2; index2 += 1) delete store2[keys2[index2]];
     try {
       setScopedStorageItem(key, JSON.stringify(store2));
     } catch {
@@ -13296,6 +14804,572 @@
       } else {
         module.exports = null;
       }
+    }
+  });
+
+  // lib/kids/ratings-client.ts
+  function kidsRefOf(item) {
+    const id = tmdbIdOf(item);
+    return id == null ? null : { type: item.type, id };
+  }
+  async function fetchBatch(refs) {
+    try {
+      const res = await fetch("/api/kids/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: refs })
+      });
+      if (!res.ok) return;
+      const body = await res.json();
+      const ratings = body?.ratings;
+      if (!ratings || typeof ratings !== "object") return;
+      for (const ref of refs) {
+        const key = kidsRatingKey(ref);
+        if (!(key in ratings)) continue;
+        const v = ratings[key];
+        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
+      }
+    } catch {
+    }
+  }
+  async function ensureRated(refs) {
+    const wait = [];
+    const missing = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      if (seen.has(key) || ageCache.has(key)) continue;
+      seen.add(key);
+      const pending5 = inflight3.get(key);
+      if (pending5) wait.push(pending5);
+      else missing.push(ref);
+    }
+    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+      const chunk = missing.slice(i, i + BATCH_SIZE);
+      const run = fetchBatch(chunk).finally(() => {
+        for (const ref of chunk) inflight3.delete(kidsRatingKey(ref));
+      });
+      for (const ref of chunk) inflight3.set(kidsRatingKey(ref), run);
+      wait.push(run);
+    }
+    await Promise.all(wait);
+  }
+  async function kidsAllowed(items2, maxAge) {
+    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
+    await ensureRated(refs);
+    const out = /* @__PURE__ */ new Map();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      const age = ageCache.get(key);
+      out.set(key, typeof age === "number" && age <= maxAge);
+    }
+    return out;
+  }
+  async function filterKidsAllowed(items2, maxAge) {
+    if (items2.length === 0) return items2;
+    const allowed = await kidsAllowed(items2, maxAge);
+    return items2.filter((item) => {
+      const ref = kidsRefOf(item);
+      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
+    });
+  }
+  var BATCH_SIZE, ageCache, inflight3, kidsRatingKey;
+  var init_ratings_client = __esm({
+    "lib/kids/ratings-client.ts"() {
+      init_ids();
+      BATCH_SIZE = 60;
+      ageCache = /* @__PURE__ */ new Map();
+      inflight3 = /* @__PURE__ */ new Map();
+      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
+    }
+  });
+
+  // lib/kids/playback-gate.ts
+  function kidsPlaybackRef(input) {
+    const type = input.mediaType === "tv" ? "tv" : input.mediaType === "movie" ? "movie" : null;
+    const fromProp = input.tmdbId != null && /^\d+$/.test(String(input.tmdbId).trim()) ? Number.parseInt(String(input.tmdbId).trim(), 10) : null;
+    if (fromProp != null && type) return { type, id: fromProp };
+    const m = input.mediaId ? /^(movie|tv)-\d+$/.exec(input.mediaId) : null;
+    if (m && input.mediaId) {
+      const id = tmdbIdOf({ id: input.mediaId });
+      if (id != null) return { type: m[1], id };
+    }
+    return null;
+  }
+  function kidsPlaybackDecision(input, settings) {
+    if (!settings.enabled) return { kind: "allow" };
+    if (input.sourceKind === "liveTv") {
+      return settings.liveTv ? { kind: "allow" } : { kind: "block", reason: "live-tv-off" };
+    }
+    const ref = kidsPlaybackRef(input);
+    if (!ref) return settings.allowUnratedAddons ? { kind: "allow" } : { kind: "block", reason: "no-id" };
+    return { kind: "check", ref };
+  }
+  var init_playback_gate = __esm({
+    "lib/kids/playback-gate.ts"() {
+      init_ids();
+    }
+  });
+
+  // components/player/goodnight-screen.tsx
+  function GoodnightScreen({ dark, title, subtitle, onDismiss, actions, dataAttr = "data-goodnight" }) {
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        "data-goodnight": "",
+        ...dataAttr !== "data-goodnight" ? { [dataAttr]: "" } : {},
+        role: "status",
+        "aria-live": "polite",
+        onClick: (e) => {
+          e.stopPropagation();
+          onDismiss();
+        },
+        className: "absolute inset-0 z-[59] flex cursor-default items-center justify-center overflow-hidden bg-[#05060d]",
+        children: [
+          /* @__PURE__ */ jsx("style", { children: `
+        @keyframes gn-breathe { 0%,100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.04); opacity: 1 } }
+        @keyframes gn-twinkle { 0%,100% { opacity: .15 } 50% { opacity: .7 } }
+        @keyframes gn-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+        @media (prefers-reduced-motion: reduce) { [data-goodnight] * { animation: none !important } }
+      ` }),
+          /* @__PURE__ */ jsx("svg", { className: "absolute inset-0 h-full w-full", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMid slice", "aria-hidden": true, children: STARS.map((s, i) => /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: s.x,
+              cy: s.y,
+              r: s.r * 0.25,
+              fill: "#e8e6ff",
+              style: { animation: `gn-twinkle 4.5s ease-in-out ${s.d}s infinite` }
+            },
+            i
+          )) }),
+          /* @__PURE__ */ jsxs("div", { className: "relative flex flex-col items-center px-6 text-center", style: { animation: "gn-in 1.6s ease-out both" }, children: [
+            /* @__PURE__ */ jsx(
+              "svg",
+              {
+                width: "120",
+                height: "120",
+                viewBox: "0 0 120 120",
+                "aria-hidden": true,
+                className: "mb-8 drop-shadow-[0_0_40px_rgba(253,230,170,0.25)]",
+                style: { animation: "gn-breathe 7s ease-in-out infinite" },
+                children: /* @__PURE__ */ jsx(
+                  "path",
+                  {
+                    d: "M78 20a44 44 0 1 0 22 62A36 36 0 0 1 78 20Z",
+                    fill: "#fde6aa",
+                    opacity: "0.92"
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ jsx("h2", { className: "text-4xl font-semibold tracking-tight text-[#f3eedd] sm:text-5xl", children: title }),
+            /* @__PURE__ */ jsx("p", { className: "mt-3 max-w-sm text-base text-[#b9b4cf] sm:text-lg", children: subtitle }),
+            actions ? /* @__PURE__ */ jsx("div", { className: "mt-8 flex flex-wrap items-center justify-center gap-3", onClick: (e) => e.stopPropagation(), children: actions }) : null
+          ] }),
+          /* @__PURE__ */ jsx(
+            "div",
+            {
+              "aria-hidden": true,
+              className: "pointer-events-none absolute inset-0 bg-black",
+              style: { opacity: dark ? 1 : 0, transition: "opacity 12s ease-in" }
+            }
+          )
+        ]
+      }
+    );
+  }
+  var STARS;
+  var init_goodnight_screen = __esm({
+    "components/player/goodnight-screen.tsx"() {
+      "use client";
+      init_jsx_runtime_shim();
+      STARS = [
+        { x: 12, y: 18, r: 1.4, d: 0 },
+        { x: 24, y: 64, r: 1, d: 1.3 },
+        { x: 36, y: 30, r: 1.8, d: 2.1 },
+        { x: 58, y: 14, r: 1.2, d: 0.7 },
+        { x: 70, y: 72, r: 1.5, d: 2.8 },
+        { x: 82, y: 26, r: 1, d: 1.9 },
+        { x: 90, y: 58, r: 1.6, d: 0.4 },
+        { x: 46, y: 84, r: 1.1, d: 3.3 },
+        { x: 8, y: 80, r: 1.3, d: 2.4 }
+      ];
+    }
+  });
+
+  // components/ui/profile-pin-dialog.tsx
+  function ProfilePinDialog({ title, subtitle, confirm = false, onSubmit, onClose }) {
+    const { t } = useLang();
+    const isTv = useTvMode();
+    const [value, setValue] = useState("");
+    const [firstPin, setFirstPin] = useState(null);
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const inputRef = useRef(null);
+    useEffect(() => {
+      inputRef.current?.focus();
+    }, [firstPin]);
+    useEffect(() => {
+      const onKeyDown = (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onClose();
+      };
+      window.addEventListener("keydown", onKeyDown, true);
+      return () => window.removeEventListener("keydown", onKeyDown, true);
+    }, [onClose]);
+    useEffect(() => {
+      const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return () => {
+        if (previous && previous.isConnected) previous.focus({ preventScroll: true });
+      };
+    }, []);
+    async function handleComplete(pin) {
+      if (confirm && firstPin === null) {
+        setFirstPin(pin);
+        setValue("");
+        setError("");
+        return;
+      }
+      if (confirm && firstPin !== null && pin !== firstPin) {
+        setFirstPin(null);
+        setValue("");
+        setError(t("profilePinMismatch"));
+        return;
+      }
+      setBusy(true);
+      const accepted = await onSubmit(pin).catch(() => false);
+      setBusy(false);
+      if (!accepted) {
+        setValue("");
+        setFirstPin(null);
+        setError(t("profilePinWrong"));
+        inputRef.current?.focus();
+      }
+    }
+    function handleChange(raw) {
+      if (busy) return;
+      const digits = raw.replace(/\D/g, "").slice(0, 4);
+      setValue(digits);
+      if (digits.length === 4) void handleComplete(digits);
+    }
+    const stageLabel = confirm && firstPin !== null ? t("profilePinConfirm") : subtitle;
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        ...isTv ? { "data-panel-root": "", role: "dialog", "aria-modal": "true" } : {},
+        className: "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm",
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget) onClose();
+        },
+        children: /* @__PURE__ */ jsxs("div", { className: "w-72 rounded-2xl border border-white/10 bg-slate-950/95 p-5 shadow-xl", children: [
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-100", children: title }),
+          stageLabel ? /* @__PURE__ */ jsx("p", { className: "mt-1 text-xs text-slate-400", children: stageLabel }) : null,
+          /* @__PURE__ */ jsx(
+            "input",
+            {
+              ref: inputRef,
+              ...isTv ? { "data-f": "", "data-init": "" } : {},
+              type: "password",
+              inputMode: "numeric",
+              autoComplete: "off",
+              value,
+              disabled: busy,
+              onChange: (event) => handleChange(event.target.value),
+              "aria-label": t("profilePinLabel"),
+              className: `mt-4 h-12 w-full rounded-xl border bg-slate-900/80 text-center text-2xl tracking-[0.6em] text-slate-50 outline-none transition ${error ? "border-red-400/60" : "border-white/10 focus:border-accent-400/60"}`
+            }
+          ),
+          error ? /* @__PURE__ */ jsx("p", { className: "mt-2 text-xs text-red-400", children: error }) : null,
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              type: "button",
+              ...isTv ? { "data-f": "" } : {},
+              onClick: onClose,
+              className: "mt-4 w-full rounded-xl border border-white/10 px-3 py-2 text-xs uppercase tracking-[0.16em] text-slate-400 transition hover:border-white/25 hover:text-white",
+              children: t("cancel")
+            }
+          )
+        ] })
+      }
+    );
+  }
+  var init_profile_pin_dialog = __esm({
+    "components/ui/profile-pin-dialog.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_tv_focus_shim();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/kids/parent-pin.ts
+  function kidsPrimaryPinProfileId() {
+    const primary = getProfiles().find((p) => p.isPrimary);
+    return primary && profileHasPin(primary.id) ? primary.id : null;
+  }
+  async function verifyParentPin(pin) {
+    const id = kidsPrimaryPinProfileId();
+    return id ? checkProfilePin(id, pin) : false;
+  }
+  var init_parent_pin = __esm({
+    "lib/kids/parent-pin.ts"() {
+      init_profile_storage_shim();
+      init_settings();
+    }
+  });
+
+  // components/player/kids-time-up-screen.tsx
+  async function grantKidsMoreTime(pin, now2 = Date.now()) {
+    const active3 = getActiveProfileId();
+    if (!active3 || !await verifyParentPin(pin)) return false;
+    grantKidsBonus(active3, KIDS_BONUS_MINUTES, now2);
+    return true;
+  }
+  function KidsTimeUpScreen({ onClose, onResume }) {
+    const { t } = useLang();
+    const [pinOpen, setPinOpen] = useState(false);
+    const canAskMore = kidsPrimaryPinProfileId() !== null;
+    const rootRef = useRef(null);
+    const buttons = () => {
+      const screen = rootRef.current?.parentElement?.querySelector("[data-kids-timeup]");
+      return screen ? [...screen.querySelectorAll("button")] : [];
+    };
+    useEffect(() => {
+      if (pinOpen) return;
+      buttons()[0]?.focus();
+    }, [pinOpen]);
+    useEffect(() => {
+      if (pinOpen) return;
+      const onKey = (e) => {
+        const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+        if (e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack" || e.key === "Backspace" && !typing) {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+          return;
+        }
+        const list = buttons();
+        const at = list.indexOf(document.activeElement);
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "Tab" ? e.shiftKey ? -1 : 1 : 0;
+        if (step !== 0 && list.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          const next = at < 0 ? 0 : e.key === "Tab" ? (at + step + list.length) % list.length : Math.min(list.length - 1, Math.max(0, at + step));
+          list[next]?.focus();
+          return;
+        }
+        if (at >= 0 && (e.key === "Enter" || e.key === " ")) return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [pinOpen, onClose]);
+    const submit = useCallback(async (pin) => {
+      const ok = await grantKidsMoreTime(pin);
+      if (ok) {
+        setPinOpen(false);
+        onResume();
+      }
+      return ok;
+    }, [onResume]);
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsx("span", { ref: rootRef, hidden: true }),
+      /* @__PURE__ */ jsx(
+        GoodnightScreen,
+        {
+          dark: false,
+          dataAttr: "data-kids-timeup",
+          title: t("kidsTimeUpTitle"),
+          subtitle: t("kidsTimeUpBody"),
+          onDismiss: onClose,
+          actions: /* @__PURE__ */ jsxs(Fragment2, { children: [
+            canAskMore ? /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-f": "1",
+                "data-init": "",
+                onClick: () => setPinOpen(true),
+                className: "min-h-11 rounded-full bg-[#fde6aa] px-6 py-2 text-base font-semibold text-[#2a2310]",
+                children: t("kidsTimeUpMore")
+              }
+            ) : null,
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-f": "1",
+                onClick: onClose,
+                className: "min-h-11 rounded-full border border-white/25 px-6 py-2 text-base font-semibold text-[#f3eedd]",
+                children: t("close")
+              }
+            )
+          ] })
+        }
+      ),
+      pinOpen && typeof document !== "undefined" ? (0, import_react_dom.createPortal)(
+        /* @__PURE__ */ jsx("div", { style: { position: "relative", zIndex: 2147483e3 }, children: /* @__PURE__ */ jsx(
+          ProfilePinDialog,
+          {
+            title: t("kidsTimeUpPinTitle"),
+            subtitle: t("kidsTimeUpPinBody"),
+            onSubmit: submit,
+            onClose: () => setPinOpen(false)
+          }
+        ) }),
+        document.fullscreenElement ?? document.body
+      ) : null
+    ] });
+  }
+  var import_react_dom, KIDS_BONUS_MINUTES;
+  var init_kids_time_up_screen = __esm({
+    "components/player/kids-time-up-screen.tsx"() {
+      "use client";
+      init_react_shim();
+      import_react_dom = __toESM(require_react_dom());
+      init_i18n();
+      init_goodnight_screen();
+      init_profile_pin_dialog();
+      init_budget();
+      init_profile_storage_shim();
+      init_parent_pin();
+      init_jsx_runtime_shim();
+      KIDS_BONUS_MINUTES = 30;
+    }
+  });
+
+  // lib/kids/budget-ticker.ts
+  var KIDS_TIME_UP_EVENT, KIDS_TICK_MS, MAX_GAP_MS;
+  var init_budget_ticker = __esm({
+    "lib/kids/budget-ticker.ts"() {
+      init_profile_storage_shim();
+      init_budget();
+      init_settings();
+      KIDS_TIME_UP_EVENT = "lumio-kids-time-up";
+      KIDS_TICK_MS = 15e3;
+      MAX_GAP_MS = KIDS_TICK_MS * 4;
+    }
+  });
+
+  // components/player/kids-player-gate.tsx
+  function kidsTimeIsUp(settings) {
+    if (!settings.enabled) return false;
+    const id = getActiveProfileId();
+    return Boolean(id) && remainingKidsSeconds(id, Date.now()) === 0;
+  }
+  function KidsPlayerGate(props) {
+    const { input } = props;
+    const key = `${input.tmdbId ?? ""}|${input.mediaType ?? ""}|${input.mediaId ?? ""}|${input.sourceKind ?? ""}`;
+    return /* @__PURE__ */ jsx(KidsPlayerGateForTitle, { ...props }, key);
+  }
+  function KidsPlayerGateForTitle({ input, onClose, children, checkTime = true }) {
+    const settings = useMemo(() => getKidsSettings(), []);
+    const decision = useMemo(() => kidsPlaybackDecision(input, settings), []);
+    const [timeUp, setTimeUp] = useState(() => checkTime && kidsTimeIsUp(settings));
+    const [state4, setState] = useState(
+      decision.kind === "allow" ? "allowed" : decision.kind === "block" ? "blocked" : "checking"
+    );
+    useEffect(() => {
+      if (decision.kind !== "check" || timeUp) return;
+      let cancelled = false;
+      const timer4 = window.setTimeout(() => {
+        if (!cancelled) setState((s) => s === "checking" ? "blocked" : s);
+      }, KIDS_GATE_TIMEOUT_MS);
+      void kidsAllowed([{ id: `${decision.ref.type}-${decision.ref.id}`, type: decision.ref.type }], settings.maxAge).then((map) => {
+        if (cancelled) return;
+        setState((s) => s === "checking" ? map.get(kidsRatingKey(decision.ref)) === true ? "allowed" : "blocked" : s);
+      });
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer4);
+      };
+    }, [decision, settings.maxAge, timeUp]);
+    if (timeUp) {
+      const node = /* @__PURE__ */ jsx("div", { className: "fixed inset-0 z-[70]", children: /* @__PURE__ */ jsx(KidsTimeUpScreen, { onClose, onResume: () => setTimeUp(false) }) });
+      return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+    }
+    if (state4 === "allowed") return /* @__PURE__ */ jsx(Fragment2, { children });
+    if (state4 === "checking") return /* @__PURE__ */ jsx(KidsCheckingScreen, {});
+    return /* @__PURE__ */ jsx(KidsBlockedScreen, { onClose });
+  }
+  function KidsCheckingScreen() {
+    const { t } = useLang();
+    const node = /* @__PURE__ */ jsxs(
+      "div",
+      {
+        role: "status",
+        "aria-live": "polite",
+        "data-kids-checking": "",
+        className: "fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white",
+        children: [
+          /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" }),
+          /* @__PURE__ */ jsx("p", { className: "max-w-xl text-base text-white/80", children: t("kidsChecking") })
+        ]
+      }
+    );
+    return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+  }
+  function KidsBlockedScreen({ onClose }) {
+    const { t } = useLang();
+    const buttonRef = useRef(null);
+    useEffect(() => {
+      buttonRef.current?.focus();
+      const onKey = (e) => {
+        if (e.key === "Escape") onClose();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
+    const node = /* @__PURE__ */ jsxs(
+      "div",
+      {
+        role: "alertdialog",
+        "aria-modal": "true",
+        "aria-labelledby": "kids-blocked-title",
+        "aria-describedby": "kids-blocked-body",
+        "data-kids-blocked": "",
+        className: "fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white",
+        children: [
+          /* @__PURE__ */ jsx("h2", { id: "kids-blocked-title", className: "max-w-xl text-2xl font-semibold", children: t("kidsBlockedTitle") }),
+          /* @__PURE__ */ jsx("p", { id: "kids-blocked-body", className: "max-w-xl text-base text-white/70", children: t("kidsBlockedBody") }),
+          /* @__PURE__ */ jsx(
+            "button",
+            {
+              ref: buttonRef,
+              type: "button",
+              "data-f": "1",
+              onClick: onClose,
+              className: "mt-2 min-h-11 rounded-full bg-white px-6 py-2 text-base font-semibold text-black",
+              children: t("close")
+            }
+          )
+        ]
+      }
+    );
+    return typeof document !== "undefined" ? (0, import_react_dom2.createPortal)(node, document.body) : node;
+  }
+  var import_react_dom2, KIDS_GATE_TIMEOUT_MS;
+  var init_kids_player_gate = __esm({
+    "components/player/kids-player-gate.tsx"() {
+      "use client";
+      init_react_shim();
+      import_react_dom2 = __toESM(require_react_dom());
+      init_i18n();
+      init_settings();
+      init_budget();
+      init_profile_storage_shim();
+      init_playback_gate();
+      init_ratings_client();
+      init_kids_time_up_screen();
+      init_budget_ticker();
+      init_jsx_runtime_shim();
+      KIDS_GATE_TIMEOUT_MS = 8e3;
     }
   });
 
@@ -13750,8 +15824,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners8 = this.listeners[event$1];
-              listeners8.splice(listeners8.indexOf(handler), 1);
+              const listeners10 = this.listeners[event$1];
+              listeners10.splice(listeners10.indexOf(handler), 1);
             };
           }
           return event.listen(event$1, handler, {
@@ -13780,8 +15854,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners8 = this.listeners[event$1];
-              listeners8.splice(listeners8.indexOf(handler), 1);
+              const listeners10 = this.listeners[event$1];
+              listeners10.splice(listeners10.indexOf(handler), 1);
             };
           }
           return event.once(event$1, handler, {
@@ -15010,10 +17084,10 @@
          *
          * @return A promise indicating the success or failure of the operation.
          */
-        async setProgressBar(state3) {
+        async setProgressBar(state4) {
           return core.invoke("plugin:window|set_progress_bar", {
             label: this.label,
-            value: state3
+            value: state4
           });
         }
         /**
@@ -15370,11 +17444,11 @@
   function markWindowFullscreenKeyHandled(event) {
     event[HANDLED] = true;
   }
-  var import_react_dom, import_core3, import_window, INTERACTIVE_SELECTOR, EDGE, CORNER, HANDLES, HANDLED;
+  var import_react_dom3, import_core3, import_window, INTERACTIVE_SELECTOR, EDGE, CORNER, HANDLES, HANDLED;
   var init_window_controls = __esm({
     "components/window-controls.tsx"() {
       init_react_shim();
-      import_react_dom = __toESM(require_react_dom());
+      import_react_dom3 = __toESM(require_react_dom());
       import_core3 = __toESM(require_core());
       import_window = __toESM(require_window());
       init_platform_os();
@@ -15445,7 +17519,7 @@
   });
 
   // lib/incognito.ts
-  function state() {
+  function state2() {
     const g = globalThis;
     let s = g[GLOBAL_KEY];
     if (!s) {
@@ -15455,14 +17529,15 @@
     return s;
   }
   function isIncognito() {
-    return state().on === true;
+    return state2().on === true || isGuestMode();
   }
   function incognitoBlocks(path) {
     void path;
     return isIncognito();
   }
   function setIncognito(on) {
-    const s = state();
+    const s = state2();
+    if (!on && isGuestMode()) on = true;
     if (s.on === on) return;
     s.on = on;
     s.since = on ? Date.now() : null;
@@ -15483,6 +17558,7 @@
   var INCOGNITO_EVENT, GLOBAL_KEY;
   var init_incognito = __esm({
     "lib/incognito.ts"() {
+      init_guest_session();
       INCOGNITO_EVENT = "lumio-incognito-changed";
       GLOBAL_KEY = "__lumioIncognitoSession";
     }
@@ -15719,14 +17795,14 @@
   function appendHistoryEntry(entry) {
     const sanitized = sanitizeEntry(entry);
     const incomingKey = historyDedupeKey(sanitized);
-    const current2 = readHistory();
-    const previous = current2.find((existing) => historyDedupeKey(existing) === incomingKey);
+    const current3 = readHistory();
+    const previous = current3.find((existing) => historyDedupeKey(existing) === incomingKey);
     const winner = previous && watchedAtMs(previous) > watchedAtMs(sanitized) ? {
       ...previous,
       posterUrl: previous.posterUrl ?? sanitized.posterUrl ?? null,
       backdropUrl: previous.backdropUrl ?? sanitized.backdropUrl ?? null
     } : sanitized;
-    const filtered = current2.filter((existing) => historyDedupeKey(existing) !== incomingKey);
+    const filtered = current3.filter((existing) => historyDedupeKey(existing) !== incomingKey);
     const next = sortByWatchedAtDesc([winner, ...filtered]).slice(0, HISTORY_MAX);
     writeHistory(next);
   }
@@ -15769,7 +17845,7 @@
     const list = sortByWatchedAtDesc(dedupeProgressEntries([sanitizedEntry, ...before])).slice(0, MAX);
     setScopedStorageItem(KEY9, JSON.stringify(list));
     deleteFramesForDropped(before, list);
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT7));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT8));
     mirrorToHistory(sanitizedEntry);
     reportLibraryProgress(sanitizedEntry);
   }
@@ -15784,9 +17860,9 @@
     });
     setScopedStorageItem(KEY9, JSON.stringify(list));
     deleteFramesForDropped(before, list);
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT7));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT8));
   }
-  var EVENT7, KEY9, MAX, HISTORY_KEY, HISTORY_EVENT, HISTORY_MAX, HISTORY_MIRROR_MIN_GAP_MS, historyMirror;
+  var EVENT8, KEY9, MAX, HISTORY_KEY, HISTORY_EVENT, HISTORY_MAX, HISTORY_MIRROR_MIN_GAP_MS, historyMirror;
   var init_video_progress = __esm({
     "lib/video-progress.ts"() {
       init_progress();
@@ -15796,11 +17872,11 @@
       init_playback_availability();
       init_incognito();
       init_progress_finished();
-      EVENT7 = "lumio-stream-progress-changed";
+      EVENT8 = "lumio-stream-progress-changed";
       if (typeof window !== "undefined") {
         void Promise.resolve().then(() => (init_plugin_registry(), plugin_registry_exports)).then(({ subscribePluginRegistry: subscribePluginRegistry2 }) => {
           subscribePluginRegistry2(() => {
-            window.dispatchEvent(new CustomEvent(EVENT7));
+            window.dispatchEvent(new CustomEvent(EVENT8));
             window.dispatchEvent(new CustomEvent(HISTORY_EVENT));
           });
         }).catch(() => {
@@ -15966,6 +18042,7 @@
     else setTimeout(fn, 0);
   }
   async function put(s) {
+    if (isGuestMode()) return true;
     try {
       const r = await fetch(`/api/journal?profile=${encodeURIComponent(s.profileId)}&id=${encodeURIComponent(s.id)}`, {
         method: "PUT",
@@ -15979,14 +18056,14 @@
   }
   async function flushJournal() {
     flushQueued = false;
-    const batch = [...pending.values()];
-    pending.clear();
+    const batch = [...pending2.values()];
+    pending2.clear();
     let anyFailed = false;
     for (const s of batch) {
       const ok = await put(s);
       if (!ok) {
         anyFailed = true;
-        if (!pending.has(s.id)) pending.set(s.id, s);
+        if (!pending2.has(s.id)) pending2.set(s.id, s);
       }
     }
     if (anyFailed && !retryTimer) {
@@ -15997,7 +18074,7 @@
     }
   }
   function upsertSession(s) {
-    pending.set(s.id, { ...s });
+    pending2.set(s.id, { ...s });
     if (s.profileId === loadedFor) {
       sessions.set(s.id, { ...s });
       emit();
@@ -16009,15 +18086,16 @@
       });
     }
   }
-  var JOURNAL_CHANGED_EVENT, JOURNAL_SYNC_WORTHY_EVENT, sessions, pending, loadedFor, version2, flushQueued, RETRY_MS, retryTimer;
-  var init_store = __esm({
+  var JOURNAL_CHANGED_EVENT, JOURNAL_SYNC_WORTHY_EVENT, sessions, pending2, loadedFor, version2, flushQueued, RETRY_MS, retryTimer;
+  var init_store2 = __esm({
     "lib/watch-journal/store.ts"() {
       "use strict";
       init_profile_storage_shim();
+      init_guest_session();
       JOURNAL_CHANGED_EVENT = "lumio-watch-journal-changed";
       JOURNAL_SYNC_WORTHY_EVENT = "lumio-journal-sync-worthy";
       sessions = /* @__PURE__ */ new Map();
-      pending = /* @__PURE__ */ new Map();
+      pending2 = /* @__PURE__ */ new Map();
       loadedFor = null;
       version2 = 0;
       flushQueued = false;
@@ -16027,20 +18105,50 @@
   });
 
   // lib/watch-journal/player-open.ts
+  function tellHost(on) {
+    try {
+      if (typeof fetch !== "function") return;
+      void fetch(PLAYING_ROUTE, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ on }),
+        keepalive: true
+      }).catch(() => {
+      });
+    } catch {
+    }
+  }
   function setPlayerOpen(value) {
     if (open === value) return;
     open = value;
-    for (const listener of listeners3) listener();
+    if (renewTimer) {
+      clearInterval(renewTimer);
+      renewTimer = null;
+    }
+    tellHost(value);
+    if (value) renewTimer = setInterval(() => tellHost(true), RENEW_MS);
+    for (const listener of listeners4) listener();
+    try {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { open: value, id: SOURCE_ID } }));
+      }
+    } catch {
+    }
   }
   function isPlayerOpen() {
     return open;
   }
-  var open, listeners3;
+  var open, SOURCE_ID, OPEN_EVENT, listeners4, PLAYING_ROUTE, RENEW_MS, renewTimer;
   var init_player_open = __esm({
     "lib/watch-journal/player-open.ts"() {
       init_react_shim();
       open = false;
-      listeners3 = /* @__PURE__ */ new Set();
+      SOURCE_ID = `po-${Math.random().toString(36).slice(2, 10)}`;
+      OPEN_EVENT = "lumio-player-open";
+      listeners4 = /* @__PURE__ */ new Set();
+      PLAYING_ROUTE = "/api/live-tv/adbreaks/playing";
+      RENEW_MS = 4 * 6e4;
+      renewTimer = null;
     }
   });
 
@@ -16057,12 +18165,56 @@
     }
   }
   function forecastUrl(lat, lon) {
-    return `${FORECAST_URL}?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=weather_code,temperature_2m`;
+    return `${FORECAST_URL}?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
   }
-  function parseForecast(json) {
-    const c = json?.current;
-    if (!c || typeof c.weather_code !== "number" || typeof c.temperature_2m !== "number") return null;
-    return { code: c.weather_code, tempC: c.temperature_2m };
+  function metSymbolToWmo(symbol) {
+    const s = symbol.replace(/_(day|night|polartwilight)$/, "");
+    if (s.includes("thunder")) return 95;
+    const heavy = s.startsWith("heavy");
+    const light = s.startsWith("light");
+    const base = s.replace(/^(heavy|light)/, "");
+    switch (base) {
+      case "clearsky":
+        return 0;
+      case "fair":
+        return 1;
+      case "partlycloudy":
+        return 2;
+      case "cloudy":
+        return 3;
+      case "fog":
+        return 45;
+      case "rain":
+        return heavy ? 65 : light ? 61 : 63;
+      case "rainshowers":
+        return heavy ? 82 : light ? 80 : 81;
+      case "sleet":
+        return heavy ? 69 : light ? 68 : 69;
+      case "sleetshowers":
+        return heavy ? 84 : light ? 83 : 84;
+      case "snow":
+        return heavy ? 75 : light ? 71 : 73;
+      case "snowshowers":
+        return heavy ? 86 : 85;
+      default:
+        return null;
+    }
+  }
+  function parseForecast(json, nowMs = Date.now()) {
+    const series = json?.properties?.timeseries;
+    if (!Array.isArray(series) || series.length === 0) return null;
+    let step = series[0];
+    for (const raw of series) {
+      const t = typeof raw?.time === "string" ? Date.parse(raw.time) : NaN;
+      if (!Number.isFinite(t) || t > nowMs) break;
+      step = raw;
+    }
+    const d = step?.data;
+    const tempC = d?.instant?.details?.air_temperature;
+    const symbol = d?.next_1_hours?.summary?.symbol_code ?? d?.next_6_hours?.summary?.symbol_code ?? d?.next_12_hours?.summary?.symbol_code;
+    if (typeof tempC !== "number" || typeof symbol !== "string") return null;
+    const code = metSymbolToWmo(symbol);
+    return code == null ? null : { code, tempC };
   }
   function schedule(ms2) {
     if (timer) return;
@@ -16073,17 +18225,17 @@
   }
   async function drain() {
     const nowMs = Date.now();
-    for (let i = pending2.length - 1; i >= 0; i--) {
-      if (nowMs - Date.parse(pending2[i].endedAt) > WEATHER_MAX_AGE_MS) pending2.splice(i, 1);
+    for (let i = pending3.length - 1; i >= 0; i--) {
+      if (nowMs - Date.parse(pending3[i].endedAt) > WEATHER_MAX_AGE_MS) pending3.splice(i, 1);
     }
-    if (pending2.length === 0) return;
+    if (pending3.length === 0) return;
     if (isPlayerOpen()) {
       schedule(WEATHER_RETRY_MS);
       return;
     }
     const prefs = getWeatherPrefs();
-    if (!prefs.enabled || !prefs.place) {
-      pending2.length = 0;
+    if (!prefs.enabled || !prefs.place || isFeatureLocked("watchDiaryWeather")) {
+      pending3.length = 0;
       return;
     }
     let weather = null;
@@ -16097,28 +18249,29 @@
       return;
     }
     const iso = (/* @__PURE__ */ new Date()).toISOString();
-    for (const s of pending2.splice(0)) upsertSession({ ...s, weather, updatedAt: iso });
+    for (const s of pending3.splice(0)) upsertSession({ ...s, weather, updatedAt: iso });
   }
   function queueSessionWeather(s) {
     const prefs = getWeatherPrefs();
-    if (!prefs.enabled || !prefs.place || s.weather || s.seeded) return;
-    if (!pending2.some((p) => p.id === s.id)) pending2.push(s);
+    if (!prefs.enabled || !prefs.place || s.weather || s.seeded || isFeatureLocked("watchDiaryWeather")) return;
+    if (!pending3.some((p) => p.id === s.id)) pending3.push(s);
     schedule(0);
   }
-  var WEATHER_PREFS_KEY, FORECAST_URL, WEATHER_RETRY_MS, WEATHER_MAX_AGE_MS, OFF, pending2, timer;
+  var WEATHER_PREFS_KEY, FORECAST_URL, WEATHER_RETRY_MS, WEATHER_MAX_AGE_MS, OFF, pending3, timer;
   var init_weather = __esm({
     "lib/watch-journal/weather.ts"() {
       "use strict";
+      init_gate();
       init_i18n();
       init_profile_storage_shim();
       init_player_open();
-      init_store();
+      init_store2();
       WEATHER_PREFS_KEY = "profile_weather_v1";
-      FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+      FORECAST_URL = "/api/weather/forecast";
       WEATHER_RETRY_MS = 6e4;
       WEATHER_MAX_AGE_MS = 3 * 36e5;
       OFF = { enabled: false, place: null };
-      pending2 = [];
+      pending3 = [];
       timer = null;
     }
   });
@@ -16171,7 +18324,7 @@
     "lib/watch-journal/recorder.ts"() {
       init_profile_storage_shim();
       init_recorder_core();
-      init_store();
+      init_store2();
       init_weather();
       init_incognito();
       LAST_COMPANIONS_KEY = "journal_last_companions_v1";
@@ -16208,11 +18361,124 @@
   });
 
   // lib/avatars/catalog.ts
-  var AVATAR_URLS, avatarUrl, PROFILE_COLORS;
+  function isCoreAvatarGated(id) {
+    const item = ITEM_BY_ID.get(id);
+    return item !== void 0 && !item.free;
+  }
+  var AVATAR_URLS, avatarUrl, ITEMS, PACK_LABEL_KEYS, PACK_ORDER, AVATAR_CATALOG, AVATAR_COUNT, PACK_BY_AVATAR, ITEM_BY_ID, PROFILE_COLORS;
   var init_catalog = __esm({
     "lib/avatars/catalog.ts"() {
       AVATAR_URLS = {};
       avatarUrl = (id) => AVATAR_URLS[`/src/assets/avatars/${id}.webp`] ?? "";
+      ITEMS = {
+        animals: [
+          { id: "animals_fox", name: { en: "Fox", sv: "R\xE4v" }, free: true },
+          { id: "animals_owl", name: { en: "Owl", sv: "Uggla" }, free: true },
+          { id: "animals_raccoon", name: { en: "Raccoon", sv: "Tv\xE4ttbj\xF6rn" }, free: true },
+          { id: "animals_panda", name: { en: "Panda", sv: "Panda" }, free: true },
+          { id: "animals_cat", name: { en: "Cat", sv: "Katt" }, free: true },
+          { id: "animals_dog", name: { en: "Dog", sv: "Hund" }, free: true },
+          { id: "animals_seal", name: { en: "Seal", sv: "S\xE4l" } },
+          { id: "animals_frog", name: { en: "Frog", sv: "Groda" } },
+          { id: "animals_tiger", name: { en: "Tiger", sv: "Tiger" } },
+          { id: "animals_axolotl", name: { en: "Axolotl", sv: "Axolotl" } },
+          { id: "animals_capybara", name: { en: "Capybara", sv: "Kapybara" } },
+          { id: "animals_penguin", name: { en: "Penguin", sv: "Pingvin" } }
+        ],
+        genre: [
+          { id: "genre_noir_detective", name: { en: "Noir Detective", sv: "Noirdetektiv" }, free: true },
+          { id: "genre_astronaut", name: { en: "Astronaut", sv: "Astronaut" }, free: true },
+          { id: "genre_robot", name: { en: "Robot", sv: "Robot" }, free: true },
+          { id: "genre_wizard", name: { en: "Wizard", sv: "Trollkarl" }, free: true },
+          { id: "genre_cowboy", name: { en: "Cowboy", sv: "Cowboy" }, free: true },
+          { id: "genre_pirate", name: { en: "Pirate", sv: "Pirat" }, free: true },
+          { id: "genre_vampire", name: { en: "Vampire", sv: "Vampyr" } },
+          { id: "genre_ninja", name: { en: "Ninja", sv: "Ninja" } },
+          { id: "genre_explorer", name: { en: "Explorer", sv: "Uppt\xE4cktsresande" } },
+          { id: "genre_alien", name: { en: "Alien", sv: "Rymdvarelse" } },
+          { id: "genre_superhero", name: { en: "Superhero", sv: "Superhj\xE4lte" } },
+          { id: "genre_knight", name: { en: "Knight", sv: "Riddare" } }
+        ],
+        cinema: [
+          { id: "cinema_popcorn", name: { en: "Popcorn", sv: "Popcorn" }, free: true },
+          { id: "cinema_film_reel", name: { en: "Film Reel", sv: "Filmrulle" }, free: true },
+          { id: "cinema_directors_chair", name: { en: "Director\u2019s Chair", sv: "Regiss\xF6rsstol" }, free: true },
+          { id: "cinema_projector", name: { en: "Projector", sv: "Projektor" }, free: true },
+          { id: "cinema_3d_glasses", name: { en: "3D Glasses", sv: "3D-glas\xF6gon" }, free: true },
+          { id: "cinema_clapperboard", name: { en: "Clapperboard", sv: "Clapperboard" }, free: true },
+          { id: "cinema_ticket", name: { en: "Ticket", sv: "Biljett" } },
+          { id: "cinema_soda_cup", name: { en: "Soda Cup", sv: "L\xE4skmugg" } },
+          { id: "cinema_nachos", name: { en: "Nachos", sv: "Nachos" } },
+          { id: "cinema_spotlight", name: { en: "Spotlight", sv: "Str\xE5lkastare" } },
+          { id: "cinema_camera", name: { en: "Camera", sv: "Kamera" } },
+          { id: "cinema_statuette", name: { en: "Statuette", sv: "Statyett" } }
+        ],
+        monster: [
+          { id: "monster_ghost", name: { en: "Ghost", sv: "Sp\xF6ke" }, free: true },
+          { id: "monster_dragon", name: { en: "Little Dragon", sv: "Liten drake" }, free: true },
+          { id: "monster_yeti", name: { en: "Yeti", sv: "Yeti" }, free: true },
+          { id: "monster_slime", name: { en: "Slime Monster", sv: "Slemmonster" }, free: true },
+          { id: "monster_mummy", name: { en: "Mummy", sv: "Mumie" }, free: true },
+          { id: "monster_werewolf_pup", name: { en: "Werewolf Pup", sv: "Varulvsvalp" }, free: true },
+          { id: "monster_cyclops", name: { en: "Cyclops", sv: "Cyklop" } },
+          { id: "monster_mushroom", name: { en: "Mushroom", sv: "Svamp" } },
+          { id: "monster_cactus", name: { en: "Cactus", sv: "Kaktus" } },
+          { id: "monster_cloud", name: { en: "Cloud", sv: "Moln" } },
+          { id: "monster_star", name: { en: "Star", sv: "Stj\xE4rna" } },
+          { id: "monster_moon", name: { en: "Moon", sv: "M\xE5ne" } }
+        ],
+        retro: [
+          { id: "retro_vhs", name: { en: "VHS Tape", sv: "VHS-kassett" }, free: true },
+          { id: "retro_old_tv", name: { en: "Old TV", sv: "Gammal TV" }, free: true },
+          { id: "retro_arcade", name: { en: "Arcade Machine", sv: "Arkadmaskin" }, free: true },
+          { id: "retro_joystick", name: { en: "Joystick", sv: "Joystick" }, free: true },
+          { id: "retro_ufo", name: { en: "UFO", sv: "UFO" }, free: true },
+          { id: "retro_space_cat", name: { en: "Space Cat", sv: "Rymdkatt" }, free: true },
+          { id: "retro_android_head", name: { en: "Android Head", sv: "Androidhuvud" } },
+          { id: "retro_neon_heart", name: { en: "Neon Heart", sv: "Neonhj\xE4rta" } },
+          { id: "retro_synth_sun", name: { en: "Synth Sun", sv: "Synthsol" } },
+          { id: "retro_cassette", name: { en: "Cassette Tape", sv: "Kassettband" } },
+          { id: "retro_floppy", name: { en: "Floppy Disk", sv: "Diskett" } },
+          { id: "retro_satellite", name: { en: "Satellite", sv: "Satellit" } }
+        ],
+        abstract: [
+          { id: "abstract_circle_face", name: { en: "Circle Face", sv: "Cirkelansikte" }, free: true },
+          { id: "abstract_square_face", name: { en: "Square Face", sv: "Fyrkantsansikte" }, free: true },
+          { id: "abstract_triangle_face", name: { en: "Triangle Face", sv: "Triangelansikte" }, free: true },
+          { id: "abstract_hexagon", name: { en: "Hexagon", sv: "Hexagon" }, free: true },
+          { id: "abstract_split", name: { en: "Split Face", sv: "Delat ansikte" }, free: true },
+          { id: "abstract_stacked", name: { en: "Stacked Shapes", sv: "Staplade former" }, free: true },
+          { id: "abstract_blob", name: { en: "Blob", sv: "Klump" } },
+          { id: "abstract_one_eye", name: { en: "One Eye", sv: "Ett \xF6ga" } },
+          { id: "abstract_rings", name: { en: "Rings", sv: "Ringar" } },
+          { id: "abstract_diamond", name: { en: "Diamond", sv: "Diamant" } },
+          { id: "abstract_pill", name: { en: "Pill", sv: "Kapsel" } },
+          { id: "abstract_grid", name: { en: "Dot Grid", sv: "Prickrutn\xE4t" } }
+        ]
+      };
+      PACK_LABEL_KEYS = {
+        animals: "avatarPackAnimals",
+        genre: "avatarPackGenre",
+        cinema: "avatarPackCinema",
+        monster: "avatarPackMonster",
+        retro: "avatarPackRetro",
+        abstract: "avatarPackAbstract"
+      };
+      PACK_ORDER = ["animals", "genre", "cinema", "monster", "retro", "abstract"];
+      AVATAR_CATALOG = PACK_ORDER.map((id) => ({
+        id,
+        labelKey: PACK_LABEL_KEYS[id],
+        items: ITEMS[id]
+      }));
+      AVATAR_COUNT = AVATAR_CATALOG.reduce((sum, pack) => sum + pack.items.length, 0);
+      PACK_BY_AVATAR = /* @__PURE__ */ new Map();
+      ITEM_BY_ID = /* @__PURE__ */ new Map();
+      for (const pack of AVATAR_CATALOG) {
+        for (const item of pack.items) {
+          PACK_BY_AVATAR.set(item.id, pack);
+          ITEM_BY_ID.set(item.id, item);
+        }
+      }
       PROFILE_COLORS = [
         "#7dd3fc",
         "#60a5fa",
@@ -16228,21 +18494,191 @@
     }
   });
 
+  // lib/avatars/resolve.ts
+  function resolveAvatarLocal(id) {
+    if (!id) return null;
+    const core = avatarUrl(id);
+    if (core) return { url: core, gated: isCoreAvatarGated(id), source: "core" };
+    const plugin2 = pluginAvatarUrl(id);
+    if (plugin2) return { url: plugin2, gated: false, source: "plugin" };
+    return null;
+  }
+  function bridge() {
+    if (typeof window === "undefined") return null;
+    const runtime2 = window.__lumioPluginRuntime;
+    return runtime2?.sdk?.avatars ?? null;
+  }
+  function resolveAvatar(id) {
+    if (!id) return null;
+    return (bridge() ?? avatarHostBridge).resolve(id);
+  }
+  function subscribeAvatars(listener) {
+    return (bridge() ?? avatarHostBridge).subscribe(listener);
+  }
+  function getAvatarRevision() {
+    return (bridge() ?? avatarHostBridge).revision();
+  }
+  var avatarHostBridge;
+  var init_resolve = __esm({
+    "lib/avatars/resolve.ts"() {
+      init_catalog();
+      init_plugin_packs();
+      avatarHostBridge = {
+        resolve: resolveAvatarLocal,
+        subscribe: subscribePluginAvatars,
+        revision: getPluginAvatarRevision
+      };
+    }
+  });
+
+  // lib/profile-photo/api.ts
+  function profilePhotoUrl(profileId, v) {
+    return `/api/profiles/${encodeURIComponent(profileId)}/photo?v=${encodeURIComponent(String(v))}`;
+  }
+  function visibleProfilePhotoUrl(profile, locked) {
+    if (locked || !profile.id || !profile.photo) return null;
+    const v = Number(profile.photo.v);
+    if (!Number.isFinite(v)) return null;
+    return profilePhotoUrl(profile.id, v);
+  }
+  var init_api2 = __esm({
+    "lib/profile-photo/api.ts"() {
+    }
+  });
+
+  // lib/supporter/use-supporter.ts
+  function useFeatureLocked(feature) {
+    const status = useSyncExternalStore(subscribeSupporterStatus, getSupporterStatusSnapshot, getSupporterStatusSnapshot);
+    if (status === null) return false;
+    return !tierHasFeature(status.tier, feature);
+  }
+  function useFeatureLockCheck() {
+    const status = useSyncExternalStore(subscribeSupporterStatus, getSupporterStatusSnapshot, getSupporterStatusSnapshot);
+    return useCallback((feature) => status !== null && !tierHasFeature(status.tier, feature), [status]);
+  }
+  var init_use_supporter = __esm({
+    "lib/supporter/use-supporter.ts"() {
+      "use client";
+      init_react_shim();
+      init_api();
+      init_features();
+      init_store();
+    }
+  });
+
+  // lib/kids/ring.ts
+  function kidsRingState(profileId, now2) {
+    if (getActiveProfileId() !== profileId) return null;
+    const settings = getKidsSettings(profileId);
+    if (!settings.enabled || settings.dailyMinutes === null) return null;
+    const left = remainingKidsSeconds(profileId, now2);
+    if (left === null) return null;
+    const total = settings.dailyMinutes * 60 + getKidsUsage(profileId, now2).bonusSeconds;
+    return {
+      fraction: total > 0 ? Math.min(1, left / total) : 0,
+      minutesLeft: Math.ceil(left / 60),
+      red: left <= KIDS_RING_RED_MINUTES * 60
+    };
+  }
+  function kidsRingLabelKey(minutesLeft) {
+    return minutesLeft === 1 ? "kidsMinutesLeftOne" : "kidsMinutesLeft";
+  }
+  function kidsRingLabel(name, template, minutesLeft) {
+    const left = template.replace("{n}", String(minutesLeft));
+    const who = (name ?? "").trim();
+    return who ? `${who}, ${left}` : left;
+  }
+  var KIDS_RING_RED_MINUTES;
+  var init_ring = __esm({
+    "lib/kids/ring.ts"() {
+      init_profile_storage_shim();
+      init_budget();
+      init_settings();
+      KIDS_RING_RED_MINUTES = 10;
+    }
+  });
+
   // components/ui/profile-avatar.tsx
   function profileColor(profile) {
     return profile.color ?? DEFAULT_COLOR;
+  }
+  function useKidsRing(profileId) {
+    const read10 = () => profileId ? kidsRingState(profileId, Date.now()) : null;
+    const [ring, setRing] = useState(read10);
+    const active3 = ring !== null;
+    useEffect(() => {
+      if (!profileId) {
+        setRing(null);
+        return;
+      }
+      const update = () => setRing(kidsRingState(profileId, Date.now()));
+      update();
+      return onKidsSettingsChanged(update);
+    }, [profileId]);
+    useEffect(() => {
+      if (!profileId || !active3) return;
+      const timer4 = window.setInterval(() => setRing(kidsRingState(profileId, Date.now())), 3e4);
+      return () => window.clearInterval(timer4);
+    }, [profileId, active3]);
+    return ring;
+  }
+  function KidsRing({ ring, color }) {
+    return /* @__PURE__ */ jsxs(
+      "svg",
+      {
+        "data-kids-ring": "",
+        viewBox: "0 0 100 100",
+        "aria-hidden": true,
+        className: "pointer-events-none absolute inset-0 h-full w-full -rotate-90",
+        children: [
+          /* @__PURE__ */ jsx("circle", { cx: "50", cy: "50", r: "46", fill: "none", stroke: "rgba(255,255,255,0.18)", strokeWidth: "8" }),
+          /* @__PURE__ */ jsx(
+            "circle",
+            {
+              cx: "50",
+              cy: "50",
+              r: "46",
+              fill: "none",
+              stroke: ring.red ? "#ef4444" : color,
+              strokeWidth: "8",
+              strokeLinecap: "round",
+              pathLength: 100,
+              strokeDasharray: `${Math.round(ring.fraction * 1e3) / 10} 100`,
+              style: { transition: "stroke-dasharray 0.6s ease" }
+            }
+          )
+        ]
+      }
+    );
   }
   function ProfileAvatar({
     profile,
     className
   }) {
     const color = profileColor(profile);
-    return /* @__PURE__ */ jsx(
+    const photoLocked = useFeatureLocked("customProfilePhoto");
+    const photoUrl = visibleProfilePhotoUrl(profile, photoLocked);
+    const packsLocked = useFeatureLocked("avatarPacks");
+    useSyncExternalStore(subscribeAvatars, getAvatarRevision, getAvatarRevision);
+    const resolved = resolveAvatar(profile.avatar);
+    const avatarSrc = resolved && !(resolved.gated && packsLocked) ? resolved.url : null;
+    const [failedUrls, setFailedUrls] = useState(() => /* @__PURE__ */ new Set());
+    const markFailed = (url) => setFailedUrls((current3) => new Set(current3).add(url));
+    const showPhoto = photoUrl !== null && !failedUrls.has(photoUrl);
+    const showAvatar = !showPhoto && avatarSrc !== null && !failedUrls.has(avatarSrc);
+    const { t } = useLang();
+    const ring = useKidsRing(profile.id);
+    return /* @__PURE__ */ jsxs(
       "span",
       {
         className: `relative flex items-center justify-center overflow-hidden rounded-full bg-white/[0.06] ${className ?? "h-12 w-12"}`,
         style: { boxShadow: `0 0 0 2px ${color}` },
-        children: profile.avatar ? /* @__PURE__ */ jsx("img", { src: avatarUrl(profile.avatar), alt: "", className: "h-full w-full object-cover", draggable: false }) : /* @__PURE__ */ jsx("span", { className: "text-lg font-semibold", style: { color }, children: profile.name.trim().charAt(0).toUpperCase() || "?" })
+        "data-profile-photo": showPhoto ? "1" : void 0,
+        ...ring ? { role: "img", "aria-label": kidsRingLabel(profile.name, t(kidsRingLabelKey(ring.minutesLeft)), ring.minutesLeft) } : {},
+        children: [
+          showPhoto ? /* @__PURE__ */ jsx("img", { src: photoUrl, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(photoUrl) }) : showAvatar ? /* @__PURE__ */ jsx("img", { src: avatarSrc, alt: "", className: "h-full w-full object-cover", draggable: false, onError: () => markFailed(avatarSrc) }) : /* @__PURE__ */ jsx("span", { className: "text-lg font-semibold", style: { color }, children: profile.name.trim().charAt(0).toUpperCase() || "?" }),
+          ring ? /* @__PURE__ */ jsx(KidsRing, { ring, color }) : null
+        ]
       }
     );
   }
@@ -16250,34 +18686,68 @@
   var init_profile_avatar = __esm({
     "components/ui/profile-avatar.tsx"() {
       "use client";
+      init_react_shim();
       init_catalog();
+      init_resolve();
+      init_api2();
+      init_use_supporter();
+      init_i18n();
+      init_ring();
+      init_settings();
       init_jsx_runtime_shim();
       DEFAULT_COLOR = PROFILE_COLORS[0];
     }
   });
 
+  // lib/goodnight.ts
+  function setGoodnightArmed(on) {
+    armed = on;
+  }
+  var armed, GOODNIGHT_SCREEN_MS, GOODNIGHT_DARKEN_MS;
+  var init_goodnight = __esm({
+    "lib/goodnight.ts"() {
+      armed = false;
+      GOODNIGHT_SCREEN_MS = 6e4;
+      GOODNIGHT_DARKEN_MS = 15e3;
+    }
+  });
+
   // lib/sleep-timer.ts
+  function isEpisodeEndMode(mode) {
+    return mode === "end" || mode === "goodnight";
+  }
   function armSleepTimer(mode, nowMs) {
     return mode === "off" ? DISARMED : { mode, armedAtMs: nowMs };
   }
-  function sleepTimerRemainingMs(state3, nowMs) {
-    if (typeof state3.mode !== "number" || state3.armedAtMs == null) return null;
-    return Math.max(0, state3.armedAtMs + state3.mode * 6e4 - nowMs);
+  function sleepTimerRemainingMs(state4, nowMs) {
+    if (typeof state4.mode !== "number" || state4.armedAtMs == null) return null;
+    return Math.max(0, state4.armedAtMs + state4.mode * 6e4 - nowMs);
   }
-  function sleepTimerDue(state3, c) {
-    if (state3.mode === "off" || state3.armedAtMs == null) return false;
-    if (state3.mode === "end") return c.ended || c.duration > 0 && c.duration - c.position <= SLEEP_END_MARGIN_S;
-    return c.nowMs - state3.armedAtMs >= state3.mode * 6e4;
+  function episodeEndTarget(mode, c) {
+    if (!(c.duration > 0)) return null;
+    const end = c.duration - SLEEP_END_MARGIN_S;
+    if (mode === "goodnight" && c.creditsAt != null && c.creditsAt > 0 && c.creditsAt < end) return c.creditsAt;
+    return end;
   }
-  function sleepFadeLevel(state3, c, fadeMs = SLEEP_FADE_MS) {
-    if (state3.mode === "off" || state3.armedAtMs == null || fadeMs <= 0) return 1;
+  function sleepTimerDue(state4, c) {
+    if (state4.mode === "off" || state4.armedAtMs == null) return false;
+    if (isEpisodeEndMode(state4.mode)) {
+      if (c.ended) return true;
+      const target2 = episodeEndTarget(state4.mode, c);
+      return target2 != null && c.position >= target2;
+    }
+    return c.nowMs - state4.armedAtMs >= state4.mode * 6e4;
+  }
+  function sleepFadeLevel(state4, c, fadeMs = SLEEP_FADE_MS) {
+    if (state4.mode === "off" || state4.armedAtMs == null || fadeMs <= 0) return 1;
     let remainingMs;
-    if (state3.mode === "end") {
+    if (isEpisodeEndMode(state4.mode)) {
       if (c.ended) return 0;
-      if (!(c.duration > 0)) return 1;
-      remainingMs = (c.duration - SLEEP_END_MARGIN_S - c.position) * 1e3;
+      const target2 = episodeEndTarget(state4.mode, c);
+      if (target2 == null) return 1;
+      remainingMs = (target2 - c.position) * 1e3;
     } else {
-      remainingMs = state3.armedAtMs + state3.mode * 6e4 - c.nowMs;
+      remainingMs = state4.armedAtMs + state4.mode * 6e4 - c.nowMs;
     }
     if (remainingMs >= fadeMs) return 1;
     return Math.max(0, Math.min(1, remainingMs / fadeMs));
@@ -16292,7 +18762,7 @@
   var SLEEP_TIMER_OPTIONS, SLEEP_PROMPT_SECONDS, SLEEP_END_MARGIN_S, DISARMED, SLEEP_FADE_MS, SLEEP_DIM_MAX;
   var init_sleep_timer = __esm({
     "lib/sleep-timer.ts"() {
-      SLEEP_TIMER_OPTIONS = ["off", 15, 30, 45, 60, 90, "end"];
+      SLEEP_TIMER_OPTIONS = ["off", 15, 30, 45, 60, 90, "end", "goodnight"];
       SLEEP_PROMPT_SECONDS = 60;
       SLEEP_END_MARGIN_S = 20;
       DISARMED = { mode: "off", armedAtMs: null };
@@ -16307,8 +18777,8 @@
   }
   function cleanSpokenText(raw) {
     if (!raw) return "";
-    const text2 = raw.replace(/\r\n?/g, "\n").replace(/\{\\[^}]*\}/g, "").replace(/\\[Nn]/g, "\n").replace(/\\h/g, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
-    const lines2 = text2.split("\n").map((line) => {
+    const text3 = raw.replace(/\r\n?/g, "\n").replace(/\{\\[^}]*\}/g, "").replace(/\\[Nn]/g, "\n").replace(/\\h/g, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
+    const lines2 = text3.split("\n").map((line) => {
       if (/[♪♫♬♩]/.test(line) || /^\s*#.*#\s*$/.test(line)) return "";
       return line.replace(/\[[^\]]*\]/g, " ").replace(/\([^)]*\)/g, " ").replace(/^\s*[-–—]+\s*/, "").replace(/^\s*[A-ZÅÄÖÜÉÈÑ][A-ZÅÄÖÜÉÈÑ0-9 .'’-]{1,24}:\s*/u, "").replace(/\s{2,}/g, " ").trim();
     });
@@ -16370,25 +18840,25 @@
         }
         /** The subtitle on screen changed (raw text; '' or null = nothing on screen). */
         line(raw) {
-          const text2 = cleanSpokenText(raw);
-          if (!text2) {
+          const text3 = cleanSpokenText(raw);
+          if (!text3) {
             if (!(raw ?? "").trim()) this.lastLine = "";
             return;
           }
-          if (text2 === this.lastLine) return;
-          this.lastLine = text2;
+          if (text3 === this.lastLine) return;
+          this.lastLine = text3;
           const at = this.now();
           if (!this.speaking) {
-            this.start(text2);
+            this.start(text3);
             return;
           }
           if (at - this.startedAt >= this.maxLagMs) {
             this.pending = null;
             this.cut();
-            this.start(text2);
+            this.start(text3);
             return;
           }
-          this.pending = { text: text2, at };
+          this.pending = { text: text3, at };
         }
         /** Playback paused: stop talking, forget what was waiting. */
         pause() {
@@ -16401,11 +18871,11 @@
           this.pause();
           this.lastLine = "";
         }
-        start(text2) {
+        start(text3) {
           const gen = ++this.generation;
           this.startedAt = this.now();
           this.setSpeaking(true);
-          this.engine.speak(text2, { lang: this.lang, rate: this.rate }, () => this.ended(gen));
+          this.engine.speak(text3, { lang: this.lang, rate: this.rate }, () => this.ended(gen));
         }
         cut() {
           this.generation++;
@@ -16431,8 +18901,8 @@
   });
 
   // lib/spoken-subtitles-engine.ts
-  function estimatedSpeechMs(text2, rate) {
-    const words = text2.split(/\s+/).filter(Boolean).length;
+  function estimatedSpeechMs(text3, rate) {
+    const words = text3.split(/\s+/).filter(Boolean).length;
     return Math.round(words / 2.7 * 1e3 / Math.max(0.5, rate)) + 1500;
   }
   function hasWebSpeech() {
@@ -16456,11 +18926,11 @@
       synth.addEventListener?.("voiceschanged", loadVoices);
     } catch {
     }
-    let current2 = null;
+    let current3 = null;
     let finish = null;
     let guard;
     return {
-      speak(text2, { lang, rate }, onEnd) {
+      speak(text3, { lang, rate }, onEnd) {
         let done = false;
         const end = () => {
           if (done) return;
@@ -16468,12 +18938,12 @@
           window.clearTimeout(guard);
           if (finish === end) {
             finish = null;
-            current2 = null;
+            current3 = null;
           }
           onEnd();
         };
         if (voices.length === 0) loadVoices();
-        const utterance = new SpeechSynthesisUtterance(text2);
+        const utterance = new SpeechSynthesisUtterance(text3);
         const voice = pickVoice(voices, lang, uiLanguage());
         if (voice) {
           utterance.voice = voice;
@@ -16482,9 +18952,9 @@
         utterance.rate = rate;
         utterance.onend = end;
         utterance.onerror = end;
-        current2 = utterance;
+        current3 = utterance;
         finish = end;
-        guard = window.setTimeout(end, estimatedSpeechMs(text2, rate) + 4e3);
+        guard = window.setTimeout(end, estimatedSpeechMs(text3, rate) + 4e3);
         try {
           synth.speak(utterance);
         } catch {
@@ -16513,11 +18983,11 @@
       }
     };
     return {
-      speak(text2, { lang, rate }, onEnd) {
+      speak(text3, { lang, rate }, onEnd) {
         const id = `s${++seq}`;
         let done = false;
         const startedAt = Date.now();
-        const limit = estimatedSpeechMs(text2, rate) + 4e3;
+        const limit = estimatedSpeechMs(text3, rate) + 4e3;
         const end = () => {
           if (done) return;
           done = true;
@@ -16530,7 +19000,7 @@
         stopPolling();
         finish = end;
         currentId = id;
-        void np({ cmd: "ttsSpeak", id, text: text2, lang: lang ?? "", rate }, 3e3).then((res) => {
+        void np({ cmd: "ttsSpeak", id, text: text3, lang: lang ?? "", rate }, 3e3).then((res) => {
           const ok = Boolean(res && typeof res === "object" && res.ok);
           if (!ok) {
             end();
@@ -16607,6 +19077,610 @@
     }
   });
 
+  // lib/subtitle-translate/decide.ts
+  function normalizeLang(value) {
+    if (!value) return null;
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return null;
+    if (NAME_TO_CODE[trimmed]) return NAME_TO_CODE[trimmed];
+    const primary = trimmed.split(/[-_]/)[0];
+    if (!primary || UNKNOWN.has(primary)) return null;
+    const code = normalizeLanguageCode(ALIASES[primary] ?? primary) ?? primary;
+    return ALIASES[code] ?? code;
+  }
+  function shouldTranslate({ trackLang, target: target2, enabled, locked }) {
+    if (!enabled || locked) return false;
+    const to = normalizeLang(target2);
+    if (!to) return false;
+    const from = normalizeLang(trackLang);
+    if (!from) return true;
+    return from !== to;
+  }
+  var UNKNOWN, ALIASES, NAME_TO_CODE;
+  var init_decide = __esm({
+    "lib/subtitle-translate/decide.ts"() {
+      init_playback_settings();
+      UNKNOWN = /* @__PURE__ */ new Set(["und", "unk", "unknown", "mul", "zxx", "mis", "xx", "none"]);
+      ALIASES = {
+        nb: "no",
+        nn: "no",
+        nob: "no",
+        nno: "no",
+        iw: "he",
+        in: "id",
+        ji: "yi"
+      };
+      NAME_TO_CODE = Object.fromEntries(
+        Object.entries(LANG_NAMES).map(([code, name]) => [name.toLowerCase(), code])
+      );
+    }
+  });
+
+  // lib/subtitle-translate/queue.ts
+  function normalizeCueText(text3) {
+    return text3.replace(/\{\\[^}]*\}/g, "").replace(/\\[Nn]/g, "\n").replace(/<[^>]+>/g, "").split("\n").map((line) => line.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n");
+  }
+  function createTranslateQueue(engine, from, to, options = {}) {
+    const opts = { ...DEFAULTS, ...options };
+    const target2 = normalizeLang(to) ?? to;
+    const cache8 = /* @__PURE__ */ new Map();
+    const failed = /* @__PURE__ */ new Set();
+    let urgent = [];
+    let prefetchList = [];
+    let sample = [];
+    let source = normalizeLang(from);
+    let sourceKnown = source !== null || typeof engine.detect !== "function";
+    let modelChecked = false;
+    let status = "idle";
+    let lastRequested = null;
+    let consecutiveFailures = 0;
+    let generation = 0;
+    let runToken = null;
+    const setStatus = (next) => {
+      if (status === next) return;
+      status = next;
+      options.onStatus?.(next);
+    };
+    const stopped = () => status === "same-language" || status === "needs-model" || status === "failed";
+    const done = (key) => cache8.has(key) || failed.has(key);
+    const addSample = (key) => {
+      if (sourceKnown || sample.length >= opts.detectSample || sample.includes(key)) return;
+      sample.push(key);
+    };
+    const takeBatch = () => {
+      const lines2 = [];
+      for (let i = urgent.length - 1; i >= 0 && lines2.length < opts.batchSize; i -= 1) {
+        const key = urgent[i];
+        if (!done(key) && !lines2.includes(key)) lines2.push(key);
+      }
+      const urgentCount = lines2.length;
+      urgent = urgent.filter((key) => !lines2.includes(key) && !done(key));
+      while (lines2.length < opts.batchSize && prefetchList.length > 0) {
+        const key = prefetchList.shift();
+        if (!done(key) && !lines2.includes(key)) lines2.push(key);
+      }
+      return { lines: lines2, urgentCount };
+    };
+    const pump = async () => {
+      if (runToken || stopped()) return;
+      const token = {};
+      runToken = token;
+      const gen = generation;
+      const live2 = () => gen === generation && !stopped();
+      try {
+        await Promise.resolve();
+        if (!live2()) return;
+        if (!sourceKnown) {
+          if (sample.length < opts.detectSample) return;
+          setStatus("detecting");
+          let detected = null;
+          try {
+            detected = await engine.detect(sample);
+          } catch {
+            detected = null;
+          }
+          if (gen !== generation) return;
+          sourceKnown = true;
+          source = normalizeLang(detected);
+          if (source && source === target2) {
+            urgent = [];
+            prefetchList = [];
+            setStatus("same-language");
+            return;
+          }
+        }
+        if (!modelChecked) {
+          if (source && typeof engine.modelReady === "function") {
+            setStatus("checking");
+            let ready = false;
+            try {
+              ready = await engine.modelReady(source, target2);
+            } catch {
+              ready = false;
+            }
+            if (gen !== generation) return;
+            if (!ready) {
+              setStatus("needs-model");
+              return;
+            }
+          }
+          modelChecked = true;
+          setStatus("active");
+        }
+        for (; ; ) {
+          if (!live2()) return;
+          const { lines: lines2, urgentCount } = takeBatch();
+          if (lines2.length === 0) return;
+          let result = null;
+          const began = opts.now();
+          try {
+            const out = await engine.translate(lines2, source, target2);
+            result = Array.isArray(out) && out.length === lines2.length ? out : null;
+          } catch {
+            result = null;
+          }
+          const took = Math.max(0, opts.now() - began);
+          if (gen !== generation) return;
+          if (!result) {
+            for (const key of lines2) failed.add(key);
+            consecutiveFailures += 1;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+              urgent = [];
+              prefetchList = [];
+              setStatus("failed");
+              return;
+            }
+            continue;
+          }
+          consecutiveFailures = 0;
+          lines2.forEach((key, index2) => {
+            const translated = typeof result[index2] === "string" ? result[index2].trim() : "";
+            if (translated) cache8.set(key, translated);
+            else failed.add(key);
+          });
+          if (lastRequested && lines2.includes(lastRequested) && cache8.has(lastRequested)) {
+            options.onUpdate?.(lastRequested);
+          }
+          if (urgentCount === 0 && opts.prefetchGapMs > 0 && prefetchList.length > 0 && urgent.length === 0) {
+            const adaptive = typeof opts.adaptiveGap === "function" ? opts.adaptiveGap() : opts.adaptiveGap;
+            await opts.sleep(adaptive ? Math.max(opts.prefetchGapMs, took) : opts.prefetchGapMs);
+          }
+        }
+      } finally {
+        if (runToken === token) runToken = null;
+      }
+    };
+    const schedule3 = () => {
+      void pump();
+    };
+    return {
+      request(text3) {
+        const key = normalizeCueText(text3);
+        if (!key) return null;
+        lastRequested = key;
+        const hit = cache8.get(key);
+        if (hit !== void 0) return hit;
+        if (stopped() || failed.has(key)) return null;
+        urgent = urgent.filter((queued) => queued !== key);
+        urgent.push(key);
+        if (urgent.length > opts.keepRequested) urgent = urgent.slice(-opts.keepRequested);
+        addSample(key);
+        schedule3();
+        return null;
+      },
+      prefetch(lines2) {
+        const next = [];
+        const seen = /* @__PURE__ */ new Set();
+        for (const line of lines2) {
+          const key = normalizeCueText(line);
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          addSample(key);
+          if (!done(key)) next.push(key);
+        }
+        prefetchList = next;
+        if (stopped()) return;
+        schedule3();
+      },
+      dropPrefetch() {
+        prefetchList = [];
+      },
+      reset() {
+        generation += 1;
+        runToken = null;
+        cache8.clear();
+        failed.clear();
+        urgent = [];
+        prefetchList = [];
+        sample = [];
+        source = normalizeLang(from);
+        sourceKnown = source !== null || typeof engine.detect !== "function";
+        modelChecked = false;
+        lastRequested = null;
+        consecutiveFailures = 0;
+        setStatus("idle");
+      },
+      peek(text3) {
+        return cache8.get(normalizeCueText(text3)) ?? null;
+      },
+      status: () => status,
+      source: () => source
+    };
+  }
+  var DEFAULTS, MAX_CONSECUTIVE_FAILURES;
+  var init_queue = __esm({
+    "lib/subtitle-translate/queue.ts"() {
+      init_decide();
+      DEFAULTS = {
+        batchSize: 12,
+        keepRequested: 4,
+        prefetchGapMs: 150,
+        detectSample: 5,
+        adaptiveGap: false,
+        now: () => Date.now(),
+        sleep: (ms2) => new Promise((resolve) => {
+          setTimeout(resolve, ms2);
+        })
+      };
+      MAX_CONSECUTIVE_FAILURES = 3;
+    }
+  });
+
+  // lib/subtitle-translate/settings.ts
+  function emit3() {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new Event(SUBTITLE_TRANSLATION_CHANGED_EVENT));
+  }
+  function getSubtitleTranslation() {
+    if (typeof window === "undefined") return false;
+    return getScopedStorageItem(KEY_ENABLED3) === "1";
+  }
+  function setSubtitleTranslation(value) {
+    setScopedStorageItem(KEY_ENABLED3, value ? "1" : "0");
+    if (value && getLearningMode()) setLearningMode(false);
+    emit3();
+  }
+  function getStoredSubtitleTranslationTarget() {
+    if (typeof window === "undefined") return "";
+    return normalizeLang(getScopedStorageItem(KEY_TARGET)) ?? "";
+  }
+  function getSubtitleTranslationTarget(fallback2) {
+    return getStoredSubtitleTranslationTarget() || normalizeLang(getDefaultSubtitleLanguage()) || normalizeLang(fallback2) || "";
+  }
+  function setSubtitleTranslationTarget(value) {
+    const code = normalizeLang(value);
+    if (!code) removeScopedStorageItem(KEY_TARGET);
+    else setScopedStorageItem(KEY_TARGET, code);
+    emit3();
+  }
+  function onSubtitleTranslationChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(SUBTITLE_TRANSLATION_CHANGED_EVENT, listener);
+    return () => window.removeEventListener(SUBTITLE_TRANSLATION_CHANGED_EVENT, listener);
+  }
+  var KEY_ENABLED3, KEY_TARGET, SUBTITLE_TRANSLATION_CHANGED_EVENT;
+  var init_settings2 = __esm({
+    "lib/subtitle-translate/settings.ts"() {
+      init_profile_storage_shim();
+      init_playback_settings();
+      init_decide();
+      KEY_ENABLED3 = "subtitleTranslation";
+      KEY_TARGET = "subtitleTranslationTarget";
+      SUBTITLE_TRANSLATION_CHANGED_EVENT = "lumio:subtitle-translation-changed";
+    }
+  });
+
+  // lib/subtitle-translate/engine-router.ts
+  function createRoutedTranslateEngine(primary, fallback2) {
+    const availability2 = /* @__PURE__ */ new Map();
+    const choice = /* @__PURE__ */ new Map();
+    const handedOver = /* @__PURE__ */ new Set();
+    const isAvailable = (engine) => {
+      let pending5 = availability2.get(engine);
+      if (!pending5) {
+        pending5 = Promise.resolve().then(() => engine.available()).then((ok) => ok === true, () => false);
+        availability2.set(engine, pending5);
+      }
+      return pending5;
+    };
+    const supports2 = async (engine, from, to) => {
+      if (!await isAvailable(engine)) return false;
+      if (!engine.supports) return true;
+      try {
+        return await engine.supports(from, to) === true;
+      } catch {
+        return false;
+      }
+    };
+    const decide = async (from, to) => {
+      const key = `${from}>${to}`;
+      if (!handedOver.has(key) && await supports2(primary, from, to)) return primary;
+      if (await supports2(fallback2, from, to)) return fallback2;
+      return await isAvailable(primary) ? primary : fallback2;
+    };
+    const pick2 = (from, to) => {
+      if (from === null) {
+        return isAvailable(primary).then((ok) => ok ? primary : fallback2);
+      }
+      const key = `${from}>${to}`;
+      let pending5 = choice.get(key);
+      if (!pending5) {
+        pending5 = decide(from, to);
+        choice.set(key, pending5);
+      }
+      return pending5;
+    };
+    return {
+      id: "routed",
+      async available() {
+        return await isAvailable(primary) || await isAvailable(fallback2);
+      },
+      async translate(lines2, from, to) {
+        return (await pick2(from, to)).translate(lines2, from, to);
+      },
+      async detect(sample) {
+        for (const engine of [primary, fallback2]) {
+          if (!engine.detect || !await isAvailable(engine)) continue;
+          try {
+            const lang = await engine.detect(sample);
+            if (lang) return lang;
+          } catch {
+          }
+        }
+        return null;
+      },
+      async supports(from, to) {
+        return await supports2(primary, from, to) || await supports2(fallback2, from, to);
+      },
+      async modelReady(from, to) {
+        const engine = await pick2(from, to);
+        return engine.modelReady ? engine.modelReady(from, to) : true;
+      },
+      async downloadModel(from, to, onProgress) {
+        const engine = await pick2(from, to);
+        if (!engine.downloadModel) return;
+        try {
+          await engine.downloadModel(from, to, onProgress);
+        } catch (error) {
+          if (engine !== primary || !isPlatformMissingPair(error)) throw error;
+          if (!await supports2(fallback2, from, to) || !fallback2.downloadModel) throw error;
+          const key = `${from}>${to}`;
+          handedOver.add(key);
+          choice.set(key, Promise.resolve(fallback2));
+          await fallback2.downloadModel(from, to, onProgress);
+        }
+      },
+      async downloadSize(from, to) {
+        const engine = await pick2(from, to);
+        return engine.downloadSize ? engine.downloadSize(from, to) : null;
+      },
+      async engineIdFor(from, to) {
+        return (await pick2(from, to)).id;
+      },
+      async lowMemory() {
+        const engine = primary.lowMemory ? primary : fallback2;
+        return engine.lowMemory ? engine.lowMemory() : false;
+      },
+      async storedBytes() {
+        return fallback2.storedBytes ? fallback2.storedBytes() : 0;
+      },
+      async removeStored() {
+        await fallback2.removeStored?.();
+      }
+    };
+  }
+  var init_engine_router = __esm({
+    "lib/subtitle-translate/engine-router.ts"() {
+      init_engine();
+    }
+  });
+
+  // lib/subtitle-translate/engine.ts
+  async function chosenEngineId(engine, from, to) {
+    if (!engine.engineIdFor) return engine.id;
+    try {
+      return await engine.engineIdFor(from, to);
+    } catch {
+      return null;
+    }
+  }
+  function isPackUnavailable(error) {
+    return error?.code === "pack-unavailable";
+  }
+  function isPlatformMissingPair(error) {
+    return error?.code === "platform-missing";
+  }
+  function isTranslateCancelled(error) {
+    return error?.code === "cancelled";
+  }
+  function getTranslateEngine() {
+    if (current2 && fallback) {
+      if (!routed || routed.primary !== current2 || routed.fallback !== fallback) {
+        routed = { primary: current2, fallback, engine: createRoutedTranslateEngine(current2, fallback) };
+      }
+      return routed.engine;
+    }
+    return current2 ?? fallback;
+  }
+  function onTranslateEngineChanged(listener) {
+    listeners5.add(listener);
+    return () => {
+      listeners5.delete(listener);
+    };
+  }
+  function isTranslateEngineAvailable(engine) {
+    let pending5 = availability.get(engine);
+    if (!pending5) {
+      pending5 = Promise.resolve().then(() => engine.available()).then((ok) => ok === true, () => false);
+      availability.set(engine, pending5);
+    }
+    return pending5;
+  }
+  var current2, fallback, routed, listeners5, availability;
+  var init_engine = __esm({
+    "lib/subtitle-translate/engine.ts"() {
+      init_engine_router();
+      current2 = null;
+      fallback = null;
+      routed = null;
+      listeners5 = /* @__PURE__ */ new Set();
+      availability = /* @__PURE__ */ new WeakMap();
+    }
+  });
+
+  // lib/subtitle-translate/use-translate-engine.ts
+  function useAvailableTranslateEngine(active3 = true) {
+    const [engine, setEngine] = useState(null);
+    useEffect(() => {
+      if (!active3) {
+        setEngine(null);
+        return;
+      }
+      let alive = true;
+      const check = () => {
+        const candidate = getTranslateEngine();
+        if (!candidate) {
+          setEngine(null);
+          return;
+        }
+        void isTranslateEngineAvailable(candidate).then((ok) => {
+          if (alive) setEngine(ok && getTranslateEngine() === candidate ? candidate : null);
+        });
+      };
+      check();
+      const off = onTranslateEngineChanged(check);
+      return () => {
+        alive = false;
+        off();
+      };
+    }, [active3]);
+    return engine;
+  }
+  var init_use_translate_engine = __esm({
+    "lib/subtitle-translate/use-translate-engine.ts"() {
+      init_react_shim();
+      init_engine();
+    }
+  });
+
+  // lib/subtitle-translate/pack-download.ts
+  function downloadErrorNoticeKey(error) {
+    if (isTranslateCancelled(error)) return null;
+    return isPackUnavailable(error) ? "subtitleTranslationPackUnavailable" : "subtitleTranslationFailed";
+  }
+  function onPackReady(listener) {
+    readyListeners.add(listener);
+    return () => {
+      readyListeners.delete(listener);
+    };
+  }
+  var readyListeners;
+  var init_pack_download = __esm({
+    "lib/subtitle-translate/pack-download.ts"() {
+      init_engine();
+      readyListeners = /* @__PURE__ */ new Set();
+    }
+  });
+
+  // lib/subtitle-translate/prefetch.ts
+  function prefetchWindow(cues, at, maxLines = PREFETCH_WINDOW_LINES, maxSeconds = PREFETCH_WINDOW_SECONDS) {
+    const first = cues.findIndex((cue) => cue.end >= at);
+    if (first < 0) return { lines: [], refillAt: Infinity };
+    const picked = [];
+    for (let i = first; i < cues.length && picked.length < maxLines; i += 1) {
+      if (cues[i].start > at + maxSeconds) break;
+      picked.push(cues[i]);
+    }
+    if (picked.length === 0) return { lines: [], refillAt: cues[first].start };
+    const last2 = picked[picked.length - 1];
+    const middle = picked[Math.floor(picked.length / 2)];
+    const refillAt = first + picked.length >= cues.length ? Infinity : Math.max(at + 1, Math.min(middle.start, last2.start));
+    return { lines: picked.map((cue) => cue.text), refillAt };
+  }
+  async function wantsSlidingPrefetch(engine, from, to) {
+    if (await chosenEngineId(engine, from, to) === "bergamot") return true;
+    if (!engine.lowMemory) return false;
+    try {
+      return await engine.lowMemory() === true;
+    } catch {
+      return false;
+    }
+  }
+  var PREFETCH_WINDOW_LINES, PREFETCH_WINDOW_SECONDS;
+  var init_prefetch = __esm({
+    "lib/subtitle-translate/prefetch.ts"() {
+      init_engine();
+      PREFETCH_WINDOW_LINES = 40;
+      PREFETCH_WINDOW_SECONDS = 150;
+    }
+  });
+
+  // lib/subtitle-translate/targets.ts
+  async function supports(engine, from, to) {
+    if (!engine.supports) return true;
+    try {
+      return await engine.supports(from, to) === true;
+    } catch {
+      return false;
+    }
+  }
+  async function translatableTargets(engine, codes) {
+    const results = await Promise.all(codes.map(async (code) => {
+      if (code !== SOURCE) return await supports(engine, SOURCE, code) ? code : null;
+      for (const from of TO_ENGLISH_SOURCES) {
+        if (await supports(engine, from, SOURCE)) return code;
+      }
+      return null;
+    }));
+    return new Set(results.filter((code) => code !== null));
+  }
+  function targetOptions(codes, available, selected, names, markUnavailable) {
+    const out = [];
+    for (const code of codes) {
+      const name = names[code] ?? code.toUpperCase();
+      if (!available || available.has(code)) out.push({ value: code, label: name });
+      else if (code === selected) out.push({ value: code, label: markUnavailable(name) });
+    }
+    return out;
+  }
+  function useTranslatableTargets(engine, codes) {
+    const [available, setAvailable] = useState(null);
+    const key = codes.join(",");
+    useEffect(() => {
+      setAvailable(null);
+      if (!engine) return;
+      let perEngine = cache3.get(engine);
+      if (!perEngine) {
+        perEngine = /* @__PURE__ */ new Map();
+        cache3.set(engine, perEngine);
+      }
+      let pending5 = perEngine.get(key);
+      if (!pending5) {
+        pending5 = translatableTargets(engine, key.split(","));
+        perEngine.set(key, pending5);
+      }
+      let alive = true;
+      pending5.then((set) => {
+        if (alive) setAvailable(set);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [engine, key]);
+    return available;
+  }
+  var SOURCE, TO_ENGLISH_SOURCES, cache3;
+  var init_targets = __esm({
+    "lib/subtitle-translate/targets.ts"() {
+      init_react_shim();
+      SOURCE = "en";
+      TO_ENGLISH_SOURCES = ["sv", "de", "fr", "es"];
+      cache3 = /* @__PURE__ */ new WeakMap();
+    }
+  });
+
   // lib/barcode/barcode-samplers.ts
   function toLinear(c) {
     const v = c / 255;
@@ -16671,11 +19745,11 @@
   });
 
   // lib/barcode/barcode-settings.ts
-  function pick(value, allowed, fallback) {
-    return allowed.includes(value) ? value : fallback;
+  function pick(value, allowed, fallback2) {
+    return allowed.includes(value) ? value : fallback2;
   }
-  function bool(value, fallback) {
-    return typeof value === "boolean" ? value : fallback;
+  function bool(value, fallback2) {
+    return typeof value === "boolean" ? value : fallback2;
   }
   function getBarcodeSettings() {
     const d = DEFAULT_BARCODE_SETTINGS;
@@ -16828,29 +19902,29 @@
   function createSamplerState() {
     return { lastTime: Number.NaN, settleUntil: 0, inFlight: false, failures: 0, pauseUntil: 0 };
   }
-  function recordSampleResult(state3, ok, now2 = Date.now()) {
-    state3.inFlight = false;
+  function recordSampleResult(state4, ok, now2 = Date.now()) {
+    state4.inFlight = false;
     if (ok) {
-      state3.failures = 0;
+      state4.failures = 0;
       return false;
     }
-    state3.failures += 1;
-    if (state3.failures < MAX_FAILED_SAMPLES) return false;
-    state3.failures = 0;
-    state3.pauseUntil = now2 + FAILURE_PAUSE_MS;
+    state4.failures += 1;
+    if (state4.failures < MAX_FAILED_SAMPLES) return false;
+    state4.failures = 0;
+    state4.pauseUntil = now2 + FAILURE_PAUSE_MS;
     return true;
   }
-  function decideSample(input, state3) {
+  function decideSample(input, state4) {
     const { now: now2, time, duration, columns, colors } = input;
-    const prev = state3.lastTime;
+    const prev = state4.lastTime;
     const jumped = !Number.isFinite(prev) || Math.abs(time - prev) > SEEK_JUMP_S;
     const advancing = Number.isFinite(prev) && time - prev > MIN_ADVANCE_S;
-    state3.lastTime = time;
+    state4.lastTime = time;
     if (jumped) {
-      state3.settleUntil = now2 + SETTLE_MS;
+      state4.settleUntil = now2 + SETTLE_MS;
       return -1;
     }
-    if (!advancing || state3.inFlight || now2 < state3.pauseUntil || now2 < state3.settleUntil) return -1;
+    if (!advancing || state4.inFlight || now2 < state4.pauseUntil || now2 < state4.settleUntil) return -1;
     const i = columnIndex(time, duration, columns);
     if (i < 0) return -1;
     if (colors && colors[i]) return -1;
@@ -16874,7 +19948,7 @@
   function profileParam() {
     return encodeURIComponent(getActiveProfileId() ?? "default");
   }
-  function emit3() {
+  function emit4() {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(BARCODES_CHANGED_EVENT));
   }
   function emitSyncWorthy() {
@@ -16907,7 +19981,7 @@
       }
       loadedFor2 = profile;
       loading = null;
-      emit3();
+      emit4();
       return listBarcodes();
     })();
     return loading;
@@ -16945,13 +20019,13 @@
   function recordColumn(meta, columns, i, color) {
     if (incognitoBlocks("barcode")) return;
     const now2 = (/* @__PURE__ */ new Date()).toISOString();
-    const current2 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
-    const next = withColumn(current2, i, color, now2);
-    if (next === current2 && items.has(meta.id)) return;
+    const current3 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
+    const next = withColumn(current3, i, color, now2);
+    if (next === current3 && items.has(meta.id)) return;
     items.set(meta.id, next);
     dirty.add(meta.id);
     schedule2(meta.id);
-    emit3();
+    emit4();
   }
   async function flushBarcode(id) {
     const t = timers.get(id);
@@ -16967,7 +20041,7 @@
     if (!b) return;
     items.set(id, markComplete(b, endAt, (/* @__PURE__ */ new Date()).toISOString()));
     dirty.add(id);
-    emit3();
+    emit4();
     await flushBarcode(id);
     emitSyncWorthy();
   }
@@ -16975,7 +20049,7 @@
     const b = items.get(id);
     if (!b) return;
     items.set(id, { ...b, meta });
-    emit3();
+    emit4();
     await put2(id);
   }
   function onBarcodesChanged(listener) {
@@ -17114,15 +20188,15 @@
     return isTvSurface() ? 10 : 6;
   }
   function rememberResponse(key, entry) {
-    cache3.delete(key);
-    cache3.set(key, entry);
-    if (cache3.size <= CACHE_MAX_ENTRIES) return;
+    cache4.delete(key);
+    cache4.set(key, entry);
+    if (cache4.size <= CACHE_MAX_ENTRIES) return;
     const now2 = Date.now();
-    for (const [k, v] of cache3) if (v.expiresAt <= now2) cache3.delete(k);
-    while (cache3.size > CACHE_MAX_ENTRIES) {
-      const oldest = cache3.keys().next().value;
+    for (const [k, v] of cache4) if (v.expiresAt <= now2) cache4.delete(k);
+    while (cache4.size > CACHE_MAX_ENTRIES) {
+      const oldest = cache4.keys().next().value;
       if (oldest === void 0) break;
-      cache3.delete(oldest);
+      cache4.delete(oldest);
     }
   }
   function classifyRequestGroup(pathAndQuery) {
@@ -17211,14 +20285,14 @@
         }
       };
       const bypass = setTimeout(() => {
-        const index = queue.findIndex((entry) => entry.seq === seq);
-        if (index < 0) return;
-        queue.splice(index, 1);
+        const index2 = queue.findIndex((entry) => entry.seq === seq);
+        if (index2 < 0) return;
+        queue.splice(index2, 1);
         item.start();
       }, QUEUE_BYPASS_MS);
       const onAbort = () => {
-        const index = queue.findIndex((entry) => entry.seq === seq);
-        if (index >= 0) queue.splice(index, 1);
+        const index2 = queue.findIndex((entry) => entry.seq === seq);
+        if (index2 >= 0) queue.splice(index2, 1);
         cleanup();
         reject(new DOMException("Aborted", "AbortError"));
       };
@@ -17272,12 +20346,12 @@
       if (cachedError && cachedError.expiresAt > now2) {
         throw new Error(cachedError.message);
       }
-      const cached = cache3.get(key);
+      const cached = cache4.get(key);
       if (cached && cached.expiresAt > now2) {
         return cached.data;
       }
     }
-    const existing = inflight3.get(key);
+    const existing = inflight4.get(key);
     if (existing) return withAbortSignal(existing, options.signal);
     const request = (async () => {
       const release = await acquireRequestSlot(options.priority ?? "normal", requestGroup);
@@ -17322,12 +20396,12 @@
       }
       throw error;
     }).finally(() => {
-      inflight3.delete(key);
+      inflight4.delete(key);
     });
-    inflight3.set(key, request);
+    inflight4.set(key, request);
     return withAbortSignal(request, options.signal);
   }
-  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache3, CACHE_MAX_ENTRIES, errorCache, inflight3, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
+  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache4, CACHE_MAX_ENTRIES, errorCache, inflight4, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
   var init_api_json_cache = __esm({
     "lib/services/api-json-cache.ts"() {
       init_tv_focus_shim();
@@ -17335,10 +20409,10 @@
       init_fetch_client();
       DEFAULT_TTL_MS = 2 * 6e4;
       QUEUE_BYPASS_MS = 8e3;
-      cache3 = /* @__PURE__ */ new Map();
+      cache4 = /* @__PURE__ */ new Map();
       CACHE_MAX_ENTRIES = 400;
       errorCache = /* @__PURE__ */ new Map();
-      inflight3 = /* @__PURE__ */ new Map();
+      inflight4 = /* @__PURE__ */ new Map();
       queue = [];
       activeRequests = 0;
       queueSeq = 0;
@@ -17363,12 +20437,12 @@
     const key = params.toString();
     const now2 = Date.now();
     if (!options.forceRefresh) {
-      const cached = cache4.get(key);
+      const cached = cache5.get(key);
       if (cached && cached.expiresAt > now2) {
         return cached.data;
       }
     }
-    const existing = inflight4.get(key);
+    const existing = inflight5.get(key);
     if (existing) return withAbortSignal2(existing, options.signal);
     const request = fetchApiJsonCached(`/api/wiki?${key}`, {
       timeoutMs: options.timeoutMs ?? 5200,
@@ -17379,24 +20453,24 @@
       forceRefresh: options.forceRefresh,
       priority: "normal"
     }).then((data) => {
-      cache4.set(key, {
+      cache5.set(key, {
         expiresAt: Date.now() + WIKI_TTL_MS,
         data
       });
       return data;
     }).finally(() => {
-      inflight4.delete(key);
+      inflight5.delete(key);
     });
-    inflight4.set(key, request);
+    inflight5.set(key, request);
     return withAbortSignal2(request, options.signal);
   }
-  var WIKI_TTL_MS, cache4, inflight4;
+  var WIKI_TTL_MS, cache5, inflight5;
   var init_wiki_request_cache = __esm({
     "lib/services/wiki-request-cache.ts"() {
       init_api_json_cache();
       WIKI_TTL_MS = 5 * 6e4;
-      cache4 = /* @__PURE__ */ new Map();
-      inflight4 = /* @__PURE__ */ new Map();
+      cache5 = /* @__PURE__ */ new Map();
+      inflight5 = /* @__PURE__ */ new Map();
     }
   });
 
@@ -17409,8 +20483,8 @@
     }
     return out;
   }
-  function cutSynopsis(text2, max = SYNOPSIS_MAX) {
-    const clean = text2.replace(/\s+/g, " ").trim();
+  function cutSynopsis(text3, max = SYNOPSIS_MAX) {
+    const clean = text3.replace(/\s+/g, " ").trim();
     if (clean.length <= max) return clean;
     const cut = clean.slice(0, max);
     const space = cut.lastIndexOf(" ");
@@ -17475,17 +20549,17 @@
   function ensureBarcodeMeta(b) {
     if (b.meta !== void 0) return Promise.resolve(b.meta);
     if (b.tmdbId == null) return Promise.resolve(null);
-    const pending4 = inflight5.get(b.id);
-    if (pending4) return pending4;
+    const pending5 = inflight6.get(b.id);
+    if (pending5) return pending5;
     const task = chain.then(async () => {
-      const current2 = getBarcode(b.id);
-      if (current2 && current2.meta !== void 0) return current2.meta;
+      const current3 = getBarcode(b.id);
+      if (current3 && current3.meta !== void 0) return current3.meta;
       const meta = await fetchPosterMeta(b.tmdbId);
       if (meta) await setBarcodeMeta(b.id, meta);
       await new Promise((resolve) => setTimeout(resolve, GAP_MS));
       return meta;
-    }).finally(() => inflight5.delete(b.id));
-    inflight5.set(b.id, task);
+    }).finally(() => inflight6.delete(b.id));
+    inflight6.set(b.id, task);
     chain = task.catch(() => void 0);
     return task;
   }
@@ -17494,13 +20568,13 @@
     if (b) void ensureBarcodeMeta(b).catch(() => {
     });
   }
-  var GAP_MS, inflight5, chain;
+  var GAP_MS, inflight6, chain;
   var init_barcode_meta = __esm({
     "lib/barcode/barcode-meta.ts"() {
       init_barcode_poster();
       init_barcode_store();
       GAP_MS = 250;
-      inflight5 = /* @__PURE__ */ new Map();
+      inflight6 = /* @__PURE__ */ new Map();
       chain = Promise.resolve();
     }
   });
@@ -17531,6 +20605,7 @@
   function useBarcodeRecorder(args) {
     const [settings, setSettings] = useState(getBarcodeSettings);
     useEffect(() => onBarcodeSettingsChanged(() => setSettings(getBarcodeSettings())), []);
+    const barcodesLocked = useFeatureLocked("movieBarcodes");
     const isEpisode = args.mediaType === "tv";
     const barcodeId = barcodeIdFor(args);
     const [hasBarcode, setHasBarcode] = useState(() => barcodeId ? getBarcode(barcodeId) != null : false);
@@ -17542,9 +20617,11 @@
       return onBarcodesChanged(check);
     }, [barcodeId]);
     const playerState = playerBarcodeState({
+      // Supporter (movieBarcodes): utan nivån samlas inget in och remsan syns
+      // inte — valet i inställningarna ligger kvar.
       id: barcodeId,
       capable: true,
-      enabled: settings.enabled,
+      enabled: settings.enabled && !barcodesLocked,
       showStrip: settings.showStripInPlayer,
       scopeOk: !isEpisode || settings.scope === "movies+episodes",
       playing: args.playing,
@@ -17557,7 +20634,7 @@
     useEffect(() => {
       if (!applies || !id) return;
       void loadBarcodes();
-      const state3 = createSamplerState();
+      const state4 = createSamplerState();
       const columns = settings.columns;
       const timer4 = setInterval(() => {
         const snap = args.snapshotRef.current;
@@ -17569,12 +20646,12 @@
           duration: snap.totalDuration,
           columns: n,
           colors: existing?.colors ?? null
-        }, state3);
+        }, state4);
         if (i < 0) return;
-        state3.inFlight = true;
+        state4.inFlight = true;
         const now2 = metaRef.current;
         void sampleColor(now2.engine, now2.videoRef?.current ?? null).then((color) => {
-          const pausing = recordSampleResult(state3, color != null);
+          const pausing = recordSampleResult(state4, color != null);
           if (!color) {
             if (pausing) {
               logDisabled(`${id}: ${MAX_FAILED_SAMPLES} f\xE4rgprov i rad misslyckades (${now2.engine}) \u2014 paus ${FAILURE_PAUSE_MS / 1e3} s, sedan nytt f\xF6rs\xF6k`);
@@ -17617,6 +20694,7 @@
   var init_use_barcode_recorder = __esm({
     "lib/barcode/use-barcode-recorder.ts"() {
       init_react_shim();
+      init_use_supporter();
       init_barcode_samplers();
       init_barcode_settings();
       init_barcode_id();
@@ -17656,14 +20734,14 @@
     return { background: `${head}${stops.join(",")})`, underlay };
   }
   function cachedBarcodeBackground(key, colors, unseen, shape, tailFrom2 = null) {
-    const hit = cache5.get(key);
+    const hit = cache6.get(key);
     if (hit) return hit;
     const value = barcodeBackground(colors, unseen, shape, tailFrom2);
-    if (cache5.size >= CACHE_MAX) cache5.delete(cache5.keys().next().value);
-    cache5.set(key, value);
+    if (cache6.size >= CACHE_MAX) cache6.delete(cache6.keys().next().value);
+    cache6.set(key, value);
     return value;
   }
-  var HATCH_UNDERLAY, DIM, EMPTY3, TAIL, RING_HATCH, cache5, CACHE_MAX;
+  var HATCH_UNDERLAY, DIM, EMPTY3, TAIL, RING_HATCH, cache6, CACHE_MAX;
   var init_barcode_gradient = __esm({
     "lib/barcode/barcode-gradient.ts"() {
       HATCH_UNDERLAY = "repeating-linear-gradient(135deg,#1c1d23 0 3px,#111216 3px 7px)";
@@ -17671,7 +20749,7 @@
       EMPTY3 = "#141519";
       TAIL = "#0b0b0d";
       RING_HATCH = ["#1b1c22", "#111216"];
-      cache5 = /* @__PURE__ */ new Map();
+      cache6 = /* @__PURE__ */ new Map();
       CACHE_MAX = 400;
     }
   });
@@ -17752,36 +20830,36 @@
       init_barcode_strip();
       init_jsx_runtime_shim();
       CHIP_MS = 5e3;
-      PlayerBarcodeStrip = memo(function PlayerBarcodeStrip2({ state: state3, duration, tv, hoverable }) {
+      PlayerBarcodeStrip = memo(function PlayerBarcodeStrip2({ state: state4, duration, tv, hoverable }) {
         const { t } = useLang();
-        const [barcode, setBarcode] = useState(() => state3.id ? getBarcode(state3.id) : null);
+        const [barcode, setBarcode] = useState(() => state4.id ? getBarcode(state4.id) : null);
         const [unseen, setUnseen] = useState(() => getBarcodeSettings().unseenStyle);
         const [hover, setHover] = useState(null);
         const [chipUntil, setChipUntil] = useState(0);
         useEffect(() => {
-          if (!state3.id) return;
-          const id = state3.id;
+          if (!state4.id) return;
+          const id = state4.id;
           const read10 = () => setBarcode(getBarcode(id));
           read10();
           return onBarcodesChanged(read10);
-        }, [state3.id]);
+        }, [state4.id]);
         useEffect(() => onBarcodeSettingsChanged(() => setUnseen(getBarcodeSettings().unseenStyle)), []);
         useEffect(() => {
-          if (!state3.status) return;
+          if (!state4.status) return;
           setChipUntil(Date.now() + CHIP_MS);
           const timer4 = setTimeout(() => setChipUntil(0), CHIP_MS);
           return () => clearTimeout(timer4);
-        }, [state3.status]);
+        }, [state4.status]);
         const shown = useMemo(() => {
           if (barcode) return barcode;
-          if (!state3.id || !state3.recording) return null;
+          if (!state4.id || !state4.recording) return null;
           const columns = getBarcodeSettings().columns;
-          return { id: state3.id, tmdbId: null, title: "", year: null, posterUrl: null, duration, columns, colors: new Array(columns).fill(null), updatedAt: "empty" };
-        }, [barcode, state3.id, state3.recording, duration]);
-        if (!state3.showStrip || !shown) return null;
+          return { id: state4.id, tmdbId: null, title: "", year: null, posterUrl: null, duration, columns, colors: new Array(columns).fill(null), updatedAt: "empty" };
+        }, [barcode, state4.id, state4.recording, duration]);
+        if (!state4.showStrip || !shown) return null;
         const d = shown.duration > 0 ? shown.duration : duration;
         const hoverColor = hover != null ? shown.colors[columnIndex(hover * d, d, shown.columns)] : null;
-        const chipText = state3.status === "recording" ? t("barcodeRecording") : state3.status === "paused" ? t("barcodePaused") : state3.status === "off" ? t("barcodeOff") : null;
+        const chipText = state4.status === "recording" ? t("barcodeRecording") : state4.status === "paused" ? t("barcodePaused") : state4.status === "off" ? t("barcodeOff") : null;
         const onMove = (e) => {
           if (!hoverable) return;
           const r = e.currentTarget.getBoundingClientRect();
@@ -17941,18 +21019,18 @@
     if (c.includes("vorbis")) return { family: "vorbis", atmos: false, dtsHd: false };
     return null;
   }
-  function releaseAudioFamily(text2) {
-    if (TRUEHD.test(text2)) return "truehd";
-    if (DTS_X.test(text2) || DTS_HD.test(text2) || DTS.test(text2)) return "dts";
-    if (DDP.test(text2)) return "ddp";
-    if (DD.test(text2)) return "dd";
-    if (AAC.test(text2)) return "aac";
-    if (FLAC.test(text2)) return "flac";
-    if (OPUS.test(text2)) return "opus";
+  function releaseAudioFamily(text3) {
+    if (TRUEHD.test(text3)) return "truehd";
+    if (DTS_X.test(text3) || DTS_HD.test(text3) || DTS.test(text3)) return "dts";
+    if (DDP.test(text3)) return "ddp";
+    if (DD.test(text3)) return "dd";
+    if (AAC.test(text3)) return "aac";
+    if (FLAC.test(text3)) return "flac";
+    if (OPUS.test(text3)) return "opus";
     return null;
   }
-  function releaseChannels(text2) {
-    const match = CHANNELS.exec(text2.replace(/h\.?26[45]|x26[45]/gi, " "));
+  function releaseChannels(text3) {
+    const match = CHANNELS.exec(text3.replace(/h\.?26[45]|x26[45]/gi, " "));
     if (!match) return null;
     return Number(match[1]) + Number(match[2]);
   }
@@ -18004,29 +21082,29 @@
     const channels = engineChannels ?? (releaseApplies ? releaseChannels(releaseText) : null);
     return { family, codec, channels, atmos };
   }
-  function releaseSourceLabel(text2) {
-    if (/\bremux\b/i.test(text2)) return "REMUX";
-    if (/blu[.\s_-]?ray|\bbd[.\s_-]?rip\b|\bbr[.\s_-]?rip\b|\bbdremux\b/i.test(text2)) return "BluRay";
-    if (/\bweb[.\s_-]?dl\b|\bwebdl\b/i.test(text2)) return "WEB-DL";
-    if (/\bweb[.\s_-]?rip\b/i.test(text2)) return "WEBRip";
-    if (/\bhdtv\b/i.test(text2)) return "HDTV";
-    if (/\bdvd(?:rip|r|5|9)?\b/i.test(text2)) return "DVD";
+  function releaseSourceLabel(text3) {
+    if (/\bremux\b/i.test(text3)) return "REMUX";
+    if (/blu[.\s_-]?ray|\bbd[.\s_-]?rip\b|\bbr[.\s_-]?rip\b|\bbdremux\b/i.test(text3)) return "BluRay";
+    if (/\bweb[.\s_-]?dl\b|\bwebdl\b/i.test(text3)) return "WEB-DL";
+    if (/\bweb[.\s_-]?rip\b/i.test(text3)) return "WEBRip";
+    if (/\bhdtv\b/i.test(text3)) return "HDTV";
+    if (/\bdvd(?:rip|r|5|9)?\b/i.test(text3)) return "DVD";
     return null;
   }
   function titleChipText(chip) {
     return chip.parts.map((part) => part.text).join(" \xB7 ");
   }
   function playerTitleChips(input) {
-    const text2 = input.releaseText ?? "";
+    const text3 = input.releaseText ?? "";
     const chips = [];
     const push = (kind, parts) => {
       if (parts.length > 0) chips.push({ kind, parts, priority: CHIP_PRIORITY[kind] });
     };
-    const resolution = resolutionLabelFromSize(input.engineVideo?.width, input.engineVideo?.height) ?? resolutionLabelFromHeight(streamResolution(text2));
+    const resolution = resolutionLabelFromSize(input.engineVideo?.width, input.engineVideo?.height) ?? resolutionLabelFromHeight(streamResolution(text3));
     if (resolution) push("resolution", [{ text: resolution }]);
-    const hdr = hdrFormatLabel(text2, input.engineVideo);
+    const hdr = hdrFormatLabel(text3, input.engineVideo);
     if (hdr) push("hdr", [hdr === "Dolby Vision" ? { text: hdr, icon: "dolby" } : { text: hdr }]);
-    const audio = audioFormatParts(text2, input.audioTrack);
+    const audio = audioFormatParts(text3, input.audioTrack);
     const track = input.audioTrack;
     const languageName2 = track ? track.title && COMMENTARY.test(track.title) ? input.commentaryLabel : audioLanguageLabel(track.language, input.uiLang) : null;
     const layout = channelLayoutLabel(audio.channels);
@@ -18040,7 +21118,7 @@
       push("audio", parts);
     }
     if (input.includeSource !== false) {
-      const source = releaseSourceLabel(text2);
+      const source = releaseSourceLabel(text3);
       if (source) push("source", [{ text: source }]);
     }
     const languageText = languageName2 ? [languageName2, layout].filter(Boolean).join(" ") : !(audio.codec || audio.atmos) ? layout : null;
@@ -18051,7 +21129,7 @@
     if (drop <= 0) return [...chips];
     const keep = Math.max(1, chips.length - drop);
     const kept = new Set(
-      [...chips].map((chip, index) => ({ chip, index })).sort((a, b) => a.chip.priority - b.chip.priority || a.index - b.index).slice(0, keep).map(({ chip }) => chip)
+      [...chips].map((chip, index2) => ({ chip, index: index2 })).sort((a, b) => a.chip.priority - b.chip.priority || a.index - b.index).slice(0, keep).map(({ chip }) => chip)
     );
     return chips.filter((chip) => kept.has(chip));
   }
@@ -18216,9 +21294,9 @@
     };
   }
   function onPlayerTitleMetaUpdated(listener) {
-    listeners4.add(listener);
+    listeners6.add(listener);
     return () => {
-      listeners4.delete(listener);
+      listeners6.delete(listener);
     };
   }
   function needsItem(entry) {
@@ -18246,7 +21324,7 @@
     const run = async (isRetry) => {
       if (cancelled) return;
       let networkError = false;
-      let changed = false;
+      let changed2 = false;
       let imdbId = knownImdb;
       let tmdbId = knownTmdbId || mappedTmdbId(kind, input.imdbId);
       if (wantsItem && !tmdbId && input.imdbId) {
@@ -18267,7 +21345,7 @@
           if (item) {
             rememberPlayerTitleMeta(kind, tmdbId, item);
             imdbId = imdbId || item.imdbId || null;
-            changed = true;
+            changed2 = true;
           }
         } catch {
           networkError = true;
@@ -18275,13 +21353,13 @@
       }
       if (deps.mdblistEnabled() && imdbId && deps.cachedRatings(imdbId) === void 0) {
         const ratings = await deps.fetchRatings(imdbId, kind).catch(() => null);
-        if (ratings) changed = true;
+        if (ratings) changed2 = true;
         else if (deps.cachedRatings(imdbId) === void 0) networkError = true;
       }
       if (cancelled) return;
-      if (changed) {
+      if (changed2) {
         onUpdate();
-        for (const listener of [...listeners4]) listener();
+        for (const listener of [...listeners6]) listener();
       }
       if (networkError && !isRetry) {
         timer4 = deps.setTimeout(() => schedule3(true), PLAYER_META_RETRY_DELAY_MS);
@@ -18304,7 +21382,7 @@
       cancelIdle?.();
     };
   }
-  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners4;
+  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners6;
   var init_player_title_meta = __esm({
     "lib/player-title-meta.ts"() {
       init_api_json_cache();
@@ -18356,7 +21434,7 @@
         }
       };
       attempted = /* @__PURE__ */ new Set();
-      listeners4 = /* @__PURE__ */ new Set();
+      listeners6 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -18394,11 +21472,11 @@
     return icon === "dolby" ? /* @__PURE__ */ jsx(DolbyGlyph, {}) : /* @__PURE__ */ jsx(SpeakerGlyph, {});
   }
   function ChipContent({ chip }) {
-    return /* @__PURE__ */ jsx(Fragment2, { children: chip.parts.map((part, index) => /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-[0.35em]", children: [
-      index > 0 ? /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "opacity-60", children: "\xB7" }) : null,
+    return /* @__PURE__ */ jsx(Fragment2, { children: chip.parts.map((part, index2) => /* @__PURE__ */ jsxs("span", { className: "inline-flex items-center gap-[0.35em]", children: [
+      index2 > 0 ? /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "opacity-60", children: "\xB7" }) : null,
       part.icon ? /* @__PURE__ */ jsx(ChipIcon, { icon: part.icon }) : null,
       part.text
-    ] }, `${index}-${part.text}`)) });
+    ] }, `${index2}-${part.text}`)) });
   }
   function TitleChipRow({ chips, maxLines, className }) {
     const rowRef = useRef(null);
@@ -18473,7 +21551,7 @@
         "p",
         {
           className: `vp-title-block-meta ${size === "landscape" ? "mt-0.5" : "mt-1.5"} flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-sm [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]`,
-          children: segments.flatMap((segment, index) => index === 0 ? [segment] : [/* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "flex-none text-white/30", children: "\xB7" }, `sep-${index}`), segment])
+          children: segments.flatMap((segment, index2) => index2 === 0 ? [segment] : [/* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "flex-none text-white/30", children: "\xB7" }, `sep-${index2}`), segment])
         }
       ) : null
     ] });
@@ -18503,20 +21581,20 @@
       const detail = event.detail;
       if (detail?.action) listener(detail.action);
     };
-    listeners5 += 1;
-    window.addEventListener(EVENT8, handler);
+    listeners7 += 1;
+    window.addEventListener(EVENT9, handler);
     return () => {
-      listeners5 -= 1;
-      window.removeEventListener(EVENT8, handler);
+      listeners7 -= 1;
+      window.removeEventListener(EVENT9, handler);
     };
   }
-  var EVENT8, listeners5;
+  var EVENT9, listeners7;
   var init_android_media_keys = __esm({
     "lib/android-media-keys.ts"() {
       "use client";
       init_key_hold();
-      EVENT8 = "lumio-media-key";
-      listeners5 = 0;
+      EVENT9 = "lumio-media-key";
+      listeners7 = 0;
     }
   });
 
@@ -18567,21 +21645,21 @@
   });
 
   // lib/subtitle-autopick.ts
-  function nextSubtitlePreference(current2, picked, manual) {
-    if (!manual) return current2;
+  function nextSubtitlePreference(current3, picked, manual) {
+    if (!manual) return current3;
     return picked ? { mode: "language", language: picked.language } : { mode: "off" };
   }
   function orderAutoPickLanguages(args) {
-    const settings = args.settingsLanguages.map((lang) => args.normalize(lang)).filter((lang, index, values) => Boolean(lang) && values.indexOf(lang) === index);
+    const settings = args.settingsLanguages.map((lang) => args.normalize(lang)).filter((lang, index2, values) => Boolean(lang) && values.indexOf(lang) === index2);
     const chosen = args.preference.mode === "language" ? args.normalize(args.preference.language) : null;
     return chosen ? [chosen, ...settings.filter((lang) => lang !== chosen)] : settings;
   }
   function pickAutoSubtitle(args) {
-    const current2 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
+    const current3 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
     const hitIn = (pool, lang) => {
       const hit2 = pool.find((option) => !args.isBlocked(option) && args.matchesLanguage(option, lang));
       if (!hit2) return null;
-      if (current2 && current2 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current2) && !args.isBlocked(current2) && args.matchesLanguage(current2, lang)) return current2;
+      if (current3 && current3 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current3) && !args.isBlocked(current3) && args.matchesLanguage(current3, lang)) return current3;
       return hit2;
     };
     const firstHit = (pool) => {
@@ -18878,43 +21956,43 @@
     }
     return learned;
   }
-  function trackSeekSample(state3, pos, wall, playing) {
-    if (!Number.isFinite(pos)) return { state: state3, done: null };
-    if (state3.lastPos == null || state3.lastWall == null) {
-      return { state: { ...state3, lastPos: pos, lastWall: wall, steadySince: wall }, done: null };
+  function trackSeekSample(state4, pos, wall, playing) {
+    if (!Number.isFinite(pos)) return { state: state4, done: null };
+    if (state4.lastPos == null || state4.lastWall == null) {
+      return { state: { ...state4, lastPos: pos, lastWall: wall, steadySince: wall }, done: null };
     }
-    const elapsedS = Math.max(0, (wall - state3.lastWall) / 1e3);
+    const elapsedS = Math.max(0, (wall - state4.lastWall) / 1e3);
     const expected = playing ? elapsedS * 2 : 0;
-    const delta = pos - state3.lastPos;
-    let pending4 = state3.pending;
-    let steadySince = state3.steadySince;
+    const delta = pos - state4.lastPos;
+    let pending5 = state4.pending;
+    let steadySince = state4.steadySince;
     let done = null;
-    const inWindow = pending4 != null && wall - pending4.lastJumpWall <= MERGE_WINDOW_MS;
+    const inWindow = pending5 != null && wall - pending5.lastJumpWall <= MERGE_WINDOW_MS;
     if (delta > expected + JUMP_SLACK_S) {
-      if (pending4 && inWindow) {
-        pending4 = { ...pending4, end: pos, lastJumpWall: wall };
+      if (pending5 && inWindow) {
+        pending5 = { ...pending5, end: pos, lastJumpWall: wall };
       } else {
-        if (pending4) done = { start: pending4.start, end: pending4.end };
+        if (pending5) done = { start: pending5.start, end: pending5.end };
         const steady = steadySince != null && wall - steadySince >= STEADY_MS;
-        pending4 = steady ? { start: state3.lastPos, end: pos, lastJumpWall: wall } : null;
+        pending5 = steady ? { start: state4.lastPos, end: pos, lastJumpWall: wall } : null;
       }
       steadySince = wall;
     } else if (delta < -JUMP_SLACK_S) {
-      if (pending4 && inWindow) {
-        pending4 = pos <= pending4.start + 1 ? null : { ...pending4, end: pos, lastJumpWall: wall };
-      } else if (pending4) {
-        done = { start: pending4.start, end: pending4.end };
-        pending4 = null;
+      if (pending5 && inWindow) {
+        pending5 = pos <= pending5.start + 1 ? null : { ...pending5, end: pos, lastJumpWall: wall };
+      } else if (pending5) {
+        done = { start: pending5.start, end: pending5.end };
+        pending5 = null;
       }
       steadySince = wall;
-    } else if (pending4 && !inWindow) {
-      done = { start: pending4.start, end: pending4.end };
-      pending4 = null;
+    } else if (pending5 && !inWindow) {
+      done = { start: pending5.start, end: pending5.end };
+      pending5 = null;
     }
-    return { state: { lastPos: pos, lastWall: wall, steadySince, pending: pending4 }, done };
+    return { state: { lastPos: pos, lastWall: wall, steadySince, pending: pending5 }, done };
   }
-  function flushSeekTracker(state3) {
-    return state3.pending ? { start: state3.pending.start, end: state3.pending.end } : null;
+  function flushSeekTracker(state4) {
+    return state4.pending ? { start: state4.pending.start, end: state4.pending.end } : null;
   }
   var START_REGION_FRACTION, END_REGION_FRACTION, MIN_SKIP_S, MATCH_TOLERANCE_S, LEARN_STREAK, MAX_OBS_PER_SERIES, MAX_SERIES2, MERGE_WINDOW_MS, STEADY_MS, JUMP_SLACK_S, SEEK_TRACKER_INITIAL;
   var init_learned_skip = __esm({
@@ -18953,10 +22031,10 @@
   }
   function getLearnSkipsEnabled() {
     if (typeof window === "undefined") return true;
-    return getScopedStorageItem(KEY_ENABLED3) !== "0";
+    return getScopedStorageItem(KEY_ENABLED4) !== "0";
   }
   function setLearnSkipsEnabled(on) {
-    setScopedStorageItem(KEY_ENABLED3, on ? "1" : "0");
+    setScopedStorageItem(KEY_ENABLED4, on ? "1" : "0");
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(LEARNED_SKIPS_EVENT));
   }
   function recordLearnedSkip(seriesId, obs) {
@@ -18983,14 +22061,14 @@
     window.addEventListener(LEARNED_SKIPS_EVENT, listener);
     return () => window.removeEventListener(LEARNED_SKIPS_EVENT, listener);
   }
-  var KEY11, KEY_ENABLED3, LEARNED_SKIPS_EVENT;
+  var KEY11, KEY_ENABLED4, LEARNED_SKIPS_EVENT;
   var init_learned_skip_store = __esm({
     "lib/learned-skip-store.ts"() {
       "use client";
       init_profile_storage_shim();
       init_learned_skip();
       KEY11 = "learned_skips_v1";
-      KEY_ENABLED3 = "playback_learnSkips";
+      KEY_ENABLED4 = "playback_learnSkips";
       LEARNED_SKIPS_EVENT = "lumio-learned-skips-changed";
     }
   });
@@ -19001,12 +22079,12 @@
   }
   function setFilmVideoTuning(tuning) {
     filmTuning = { ...tuning };
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT9));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT10));
   }
   function clearFilmVideoTuning() {
     if (!filmTuning) return;
     filmTuning = null;
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT9));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT10));
   }
   function isVideoTuningActive(tuning) {
     return Object.keys(DEFAULT_TUNING).some((key) => tuning[key] !== DEFAULT_TUNING[key]);
@@ -19038,13 +22116,13 @@
   }
   function setVideoTuning(tuning) {
     setScopedStorageItem(KEY12, JSON.stringify(tuning));
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT9));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT10));
   }
   function onVideoTuningChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT9, listener);
-    return () => window.removeEventListener(EVENT9, listener);
+    window.addEventListener(EVENT10, listener);
+    return () => window.removeEventListener(EVENT10, listener);
   }
   function getRenderTuning() {
     if (typeof window === "undefined") return { ...DEFAULT_RENDER_TUNING };
@@ -19067,7 +22145,7 @@
   }
   function setRenderTuning(tuning) {
     setScopedStorageItem(RENDER_KEY, JSON.stringify(tuning));
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT9));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT10));
   }
   function renderTuningProperties(t, isNetworkStream = false) {
     const props = [
@@ -19103,7 +22181,7 @@
     const mul = (v) => (1 + v / 100).toFixed(3);
     return `brightness(${mul(t.brightness)}) contrast(${mul(t.contrast)}) saturate(${mul(t.saturation)})`;
   }
-  var DEFAULT_TUNING, TUNING_PRESETS, KEY12, EVENT9, filmTuning, TONE_MAPPINGS, DEFAULT_RENDER_TUNING, RENDER_KEY;
+  var DEFAULT_TUNING, TUNING_PRESETS, KEY12, EVENT10, filmTuning, TONE_MAPPINGS, DEFAULT_RENDER_TUNING, RENDER_KEY;
   var init_video_tuning = __esm({
     "lib/video-tuning.ts"() {
       "use client";
@@ -19117,7 +22195,7 @@
         sharp: { labelKey: "vtPresetSharp", patch: { sharpen: 0.6, saturation: 8 } }
       };
       KEY12 = "video_tuning";
-      EVENT9 = "lumio-video-tuning-changed";
+      EVENT10 = "lumio-video-tuning-changed";
       filmTuning = null;
       TONE_MAPPINGS = ["auto", "hable", "mobius", "reinhard", "bt.2390"];
       DEFAULT_RENDER_TUNING = {
@@ -19152,13 +22230,13 @@
   }
   function setAudioTuning(tuning) {
     setScopedStorageItem(KEY13, JSON.stringify(tuning));
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT10));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT11));
   }
   function onAudioTuningChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT10, listener);
-    return () => window.removeEventListener(EVENT10, listener);
+    window.addEventListener(EVENT11, listener);
+    return () => window.removeEventListener(EVENT11, listener);
   }
   function audioTuningFilters(t) {
     const filters = [];
@@ -19167,7 +22245,7 @@
     if (t.normalize) filters.push("lavfi=[dynaudnorm=f=250:g=15]");
     return filters;
   }
-  var DEFAULT_AUDIO_TUNING, KEY13, EVENT10;
+  var DEFAULT_AUDIO_TUNING, KEY13, EVENT11;
   var init_audio_tuning = __esm({
     "lib/audio-tuning.ts"() {
       "use client";
@@ -19179,7 +22257,1664 @@
         downmixStereo: false
       };
       KEY13 = "audio_tuning";
-      EVENT10 = "lumio-audio-tuning-changed";
+      EVENT11 = "lumio-audio-tuning-changed";
+    }
+  });
+
+  // lib/supporter/link.ts
+  function createSupporterLink(options) {
+    const now2 = options.now ?? Date.now;
+    let session2 = 0;
+    let timer4 = null;
+    let snapshot = IDLE_LINK;
+    const emit7 = (next) => {
+      snapshot = next;
+      options.onChange(next);
+    };
+    const stopTimer = () => {
+      if (timer4 !== null) clearTimeout(timer4);
+      timer4 = null;
+    };
+    const poll = async (id, code, intervalMs) => {
+      if (id !== session2) return;
+      if (snapshot.expiresAt !== null && now2() >= snapshot.expiresAt) {
+        emit7({ ...snapshot, phase: "expired" });
+        return;
+      }
+      let result;
+      try {
+        result = await pollSupporterLink(code);
+      } catch {
+        result = { status: "pending" };
+      }
+      if (id !== session2) return;
+      switch (result.status) {
+        case "ok":
+          setSupporterStatus(result.supporter);
+          emit7({ ...snapshot, phase: "done", reason: null });
+          return;
+        case "expired":
+          emit7({ ...snapshot, phase: "expired" });
+          return;
+        case "denied":
+          emit7({ ...snapshot, phase: "denied", reason: result.reason ?? null });
+          return;
+        case "error":
+          emit7({ ...snapshot, phase: "error", reason: result.error ?? null });
+          return;
+        default:
+          timer4 = setTimeout(() => void poll(id, code, intervalMs), intervalMs);
+      }
+    };
+    return {
+      async start() {
+        stopTimer();
+        const id = ++session2;
+        emit7({ ...IDLE_LINK, phase: "starting" });
+        try {
+          const link = await startSupporterLink(options.deviceName);
+          if (id !== session2) return;
+          const intervalMs = Math.max(2, Number(link.interval) || 3) * 1e3;
+          emit7({ phase: "waiting", code: link.code, url: link.url, expiresAt: now2() + (Number(link.expiresIn) || 900) * 1e3, reason: null });
+          if (options.openUrl) void options.openUrl(link.url);
+          timer4 = setTimeout(() => void poll(id, link.code, intervalMs), intervalMs);
+        } catch (error) {
+          if (id !== session2) return;
+          emit7({ ...IDLE_LINK, phase: "error", reason: error instanceof SupporterApiError ? error.code : "network" });
+        }
+      },
+      cancel() {
+        session2 += 1;
+        stopTimer();
+        emit7(IDLE_LINK);
+      },
+      /** Öppnar sidan igen (användaren stängde fliken). */
+      reopen() {
+        if (snapshot.url && options.openUrl) void options.openUrl(snapshot.url);
+      },
+      snapshot: () => snapshot
+    };
+  }
+  function useSupporterLink({ openUrl, deviceName, autoStart = false } = {}) {
+    const [snapshot, setSnapshot] = useState(IDLE_LINK);
+    const openRef = useRef(openUrl);
+    openRef.current = openUrl;
+    const controllerRef = useRef(null);
+    if (!controllerRef.current) {
+      controllerRef.current = createSupporterLink({
+        onChange: setSnapshot,
+        openUrl: openUrl ? (url) => openRef.current?.(url) : void 0,
+        deviceName
+      });
+    }
+    const controller = controllerRef.current;
+    useEffect(() => {
+      if (autoStart) void controller.start();
+      return () => controller.cancel();
+    }, []);
+    const start2 = useCallback(() => controller.start(), [controller]);
+    const cancel = useCallback(() => controller.cancel(), [controller]);
+    const reopen = useCallback(() => controller.reopen(), [controller]);
+    return { ...snapshot, start: start2, cancel, reopen };
+  }
+  var IDLE_LINK;
+  var init_link = __esm({
+    "lib/supporter/link.ts"() {
+      "use client";
+      init_react_shim();
+      init_api();
+      init_store();
+      IDLE_LINK = { phase: "idle", code: null, url: null, expiresAt: null, reason: null };
+    }
+  });
+
+  // lib/stremio/addons-storage.ts
+  function readRaw() {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = getScopedStorageItem(STORAGE_KEY5);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (entry) => Boolean(entry) && typeof entry === "object" && typeof entry.baseUrl === "string" && typeof entry.id === "string"
+      );
+    } catch {
+      return [];
+    }
+  }
+  function getStremioAddons() {
+    return readRaw();
+  }
+  var STORAGE_KEY5;
+  var init_addons_storage = __esm({
+    "lib/stremio/addons-storage.ts"() {
+      "use client";
+      init_profile_storage_shim();
+      STORAGE_KEY5 = "stremio_addons_v1";
+    }
+  });
+
+  // lib/stremio/manifest.ts
+  var init_manifest = __esm({
+    "lib/stremio/manifest.ts"() {
+    }
+  });
+
+  // lib/tmdb-key/api.ts
+  var init_api3 = __esm({
+    "lib/tmdb-key/api.ts"() {
+      "use strict";
+    }
+  });
+
+  // lib/tmdb-key/lz-string.ts
+  var URI_SAFE_ALPHABET, URI_SAFE_INDEX;
+  var init_lz_string = __esm({
+    "lib/tmdb-key/lz-string.ts"() {
+      "use strict";
+      URI_SAFE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
+      URI_SAFE_INDEX = Object.fromEntries(
+        [...URI_SAFE_ALPHABET].map((char, index2) => [char, index2])
+      );
+    }
+  });
+
+  // lib/tmdb-key/detect.ts
+  var init_detect = __esm({
+    "lib/tmdb-key/detect.ts"() {
+      "use strict";
+      init_lz_string();
+    }
+  });
+
+  // lib/tmdb-key/state.ts
+  var init_state = __esm({
+    "lib/tmdb-key/state.ts"() {
+      "use strict";
+      init_react_shim();
+      init_api3();
+    }
+  });
+
+  // lib/tmdb-key/autodetect.ts
+  var init_autodetect = __esm({
+    "lib/tmdb-key/autodetect.ts"() {
+      init_core_addons();
+      init_addons_storage();
+      init_api3();
+      init_detect();
+      init_api3();
+      init_state();
+    }
+  });
+
+  // lib/stremio/install-addon.ts
+  var init_install_addon = __esm({
+    "lib/stremio/install-addon.ts"() {
+      init_core_addons();
+      init_addons_storage();
+      init_manifest();
+      init_autodetect();
+    }
+  });
+
+  // lib/stremio/addon-inbox.ts
+  var init_addon_inbox = __esm({
+    "lib/stremio/addon-inbox.ts"() {
+      init_install_addon();
+    }
+  });
+
+  // lib/phone-setup.ts
+  var init_phone_setup = __esm({
+    "lib/phone-setup.ts"() {
+      "use client";
+      init_react_shim();
+    }
+  });
+
+  // components/tv/tv-auto-stations.tsx
+  var init_tv_auto_stations = __esm({
+    "components/tv/tv-auto-stations.tsx"() {
+      "use client";
+      init_react_shim();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/tv-metrics.ts
+  var tvFont, tvBox, TV_SETTINGS_SIDE_TEXT_COL_PX, TV_SETTINGS_SIDE_PAD_LEFT_PX, TV_SETTINGS_SIDE_PAD_RIGHT_PX, TV_SETTINGS_SIDE_LIST_PX;
+  var init_tv_metrics = __esm({
+    "lib/tv-metrics.ts"() {
+      tvFont = (px) => `calc(${px}px * var(--ui-scale, 1) * var(--tv-font-scale, 1))`;
+      tvBox = (px) => `calc(${px}px * var(--ui-scale, 1))`;
+      TV_SETTINGS_SIDE_TEXT_COL_PX = 416;
+      TV_SETTINGS_SIDE_PAD_LEFT_PX = 40;
+      TV_SETTINGS_SIDE_PAD_RIGHT_PX = 36;
+      TV_SETTINGS_SIDE_LIST_PX = TV_SETTINGS_SIDE_TEXT_COL_PX + TV_SETTINGS_SIDE_PAD_LEFT_PX + TV_SETTINGS_SIDE_PAD_RIGHT_PX;
+    }
+  });
+
+  // lib/tv-tab-heading.tsx
+  var TvTabHeadingContext;
+  var init_tv_tab_heading = __esm({
+    "lib/tv-tab-heading.tsx"() {
+      "use client";
+      init_react_shim();
+      init_jsx_runtime_shim();
+      TvTabHeadingContext = createContext(null);
+    }
+  });
+
+  // lib/settings-heading.ts
+  var init_settings_heading = __esm({
+    "lib/settings-heading.ts"() {
+      "use client";
+    }
+  });
+
+  // components/settings/redesigned/primitives.tsx
+  function Icon({
+    name,
+    size = 18,
+    color,
+    style,
+    fill: fill2
+  }) {
+    const path = ICON_PATHS[name];
+    if (!path) return null;
+    return /* @__PURE__ */ jsx(
+      "svg",
+      {
+        width: size,
+        height: size,
+        viewBox: "0 0 24 24",
+        fill: fill2 || "none",
+        stroke: color || "currentColor",
+        strokeWidth: "1.6",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        style,
+        "aria-hidden": "true",
+        children: path
+      }
+    );
+  }
+  function Checkbox({
+    checked,
+    onChange,
+    disabled,
+    label,
+    hint,
+    right
+  }) {
+    return /* @__PURE__ */ jsxs(
+      "label",
+      {
+        style: {
+          display: "flex",
+          alignItems: hint ? "flex-start" : "center",
+          gap: 12,
+          cursor: disabled ? "default" : "pointer",
+          opacity: disabled ? 0.55 : 1,
+          userSelect: "none"
+        },
+        children: [
+          /* @__PURE__ */ jsxs(
+            "span",
+            {
+              onClick: (e) => {
+                e.preventDefault();
+                if (!disabled && onChange) onChange(!checked);
+              },
+              style: { display: "flex", alignItems: hint ? "flex-start" : "center", gap: 12, flex: 1, minWidth: 0 },
+              children: [
+                /* @__PURE__ */ jsx(
+                  "span",
+                  {
+                    style: {
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      background: checked ? TOKENS.accent : TOKENS.surface2,
+                      border: `1.5px solid ${checked ? TOKENS.accent : TOKENS.borderStrong}`,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      transition: "all .14s ease",
+                      flexShrink: 0,
+                      marginTop: hint ? 2 : 0
+                    },
+                    children: checked ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 14, color: TOKENS.surface0 }) : null
+                  }
+                ),
+                label ? /* @__PURE__ */ jsxs("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 }, children: [
+                  /* @__PURE__ */ jsx("span", { style: { fontSize: TYPE.body, color: TOKENS.text, fontWeight: 500 }, children: label }),
+                  hint ? /* @__PURE__ */ jsx("span", { style: { fontSize: TYPE.small, color: TOKENS.textMute, lineHeight: 1.4 }, children: hint }) : null
+                ] }) : null
+              ]
+            }
+          ),
+          right
+        ]
+      }
+    );
+  }
+  function isSelectHeader(o) {
+    return typeof o === "object" && o !== null && "header" in o;
+  }
+  function Select({
+    value,
+    options,
+    onChange,
+    width,
+    dim,
+    compact,
+    placeholder,
+    maxMenuHeight = 260,
+    ariaLabel
+  }) {
+    const [open2, setOpen] = useState(false);
+    const ref = useRef(null);
+    const triggerRef = useRef(null);
+    const menuRef = useRef(null);
+    const optionRefs = useRef([]);
+    const [menuPos, setMenuPos] = useState(null);
+    useEffect(() => {
+      const onDoc = (e) => {
+        if (ref.current?.contains(e.target)) return;
+        if (menuRef.current?.contains(e.target)) return;
+        setOpen(false);
+      };
+      document.addEventListener("mousedown", onDoc);
+      return () => document.removeEventListener("mousedown", onDoc);
+    }, []);
+    useEffect(() => {
+      if (!open2) {
+        setMenuPos(null);
+        return;
+      }
+      const update = () => {
+        const rect = ref.current?.getBoundingClientRect();
+        if (!rect) return;
+        const gap = 4;
+        const margin = 12;
+        const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+        const spaceAbove = rect.top - gap - margin;
+        const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
+        const maxHeight = Math.min(maxMenuHeight, Math.max(120, openUp ? spaceAbove : spaceBelow));
+        setMenuPos({
+          // Bottom-anchor when opening upward so a short list still hugs the
+          // trigger instead of floating maxHeight above it.
+          ...openUp ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap },
+          left: rect.left,
+          width: rect.width,
+          maxHeight
+        });
+      };
+      update();
+      window.addEventListener("scroll", update, true);
+      window.addEventListener("resize", update);
+      return () => {
+        window.removeEventListener("scroll", update, true);
+        window.removeEventListener("resize", update);
+      };
+    }, [open2, maxMenuHeight]);
+    const rows = [];
+    const normalized = [];
+    for (const o of options) {
+      if (isSelectHeader(o)) {
+        rows.push({ kind: "header", header: o });
+        continue;
+      }
+      const opt = typeof o === "object" ? o : { value: o, label: String(o) };
+      rows.push({ kind: "option", option: opt, index: normalized.length });
+      normalized.push(opt);
+    }
+    const selectedIndex = normalized.findIndex((o) => o.value === value);
+    const current3 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
+    const label = current3 ? current3.triggerLabel ?? current3.label : placeholder ?? String(value);
+    const focusOnOpen = useRef(false);
+    useEffect(() => {
+      if (!open2 || !menuPos || !focusOnOpen.current) return;
+      focusOnOpen.current = false;
+      optionRefs.current[Math.max(0, selectedIndex)]?.focus();
+    }, [open2, menuPos, selectedIndex]);
+    const close2 = (returnFocus) => {
+      setOpen(false);
+      if (returnFocus) triggerRef.current?.focus();
+    };
+    const choose = (o, returnFocus) => {
+      if (onChange) onChange(o.value);
+      close2(returnFocus);
+    };
+    const onTriggerKeyDown = (e) => {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (open2) {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") optionRefs.current[Math.max(0, selectedIndex)]?.focus();
+          else close2(false);
+          return;
+        }
+        focusOnOpen.current = true;
+        setOpen(true);
+      } else if (e.key === "Escape" && open2) {
+        e.preventDefault();
+        e.stopPropagation();
+        close2(false);
+      }
+    };
+    const onMenuKeyDown = (e) => {
+      const at = optionRefs.current.findIndex((el) => el === document.activeElement);
+      const last2 = normalized.length - 1;
+      const focusAt = (i) => optionRefs.current[Math.min(last2, Math.max(0, i))]?.focus();
+      switch (e.key) {
+        case "ArrowDown":
+          e.preventDefault();
+          focusAt(at < 0 ? 0 : at + 1);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          focusAt(at < 0 ? last2 : at - 1);
+          break;
+        case "Home":
+          e.preventDefault();
+          focusAt(0);
+          break;
+        case "End":
+          e.preventDefault();
+          focusAt(last2);
+          break;
+        case "Enter":
+        case " ":
+          e.preventDefault();
+          if (at >= 0) choose(normalized[at], true);
+          break;
+        case "Escape":
+          e.preventDefault();
+          e.stopPropagation();
+          close2(true);
+          break;
+        case "Tab":
+          e.preventDefault();
+          close2(true);
+          break;
+      }
+    };
+    optionRefs.current.length = normalized.length;
+    return /* @__PURE__ */ jsxs("div", { ref, style: { position: "relative", width: width || "100%" }, children: [
+      /* @__PURE__ */ jsxs(
+        "button",
+        {
+          ref: triggerRef,
+          type: "button",
+          "data-st-focus": "",
+          "aria-haspopup": "listbox",
+          "aria-expanded": open2,
+          "aria-label": ariaLabel,
+          onClick: () => {
+            setOpen((o) => !o);
+          },
+          onKeyDown: onTriggerKeyDown,
+          style: {
+            width: "100%",
+            textAlign: "left",
+            padding: compact ? "7px 10px" : "10px 12px",
+            background: TOKENS.surface2,
+            border: `1px solid ${open2 ? TOKENS.accent : TOKENS.borderStrong}`,
+            borderRadius: 8,
+            color: dim ? TOKENS.textDim : TOKENS.text,
+            fontSize: compact ? 13 : 14,
+            fontWeight: 500,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            cursor: "pointer",
+            gap: 8,
+            transition: "border-color .14s"
+          },
+          children: [
+            /* @__PURE__ */ jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: label }),
+            /* @__PURE__ */ jsx(
+              Icon,
+              {
+                name: "chevDown",
+                size: 14,
+                color: TOKENS.textDim,
+                style: { transform: open2 ? "rotate(180deg)" : "none", transition: "transform .15s" }
+              }
+            )
+          ]
+        }
+      ),
+      open2 && menuPos ? (0, import_react_dom4.createPortal)(
+        /* @__PURE__ */ jsx(
+          "div",
+          {
+            ref: menuRef,
+            role: "listbox",
+            onKeyDown: onMenuKeyDown,
+            style: {
+              position: "fixed",
+              top: menuPos.top,
+              bottom: menuPos.bottom,
+              left: menuPos.left,
+              width: menuPos.width,
+              background: TOKENS.surface2,
+              border: `1px solid ${TOKENS.borderStrong}`,
+              borderRadius: 10,
+              padding: 4,
+              zIndex: 1e4,
+              boxShadow: "0 16px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3)",
+              maxHeight: menuPos.maxHeight,
+              overflowY: "auto"
+            },
+            children: rows.map((row, ri) => {
+              if (row.kind === "header") {
+                return /* @__PURE__ */ jsxs(
+                  "div",
+                  {
+                    role: "presentation",
+                    style: {
+                      padding: "10px 12px 4px",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      color: TOKENS.textMute,
+                      userSelect: "none"
+                    },
+                    children: [
+                      row.header.header,
+                      row.header.badge ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+                        " \xB7 ",
+                        /* @__PURE__ */ jsx("span", { style: { color: TOKENS.accent }, children: row.header.badge })
+                      ] }) : null
+                    ]
+                  },
+                  `h:${ri}`
+                );
+              }
+              const o = row.option;
+              const active3 = o.value === value;
+              const hoverOn = (el) => {
+                if (!active3) el.style.background = TOKENS.surface3;
+              };
+              const hoverOff = (el) => {
+                if (!active3) el.style.background = "transparent";
+              };
+              return /* @__PURE__ */ jsxs(
+                "div",
+                {
+                  ref: (el) => {
+                    optionRefs.current[row.index] = el;
+                  },
+                  role: "option",
+                  "aria-selected": active3,
+                  tabIndex: -1,
+                  "data-st-focus": "",
+                  onClick: () => choose(o, false),
+                  style: {
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    fontSize: TYPE.body,
+                    color: active3 ? TOKENS.text : TOKENS.textDim,
+                    background: active3 ? TOKENS.accentSoft : "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8
+                  },
+                  onMouseEnter: (e) => hoverOn(e.currentTarget),
+                  onMouseLeave: (e) => hoverOff(e.currentTarget),
+                  onFocus: (e) => hoverOn(e.currentTarget),
+                  onBlur: (e) => hoverOff(e.currentTarget),
+                  children: [
+                    /* @__PURE__ */ jsx("span", { children: o.label }),
+                    o.mark || active3 ? /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }, children: [
+                      o.mark ? /* @__PURE__ */ jsx("span", { style: { fontSize: 12, color: "var(--st-dim, #8b8e99)", whiteSpace: "nowrap" }, children: o.mark }) : null,
+                      active3 ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 13, color: TOKENS.accent }) : null
+                    ] }) : null
+                  ]
+                },
+                String(o.value)
+              );
+            })
+          }
+        ),
+        document.body
+      ) : null
+    ] });
+  }
+  function PillBtn({
+    children,
+    onClick,
+    variant = "ghost",
+    size = "md",
+    disabled,
+    icon,
+    type,
+    style,
+    title
+  }) {
+    const sizes = {
+      sm: { padding: "6px 10px", fontSize: TYPE.small },
+      md: { padding: "9px 14px", fontSize: TYPE.body },
+      lg: { padding: "11px 18px", fontSize: TYPE.body }
+    };
+    const variants = {
+      ghost: {
+        background: "transparent",
+        border: `1px solid ${TOKENS.borderStrong}`,
+        color: TOKENS.text
+      },
+      primary: {
+        background: TOKENS.orange,
+        border: `1px solid ${TOKENS.orange}`,
+        color: "#1A0E07",
+        fontWeight: 600
+      },
+      accent: {
+        background: TOKENS.accentSoft,
+        border: `1px solid ${TOKENS.accent}`,
+        color: "#fff"
+      },
+      danger: {
+        background: "transparent",
+        border: `1px solid rgba(255,90,106,.4)`,
+        color: TOKENS.red
+      }
+    };
+    return /* @__PURE__ */ jsxs(
+      "button",
+      {
+        type: type || "button",
+        onClick,
+        disabled,
+        title,
+        style: {
+          ...sizes[size],
+          ...variants[variant],
+          borderRadius: 8,
+          cursor: disabled ? "default" : "pointer",
+          opacity: disabled ? 0.5 : 1,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          fontWeight: variants[variant].fontWeight || 500,
+          letterSpacing: 0.2,
+          whiteSpace: "nowrap",
+          transition: "transform .08s, filter .12s",
+          ...style
+        },
+        onMouseDown: (e) => {
+          if (!disabled) e.currentTarget.style.transform = "scale(0.97)";
+        },
+        onMouseUp: (e) => {
+          ;
+          e.currentTarget.style.transform = "scale(1)";
+        },
+        onMouseLeave: (e) => {
+          ;
+          e.currentTarget.style.transform = "scale(1)";
+        },
+        children: [
+          icon ? /* @__PURE__ */ jsx(Icon, { name: icon, size: 14 }) : null,
+          children
+        ]
+      }
+    );
+  }
+  function Card({
+    children,
+    padding = 16,
+    style
+  }) {
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        style: {
+          background: "var(--st-box)",
+          borderRadius: 10,
+          padding,
+          marginBottom: 10,
+          ...style
+        },
+        children
+      }
+    );
+  }
+  var import_react_dom4, TOKENS, TYPE, inputStyle, eyebrowStyle, ICON_PATHS;
+  var init_primitives = __esm({
+    "components/settings/redesigned/primitives.tsx"() {
+      "use client";
+      init_react_shim();
+      init_tv_tab_heading();
+      init_settings_heading();
+      import_react_dom4 = __toESM(require_react_dom());
+      init_jsx_runtime_shim();
+      TOKENS = {
+        bg: "var(--tk-bg)",
+        surface0: "var(--tk-surface0)",
+        surface1: "var(--tk-surface1)",
+        surface2: "var(--tk-surface2)",
+        surface3: "var(--tk-surface3)",
+        border: "var(--tk-border)",
+        borderStrong: "var(--tk-border-strong)",
+        text: "#EAEEF6",
+        textDim: "#9AA5BC",
+        textMute: "#6B7691",
+        accent: "var(--color-accent)",
+        accentSoft: "rgb(var(--accent-500) / 0.22)",
+        mint: "#3CD6A3",
+        orange: "#FF8B5A",
+        red: "#FF5A6A",
+        cyan: "#5FD3E8",
+        warn: "#F3C969"
+      };
+      TYPE = {
+        /** Sifferbrickor och räknare. */
+        micro: "var(--st-micro)",
+        /** ÅTGÄRD/KLART, eyebrow, versala etiketter. */
+        label: "var(--st-label)",
+        /** Hjälptext under en rad. */
+        small: "var(--st-small)",
+        /** Radtitlar, länkar, fältvärden — skalans mittpunkt. */
+        body: "var(--st-body)",
+        /** Korttitel. */
+        h3: "var(--st-h3)",
+        /** Sektionsrubrik. */
+        h2: "var(--st-h2)",
+        /** Sidrubrik. */
+        h1: "var(--st-h1)"
+      };
+      inputStyle = {
+        width: "100%",
+        minHeight: 44,
+        padding: "10px 14px",
+        borderRadius: 10,
+        border: `1px solid ${TOKENS.border}`,
+        background: TOKENS.surface0,
+        color: TOKENS.text,
+        fontSize: TYPE.body,
+        outline: "none",
+        boxSizing: "border-box"
+      };
+      eyebrowStyle = {
+        fontSize: TYPE.label,
+        fontWeight: 600,
+        letterSpacing: "0.14em",
+        color: TOKENS.textMute,
+        textTransform: "uppercase"
+      };
+      ICON_PATHS = {
+        sparkle: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13" }) }),
+        database: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("ellipse", { cx: "12", cy: "5.5", rx: "7.5", ry: "2.5" }),
+          /* @__PURE__ */ jsx("path", { d: "M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6" }),
+          /* @__PURE__ */ jsx("path", { d: "M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6" })
+        ] }),
+        layers: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M12 3 3 8l9 5 9-5-9-5z" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 13l9 5 9-5" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 18l9 5 9-5" })
+        ] }),
+        plug: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M9 2v4M15 2v4M7 6h10v6a5 5 0 0 1-10 0V6zM12 17v5" }) }),
+        close: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M6 6l12 12M18 6 6 18" }) }),
+        search: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "11", cy: "11", r: "6.5" }),
+          /* @__PURE__ */ jsx("path", { d: "m20 20-4-4" })
+        ] }),
+        chevDown: /* @__PURE__ */ jsx("path", { d: "M6 9l6 6 6-6" }),
+        chevUp: /* @__PURE__ */ jsx("path", { d: "M6 15l6-6 6 6" }),
+        chevRight: /* @__PURE__ */ jsx("path", { d: "M9 6l6 6-6 6" }),
+        drag: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "6", r: "1", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "12", r: "1", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "18", r: "1", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "6", r: "1", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "12", r: "1", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "18", r: "1", fill: "currentColor" })
+        ] }),
+        plus: /* @__PURE__ */ jsx("path", { d: "M12 5v14M5 12h14" }),
+        check: /* @__PURE__ */ jsx("path", { d: "M5 13l4 4L19 7" }),
+        image: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }),
+          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "10", r: "1.6" }),
+          /* @__PURE__ */ jsx("path", { d: "m3 17 5-5 5 5 3-3 5 5" })
+        ] }),
+        film: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M7 4v16M17 4v16M3 9h4M3 14h4M17 9h4M17 14h4" })
+        ] }),
+        tv: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "13", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M8 21h8M12 18v3" })
+        ] }),
+        list: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" }) }),
+        star: /* @__PURE__ */ jsx("path", { d: "M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.9L12 16.6 6.8 19.3l1-5.9L3.5 9.2l5.9-.9L12 3z" }),
+        trending: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M3 17l6-6 4 4 8-8" }),
+          /* @__PURE__ */ jsx("path", { d: "M14 7h7v7" })
+        ] }),
+        clock: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
+          /* @__PURE__ */ jsx("path", { d: "M12 7v5l3 2" })
+        ] }),
+        folder: /* @__PURE__ */ jsx("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" }),
+        history: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 3v5h5M12 8v5l3 2" })
+        ] }),
+        zap: /* @__PURE__ */ jsx("path", { d: "M13 2 4 14h7l-1 8 9-12h-7l1-8z" }),
+        youtube: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "3" }),
+          /* @__PURE__ */ jsx("path", { d: "M10.5 9.5v5l4-2.5z", fill: "currentColor", stroke: "none" })
+        ] }),
+        cog: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "3" }),
+          /* @__PURE__ */ jsx("path", { d: "M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" })
+        ] }),
+        upload: /* @__PURE__ */ jsx("path", { d: "M12 16V4M6 10l6-6 6 6M4 20h16" }),
+        refresh: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M3 12a9 9 0 0 1 15.5-6.3L21 8" }),
+          /* @__PURE__ */ jsx("path", { d: "M21 3v5h-5" }),
+          /* @__PURE__ */ jsx("path", { d: "M21 12a9 9 0 0 1-15.5 6.3L3 16" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 21v-5h5" })
+        ] }),
+        globe: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18" })
+        ] }),
+        calendar: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 9h18M8 3v4M16 3v4" })
+        ] }),
+        eye: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" }),
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "3" })
+        ] }),
+        bookmark: /* @__PURE__ */ jsx("path", { d: "M6 4h12v17l-6-3.5L6 21z" }),
+        award: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "9", r: "6" }),
+          /* @__PURE__ */ jsx("path", { d: "m8.5 14-1.5 7 5-2.5L17 21l-1.5-7" })
+        ] }),
+        grid: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1" }),
+          /* @__PURE__ */ jsx("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1" }),
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1" }),
+          /* @__PURE__ */ jsx("rect", { x: "14", y: "14", width: "7", height: "7", rx: "1" })
+        ] }),
+        carousel: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "6", y: "6", width: "12", height: "12", rx: "1.5" }),
+          /* @__PURE__ */ jsx("path", { d: "M3 8v8M21 8v8" })
+        ] }),
+        rows: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "4", rx: "1" }),
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "11", width: "18", height: "2", rx: "1" }),
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "15", width: "18", height: "4", rx: "1" })
+        ] }),
+        showcase: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "6", width: "9", height: "12", rx: "1.5" }),
+          /* @__PURE__ */ jsx("rect", { x: "14", y: "6", width: "3", height: "5", rx: "0.7" }),
+          /* @__PURE__ */ jsx("rect", { x: "18", y: "6", width: "3", height: "5", rx: "0.7" }),
+          /* @__PURE__ */ jsx("rect", { x: "14", y: "13", width: "3", height: "5", rx: "0.7" }),
+          /* @__PURE__ */ jsx("rect", { x: "18", y: "13", width: "3", height: "5", rx: "0.7" })
+        ] }),
+        play: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
+          /* @__PURE__ */ jsx("path", { d: "M10 8l6 4-6 4z", fill: "currentColor", stroke: "none" })
+        ] }),
+        trash: /* @__PURE__ */ jsx("path", { d: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" }),
+        user: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "8", r: "3.5" }),
+          /* @__PURE__ */ jsx("path", { d: "M4.5 20a7.5 7.5 0 0 1 15 0" })
+        ] }),
+        keyboard: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 14h12" })
+        ] }),
+        warning: /* @__PURE__ */ jsx("path", { d: "M10.3 3.86l-8.61 14.92A2 2 0 0 0 3.44 22h17.12a2 2 0 0 0 1.74-3.22L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" }),
+        copy: /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" })
+        ] })
+      };
+    }
+  });
+
+  // lib/tv-keyboard-settings.ts
+  var init_tv_keyboard_settings = __esm({
+    "lib/tv-keyboard-settings.ts"() {
+      "use client";
+      init_profile_storage_shim();
+    }
+  });
+
+  // lib/tv-hint-mode.ts
+  var init_tv_hint_mode = __esm({
+    "lib/tv-hint-mode.ts"() {
+      "use client";
+      init_profile_storage_shim();
+    }
+  });
+
+  // components/tv/tv-settings-rows.tsx
+  function TvPanelButton(props) {
+    const { label, style = "ghost", onSelect, ...rest } = props;
+    return /* @__PURE__ */ jsx(PanelButtonRow, { label, style, onSelect, attrs: rest });
+  }
+  function PanelButtonRow({
+    label,
+    style,
+    init,
+    onSelect,
+    attrs
+  }) {
+    const [focused, setFocused] = useState(false);
+    const border = style === "danger" ? TV.danger : style === "accent" ? TV.accent : TV.neutral700;
+    const color = style === "danger" ? TV.danger : style === "accent" ? TV.accent200 : TV.neutral300;
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        "data-f": "",
+        ...init ? { "data-entry": "" } : {},
+        ...attrs,
+        tabIndex: 0,
+        onFocus: () => setFocused(true),
+        onBlur: () => setFocused(false),
+        onClick: onSelect,
+        onKeyDown: (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          onSelect();
+        },
+        style: {
+          height: 50,
+          padding: "0 22px",
+          display: "flex",
+          alignItems: "center",
+          // Smal panel (låst-rutan): etiketten bröts på två rader i en 50 px hög pill.
+          whiteSpace: "nowrap",
+          flex: "none",
+          borderRadius: 999,
+          cursor: "pointer",
+          font: `500 ${TYPE.body}/1 ${TV_FONT}`,
+          color,
+          boxShadow: `inset 0 0 0 1px ${border}`,
+          background: focused ? TV.accent900 : "transparent"
+        },
+        children: label
+      }
+    );
+  }
+  var import_react_dom5, TV_FONT, TV, ROW_STYLE;
+  var init_tv_settings_rows = __esm({
+    "components/tv/tv-settings-rows.tsx"() {
+      "use client";
+      init_esm();
+      init_addon_inbox();
+      init_phone_setup();
+      init_react_shim();
+      init_tv_auto_stations();
+      init_tv_metrics();
+      init_primitives();
+      init_tv_keyboard_settings();
+      init_tv_hint_mode();
+      init_i18n();
+      import_react_dom5 = __toESM(require_react_dom());
+      init_supporter_gate();
+      init_jsx_runtime_shim();
+      TV_FONT = "var(--font-sans, sans-serif)";
+      TV = {
+        bg: "#161826",
+        surface: "#232532",
+        text: "#e9e9ed",
+        accent: "var(--color-accent)",
+        accent100: "var(--color-accent-100)",
+        accent200: "var(--color-accent-200)",
+        accent300: "var(--color-accent-300)",
+        accent700: "var(--color-accent-700)",
+        accent800: "var(--color-accent-800)",
+        accent900: "var(--color-accent-900)",
+        neutral100: "#f3f5fe",
+        neutral300: "#cfd3e5",
+        neutral400: "#b2b6ca",
+        neutral500: "#9397ab",
+        neutral600: "#75798c",
+        neutral700: "#595d6c",
+        neutral800: "#3f424d",
+        neutral900: "#292b31",
+        /** Sidlistans grund: en ton mörkare än innehållet, så kolumnerna skiljs utan linje. */
+        sideBg: "#12131e",
+        /** Segmenthylsans botten — samma ton som sidlistan. */
+        segTrack: "#12131e",
+        danger: "#e0776a",
+        dotDone: "#57c08a",
+        dotAction: "#e0b060",
+        shadowLg: "0 0 0 1px #9397ab, 0 16px 40px rgba(0,0,0,0.65)"
+      };
+      ROW_STYLE = {
+        display: "flex",
+        alignItems: "center",
+        gap: 18,
+        padding: `${tvBox(22)} ${tvBox(30)}`,
+        /* 52 → 64 → 84. Höjden följer titeln (nu 30 px): en rad som inte växer med
+           texten ser trängd ut på tre meters håll. minHeight, inte height — texten
+           får ta mer plats om textstorleken skruvas upp. */
+        minHeight: tvBox(84),
+        borderRadius: 10,
+        background: TV.neutral900,
+        border: `1px solid ${TV.neutral800}`,
+        cursor: "pointer",
+        width: "100%",
+        textAlign: "left"
+      };
+    }
+  });
+
+  // lib/couch/host-api.ts
+  async function fetchPhones() {
+    try {
+      const r = await fetch("/api/couch/phones", { cache: "no-store" });
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  }
+  var init_host_api = __esm({
+    "lib/couch/host-api.ts"() {
+      init_i18n();
+    }
+  });
+
+  // components/settings/tv-pairing-body.tsx
+  function closeTvPanel(from) {
+    const target2 = from ?? Array.from(document.querySelectorAll("[data-panel-root]")).pop() ?? document.activeElement ?? document.body;
+    target2.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  }
+  var init_tv_pairing_body = __esm({
+    "components/settings/tv-pairing-body.tsx"() {
+      "use client";
+      init_react_shim();
+      init_esm();
+      init_i18n();
+      init_tv_settings_rows();
+      init_tv_metrics();
+      init_host_api();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // components/supporter/supporter-link-body.tsx
+  function SupporterLinkBody({ variant, deviceName, onDone, onCancel }) {
+    return variant === "tv" ? /* @__PURE__ */ jsx(TvLinkBody, { deviceName, onDone, onCancel }) : /* @__PURE__ */ jsx(InlineLinkBody, { deviceName, onDone, onCancel });
+  }
+  function messageFor(phase, t) {
+    switch (phase) {
+      case "starting":
+        return t("supporterLinkStarting");
+      case "expired":
+        return t("supporterLinkExpired");
+      case "denied":
+        return t("supporterLinkDenied");
+      case "error":
+        return t("supporterLinkError");
+      case "done":
+        return t("supporterLinkDone");
+      default:
+        return null;
+    }
+  }
+  function InlineLinkBody({ deviceName, onDone, onCancel }) {
+    const { t } = useLang();
+    const link = useSupporterLink({ openUrl: openExternalUrl, deviceName, autoStart: true });
+    const doneRef = useRef(onDone);
+    doneRef.current = onDone;
+    useEffect(() => {
+      if (link.phase === "done") doneRef.current?.();
+    }, [link.phase]);
+    const message = messageFor(link.phase, t);
+    return /* @__PURE__ */ jsxs("div", { "data-supporter-link": "inline", className: "mt-3 space-y-3 rounded-xl border border-white/10 bg-black/20 p-4", children: [
+      link.phase === "waiting" && link.code ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsxs("div", { children: [
+          /* @__PURE__ */ jsx("p", { className: "text-[11px] font-semibold tracking-[0.14em] text-slate-500", children: t("supporterLinkCodeLabel") }),
+          /* @__PURE__ */ jsx("p", { className: "font-mono text-3xl font-semibold tracking-[0.12em] text-white", "data-supporter-code": true, children: link.code })
+        ] }),
+        /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-400", children: t("supporterLinkBrowserDesc").replace("{url}", SUPPORTER_LINK_ADDRESS) }),
+        /* @__PURE__ */ jsxs("p", { className: "flex items-center gap-2 text-sm text-slate-300", children: [
+          /* @__PURE__ */ jsx("span", { className: "h-2 w-2 animate-pulse rounded-full bg-accent-400" }),
+          t("supporterLinkWaiting")
+        ] })
+      ] }) : null,
+      message ? /* @__PURE__ */ jsx("p", { className: `text-sm ${link.phase === "done" ? "text-emerald-300" : link.phase === "starting" ? "text-slate-400" : "text-amber-300"}`, children: message }) : null,
+      /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        link.phase === "waiting" ? /* @__PURE__ */ jsx("button", { type: "button", className: btn, onClick: link.reopen, children: t("supporterLinkOpenAgain") }) : null,
+        link.phase === "expired" || link.phase === "denied" || link.phase === "error" ? /* @__PURE__ */ jsx("button", { type: "button", className: btn, onClick: () => void link.start(), children: t("supporterLinkRetry") }) : null,
+        link.phase !== "done" ? /* @__PURE__ */ jsx("button", { type: "button", className: btn, onClick: () => {
+          link.cancel();
+          onCancel?.();
+        }, children: t("supporterLinkCancel") }) : null
+      ] })
+    ] });
+  }
+  function TvLinkBody({ deviceName, onDone, onCancel }) {
+    const { t } = useLang();
+    const ref = useRef(null);
+    const link = useSupporterLink({ deviceName, autoStart: true });
+    const { phase, start: start2 } = link;
+    useEffect(() => {
+      const frame = requestAnimationFrame(() => {
+        const active3 = document.activeElement;
+        if (active3 && active3 !== document.body && active3.isConnected) return;
+        ref.current?.querySelector("[data-f]")?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [phase]);
+    const close2 = () => {
+      link.cancel();
+      if (onCancel) onCancel();
+      else closeTvPanel(ref.current);
+    };
+    const buttons = /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 10, paddingTop: tvBox(18) }, children: [
+      /* @__PURE__ */ jsx(TvPanelButton, { label: t("supporterLinkRetry"), style: "accent", "data-supporter-link-new": "", onSelect: () => void start2() }),
+      /* @__PURE__ */ jsx(TvPanelButton, { label: t("supporterLinkCancel"), "data-supporter-link-close": "", onSelect: close2 })
+    ] });
+    useEffect(() => {
+      if (phase === "expired") void start2();
+    }, [phase, start2]);
+    const doneRef = useRef(onDone);
+    doneRef.current = onDone;
+    useEffect(() => {
+      if (phase !== "done") return;
+      doneRef.current?.();
+      const id = window.setTimeout(() => closeTvPanel(ref.current), 2200);
+      return () => window.clearTimeout(id);
+    }, [phase]);
+    const small = `400 ${tvFont(22)}/1.4 ${TV_FONT}`;
+    if (phase === "done") {
+      return /* @__PURE__ */ jsxs("div", { ref, "data-supporter-link": "tv", style: { padding: `${tvBox(40)} 0 ${tvBox(24)}`, textAlign: "center" }, children: [
+        /* @__PURE__ */ jsx("div", { style: { width: tvBox(96), height: tvBox(96), margin: "0 auto", borderRadius: 999, boxShadow: `inset 0 0 0 ${tvBox(4)} ${TV.dotDone}`, color: TV.dotDone, font: `500 ${tvFont(52)}/${tvBox(96)} ${TV_FONT}` }, children: "\u2713" }),
+        /* @__PURE__ */ jsx("div", { style: { marginTop: tvBox(18), font: `500 ${tvFont(30)}/1.3 ${TV_FONT}`, color: TV.text }, children: t("supporterLinkDone") })
+      ] });
+    }
+    if (phase === "denied" || phase === "error") {
+      return /* @__PURE__ */ jsxs("div", { ref, "data-supporter-link": "tv", style: { padding: `${tvBox(20)} 0` }, children: [
+        /* @__PURE__ */ jsx("div", { style: { font: `500 ${tvFont(28)}/1.3 ${TV_FONT}`, color: TV.danger }, children: messageFor(phase, t) }),
+        buttons
+      ] });
+    }
+    const url = link.url ?? "";
+    return /* @__PURE__ */ jsxs("div", { ref, "data-supporter-link": "tv", style: { display: "flex", gap: tvBox(28), alignItems: "flex-start", padding: `${tvBox(8)} 0` }, children: [
+      /* @__PURE__ */ jsx("div", { style: { flex: "none", width: tvBox(250), height: tvBox(250), boxSizing: "border-box", padding: tvBox(14), borderRadius: tvBox(10), background: TV.neutral100, lineHeight: 0 }, children: url ? /* @__PURE__ */ jsx(QRCodeSVG, { value: url, size: 250, style: { width: "100%", height: "100%" } }) : null }),
+      /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
+        /* @__PURE__ */ jsx("div", { style: { font: `600 ${tvFont(16)}/1.2 ${TV_FONT}`, letterSpacing: ".14em", color: TV.neutral500 }, children: t("supporterLinkCodeLabel") }),
+        /* @__PURE__ */ jsx("div", { "data-supporter-code": true, style: { marginTop: tvBox(4), font: `600 ${tvFont(64)}/1.1 ${MONO}`, letterSpacing: ".08em", color: TV.neutral100 }, children: link.code ?? "\xB7\xB7\xB7\xB7-\xB7\xB7\xB7\xB7" }),
+        /* @__PURE__ */ jsx("div", { style: { marginTop: tvBox(10), font: small, color: TV.neutral400 }, children: t("supporterLinkTvDesc").replace("{url}", SUPPORTER_LINK_ADDRESS) }),
+        /* @__PURE__ */ jsxs("div", { style: { marginTop: tvBox(16), display: "flex", alignItems: "center", gap: tvBox(10), font: small, color: TV.neutral300 }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: tvBox(10), height: tvBox(10), borderRadius: 999, background: TV.dotAction } }),
+          phase === "waiting" ? t("supporterLinkWaiting") : t("supporterLinkStarting")
+        ] }),
+        buttons
+      ] })
+    ] });
+  }
+  var MONO, btn;
+  var init_supporter_link_body = __esm({
+    "components/supporter/supporter-link-body.tsx"() {
+      "use client";
+      init_react_shim();
+      init_esm();
+      init_i18n();
+      init_open_external();
+      init_link();
+      init_api();
+      init_tv_settings_rows();
+      init_tv_metrics();
+      init_tv_pairing_body();
+      init_jsx_runtime_shim();
+      MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      btn = "rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2 text-sm text-slate-100 transition hover:bg-white/[0.1] disabled:opacity-50";
+    }
+  });
+
+  // components/supporter/supporter-gate.tsx
+  function SupporterLockedCard({ feature }) {
+    const { t } = useLang();
+    const isTv = useTvMode();
+    const [linking, setLinking] = useState(false);
+    const tier = SUPPORTER_FEATURES[feature];
+    const cardRef = useRef(null);
+    const wasLinking = useRef(false);
+    useEffect(() => {
+      if (!isTv) return;
+      if (linking) {
+        wasLinking.current = true;
+        return;
+      }
+      if (!wasLinking.current) return;
+      wasLinking.current = false;
+      const frame = requestAnimationFrame(() => {
+        cardRef.current?.querySelector("[data-supporter-become]")?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [isTv, linking]);
+    const featureName = t(SUPPORTER_FEATURE_LABEL_KEYS[feature]);
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        ref: cardRef,
+        "data-supporter-locked": feature,
+        ...isTv ? { "data-tv-ring": "outer" } : {},
+        "data-supporter-tier": tier,
+        role: "group",
+        "aria-label": tier === "plus" ? t("supporterLockedTitlePlus") : t("supporterLockedTitle"),
+        className: "space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-left",
+        children: [
+          /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: "text-accent-400", children: "\u2665" }),
+            /* @__PURE__ */ jsx("p", { className: "text-base font-semibold text-white", children: tier === "plus" ? t("supporterLockedTitlePlus") : t("supporterLockedTitle") })
+          ] }),
+          /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-400", children: t("supporterLockedBody").replace("{feature}", featureName) }),
+          linking ? /* @__PURE__ */ jsx(SupporterLinkBody, { variant: isTv ? "tv" : "inline", deviceName: isTv ? "Android TV" : void 0, onCancel: () => setLinking(false) }) : /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+            /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-supporter-become": true,
+                ...isTv ? { "data-f": "" } : {},
+                onClick: () => setLinking(true),
+                className: "rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-400",
+                children: t("supporterLockedBecome")
+              }
+            ),
+            /* @__PURE__ */ jsx("span", { className: "text-xs text-slate-500", children: SUPPORTER_PATREON_URL.replace(/^https:\/\/(www\.)?/, "") })
+          ] })
+        ]
+      }
+    );
+  }
+  function SupporterLockedSheet({ feature, open: open2, onClose, zIndex }) {
+    const { t } = useLang();
+    const isTv = useTvMode();
+    const sheetRef = useRef(null);
+    useEffect(() => {
+      if (!open2) return;
+      sheetRef.current?.querySelector("[data-supporter-become]")?.focus();
+    }, [open2, feature]);
+    if (!open2) return null;
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        ref: sheetRef,
+        "data-supporter-sheet": feature,
+        ...isTv ? { "data-panel-root": "" } : {},
+        style: zIndex !== void 0 ? { zIndex } : void 0,
+        className: "fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center",
+        onClick: (event) => {
+          if (event.target === event.currentTarget) onClose();
+        },
+        onKeyDown: (event) => {
+          if (event.key !== "Escape" && !(isTv && event.key === "Backspace")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        },
+        children: /* @__PURE__ */ jsxs("div", { className: "w-full max-w-md rounded-2xl bg-[#14151a] shadow-2xl", children: [
+          /* @__PURE__ */ jsx(SupporterLockedCard, { feature }),
+          /* @__PURE__ */ jsx("div", { className: "flex justify-end px-5 pb-4", children: /* @__PURE__ */ jsx("button", { type: "button", ...isTv ? { "data-f": "" } : {}, onClick: onClose, className: "rounded-full px-3 py-1.5 text-sm text-slate-400 hover:text-white", children: t("supporterLinkCancel") }) })
+        ] })
+      }
+    );
+  }
+  var init_supporter_gate = __esm({
+    "components/supporter/supporter-gate.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_tv_focus_shim();
+      init_use_supporter();
+      init_features();
+      init_api();
+      init_supporter_link_body();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // components/supporter/supporter-badge.tsx
+  function SupporterLockBadge({ feature, className = "" }) {
+    return /* @__PURE__ */ jsxs(
+      "span",
+      {
+        "data-supporter-lock-badge": feature,
+        className: `inline-flex shrink-0 items-center gap-1 rounded-full border border-accent-400/40 bg-accent-500/10 px-2 py-0.5 text-[11px] font-semibold leading-none text-accent-300 ${className}`,
+        children: [
+          /* @__PURE__ */ jsxs("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: "11", height: "11", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+            /* @__PURE__ */ jsx("rect", { x: "5", y: "11", width: "14", height: "9", rx: "2" }),
+            /* @__PURE__ */ jsx("path", { d: "M8 11V8a4 4 0 0 1 8 0v3" })
+          ] }),
+          SUPPORTER_FEATURES[feature] === "plus" ? "Plus" : "Supporter"
+        ]
+      }
+    );
+  }
+  function SupporterLockedButton({ feature, children, className = "" }) {
+    const [open2, setOpen] = useState(false);
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs(
+        "button",
+        {
+          type: "button",
+          "data-supporter-locked-button": feature,
+          onClick: () => setOpen(true),
+          className: `inline-flex items-center gap-2 text-left ${className}`,
+          children: [
+            children,
+            /* @__PURE__ */ jsx(SupporterLockBadge, { feature })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsx(SupporterLockedSheet, { feature, open: open2, onClose: () => setOpen(false) })
+    ] });
+  }
+  var init_supporter_badge = __esm({
+    "components/supporter/supporter-badge.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_features();
+      init_use_supporter();
+      init_supporter_gate();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/rtx-video.ts
+  function rtxVfString({ vsr, hdr, sourceIsHdr }) {
+    const withHdr = hdr && !sourceIsHdr;
+    if (vsr && withHdr) return `d3d11vpp=${VSR_PART}:${HDR_PART},${HDR_OUTPUT}`;
+    if (vsr) return `d3d11vpp=${VSR_PART}`;
+    if (withHdr) return `d3d11vpp=${HDR_PART},${HDR_OUTPUT}`;
+    return "";
+  }
+  function rtxVfPlan(settings) {
+    if (!settings.vsr && !settings.hdr) return null;
+    return {
+      sdrVf: rtxVfString({ ...settings, sourceIsHdr: false }),
+      hdrVf: rtxVfString({ ...settings, sourceIsHdr: true })
+    };
+  }
+  function rtxSuppressedRenderTuning(t, active3) {
+    if (!active3) return t;
+    return { ...t, anime4k: false, profile: t.profile === "max" ? "balanced" : t.profile };
+  }
+  function rtxRenderProperties(t, isNetworkStream, active3) {
+    if (!active3) return renderTuningProperties(t, isNetworkStream);
+    const props = renderTuningProperties(rtxSuppressedRenderTuning(t, true), isNetworkStream);
+    for (const [name, value] of RTX_COMPANION_PROPERTIES) {
+      const at = props.findIndex(([key]) => key === name);
+      if (at >= 0) props[at] = [name, value];
+      else props.push([name, value]);
+    }
+    return props;
+  }
+  function rtxVisible({ isWindows, capable }) {
+    return isWindows && capable;
+  }
+  function rtxActive({ settings, capable, locked, rejected: rejected2, rawConfHasVf }) {
+    return capable && !locked && !rejected2 && !rawConfHasVf && (settings.vsr || settings.hdr);
+  }
+  function rtxDesiredPlan({ capable, active: active3, settings, rawConfHasVf }) {
+    if (!capable || !active3 || rawConfHasVf) return null;
+    return rtxVfPlan(settings);
+  }
+  function rtxPlanKey(plan) {
+    return plan ? `${plan.sdrVf}|${plan.hdrVf}` : "null";
+  }
+  function rtxPlanSync({ capable, opened, desired, lastSentKey }) {
+    if (!opened) return null;
+    const key = rtxPlanKey(capable ? desired : null);
+    if (key === lastSentKey) return null;
+    return { plan: capable ? desired : null, key };
+  }
+  function rtxOpenField({ capable, desired }) {
+    return capable ? { rtx: desired } : {};
+  }
+  function rtxEffectKey({ capability, settings, locked, rejected: rejected2 }) {
+    if (capability === "no" || !settings.vsr && !settings.hdr) return "off";
+    if (capability === "unknown") return "pending";
+    return `${settings.vsr ? 1 : 0}${settings.hdr ? 1 : 0}${rejected2 ? 1 : 0}${locked ? 1 : 0}`;
+  }
+  function rtxEffectWaits(key) {
+    return key === "pending";
+  }
+  function shaderNoticeRequest(stored, custom) {
+    return `${stored.anime4k ? 1 : 0}|${custom.join("\n")}`;
+  }
+  function rtxNeedsCapability(settings) {
+    return settings.vsr || settings.hdr;
+  }
+  function peekRtxVideoCapable() {
+    return capableValue;
+  }
+  function getRtxVideoCapable() {
+    if (!isWindowsDesktop()) return Promise.resolve(false);
+    if (capableValue !== null) return Promise.resolve(capableValue);
+    if (capablePromise) return capablePromise;
+    if (Date.now() - lastFailureAt < RTX_CAPABLE_RETRY_MS) return Promise.resolve(null);
+    const asked = (0, import_core4.invoke)("gpu_rtx_video_capable").then((v) => {
+      capableValue = v === true;
+      if (lastFailureAt !== -Infinity) emit5();
+      return capableValue;
+    });
+    let timer4;
+    const timeout = new Promise((resolve) => {
+      timer4 = setTimeout(() => resolve(null), RTX_CAPABLE_TIMEOUT_MS);
+    });
+    const pending5 = Promise.race([asked, timeout]).catch(() => null).then((v) => {
+      clearTimeout(timer4);
+      if (capablePromise === pending5) capablePromise = null;
+      if (v === null) lastFailureAt = Date.now();
+      return v;
+    });
+    asked.catch(() => {
+    });
+    capablePromise = pending5;
+    return pending5;
+  }
+  function sendRtxVideoPlan(plan) {
+    void (0, import_core4.invoke)("mpv_rtx_video", { plan }).catch(() => {
+    });
+  }
+  function markRtxRejected() {
+    if (rejected) return false;
+    rejected = true;
+    emit5();
+    return true;
+  }
+  function isRtxRejected() {
+    return rejected;
+  }
+  function getRtxVideoSettings() {
+    if (typeof window === "undefined") return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+    try {
+      const raw = getScopedStorageItem(RTX_VIDEO_STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+      const parsed = JSON.parse(raw);
+      return { vsr: parsed.vsr === true, hdr: parsed.hdr === true };
+    } catch {
+      return { ...DEFAULT_RTX_VIDEO_SETTINGS };
+    }
+  }
+  function setRtxVideoSettings(settings) {
+    setScopedStorageItem(RTX_VIDEO_STORAGE_KEY, JSON.stringify({ vsr: settings.vsr, hdr: settings.hdr }));
+    emit5();
+  }
+  function onRtxVideoChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(EVENT12, listener);
+    return () => window.removeEventListener(EVENT12, listener);
+  }
+  function emit5() {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT12));
+  }
+  var import_core4, DEFAULT_RTX_VIDEO_SETTINGS, RTX_VIDEO_STORAGE_KEY, EVENT12, VSR_PART, HDR_PART, HDR_OUTPUT, RTX_COMPANION_PROPERTIES, capablePromise, capableValue, lastFailureAt, RTX_CAPABLE_RETRY_MS, RTX_CAPABLE_TIMEOUT_MS, rejected;
+  var init_rtx_video = __esm({
+    "lib/rtx-video.ts"() {
+      "use client";
+      import_core4 = __toESM(require_core());
+      init_platform_os();
+      init_profile_storage_shim();
+      init_video_tuning();
+      DEFAULT_RTX_VIDEO_SETTINGS = { vsr: false, hdr: false };
+      RTX_VIDEO_STORAGE_KEY = "rtx_video";
+      EVENT12 = "lumio-rtx-video-changed";
+      VSR_PART = "scale=2:scaling-mode=nvidia";
+      HDR_PART = "format=x2bgr10:nvidia-true-hdr";
+      HDR_OUTPUT = "format=x2bgr10:transfer=pq:primaries=bt.2020";
+      RTX_COMPANION_PROPERTIES = [
+        ["hwdec", "d3d11va"],
+        ["tone-mapping", "bt.2390"]
+      ];
+      capablePromise = null;
+      capableValue = null;
+      lastFailureAt = -Infinity;
+      RTX_CAPABLE_RETRY_MS = 5e3;
+      RTX_CAPABLE_TIMEOUT_MS = 5e3;
+      rejected = false;
+    }
+  });
+
+  // components/settings/rtx-video-controls.tsx
+  function useRtxVideoCapability(enabled) {
+    const windows = isWindowsDesktop();
+    const [answer, setAnswer] = useState(() => peekRtxVideoCapable());
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!enabled || !windows || answer !== null || failed) return;
+      let live2 = true;
+      void getRtxVideoCapable().then((value) => {
+        if (!live2) return;
+        if (value === null) setFailed(true);
+        else setAnswer(value);
+      });
+      return () => {
+        live2 = false;
+      };
+    }, [enabled, windows, answer, failed]);
+    useEffect(() => {
+      if (!failed || answer !== null) return;
+      return onRtxVideoChanged(() => {
+        const cached = peekRtxVideoCapable();
+        if (cached !== null) setAnswer(cached);
+      });
+    }, [failed, answer]);
+    if (!enabled || !windows) return "no";
+    if (answer === null) return failed ? "no" : "unknown";
+    return rtxVisible({ isWindows: windows, capable: answer }) ? "yes" : "no";
+  }
+  function useRtxVideoSettings() {
+    const [settings, setSettings] = useState(() => getRtxVideoSettings());
+    useEffect(() => onRtxVideoChanged(() => setSettings(getRtxVideoSettings())), []);
+    const update = (next) => {
+      setSettings(next);
+      setRtxVideoSettings(next);
+    };
+    return [settings, update];
+  }
+  function ExperimentalBadge() {
+    const { t } = useLang();
+    return /* @__PURE__ */ jsx("span", { "data-rtx-experimental": "", className: "inline-flex shrink-0 items-center rounded-full border border-amber-300/40 bg-amber-400/10 px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight text-amber-200", children: t("rtxExperimental") });
+  }
+  function Switch({ checked, label, onChange, small, tv }) {
+    const size = small ? "h-5 w-9" : "h-6 w-11";
+    const knob = small ? "h-4 w-4" : "h-5 w-5";
+    const on = small ? "left-[1.125rem]" : "left-[1.375rem]";
+    return /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        role: "switch",
+        "aria-checked": checked,
+        "aria-label": label,
+        ...tv ? { "data-f": "" } : {},
+        onClick: onChange,
+        className: `relative ${size} flex-none rounded-full transition ${checked ? "bg-accent-500" : "bg-white/10"}`,
+        children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 ${knob} rounded-full bg-white shadow transition-all ${checked ? on : "left-0.5"}` })
+      }
+    );
+  }
+  function RtxVideoControls({ variant, tvRowClassName = "", tvLabelClassName = "" }) {
+    const { t } = useLang();
+    const capable = useRtxVideoCapability(true) === "yes";
+    const locked = useFeatureLocked("rtxVideo");
+    const [settings, update] = useRtxVideoSettings();
+    if (!capable) return null;
+    const rows = [
+      { key: "vsr", label: t("rtxVsr"), desc: t("rtxVsrDesc") },
+      { key: "hdr", label: t("rtxHdr"), desc: t("rtxHdrDesc") }
+    ];
+    const toggle = (key) => update({ ...settings, [key]: !settings[key] });
+    const anyOn = settings.vsr || settings.hdr;
+    if (variant === "tv") {
+      return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "tv", children: [
+        /* @__PURE__ */ jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-2 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-slate-500", children: [
+          /* @__PURE__ */ jsx("span", { children: t("rtxTitle") }),
+          /* @__PURE__ */ jsx(ExperimentalBadge, {})
+        ] }),
+        locked ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5", children: /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo", children: /* @__PURE__ */ jsx("span", { className: "text-[0.8125rem] text-slate-300", children: t("rtxHint") }) }) }) : rows.map(({ key, label }) => /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", role: "switch", "aria-checked": settings[key], className: tvRowClassName, onClick: () => toggle(key), children: [
+          /* @__PURE__ */ jsx("span", { className: tvLabelClassName, children: label }),
+          /* @__PURE__ */ jsx("span", { className: "text-[0.8125rem] text-slate-400", children: settings[key] ? t("on") : t("off") })
+        ] }, key)),
+        !locked && anyOn ? /* @__PURE__ */ jsx("div", { className: "px-3 pb-1.5 text-[0.75rem] leading-snug text-slate-500", children: t("rtxConflictNote") }) : null
+      ] });
+    }
+    if (variant === "panel") {
+      return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "panel", children: [
+        /* @__PURE__ */ jsxs("div", { className: "mb-2 mt-4 flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsx("p", { className: "text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("rtxTitle") }),
+          /* @__PURE__ */ jsx(ExperimentalBadge, {})
+        ] }),
+        locked ? /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo", children: /* @__PURE__ */ jsx("span", { className: "text-[0.6875rem] text-slate-300", children: t("rtxHint") }) }) : /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
+          rows.map(({ key, label }) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsx("span", { className: "min-w-0 text-[0.6875rem] leading-snug text-slate-300", children: label }),
+            /* @__PURE__ */ jsx(Switch, { small: true, checked: settings[key], label, onChange: () => toggle(key) })
+          ] }, key)),
+          /* @__PURE__ */ jsx("p", { className: "text-[0.65625rem] leading-snug text-slate-500", children: anyOn ? t("rtxConflictNote") : t("rtxHint") })
+        ] })
+      ] });
+    }
+    return /* @__PURE__ */ jsxs("div", { "data-rtx-video": "settings", className: "rounded-[0.875rem] border border-[var(--tk-border)] bg-[var(--tk-surface1)] px-5 py-4", children: [
+      /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsx("p", { className: "text-sm font-medium text-slate-100", children: t("rtxTitle") }),
+        /* @__PURE__ */ jsx(ExperimentalBadge, {})
+      ] }),
+      /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-[0.78125rem] text-slate-500", children: t("rtxHint") }),
+      locked ? /* @__PURE__ */ jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsx(SupporterLockedButton, { feature: "rtxVideo" }) }) : /* @__PURE__ */ jsxs("div", { className: "mt-3 space-y-3", children: [
+        rows.map(({ key, label, desc }) => /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between gap-4", children: [
+          /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-200", children: label }),
+            /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-[0.78125rem] text-slate-500", children: desc })
+          ] }),
+          /* @__PURE__ */ jsx(Switch, { checked: settings[key], label, onChange: () => toggle(key) })
+        ] }, key)),
+        anyOn ? /* @__PURE__ */ jsx("p", { className: "text-[0.78125rem] text-slate-400", children: t("rtxConflictNote") }) : null
+      ] })
+    ] });
+  }
+  var init_rtx_video_controls = __esm({
+    "components/settings/rtx-video-controls.tsx"() {
+      "use client";
+      init_react_shim();
+      init_i18n();
+      init_platform_os();
+      init_use_supporter();
+      init_supporter_badge();
+      init_rtx_video();
+      init_jsx_runtime_shim();
     }
   });
 
@@ -19284,13 +24019,13 @@
       let held2 = 0;
       const attempt = () => {
         if (cancelled) return;
-        const btn = panelRef.current?.querySelector("[data-init]") ?? null;
-        if (btn && btn.offsetParent !== null) {
-          if (document.activeElement === btn) {
+        const btn2 = panelRef.current?.querySelector("[data-init]") ?? null;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
             if (++held2 >= 5) return;
           } else {
             held2 = 0;
-            btn.focus();
+            btn2.focus();
           }
         }
         if (frames++ < 60) requestAnimationFrame(attempt);
@@ -19329,7 +24064,7 @@
           onStep(e.key === "ArrowRight" ? 1 : -1);
         }
       });
-      const value = (text2) => /* @__PURE__ */ jsx("span", { className: "flex-none text-[13px] text-slate-400", children: text2 });
+      const value = (text3) => /* @__PURE__ */ jsx("span", { className: "flex-none text-[13px] text-slate-400", children: text3 });
       const toggle = (key, label, on, flip) => /* @__PURE__ */ jsxs("button", { type: "button", role: "switch", "aria-checked": on, "data-f": "1", onClick: flip, className: TV_ROW, children: [
         /* @__PURE__ */ jsx("span", { className: TV_LABEL, children: label }),
         /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: `relative h-5 w-9 flex-none rounded-full transition ${on ? "bg-[rgb(var(--player-accent))]" : "bg-white/20"}`, children: /* @__PURE__ */ jsx("span", { className: `absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}` }) })
@@ -19380,6 +24115,7 @@
             ["anime4k", "rtAnime4k"],
             ["largeBuffer", "rtBuffer"]
           ].map(([key, labelKey]) => toggle(key, t(labelKey), Boolean(render[key]), () => applyRender({ ...render, [key]: !render[key] }))),
+          /* @__PURE__ */ jsx(RtxVideoControls, { variant: "tv", tvRowClassName: TV_ROW, tvLabelClassName: TV_LABEL }),
           showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
             /* @__PURE__ */ jsx("div", { className: "mt-1 border-t border-white/[0.08] px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("advCustomShadersTitle") }),
             shaderStatusText ? /* @__PURE__ */ jsx("div", { "data-shader-status": "", className: "px-3 pb-1.5 text-[12px] text-slate-400", children: shaderStatusText }) : null,
@@ -19543,6 +24279,7 @@
                 )
               ] }, key))
             ] }),
+            /* @__PURE__ */ jsx(RtxVideoControls, { variant: "panel" }),
             showShaders ? /* @__PURE__ */ jsxs(Fragment2, { children: [
               /* @__PURE__ */ jsx(MiniHeader, { children: t("advCustomShadersTitle") }),
               shaderStatusText ? /* @__PURE__ */ jsx("p", { "data-shader-status": "", className: `mb-2 text-[10.5px] ${shaders?.status && (shaders.status.anime4k || shaders.status.custom > 0) ? "text-accent-200" : "text-slate-400"}`, children: shaderStatusText }) : null,
@@ -19603,6 +24340,7 @@
       init_video_tuning();
       init_audio_tuning();
       init_tauri_native_player();
+      init_rtx_video_controls();
       init_playback_settings();
       init_jsx_runtime_shim();
       DIALS = [
@@ -19692,24 +24430,24 @@
       again = true;
       return;
     }
-    if (listeners6.size === 0) return;
+    if (listeners8.size === 0) return;
     inFlight = true;
     latest = getHapticsHostEnabled() ? await fetchHapticsHostStatus() : null;
     inFlight = false;
-    listeners6.forEach((l) => l(latest));
+    listeners8.forEach((l) => l(latest));
     if (again) {
       again = false;
       void tick();
       return;
     }
-    if (listeners6.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
+    if (listeners8.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
   }
   function subscribeHapticsHostStatus(listener) {
-    listeners6.add(listener);
+    listeners8.add(listener);
     listener(latest);
     if (!timer2 && !inFlight) void tick();
     return () => {
-      listeners6.delete(listener);
+      listeners8.delete(listener);
     };
   }
   function useHapticsHostStatus() {
@@ -19717,7 +24455,7 @@
     useEffect(() => subscribeHapticsHostStatus(setStatus), []);
     return status;
   }
-  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners6, timer2, latest, inFlight, again;
+  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners8, timer2, latest, inFlight, again;
   var init_haptics_host = __esm({
     "lib/haptics-host.ts"() {
       "use client";
@@ -19727,7 +24465,7 @@
       POLL_MS = 1e3;
       unsupportedReason = null;
       lastSent = "";
-      listeners6 = /* @__PURE__ */ new Set();
+      listeners8 = /* @__PURE__ */ new Set();
       timer2 = null;
       latest = null;
       inFlight = false;
@@ -19793,13 +24531,13 @@
   // lib/core-streams/lighter-stream.ts
   function pickLighterStream(items2, currentUrl, maxShare = 0.6) {
     if (!currentUrl) return null;
-    const current2 = items2.find((item) => item.directUrl === currentUrl);
-    if (!current2) return null;
-    const size = getStreamSizeBytes(current2);
+    const current3 = items2.find((item) => item.directUrl === currentUrl);
+    if (!current3) return null;
+    const size = getStreamSizeBytes(current3);
     if (!size) return null;
-    const group = streamGroup(current2);
+    const group = streamGroup(current3);
     const resolutionOf = (item) => streamResolution(`${item.name} ${item.title}`);
-    const currentResolution = resolutionOf(current2);
+    const currentResolution = resolutionOf(current3);
     const candidates = items2.filter((item) => item.directUrl && item.directUrl !== currentUrl && !item.library && streamGroup(item) === group).map((item) => ({ item, bytes: getStreamSizeBytes(item), resolution: resolutionOf(item) })).filter((c) => c.bytes != null && c.bytes <= size * maxShare && c.bytes >= size * 0.15).filter((c) => currentResolution == null || c.resolution == null || c.resolution <= currentResolution);
     if (candidates.length === 0) return null;
     const sameResolution = candidates.filter((c) => c.resolution === currentResolution);
@@ -19868,20 +24606,20 @@
     const preset = getDownloadDir();
     if (preset) return preset;
     if (isAndroidTauriEnv) {
-      return await (0, import_core4.invoke)("default_download_dir");
+      return await (0, import_core5.invoke)("default_download_dir");
     }
     if (isTauriEnv) {
-      const picked = await (0, import_core4.invoke)("pick_folder");
-      return picked ?? await (0, import_core4.invoke)("default_download_dir");
+      const picked = await (0, import_core5.invoke)("pick_folder");
+      return picked ?? await (0, import_core5.invoke)("default_download_dir");
     }
     const response = await fetch("/api/pick-folder", { method: "POST" });
     if (!response.ok) throw new Error("Folder picker failed");
     return (await response.json()).path;
   }
-  var import_core4;
+  var import_core5;
   var init_download_target = __esm({
     "lib/download-target.ts"() {
-      import_core4 = __toESM(require_core());
+      import_core5 = __toESM(require_core());
       init_tauri_mpv();
       init_tauri_native_player();
       init_playback_settings();
@@ -20065,6 +24803,213 @@
     }
   });
 
+  // lib/stremio/opensubtitles-addon.ts
+  function getSubtitleAddons() {
+    return getStremioAddons().filter((addon) => Array.isArray(addon.resources) && addon.resources.includes("subtitles"));
+  }
+  var OPENSUBTITLES_V3_BASE_URL, OPENSUBTITLES_V3_MANIFEST_URL;
+  var init_opensubtitles_addon = __esm({
+    "lib/stremio/opensubtitles-addon.ts"() {
+      "use client";
+      init_profile_storage_shim();
+      init_core_addons();
+      init_addons_storage();
+      init_manifest();
+      OPENSUBTITLES_V3_BASE_URL = "https://opensubtitles-v3.strem.io";
+      OPENSUBTITLES_V3_MANIFEST_URL = `${OPENSUBTITLES_V3_BASE_URL}/manifest.json`;
+    }
+  });
+
+  // lib/opensubtitles/os-client.ts
+  var os_client_exports = {};
+  __export(os_client_exports, {
+    SubtitleSearchError: () => SubtitleSearchError,
+    searchSubtitleSources: () => searchSubtitleSources,
+    searchSubtitles: () => searchSubtitles
+  });
+  function sleep2(ms2) {
+    return new Promise((resolve) => setTimeout(resolve, ms2));
+  }
+  function pruneCache(now2 = Date.now()) {
+    for (const [key, entry] of resultCache) {
+      if (entry.expiresAt <= now2) resultCache.delete(key);
+    }
+    while (resultCache.size > MAX_CACHE_ENTRIES) {
+      const oldestKey = resultCache.keys().next().value;
+      if (!oldestKey) break;
+      resultCache.delete(oldestKey);
+    }
+  }
+  function preferredLanguages() {
+    try {
+      const langs = [getDefaultSubtitleLanguage(), getFallbackSubtitleLanguage(), getSecondarySubtitleLanguage()].map((l) => l.trim().toLowerCase()).filter((l) => /^[a-z]{2,3}(-[a-z]{2,4})?$/.test(l));
+      if (!getDefaultSubtitleLanguage()) return "";
+      return [...new Set(langs)].join(",");
+    } catch {
+      return "";
+    }
+  }
+  async function searchSubtitles(params) {
+    return (await searchSubtitleSources(params)).subtitles;
+  }
+  async function searchSubtitleSources(params) {
+    const { imdbId, type, season, episode, mediaUrl } = params;
+    const videoId = type === "episode" && season != null && episode != null ? `${imdbId}:${season}:${episode}` : imdbId;
+    const stremioType = type === "episode" ? "series" : "movie";
+    const addons = getSubtitleAddons().filter((addon) => !addon.types?.length || addon.types.includes(stremioType)).map((addon) => ({ url: addon.baseUrl, name: addon.name }));
+    const languages = preferredLanguages();
+    const searchParams = new URLSearchParams({ imdb_id: imdbId, type });
+    if (type === "episode" && season != null && episode != null) {
+      searchParams.set("season", String(season));
+      searchParams.set("episode", String(episode));
+    }
+    if (addons.length > 0) searchParams.set("addons", JSON.stringify(addons));
+    if (languages) searchParams.set("languages", languages);
+    if (mediaUrl) searchParams.set("media_url", mediaUrl);
+    const url = `/api/subtitles?${searchParams.toString()}`;
+    const cacheKey2 = `${stremioType}:${videoId}:${addons.map((a) => a.url).join("|")}:${languages}:${mediaUrl ? "hash" : "nohash"}`;
+    const cached = resultCache.get(cacheKey2);
+    if (cached && cached.expiresAt > Date.now()) return cached.result;
+    const running2 = inflight7.get(cacheKey2);
+    if (running2) return running2;
+    const parseSubtitles = (payload) => {
+      const body = payload;
+      const subtitles = body?.subtitles;
+      const warnings = Array.isArray(body?.warnings) ? body.warnings.filter((w) => w && typeof w.code === "string") : [];
+      const sources = typeof body?.sources === "number" ? body.sources : addons.length;
+      if (!Array.isArray(subtitles)) return { raw: [], warnings, sources };
+      return {
+        raw: subtitles.map((s) => ({
+          id: s.id,
+          url: s.url,
+          lang: s.lang ?? s.lang3 ?? "",
+          hashMatch: s.hashMatch === true,
+          release: s.release,
+          provider: s.provider,
+          providerKind: s.providerKind,
+          sdh: s.sdh === true,
+          forced: s.forced === true
+        })),
+        warnings,
+        sources
+      };
+    };
+    const fetchOnce = async () => {
+      let lastError = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS2);
+        try {
+          const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+          if (!res.ok) {
+            if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
+              await sleep2(180);
+              continue;
+            }
+            const body = await res.json().catch(() => null);
+            const code = body?.warnings?.find((w) => w?.source === "opensubtitles")?.code;
+            throw new SubtitleSearchError(`Subtitle search failed: ${res.status}`, code ?? null);
+          }
+          return parseSubtitles(await res.json());
+        } catch (error) {
+          lastError = error;
+          if (attempt === 0) {
+            await sleep2(180);
+            continue;
+          }
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      throw lastError ?? new Error("Subtitle search failed");
+    };
+    const request = (async () => {
+      const { raw, warnings, sources } = await fetchOnce();
+      const subtitles = raw.map((s) => ({
+        language: LANG3_TO_22[s.lang] ?? s.lang,
+        lang3: s.lang,
+        url: s.url,
+        id: s.id,
+        hashMatch: s.hashMatch === true,
+        release: s.release,
+        ...s.provider ? { provider: s.provider } : {},
+        ...s.providerKind ? { providerKind: s.providerKind } : {},
+        ...s.sdh ? { sdh: true } : {},
+        ...s.forced ? { forced: true } : {}
+      }));
+      const result = { subtitles, warnings, sources };
+      pruneCache();
+      resultCache.set(cacheKey2, {
+        expiresAt: Date.now() + (subtitles.length > 0 ? NON_EMPTY_CACHE_TTL_MS : EMPTY_CACHE_TTL_MS),
+        result
+      });
+      return result;
+    })().finally(() => {
+      inflight7.delete(cacheKey2);
+    });
+    inflight7.set(cacheKey2, request);
+    return request;
+  }
+  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight7, LANG3_TO_22, SubtitleSearchError;
+  var init_os_client = __esm({
+    "lib/opensubtitles/os-client.ts"() {
+      init_opensubtitles_addon();
+      init_playback_settings();
+      NON_EMPTY_CACHE_TTL_MS = 2e4;
+      EMPTY_CACHE_TTL_MS = 3e3;
+      FETCH_TIMEOUT_MS2 = 4800;
+      MAX_CACHE_ENTRIES = 600;
+      resultCache = /* @__PURE__ */ new Map();
+      inflight7 = /* @__PURE__ */ new Map();
+      LANG3_TO_22 = {
+        eng: "en",
+        swe: "sv",
+        nor: "no",
+        dan: "da",
+        fin: "fi",
+        deu: "de",
+        ger: "de",
+        fra: "fr",
+        fre: "fr",
+        spa: "es",
+        ita: "it",
+        por: "pt",
+        nld: "nl",
+        dut: "nl",
+        pol: "pl",
+        rus: "ru",
+        ara: "ar",
+        zho: "zh",
+        chi: "zh",
+        jpn: "ja",
+        kor: "ko",
+        tur: "tr",
+        ces: "cs",
+        cze: "cs",
+        ron: "ro",
+        rum: "ro",
+        hun: "hu",
+        ell: "el",
+        gre: "el",
+        heb: "he",
+        ukr: "uk",
+        srp: "sr",
+        hrv: "hr",
+        slk: "sk",
+        bul: "bg",
+        vie: "vi",
+        tha: "th",
+        ind: "id"
+      };
+      SubtitleSearchError = class extends Error {
+        constructor(message, code) {
+          super(message);
+          __publicField(this, "code", code);
+        }
+      };
+    }
+  });
+
   // lib/services/media-prefetch-cache.ts
   function buildKey2(kind, identity) {
     return `${kind}:${identity}`;
@@ -20083,23 +25028,23 @@
   async function prefetchOnce(kind, identity, fn, signal) {
     const key = buildKey2(kind, identity);
     const now2 = Date.now();
-    const expiresAt = cache6.get(key);
+    const expiresAt = cache7.get(key);
     if (expiresAt && expiresAt > now2) return;
-    const running2 = inflight6.get(key);
+    const running2 = inflight8.get(key);
     if (running2) {
       await withAbort(running2, signal);
       return;
     }
     const request = fn().catch(() => {
     }).finally(() => {
-      inflight6.delete(key);
+      inflight8.delete(key);
     });
-    inflight6.set(key, request);
+    inflight8.set(key, request);
     await withAbort(request, signal);
-    cache6.set(key, Date.now() + PREFETCH_TTL_MS);
-    if (cache6.size > 500) {
+    cache7.set(key, Date.now() + PREFETCH_TTL_MS);
+    if (cache7.size > 500) {
       const now3 = Date.now();
-      for (const [k, at] of cache6) if (at <= now3) cache6.delete(k);
+      for (const [k, at] of cache7) if (at <= now3) cache7.delete(k);
     }
   }
   async function prefetchMediaWarmup(options) {
@@ -20115,10 +25060,12 @@
         subtitleParams.set("type", "movie");
       }
       const subtitleTask = prefetchOnce("subtitles", subtitleParams.toString(), async () => {
-        await fetchJsonWithRetry(`/api/subtitles?${subtitleParams.toString()}`, {}, {
-          timeoutMs: 5200,
-          retries: 1,
-          retryDelayMs: 260
+        const { searchSubtitles: searchSubtitles2 } = await Promise.resolve().then(() => (init_os_client(), os_client_exports));
+        await searchSubtitles2({
+          imdbId,
+          type: options.mediaType === "tv" ? "episode" : "movie",
+          season: options.season ?? void 0,
+          episode: options.episode ?? void 0
         });
       }, options.signal);
       const target2 = options.mediaType === "tv" ? { imdbId, type: "series", season: options.season ?? void 0, episode: options.episode ?? void 0 } : { imdbId, type: "movie" };
@@ -20203,175 +25150,54 @@
     }
     await Promise.allSettled(tasks);
   }
-  var inflight6, cache6, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
+  var inflight8, cache7, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
   var init_media_prefetch_cache = __esm({
     "lib/services/media-prefetch-cache.ts"() {
-      init_fetch_client();
       init_wiki_request_cache();
       init_soundtrack_request_cache();
       init_api_json_cache();
       init_core_addons();
-      inflight6 = /* @__PURE__ */ new Map();
-      cache6 = /* @__PURE__ */ new Map();
+      inflight8 = /* @__PURE__ */ new Map();
+      cache7 = /* @__PURE__ */ new Map();
       PREFETCH_TTL_MS = 5 * 6e4;
       PREFETCH_RECOMMENDATIONS = false;
     }
   });
 
   // lib/opensubtitles-settings.ts
-  function getOpenSubtitlesApiKey() {
-    if (typeof window === "undefined") return "";
-    return getScopedStorageItem(KEY_OS_API_KEY) ?? "";
+  function openSubtitlesErrorKey(code) {
+    switch (code) {
+      case "rate_limited":
+        return "osErrRateLimited";
+      case "quota_exceeded":
+        return "osErrQuotaExceeded";
+      case "unauthorized":
+        return "osErrUnauthorized";
+      case "missing_key":
+        return "osErrMissingKey";
+      default:
+        return "osErrGeneric";
+    }
   }
-  var KEY_OS_API_KEY;
+  function openSubtitlesCodeFromHttpError(error) {
+    if (error instanceof OpenSubtitlesError) return error.code;
+    const message = error instanceof Error ? error.message : "";
+    if (message === "HTTP_429") return "rate_limited";
+    if (message === "HTTP_406") return "quota_exceeded";
+    if (message === "HTTP_401" || message === "HTTP_403") return "unauthorized";
+    return null;
+  }
+  var OpenSubtitlesError;
   var init_opensubtitles_settings = __esm({
     "lib/opensubtitles-settings.ts"() {
+      "use client";
+      init_react_shim();
       init_profile_storage_shim();
-      KEY_OS_API_KEY = "opensubtitles_api_key";
-    }
-  });
-
-  // lib/opensubtitles/os-client.ts
-  function sleep2(ms2) {
-    return new Promise((resolve) => setTimeout(resolve, ms2));
-  }
-  function pruneCache(now2 = Date.now()) {
-    for (const [key, entry] of resultCache) {
-      if (entry.expiresAt <= now2) resultCache.delete(key);
-    }
-    while (resultCache.size > MAX_CACHE_ENTRIES) {
-      const oldestKey = resultCache.keys().next().value;
-      if (!oldestKey) break;
-      resultCache.delete(oldestKey);
-    }
-  }
-  async function searchSubtitles(params) {
-    const { imdbId, type, season, episode, mediaUrl } = params;
-    const videoId = type === "episode" && season != null && episode != null ? `${imdbId}:${season}:${episode}` : imdbId;
-    const stremioType = type === "episode" ? "series" : "movie";
-    const osApiKey = getOpenSubtitlesApiKey().trim();
-    const searchParams = new URLSearchParams({ imdb_id: imdbId, type });
-    if (type === "episode" && season != null && episode != null) {
-      searchParams.set("season", String(season));
-      searchParams.set("episode", String(episode));
-    }
-    if (osApiKey) searchParams.set("os_api_key", osApiKey);
-    if (osApiKey && mediaUrl) searchParams.set("media_url", mediaUrl);
-    const url = `/api/subtitles?${searchParams.toString()}`;
-    const cacheKey2 = `${stremioType}:${videoId}:${osApiKey ? "rest" : "addon"}:${mediaUrl ? "hash" : "nohash"}`;
-    const cached = resultCache.get(cacheKey2);
-    if (cached && cached.expiresAt > Date.now()) return cached.subtitles;
-    const running2 = inflight7.get(cacheKey2);
-    if (running2) return running2;
-    const parseSubtitles = (payload) => {
-      const subtitles = payload?.subtitles;
-      if (!Array.isArray(subtitles)) return [];
-      return subtitles.map((s) => ({
-        id: s.id,
-        url: s.url,
-        lang: s.lang ?? s.lang3 ?? "",
-        hashMatch: s.hashMatch === true,
-        release: s.release
-      }));
-    };
-    const fetchOnce = async () => {
-      let lastError = null;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS2);
-        try {
-          const res = await fetch(url, { cache: "no-store", signal: controller.signal });
-          if (!res.ok) {
-            if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
-              await sleep2(180);
-              continue;
-            }
-            throw new Error(`Subtitle search failed: ${res.status}`);
-          }
-          return parseSubtitles(await res.json());
-        } catch (error) {
-          lastError = error;
-          if (attempt === 0) {
-            await sleep2(180);
-            continue;
-          }
-        } finally {
-          clearTimeout(timeout);
+      OpenSubtitlesError = class extends Error {
+        constructor(code, message) {
+          super(message);
+          __publicField(this, "code", code);
         }
-      }
-      throw lastError ?? new Error("Subtitle search failed");
-    };
-    const request = (async () => {
-      const raw = await fetchOnce();
-      const subtitles = raw.map((s) => ({
-        language: LANG3_TO_22[s.lang] ?? s.lang,
-        lang3: s.lang,
-        url: s.url,
-        id: s.id,
-        hashMatch: s.hashMatch === true,
-        release: s.release
-      }));
-      pruneCache();
-      resultCache.set(cacheKey2, {
-        expiresAt: Date.now() + (subtitles.length > 0 ? NON_EMPTY_CACHE_TTL_MS : EMPTY_CACHE_TTL_MS),
-        subtitles
-      });
-      return subtitles;
-    })().finally(() => {
-      inflight7.delete(cacheKey2);
-    });
-    inflight7.set(cacheKey2, request);
-    return request;
-  }
-  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight7, LANG3_TO_22;
-  var init_os_client = __esm({
-    "lib/opensubtitles/os-client.ts"() {
-      init_opensubtitles_settings();
-      NON_EMPTY_CACHE_TTL_MS = 2e4;
-      EMPTY_CACHE_TTL_MS = 3e3;
-      FETCH_TIMEOUT_MS2 = 4800;
-      MAX_CACHE_ENTRIES = 600;
-      resultCache = /* @__PURE__ */ new Map();
-      inflight7 = /* @__PURE__ */ new Map();
-      LANG3_TO_22 = {
-        eng: "en",
-        swe: "sv",
-        nor: "no",
-        dan: "da",
-        fin: "fi",
-        deu: "de",
-        ger: "de",
-        fra: "fr",
-        fre: "fr",
-        spa: "es",
-        ita: "it",
-        por: "pt",
-        nld: "nl",
-        dut: "nl",
-        pol: "pl",
-        rus: "ru",
-        ara: "ar",
-        zho: "zh",
-        chi: "zh",
-        jpn: "ja",
-        kor: "ko",
-        tur: "tr",
-        ces: "cs",
-        cze: "cs",
-        ron: "ro",
-        rum: "ro",
-        hun: "hu",
-        ell: "el",
-        gre: "el",
-        heb: "he",
-        ukr: "uk",
-        srp: "sr",
-        hrv: "hr",
-        slk: "sk",
-        bul: "bg",
-        vie: "vi",
-        tha: "th",
-        ind: "id"
       };
     }
   });
@@ -20730,13 +25556,13 @@
       let held2 = 0;
       const attempt = () => {
         if (cancelled) return;
-        const btn = closeRef.current;
-        if (btn && btn.offsetParent !== null) {
-          if (document.activeElement === btn) {
+        const btn2 = closeRef.current;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
             if (++held2 >= 5) return;
           } else {
             held2 = 0;
-            btn.focus();
+            btn2.focus();
           }
         }
         if (frames++ < 60) requestAnimationFrame(attempt);
@@ -20878,13 +25704,13 @@
       let held2 = 0;
       const attempt = () => {
         if (cancelled) return;
-        const btn = closeRef.current;
-        if (btn && btn.offsetParent !== null) {
-          if (document.activeElement === btn) {
+        const btn2 = closeRef.current;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
             if (++held2 >= 5) return;
           } else {
             held2 = 0;
-            btn.focus();
+            btn2.focus();
           }
         }
         if (frames++ < 60) requestAnimationFrame(attempt);
@@ -21052,7 +25878,7 @@
     const { t } = useLang();
     const isTv = useTvMode();
     const closeRef = useRef(null);
-    const [state3, setState] = useState("loading");
+    const [state4, setState] = useState("loading");
     const [result, setResult] = useState(null);
     const [errorKind, setErrorKind] = useState(null);
     useEffect(() => {
@@ -21089,13 +25915,13 @@
       let held2 = 0;
       const attempt = () => {
         if (cancelled) return;
-        const btn = closeRef.current;
-        if (btn && btn.offsetParent !== null) {
-          if (document.activeElement === btn) {
+        const btn2 = closeRef.current;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
             if (++held2 >= 5) return;
           } else {
             held2 = 0;
-            btn.focus();
+            btn2.focus();
           }
         }
         if (frames++ < 60) requestAnimationFrame(attempt);
@@ -21115,7 +25941,7 @@
       const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
       ro?.observe(el);
       return () => ro?.disconnect();
-    }, [isTv, state3]);
+    }, [isTv, state4]);
     const wanted = 1.25 / (tvSceneScale() || 1);
     const embedZoom = isTv && embedBox && embedBox.w > 0 ? Math.min(wanted, embedBox.w / SPOTIFY_MIN_LAYOUT_PX) : 1;
     const embedZoomStyle = !isTv || !embedBox ? {} : {
@@ -21149,13 +25975,13 @@
               }
             )
           ] }),
-          /* @__PURE__ */ jsxs("div", { className: `flex min-h-0 flex-1 flex-col ${state3 === "embed" ? "" : "overflow-y-auto overscroll-contain"}`, ...isTv && state3 !== "embed" ? { "data-scroll": "" } : {}, children: [
-            state3 === "loading" && /* @__PURE__ */ jsx("div", { className: "flex h-32 items-center justify-center", children: /* @__PURE__ */ jsx("svg", { className: "h-6 w-6 animate-spin text-slate-500", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, children: /* @__PURE__ */ jsx("path", { d: "M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" }) }) }),
-            state3 === "error" && /* @__PURE__ */ jsxs("div", { className: "flex h-32 items-center justify-center text-sm text-slate-500", children: [
+          /* @__PURE__ */ jsxs("div", { className: `flex min-h-0 flex-1 flex-col ${state4 === "embed" ? "" : "overflow-y-auto overscroll-contain"}`, ...isTv && state4 !== "embed" ? { "data-scroll": "" } : {}, children: [
+            state4 === "loading" && /* @__PURE__ */ jsx("div", { className: "flex h-32 items-center justify-center", children: /* @__PURE__ */ jsx("svg", { className: "h-6 w-6 animate-spin text-slate-500", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, children: /* @__PURE__ */ jsx("path", { d: "M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" }) }) }),
+            state4 === "error" && /* @__PURE__ */ jsxs("div", { className: "flex h-32 items-center justify-center text-sm text-slate-500", children: [
               t("soundtrackLoadError"),
               errorKind === "timeout" ? " (timeout)" : ""
             ] }),
-            state3 === "fallback" && result && /* @__PURE__ */ jsxs("div", { className: "flex flex-col items-center gap-4 px-4 py-8 text-center", children: [
+            state4 === "fallback" && result && /* @__PURE__ */ jsxs("div", { className: "flex flex-col items-center gap-4 px-4 py-8 text-center", children: [
               /* @__PURE__ */ jsx("svg", { className: "h-10 w-10 text-green-400", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" }) }),
               /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-400", children: t("noSoundtrackFound") }),
               /* @__PURE__ */ jsxs(
@@ -21173,7 +25999,7 @@
                 }
               )
             ] }),
-            state3 === "embed" && result?.embedUrl && /**
+            state4 === "embed" && result?.embedUrl && /**
              * GRID, inte flex: `grid-rows-[auto_1fr]` ger iframen en RÄKNAD höjd.
              *
              * Med flex fick iframen `flex-1` + `height: 100%`, och 100 % av ett
@@ -21513,6 +26339,23 @@
     }
   });
 
+  // lib/couch/headphones-host.ts
+  function headphonesState(source, locked) {
+    if (!source) return null;
+    return locked ? "locked" : "ok";
+  }
+  function headphonesSourceFor(p) {
+    if (p.kind === "channel" || !p.url) return null;
+    if (!/^https?:\/\//i.test(p.url) && !p.url.startsWith("/")) return null;
+    if (p.isLive(p.url)) return null;
+    const headers = p.headers && Object.keys(p.headers).length > 0 ? p.headers : void 0;
+    return { url: p.url, audioIndex: p.audioIndex >= 0 ? p.audioIndex : 0, ...headers ? { headers } : {} };
+  }
+  var init_headphones_host = __esm({
+    "lib/couch/headphones-host.ts"() {
+    }
+  });
+
   // lib/couch/host-bridge.ts
   function registerCouchPlayer(handlers) {
     const token = /* @__PURE__ */ Symbol("couch-player");
@@ -21531,9 +26374,16 @@
     } catch {
       player = null;
     }
+    const hp = top()?.handlers.headphones;
+    if (player && hp) {
+      try {
+        player = { ...player, headphones: headphonesState(hp.source(), isFeatureLocked("headphonesAudio")) };
+      } catch {
+      }
+    }
     let sport = null;
     try {
-      sport = sportSurface?.surface.snapshot() ?? null;
+      sport = isFeatureLocked("sportsMode") ? null : sportSurface?.surface.snapshot() ?? null;
     } catch {
       sport = null;
     }
@@ -21546,10 +26396,11 @@
       flushQueued2 = false;
       const acks = pendingAcks;
       pendingAcks = [];
+      headphones?.sync();
       post?.(buildStateBody(acks));
     });
   }
-  var sportSurface, tipSummary, players, top, pendingAcks, flushQueued2, post;
+  var sportSurface, tipSummary, headphones, players, top, pendingAcks, flushQueued2, post;
   var init_host_bridge = __esm({
     "lib/couch/host-bridge.ts"() {
       init_host_trakt();
@@ -21557,8 +26408,12 @@
       init_remote_nav();
       init_quick_open();
       init_video_progress();
+      init_gate();
+      init_store();
+      init_headphones_host();
       sportSurface = null;
       tipSummary = null;
+      headphones = null;
       players = [];
       top = () => players[players.length - 1] ?? null;
       pendingAcks = [];
@@ -21589,14 +26444,14 @@
     const m = mode === "end" ? "end" : Number(mode);
     return armSleepTimer(m, nowMs);
   }
-  function couchSleep(state3, nowMs, pos, dur) {
-    if (state3.mode === "off") return { mode: "off" };
-    if (state3.mode === "end") {
+  function couchSleep(state4, nowMs, pos, dur) {
+    if (state4.mode === "off") return { mode: "off" };
+    if (state4.mode === "end" || state4.mode === "goodnight") {
       const left = Math.max(0, dur - pos - SLEEP_END_MARGIN_S);
       return { mode: "end", endsAt: nowMs + left * 1e3 };
     }
-    const remaining = sleepTimerRemainingMs(state3, nowMs);
-    const mode = String(state3.mode);
+    const remaining = sleepTimerRemainingMs(state4, nowMs);
+    const mode = String(state4.mode);
     return remaining == null ? { mode } : { mode, endsAt: nowMs + remaining };
   }
   function nextEpisodeOf(ep) {
@@ -21624,13 +26479,13 @@
     return streams.filter((s) => !!s.directUrl);
   }
   function pushCue(buffer, cue, now2) {
-    const text2 = cue.text.trim();
-    if (!text2) return buffer;
+    const text3 = cue.text.trim();
+    if (!text3) return buffer;
     const last2 = buffer[buffer.length - 1];
-    if (last2 && last2.text === text2) return buffer;
+    if (last2 && last2.text === text3) return buffer;
     const base = last2 && last2.start > cue.start ? [] : buffer;
     const kept = base.filter((c) => c.start >= now2 - SAID_WINDOW_S);
-    kept.push({ text: text2, start: cue.start });
+    kept.push({ text: text3, start: cue.start });
     return kept.length > SAID_MAX_CUES ? kept.slice(kept.length - SAID_MAX_CUES) : kept;
   }
   var SAID_WINDOW_S, SAID_MAX_CUES;
@@ -21640,6 +26495,53 @@
       init_sleep_timer();
       SAID_WINDOW_S = 30;
       SAID_MAX_CUES = 40;
+    }
+  });
+
+  // lib/couch/host-info.ts
+  function hasStinger(keywords) {
+    const k = keywords.map((x) => x.toLowerCase().replace(/[\s-]/g, ""));
+    if (k.includes("aftercreditsstinger")) return "after";
+    if (k.includes("duringcreditsstinger")) return "during";
+    return null;
+  }
+  async function fetchKeywords(tmdbId) {
+    const r = await fetchApiJsonCached(`/api/item?tmdbId=${q(tmdbId)}&type=movie`, { ttlMs: H24, retries: 1 });
+    const kw = r.item?.keywords ?? r.keywords;
+    return Array.isArray(kw) ? kw : [];
+  }
+  var H24, D7, q;
+  var init_host_info = __esm({
+    "lib/couch/host-info.ts"() {
+      init_api_json_cache();
+      H24 = 24 * 60 * 6e4;
+      D7 = 7 * H24;
+      q = (v) => encodeURIComponent(String(v));
+    }
+  });
+
+  // lib/credits-stinger.ts
+  function stingerNoticeAt(input) {
+    if (input.mediaType !== "movie" || !input.stinger) return null;
+    const d = input.totalDuration;
+    if (!(d > 600)) return null;
+    if (input.outroStartSeconds != null && input.outroStartSeconds > 0 && input.outroStartSeconds < d) {
+      return input.outroStartSeconds;
+    }
+    return Math.max(d - STINGER_HEADS_UP_SECONDS, d * STINGER_EARLIEST_FRACTION);
+  }
+  function creditsModeBlockedByStinger(mediaType, stinger) {
+    return mediaType === "movie" && Boolean(stinger);
+  }
+  function stingerNoticeKey(stinger) {
+    return stinger === "during" ? "stingerStayDuring" : "stingerStayAfter";
+  }
+  var STINGER_HEADS_UP_SECONDS, STINGER_EARLIEST_FRACTION, STINGER_NOTICE_MS;
+  var init_credits_stinger = __esm({
+    "lib/credits-stinger.ts"() {
+      STINGER_HEADS_UP_SECONDS = 8 * 60;
+      STINGER_EARLIEST_FRACTION = 0.85;
+      STINGER_NOTICE_MS = 1e4;
     }
   });
 
@@ -21715,7 +26617,7 @@
       const go = shouldCaptureContinueFrame({
         armed: now2.armed,
         skip: now2.shouldSkip(),
-        enabled: getContinueFramesEnabled(),
+        enabled: getContinueFramesEnabled() && !isFeatureLocked("continueFrames"),
         hasRef: now2.ref !== null,
         lastAt: lastAtRef.current,
         now: at
@@ -21733,9 +26635,9 @@
       });
     }, []);
     const wasPlayingRef = useRef(false);
-    const { playing, armed, engine } = options;
+    const { playing, armed: armed2, engine } = options;
     useEffect(() => {
-      if (!armed) {
+      if (!armed2) {
         wasPlayingRef.current = false;
         return;
       }
@@ -21745,7 +26647,7 @@
       if (engine === "droid") {
         const syncLeaveFrame = () => {
           const now2 = latest2.current;
-          const take = now2.ref !== null && getContinueFramesEnabled() && !now2.shouldSkip();
+          const take = now2.ref !== null && getContinueFramesEnabled() && !isFeatureLocked("continueFrames") && !now2.shouldSkip();
           const path = take && now2.ref ? `/api/player-frame?key=${continueFrameKey(now2.ref)}` : null;
           void np({ cmd: "setLeaveFrame", path });
           return path;
@@ -21769,13 +26671,14 @@
       }
       const interval = window.setInterval(captureNow, CONTINUE_FRAME_PERIOD_MS);
       return () => window.clearInterval(interval);
-    }, [playing, armed, engine, captureNow]);
+    }, [playing, armed2, engine, captureNow]);
     return captureNow;
   }
   var CONTINUE_FRAME_MIN_GAP_MS, CONTINUE_FRAME_PERIOD_MS, CONTINUE_FRAME_PUSH_DELAY_MS;
   var init_use_continue_frame_capture = __esm({
     "lib/use-continue-frame-capture.ts"() {
       "use client";
+      init_gate();
       init_react_shim();
       init_continue_frames();
       init_continue_frame_capture();
@@ -21790,10 +26693,10 @@
   async function invokeDesktop(command, payload) {
     if (!isPluginDesktopHost()) return null;
     tauriCore ?? (tauriCore = Promise.resolve().then(() => __toESM(require_core())));
-    const { invoke: invoke7 } = await tauriCore;
+    const { invoke: invoke8 } = await tauriCore;
     try {
-      if (payload) return await invoke7(command, payload);
-      return await invoke7(command);
+      if (payload) return await invoke8(command, payload);
+      return await invoke8(command);
     } catch {
       return null;
     }
@@ -21838,7 +26741,7 @@
     }
   }
   function getShortcutKey(commandId) {
-    return readOverrides()[commandId] ?? DEFAULTS[commandId];
+    return readOverrides()[commandId] ?? DEFAULTS2[commandId];
   }
   function normalizeShortcutKey(rawKey) {
     if (rawKey === "Spacebar") return " ";
@@ -21858,7 +26761,7 @@
   function hasCommandModifier(e) {
     return e.metaKey || e.ctrlKey || e.altKey;
   }
-  var KEY14, SHORTCUT_COMMANDS, SUBTITLE_DELAY_STEP_SECONDS, DEFAULTS, NON_TEXT_INPUT_TYPES;
+  var KEY14, SHORTCUT_COMMANDS, SUBTITLE_DELAY_STEP_SECONDS, DEFAULTS2, NON_TEXT_INPUT_TYPES;
   var init_keyboard_shortcuts = __esm({
     "lib/keyboard-shortcuts.ts"() {
       init_profile_storage_shim();
@@ -21878,7 +26781,7 @@
         { id: "focusSearch", category: "global", defaultKey: "0", labelKey: "shortcutsGoToSearch" }
       ];
       SUBTITLE_DELAY_STEP_SECONDS = 0.1;
-      DEFAULTS = SHORTCUT_COMMANDS.reduce(
+      DEFAULTS2 = SHORTCUT_COMMANDS.reduce(
         (acc, command) => ({ ...acc, [command.id]: command.defaultKey }),
         {}
       );
@@ -21887,8 +26790,8 @@
   });
 
   // lib/credits-from-subs.ts
-  function stripCueMarkup(text2) {
-    return text2.replace(/\{\\[^}]*\}/g, " ").replace(/<[^>]+>/g, " ").replace(/\\[Nn]/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  function stripCueMarkup(text3) {
+    return text3.replace(/\{\\[^}]*\}/g, " ").replace(/<[^>]+>/g, " ").replace(/\\[Nn]/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
   }
   function creditPattern() {
     const extra = (getSourceHints().creditWords ?? []).filter((word) => /^[a-z0-9][a-z0-9-]*$/.test(word)).join("|");
@@ -21898,12 +26801,12 @@
     return re;
   }
   function isTailNoiseCue(rawText) {
-    const text2 = stripCueMarkup(rawText);
-    if (!text2) return true;
-    if (MUSIC_RE.test(text2)) return true;
-    if (URL_RE.test(text2)) return true;
-    if (creditPattern().test(text2)) return true;
-    const spoken = text2.replace(/\[[^\]]*\]/g, " ").replace(/\([^)]*\)/g, " ").replace(/^[-–—\s]*[A-ZÅÄÖÜ0-9 .'-]{2,}:\s*/u, "").replace(/[-–—.…!?,\s]+/g, " ").trim();
+    const text3 = stripCueMarkup(rawText);
+    if (!text3) return true;
+    if (MUSIC_RE.test(text3)) return true;
+    if (URL_RE.test(text3)) return true;
+    if (creditPattern().test(text3)) return true;
+    const spoken = text3.replace(/\[[^\]]*\]/g, " ").replace(/\([^)]*\)/g, " ").replace(/^[-–—\s]*[A-ZÅÄÖÜ0-9 .'-]{2,}:\s*/u, "").replace(/[-–—.…!?,\s]+/g, " ").trim();
     if (!spoken) return true;
     if (END_CARD_RE.test(spoken)) return true;
     return false;
@@ -21955,20 +26858,20 @@
   });
 
   // lib/player-reveal-hold.ts
-  function state2() {
+  function state3() {
     const g = globalThis;
     if (!g[KEY15]) g[KEY15] = { holders: 0, ready: false, userMuted: null };
     return g[KEY15];
   }
   function isPlayerRevealHeld() {
-    return state2().holders > 0;
+    return state3().holders > 0;
   }
   function markPlayerReadyToReveal() {
-    if (state2().holders > 0) state2().ready = true;
+    if (state3().holders > 0) state3().ready = true;
   }
-  function captureUserMutedOnce(current2) {
-    const s = state2();
-    if (s.userMuted === null) s.userMuted = current2;
+  function captureUserMutedOnce(current3) {
+    const s = state3();
+    if (s.userMuted === null) s.userMuted = current3;
     return s.userMuted;
   }
   var CINEMA_REVEAL_HOLD_MAX_MS, KEY15;
@@ -22071,7 +26974,7 @@
   }) {
     const { t } = useLang();
     const d = creditsDims(isTv);
-    const [index, setIndex] = useState(0);
+    const [index2, setIndex] = useState(0);
     const [failedLogos, setFailedLogos] = useState(/* @__PURE__ */ new Set());
     const interactedRef = useRef(false);
     const markInteracted = useCallback(() => {
@@ -22080,7 +26983,7 @@
       onInteract();
     }, [onInteract]);
     const count = recommendations.length;
-    const current2 = recommendations[Math.min(index, Math.max(0, count - 1))] ?? null;
+    const current3 = recommendations[Math.min(index2, Math.max(0, count - 1))] ?? null;
     const step = useCallback((direction) => {
       markInteracted();
       setIndex((value) => {
@@ -22117,15 +27020,15 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [step]);
     const metaParts = useMemo(() => {
-      if (!current2) return [];
+      if (!current3) return [];
       const parts = [];
-      const genres = current2.item.genres?.slice(0, 3) ?? [];
+      const genres = current3.item.genres?.slice(0, 3) ?? [];
       if (genres.length > 0) parts.push(genres.join(" / "));
-      if (current2.item.year) parts.push(String(current2.item.year));
+      if (current3.item.year) parts.push(String(current3.item.year));
       return parts;
-    }, [current2]);
-    if (!current2) return null;
-    const backdrop = current2.item.backdropUrl ?? current2.item.posterUrl ?? null;
+    }, [current3]);
+    if (!current3) return null;
+    const backdrop = current3.item.backdropUrl ?? current3.item.posterUrl ?? null;
     return /* @__PURE__ */ jsxs(
       "div",
       {
@@ -22193,30 +27096,30 @@
               className: `absolute inset-0 flex flex-col justify-center ${isTv ? "" : "max-w-[58%] gap-[clamp(0.4rem,1.5vh,1rem)] px-[clamp(1rem,4vw,3.5rem)] py-[clamp(0.75rem,3vh,2rem)]"}`,
               style: isTv ? { gap: "calc(16 * var(--tv-u))", paddingInline: "calc(100 * var(--tv-u))" } : void 0,
               children: [
-                current2.logoUrl && !failedLogos.has(current2.logoUrl) ? /* @__PURE__ */ jsx(
+                current3.logoUrl && !failedLogos.has(current3.logoUrl) ? /* @__PURE__ */ jsx(
                   "img",
                   {
-                    src: current2.logoUrl,
-                    alt: current2.heading,
+                    src: current3.logoUrl,
+                    alt: current3.heading,
                     className: `w-auto self-start object-contain object-left drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "max-h-[clamp(2.25rem,10vh,6rem)] max-w-[min(100%,26rem)]"}`,
                     style: isTv ? { maxHeight: "calc(70 * var(--tv-u))", maxWidth: "calc(380 * var(--tv-u))" } : void 0,
-                    onError: () => setFailedLogos((prev) => new Set(prev).add(current2.logoUrl))
+                    onError: () => setFailedLogos((prev) => new Set(prev).add(current3.logoUrl))
                   }
-                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current2.heading }),
-                (metaParts.length > 0 || current2.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
+                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current3.heading }),
+                (metaParts.length > 0 || current3.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
                   metaParts.map((part, partIndex) => /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     partIndex > 0 && /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsx("span", { children: part })
                   ] }, part)),
-                  current2.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
+                  current3.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
                       /* @__PURE__ */ jsx("span", { className: `rounded bg-[#f5c518] px-1.5 py-0.5 font-bold tracking-wide text-black ${isTv ? "" : "text-[10px]"}`, style: isTv ? { fontSize: "calc(10 * var(--tv-u))" } : void 0, children: "IMDb" }),
-                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current2.item.ratings.imdb })
+                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current3.item.ratings.imdb })
                     ] })
                   ] })
                 ] }),
-                current2.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current2.item.overview }),
+                current3.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current3.item.overview }),
                 /* @__PURE__ */ jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-3", children: [
                   /* @__PURE__ */ jsxs(
                     "button",
@@ -22226,12 +27129,12 @@
                       "data-init": "",
                       onClick: () => {
                         markInteracted();
-                        current2.onPrimary();
+                        current3.onPrimary();
                       },
                       className: "inline-flex h-10 items-center gap-2 rounded-full bg-accent-500 px-6 text-sm font-semibold text-white transition hover:bg-accent-400",
                       children: [
                         /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) }),
-                        current2.primaryLabel
+                        current3.primaryLabel
                       ]
                     }
                   ),
@@ -22242,7 +27145,7 @@
                         type: "button",
                         "data-f": isTv ? "1" : void 0,
                         "aria-label": t("previous"),
-                        disabled: index === 0,
+                        disabled: index2 === 0,
                         onClick: () => step(-1),
                         className: "grid h-9 w-9 place-items-center rounded-full border border-white/18 bg-white/5 text-slate-200 disabled:opacity-40",
                         children: "\u2039"
@@ -22254,7 +27157,7 @@
                         type: "button",
                         "data-f": isTv ? "1" : void 0,
                         "aria-label": t("next"),
-                        disabled: index >= count - 1,
+                        disabled: index2 >= count - 1,
                         onClick: () => step(1),
                         className: "grid h-9 w-9 place-items-center rounded-full border border-accent-500/70 bg-accent-500/15 text-white disabled:opacity-40",
                         children: "\u203A"
@@ -22265,7 +27168,7 @@
                 isTv && count > 1 && /* @__PURE__ */ jsx("div", { className: "mt-2 flex items-center gap-2", children: recommendations.map((entry, dotIndex) => /* @__PURE__ */ jsx(
                   "span",
                   {
-                    className: dotIndex === index ? "h-1.5 w-6 rounded-full bg-accent-500" : "h-1.5 w-1.5 rounded-full bg-white/30"
+                    className: dotIndex === index2 ? "h-1.5 w-6 rounded-full bg-accent-500" : "h-1.5 w-1.5 rounded-full bg-white/30"
                   },
                   `${entry.item.source ?? "tmdb"}::${entry.item.id}`
                 )) })
@@ -22275,7 +27178,7 @@
           !isTv && count > 1 && /* @__PURE__ */ jsx("div", { className: `absolute flex items-center gap-2 ${isTv ? "" : "bottom-[clamp(0.5rem,2.5vh,1.75rem)] left-[clamp(1rem,4vw,3.5rem)]"}`, style: isTv ? { bottom: "calc(40 * var(--tv-u))", left: "calc(100 * var(--tv-u))" } : void 0, children: recommendations.map((entry, dotIndex) => /* @__PURE__ */ jsx(
             "span",
             {
-              className: dotIndex === index ? "h-1.5 w-6 rounded-full bg-accent-500" : "h-1.5 w-1.5 rounded-full bg-white/30"
+              className: dotIndex === index2 ? "h-1.5 w-6 rounded-full bg-accent-500" : "h-1.5 w-1.5 rounded-full bg-white/30"
             },
             `${entry.item.source ?? "tmdb"}::${entry.item.id}`
           )) }),
@@ -22500,7 +27403,7 @@
   function readStore2() {
     if (typeof window === "undefined") return {};
     try {
-      const raw = getScopedStorageItem(STORAGE_KEY5);
+      const raw = getScopedStorageItem(STORAGE_KEY6);
       if (!raw) return {};
       const parsed = JSON.parse(raw);
       return parsed && typeof parsed === "object" ? parsed : {};
@@ -22517,7 +27420,7 @@
           delete store2[key];
         });
       }
-      setScopedStorageItem(STORAGE_KEY5, JSON.stringify(store2));
+      setScopedStorageItem(STORAGE_KEY6, JSON.stringify(store2));
     } catch {
     }
   }
@@ -22557,11 +27460,11 @@
     }
     writeStore2(store2);
   }
-  var STORAGE_KEY5, MAX_ENTRIES4;
+  var STORAGE_KEY6, MAX_ENTRIES4;
   var init_subtitle_delay_store = __esm({
     "lib/subtitle-delay-store.ts"() {
       init_profile_storage_shim();
-      STORAGE_KEY5 = "lumio_subtitle_delays_v1";
+      STORAGE_KEY6 = "lumio_subtitle_delays_v1";
       MAX_ENTRIES4 = 400;
     }
   });
@@ -22725,8 +27628,8 @@
     return `${sign}${(abs / 1e3).toFixed(1).replace(".", ",")} s`;
   }
   function createSyncGuard() {
-    let current2 = 0;
-    return { begin: () => ++current2, isCurrent: (token) => token === current2 };
+    let current3 = 0;
+    return { begin: () => ++current3, isCurrent: (token) => token === current3 };
   }
   function playedDelta(last2, now2) {
     const d = now2 - last2;
@@ -22907,7 +27810,7 @@ ${effectiveName(url, id)}`;
   // lib/subtitle-sync/opt-out.ts
   function read8() {
     try {
-      const parsed = JSON.parse(getScopedStorageItem(STORAGE_KEY6) ?? "{}");
+      const parsed = JSON.parse(getScopedStorageItem(STORAGE_KEY7) ?? "{}");
       return parsed && typeof parsed === "object" ? parsed : {};
     } catch {
       return {};
@@ -22924,13 +27827,13 @@ ${effectiveName(url, id)}`;
     store2[key] = next;
     const keys2 = Object.keys(store2).sort((a, b) => store2[a] - store2[b]);
     for (const k of keys2.slice(0, Math.max(0, keys2.length - MAX_ENTRIES5))) delete store2[k];
-    setScopedStorageItem(STORAGE_KEY6, JSON.stringify(store2));
+    setScopedStorageItem(STORAGE_KEY7, JSON.stringify(store2));
   }
-  var STORAGE_KEY6, MAX_ENTRIES5;
+  var STORAGE_KEY7, MAX_ENTRIES5;
   var init_opt_out = __esm({
     "lib/subtitle-sync/opt-out.ts"() {
       init_profile_storage_shim();
-      STORAGE_KEY6 = "lumio_subtitle_autosync_optout_v1";
+      STORAGE_KEY7 = "lumio_subtitle_autosync_optout_v1";
       MAX_ENTRIES5 = 200;
     }
   });
@@ -22942,12 +27845,12 @@ ${effectiveName(url, id)}`;
   function inheritedDelay(entry) {
     return entry && !entry.userSet ? entry.delay : null;
   }
-  function clearsInheritedDelay(inherited, current2) {
-    return inherited !== null && inherited !== 0 && current2 === inherited;
+  function clearsInheritedDelay(inherited, current3) {
+    return inherited !== null && inherited !== 0 && current3 === inherited;
   }
-  function persistAfterRestore(pending4, subDelay) {
-    if (pending4 === null) return { skip: false, pending: null };
-    if (subDelay !== pending4) return { skip: true, pending: pending4 };
+  function persistAfterRestore(pending5, subDelay) {
+    if (pending5 === null) return { skip: false, pending: null };
+    if (subDelay !== pending5) return { skip: true, pending: pending5 };
     return { skip: true, pending: null };
   }
   function waitsForPlayback(reason) {
@@ -23153,17 +28056,17 @@ ${effectiveName(url, id)}`;
       const controller = new AbortController();
       abortRef.current = controller;
       const token = guardRef.current.begin();
-      const current2 = () => guardRef.current.isCurrent(token) && !controller.signal.aborted;
-      const valid = () => isRunValid({ current: current2(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel.id) });
+      const current3 = () => guardRef.current.isCurrent(token) && !controller.signal.aborted;
+      const valid = () => isRunValid({ current: current3(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel.id) });
       inFlightRef.current = !cont;
       let dropLogged = false;
       const drop = () => {
         if (!dropLogged) {
           dropLogged = true;
-          const why = !current2() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
+          const why = !current3() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
           logSubsyncClient(`${CLIENT_PREFIX} k\xF6rning sl\xE4ppt (${why}) fil=${file} undertext=${subLabel(sel.id)}`);
         }
-        if (current2() && inFlightRef.current) {
+        if (current3() && inFlightRef.current) {
           inFlightRef.current = false;
           live2().setStatus({ type: "idle" });
         }
@@ -23371,13 +28274,13 @@ ${effectiveName(url, id)}`;
                 ...identity,
                 selected: toCandidate(sel),
                 candidates,
-                ...syncRequestExtras(health ? { playerBufferAheadS: health.playerBufferAheadS, isBuffering: health.isBuffering, isPaused: health.isPaused, playPositionS: l.getPlayTime() } : null, getSubtitleSyncFastReadAhead())
+                ...syncRequestExtras(health ? { playerBufferAheadS: health.playerBufferAheadS, isBuffering: health.isBuffering, isPaused: health.isPaused, networkMetered: health.networkMetered ?? null, playPositionS: l.getPlayTime() } : null, getSubtitleSyncFastReadAhead())
               }, controller.signal);
             },
             waitPlayed,
             onResult: async (r, final, wait) => {
               logSubsyncClient(describeResult(r, attempt));
-              if (!current2()) return;
+              if (!current3()) return;
               if (!isAboutSelected(r, sel.id)) {
                 if (switched === null) await switchTo(r);
                 return;
@@ -23386,13 +28289,13 @@ ${effectiveName(url, id)}`;
               markFinal(r);
             }
           });
-          if (!last2 || !current2()) return;
+          if (!last2 || !current3()) return;
           if (last2.status === "ambiguous" && last2.jobId) {
             if (await waitPlayed(AUDIO_WAIT_PLAYED_SECONDS) === false) return;
             logSubsyncClient(`${CLIENT_PREFIX} ljudkontroll skickad fil=${file} undertext=${subLabel(sel.id)}`);
             const v = await requestAudioVerification(last2.jobId, a.mediaUrl, controller.signal);
             logSubsyncClient(describeResult(v, "ljud"));
-            if (!current2()) return;
+            if (!current3()) return;
             if (!isAboutSelected(v, sel.id)) {
               if (await switchTo(v)) return;
             } else if (await applyResult(v, false)) {
@@ -23499,14 +28402,14 @@ ${effectiveName(url, id)}`;
         if (cancelled) return;
         const tracks = await fetchEmbeddedTrackLanguages(a.mediaUrl, fileName, extra);
         if (cancelled) return;
-        let changed = false;
+        let changed2 = false;
         for (const t of tracks) {
           if (t.detected && numbers.includes(t.number) && found.get(t.number) !== t.detected) {
             found.set(t.number, t.detected);
-            changed = true;
+            changed2 = true;
           }
         }
-        if (changed) setDetected(new Map(found));
+        if (changed2) setDetected(new Map(found));
         if (numbers.every((n) => found.has(n))) timers2.forEach(clearTimeout);
       };
       for (const delay of DETECT_SCHEDULE_MS) timers2.push(setTimeout(() => {
@@ -23543,13 +28446,13 @@ ${effectiveName(url, id)}`;
       return null;
     }
   }
-  async function removeOwned(deps, state3, keep) {
+  async function removeOwned(deps, state4, keep) {
     const tracks = await readTracks(deps);
     if (!tracks) return;
     const listed = /* @__PURE__ */ new Set();
     for (const t of tracks) {
       const p = t.external ? t.externalFilename : null;
-      if (!p || !state3.owned.has(p)) continue;
+      if (!p || !state4.owned.has(p)) continue;
       listed.add(p);
       if (p === keep) continue;
       try {
@@ -23558,34 +28461,34 @@ ${effectiveName(url, id)}`;
       } catch {
       }
     }
-    state3.owned = new Set([...state3.owned].filter((p) => listed.has(p) || p === keep));
+    state4.owned = new Set([...state4.owned].filter((p) => listed.has(p) || p === keep));
   }
-  async function swapSyncedTrack(deps, state3, mediaUrl, path) {
-    if (state3.mediaUrl !== mediaUrl) {
-      state3.mediaUrl = mediaUrl;
-      state3.current = null;
-      state3.owned = /* @__PURE__ */ new Set();
+  async function swapSyncedTrack(deps, state4, mediaUrl, path) {
+    if (state4.mediaUrl !== mediaUrl) {
+      state4.mediaUrl = mediaUrl;
+      state4.current = null;
+      state4.owned = /* @__PURE__ */ new Set();
     }
     const sidRaw = await Promise.resolve(deps.command(["get_property", "sid"])).catch(() => null);
     const sid = sidRaw === null || sidRaw === void 0 ? null : String(sidRaw);
     const off = sid === "no" || sid === "false";
     let select;
-    if (state3.current === null) {
+    if (state4.current === null) {
       select = !off;
     } else {
       const tracks = await readTracks(deps) ?? [];
-      const ours = tracks.find((t) => t.external && t.externalFilename === state3.current);
+      const ours = tracks.find((t) => t.external && t.externalFilename === state4.current);
       select = !off && ours !== void 0 && sid === String(ours.sid);
     }
     await deps.command(["sub-add", path, select ? "select" : "auto"]);
-    state3.owned.add(path);
-    state3.current = path;
-    await removeOwned(deps, state3, path);
+    state4.owned.add(path);
+    state4.current = path;
+    await removeOwned(deps, state4, path);
     return select;
   }
-  async function forgetSyncedTracks(deps, state3) {
-    await removeOwned(deps, state3, null);
-    state3.current = null;
+  async function forgetSyncedTracks(deps, state4) {
+    await removeOwned(deps, state4, null);
+    state4.current = null;
   }
   var init_mpv_swap = __esm({
     "lib/subtitle-sync/mpv-swap.ts"() {
@@ -23596,7 +28499,7 @@ ${effectiveName(url, id)}`;
   async function avplayerPrepare(url, start2, sub) {
     if (!isTauriEnv) return { streamUrl: url, offset: 0 };
     if (isWindowsDesktop()) throw new Error("AirPlay is not available on Windows");
-    return (0, import_core5.invoke)("avplayer_prepare", {
+    return (0, import_core6.invoke)("avplayer_prepare", {
       url,
       start: start2 ?? null,
       subContent: sub?.subContent ?? null,
@@ -23607,18 +28510,18 @@ ${effectiveName(url, id)}`;
   }
   async function avplayerTeardown() {
     if (!isTauriEnv) return;
-    await (0, import_core5.invoke)("avplayer_teardown");
+    await (0, import_core6.invoke)("avplayer_teardown");
   }
   function airplayLog(msg) {
     if (!isTauriEnv) return;
-    void (0, import_core5.invoke)("lumio_debug_log", { msg: `airplay: ${msg}` }).catch(() => {
+    void (0, import_core6.invoke)("lumio_debug_log", { msg: `airplay: ${msg}` }).catch(() => {
     });
   }
-  var import_core5;
+  var import_core6;
   var init_tauri_avplayer = __esm({
     "lib/tauri-avplayer.ts"() {
       "use client";
-      import_core5 = __toESM(require_core());
+      import_core6 = __toESM(require_core());
       init_tauri_mpv();
       init_platform_os();
     }
@@ -23629,17 +28532,17 @@ ${effectiveName(url, id)}`;
     return session;
   }
   function onBingeSessionChanged(listener) {
-    listeners7.add(listener);
+    listeners9.add(listener);
     return () => {
-      listeners7.delete(listener);
+      listeners9.delete(listener);
     };
   }
-  var session, listeners7;
+  var session, listeners9;
   var init_binge_session = __esm({
     "lib/binge-session.ts"() {
       "use client";
       session = null;
-      listeners7 = /* @__PURE__ */ new Set();
+      listeners9 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -23829,6 +28732,7 @@ ${effectiveName(url, id)}`;
       "use client";
       init_app_storage();
       init_profile_storage_shim();
+      init_guest_session();
       SERIES_LOCKS_KEY = "series_locks";
       lastReadFailed = false;
     }
@@ -23992,33 +28896,33 @@ ${effectiveName(url, id)}`;
     }
   }
   function takePendingMomentRange(key, nowMs = Date.now()) {
-    if (!pending3 || !key) return null;
-    if (pending3.expiresAt < nowMs) {
-      pending3 = null;
+    if (!pending4 || !key) return null;
+    if (pending4.expiresAt < nowMs) {
+      pending4 = null;
       return null;
     }
-    if (pending3.key !== key) return null;
-    const { seconds: seconds2, endSeconds } = pending3;
-    pending3 = null;
+    if (pending4.key !== key) return null;
+    const { seconds: seconds2, endSeconds } = pending4;
+    pending4 = null;
     return endSeconds != null ? { seconds: seconds2, endSeconds } : { seconds: seconds2 };
   }
-  var pending3;
+  var pending4;
   var init_moment_link = __esm({
     "lib/moment-link.ts"() {
-      pending3 = null;
+      pending4 = null;
     }
   });
 
   // components/player/clip/clip-share-button.tsx
-  function ClipShareButton({ state: state3, onClick, t, variant }) {
+  function ClipShareButton({ state: state4, onClick, t, variant }) {
     const ref = useRef(null);
-    const label = state3.kind === "ready" ? t("clipShareNow") : state3.kind === "rendering" ? state3.progress > 0 ? t("clipRendering").replace("{pct}", String(Math.round(state3.progress * 100))) : t("clipRenderingIndeterminate") : t("clipShare");
+    const label = state4.kind === "ready" ? t("clipShareNow") : state4.kind === "rendering" ? state4.progress > 0 ? t("clipRendering").replace("{pct}", String(Math.round(state4.progress * 100))) : t("clipRenderingIndeterminate") : t("clipShare");
     return /* @__PURE__ */ jsxs(
       "button",
       {
         ref,
         type: "button",
-        disabled: state3.kind === "rendering",
+        disabled: state4.kind === "rendering",
         onClick: () => {
           if (ref.current) onClick(ref.current.getBoundingClientRect());
         },
@@ -24056,11 +28960,11 @@ ${effectiveName(url, id)}`;
     if (duration <= CLIP_WINDOW_SEC) return 0;
     return ms(clamp(anchorSec - CLIP_WINDOW_SEC / 2, 0, duration - CLIP_WINDOW_SEC));
   }
-  function clipWindowEnd(state3) {
-    return Math.min(state3.duration, state3.windowStart + CLIP_WINDOW_SEC);
+  function clipWindowEnd(state4) {
+    return Math.min(state4.duration, state4.windowStart + CLIP_WINDOW_SEC);
   }
-  function clipLength(state3) {
-    return ms(state3.outSec - state3.inSec);
+  function clipLength(state4) {
+    return ms(state4.outSec - state4.inSec);
   }
   function formatClipTime(sec) {
     const total = Math.max(0, Math.floor(sec));
@@ -24104,27 +29008,27 @@ ${effectiveName(url, id)}`;
     };
     return normalize2(base, base.inSec <= base.windowStart ? "in" : "out");
   }
-  function clipReducer(state3, action) {
+  function clipReducer(state4, action) {
     switch (action.type) {
       case "setHandle": {
         const moved = action.handle === "in" ? { inSec: action.sec } : { outSec: action.sec };
         const other = action.handle === "in" ? "out" : "in";
-        return normalize2({ ...state3, ...moved, activeHandle: action.handle, scrubbing: true }, other);
+        return normalize2({ ...state4, ...moved, activeHandle: action.handle, scrubbing: true }, other);
       }
       case "nudge": {
-        const current2 = action.handle === "in" ? state3.inSec : state3.outSec;
-        return clipReducer(state3, { type: "setHandle", handle: action.handle, sec: current2 + action.delta });
+        const current3 = action.handle === "in" ? state4.inSec : state4.outSec;
+        return clipReducer(state4, { type: "setHandle", handle: action.handle, sec: current3 + action.delta });
       }
       case "setLength": {
-        const len = Math.min(action.sec, maxLengthFor(state3.format));
-        return normalize2({ ...state3, inSec: state3.outSec - len }, "out");
+        const len = Math.min(action.sec, maxLengthFor(state4.format));
+        return normalize2({ ...state4, inSec: state4.outSec - len }, "out");
       }
       case "setFormat":
-        return normalize2({ ...state3, format: action.format }, "out");
+        return normalize2({ ...state4, format: action.format }, "out");
       case "setTitle":
-        return { ...state3, title: action.title, titleEdited: true };
+        return { ...state4, title: action.title, titleEdited: true };
       case "scrubEnd":
-        return { ...state3, scrubbing: false };
+        return { ...state4, scrubbing: false };
     }
   }
   var CLIP_WINDOW_SEC, CLIP_MIN_SEC, CLIP_MAX_SEC, GIF_MAX_SEC, CLIP_DEFAULT_SEC, clamp, ms;
@@ -24141,10 +29045,10 @@ ${effectiveName(url, id)}`;
   });
 
   // components/player/clip/clip-panel.tsx
-  function ClipLengthButtons({ state: state3, dispatch, heightClass, roundedClass, tv = false }) {
-    if (state3.format === "still") return null;
-    const len = Math.round(clipLength(state3));
-    return /* @__PURE__ */ jsx("div", { className: "flex gap-2", children: lengthPresetsFor(state3.format).map((sec) => {
+  function ClipLengthButtons({ state: state4, dispatch, heightClass, roundedClass, tv = false }) {
+    if (state4.format === "still") return null;
+    const len = Math.round(clipLength(state4));
+    return /* @__PURE__ */ jsx("div", { className: "flex gap-2", children: lengthPresetsFor(state4.format).map((sec) => {
       const on = len === sec;
       return /* @__PURE__ */ jsxs(
         "button",
@@ -24163,7 +29067,7 @@ ${effectiveName(url, id)}`;
       );
     }) });
   }
-  function ClipFormatSegment({ state: state3, dispatch, formats, heightClass, t }) {
+  function ClipFormatSegment({ state: state4, dispatch, formats, heightClass, t }) {
     if (formats.length <= 1) return null;
     const formatLabel = { mp4: "MP4", gif: "GIF", still: t("clipFormatStill") };
     return /* @__PURE__ */ jsx("div", { className: "flex self-start rounded-[10px] bg-white/[0.04] p-[3px]", children: formats.map((format) => /* @__PURE__ */ jsx(
@@ -24171,17 +29075,17 @@ ${effectiveName(url, id)}`;
       {
         type: "button",
         onClick: () => dispatch({ type: "setFormat", format }),
-        className: `${heightClass} rounded-lg px-[11px] text-xs font-semibold transition ${state3.format === format ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : "text-slate-300 hover:text-white"}`,
+        className: `${heightClass} rounded-lg px-[11px] text-xs font-semibold transition ${state4.format === format ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : "text-slate-300 hover:text-white"}`,
         children: formatLabel[format]
       },
       format
     )) });
   }
-  function ClipTitleField({ state: state3, dispatch }) {
+  function ClipTitleField({ state: state4, dispatch }) {
     return /* @__PURE__ */ jsx(
       "input",
       {
-        value: state3.title,
+        value: state4.title,
         onChange: (event) => dispatch({ type: "setTitle", title: event.target.value }),
         onKeyDown: (event) => {
           if (event.key !== "Escape") event.stopPropagation();
@@ -24206,8 +29110,8 @@ ${effectiveName(url, id)}`;
     ] });
   }
   function ClipPanel(p) {
-    const { state: state3, dispatch, t } = p;
-    const len = Math.round(clipLength(state3));
+    const { state: state4, dispatch, t } = p;
+    const len = Math.round(clipLength(state4));
     const row = (key, icon, label, onClick, disabled = false) => /* @__PURE__ */ jsxs("button", { type: "button", onClick, disabled, className: `${p.rowClass} disabled:opacity-50`, children: [
       icon,
       /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${p.rowTextClass}`, children: label })
@@ -24224,15 +29128,15 @@ ${effectiveName(url, id)}`;
           /* @__PURE__ */ jsxs("div", { className: "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3.5", children: [
             /* @__PURE__ */ jsxs("div", { className: "relative aspect-video overflow-hidden rounded-lg bg-black/60", children: [
               p.previewClip?.kind === "mp4" ? /* @__PURE__ */ jsx("video", { src: p.previewClip.src, autoPlay: true, loop: true, muted: true, playsInline: true, className: "h-full w-full object-cover" }) : p.previewClip?.kind === "gif" ? /* @__PURE__ */ jsx("img", { src: p.previewClip.src, alt: "", className: "h-full w-full object-cover" }) : p.previewSrc ? /* @__PURE__ */ jsx("img", { src: p.previewSrc, alt: "", className: "h-full w-full object-cover" }) : null,
-              p.previewClip ? null : /* @__PURE__ */ jsx("span", { className: "absolute left-2 top-2 rounded-md bg-[rgba(13,14,22,0.8)] px-1.5 text-[11px] font-semibold tabular-nums text-white", children: t("clipFrom").replace("{time}", formatClipTime(state3.inSec)) }),
+              p.previewClip ? null : /* @__PURE__ */ jsx("span", { className: "absolute left-2 top-2 rounded-md bg-[rgba(13,14,22,0.8)] px-1.5 text-[11px] font-semibold tabular-nums text-white", children: t("clipFrom").replace("{time}", formatClipTime(state4.inSec)) }),
               /* @__PURE__ */ jsx("span", { className: "absolute bottom-2 right-2 rounded-md bg-[rgba(13,14,22,0.8)] px-1.5 text-[11px] font-semibold tabular-nums text-white", children: formatClipTime(len) })
             ] }),
-            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state3, dispatch, heightClass: "h-[30px]", roundedClass: "rounded-lg" }),
-            /* @__PURE__ */ jsx(ClipTitleField, { state: state3, dispatch }),
-            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state3, dispatch, formats: p.formats, heightClass: "h-[26px]", t }),
+            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state4, dispatch, heightClass: "h-[30px]", roundedClass: "rounded-lg" }),
+            /* @__PURE__ */ jsx(ClipTitleField, { state: state4, dispatch }),
+            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state4, dispatch, formats: p.formats, heightClass: "h-[26px]", t }),
             /* @__PURE__ */ jsx("div", { className: "px-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("clipShareSection") }),
             /* @__PURE__ */ jsxs("div", { className: "-mx-1 flex flex-col", children: [
-              p.canCopyLink ? row("copy", gearRowIcon("link", p.iconClass), state3.format === "still" ? t("clipCopyImage") : t("clipCopyLink"), p.onCopy) : null,
+              p.canCopyLink ? row("copy", gearRowIcon("link", p.iconClass), state4.format === "still" ? t("clipCopyImage") : t("clipCopyLink"), p.onCopy) : null,
               row("save", downloadIcon(p.iconClass), t("clipSaveFile"), p.onSaveFile, p.busy !== null),
               row("moment", gearRowIcon("moments", p.iconClass), t("clipSaveMoment"), p.onSaveMoment)
             ] }),
@@ -24264,13 +29168,13 @@ ${effectiveName(url, id)}`;
   });
 
   // components/player/clip/clip-trimmer.tsx
-  function ClipTrimmer({ state: state3, dispatch, position, heightClass, size = "desktop", t, focused = null, onHandleKeyDown }) {
+  function ClipTrimmer({ state: state4, dispatch, position, heightClass, size = "desktop", t, focused = null, onHandleKeyDown }) {
     const touch = size === "touch";
     const tv = size === "tv";
     const trackRef = useRef(null);
     const lastHandle = useRef("out");
-    const start2 = state3.windowStart;
-    const end = clipWindowEnd(state3);
+    const start2 = state4.windowStart;
+    const end = clipWindowEnd(state4);
     const span = Math.max(1, end - start2);
     const percent = (sec) => Math.min(100, Math.max(0, (sec - start2) / span * 100));
     const secAt = (clientX) => {
@@ -24338,12 +29242,12 @@ ${effectiveName(url, id)}`;
             "div",
             {
               className: "absolute -bottom-[3px] -top-[3px] rounded border border-[rgb(var(--player-accent)/0.45)] bg-[rgb(var(--player-accent)/0.30)]",
-              style: { left: `${percent(state3.inSec)}%`, width: `${percent(state3.outSec) - percent(state3.inSec)}%` }
+              style: { left: `${percent(state4.inSec)}%`, width: `${percent(state4.outSec) - percent(state4.inSec)}%` }
             }
           ),
           tv ? /* @__PURE__ */ jsx("div", { "aria-hidden": true, className: "pointer-events-none absolute -bottom-1 -top-1 w-[2px] -translate-x-1/2 bg-white", style: { left: `${percent(position)}%` } }) : null,
-          renderHandle("in", state3.inSec),
-          renderHandle("out", state3.outSec)
+          renderHandle("in", state4.inSec),
+          renderHandle("out", state4.outSec)
         ]
       }
     );
@@ -24407,7 +29311,7 @@ ${effectiveName(url, id)}`;
     return surface === "clip";
   }
   function tvClipKey(p) {
-    const lengthOr = (fallback) => p.lengthAvailable === false ? fallback : "length";
+    const lengthOr = (fallback2) => p.lengthAvailable === false ? fallback2 : "length";
     const { station, key } = p;
     if (BACK_KEYS.has(key)) return station === "qr" ? { kind: "close-qr" } : { kind: "cancel" };
     if (station === "qr") return { kind: "none" };
@@ -24447,9 +29351,9 @@ ${effectiveName(url, id)}`;
 
   // components/player/clip/clip-phone-panels.tsx
   function ClipLandscapePanel(p) {
-    const { state: state3, dispatch, t } = p;
+    const { state: state4, dispatch, t } = p;
     const busy = p.share.kind === "rendering";
-    const len = Math.round(clipLength(state3));
+    const len = Math.round(clipLength(state4));
     const tile = (key, icon, label, onClick, disabled = false) => /* @__PURE__ */ jsxs(
       "button",
       {
@@ -24475,14 +29379,14 @@ ${effectiveName(url, id)}`;
           /* @__PURE__ */ jsx(
             ClipPanelHeader,
             {
-              label: t("clipNewWithLength").replace("{len}", state3.format === "still" ? t("clipFormatStill") : `${len} s`),
+              label: t("clipNewWithLength").replace("{len}", state4.format === "still" ? t("clipFormatStill") : `${len} s`),
               onClose: p.onClose,
               t
             }
           ),
           /* @__PURE__ */ jsxs("div", { className: "flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4 pt-3", children: [
-            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state3, dispatch, heightClass: "h-9", roundedClass: "rounded-lg" }),
-            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state3, dispatch, formats: p.formats, heightClass: "h-8", t }),
+            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state4, dispatch, heightClass: "h-9", roundedClass: "rounded-lg" }),
+            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state4, dispatch, formats: p.formats, heightClass: "h-8", t }),
             /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-3 gap-1.5", children: [
               tile("link", gearRowIcon("link", "h-[18px] w-[18px]"), t("clipTileLink"), p.onCopyLink),
               tile("save", clipDownloadIcon("h-[18px] w-[18px]"), t("clipTileSave"), p.onSave, busy),
@@ -24495,7 +29399,7 @@ ${effectiveName(url, id)}`;
     );
   }
   function ClipPortraitSheet(p) {
-    const { state: state3, dispatch, t } = p;
+    const { state: state4, dispatch, t } = p;
     const busy = p.share.kind === "rendering";
     const row = (key, icon, label, onClick, disabled = false) => /* @__PURE__ */ jsxs(
       "button",
@@ -24522,9 +29426,9 @@ ${effectiveName(url, id)}`;
           /* @__PURE__ */ jsx("div", { "aria-hidden": true, className: "mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-white/25" }),
           /* @__PURE__ */ jsx(ClipPanelHeader, { label: t("clipNew"), onClose: p.onClose, t }),
           /* @__PURE__ */ jsxs("div", { className: "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom),var(--android-inset-bottom,0px))] pt-3", children: [
-            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state3, dispatch, heightClass: "h-11", roundedClass: "rounded-[10px]" }),
-            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state3, dispatch, formats: p.formats, heightClass: "h-[38px]", t }),
-            /* @__PURE__ */ jsx(ClipTitleField, { state: state3, dispatch }),
+            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state4, dispatch, heightClass: "h-11", roundedClass: "rounded-[10px]" }),
+            /* @__PURE__ */ jsx(ClipFormatSegment, { state: state4, dispatch, formats: p.formats, heightClass: "h-[38px]", t }),
+            /* @__PURE__ */ jsx(ClipTitleField, { state: state4, dispatch }),
             /* @__PURE__ */ jsxs("div", { className: "-mx-1 flex flex-col", children: [
               row("link", gearRowIcon("link", "h-5 w-5 flex-none text-slate-300"), t("clipCopyLink"), p.onCopyLink),
               row("save", clipDownloadIcon("h-5 w-5 flex-none text-slate-300"), t("clipSavePhotos"), p.onSave, busy),
@@ -24549,7 +29453,7 @@ ${effectiveName(url, id)}`;
 
   // components/player/clip/clip-tv-panel.tsx
   function ClipTvPanel(p) {
-    const { state: state3, dispatch, t } = p;
+    const { state: state4, dispatch, t } = p;
     const row = (key, icon, label, onClick, extra) => /* @__PURE__ */ jsxs("button", { type: "button", "data-f": "1", "data-clip-station": "row", "data-clip-row": key, onClick, className: `${p.rowClass} py-3`, children: [
       icon,
       /* @__PURE__ */ jsx("span", { className: `flex-1 text-left text-[length:var(--st-body)] ${p.rowTextClass}`, children: label }),
@@ -24570,14 +29474,14 @@ ${effectiveName(url, id)}`;
               /* @__PURE__ */ jsx("div", { className: "h-[63px] w-[112px] flex-none overflow-hidden rounded-md bg-black/60", children: p.stillSrc ? /* @__PURE__ */ jsx("img", { src: p.stillSrc, alt: "", className: "h-full w-full object-cover" }) : null }),
               /* @__PURE__ */ jsxs("div", { className: "min-w-0", children: [
                 /* @__PURE__ */ jsxs("div", { className: "text-[length:var(--st-body)] font-semibold tabular-nums text-white", children: [
-                  formatClipTime(state3.inSec),
+                  formatClipTime(state4.inSec),
                   " \u2013 ",
-                  formatClipTime(state3.outSec)
+                  formatClipTime(state4.outSec)
                 ] }),
                 /* @__PURE__ */ jsx("div", { className: "text-[length:var(--st-small)] text-slate-400", children: t("clipTvStill") })
               ] })
             ] }),
-            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state3, dispatch, heightClass: "h-[38px]", roundedClass: "rounded-lg", tv: true }),
+            /* @__PURE__ */ jsx(ClipLengthButtons, { state: state4, dispatch, heightClass: "h-[38px]", roundedClass: "rounded-lg", tv: true }),
             /* @__PURE__ */ jsxs("div", { className: "-mx-1 flex flex-col", children: [
               p.phones.map((phone) => row(`send-${phone.id}`, phoneIcon(p.iconClass), t("clipSendTo").replace("{phone}", phone.name), () => p.onSend(phone.id))),
               p.canShowQr === false ? null : row("qr", qrIcon(p.iconClass), t("clipShowQr"), p.onShowQr),
@@ -24672,34 +29576,20 @@ ${effectiveName(url, id)}`;
     }
   });
 
-  // lib/couch/host-api.ts
-  async function fetchPhones() {
-    try {
-      const r = await fetch("/api/couch/phones", { cache: "no-store" });
-      return r.ok ? await r.json() : null;
-    } catch {
-      return null;
-    }
-  }
-  var init_host_api = __esm({
-    "lib/couch/host-api.ts"() {
-      init_i18n();
-    }
-  });
-
   // lib/device-transfer.ts
   function describeThisDevice(isTv, isAndroid) {
-    if (isTv) return "Lumio TV";
-    if (isAndroid) return "Lumio (Android)";
-    if (typeof navigator !== "undefined" && /Mac/.test(navigator.platform)) return "Lumio (Mac)";
-    if (isWindowsDesktop()) return "Lumio (Windows)";
-    return "Lumio";
+    if (isTv) return "Lumovi TV";
+    if (isAndroid) return "Lumovi (Android)";
+    if (typeof navigator !== "undefined" && /Mac/.test(navigator.platform)) return "Lumovi (Mac)";
+    if (isWindowsDesktop()) return "Lumovi (Windows)";
+    return "Lumovi";
   }
   var init_device_transfer = __esm({
     "lib/device-transfer.ts"() {
       "use client";
       init_app_storage();
       init_platform_os();
+      init_guest_session();
     }
   });
 
@@ -24766,8 +29656,8 @@ ${effectiveName(url, id)}`;
       i = j;
     }
   }
-  function drawSpaced(ctx, text2, x, y, spacing, align) {
-    const chars = [...text2];
+  function drawSpaced(ctx, text3, x, y, spacing, align) {
+    const chars = [...text3];
     const widths = chars.map((c) => ctx.measureText(c).width);
     const total = widths.reduce((s, w) => s + w, 0) + spacing * Math.max(0, chars.length - 1);
     let cx = align === "left" ? x : align === "right" ? x - total : x - total / 2;
@@ -24777,9 +29667,9 @@ ${effectiveName(url, id)}`;
       cx += widths[k] + spacing;
     });
   }
-  function fitText(ctx, text2, maxWidth) {
-    if (ctx.measureText(text2).width <= maxWidth) return text2;
-    let t = text2;
+  function fitText(ctx, text3, maxWidth) {
+    if (ctx.measureText(text3).width <= maxWidth) return text3;
+    let t = text3;
     while (t.length > 1 && ctx.measureText(`${t}\u2026`).width > maxWidth) t = t.slice(0, -1);
     return `${t.trimEnd()}\u2026`;
   }
@@ -24806,7 +29696,7 @@ ${effectiveName(url, id)}`;
         const meta = [year, opts.runtimeLabel].filter(Boolean).join(" \xB7 ").toUpperCase();
         drawSpaced(ctx, meta, pad2, h - pad2 - 8, 26 * 0.2, "left");
         ctx.font = `600 24px ${FONT}`;
-        drawSpaced(ctx, "LUMIO", w - pad2, h - pad2 - 8, 24 * 0.3, "right");
+        drawSpaced(ctx, "LUMOVI", w - pad2, h - pad2 - 8, 24 * 0.3, "right");
       }
       return;
     }
@@ -24821,7 +29711,7 @@ ${effectiveName(url, id)}`;
         ctx.fillText(fitText(ctx, b.title, w - pad2 * 2), w / 2, h - pad2 - 150);
         ctx.fillStyle = c.dim;
         ctx.font = `500 30px ${FONT}`;
-        drawSpaced(ctx, [year, "LUMIO"].filter(Boolean).join(" \xB7 "), w / 2, h - pad2 - 80, 30 * 0.3, "center");
+        drawSpaced(ctx, [year, "LUMOVI"].filter(Boolean).join(" \xB7 "), w / 2, h - pad2 - 80, 30 * 0.3, "center");
       }
       return;
     }
@@ -24904,22 +29794,22 @@ ${effectiveName(url, id)}`;
   function setFont(ctx, weight, size) {
     ctx.font = `${weight} ${size}px ${FONT2}`;
   }
-  function spacedWidth(ctx, text2, spacing) {
-    const chars = [...text2];
+  function spacedWidth(ctx, text3, spacing) {
+    const chars = [...text3];
     return chars.reduce((sum, c) => sum + ctx.measureText(c).width, 0) + spacing * Math.max(0, chars.length - 1);
   }
   function baseline(top2, lineH, size) {
     return top2 + lineH / 2 + size * 0.34;
   }
-  function clip(ctx, text2, maxW, spacing = 0) {
-    if (spacedWidth(ctx, text2, spacing) <= maxW) return text2;
-    let t = text2;
+  function clip(ctx, text3, maxW, spacing = 0) {
+    if (spacedWidth(ctx, text3, spacing) <= maxW) return text3;
+    let t = text3;
     while (t.length > 1 && spacedWidth(ctx, `${t}\u2026`, spacing) > maxW) t = t.slice(0, -1);
     return `${t.trimEnd()}\u2026`;
   }
-  function wrapLines(ctx, text2, maxW, maxLines) {
+  function wrapLines(ctx, text3, maxW, maxLines) {
     const lines2 = [];
-    for (const word of text2.split(/\s+/).filter(Boolean)) {
+    for (const word of text3.split(/\s+/).filter(Boolean)) {
       const last2 = lines2[lines2.length - 1];
       if (last2 != null && ctx.measureText(`${last2} ${word}`).width <= maxW) lines2[lines2.length - 1] = `${last2} ${word}`;
       else lines2.push(word);
@@ -25210,20 +30100,20 @@ ${effectiveName(url, id)}`;
       const parts = [];
       if (m?.directors.length) {
         const h = 9.5 * 1.2 * s;
-        const text2 = opts.labels.line(opts.labels.directedBy, m.directors);
+        const text3 = opts.labels.line(opts.labels.directedBy, m.directors);
         parts.push({ h, draw: (y) => {
           setFont(ctx, 600, 9.5 * s);
           ctx.fillStyle = paper.ink;
-          ctx.fillText(clip(ctx, text2, bw), bx, baseline(y, h, 9.5 * s));
+          ctx.fillText(clip(ctx, text3, bw), bx, baseline(y, h, 9.5 * s));
         } });
       }
       if (m?.writers.length) {
         const h = 8 * 1.2 * s;
-        const text2 = opts.labels.line(opts.labels.writtenBy, m.writers);
+        const text3 = opts.labels.line(opts.labels.writtenBy, m.writers);
         parts.push({ h: h + 2 * s, draw: (y) => {
           setFont(ctx, 400, 8 * s);
           ctx.fillStyle = paper.dim;
-          ctx.fillText(clip(ctx, text2, bw), bx, baseline(y + 2 * s, h, 8 * s));
+          ctx.fillText(clip(ctx, text3, bw), bx, baseline(y + 2 * s, h, 8 * s));
         } });
       }
       if (m?.synopsis) {
@@ -25370,8 +30260,8 @@ ${effectiveName(url, id)}`;
   async function saveCanvasPng(canvas2, name) {
     const blob = await canvasToBlob(canvas2);
     if (isTauriEnv) {
-      const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-      const path = await invoke7("save_png_file", { suggestedName: name, dataBase64: await blobToBase64(blob) });
+      const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+      const path = await invoke8("save_png_file", { suggestedName: name, dataBase64: await blobToBase64(blob) });
       return path ? "saved" : "cancelled";
     }
     const url = URL.createObjectURL(blob);
@@ -25452,8 +30342,8 @@ ${effectiveName(url, id)}`;
     return `${safe || "Klipp"}.${ext}`;
   }
   async function tauriInvoke(cmd, args) {
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    return invoke7(cmd, args);
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    return invoke8(cmd, args);
   }
   function downloadUrl(url, name) {
     const a = document.createElement("a");
@@ -25710,11 +30600,27 @@ ${effectiveName(url, id)}`;
     })).filter((d) => d.kind !== "main" || d.durationSec >= 1);
   }
   function currentChapterIndex(list, positionSec) {
-    let index = -1;
+    let index2 = -1;
     for (let i = 0; i < list.length; i += 1) {
-      if (list[i].startSec <= positionSec + 0.25) index = i;
+      if (list[i].startSec <= positionSec + 0.25) index2 = i;
     }
-    return index;
+    return index2;
+  }
+  function chapterTicks(list, durationSec) {
+    if (!(durationSec > 0)) return [];
+    const ticks = [];
+    for (const c of list) {
+      if (c.kind !== "chapter" || c.startSec <= 0 || c.startSec >= durationSec) continue;
+      const pct2 = c.startSec / durationSec * 100;
+      const prev = ticks.length > 0 ? ticks[ticks.length - 1] : 0;
+      if (pct2 - prev < MIN_TICK_GAP_PCT || 100 - pct2 < MIN_TICK_GAP_PCT) continue;
+      ticks.push(pct2);
+    }
+    return ticks;
+  }
+  function chapterLabelAt(list, positionSec) {
+    const i = currentChapterIndex(list, positionSec);
+    return i >= 0 && list[i].kind === "chapter" ? list[i].label : null;
   }
   function formatChapterDuration(seconds2, lang) {
     const s = Math.max(0, Math.round(seconds2));
@@ -25726,11 +30632,77 @@ ${effectiveName(url, id)}`;
     if (sek === 0 || min >= 10) return `${min} ${enhetMin}`;
     return `${min} ${enhetMin} ${sek} ${enhetSek}`;
   }
-  var GENERISK;
+  var GENERISK, MIN_TICK_GAP_PCT;
   var init_player_chapters = __esm({
     "lib/player-chapters.ts"() {
       init_i18n();
       GENERISK = /^(chapter|kapitel|chap\.?|ch\.?)?\s*\d+$/i;
+      MIN_TICK_GAP_PCT = 1;
+    }
+  });
+
+  // lib/file-chapters.ts
+  function looksLikeManifest(url) {
+    const path = url.toLowerCase().split("#")[0].split("?")[0];
+    return path.endsWith(".m3u8") || path.endsWith(".mpd");
+  }
+  function absolute(url, origin) {
+    if (/^https?:\/\//i.test(url)) return url;
+    if (!url.startsWith("/") || url.startsWith("//")) return null;
+    try {
+      const parsed = new URL(url, origin);
+      if (parsed.pathname.startsWith("/api/proxy-stream")) {
+        const original = parsed.searchParams.get("url");
+        return original && /^https?:\/\//i.test(original) ? original : null;
+      }
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  }
+  function shouldFetchFileChapters(args) {
+    if (args.engine === "mpv" || !args.started || args.live || !args.url) return false;
+    if (looksLikeManifest(args.url)) return false;
+    return /^https?:\/\//i.test(args.url) || args.url.startsWith("/") && !args.url.startsWith("//");
+  }
+  function fileChaptersRequestUrl(url, opts) {
+    const target2 = absolute(url, opts.origin);
+    if (!target2) return null;
+    const params = new URLSearchParams({ url: target2 });
+    if (opts.lang) params.set("lang", opts.lang);
+    if (opts.finalUrl && /^https?:\/\//i.test(opts.finalUrl) && opts.finalUrl !== target2) params.set("f", opts.finalUrl);
+    return `/api/file-chapters?${params.toString()}`;
+  }
+  function parseFileChaptersResponse(json) {
+    if (!json || typeof json !== "object" || Array.isArray(json)) return [];
+    const raw = json.chapters;
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const item of raw) {
+      if (!item || typeof item !== "object") continue;
+      const { title, time } = item;
+      if (typeof time !== "number" || !Number.isFinite(time) || time < 0) continue;
+      out.push({ title: typeof title === "string" ? title : "", time });
+    }
+    out.sort((a, b) => a.time - b.time);
+    return out.slice(0, MAX_CHAPTERS);
+  }
+  async function fetchFileChapters(url, opts) {
+    const req = fileChaptersRequestUrl(url, opts);
+    if (!req) return [];
+    try {
+      const res = await (opts.fetchImpl ?? fetch)(req, { signal: opts.signal });
+      if (!res.ok) return [];
+      return parseFileChaptersResponse(await res.json());
+    } catch {
+      return [];
+    }
+  }
+  var FILE_CHAPTERS_DELAY_MS, MAX_CHAPTERS;
+  var init_file_chapters = __esm({
+    "lib/file-chapters.ts"() {
+      FILE_CHAPTERS_DELAY_MS = 4e3;
+      MAX_CHAPTERS = 500;
     }
   });
 
@@ -25763,7 +30735,7 @@ ${effectiveName(url, id)}`;
       setScopedStorageItem(KEY16, JSON.stringify(store2));
     } catch {
     }
-    if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT11));
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT13));
   }
   function getMoments(titleKey) {
     if (!titleKey) return [];
@@ -25798,15 +30770,15 @@ ${effectiveName(url, id)}`;
   function onMomentsChanged(listener) {
     if (typeof window === "undefined") return () => {
     };
-    window.addEventListener(EVENT11, listener);
-    return () => window.removeEventListener(EVENT11, listener);
+    window.addEventListener(EVENT13, listener);
+    return () => window.removeEventListener(EVENT13, listener);
   }
-  var KEY16, EVENT11, MOMENT_DEDUPE_SECONDS, MAX_PER_TITLE, MAX_TITLES;
+  var KEY16, EVENT13, MOMENT_DEDUPE_SECONDS, MAX_PER_TITLE, MAX_TITLES;
   var init_player_moments = __esm({
     "lib/player-moments.ts"() {
       init_profile_storage_shim();
       KEY16 = "player_moments_v1";
-      EVENT11 = "lumio-player-moments-changed";
+      EVENT13 = "lumio-player-moments-changed";
       MOMENT_DEDUPE_SECONDS = 3;
       MAX_PER_TITLE = 50;
       MAX_TITLES = 200;
@@ -25839,15 +30811,15 @@ ${effectiveName(url, id)}`;
   // components/player/video-player-modal.tsx
   function sameAudioTracks(a, b) {
     if (a.length !== b.length) return false;
-    return a.every((track, index) => {
-      const other = b[index];
+    return a.every((track, index2) => {
+      const other = b[index2];
       return other !== void 0 && track.index === other.index && track.codec === other.codec && track.language === other.language && track.title === other.title && track.channels === other.channels;
     });
   }
   function sameSubtitleTracks(a, b) {
     if (a.length !== b.length) return false;
-    return a.every((track, index) => {
-      const other = b[index];
+    return a.every((track, index2) => {
+      const other = b[index2];
       return other !== void 0 && track.sid === other.sid && track.language === other.language && track.title === other.title && track.external === other.external && track.selected === other.selected && track.forced === other.forced && track.sdh === other.sdh;
     });
   }
@@ -25893,8 +30865,8 @@ ${cue.text}`).join("\n\n")}
     if (parts.length === 3) return +parts[0] * 3600 + +parts[1] * 60 + parseFloat(parts[2]);
     return +parts[0] * 60 + parseFloat(parts[1]);
   }
-  function stripSdhText(text2) {
-    const lines2 = text2.split("\n").map((line) => line.replace(/\[[^\]]*\]/g, "").replace(/\([^)]*\)/g, "").replace(/♪[^♪]*♪?/g, "").replace(/^\s*-?\s*[A-ZÅÄÖ][A-ZÅÄÖ0-9 .'’-]{1,24}:\s*/, (match) => match.trim().startsWith("-") ? "- " : "").replace(/\s{2,}/g, " ").trim());
+  function stripSdhText(text3) {
+    const lines2 = text3.split("\n").map((line) => line.replace(/\[[^\]]*\]/g, "").replace(/\([^)]*\)/g, "").replace(/♪[^♪]*♪?/g, "").replace(/^\s*-?\s*[A-ZÅÄÖ][A-ZÅÄÖ0-9 .'’-]{1,24}:\s*/, (match) => match.trim().startsWith("-") ? "- " : "").replace(/\s{2,}/g, " ").trim());
     return lines2.filter((line) => line.length > 0 && line !== "-").join("\n");
   }
   function parseVtt(vtt) {
@@ -25906,8 +30878,8 @@ ${cue.text}`).join("\n\n")}
       const [s, e] = timeLine.split("-->");
       const start2 = parseTimestamp(s);
       const end = parseTimestamp(e.trim().split(/\s+/)[0]);
-      const text2 = lines2.filter((l) => !l.includes("-->") && !/^\d+$/.test(l.trim()) && l.trim() !== "WEBVTT").join("\n").trim().replace(/<\d{2}:\d{2}[^>]*>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
-      if (text2) cues.push({ start: start2, end, text: text2 });
+      const text3 = lines2.filter((l) => !l.includes("-->") && !/^\d+$/.test(l.trim()) && l.trim() !== "WEBVTT").join("\n").trim().replace(/<\d{2}:\d{2}[^>]*>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+      if (text3) cues.push({ start: start2, end, text: text3 });
     }
     return cues;
   }
@@ -26051,24 +31023,24 @@ ${cue.text}`).join("\n\n")}
     }
     return null;
   }
-  async function writeTextToClipboard(text2) {
+  async function writeTextToClipboard(text3) {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text2);
+        await navigator.clipboard.writeText(text3);
         return true;
       }
     } catch {
     }
     try {
       const ta = document.createElement("textarea");
-      ta.value = text2;
+      ta.value = text3;
       ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.top = "0";
       ta.style.left = "-9999px";
       document.body.appendChild(ta);
       ta.select();
-      ta.setSelectionRange(0, text2.length);
+      ta.setSelectionRange(0, text3.length);
       const ok = document.execCommand("copy");
       ta.remove();
       return ok;
@@ -26246,7 +31218,7 @@ ${cue.text}`).join("\n\n")}
     } catch {
     }
   }
-  function VideoPlayerModal({ url, filename, title, onClose, imdbId, tmdbId, mediaType, season, episode, mediaId, mediaTitle, mediaSource, posterUrl, backdropUrl, year, initialTime, expectedDurationSeconds, expectedBitrateBps, onFirstPlay, onStartProgress, onDurationKnown, fastStart, hideStartSplash, forceProxy, requestHeaders, onTimeUpdate, onOutroStart, onCreditsOpenDetails, onCreditsFinished, episodes, streams, onLoadFailed, onPlaybackEnded, onOpenedExternally, skipHomeKitOnClose, skipHomeKitOnOpen, overlayContent, autoFullscreen, sourceInfoHash, playbackTraceId, scrubPreview: scrubPreviewProp, librarySubtitles }) {
+  function VideoPlayerModalInner({ url, filename, title, onClose, imdbId, tmdbId, mediaType, season, episode, mediaId, mediaTitle, mediaSource, posterUrl, backdropUrl, year, initialTime, expectedDurationSeconds, expectedBitrateBps, onFirstPlay, onStartProgress, onDurationKnown, fastStart, hideStartSplash, forceProxy, requestHeaders, onTimeUpdate, onOutroStart, onCreditsOpenDetails, onCreditsFinished, episodes, streams, onLoadFailed, onPlaybackEnded, onOpenedExternally, skipHomeKitOnClose, skipHomeKitOnOpen, overlayContent, autoFullscreen, sourceInfoHash, playbackTraceId, scrubPreview: scrubPreviewProp, librarySubtitles, adBreaks }) {
     const STILL_WATCHING_CLOSE_SECONDS = 20;
     useEffect(() => {
       if (mediaType !== "tv" || season == null || episode == null || !tmdbId) return;
@@ -26471,6 +31443,8 @@ ${cue.text}`).join("\n\n")}
     const [stillWatchingCountdown, setStillWatchingCountdown] = useState(STILL_WATCHING_CLOSE_SECONDS);
     const [stillWatchingReason, setStillWatchingReason] = useState("episodes");
     const [sleepTimer, setSleepTimer] = useState(DISARMED);
+    const [goodnightScreen, setGoodnightScreen] = useState(false);
+    const subtitleCreditsAtRef = useRef(null);
     const incognito = useIncognito();
     const sleepFiredAtRef = useRef(0);
     const sleepFadeCancelRef = useRef(() => {
@@ -26523,8 +31497,8 @@ ${cue.text}`).join("\n\n")}
     const anchorCacheRef = useRef({ surface: null, w: 0, h: 0, styles: /* @__PURE__ */ new Map() });
     const anchoredMenuStyle = (trigger, menuWidth = 0) => {
       if (!trigger || typeof window === "undefined") return getAnchoredMenuStyle(trigger, menuWidth);
-      const cache7 = anchorCacheRef.current;
-      if (cache7.surface !== openSurface || cache7.w !== window.innerWidth || cache7.h !== window.innerHeight) {
+      const cache8 = anchorCacheRef.current;
+      if (cache8.surface !== openSurface || cache8.w !== window.innerWidth || cache8.h !== window.innerHeight) {
         anchorCacheRef.current = { surface: openSurface, w: window.innerWidth, h: window.innerHeight, styles: /* @__PURE__ */ new Map() };
       }
       const byTrigger = anchorCacheRef.current.styles;
@@ -26547,16 +31521,14 @@ ${cue.text}`).join("\n\n")}
     playbackSpeedRef.current = playbackSpeed;
     const openSurfaceRef = useRef(null);
     openSurfaceRef.current = openSurface;
-    const surfaceSetter = (id) => (value) => setOpenSurface((current2) => {
-      const next = typeof value === "function" ? value(current2 === id) : value;
-      return next ? id : current2 === id ? null : current2;
+    const surfaceSetter = (id) => (value) => setOpenSurface((current3) => {
+      const next = typeof value === "function" ? value(current3 === id) : value;
+      return next ? id : current3 === id ? null : current3;
     });
     const showSubMenu = openSurface === "subs";
     const setShowSubMenu = surfaceSetter("subs");
     const showAudioMenu = openSurface === "audio";
     const setShowAudioMenu = surfaceSetter("audio");
-    const showAudioDelayMenu = openSurface === "audioDelay";
-    const setShowAudioDelayMenu = surfaceSetter("audioDelay");
     const showMomentsMenu = openSurface === "moments";
     const setShowMomentsMenu = surfaceSetter("moments");
     const showChaptersMenu = openSurface === "chapters";
@@ -26588,12 +31560,14 @@ ${cue.text}`).join("\n\n")}
     const setShowTuningPanel = surfaceSetter("tuning");
     const [showStartTitle, setShowStartTitle] = useState(false);
     const [hasEverStarted, setHasEverStarted] = useState(false);
-    const [playerLayout, setPlayerLayout] = useState(() => getPlayerLayout());
-    useEffect(() => onPlayerLayoutChanged(() => setPlayerLayout(getPlayerLayout())), []);
+    const [playerLayout, setPlayerLayout] = useState(() => getActivePlayerLayout());
+    useEffect(() => onActivePlayerLayoutChanged(() => setPlayerLayout(getActivePlayerLayout())), []);
+    const isPlayerFeatureLocked = useFeatureLockCheck();
+    const [playerLockedSheet, setPlayerLockedSheet] = useState(null);
     const [chromeViewport, setChromeViewport] = useState(readPlayerChromeViewport);
     useEffect(() => {
       if (typeof window.matchMedia !== "function") return;
-      const queries = [DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY].map((q) => window.matchMedia(q));
+      const queries = [DESKTOP_CHROME_QUERY, LANDSCAPE_PHONE_QUERY].map((q2) => window.matchMedia(q2));
       const sync = () => setChromeViewport(readPlayerChromeViewport());
       sync();
       queries.forEach((mq) => mq.addEventListener("change", sync));
@@ -26755,16 +31729,58 @@ ${cue.text}`).join("\n\n")}
     const [shaderStatus, setShaderStatus] = useState(null);
     const lastShaderRequestRef = useRef(null);
     const shaderApplySeqRef = useRef(0);
+    const rtxLocked = isPlayerFeatureLocked("rtxVideo");
+    const [rtxSettingsNow, setRtxSettingsNow] = useState(() => ({ settings: getRtxVideoSettings(), rejected: isRtxRejected() }));
+    useEffect(() => onRtxVideoChanged(() => setRtxSettingsNow({ settings: getRtxVideoSettings(), rejected: isRtxRejected() })), []);
+    const rtxCapability = useRtxVideoCapability(rtxNeedsCapability(rtxSettingsNow.settings) && isMpvEngine);
+    const rtxCapable = rtxCapability === "yes";
+    const rtxLastSentKeyRef = useRef(rtxPlanKey(null));
+    const rtxOpenedRef = useRef(false);
+    const rtxDesiredRef = useRef(() => null);
+    rtxDesiredRef.current = () => {
+      if (!(rtxCapable && isMpvEngine)) return null;
+      const settings = getRtxVideoSettings();
+      const rawConfHasVf = parseRawMpvConf(getRawMpvConf()).some(([prop]) => prop === "vf");
+      const active3 = rtxActive({ settings, capable: true, locked: rtxLocked, rejected: isRtxRejected(), rawConfHasVf });
+      return rtxDesiredPlan({ capable: true, active: active3, settings, rawConfHasVf });
+    };
+    const rtxOpenAtOpenRef = useRef(() => ({}));
+    rtxOpenAtOpenRef.current = () => {
+      const capable = rtxCapable && isMpvEngine;
+      rtxOpenedRef.current = false;
+      const desired = rtxDesiredRef.current();
+      rtxLastSentKeyRef.current = rtxPlanKey(capable ? desired : null);
+      return rtxOpenField({ capable, desired });
+    };
+    const rtxSyncRef = useRef(() => {
+    });
+    rtxSyncRef.current = () => {
+      const capable = rtxCapable && isMpvEngine;
+      if (!capable && rtxLastSentKeyRef.current === rtxPlanKey(null)) return;
+      const send = rtxPlanSync({ capable, opened: rtxOpenedRef.current, desired: capable ? rtxDesiredRef.current() : null, lastSentKey: rtxLastSentKeyRef.current });
+      if (!send) return;
+      rtxLastSentKeyRef.current = send.key;
+      sendRtxVideoPlan(send.plan);
+    };
+    const rtxDepKey = rtxEffectKey({ capability: isMpvEngine ? rtxCapability : "no", ...rtxSettingsNow, locked: rtxLocked });
     useEffect(() => {
       if (!useMpv) return;
-      const renderTuning = getRenderTuning();
-      for (const [prop, value] of renderTuningProperties(renderTuning, !isDirectLocalFileSource)) {
+      if (rtxEffectWaits(rtxDepKey)) return;
+      const rtxOn = rtxDepKey !== "off" && rtxActive({
+        settings: getRtxVideoSettings(),
+        capable: rtxCapable && isMpvEngine,
+        locked: rtxLocked,
+        rejected: isRtxRejected(),
+        rawConfHasVf: parseRawMpvConf(getRawMpvConf()).some(([prop]) => prop === "vf")
+      });
+      const renderTuning = rtxSuppressedRenderTuning(getRenderTuning(), rtxOn);
+      for (const [prop, value] of rtxRenderProperties(getRenderTuning(), !isDirectLocalFileSource, rtxOn)) {
         void mpvCommand2(["set_property", prop, value]);
       }
       if (isMpvEngine) {
         const customSelected = getCustomShaders();
-        const request = `${renderTuning.anime4k ? 1 : 0}|${customSelected.join("\n")}`;
-        const changed = lastShaderRequestRef.current !== null && lastShaderRequestRef.current !== request;
+        const request = shaderNoticeRequest(getRenderTuning(), customSelected);
+        const changed2 = lastShaderRequestRef.current !== null && lastShaderRequestRef.current !== request;
         lastShaderRequestRef.current = request;
         const seq = ++shaderApplySeqRef.current;
         void Promise.all([
@@ -26774,7 +31790,7 @@ ${cue.text}`).join("\n\n")}
           if (seq !== shaderApplySeqRef.current) return;
           const report = (status) => {
             setShaderStatus(status);
-            if (changed) showMomentNotice(formatShaderStatus(status, t));
+            if (changed2) showMomentNotice(formatShaderStatus(status, t));
           };
           if (parseRawMpvConf(getRawMpvConf()).some(([prop]) => prop === "glsl-shaders")) {
             report({ anime4k: false, custom: 0, mpvConf: true });
@@ -26787,6 +31803,7 @@ ${cue.text}`).join("\n\n")}
           report({ ...readActiveShaders(readback, anime4k, custom), mpvConf: false });
         });
       }
+      rtxSyncRef.current();
       for (const [prop, value] of parseRawMpvConf(getRawMpvConf())) {
         void mpvCommand2(["set_property", prop, value]);
       }
@@ -26799,7 +31816,7 @@ ${cue.text}`).join("\n\n")}
       void mpvCommand2(["set_property", "saturation", effectiveVideoTuning.saturation]);
       void mpvCommand2(["set_property", "gamma", effectiveVideoTuning.gamma]);
       void mpvCommand2(["set_property", "sharpen", effectiveVideoTuning.sharpen]);
-    }, [useMpv, effectiveVideoTuning, hasStarted, isDirectLocalFileSource, customShadersKey]);
+    }, [useMpv, effectiveVideoTuning, hasStarted, isDirectLocalFileSource, customShadersKey, rtxDepKey]);
     const [requiresUserStart, setRequiresUserStart] = useState(false);
     const [hasEnded, setHasEnded] = useState(false);
     const [mpvStartupHoldReady, setMpvStartupHoldReady] = useState(false);
@@ -26850,13 +31867,15 @@ ${cue.text}`).join("\n\n")}
     const [resolvedImdbId, setResolvedImdbId] = useState(imdbId ?? null);
     const [cues, setCues] = useState([]);
     const [subDelay, setSubDelay] = useState(0);
-    const [learningMode, setLearningModeState] = useState(() => getLearningMode());
+    const [learningModeSetting, setLearningModeState] = useState(() => getLearningMode());
+    const learningMode = learningModeSetting && !isPlayerFeatureLocked("dualSubtitles");
     const [secondarySubtitleLang, setSecondarySubtitleLang] = useState(() => getSecondarySubtitleLanguage());
     const [secondarySubColor, setSecondarySubColor] = useState(() => getSecondarySubtitleColor());
     const [secondarySubId, setSecondarySubId] = useState(null);
     const [secondaryCues, setSecondaryCues] = useState([]);
     const [secondarySubDelay, setSecondarySubDelay] = useState(0);
     const [secondaryViaMpv, setSecondaryViaMpv] = useState(false);
+    const [translateOverlay, setTranslateOverlay] = useState(false);
     const [subMenuSlot, setSubMenuSlot] = useState("primary");
     const manualSecondaryOverrideRef = useRef(false);
     const secondaryRequestIdRef = useRef(0);
@@ -26991,7 +32010,8 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => onPlaybackSettingsChanged(() => setNightModeLive(getNightMode())), []);
     const [resolutionSwitch, setResolutionSwitch] = useState(false);
     const [matchResolutionOn, setMatchResolutionOn] = useState(() => getMatchResolution());
-    const [scrubPreviewsOn, setScrubPreviewsOn] = useState(() => getScrubPreviews());
+    const [scrubPreviewsSetting, setScrubPreviewsOn] = useState(() => getScrubPreviews());
+    const scrubPreviewsOn = scrubPreviewsSetting && !isPlayerFeatureLocked("trickplay");
     const expectedBitrateRef = useRef(expectedBitrateBps);
     expectedBitrateRef.current = expectedBitrateBps;
     const scrubPreviewsOnRef = useRef(scrubPreviewsOn);
@@ -27007,6 +32027,10 @@ ${cue.text}`).join("\n\n")}
       };
     }, []);
     const [autoSkipIntro, setAutoSkipIntroState] = useState(() => getAutoSkipIntro());
+    const [autoSkipAds, setAutoSkipAdsState] = useState(() => getAutoSkipAds());
+    const adBreakList = useMemo(() => normalizeAdBreaks(adBreaks), [adBreaks]);
+    const autoSkippedAdsRef = useRef(/* @__PURE__ */ new Set());
+    const [adDismissed, setAdDismissed] = useState(() => /* @__PURE__ */ new Set());
     const [rememberAspectRatio] = useState(() => getRememberAspectRatio());
     const [aspectRatioMode, setAspectRatioMode] = useState(() => getRememberAspectRatio() ? getDefaultAspectRatio() : "auto");
     const [cropZoomMode, setCropZoomMode] = useState("off");
@@ -27077,7 +32101,24 @@ ${cue.text}`).join("\n\n")}
       const id = window.setTimeout(() => setMomentNotice(null), 2600);
       return () => window.clearTimeout(id);
     }, [momentNotice]);
-    const showMomentNotice = (text2) => setMomentNotice({ text: text2, id: Date.now() });
+    const showMomentNotice = (text3) => setMomentNotice({ text: text3, id: Date.now() });
+    const rtxListen = rtxCapable && rtxNeedsCapability(rtxSettingsNow.settings);
+    useEffect(() => {
+      if (!rtxListen) return;
+      let live2 = true;
+      let unlisten = null;
+      void (0, import_event3.listen)("mpv://rtx-video-rejected", () => {
+        if (markRtxRejected()) showMomentNotice(t("rtxRejected"));
+      }).then((u) => {
+        if (live2) unlisten = u;
+        else u();
+      }).catch(() => {
+      });
+      return () => {
+        live2 = false;
+        unlisten?.();
+      };
+    }, [rtxListen]);
     useEffect(() => {
       if (!showMoreMenu || !isTv) return;
       moreMenuRef.current?.querySelector("[data-f]")?.focus();
@@ -27135,6 +32176,8 @@ ${cue.text}`).join("\n\n")}
       return error instanceof DOMException && error.name === "AbortError";
     }
     function getSubtitleUiError(error) {
+      const osCode = error instanceof SubtitleSearchError ? error.code : openSubtitlesCodeFromHttpError(error);
+      if (osCode) return t(openSubtitlesErrorKey(osCode));
       const kind = classifyFetchError(error);
       if (kind === "timeout") return t("vpSubTimeout");
       if (kind === "network") return t("vpSubNetwork");
@@ -27147,6 +32190,30 @@ ${cue.text}`).join("\n\n")}
     }
     const mpvDesktop = useMpvPlayer(isMpvEngine);
     const droid = useNativePlayer(isDroidEngine);
+    const networkMeteredRef = useRef(null);
+    useEffect(() => {
+      if (!isDroidEngine) {
+        networkMeteredRef.current = null;
+        return;
+      }
+      let alive = true;
+      const ask = () => {
+        void Promise.resolve(np({ cmd: "networkType" }, 800)).then(
+          (raw) => {
+            if (alive) networkMeteredRef.current = parseNetworkMetered(raw);
+          },
+          () => {
+            if (alive) networkMeteredRef.current = null;
+          }
+        );
+      };
+      ask();
+      const id = setInterval(ask, 15e3);
+      return () => {
+        alive = false;
+        clearInterval(id);
+      };
+    }, [isDroidEngine]);
     const mpv = isDroidEngine ? droid : mpvDesktop;
     const externalDisplayActive = isDroidEngine && droid.externalDisplay;
     useEffect(() => {
@@ -27644,12 +32711,12 @@ ${cue.text}`).join("\n\n")}
       if (!useMpv || !streams) return;
       const id = window.setInterval(() => {
         const now2 = Date.now();
-        const state3 = starveStateRef.current;
+        const state4 = starveStateRef.current;
         const pos = realTimeRef.current;
-        if (state3.at > 0 && Math.abs(pos - state3.pos) > (now2 - state3.at) / 1e3 + 3) starvationRef.current.seeked(now2);
-        state3.pos = pos;
-        state3.at = now2;
-        if (!starvationRef.current.update(state3.buffering, now2)) return;
+        if (state4.at > 0 && Math.abs(pos - state4.pos) > (now2 - state4.at) / 1e3 + 3) starvationRef.current.seeked(now2);
+        state4.pos = pos;
+        state4.at = now2;
+        if (!starvationRef.current.update(state4.buffering, now2)) return;
         if (starvedOfferedRef.current === url) return;
         starvedOfferedRef.current = url;
         const lighter = pickLighterStream(streams.items, streams.currentUrl);
@@ -27779,11 +32846,6 @@ ${cue.text}`).join("\n\n")}
     const inferredSeasonFromText = parsedEpisodeFromFilename?.season ?? parsedEpisodeFromTitle?.season ?? null;
     const inferredEpisodeFromText = parsedEpisodeFromFilename?.episode ?? parsedEpisodeFromTitle?.episode ?? null;
     const activeAudioInfo = audioTracks.find((track) => track.index === activeAudioTrack) ?? audioTracks[0] ?? null;
-    const activeAudioChannels = activeAudioInfo?.channels ?? null;
-    const audioChannelLabel = activeAudioChannels ? activeAudioChannels === 1 ? "Mono" : activeAudioChannels === 2 ? "Stereo" : activeAudioChannels === 6 ? "5.1" : `${activeAudioChannels}ch` : null;
-    const audioCodecLabel = activeAudioInfo?.codec?.toUpperCase() ?? null;
-    const audioEngineLabel = isAndroidTauriEnv ? "Original" : "Original via mpv";
-    const audioIndicator = useMpv ? audioChannelLabel ? `${audioEngineLabel} ${audioChannelLabel}` : audioEngineLabel : isServerStreamUrl(videoSrc) ? `${audioOutputMode === "compatible" ? "AAC Stereo" : `AAC ${audioChannelLabel ?? "Audio"}`}` : `${audioCodecLabel ?? "Direct"}${audioChannelLabel ? ` ${audioChannelLabel}` : ""}`;
     const aspectLabel = getAspectRatioLabel(aspectRatioMode, t);
     const cropZoomLabel = getCropZoomLabel(cropZoomMode, t);
     const videoPresentation = getVideoPresentation(aspectRatioMode);
@@ -27878,11 +32940,11 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       if (!isMpvEngine || !mpv.fileLoaded) return;
       const on = learningMode;
-      void mpvCommand2(["set_property", "sub-visibility", on ? "no" : "yes"]);
+      void mpvCommand2(["set_property", "sub-visibility", on || translateOverlay ? "no" : "yes"]);
       void mpvCommand2(["set_property", "secondary-sub-visibility", "no"]);
       void mpvCommand2(["set_property", "secondary-sub-delay", String(on ? secondarySubDelay : 0)]);
       if (!on) void mpvCommand2(["set_property", "secondary-sid", "no"]);
-    }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubDelay]);
+    }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubDelay, translateOverlay]);
     useEffect(() => {
       if (!isDroidEngine) return;
       void nativeSetNightMode(nightMode).catch(() => {
@@ -27989,8 +33051,8 @@ ${cue.text}`).join("\n\n")}
         }
         const values = await Promise.all(props.map((name) => mpvCommand2(["get_property", name]).catch(() => null)));
         if (cancelled) return;
-        const [codec, hwdec, w, h, bitrate, fps, drops, cache7, acodec, arate, spd] = values;
-        const num = (v) => {
+        const [codec, hwdec, w, h, bitrate, fps, drops, cache8, acodec, arate, spd] = values;
+        const num2 = (v) => {
           if (typeof v === "number") return Number.isFinite(v) ? v : null;
           if (typeof v === "string") {
             const parsed = Number.parseFloat(v.trim());
@@ -28000,12 +33062,12 @@ ${cue.text}`).join("\n\n")}
         };
         const heap = performance.memory?.usedJSHeapSize;
         const lines2 = [
-          `Video  ${String(codec ?? "\u2013")}  ${num(w) ?? "?"}\xD7${num(h) ?? "?"}  ${num(fps) != null ? `${num(fps).toFixed(1)} fps` : ""}`,
+          `Video  ${String(codec ?? "\u2013")}  ${num2(w) ?? "?"}\xD7${num2(h) ?? "?"}  ${num2(fps) != null ? `${num2(fps).toFixed(1)} fps` : ""}`,
           `Hwdec  ${String(hwdec ?? "no")}`,
-          `Bitrate  ${num(bitrate) != null ? `${(num(bitrate) / 1e6).toFixed(1)} Mbit/s` : "\u2013"}`,
-          `Drops  ${num(drops) ?? 0}   Cache  ${num(cache7) != null ? `${num(cache7).toFixed(0)} s` : "\u2013"}`,
-          `Audio  ${String(acodec ?? "\u2013")}  ${num(arate) != null ? `${num(arate)} Hz` : ""}`,
-          `Speed  ${num(spd) ?? 1}\xD7${heap ? `   Heap ${(heap / 1048576).toFixed(0)} MB` : ""}`
+          `Bitrate  ${num2(bitrate) != null ? `${(num2(bitrate) / 1e6).toFixed(1)} Mbit/s` : "\u2013"}`,
+          `Drops  ${num2(drops) ?? 0}   Cache  ${num2(cache8) != null ? `${num2(cache8).toFixed(0)} s` : "\u2013"}`,
+          `Audio  ${String(acodec ?? "\u2013")}  ${num2(arate) != null ? `${num2(arate)} Hz` : ""}`,
+          `Speed  ${num2(spd) ?? 1}\xD7${heap ? `   Heap ${(heap / 1048576).toFixed(0)} MB` : ""}`
         ];
         setStatsLines(lines2);
       };
@@ -28424,8 +33486,13 @@ ${cue.text}`).join("\n\n")}
           // nyckelbild i stället för exakt sekund. Den exakta sökningen avkodade
           // 5–10 s video och läste 30–40 MB före första bilden (~6 s, 2026-10-18).
           fastStart: fastStart ?? (initialTime ?? 0) > 0,
+          // RTX Video (Windows med NVIDIA): planen sätts i öppningsjobbet,
+          // efter stängningen i kön. Annars finns fältet inte alls.
+          ...rtxOpenAtOpenRef.current(),
           shouldAbort: () => cancelled
         }).then(() => {
+          rtxOpenedRef.current = true;
+          rtxSyncRef.current();
           if (silent && !cancelled && silentStartRef.current.held) void mpvCommand2(["set_property", "mute", "yes"]);
         });
         if (silentReload) {
@@ -28437,13 +33504,13 @@ ${cue.text}`).join("\n\n")}
       return () => {
         cancelled = true;
         if (silentReloadPendingRef.current) {
-          const pending5 = openPromise;
-          void (pending5 ? pending5.catch(() => {
+          const pending6 = openPromise;
+          void (pending6 ? pending6.catch(() => {
           }).then(() => closeMpvPlayer2("spelare: tyst omstart")) : closeMpvPlayer2("spelare: tyst omstart"));
           return;
         }
-        const pending4 = openPromise;
-        void (pending4 ? pending4.catch(() => {
+        const pending5 = openPromise;
+        void (pending5 ? pending5.catch(() => {
         }).then(() => closeMpvPlayer2("spelare: url byttes eller st\xE4ngdes")) : closeMpvPlayer2("spelare: url byttes eller st\xE4ngdes"));
         releaseSourceCache(url);
         const v = airplayVideoRef.current;
@@ -28777,8 +33844,8 @@ ${cue.text}`).join("\n\n")}
       }
       setStillWatchingCountdown(seconds2);
       const interval = window.setInterval(() => {
-        setStillWatchingCountdown((current2) => {
-          if (current2 <= 1) {
+        setStillWatchingCountdown((current3) => {
+          if (current3 <= 1) {
             window.clearInterval(interval);
             window.setTimeout(() => {
               if (stillWatchingReason === "sleep") journalMarkAsleep(realTimeRef.current, sleepFiredAtRef.current);
@@ -28786,7 +33853,7 @@ ${cue.text}`).join("\n\n")}
             }, 0);
             return 0;
           }
-          return current2 - 1;
+          return current3 - 1;
         });
       }, 1e3);
       return () => window.clearInterval(interval);
@@ -28808,7 +33875,7 @@ ${cue.text}`).join("\n\n")}
           }
           setPlaying(false);
           setControlsPaused(true);
-          await (0, import_core6.invoke)("open_in_vlc", { url, app: getExternalPlayerApp() });
+          await (0, import_core7.invoke)("open_in_vlc", { url, app: getExternalPlayerApp() });
         } else {
           if (useMpv) {
             void setMpvPause2(true);
@@ -29162,13 +34229,13 @@ ${cue.text}`).join("\n\n")}
       let held2 = 0;
       const attempt = () => {
         if (cancelled) return;
-        const btn = splashCancelRef.current;
-        if (btn && btn.offsetParent !== null) {
-          if (document.activeElement === btn) {
+        const btn2 = splashCancelRef.current;
+        if (btn2 && btn2.offsetParent !== null) {
+          if (document.activeElement === btn2) {
             if (++held2 >= 5) return;
           } else {
             held2 = 0;
-            btn.focus();
+            btn2.focus();
           }
         }
         if (frames++ < 60) requestAnimationFrame(attempt);
@@ -29299,8 +34366,23 @@ ${cue.text}`).join("\n\n")}
         };
         if (isMpvEngine) {
           try {
-            const subtitlePath = await withTimeout(
-              (0, import_core6.invoke)("download_subtitle_to_temp", { url: sub.url }),
+            const subtitlePath = sub.url.startsWith("osapi:") ? await withTimeout((async () => {
+              const vtt = await fetchTextWithRetry("/api/subtitles/download", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ url: sub.url })
+              }, { timeoutMs: 8e3, retries: 0 });
+              const res = await fetch("/api/subtitles/upload", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: "opensubtitles.vtt", content: vtt })
+              });
+              if (!res.ok) throw new Error(`HTTP_${res.status}`);
+              const data = await res.json();
+              if (!data.path) throw new Error("subtitle_upload_failed");
+              return data.path;
+            })(), 1e4, "subtitle_temp_download_timeout") : await withTimeout(
+              (0, import_core7.invoke)("download_subtitle_to_temp", { url: sub.url }),
               5e3,
               "subtitle_temp_download_timeout"
             );
@@ -29350,7 +34432,10 @@ ${cue.text}`).join("\n\n")}
             setLoadingSub(false);
             setActiveSubId(null);
             setCues([]);
-            setSubtitleLoadError(error instanceof Error ? t("vpSubMpvFailedWith").replace("{message}", error.message) : t("vpSubMpvFailed"));
+            const osCode = openSubtitlesCodeFromHttpError(error);
+            setSubtitleLoadError(
+              osCode ? t(openSubtitlesErrorKey(osCode)) : error instanceof Error ? t("vpSubMpvFailedWith").replace("{message}", error.message) : t("vpSubMpvFailed")
+            );
             return;
           }
         }
@@ -29415,7 +34500,7 @@ ${cue.text}`).join("\n\n")}
           if (isEmbedded) {
             await mpvCommand2(["set_property", "secondary-sid", sub.id.slice("embedded:".length)]);
           } else {
-            const path = sub.source === "external" ? sub.url : await (0, import_core6.invoke)("download_subtitle_to_temp", { url: sub.url });
+            const path = sub.source === "external" ? sub.url : await (0, import_core7.invoke)("download_subtitle_to_temp", { url: sub.url });
             if (stale()) return;
             await mpvCommand2(["sub-add", path, "auto"]);
             const tracks = await getMpvSubtitleTracks2();
@@ -29509,7 +34594,7 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       if (!mediaId || !url) return;
       let lastSavedPosition = null;
-      function save(final = false) {
+      function save2(final = false) {
         const snapshot = progressSnapshotRef.current;
         if (!mediaId || !url || snapshot.totalDuration <= 0) return;
         if (!final && lastSavedPosition != null && Math.abs(snapshot.realTime - lastSavedPosition) < 0.5) return;
@@ -29548,10 +34633,10 @@ ${cue.text}`).join("\n\n")}
         }, final);
         lastSavedPosition = snapshot.realTime;
       }
-      const interval = setInterval(() => save(), 5e3);
+      const interval = setInterval(() => save2(), 5e3);
       return () => {
         clearInterval(interval);
-        save(true);
+        save2(true);
       };
     }, [backdropUrl, episode, imdbId, mediaId, mediaSource, mediaTitle, mediaType, posterUrl, season, sourceInfoHash, title, url, wikiTmdbId, year]);
     useEffect(() => {
@@ -29827,8 +34912,10 @@ ${cue.text}`).join("\n\n")}
       setShowStillWatchingPrompt(true);
     }, [hasEndedPlayback, hasStarted, isPlaying, mediaType, realTime, showStillWatchingPrompt, useMpv]);
     useEffect(() => {
-      if (sleepTimer.mode === "off" || showStillWatchingPrompt || !hasStarted) return;
-      if (!sleepTimerDue(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback })) return;
+      if (sleepTimer.mode === "off" || showStillWatchingPrompt || goodnightScreen || !hasStarted) return;
+      const creditsAt = outroSegment ? outroSegment.startMs / 1e3 : subtitleCreditsAtRef.current;
+      if (!sleepTimerDue(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback, creditsAt })) return;
+      const wasGoodnight = sleepTimer.mode === "goodnight";
       setSleepTimer(DISARMED);
       sleepFiredAtRef.current = Date.now();
       sleepFadeEndingRef.current = sleepFadeRef.current < 1;
@@ -29839,9 +34926,63 @@ ${cue.text}`).join("\n\n")}
         sleepFadeEndingRef.current = false;
         sleepFadeApplyRef.current(1);
       });
+      if (wasGoodnight) {
+        setOpenSurface(null);
+        setGoodnightScreen(true);
+        return;
+      }
       setStillWatchingReason("sleep");
       setShowStillWatchingPrompt(true);
-    }, [hasEndedPlayback, hasStarted, realTime, showStillWatchingPrompt, sleepTimer, totalDuration, useMpv]);
+    }, [goodnightScreen, hasEndedPlayback, hasStarted, outroSegment, realTime, showStillWatchingPrompt, sleepTimer, totalDuration, useMpv]);
+    useEffect(() => {
+      setGoodnightArmed(sleepTimer.mode === "goodnight" || goodnightScreen);
+    }, [sleepTimer.mode, goodnightScreen]);
+    useEffect(() => () => setGoodnightArmed(false), []);
+    const [goodnightDark, setGoodnightDark] = useState(false);
+    useEffect(() => {
+      if (!goodnightScreen) {
+        setGoodnightDark(false);
+        return;
+      }
+      const dark = window.setTimeout(() => setGoodnightDark(true), GOODNIGHT_SCREEN_MS - GOODNIGHT_DARKEN_MS);
+      const close2 = window.setTimeout(() => {
+        journalMarkAsleep(realTimeRef.current, sleepFiredAtRef.current);
+        handleClose();
+      }, GOODNIGHT_SCREEN_MS);
+      const onKey = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleClose();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => {
+        window.clearTimeout(dark);
+        window.clearTimeout(close2);
+        window.removeEventListener("keydown", onKey, true);
+      };
+    }, [goodnightScreen, handleClose]);
+    const [kidsTimeUp, setKidsTimeUp] = useState(false);
+    useEffect(() => {
+      const trip = () => {
+        if (!isKidsProfileActive()) return;
+        setOpenSurface(null);
+        setKidsTimeUp(true);
+        if (useMpv) void Promise.resolve(setMpvPause2(true)).catch(() => {
+        });
+        else videoRef.current?.pause();
+      };
+      window.addEventListener(KIDS_TIME_UP_EVENT, trip);
+      const id = getActiveProfileId();
+      if (id && isKidsProfileActive() && remainingKidsSeconds(id, Date.now()) === 0) trip();
+      return () => window.removeEventListener(KIDS_TIME_UP_EVENT, trip);
+    }, [useMpv]);
+    const resumeAfterKidsBonus = useCallback(() => {
+      setKidsTimeUp(false);
+      if (useMpv) void Promise.resolve(setMpvPause2(false)).catch(() => {
+      });
+      else void videoRef.current?.play()?.catch?.(() => {
+      });
+    }, [useMpv]);
     const [sleepFadeOn, setSleepFadeOn] = useState(() => getSleepFade());
     const [sleepFade, setSleepFadeState] = useState(1);
     const sleepFadeRef = useRef(1);
@@ -29897,11 +35038,11 @@ ${cue.text}`).join("\n\n")}
     };
     useEffect(() => {
       if (sleepFadeEndingRef.current) return;
-      const armed = sleepTimer.mode !== "off" && sleepTimer.armedAtMs != null;
-      const cancelled = armed && sleepFadeCancelledForRef.current === sleepTimer.armedAtMs;
-      const level = !sleepFadeOn || !armed || cancelled || showStillWatchingPrompt || !hasStarted ? 1 : sleepFadeLevel(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback });
+      const armed2 = sleepTimer.mode !== "off" && sleepTimer.armedAtMs != null;
+      const cancelled = armed2 && sleepFadeCancelledForRef.current === sleepTimer.armedAtMs;
+      const level = !sleepFadeOn || !armed2 || cancelled || showStillWatchingPrompt || !hasStarted ? 1 : sleepFadeLevel(sleepTimer, { nowMs: Date.now(), position: realTime, duration: totalDuration, ended: hasEndedPlayback, creditsAt: outroSegment ? outroSegment.startMs / 1e3 : subtitleCreditsAtRef.current });
       sleepFadeApplyRef.current(level);
-    }, [hasEndedPlayback, hasStarted, realTime, showStillWatchingPrompt, sleepFadeOn, sleepTimer, totalDuration]);
+    }, [hasEndedPlayback, hasStarted, outroSegment, realTime, showStillWatchingPrompt, sleepFadeOn, sleepTimer, totalDuration]);
     useEffect(() => {
       if (sleepFade >= 1) return;
       const cancel = () => sleepFadeCancelRef.current();
@@ -30116,6 +35257,22 @@ ${cue.text}`).join("\n\n")}
       };
     }, [isMpvEngine, mpv.fileLoaded, url]);
     useEffect(() => {
+      if (!shouldFetchFileChapters({ engine: engineKind, url, started: hasStarted, live: isLiveStreamUrl(url) || isHlsUrl2(url) })) return;
+      if (chapterProbeKeyRef.current === url) return;
+      const controller = new AbortController();
+      const timer4 = setTimeout(() => {
+        void fetchFileChapters(url, { origin: window.location.origin, lang, finalUrl: knownFinalUrl(url), signal: controller.signal }).then((list) => {
+          if (controller.signal.aborted) return;
+          chapterProbeKeyRef.current = url;
+          setMpvChapters({ url, list });
+        });
+      }, FILE_CHAPTERS_DELAY_MS);
+      return () => {
+        clearTimeout(timer4);
+        controller.abort();
+      };
+    }, [engineKind, url, hasStarted, lang]);
+    useEffect(() => {
       if (!introDataReady || introSegment) return;
       if (!mpvChapters || mpvChapters.url !== url || mpvChapters.list.length === 0) return;
       const chapters = mpvChapters.list;
@@ -30139,7 +35296,8 @@ ${cue.text}`).join("\n\n")}
       }
     }, [mpvChapters, introDataReady, introSegment, url]);
     const learnedSeriesId = mediaType === "tv" && wikiTmdbId ? `tmdb:${wikiTmdbId}` : null;
-    const [learnSkipsOn, setLearnSkipsOn] = useState(() => getLearnSkipsEnabled());
+    const [learnSkipsSetting, setLearnSkipsOn] = useState(() => getLearnSkipsEnabled());
+    const learnSkipsOn = learnSkipsSetting && !isPlayerFeatureLocked("learnedSkip");
     const [learnedSkips, setLearnedSkips] = useState({ start: null, end: null });
     const [learnedHasData, setLearnedHasData] = useState(false);
     useEffect(() => {
@@ -30361,7 +35519,7 @@ ${cue.text}`).join("\n\n")}
             selectedImdbId: resolvedImdbId,
             status: "lookup"
           });
-          const loaded2 = await searchSubtitles({
+          const result = await searchSubtitleSources({
             imdbId: resolvedImdbId,
             type: inferredMediaType === "tv" ? "episode" : "movie",
             season: effectiveSeason ?? void 0,
@@ -30370,6 +35528,7 @@ ${cue.text}`).join("\n\n")}
             // release come back already in sync, so nothing needs correcting.
             mediaUrl: url
           });
+          const loaded2 = result.subtitles;
           if (cancelled || subtitleListRequestIdRef.current !== requestId) return;
           setSubtitleDebugInfo({
             imdbId: resolvedImdbId,
@@ -30389,12 +35548,17 @@ ${cue.text}`).join("\n\n")}
             setSubtitles(loaded2.map((subtitle) => ({
               ...subtitle,
               language: toSubtitleLangGroup(subtitle.language),
+              // 'opensubtitles' = nedladdad (addon eller REST-API); autosynken
+              // och listordningen gäller dem alla. Källan står i `provider`.
               source: "opensubtitles"
             })));
             setSubtitleLoadError(null);
           } else {
             setSubtitles([]);
-            setSubtitleLoadError(t("vpNoSubsFound"));
+            const osWarning = result.warnings.find((w) => w.source === "opensubtitles")?.code;
+            setSubtitleLoadError(
+              result.sources === 0 ? t("vpNoSubtitleSources") : osWarning ? t(openSubtitlesErrorKey(osWarning)) : t("vpNoSubsFound")
+            );
           }
         } catch (error) {
           if (cancelled || subtitleListRequestIdRef.current !== requestId) return;
@@ -30612,13 +35776,13 @@ ${cue.text}`).join("\n\n")}
         label: track.title ?? void 0
       }));
     }, [embeddedSubtitleTracks, mpvSubtitleTracks, useMpv, isMpvEngine, detectedEmbeddedLanguages, t]);
-    const librarySubtitleOptions = useMemo(() => (librarySubtitles ?? []).map((sub, index) => {
+    const librarySubtitleOptions = useMemo(() => (librarySubtitles ?? []).map((sub, index2) => {
       const language = toSubtitleLangGroup(sub.language || sub.label);
       return {
         language,
         lang3: language,
         url: sub.url,
-        id: `library:${index}:${sub.url}`,
+        id: `library:${index2}:${sub.url}`,
         source: "library",
         hashMatch: true,
         release: sub.label,
@@ -30645,9 +35809,9 @@ ${cue.text}`).join("\n\n")}
       });
     }, [subtitles, embeddedSubtitleOptions, externalSubtitles, librarySubtitleOptions]);
     const applySyncedSubtitle = useCallback(async (sub, vttUrl) => {
-      const current2 = activeSubIdRef.current;
-      if (!current2 || current2.startsWith("embedded:")) {
-        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current2 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
+      const current3 = activeSubIdRef.current;
+      if (!current3 || current3.startsWith("embedded:")) {
+        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current3 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
         return;
       }
       const inherited = inheritedSubDelayRef.current;
@@ -30659,7 +35823,7 @@ ${cue.text}`).join("\n\n")}
         logSubsyncClient(`${CLIENT_PREFIX} \xE4rvd f\xF6rdr\xF6jning ${inherited}s nollad inf\xF6r synken`);
       }
       if (isMpvEngine) {
-        const path = await (0, import_core6.invoke)("download_subtitle_to_temp", { url: `${window.location.origin}${vttUrl}` });
+        const path = await (0, import_core7.invoke)("download_subtitle_to_temp", { url: `${window.location.origin}${vttUrl}` });
         await swapSyncedTrack({ command: (args) => Promise.resolve(mpvCommand2(args)), tracks: getMpvSubtitleTracks2 }, mpvSyncedTracksRef.current, url, path);
         await refreshMpvSubtitleTracks();
       }
@@ -30709,7 +35873,8 @@ ${cue.text}`).join("\n\n")}
       getPlaybackHealth: () => ({
         playerBufferAheadS: isDroidEngine ? droid.stats?.buffered ?? null : null,
         isBuffering: !!mpv.pausedForCache,
-        isPaused: !!mpv.paused
+        isPaused: !!mpv.paused,
+        networkMetered: isDroidEngine ? networkMeteredRef.current : null
       }),
       applySynced: applySyncedSubtitle,
       isPlayerReady: () => !useMpv || firstFrameRenderedRef.current,
@@ -30786,7 +35951,7 @@ ${cue.text}`).join("\n\n")}
     }, [ownTrackPrompt, url, selectSubtitle, showSyncNotice, t]);
     useEffect(() => {
       if (embeddedSubtitleOptions.length === 0) return;
-      setSubtitleLoadError((current2) => current2 === t("vpNoSubsFound") ? null : current2);
+      setSubtitleLoadError((current3) => current3 === t("vpNoSubsFound") ? null : current3);
     }, [embeddedSubtitleOptions.length]);
     useEffect(() => {
       if (manualSubtitleOverrideRef.current) return;
@@ -30868,14 +36033,14 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSubReapplyTokenRef.current) return;
       lastSubReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!activeSubId || activeSubId.startsWith("embedded:")) return;
-      const current2 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
-      if (!current2) return;
-      const synced = syncedVttRef.current.get(current2.id);
+      const current3 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
+      if (!current3) return;
+      const synced = syncedVttRef.current.get(current3.id);
       if (synced && synced.url === url) {
-        void applySyncedSubtitleRef.current?.(current2, synced.vtt);
+        void applySyncedSubtitleRef.current?.(current3, synced.vtt);
         return;
       }
-      void selectSubtitle(current2, { noAutoSync: true });
+      void selectSubtitle(current3, { noAutoSync: true });
     }, [useMpv, mpv.fileLoaded, mpv.fileLoadedToken, activeSubId, subtitleOptions]);
     const lastSecondaryReapplyTokenRef = useRef(0);
     useEffect(() => {
@@ -30883,8 +36048,8 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSecondaryReapplyTokenRef.current) return;
       lastSecondaryReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!secondarySubId) return;
-      const current2 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
-      if (current2) void selectSecondarySubtitle(current2);
+      const current3 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
+      if (current3) void selectSecondarySubtitle(current3);
     }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubId, subtitleOptions]);
     const seekToAbsolute = useCallback((targetTime) => {
       setSubtitleClockOverride(Math.max(0, targetTime));
@@ -30921,12 +36086,6 @@ ${cue.text}`).join("\n\n")}
         applyStreamSrc(origUrl, activeAudioTrack, target2, videoCodec, getTrackChannels(activeAudioTrack), effectiveProxyAudioMode, nightMode, isTranscoding);
       }, 220);
     }, [useMpv, videoSrc, url, activeAudioTrack, videoCodec, effectiveProxyAudioMode, nightMode, shouldForceProxyTranscode, applyStreamSrc]);
-    function handleSeekClick(e) {
-      if (!totalDuration) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const targetTime = (e.clientX - rect.left) / rect.width * totalDuration;
-      seekToAbsolute(targetTime);
-    }
     const volumeCeiling = useMpv ? 2 : 1;
     function pushVolume(val) {
       const out = val * spokenDuckRef.current;
@@ -30948,13 +36107,9 @@ ${cue.text}`).join("\n\n")}
       setMuted(val === 0);
       pushVolume(val);
     }
-    function handleVolumeChange(e) {
-      applyVolume(Number(e.target.value));
-    }
     const episodeCode = season != null && episode != null ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : null;
     const headerTitle = episodeCode ? getSeriesNameFirst() ? `${title} \xB7 ${episodeCode}` : `${episodeCode} \xB7 ${title}` : title;
     const progress = totalDuration > 0 ? realTime / totalDuration * 100 : 0;
-    const hasSubtitles = subtitleOptions.length > 0;
     const activeIntro = introSegment ? realTime >= introSegment.startMs / 1e3 && realTime < introSegment.endMs / 1e3 ? introSegment : null : null;
     const skipButtonAutoHideSeconds = getHideSkipButtonAfterSeconds();
     const skipButtonExpired = Boolean(
@@ -30972,8 +36127,11 @@ ${cue.text}`).join("\n\n")}
     const shouldShowLearnedSkipButton = Boolean(
       hasStarted && activeLearnedSkip && !skipIntroDismissed && !(skipButtonAutoHideSeconds > 0 && activeLearnedSkip && realTime - activeLearnedSkip.start > skipButtonAutoHideSeconds)
     );
-    const skipButtonUp = shouldShowSkipIntroButton && activeIntro != null || shouldShowLearnedSkipButton;
-    const skipButtonEnd = shouldShowSkipIntroButton && activeIntro ? activeIntro.endMs / 1e3 : activeLearnedSkip?.end ?? 0;
+    const adSkipOn = adBreakList.length > 0 && !isPlayerFeatureLocked("adSkip");
+    const activeAd = adSkipOn && hasStarted ? activeAdBreak(realTime, adBreakList) : null;
+    const showAdSkip = showAdSkipButton(activeAd, autoSkipAds, autoSkippedAdsRef.current, adDismissed);
+    const skipButtonUp = showAdSkip || shouldShowSkipIntroButton && activeIntro != null || shouldShowLearnedSkipButton;
+    const skipButtonEnd = showAdSkip && activeAd ? activeAd.end : shouldShowSkipIntroButton && activeIntro ? activeIntro.endMs / 1e3 : activeLearnedSkip?.end ?? 0;
     const controlsReady = useMpv ? hasEverStarted || hasStarted || mpv.firstFrameRendered || mpvRevealPlaybackReady : hasEverStarted || hasStarted;
     const collapseMpvTopBar = useMpv && !controlsVisible && !desktopFullscreen;
     const isLastEpisodeOfSeason = useMemo(() => {
@@ -31009,8 +36167,46 @@ ${cue.text}`).join("\n\n")}
       });
       return () => controller.abort();
     }, [mediaType, isLastEpisodeOfSeason, wikiTmdbId, tmdbId, episodes?.seasonNumber, season]);
+    const [stinger, setStinger] = useState(void 0);
+    useEffect(() => {
+      setStinger(void 0);
+      if (mediaType !== "movie" || !wikiTmdbId) return;
+      let cancelled = false;
+      fetchKeywords(wikiTmdbId).then((keywords) => {
+        if (!cancelled) setStinger(hasStinger(keywords));
+      }).catch(() => {
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [mediaType, wikiTmdbId]);
+    const stingerAt = stingerNoticeAt({
+      mediaType,
+      stinger,
+      totalDuration: durationConfirmed ? totalDuration : 0,
+      outroStartSeconds: outroSegment ? outroSegment.startMs / 1e3 : null
+    });
+    const [stingerNotice, setStingerNotice] = useState(null);
+    const stingerShownRef = useRef(false);
+    useEffect(() => {
+      stingerShownRef.current = false;
+      setStingerNotice(null);
+    }, [url]);
+    useEffect(() => {
+      if (stingerAt == null || !stinger || stingerShownRef.current) return;
+      if (!hasStarted || !hasStartedForUrlRef.current) return;
+      if (realTime < stingerAt || totalDuration - realTime < 5) return;
+      stingerShownRef.current = true;
+      queueDebugLog(`[stinger] ${stinger} \u2014 varning vid ${Math.round(realTime)}s av ${Math.round(totalDuration)}s`);
+      setStingerNotice(t(stingerNoticeKey(stinger)));
+    }, [stingerAt, stinger, hasStarted, realTime, totalDuration, t]);
+    useEffect(() => {
+      if (!stingerNotice) return;
+      const id = window.setTimeout(() => setStingerNotice(null), STINGER_NOTICE_MS);
+      return () => window.clearTimeout(id);
+    }, [stingerNotice]);
     const creditsModeAllowed = Boolean(
-      getCreditsRecommendations() && !getAdvanceAtOutro() && (mediaType === "tv" ? getCreditsRecommendationsTv() && isLastEpisodeOfSeason && seasonLookupSettled && nextSeasonNumber === null : true)
+      getCreditsRecommendations() && !creditsModeBlockedByStinger(mediaType, stinger) && !getAdvanceAtOutro() && (mediaType === "tv" ? getCreditsRecommendationsTv() && isLastEpisodeOfSeason && seasonLookupSettled && nextSeasonNumber === null : true)
     );
     const nextEpAfterLastSubSeconds = getNextEpAfterLastSubSeconds();
     const hasLearnedEndSkip = learnSkipsOn && usableLearnedSkip(learnedSkips.end, "end", learnedSkipCtx) != null;
@@ -31031,6 +36227,7 @@ ${cue.text}`).join("\n\n")}
       queueDebugLog(`[credits-subs] ${result.reason}${result.start != null ? ` vid ${Math.round(result.start)}s` : ""} av ${roundedDuration}s (${creditsCueSource.length} rader, +${nextEpAfterLastSubSeconds}s)`);
       return result.start;
     }, [mediaType, nextEpAfterLastSubSeconds, introDataReady, outroSegment, hasLearnedEndSkip, durationConfirmed, roundedDuration, creditsCueSource, subDelay]);
+    subtitleCreditsAtRef.current = subtitleCreditsStart;
     const creditsTriggerSeconds = (() => {
       if (totalDuration <= 600) return null;
       const tailSeconds = (mediaType === "tv" ? getCreditsThresholdMinutesTv() : getCreditsThresholdMinutes()) * 60;
@@ -31111,7 +36308,9 @@ ${cue.text}`).join("\n\n")}
             }
           }));
           if (controller.signal.aborted) return;
-          const hydratedItems = hydrated.filter((entry) => entry !== null);
+          const hydratedAll = hydrated.filter((entry) => entry !== null);
+          const hydratedItems = isKidsProfileActive() ? await filterKidsAllowed(hydratedAll, getKidsSettings().maxAge) : hydratedAll;
+          if (controller.signal.aborted) return;
           const usable = creditsLibraryIdSets ? hydratedItems.filter((entry) => itemInLibrary(entry, creditsLibraryIdSets)).slice(0, 5) : hydratedItems;
           if (usable.length === 0) {
             leaveCreditsModeRef.current();
@@ -31256,6 +36455,11 @@ ${cue.text}`).join("\n\n")}
       finishCredits();
     }, [creditsMode, mpv.ended, durationConfirmed, creditsRemainingSeconds, finishCredits]);
     useEffect(() => {
+      if (!autoSkipAds || !adSkipOn || !hasStarted) return;
+      const target2 = autoSkipTarget(realTime, adBreakList, autoSkippedAdsRef.current);
+      if (target2 != null) seekToAbsolute(target2);
+    }, [autoSkipAds, adSkipOn, hasStarted, realTime, adBreakList, seekToAbsolute]);
+    useEffect(() => {
       if (!autoSkipIntro || !activeIntro || !hasStarted || autoSkippedIntroRef.current) return;
       autoSkippedIntroRef.current = true;
       seekToAbsolute(activeIntro.endMs / 1e3);
@@ -31329,7 +36533,7 @@ ${cue.text}`).join("\n\n")}
           `[ext-sub] ${file.name} bytes=${bytes.length} vtt=${payload.vtt ? payload.vtt.length : "null"} cues=${payload.vtt ? parseVtt(payload.vtt).length : 0} mpv=${useMpv}`
         )}`).catch(() => {
         });
-        setExternalSubtitles((current2) => [option, ...current2]);
+        setExternalSubtitles((current3) => [option, ...current3]);
         void selectSubtitle(option, { manual: true });
       } catch (error) {
         setSubtitleLoadError(
@@ -31358,6 +36562,10 @@ ${cue.text}`).join("\n\n")}
     }, [t]);
     const sendToCast = useCallback(async (device, action, positionOverride) => {
       setCastError(null);
+      if (action === "play" && isStalkerBridgeUrl(url)) {
+        setCastError(t("castStalkerUnsupported"));
+        return;
+      }
       try {
         const res = await fetch("/api/cast/control", {
           signal: AbortSignal.timeout(3e4),
@@ -31394,6 +36602,10 @@ ${cue.text}`).join("\n\n")}
     }, [castTarget, sendToCast]);
     const prepareAirplaySession = useCallback(async () => {
       if (isWindowsDesktop()) return;
+      if (isStalkerBridgeUrl(url)) {
+        setCastError(t("castStalkerUnsupported"));
+        return;
+      }
       setAirplayPrepare("preparing");
       try {
         const subContent = activeSubId && cues.length > 0 ? cuesToSrt(cues) : void 0;
@@ -31437,9 +36649,9 @@ ${cue.text}`).join("\n\n")}
       void v.play().catch(() => {
       });
       const availabilityHandler = (event) => {
-        const availability = event.availability;
-        airplayLog(`target availability -> ${availability}`);
-        setAirplayTargetReady(availability === "available");
+        const availability2 = event.availability;
+        airplayLog(`target availability -> ${availability2}`);
+        setAirplayTargetReady(availability2 === "available");
       };
       v.addEventListener("webkitplaybacktargetavailabilitychanged", availabilityHandler);
       const availabilityRetry = window.setTimeout(() => {
@@ -31540,8 +36752,8 @@ ${cue.text}`).join("\n\n")}
       endsTemplate: t("plEndsAt"),
       formatClock: (ms2) => statusClock.format(ms2)
     });
-    const renderStatusLine = (textClass) => statusParts.length === 0 ? null : /* @__PURE__ */ jsx("span", { className: `vp-status-line flex flex-none items-center gap-2 whitespace-nowrap font-medium text-white ${textClass}`, children: statusParts.map((part, index) => /* @__PURE__ */ jsxs(react_shim_default.Fragment, { children: [
-      index > 0 ? /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "h-[3px] w-[3px] flex-none rounded-full bg-white/80" }) : null,
+    const renderStatusLine = (textClass) => statusParts.length === 0 ? null : /* @__PURE__ */ jsx("span", { className: `vp-status-line flex flex-none items-center gap-2 whitespace-nowrap font-medium text-white ${textClass}`, children: statusParts.map((part, index2) => /* @__PURE__ */ jsxs(react_shim_default.Fragment, { children: [
+      index2 > 0 ? /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "h-[3px] w-[3px] flex-none rounded-full bg-white/80" }) : null,
       /* @__PURE__ */ jsx("span", { children: part })
     ] }, part)) });
     const dtDivider = /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "mx-2 h-[22px] w-px flex-none bg-white/[0.12]" });
@@ -31583,6 +36795,7 @@ ${cue.text}`).join("\n\n")}
       }
     }), [mpvChapters, url, introSegment, introKind, outroSegment, totalDuration, mediaType, season, episode, mediaTitle, title, t]);
     const chapterIndexNow = currentChapterIndex(chapterList, realTime);
+    const chapterTickPcts = useMemo(() => chapterTicks(chapterList, totalDuration), [chapterList, totalDuration]);
     const pendingClipRef = useRef(null);
     useEffect(() => {
       if (!hasStarted) return;
@@ -31631,6 +36844,10 @@ ${cue.text}`).join("\n\n")}
     }, [showClip, clipLinkBase]);
     const openClip = (range) => {
       if (!clipAvailable) return;
+      if (isPlayerFeatureLocked("clipExport")) {
+        setPlayerLockedSheet("clipExport");
+        return;
+      }
       clipAnchorRef.current = range ? range.inSec : realTime;
       let next = initClipState({ anchorSec: realTime, duration: totalDuration, baseTitle: mediaTitle || title || "", ...range ?? {} });
       if (!ffmpegOk && !isTv) next = clipReducer(next, { type: "setFormat", format: "still" });
@@ -31652,10 +36869,10 @@ ${cue.text}`).join("\n\n")}
       setOpenSurface((s) => s === "clip" ? null : s);
     };
     useEffect(() => {
-      const pending4 = pendingClipRef.current;
-      if (!pending4 || !clipAvailable) return;
+      const pending5 = pendingClipRef.current;
+      if (!pending5 || !clipAvailable) return;
       pendingClipRef.current = null;
-      openClip(pending4);
+      openClip(pending5);
     }, [clipAvailable]);
     useEffect(() => {
       clipRendererRef.current?.cancel();
@@ -32069,19 +37286,25 @@ ${cue.text}`).join("\n\n")}
         playerIcon("clip", dtMoreIconClass),
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("clipTitle") })
       ] }, "clip") : null,
-      gearToggleRow("incognito", "incognito", t("incognitoToggle"), incognito, () => setIncognito(!incognito)),
+      isGuestMode() ? null : gearToggleRow("incognito", "incognito", t("incognitoToggle"), incognito, () => setIncognito(!incognito)),
       spokenSubsSupported ? gearToggleRow("spokenSubs", "speak", t("spokenSubtitles"), spokenSubsOn, () => setSpokenSubtitles(!spokenSubsOn)) : null,
+      translateEngine ? gearNavRow("translate", t("subtitleTranslation"), translateOn ? translateTargetLabel : t("off"), "translate") : null,
       gearNavRow("speed", t("playbackSpeedMenuLabel"), speedLabel(playbackSpeed), "speed"),
       gearNavRow("aspect", t("aspectRatio"), aspectLabel, "aspect"),
       gearNavRow("zoom", t("cropZoom"), cropZoomLabel, "zoom"),
       gearNavRow("sleep", t("plSleepTimer"), sleepStateLabel(), "sleep"),
       isMpvEngine || isDroidEngine ? gearNavRow("night", t("nightModeMenuLabel"), nightLabel(nightMode), "night") : null,
+      adSkipOn ? gearToggleRow("skipAds", "skip", t("plGearSkipAds"), autoSkipAds, () => {
+        const next = !autoSkipAds;
+        setAutoSkipAds(next);
+        setAutoSkipAdsState(next);
+      }) : null,
       mediaType === "tv" ? gearToggleRow("skip", "skip", t("plGearSkipIntros"), autoSkipIntro, () => {
         const next = !autoSkipIntro;
         setAutoSkipIntro(next);
         setAutoSkipIntroState(next);
       }) : null,
-      mediaType === "tv" ? gearToggleRow("learnSkips", "skip", t("plLearnSkips"), learnSkipsOn, () => setLearnSkipsEnabled(!learnSkipsOn)) : null,
+      mediaType === "tv" ? gearToggleRow("learnSkips", "skip", t("plLearnSkips"), learnSkipsOn, () => isPlayerFeatureLocked("learnedSkip") ? setPlayerLockedSheet("learnedSkip") : setLearnSkipsEnabled(!learnSkipsOn)) : null,
       mediaType === "tv" && learnedSeriesId && learnedHasData ? /* @__PURE__ */ jsxs("button", { type: "button", ...dtStation, onClick: () => forgetLearnedSkips(learnedSeriesId), className: dtMoreRowClass, children: [
         gearRowIcon("skip", dtMoreIconClass),
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("plForgetLearnedSkips") })
@@ -32093,6 +37316,10 @@ ${cue.text}`).join("\n\n")}
         setNativeMatchResolution(next);
       }) : null,
       gearToggleRow("previews", "previews", t("scrubPreviews"), scrubPreviewsOn, () => {
+        if (isPlayerFeatureLocked("trickplay")) {
+          setPlayerLockedSheet("trickplay");
+          return;
+        }
         const next = !scrubPreviewsOn;
         setScrubPreviews(next);
         setScrubPreviewsOn(next);
@@ -32132,6 +37359,22 @@ ${cue.text}`).join("\n\n")}
           return /* @__PURE__ */ jsxs(Fragment2, { children: [
             gearSubHeader(t("nightModeMenuLabel"), nightLabel(nightMode)),
             gearOptions(NIGHT_MODE_OPTIONS, nightMode, nightLabel, setNightMode)
+          ] });
+        case "translate":
+          return /* @__PURE__ */ jsxs(Fragment2, { children: [
+            gearSubHeader(t("subtitleTranslation"), translateOn ? translateTargetLabel : t("off")),
+            gearToggleRow("translateOn", "translate", t("subtitleTranslation"), translateOn, toggleTranslate),
+            translateCanDownload ? /* @__PURE__ */ jsxs("button", { type: "button", ...dtStation, disabled: translateDownloading, onClick: () => void downloadTranslateModel(), className: dtMoreRowClass, children: [
+              gearRowIcon("translate", dtMoreIconClass),
+              /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: translateDownloadLabel })
+            ] }, "translateDownload") : null,
+            translateCanDownload && translateWeakDevice ? /* @__PURE__ */ jsx("p", { className: "px-4 pb-2 text-xs leading-snug text-amber-200/90", children: t("subtitleTranslationWeakDevice") }, "translateWeakDevice") : null,
+            /* @__PURE__ */ jsx("div", { className: "max-h-[45vh] overflow-y-auto overscroll-contain", children: gearOptions(
+              targetOptions(TRANSLATE_LANG_CODES, translateTargets, translateTarget, LANG_NAMES, (name) => name).map((o) => o.value),
+              translateTarget,
+              (code) => translateTargets && !translateTargets.has(code) ? t("subtitleTranslationTargetUnavailable").replace("{lang}", LANG_NAMES[code] ?? code) : LANG_NAMES[code] ?? code,
+              setSubtitleTranslationTarget
+            ) })
           ] });
         default:
           return null;
@@ -32182,7 +37425,7 @@ ${cue.text}`).join("\n\n")}
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("plMomentsClear") })
       ] }) : null
     ] });
-    const gearOptions = (options, current2, label, pick2) => options.map((option) => /* @__PURE__ */ jsxs(
+    const gearOptions = (options, current3, label, pick2) => options.map((option) => /* @__PURE__ */ jsxs(
       "button",
       {
         type: "button",
@@ -32191,10 +37434,10 @@ ${cue.text}`).join("\n\n")}
           pick2(option);
           setGearPage("root");
         },
-        className: dtMenuRowClass(option === current2),
+        className: dtMenuRowClass(option === current3),
         children: [
           /* @__PURE__ */ jsx("span", { children: label(option) }),
-          option === current2 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
+          option === current3 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
         ]
       },
       String(option)
@@ -32287,13 +37530,13 @@ ${cue.text}`).join("\n\n")}
       const timer4 = window.setInterval(() => {
         void fetch(`${scrubPrepareBase}&progress=1`).then((r) => r.ok ? r.json() : null).then((progress2) => {
           if (!progress2) return;
-          setScrubPrepare((current2) => {
-            if (!current2 || current2.base !== scrubPrepareBase) return current2;
-            if (progress2.done >= progress2.total || Date.now() - current2.startedAt > 18e4) {
+          setScrubPrepare((current3) => {
+            if (!current3 || current3.base !== scrubPrepareBase) return current3;
+            if (progress2.done >= progress2.total || Date.now() - current3.startedAt > 18e4) {
               setPlaybackPaused(false);
               return null;
             }
-            return { ...current2, ...progress2 };
+            return { ...current3, ...progress2 };
           });
         }).catch(() => {
         });
@@ -32782,8 +38025,8 @@ ${cue.text}`).join("\n\n")}
     };
     const renderDesktopZone = (groups) => {
       const filled = groups.map((group) => group.filter((id) => showsControl(id) && Boolean(desktopControls[id])).sort((a, b) => playerLayout.order.indexOf(a) - playerLayout.order.indexOf(b))).filter((group) => group.length > 0);
-      return filled.map((group, index) => /* @__PURE__ */ jsxs(react_shim_default.Fragment, { children: [
-        index > 0 ? dtDivider : null,
+      return filled.map((group, index2) => /* @__PURE__ */ jsxs(react_shim_default.Fragment, { children: [
+        index2 > 0 ? dtDivider : null,
         group.map((id) => /* @__PURE__ */ jsx(react_shim_default.Fragment, { children: desktopControls[id] }, id))
       ] }, group.join("+")));
     };
@@ -32882,8 +38125,8 @@ ${cue.text}`).join("\n\n")}
         case "next":
         case "previous": {
           if (!episodes || episodes.current == null) break;
-          const index = episodes.items.findIndex((episode2) => episode2.number === episodes.current);
-          const target2 = episodes.items[index + (action === "next" ? 1 : -1)];
+          const index2 = episodes.items.findIndex((episode2) => episode2.number === episodes.current);
+          const target2 = episodes.items[index2 + (action === "next" ? 1 : -1)];
           if (target2) episodes.onSelect(target2.number);
           break;
         }
@@ -32894,10 +38137,10 @@ ${cue.text}`).join("\n\n")}
     const saidBufferRef = useRef([]);
     const saidText = isMpvEngine ? mpv.subText : rawSubtitleText;
     useEffect(() => {
-      const text2 = (saidText ?? "").trim();
-      if (!text2) return;
+      const text3 = (saidText ?? "").trim();
+      if (!text3) return;
       const now2 = realTimeRef.current;
-      saidBufferRef.current = pushCue(saidBufferRef.current, { text: text2, start: now2 }, now2);
+      saidBufferRef.current = pushCue(saidBufferRef.current, { text: text3, start: now2 }, now2);
     }, [saidText]);
     const [spokenSubsOn, setSpokenSubsOn] = useState(() => getSpokenSubtitles());
     const [spokenSubsRate, setSpokenSubsRate] = useState(() => getSpokenSubtitlesRate());
@@ -32989,9 +38232,184 @@ ${cue.text}`).join("\n\n")}
       if (!spokenActive || !isPlaying) return;
       spokenQueueRef.current?.line(saidText ?? "");
     }, [spokenActive, isPlaying, saidText]);
+    const [translateSetting, setTranslateSettingState] = useState(() => getSubtitleTranslation());
+    const [translateTarget, setTranslateTargetState] = useState(() => getSubtitleTranslationTarget(lang));
+    useEffect(() => {
+      const sync = () => {
+        setTranslateSettingState(getSubtitleTranslation());
+        setTranslateTargetState(getSubtitleTranslationTarget(lang));
+      };
+      sync();
+      const offTranslate = onSubtitleTranslationChanged(sync);
+      const offPlayback = onPlaybackSettingsChanged(sync);
+      return () => {
+        offTranslate();
+        offPlayback();
+      };
+    }, [lang]);
+    const translateEngine = useAvailableTranslateEngine(translateSetting || showSubMenu || showMoreMenu);
+    const translateTargets = useTranslatableTargets(showMoreMenu && gearPage === "translate" ? translateEngine : null, TRANSLATE_LANG_CODES);
+    const translateLocked = isPlayerFeatureLocked("subtitleTranslation");
+    const translateOn = translateSetting && !translateLocked;
+    const translateTargetLabel = LANG_NAMES[translateTarget] ?? (translateTarget.toUpperCase() || "\u2014");
+    const translateTrackLang = activeSubtitleOption ? activeSubtitleOption.lang3 || activeSubtitleOption.language || null : null;
+    const translateFrom = normalizeLang(translateTrackLang);
+    const translateApplies = Boolean(translateEngine && activeSubtitleOption) && !learningMode && shouldTranslate({
+      trackLang: translateTrackLang,
+      target: translateTarget,
+      enabled: translateSetting,
+      locked: translateLocked
+    });
+    const [translateQueue, setTranslateQueue] = useState(null);
+    const [translateStatus, setTranslateStatus] = useState("idle");
+    const [, setTranslateTick] = useState(0);
+    const [translateModelNonce, setTranslateModelNonce] = useState(0);
+    const [translateDownloading, setTranslateDownloading] = useState(false);
+    const [translateDownloadPct, setTranslateDownloadPct] = useState(null);
+    const [translateSliding, setTranslateSliding] = useState(false);
+    const translateSlidingRef = useRef(false);
+    translateSlidingRef.current = translateSliding;
+    useEffect(() => {
+      if (!translateApplies || !translateEngine) {
+        setTranslateQueue(null);
+        setTranslateStatus("idle");
+        return;
+      }
+      const queue2 = createTranslateQueue(translateEngine, translateFrom, translateTarget, {
+        onUpdate: () => setTranslateTick((n) => n + 1),
+        onStatus: setTranslateStatus,
+        adaptiveGap: () => translateSlidingRef.current
+      });
+      setTranslateQueue(queue2);
+      return () => queue2.reset();
+    }, [translateApplies, translateEngine, translateFrom, translateTarget, activeSubId, url, translateModelNonce]);
+    const translateSourceText = translateQueue ? isMpvEngine ? mpv.subText ? stripSdh ? stripSdhText(mpv.subText) || null : mpv.subText : null : renderedSubtitleText : null;
+    const translatedText = translateQueue && translateSourceText ? translateQueue.peek(translateSourceText) : null;
+    useEffect(() => {
+      if (translateQueue && translateSourceText) translateQueue.request(translateSourceText);
+    }, [translateQueue, translateSourceText]);
+    const [translateTextProven, setTranslateTextProven] = useState(false);
+    useEffect(() => {
+      setTranslateTextProven(false);
+    }, [activeSubId, url]);
+    useEffect(() => {
+      if (translateQueue && isMpvEngine && mpv.subText) setTranslateTextProven(true);
+    }, [translateQueue, isMpvEngine, mpv.subText]);
+    const translateShowing = translateQueue !== null && translateStatus !== "same-language" && translateStatus !== "failed" && translateStatus !== "needs-model" && (!isMpvEngine || translateTextProven);
+    useEffect(() => {
+      setTranslateOverlay(translateShowing && isMpvEngine);
+    }, [translateShowing, isMpvEngine]);
+    const displayPrimaryText = translateShowing ? translatedText ?? translateSourceText : overlayPrimaryText;
+    const translateNoticeRef = useRef(null);
+    useEffect(() => {
+      if (translateStatus !== "failed" && translateStatus !== "needs-model") return;
+      const key = `${translateStatus}:${activeSubId}:${translateTarget}`;
+      if (translateNoticeRef.current === key) return;
+      translateNoticeRef.current = key;
+      showSecondaryNotice(t(translateStatus === "failed" ? "subtitleTranslationFailed" : "subtitleTranslationNeedsModel"));
+    }, [translateStatus]);
+    const translateFirstFrame = useMpv ? mpv.firstFrameRendered : hasStarted;
+    const [translateSeekNonce, setTranslateSeekNonce] = useState(0);
+    const translateLastTimeRef = useRef(realTime);
+    const translateRefillAtRef = useRef(Infinity);
+    useEffect(() => {
+      if (!translateQueue || !translateEngine) {
+        setTranslateSliding(false);
+        return;
+      }
+      let alive = true;
+      void wantsSlidingPrefetch(translateEngine, translateFrom, translateTarget).then((sliding) => {
+        if (alive) setTranslateSliding(sliding);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [translateQueue, translateEngine, translateFrom, translateTarget]);
+    useEffect(() => {
+      const prev = translateLastTimeRef.current;
+      translateLastTimeRef.current = realTime;
+      if (!translateQueue || cues.length === 0) return;
+      if (Math.abs(realTime - prev) > 3) {
+        translateQueue.dropPrefetch();
+        setTranslateSeekNonce((n) => n + 1);
+      } else if (translateSliding && realTime - subDelay >= translateRefillAtRef.current) {
+        translateRefillAtRef.current = Infinity;
+        setTranslateSeekNonce((n) => n + 1);
+      }
+    }, [realTime, translateQueue, cues.length, translateSliding]);
+    useEffect(() => {
+      if (!translateQueue || !translateFirstFrame || cues.length === 0) return;
+      const timer4 = window.setTimeout(() => {
+        const at = realTimeRef.current - subDelay;
+        const text3 = (raw) => stripSdh ? stripSdhText(raw) : raw;
+        if (translateSliding) {
+          const window_ = prefetchWindow(cues, at);
+          translateRefillAtRef.current = window_.refillAt;
+          if (window_.lines.length > 0) translateQueue.prefetch(window_.lines.map(text3));
+          return;
+        }
+        const startIndex = cues.findIndex((cue) => cue.end >= at);
+        if (startIndex < 0) return;
+        translateQueue.prefetch(cues.slice(startIndex).map((cue) => text3(cue.text)));
+      }, 1500);
+      return () => window.clearTimeout(timer4);
+    }, [translateQueue, translateFirstFrame, cues, translateSeekNonce, stripSdh, translateSliding]);
+    const downloadTranslateModel = useCallback(async () => {
+      const engine = translateEngine;
+      const from = translateQueue?.source();
+      if (!engine?.downloadModel || !from || translateDownloading) return;
+      setTranslateDownloading(true);
+      setTranslateDownloadPct(null);
+      try {
+        await engine.downloadModel(from, translateTarget, (fraction) => {
+          setTranslateDownloadPct(fraction === null ? null : Math.round(fraction * 100));
+        });
+        setTranslateModelNonce((n) => n + 1);
+      } catch (error) {
+        const notice = downloadErrorNoticeKey(error);
+        if (notice) showSecondaryNotice(t(notice));
+      } finally {
+        setTranslateDownloading(false);
+      }
+    }, [translateEngine, translateQueue, translateDownloading, translateTarget, showSecondaryNotice, t]);
+    useEffect(() => {
+      if (translateStatus !== "needs-model") return;
+      return onPackReady(() => setTranslateModelNonce((n) => n + 1));
+    }, [translateStatus]);
+    const translateCanDownload = translateStatus === "needs-model" && Boolean(translateEngine?.downloadModel);
+    const translateDownloadLabel = !translateDownloading ? t("subtitleTranslationDownload") : translateDownloadPct === null ? t("subtitleTranslationDownloading") : t("subtitleTranslationDownloadingPct").replace("{pct}", String(translateDownloadPct));
+    const [translateWeakDevice, setTranslateWeakDevice] = useState(false);
+    useEffect(() => {
+      if (!translateCanDownload || !translateEngine?.lowMemory) {
+        setTranslateWeakDevice(false);
+        return;
+      }
+      let alive = true;
+      void translateEngine.lowMemory().then((weak) => {
+        if (alive) setTranslateWeakDevice(weak);
+      }, () => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [translateCanDownload, translateEngine]);
+    const toggleTranslate = () => {
+      if (translateLocked) {
+        setPlayerLockedSheet("subtitleTranslation");
+        return;
+      }
+      setSubtitleTranslation(!translateSetting);
+    };
+    const hpClockRef = useRef({ pos: 0, playing: false, at: Date.now() });
+    useEffect(() => {
+      hpClockRef.current = { pos: Math.max(0, realTime), playing: isPlaying, at: Date.now() };
+    }, [realTime, isPlaying]);
     const couchRef = useRef({ snapshot: () => null, run: () => {
-    }, said: () => [] });
+    }, said: () => [], hpSource: () => null });
     couchRef.current = {
+      // Samma ingång och samma ljudspår som spelas (ljudspårets plats = ffmpegs 0:a:N, som klippet).
+      hpSource: () => headphonesSourceFor({ kind: mediaType === "tv" ? "episode" : "movie", url, audioIndex: clipAudioPos, headers: requestHeaders, isLive: isLiveStreamUrl }),
       said: () => {
         const now2 = realTimeRef.current;
         return saidBufferRef.current.filter((c) => c.start >= now2 - 30 && c.start <= now2 + 1);
@@ -33088,6 +38506,9 @@ ${cue.text}`).join("\n\n")}
             case "sleep":
               setSleepTimer(sleepStateFor(cmd.mode, Date.now()));
               return;
+            case "host-mute":
+              if (muted !== cmd.on) toggleMute();
+              return;
             default:
               throw new Error("unsupported");
           }
@@ -33099,11 +38520,16 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => registerCouchPlayer({
       snapshot: () => couchRef.current.snapshot(),
       run: (cmd) => couchRef.current.run(cmd),
-      said: () => couchRef.current.said()
+      said: () => couchRef.current.said(),
+      headphones: {
+        clock: () => hpClockRef.current,
+        source: () => couchRef.current.hpSource(),
+        mute: (on) => couchRef.current.run({ id: "hp-restore", type: "host-mute", on })
+      }
     }), []);
     useEffect(() => {
       notifyCouchState();
-    }, [isPlaying, title, season, episode, totalDuration, volume, muted, activeAudioTrack, audioTracks.length, activeSubId, subtitleOptions.length, subDelay, nightMode, Boolean(activeIntro), outroSegment, streams?.currentUrl, streams?.items.length, sleepTimer, episodes?.current]);
+    }, [isPlaying, title, season, episode, totalDuration, volume, muted, activeAudioTrack, audioTracks.length, activeSubId, subtitleOptions.length, subDelay, nightMode, Boolean(activeIntro), outroSegment, streams?.currentUrl, streams?.items.length, sleepTimer, episodes?.current, url]);
     const couchPosRef = useRef(null);
     useEffect(() => {
       const now2 = Date.now();
@@ -33259,13 +38685,31 @@ ${cue.text}`).join("\n\n")}
                   thumb && thumb.single && scrubPreview && scrubPreview.urlTemplate.includes("/api/trickplay/grab") ? (gridIndices(scrubPreview.intervalMs, totalDuration, thumb.idx).forEach((n) => {
                     loadScrubThumb(`${scrubPreview.urlTemplate.replace("{index}", String(n))}&peek=1`);
                   }), null) : null,
-                  /* @__PURE__ */ jsx("div", { className: "px-2 py-1", children: fmt(seekTime) })
+                  (() => {
+                    const kapitel = chapterLabelAt(chapterList, seekTime);
+                    return /* @__PURE__ */ jsxs("div", { className: "px-2 py-1", children: [
+                      fmt(seekTime),
+                      kapitel ? /* @__PURE__ */ jsxs("span", { className: "ml-1.5 text-white/70", children: [
+                        "\xB7 ",
+                        kapitel
+                      ] }) : null
+                    ] });
+                  })()
                 ]
               }
             );
           })() : null,
           totalDuration > 0 ? /* @__PURE__ */ jsxs(Fragment2, { children: [
             /* @__PURE__ */ jsx("div", { className: `absolute inset-y-0 left-0 rounded-full ${seekFillColorClass} ${seekFillStyleClass}`, style: { width: `${seekPercent}%` } }),
+            chapterTickPcts.map((pct2) => /* @__PURE__ */ jsx(
+              "div",
+              {
+                "aria-hidden": true,
+                className: "pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-black/70",
+                style: { left: `${pct2}%` }
+              },
+              `chapter-${pct2}`
+            )),
             playerLayout.seekBarDot ? /* @__PURE__ */ jsx(
               "div",
               {
@@ -33310,17 +38754,17 @@ ${cue.text}`).join("\n\n")}
     const gestureHudTimerRef = useRef(null);
     const gestureRef = useRef(null);
     const GESTURE_SEEK_SPAN_SECONDS = 90;
-    const showGestureHud = (kind, value, text2) => {
+    const showGestureHud = (kind, value, text3) => {
       if (gestureHudTimerRef.current) window.clearTimeout(gestureHudTimerRef.current);
-      setGestureHud({ kind, value, text: text2 });
+      setGestureHud({ kind, value, text: text3 });
     };
     const keySeekHudRef = useRef({ total: 0, at: 0 });
     showKeySeekHudRef.current = (delta) => {
       const now2 = Date.now();
-      const state3 = keySeekHudRef.current;
-      state3.total = now2 - state3.at < 900 ? state3.total + delta : delta;
-      state3.at = now2;
-      showGestureHud("skip", state3.total);
+      const state4 = keySeekHudRef.current;
+      state4.total = now2 - state4.at < 900 ? state4.total + delta : delta;
+      state4.at = now2;
+      showGestureHud("skip", state4.total);
       gestureHudTimerRef.current = window.setTimeout(() => setGestureHud(null), 700);
     };
     const onGesturePointerDown = (event) => {
@@ -33389,8 +38833,8 @@ ${cue.text}`).join("\n\n")}
         if (!pinch.handled && (ratio > 1.25 || ratio < 0.8)) {
           pinch.handled = true;
           const modes = ASPECT_RATIO_MODES;
-          const current2 = modes.indexOf(aspectRatioMode);
-          const next2 = modes[(current2 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
+          const current3 = modes.indexOf(aspectRatioMode);
+          const next2 = modes[(current3 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
           setAspectRatioMode(next2);
           showGestureHud("aspect", 0, getAspectRatioLabel(next2, t));
         }
@@ -33487,7 +38931,7 @@ ${cue.text}`).join("\n\n")}
       if (opening && castDevices.length === 0) void scanCastDevices();
       if (opening && isMpvEngine && !airplaySession) void prepareAirplaySession();
     };
-    const sleepModeLabel = (mode) => mode === "off" ? t("plSleepOff") : mode === "end" ? t("plSleepEnd") : t("plSleepMinutes").replace("{n}", String(mode));
+    const sleepModeLabel = (mode) => mode === "off" ? t("plSleepOff") : mode === "end" ? t("plSleepEnd") : mode === "goodnight" ? t("plSleepGoodnight") : t("plSleepMinutes").replace("{n}", String(mode));
     const sleepStateLabel = () => {
       const remaining = sleepTimerRemainingMs(sleepTimer, Date.now());
       if (remaining == null) return sleepModeLabel(sleepTimer.mode);
@@ -33621,7 +39065,7 @@ ${cue.text}`).join("\n\n")}
     const phoneRowIds = landscapeChrome ? phoneRowCandidates.slice(0, LANDSCAPE_ROW_BUDGET) : phoneRowCandidates;
     const phoneOverflowIds = landscapeChrome ? phoneRowCandidates.slice(LANDSCAPE_ROW_BUDGET) : [];
     const phoneClusterIds = phoneDedicatedIds.filter((id) => showsControl(id) && Boolean(phoneControls[id]));
-    const phoneStateClass = (state3, idleClass = "text-slate-200") => state3 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state3 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : idleClass;
+    const phoneStateClass = (state4, idleClass = "text-slate-200") => state4 === "open" ? "bg-[rgb(var(--player-accent)/0.34)] text-white" : state4 === "active" ? "bg-[rgb(var(--player-accent)/0.22)] text-white" : idleClass;
     const renderPhoneTile = (id, spec) => /* @__PURE__ */ jsxs(
       "button",
       {
@@ -34079,9 +39523,9 @@ ${cue.text}`).join("\n\n")}
                           let mpvMediaTitle = null;
                           if (useMpv) {
                             try {
-                              const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-                              mpvFilename = await invoke7("mpv_get_property_ts", { name: "filename" }).catch(() => null);
-                              mpvMediaTitle = await invoke7("mpv_get_property_ts", { name: "media-title" }).catch(() => null);
+                              const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+                              mpvFilename = await invoke8("mpv_get_property_ts", { name: "filename" }).catch(() => null);
+                              mpvMediaTitle = await invoke8("mpv_get_property_ts", { name: "media-title" }).catch(() => null);
                             } catch {
                             }
                           }
@@ -34110,8 +39554,8 @@ ${cue.text}`).join("\n\n")}
                               const foundE = Number(m[2]);
                               if (foundS !== season || foundE !== episode) {
                                 const pad2 = (n) => String(n).padStart(2, "0");
-                                const text2 = t("vpWrongEpisodeWarning").replace("{found}", `S${pad2(foundS)}E${pad2(foundE)}`).replace("{wanted}", `S${pad2(season)}E${pad2(episode)}`);
-                                setSourceMismatchWarning(text2);
+                                const text3 = t("vpWrongEpisodeWarning").replace("{found}", `S${pad2(foundS)}E${pad2(foundE)}`).replace("{wanted}", `S${pad2(season)}E${pad2(episode)}`);
+                                setSourceMismatchWarning(text3);
                                 if (sourceMismatchTimerRef.current) window.clearTimeout(sourceMismatchTimerRef.current);
                                 sourceMismatchTimerRef.current = window.setTimeout(() => setSourceMismatchWarning(null), 12e3);
                                 void emitDesktopPlaybackTelemetry({ stage: "player.lifecycle", status: "error", detail: "source_episode_mismatch", context: { wanted: `S${pad2(season)}E${pad2(episode)}`, found: `S${pad2(foundS)}E${pad2(foundE)}`, playbackTraceId } });
@@ -34467,7 +39911,7 @@ ${cue.text}`).join("\n\n")}
                     ]
                   }
                 ),
-                embeddedCueImages.length > 0 && /* @__PURE__ */ jsx("div", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 z-30", children: embeddedCueImages.map((img, index) => /* @__PURE__ */ jsx(
+                embeddedCueImages.length > 0 && /* @__PURE__ */ jsx("div", { "aria-hidden": true, className: "pointer-events-none absolute inset-0 z-30", children: embeddedCueImages.map((img, index2) => /* @__PURE__ */ jsx(
                   "img",
                   {
                     src: img.src,
@@ -34475,9 +39919,9 @@ ${cue.text}`).join("\n\n")}
                     className: "absolute",
                     style: { left: `${img.x * 100}%`, top: `${img.y * 100}%`, width: `${img.w * 100}%`, height: `${img.h * 100}%` }
                   },
-                  index
+                  index2
                 )) }),
-                (overlayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
+                (displayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
                    seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30). */
                 /* @__PURE__ */ jsxs(
                   "div",
@@ -34487,7 +39931,7 @@ ${cue.text}`).join("\n\n")}
                     children: [
                       secondaryNotice && /* @__PURE__ */ jsx("div", { className: "mb-1 rounded-md bg-black/70 px-3 py-1 text-xs text-white/90", children: secondaryNotice }),
                       [
-                        { text: overlayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
+                        { text: displayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
                         { text: overlaySecondaryText, scale: 0.85, color: secondarySubColor, key: "secondary" }
                       ].filter((line) => line.text).map((line) => /* @__PURE__ */ jsx(
                         "div",
@@ -34704,7 +40148,7 @@ ${cue.text}`).join("\n\n")}
                                 /* @__PURE__ */ jsxs("div", { className: "text-left", children: [
                                   /* @__PURE__ */ jsx("div", { className: isActive ? dtActiveTextClass : "text-slate-300", children: sub.source === "external" ? sub.label ?? t("subtitleExternalGroup") : LANG_NAMES[selectedLang] ?? selectedLang }),
                                   /* @__PURE__ */ jsx("div", { className: "text-xs text-slate-500", children: secondaryBlocked ? sub.id === activeSubId ? t("subtitleSlotPrimary") : t("subtitleSecondaryEmbeddedUnsupported") : [
-                                    sub.source === "embedded" ? t("subtitleEmbeddedTrack") : sub.source === "external" ? t("subtitleExternalGroup") : sub.source === "library" ? sub.label ? `${t("subtitleLibraryTrack")} \xB7 ${sub.label}` : t("subtitleLibraryTrack") : t("subtitleProvider"),
+                                    sub.source === "embedded" ? t("subtitleEmbeddedTrack") : sub.source === "external" ? t("subtitleExternalGroup") : sub.source === "library" ? sub.label ? `${t("subtitleLibraryTrack")} \xB7 ${sub.label}` : t("subtitleLibraryTrack") : sub.provider ?? t("subtitleProvider"),
                                     sub.forced ? t("subtitleForced") : null,
                                     sub.sdh ? t("subtitleSdh") : null
                                   ].filter(Boolean).join(" \xB7 ") })
@@ -34714,7 +40158,8 @@ ${cue.text}`).join("\n\n")}
                             },
                             sub.id
                           );
-                        }) : /* @__PURE__ */ jsx("div", { className: "px-4 py-2 text-sm text-slate-600", children: t("selectLanguage") }) })
+                        }) : /* @__PURE__ */ jsx("div", { className: "px-4 py-2 text-sm text-slate-600", children: t("selectLanguage") }) }),
+                        subtitleOptions.some((option) => option.provider?.toLowerCase().includes("opensubtitles")) ? /* @__PURE__ */ jsx("div", { className: "px-4 pt-2 text-[10px] leading-4 text-slate-500", children: t("subtitleAttributionOs") }) : null
                       ] }),
                       /* @__PURE__ */ jsxs("div", { className: "w-full py-3 sm:w-48", children: [
                         /* @__PURE__ */ jsx("div", { className: "px-4 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500", children: t("subtitleSettings") }),
@@ -34724,7 +40169,12 @@ ${cue.text}`).join("\n\n")}
                             type: "button",
                             "data-f": isTv ? "1" : void 0,
                             onClick: () => {
+                              if (isPlayerFeatureLocked("dualSubtitles")) {
+                                setPlayerLockedSheet("dualSubtitles");
+                                return;
+                              }
                               const next = !learningMode;
+                              if (next && translateSetting) setSubtitleTranslation(false);
                               setLearningModeState(next);
                               setLearningMode(next);
                               if (!next) setSubMenuSlot("primary");
@@ -34737,6 +40187,36 @@ ${cue.text}`).join("\n\n")}
                             ]
                           }
                         ) }),
+                        translateEngine && /* @__PURE__ */ jsxs("div", { className: "px-4 pb-2", children: [
+                          /* @__PURE__ */ jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              "aria-pressed": translateOn,
+                              onClick: toggleTranslate,
+                              className: `flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${translateOn ? "border-white/25 bg-white/10 text-white" : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20"}`,
+                              title: t("subtitleTranslationDesc"),
+                              children: [
+                                /* @__PURE__ */ jsx("span", { children: t("subtitleTranslationTo").replace("{lang}", translateTargetLabel) }),
+                                /* @__PURE__ */ jsx("span", { className: "text-slate-400", children: t(translateOn ? "on" : "off") })
+                              ]
+                            }
+                          ),
+                          translateCanDownload && /* @__PURE__ */ jsx(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              disabled: translateDownloading,
+                              onClick: () => void downloadTranslateModel(),
+                              className: "mt-1 flex w-full items-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-xs text-slate-200 transition hover:border-white/20",
+                              children: translateDownloadLabel
+                            }
+                          ),
+                          translateCanDownload && translateWeakDevice && /* rem, inte px: växer med gränssnittsskalan (synläget) som knapparna ovanför. */
+                          /* @__PURE__ */ jsx("p", { className: "mt-1 px-1 text-[0.6875rem] leading-snug text-amber-200/90", children: t("subtitleTranslationWeakDevice") })
+                        ] }),
                         spokenSubsSupported && /* @__PURE__ */ jsx("div", { className: "px-4 pb-2", children: /* @__PURE__ */ jsxs(
                           "button",
                           {
@@ -34867,6 +40347,16 @@ ${cue.text}`).join("\n\n")}
                     style: { opacity: sleepDimOpacity(sleepFade), transition: "opacity 1.2s linear" }
                   }
                 ),
+                goodnightScreen && /* @__PURE__ */ jsx(
+                  GoodnightScreen,
+                  {
+                    dark: goodnightDark,
+                    title: t("goodnightTitle"),
+                    subtitle: t("goodnightSubtitle"),
+                    onDismiss: handleClose
+                  }
+                ),
+                kidsTimeUp && /* @__PURE__ */ jsx(KidsTimeUpScreen, { onClose: handleClose, onResume: resumeAfterKidsBonus }),
                 showStillWatchingPrompt && /* @__PURE__ */ jsx("div", { "data-still-watching": "", ...isTv ? { "data-panel-root": "1" } : {}, className: "absolute inset-0 z-[58] flex items-center justify-center bg-black/55 px-4 backdrop-blur-sm", onClick: (e) => e.stopPropagation(), children: /* @__PURE__ */ jsxs("div", { className: "w-full max-w-md rounded-3xl border border-white/10 bg-slate-950/90 p-6 text-center shadow-2xl", children: [
                   /* @__PURE__ */ jsx("p", { className: "text-xs uppercase tracking-[0.24em] text-slate-400", children: t("playbackTitle") }),
                   /* @__PURE__ */ jsx("h3", { className: "mt-3 text-2xl font-semibold text-white", children: stillWatchingReason === "sleep" ? t("plSleepStillThere") : t("stillWatching") }),
@@ -34895,7 +40385,7 @@ ${cue.text}`).join("\n\n")}
                     )
                   ] })
                 ] }) }),
-                showStartTitle && /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute left-8 top-10 z-[55] max-w-[70%]", children: /* @__PURE__ */ jsx("p", { className: "text-2xl font-semibold text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] sm:text-3xl", children: title }) }),
+                startTitleVisible({ armed: showStartTitle, controlsVisible }) && /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute left-8 top-10 z-[55] max-w-[70%]", children: /* @__PURE__ */ jsx("p", { className: "text-2xl font-semibold text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] sm:text-3xl", children: title }) }),
                 showTuningPanel && /* @__PURE__ */ jsx(
                   PlayerTuningPanel,
                   {
@@ -34920,6 +40410,20 @@ ${cue.text}`).join("\n\n")}
                   },
                   momentNotice.id
                 ) : null,
+                stingerNotice ? /* @__PURE__ */ jsxs(
+                  "div",
+                  {
+                    role: "status",
+                    className: "pointer-events-none absolute right-6 top-16 z-[56] flex items-center gap-3 rounded-full border border-amber-200/20 bg-[rgba(13,14,22,0.88)] px-5 py-2.5 text-[15px] font-medium text-white shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-md",
+                    children: [
+                      /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", className: "flex-shrink-0 text-amber-200", "aria-hidden": "true", children: [
+                        /* @__PURE__ */ jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
+                        /* @__PURE__ */ jsx("path", { d: "M2 8h20M6 4l2 4M11 4l2 4M16 4l2 4" })
+                      ] }),
+                      stingerNotice
+                    ]
+                  }
+                ) : null,
                 skipButtonUp && openSurface === null && /* @__PURE__ */ jsxs(
                   "div",
                   {
@@ -34942,7 +40446,7 @@ ${cue.text}`).join("\n\n")}
                           onClick: () => seekToAbsolute(skipButtonEnd),
                           className: "flex items-center gap-2 py-1.5 pr-2 text-sm font-medium text-white",
                           children: [
-                            shouldShowSkipIntroButton && activeIntro ? t("skipIntro") : t("skipLearned"),
+                            showAdSkip ? t("skipAd") : shouldShowSkipIntroButton && activeIntro ? t("skipIntro") : t("skipLearned"),
                             /* @__PURE__ */ jsx("svg", { className: "h-[15px] w-[15px]", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", children: /* @__PURE__ */ jsx("path", { d: "m9 6 6 6-6 6" }) })
                           ]
                         }
@@ -34952,7 +40456,14 @@ ${cue.text}`).join("\n\n")}
                         {
                           type: "button",
                           "data-f": isTv ? "1" : void 0,
-                          onClick: () => setSkipIntroDismissed(true),
+                          onClick: () => {
+                            if (showAdSkip && activeAd) {
+                              const start2 = activeAd.start;
+                              setAdDismissed((prev) => new Set(prev).add(start2));
+                            } else {
+                              setSkipIntroDismissed(true);
+                            }
+                          },
                           title: t("dismiss"),
                           "aria-label": t("dismiss"),
                           className: "flex h-7 w-7 flex-none items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white",
@@ -35215,341 +40726,7 @@ ${cue.text}`).join("\n\n")}
                             )
                           ] })
                         ] })
-                      ) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-                        (() => {
-                          const look = seekBarAppearance(playerLayout);
-                          const heightClass = look.heightClass;
-                          const fillColorClass = look.fillClass;
-                          const styleClass = look.overlayClass;
-                          return (
-                            // TV mode: the seek bar is a focus station. Left/right seek
-                            // while it has focus and are swallowed (stopPropagation) so the
-                            // focus engine doesn't move focus; up/down fall through and
-                            // leave the bar.
-                            /* @__PURE__ */ jsxs(
-                              "div",
-                              {
-                                className: `relative mb-3 cursor-pointer rounded-full bg-white/20 ${heightClass}`,
-                                onClick: handleSeekClick,
-                                "data-f": isTv ? "1" : void 0,
-                                tabIndex: isTv ? 0 : void 0,
-                                role: isTv ? "slider" : void 0,
-                                "aria-valuemin": isTv ? 0 : void 0,
-                                "aria-valuemax": isTv ? 100 : void 0,
-                                "aria-valuenow": isTv ? Math.round(progress) : void 0,
-                                onKeyDown: isTv ? (e) => {
-                                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    seek(e.key === "ArrowLeft" ? -10 : 10);
-                                  }
-                                } : void 0,
-                                children: [
-                                  !useMpv && !isServerStreamUrl(videoSrc) && /* @__PURE__ */ jsx("div", { className: "absolute inset-y-0 left-0 rounded-full bg-white/30", style: { width: `${buffered}%` } }),
-                                  totalDuration > 0 && /* @__PURE__ */ jsxs(Fragment2, { children: [
-                                    /* @__PURE__ */ jsx("div", { className: `absolute inset-y-0 left-0 rounded-full ${fillColorClass}`, style: { width: `${progress}%` }, children: styleClass ? /* @__PURE__ */ jsx("div", { className: `absolute inset-0 rounded-full ${styleClass}` }) : null }),
-                                    playerLayout.seekBarDot ? /* @__PURE__ */ jsx("div", { className: "absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-white shadow", style: { left: `calc(${progress}% - 7px)` } }) : null
-                                  ] })
-                                ]
-                              }
-                            )
-                          );
-                        })(),
-                        /* @__PURE__ */ jsx("div", { className: "vp-controls-row flex items-center gap-4 overflow-x-auto whitespace-nowrap", children: (() => {
-                          const controls = {
-                            chapters: null,
-                            moments: null,
-                            barcodeStrip: null,
-                            // PiP finns bara i telefonens ikonkluster, inte i skrivbordets rad.
-                            pip: null,
-                            sleepTimer: null,
-                            companions: null,
-                            // Klippet finns bara i den nya skrivbordsraden (desktopControls).
-                            clip: null,
-                            playPause: /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, "data-init": isTv ? "1" : void 0, onClick: togglePlay, className: "text-white hover:text-aurora-300", children: isPlaying ? /* @__PURE__ */ jsx("svg", { className: "h-5 w-5", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M6 19h4V5H6v14zm8-14v14h4V5h-4z" }) }) : /* @__PURE__ */ jsx("svg", { className: "h-5 w-5", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) }) }),
-                            seekBack: /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: () => seek(-10), className: "text-xs text-slate-300 hover:text-white", children: "\u221210s" }),
-                            seekForward: /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: () => seek(10), className: "text-xs text-slate-300 hover:text-white", children: "+10s" }),
-                            time: /* @__PURE__ */ jsx("span", { className: "text-xs tabular-nums text-slate-300", children: playerLayout.timeFormat === "remaining" ? `-${fmt(Math.max(0, totalDuration - realTime))}` : playerLayout.timeFormat === "elapsed" ? fmt(realTime) : `${fmt(realTime)} / ${fmt(totalDuration)}` }),
-                            spacer: /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "flex-1" }),
-                            /* Ljudfördröjning. Bara på mpv-motorn: Android kan inte
-                               förskjuta ljudet (ingen A/V-offset i media3), och en spak som
-                               inte rör något är sämre än ingen spak — samma skäl som
-                               nattläget döljs där. */
-                            audioDelay: useMpv ? /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                ref: audioDelayTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowAudioDelayMenu((open2) => !open2),
-                                title: t("audioDelayTitle"),
-                                "aria-label": t("audioDelayTitle"),
-                                className: `rounded px-1.5 py-0.5 text-xs font-medium tabular-nums transition ${effectiveAudioDelayMs !== 0 ? "bg-aurora-500/25 text-aurora-200" : "text-slate-300 hover:text-white"}`,
-                                children: effectiveAudioDelayMs === 0 ? "A/V" : `${effectiveAudioDelayMs > 0 ? "+" : ""}${effectiveAudioDelayMs} ms`
-                              }
-                            ) : null,
-                            /* Nästa avsnitt kopplas in av den som äger avsnittsdatan
-                               (strömpluginet) — utan callback finns inget att hoppa till, och
-                               då ska knappen inte finnas. */
-                            nextEpisode: episodes && episodes.items.length > 0 ? /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowEpisodes((open2) => !open2),
-                                title: t("plNextEpisode"),
-                                "aria-label": t("plNextEpisode"),
-                                className: showEpisodes ? "text-aurora-300" : "text-slate-300 transition hover:text-white",
-                                children: /* @__PURE__ */ jsxs("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", children: [
-                                  /* @__PURE__ */ jsx("path", { d: "M5 5l9 7-9 7V5z", fill: "currentColor", stroke: "none" }),
-                                  /* @__PURE__ */ jsx("path", { d: "M18 5v14", strokeLinecap: "round" })
-                                ] })
-                              }
-                            ) : null,
-                            switchStream: showStreamButton ? /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv && hasStreamChoice ? "1" : void 0,
-                                disabled: !hasStreamChoice,
-                                onClick: () => setShowStreams((open2) => !open2),
-                                title: t("plSwitchStream"),
-                                "aria-label": t("plSwitchStream"),
-                                className: showStreams ? "text-aurora-300" : "text-slate-300 transition hover:text-white disabled:opacity-40",
-                                children: playerIcon("switchStream", "h-4 w-4")
-                              }
-                            ) : null,
-                            subtitles: /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                ref: subTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => {
-                                  if (!showSubMenu) {
-                                    const activeLang = activeSubId ? toSubtitleLangGroup(subtitleOptions.find((s) => s.id === activeSubId)?.language ?? null) : null;
-                                    setSelectedLang(activeLang);
-                                  }
-                                  setShowSubMenu((v) => !v);
-                                },
-                                title: t("subtitlesLabel"),
-                                className: `shrink-0 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${activeSubId ? "bg-aurora-400 text-black" : hasSubtitles || loadingSub || subtitleLoadError || resolvedImdbId ? "text-slate-300 hover:text-white" : "text-slate-500"}`,
-                                children: "CC"
-                              }
-                            ),
-                            cast: !isClientSession() && /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => {
-                                  const opening = !showCastMenu;
-                                  setShowCastMenu(opening);
-                                  if (opening && castDevices.length === 0) void scanCastDevices();
-                                  if (opening && isMpvEngine && !airplaySession) void prepareAirplaySession();
-                                },
-                                title: t("castTitle"),
-                                className: `shrink-0 rounded px-1 py-0.5 transition ${castTarget ? "text-aurora-300" : "text-slate-300 hover:text-white"}`,
-                                children: /* @__PURE__ */ jsxs("svg", { width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", children: [
-                                  /* @__PURE__ */ jsx("path", { d: "M2 16.1a5 5 0 0 1 5.9 5.9" }),
-                                  /* @__PURE__ */ jsx("path", { d: "M2 12.05a9 9 0 0 1 9.95 9.95" }),
-                                  /* @__PURE__ */ jsx("path", { d: "M2 8.05a13 13 0 0 1 13.95 13.95" }),
-                                  /* @__PURE__ */ jsx("path", { d: "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5" })
-                                ] })
-                              }
-                            ),
-                            audioTrack: audioTracks.length > 0 && /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                ref: audioTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowAudioMenu((v) => !v),
-                                title: t("audioLanguage"),
-                                className: `shrink-0 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showAudioMenu ? "bg-aurora-400 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: toAudioLangGroup((audioTracks.find((t2) => t2.index === activeAudioTrack) ?? audioTracks[0])?.language)?.toUpperCase() ?? "AUD"
-                              }
-                            ),
-                            aspect: /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                ref: aspectTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowAspectMenu((value) => !value),
-                                title: t("aspectRatio"),
-                                className: `shrink-0 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showAspectMenu ? "bg-aurora-400 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: aspectLabel
-                              }
-                            ),
-                            cropZoom: /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                ref: cropTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowCropZoomMenu((value) => !value),
-                                title: t("cropZoom"),
-                                className: `shrink-0 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showCropZoomMenu ? "bg-aurora-400 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: cropZoomLabel
-                              }
-                            ),
-                            audioOutput: /* @__PURE__ */ jsx(
-                              "span",
-                              {
-                                title: t("currentAudioOutput"),
-                                className: "shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300",
-                                children: audioIndicator
-                              }
-                            ),
-                            segmentBadges: mediaType === "tv" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-                              /* @__PURE__ */ jsx("span", { className: `rounded-full border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${introSegment ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-white/10 bg-white/5 text-slate-300"}`, children: introSegment ? `${introKind === "recap" ? "Recap" : "Intro"} found` : t("introDebugMissing") }),
-                              /* @__PURE__ */ jsx("span", { className: `rounded-full border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${outroSegment ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-white/10 bg-white/5 text-slate-300"}`, children: outroSegment ? "Outro found" : "Outro missing" })
-                            ] }) : null,
-                            mute: /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: toggleMute, className: "text-slate-300 hover:text-white", children: muted || volume === 0 ? /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" }) }) : /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" }) }) }),
-                            volume: /* @__PURE__ */ jsx(Fragment2, { children: isTv || playerLayout.volumeStyle === "stepper" ? /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
-                              /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: () => applyVolume((muted ? 0 : volume) - 0.05), className: "flex h-5 w-5 items-center justify-center rounded-full border border-white/10 text-xs text-slate-300 hover:text-white", children: "\u2212" }),
-                              /* @__PURE__ */ jsxs("span", { className: "min-w-[2.5rem] text-center text-xs tabular-nums text-slate-300", children: [
-                                Math.round((muted ? 0 : volume) * 100),
-                                "%"
-                              ] }),
-                              /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: () => applyVolume((muted ? 0 : volume) + 0.05), className: "flex h-5 w-5 items-center justify-center rounded-full border border-white/10 text-xs text-slate-300 hover:text-white", children: "+" })
-                            ] }) : playerLayout.volumeStyle === "icon" ? null : (
-                              /* Explicit track styling — the bare native range was invisible
-                                  against the black controls bar (only the thumb showed). */
-                              /* @__PURE__ */ jsx(
-                                "input",
-                                {
-                                  type: "range",
-                                  min: 0,
-                                  max: volumeCeiling,
-                                  step: 0.05,
-                                  value: muted ? 0 : volume,
-                                  "data-player-volume": "",
-                                  onChange: handleVolumeChange,
-                                  className: "h-1 w-20 cursor-pointer appearance-none rounded-full border border-white/10 bg-white/20 accent-aurora-400"
-                                }
-                              )
-                            ) }),
-                            wiki: (wikiTmdbId || resolvedImdbId) && /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => {
-                                  setShowWiki((v) => !v);
-                                  setShowSoundtrack(false);
-                                },
-                                title: t("info"),
-                                className: `rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showWiki ? "bg-aurora-400 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: "Wiki"
-                              }
-                            ),
-                            soundtrack: Boolean(title) && /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => {
-                                  setShowSoundtrack((v) => !v);
-                                  setShowWiki(false);
-                                },
-                                title: t("soundtrack"),
-                                className: `rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showSoundtrack ? "bg-green-500 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: t("soundtrack")
-                              }
-                            ),
-                            tuning: /* @__PURE__ */ jsxs(
-                              "button",
-                              {
-                                type: "button",
-                                ref: tuningTriggerRef,
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowTuningPanel((v) => !v),
-                                title: t("vtTitle"),
-                                className: `relative transition ${showTuningPanel ? "text-aurora-300" : "text-slate-300 hover:text-white"}`,
-                                children: [
-                                  /* @__PURE__ */ jsxs("svg", { className: "h-5 w-5", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", children: [
-                                    /* @__PURE__ */ jsx("path", { d: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" }),
-                                    /* @__PURE__ */ jsx("path", { d: "M1 14h6M9 8h6M17 16h6" })
-                                  ] }),
-                                  tuningActive ? /* @__PURE__ */ jsx("span", { "data-tuning-active": "", "aria-hidden": true, className: "absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent-400" }) : null
-                                ]
-                              }
-                            ),
-                            more: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                ref: moreTriggerRef,
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setShowMoreMenu((value) => !value),
-                                title: t("moreActions"),
-                                className: `shrink-0 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider transition ${showMoreMenu ? "bg-aurora-400 text-black" : "text-slate-300 hover:text-white"}`,
-                                children: "\u2022\u2022\u2022"
-                              }
-                            ) }),
-                            fullscreen: (!isTauriEnv || isDesktopTauriEnv) && /* @__PURE__ */ jsx("button", { type: "button", "data-f": isTv ? "1" : void 0, onClick: toggleFullscreen, className: "shrink-0 text-slate-300 hover:text-white", children: cssFullscreen ? /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" }) }) : /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" }) }) })
-                          };
-                          return playerLayout.order.filter((id) => showsControl(id)).map((id) => /* @__PURE__ */ jsx(react_shim_default.Fragment, { children: controls[id] }, id));
-                        })() })
-                      ] }),
-                      showAudioDelayMenu && useMpv && /* @__PURE__ */ jsxs(
-                        "div",
-                        {
-                          style: anchoredMenuStyle(audioDelayTriggerRef.current, 244),
-                          className: "z-50 w-[244px] rounded-[1.1rem] border border-white/10 bg-base-800/95 p-3 shadow-2xl backdrop-blur-md",
-                          onClick: (event) => event.stopPropagation(),
-                          children: [
-                            /* @__PURE__ */ jsx("p", { className: "px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500", children: t("audioDelayTitle") }),
-                            /* @__PURE__ */ jsxs("div", { className: "mt-2 flex items-center justify-between gap-2", children: [
-                              /* @__PURE__ */ jsx(
-                                "button",
-                                {
-                                  type: "button",
-                                  "data-f": isTv ? "1" : void 0,
-                                  onClick: () => setAudioDelayMs(audioDelayMs - AUDIO_DELAY_STEP_MS),
-                                  "aria-label": `\u2212${AUDIO_DELAY_STEP_MS} ms`,
-                                  className: "h-8 w-8 flex-none rounded-full border border-white/15 text-sm text-slate-200 transition hover:bg-white/10",
-                                  children: "\u2212"
-                                }
-                              ),
-                              /* @__PURE__ */ jsxs("span", { className: "flex-1 text-center text-sm font-semibold tabular-nums text-white", children: [
-                                effectiveAudioDelayMs > 0 ? "+" : "",
-                                effectiveAudioDelayMs,
-                                " ms"
-                              ] }),
-                              /* @__PURE__ */ jsx(
-                                "button",
-                                {
-                                  type: "button",
-                                  "data-f": isTv ? "1" : void 0,
-                                  onClick: () => setAudioDelayMs(audioDelayMs + AUDIO_DELAY_STEP_MS),
-                                  "aria-label": `+${AUDIO_DELAY_STEP_MS} ms`,
-                                  className: "h-8 w-8 flex-none rounded-full border border-white/15 text-sm text-slate-200 transition hover:bg-white/10 disabled:opacity-40",
-                                  children: "+"
-                                }
-                              )
-                            ] }),
-                            outputIsBluetooth && getBluetoothAudioAutoOffset() ? /* @__PURE__ */ jsxs("p", { className: "mt-2 px-1 text-[11px] leading-snug text-slate-500", children: [
-                              t("btAudioAutoOffset"),
-                              " (",
-                              BLUETOOTH_AUDIO_OFFSET_MS,
-                              " ms)"
-                            ] }) : null,
-                            audioDelayMs !== 0 ? /* @__PURE__ */ jsx(
-                              "button",
-                              {
-                                type: "button",
-                                "data-f": isTv ? "1" : void 0,
-                                onClick: () => setAudioDelayMs(0),
-                                className: "mt-2 w-full rounded-lg px-2 py-1.5 text-xs text-aurora-300 transition hover:bg-white/5",
-                                children: t("reset")
-                              }
-                            ) : null
-                          ]
-                        }
-                      ),
+                      ) : null,
                       showAudioMenu && audioTracks.length > 0 && /* @__PURE__ */ jsxs(
                         "div",
                         {
@@ -35753,8 +40930,8 @@ ${cue.text}`).join("\n\n")}
                           onClick: (e) => e.stopPropagation(),
                           children: [
                             pickerHeading(t("plChapters")),
-                            chapterList.map((chapter, index) => {
-                              const isNow = index === chapterIndexNow;
+                            chapterList.map((chapter, index2) => {
+                              const isNow = index2 === chapterIndexNow;
                               return /* @__PURE__ */ jsxs(
                                 "button",
                                 {
@@ -35773,7 +40950,7 @@ ${cue.text}`).join("\n\n")}
                                     /* @__PURE__ */ jsx("span", { className: "flex-none rounded bg-white/[0.07] px-1.5 py-0.5 text-[12px] tabular-nums text-slate-300", children: fmt(chapter.startSec) })
                                   ]
                                 },
-                                `${chapter.startSec}-${index}`
+                                `${chapter.startSec}-${index2}`
                               );
                             })
                           ]
@@ -35870,7 +41047,7 @@ ${cue.text}`).join("\n\n")}
                                   type: "button",
                                   ...dtStation,
                                   "data-f": isTv ? "1" : void 0,
-                                  onClick: () => setDvColorFallbackMuted((current2) => !current2),
+                                  onClick: () => setDvColorFallbackMuted((current3) => !current3),
                                   className: dtMoreRowClass,
                                   children: [
                                     /* @__PURE__ */ jsxs("svg", { className: dtMoreIconClass, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", children: [
@@ -36014,20 +41191,36 @@ ${cue.text}`).join("\n\n")}
                     onClose: () => setShowSoundtrack(false)
                   },
                   `soundtrack:${playbackSessionIdentity}`
-                )
+                ),
+                /* @__PURE__ */ jsx(SupporterLockedSheet, { feature: playerLockedSheet ?? "clipExport", open: playerLockedSheet !== null, onClose: () => setPlayerLockedSheet(null), zIndex: 2147483e3 })
               ]
             }
           )
         ]
       }
     );
-    return portalEl ? (0, import_react_dom2.createPortal)(content, portalEl) : content;
+    return portalEl ? (0, import_react_dom6.createPortal)(content, portalEl) : content;
   }
-  var import_react_dom2, import_core6, import_window2, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
+  function VideoPlayerModal(props) {
+    const [kidsProfile] = useState(() => isKidsProfileActive());
+    if (!kidsProfile) return /* @__PURE__ */ jsx(VideoPlayerModalInner, { ...props });
+    return /* @__PURE__ */ jsx(
+      KidsPlayerGate,
+      {
+        input: { tmdbId: props.tmdbId, mediaType: props.mediaType, mediaId: props.mediaId, sourceKind: props.sourceKind },
+        onClose: props.onClose,
+        children: /* @__PURE__ */ jsx(VideoPlayerModalInner, { ...props })
+      }
+    );
+  }
+  var import_react_dom6, import_core7, import_window2, import_event3, TRANSLATE_LANG_CODES, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
   var init_video_player_modal = __esm({
     "components/player/video-player-modal.tsx"() {
       "use strict";
       "use client";
+      init_ad_skip();
+      init_stalker_bridge_url();
+      init_start_title();
       init_watched_threshold();
       init_mobile_data_guard();
       init_player_control_icons();
@@ -36041,8 +41234,14 @@ ${cue.text}`).join("\n\n")}
       init_series_track_store();
       init_react_shim();
       init_timing();
-      import_react_dom2 = __toESM(require_react_dom());
-      import_core6 = __toESM(require_core());
+      import_react_dom6 = __toESM(require_react_dom());
+      init_settings();
+      init_ratings_client();
+      init_kids_player_gate();
+      init_kids_time_up_screen();
+      init_budget_ticker();
+      init_budget();
+      import_core7 = __toESM(require_core());
       import_window2 = __toESM(require_window());
       init_transparent_webview();
       init_platform_os();
@@ -36051,11 +41250,20 @@ ${cue.text}`).join("\n\n")}
       init_recorder();
       init_profile_storage_shim();
       init_profile_avatar();
+      init_goodnight_screen();
+      init_goodnight();
       init_sleep_timer();
       init_playback_settings();
       init_spoken_subtitles();
       init_spoken_subtitles_engine();
       init_spoken_subtitles_settings();
+      init_decide();
+      init_queue();
+      init_settings2();
+      init_use_translate_engine();
+      init_pack_download();
+      init_prefetch();
+      init_targets();
       init_player_open();
       init_use_barcode_recorder();
       init_barcode_settings();
@@ -36070,11 +41278,17 @@ ${cue.text}`).join("\n\n")}
       init_playback_watched();
       init_incognito();
       init_use_incognito();
+      init_guest_session();
       init_scrobble_fanout();
       init_learned_skip();
       init_learned_skip_store();
       init_player_layout();
       init_player_tuning_panel();
+      init_use_supporter();
+      import_event3 = __toESM(require_event());
+      init_rtx_video();
+      init_rtx_video_controls();
+      init_supporter_gate();
       init_video_tuning();
       init_audio_tuning();
       init_haptics_filter();
@@ -36096,12 +41310,16 @@ ${cue.text}`).join("\n\n")}
       init_wiki_request_cache();
       init_media_prefetch_cache();
       init_os_client();
+      init_opensubtitles_settings();
       init_player_wiki_panel();
       init_player_soundtrack_panel();
       init_player_episodes_panel();
       init_player_streams_panel();
       init_host_bridge();
+      init_headphones_host();
       init_player_snapshot();
+      init_host_info();
+      init_credits_stinger();
       init_homekit_client();
       init_plugin_sdk();
       init_use_continue_frame_capture();
@@ -36149,9 +41367,12 @@ ${cue.text}`).join("\n\n")}
       init_tauri_native_player();
       init_clip_export();
       init_player_chapters();
+      init_file_chapters();
+      init_android_direct_stream();
       init_player_moments();
       init_debug_log_queue();
       init_jsx_runtime_shim();
+      TRANSLATE_LANG_CODES = Object.keys(LANG_NAMES);
       EMBEDDED_SUBTITLES_ENABLED = true;
       PLAYER_UI_TICK_MS = 250;
       BROWSER_START_TIMEOUT_MS = 3e4;
@@ -36210,824 +41431,6 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // lib/stremio/addons-storage.ts
-  var init_addons_storage = __esm({
-    "lib/stremio/addons-storage.ts"() {
-      "use client";
-      init_profile_storage_shim();
-    }
-  });
-
-  // lib/stremio/manifest.ts
-  var init_manifest = __esm({
-    "lib/stremio/manifest.ts"() {
-    }
-  });
-
-  // lib/stremio/install-addon.ts
-  var init_install_addon = __esm({
-    "lib/stremio/install-addon.ts"() {
-      init_core_addons();
-      init_addons_storage();
-      init_manifest();
-    }
-  });
-
-  // lib/stremio/addon-inbox.ts
-  var init_addon_inbox = __esm({
-    "lib/stremio/addon-inbox.ts"() {
-      init_install_addon();
-    }
-  });
-
-  // components/tv/tv-auto-stations.tsx
-  var init_tv_auto_stations = __esm({
-    "components/tv/tv-auto-stations.tsx"() {
-      "use client";
-      init_react_shim();
-      init_jsx_runtime_shim();
-    }
-  });
-
-  // lib/tv-metrics.ts
-  var tvBox, TV_SETTINGS_SIDE_TEXT_COL_PX, TV_SETTINGS_SIDE_PAD_LEFT_PX, TV_SETTINGS_SIDE_PAD_RIGHT_PX, TV_SETTINGS_SIDE_LIST_PX;
-  var init_tv_metrics = __esm({
-    "lib/tv-metrics.ts"() {
-      tvBox = (px) => `calc(${px}px * var(--ui-scale, 1))`;
-      TV_SETTINGS_SIDE_TEXT_COL_PX = 416;
-      TV_SETTINGS_SIDE_PAD_LEFT_PX = 40;
-      TV_SETTINGS_SIDE_PAD_RIGHT_PX = 36;
-      TV_SETTINGS_SIDE_LIST_PX = TV_SETTINGS_SIDE_TEXT_COL_PX + TV_SETTINGS_SIDE_PAD_LEFT_PX + TV_SETTINGS_SIDE_PAD_RIGHT_PX;
-    }
-  });
-
-  // lib/tv-tab-heading.tsx
-  var TvTabHeadingContext;
-  var init_tv_tab_heading = __esm({
-    "lib/tv-tab-heading.tsx"() {
-      "use client";
-      init_react_shim();
-      init_jsx_runtime_shim();
-      TvTabHeadingContext = createContext(null);
-    }
-  });
-
-  // lib/settings-heading.ts
-  var init_settings_heading = __esm({
-    "lib/settings-heading.ts"() {
-      "use client";
-    }
-  });
-
-  // components/settings/redesigned/primitives.tsx
-  function Icon({
-    name,
-    size = 18,
-    color,
-    style,
-    fill: fill2
-  }) {
-    const path = ICON_PATHS[name];
-    if (!path) return null;
-    return /* @__PURE__ */ jsx(
-      "svg",
-      {
-        width: size,
-        height: size,
-        viewBox: "0 0 24 24",
-        fill: fill2 || "none",
-        stroke: color || "currentColor",
-        strokeWidth: "1.6",
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        style,
-        "aria-hidden": "true",
-        children: path
-      }
-    );
-  }
-  function Checkbox({
-    checked,
-    onChange,
-    disabled,
-    label,
-    hint,
-    right
-  }) {
-    return /* @__PURE__ */ jsxs(
-      "label",
-      {
-        style: {
-          display: "flex",
-          alignItems: hint ? "flex-start" : "center",
-          gap: 12,
-          cursor: disabled ? "default" : "pointer",
-          opacity: disabled ? 0.55 : 1,
-          userSelect: "none"
-        },
-        children: [
-          /* @__PURE__ */ jsxs(
-            "span",
-            {
-              onClick: (e) => {
-                e.preventDefault();
-                if (!disabled && onChange) onChange(!checked);
-              },
-              style: { display: "flex", alignItems: hint ? "flex-start" : "center", gap: 12, flex: 1, minWidth: 0 },
-              children: [
-                /* @__PURE__ */ jsx(
-                  "span",
-                  {
-                    style: {
-                      width: 22,
-                      height: 22,
-                      borderRadius: 6,
-                      background: checked ? TOKENS.accent : TOKENS.surface2,
-                      border: `1.5px solid ${checked ? TOKENS.accent : TOKENS.borderStrong}`,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "all .14s ease",
-                      flexShrink: 0,
-                      marginTop: hint ? 2 : 0
-                    },
-                    children: checked ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 14, color: TOKENS.surface0 }) : null
-                  }
-                ),
-                label ? /* @__PURE__ */ jsxs("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 }, children: [
-                  /* @__PURE__ */ jsx("span", { style: { fontSize: TYPE.body, color: TOKENS.text, fontWeight: 500 }, children: label }),
-                  hint ? /* @__PURE__ */ jsx("span", { style: { fontSize: TYPE.small, color: TOKENS.textMute, lineHeight: 1.4 }, children: hint }) : null
-                ] }) : null
-              ]
-            }
-          ),
-          right
-        ]
-      }
-    );
-  }
-  function isSelectHeader(o) {
-    return typeof o === "object" && o !== null && "header" in o;
-  }
-  function Select({
-    value,
-    options,
-    onChange,
-    width,
-    dim,
-    compact,
-    placeholder,
-    maxMenuHeight = 260,
-    ariaLabel
-  }) {
-    const [open2, setOpen] = useState(false);
-    const ref = useRef(null);
-    const triggerRef = useRef(null);
-    const menuRef = useRef(null);
-    const optionRefs = useRef([]);
-    const [menuPos, setMenuPos] = useState(null);
-    useEffect(() => {
-      const onDoc = (e) => {
-        if (ref.current?.contains(e.target)) return;
-        if (menuRef.current?.contains(e.target)) return;
-        setOpen(false);
-      };
-      document.addEventListener("mousedown", onDoc);
-      return () => document.removeEventListener("mousedown", onDoc);
-    }, []);
-    useEffect(() => {
-      if (!open2) {
-        setMenuPos(null);
-        return;
-      }
-      const update = () => {
-        const rect = ref.current?.getBoundingClientRect();
-        if (!rect) return;
-        const gap = 4;
-        const margin = 12;
-        const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
-        const spaceAbove = rect.top - gap - margin;
-        const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
-        const maxHeight = Math.min(maxMenuHeight, Math.max(120, openUp ? spaceAbove : spaceBelow));
-        setMenuPos({
-          // Bottom-anchor when opening upward so a short list still hugs the
-          // trigger instead of floating maxHeight above it.
-          ...openUp ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap },
-          left: rect.left,
-          width: rect.width,
-          maxHeight
-        });
-      };
-      update();
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
-      };
-    }, [open2, maxMenuHeight]);
-    const rows = [];
-    const normalized = [];
-    for (const o of options) {
-      if (isSelectHeader(o)) {
-        rows.push({ kind: "header", header: o });
-        continue;
-      }
-      const opt = typeof o === "object" ? o : { value: o, label: String(o) };
-      rows.push({ kind: "option", option: opt, index: normalized.length });
-      normalized.push(opt);
-    }
-    const selectedIndex = normalized.findIndex((o) => o.value === value);
-    const current2 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
-    const label = current2 ? current2.triggerLabel ?? current2.label : placeholder ?? String(value);
-    const focusOnOpen = useRef(false);
-    useEffect(() => {
-      if (!open2 || !menuPos || !focusOnOpen.current) return;
-      focusOnOpen.current = false;
-      optionRefs.current[Math.max(0, selectedIndex)]?.focus();
-    }, [open2, menuPos, selectedIndex]);
-    const close2 = (returnFocus) => {
-      setOpen(false);
-      if (returnFocus) triggerRef.current?.focus();
-    };
-    const choose = (o, returnFocus) => {
-      if (onChange) onChange(o.value);
-      close2(returnFocus);
-    };
-    const onTriggerKeyDown = (e) => {
-      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (open2) {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") optionRefs.current[Math.max(0, selectedIndex)]?.focus();
-          else close2(false);
-          return;
-        }
-        focusOnOpen.current = true;
-        setOpen(true);
-      } else if (e.key === "Escape" && open2) {
-        e.preventDefault();
-        e.stopPropagation();
-        close2(false);
-      }
-    };
-    const onMenuKeyDown = (e) => {
-      const at = optionRefs.current.findIndex((el) => el === document.activeElement);
-      const last2 = normalized.length - 1;
-      const focusAt = (i) => optionRefs.current[Math.min(last2, Math.max(0, i))]?.focus();
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault();
-          focusAt(at < 0 ? 0 : at + 1);
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          focusAt(at < 0 ? last2 : at - 1);
-          break;
-        case "Home":
-          e.preventDefault();
-          focusAt(0);
-          break;
-        case "End":
-          e.preventDefault();
-          focusAt(last2);
-          break;
-        case "Enter":
-        case " ":
-          e.preventDefault();
-          if (at >= 0) choose(normalized[at], true);
-          break;
-        case "Escape":
-          e.preventDefault();
-          e.stopPropagation();
-          close2(true);
-          break;
-        case "Tab":
-          e.preventDefault();
-          close2(true);
-          break;
-      }
-    };
-    optionRefs.current.length = normalized.length;
-    return /* @__PURE__ */ jsxs("div", { ref, style: { position: "relative", width: width || "100%" }, children: [
-      /* @__PURE__ */ jsxs(
-        "button",
-        {
-          ref: triggerRef,
-          type: "button",
-          "data-st-focus": "",
-          "aria-haspopup": "listbox",
-          "aria-expanded": open2,
-          "aria-label": ariaLabel,
-          onClick: () => {
-            setOpen((o) => !o);
-          },
-          onKeyDown: onTriggerKeyDown,
-          style: {
-            width: "100%",
-            textAlign: "left",
-            padding: compact ? "7px 10px" : "10px 12px",
-            background: TOKENS.surface2,
-            border: `1px solid ${open2 ? TOKENS.accent : TOKENS.borderStrong}`,
-            borderRadius: 8,
-            color: dim ? TOKENS.textDim : TOKENS.text,
-            fontSize: compact ? 13 : 14,
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            cursor: "pointer",
-            gap: 8,
-            transition: "border-color .14s"
-          },
-          children: [
-            /* @__PURE__ */ jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: label }),
-            /* @__PURE__ */ jsx(
-              Icon,
-              {
-                name: "chevDown",
-                size: 14,
-                color: TOKENS.textDim,
-                style: { transform: open2 ? "rotate(180deg)" : "none", transition: "transform .15s" }
-              }
-            )
-          ]
-        }
-      ),
-      open2 && menuPos ? (0, import_react_dom3.createPortal)(
-        /* @__PURE__ */ jsx(
-          "div",
-          {
-            ref: menuRef,
-            role: "listbox",
-            onKeyDown: onMenuKeyDown,
-            style: {
-              position: "fixed",
-              top: menuPos.top,
-              bottom: menuPos.bottom,
-              left: menuPos.left,
-              width: menuPos.width,
-              background: TOKENS.surface2,
-              border: `1px solid ${TOKENS.borderStrong}`,
-              borderRadius: 10,
-              padding: 4,
-              zIndex: 1e4,
-              boxShadow: "0 16px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3)",
-              maxHeight: menuPos.maxHeight,
-              overflowY: "auto"
-            },
-            children: rows.map((row, ri) => {
-              if (row.kind === "header") {
-                return /* @__PURE__ */ jsxs(
-                  "div",
-                  {
-                    role: "presentation",
-                    style: {
-                      padding: "10px 12px 4px",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.14em",
-                      textTransform: "uppercase",
-                      color: TOKENS.textMute,
-                      userSelect: "none"
-                    },
-                    children: [
-                      row.header.header,
-                      row.header.badge ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-                        " \xB7 ",
-                        /* @__PURE__ */ jsx("span", { style: { color: TOKENS.accent }, children: row.header.badge })
-                      ] }) : null
-                    ]
-                  },
-                  `h:${ri}`
-                );
-              }
-              const o = row.option;
-              const active3 = o.value === value;
-              const hoverOn = (el) => {
-                if (!active3) el.style.background = TOKENS.surface3;
-              };
-              const hoverOff = (el) => {
-                if (!active3) el.style.background = "transparent";
-              };
-              return /* @__PURE__ */ jsxs(
-                "div",
-                {
-                  ref: (el) => {
-                    optionRefs.current[row.index] = el;
-                  },
-                  role: "option",
-                  "aria-selected": active3,
-                  tabIndex: -1,
-                  "data-st-focus": "",
-                  onClick: () => choose(o, false),
-                  style: {
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    cursor: "pointer",
-                    fontSize: TYPE.body,
-                    color: active3 ? TOKENS.text : TOKENS.textDim,
-                    background: active3 ? TOKENS.accentSoft : "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8
-                  },
-                  onMouseEnter: (e) => hoverOn(e.currentTarget),
-                  onMouseLeave: (e) => hoverOff(e.currentTarget),
-                  onFocus: (e) => hoverOn(e.currentTarget),
-                  onBlur: (e) => hoverOff(e.currentTarget),
-                  children: [
-                    /* @__PURE__ */ jsx("span", { children: o.label }),
-                    o.mark || active3 ? /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }, children: [
-                      o.mark ? /* @__PURE__ */ jsx("span", { style: { fontSize: 12, color: "var(--st-dim, #8b8e99)", whiteSpace: "nowrap" }, children: o.mark }) : null,
-                      active3 ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 13, color: TOKENS.accent }) : null
-                    ] }) : null
-                  ]
-                },
-                String(o.value)
-              );
-            })
-          }
-        ),
-        document.body
-      ) : null
-    ] });
-  }
-  function PillBtn({
-    children,
-    onClick,
-    variant = "ghost",
-    size = "md",
-    disabled,
-    icon,
-    type,
-    style,
-    title
-  }) {
-    const sizes = {
-      sm: { padding: "6px 10px", fontSize: TYPE.small },
-      md: { padding: "9px 14px", fontSize: TYPE.body },
-      lg: { padding: "11px 18px", fontSize: TYPE.body }
-    };
-    const variants = {
-      ghost: {
-        background: "transparent",
-        border: `1px solid ${TOKENS.borderStrong}`,
-        color: TOKENS.text
-      },
-      primary: {
-        background: TOKENS.orange,
-        border: `1px solid ${TOKENS.orange}`,
-        color: "#1A0E07",
-        fontWeight: 600
-      },
-      accent: {
-        background: TOKENS.accentSoft,
-        border: `1px solid ${TOKENS.accent}`,
-        color: "#fff"
-      },
-      danger: {
-        background: "transparent",
-        border: `1px solid rgba(255,90,106,.4)`,
-        color: TOKENS.red
-      }
-    };
-    return /* @__PURE__ */ jsxs(
-      "button",
-      {
-        type: type || "button",
-        onClick,
-        disabled,
-        title,
-        style: {
-          ...sizes[size],
-          ...variants[variant],
-          borderRadius: 8,
-          cursor: disabled ? "default" : "pointer",
-          opacity: disabled ? 0.5 : 1,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          fontWeight: variants[variant].fontWeight || 500,
-          letterSpacing: 0.2,
-          whiteSpace: "nowrap",
-          transition: "transform .08s, filter .12s",
-          ...style
-        },
-        onMouseDown: (e) => {
-          if (!disabled) e.currentTarget.style.transform = "scale(0.97)";
-        },
-        onMouseUp: (e) => {
-          ;
-          e.currentTarget.style.transform = "scale(1)";
-        },
-        onMouseLeave: (e) => {
-          ;
-          e.currentTarget.style.transform = "scale(1)";
-        },
-        children: [
-          icon ? /* @__PURE__ */ jsx(Icon, { name: icon, size: 14 }) : null,
-          children
-        ]
-      }
-    );
-  }
-  function Card({
-    children,
-    padding = 16,
-    style
-  }) {
-    return /* @__PURE__ */ jsx(
-      "div",
-      {
-        style: {
-          background: "var(--st-box)",
-          borderRadius: 10,
-          padding,
-          marginBottom: 10,
-          ...style
-        },
-        children
-      }
-    );
-  }
-  var import_react_dom3, TOKENS, TYPE, inputStyle, eyebrowStyle, ICON_PATHS;
-  var init_primitives = __esm({
-    "components/settings/redesigned/primitives.tsx"() {
-      "use client";
-      init_react_shim();
-      init_tv_tab_heading();
-      init_settings_heading();
-      import_react_dom3 = __toESM(require_react_dom());
-      init_jsx_runtime_shim();
-      TOKENS = {
-        bg: "var(--tk-bg)",
-        surface0: "var(--tk-surface0)",
-        surface1: "var(--tk-surface1)",
-        surface2: "var(--tk-surface2)",
-        surface3: "var(--tk-surface3)",
-        border: "var(--tk-border)",
-        borderStrong: "var(--tk-border-strong)",
-        text: "#EAEEF6",
-        textDim: "#9AA5BC",
-        textMute: "#6B7691",
-        accent: "var(--color-accent)",
-        accentSoft: "rgb(var(--accent-500) / 0.22)",
-        mint: "#3CD6A3",
-        orange: "#FF8B5A",
-        red: "#FF5A6A",
-        cyan: "#5FD3E8",
-        warn: "#F3C969"
-      };
-      TYPE = {
-        /** Sifferbrickor och räknare. */
-        micro: "var(--st-micro)",
-        /** ÅTGÄRD/KLART, eyebrow, versala etiketter. */
-        label: "var(--st-label)",
-        /** Hjälptext under en rad. */
-        small: "var(--st-small)",
-        /** Radtitlar, länkar, fältvärden — skalans mittpunkt. */
-        body: "var(--st-body)",
-        /** Korttitel. */
-        h3: "var(--st-h3)",
-        /** Sektionsrubrik. */
-        h2: "var(--st-h2)",
-        /** Sidrubrik. */
-        h1: "var(--st-h1)"
-      };
-      inputStyle = {
-        width: "100%",
-        minHeight: 44,
-        padding: "10px 14px",
-        borderRadius: 10,
-        border: `1px solid ${TOKENS.border}`,
-        background: TOKENS.surface0,
-        color: TOKENS.text,
-        fontSize: TYPE.body,
-        outline: "none",
-        boxSizing: "border-box"
-      };
-      eyebrowStyle = {
-        fontSize: TYPE.label,
-        fontWeight: 600,
-        letterSpacing: "0.14em",
-        color: TOKENS.textMute,
-        textTransform: "uppercase"
-      };
-      ICON_PATHS = {
-        sparkle: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13" }) }),
-        database: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("ellipse", { cx: "12", cy: "5.5", rx: "7.5", ry: "2.5" }),
-          /* @__PURE__ */ jsx("path", { d: "M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6" }),
-          /* @__PURE__ */ jsx("path", { d: "M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6" })
-        ] }),
-        layers: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M12 3 3 8l9 5 9-5-9-5z" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 13l9 5 9-5" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 18l9 5 9-5" })
-        ] }),
-        plug: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M9 2v4M15 2v4M7 6h10v6a5 5 0 0 1-10 0V6zM12 17v5" }) }),
-        close: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M6 6l12 12M18 6 6 18" }) }),
-        search: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "11", cy: "11", r: "6.5" }),
-          /* @__PURE__ */ jsx("path", { d: "m20 20-4-4" })
-        ] }),
-        chevDown: /* @__PURE__ */ jsx("path", { d: "M6 9l6 6 6-6" }),
-        chevUp: /* @__PURE__ */ jsx("path", { d: "M6 15l6-6 6 6" }),
-        chevRight: /* @__PURE__ */ jsx("path", { d: "M9 6l6 6-6 6" }),
-        drag: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "6", r: "1", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "12", r: "1", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "18", r: "1", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "6", r: "1", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "12", r: "1", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("circle", { cx: "15", cy: "18", r: "1", fill: "currentColor" })
-        ] }),
-        plus: /* @__PURE__ */ jsx("path", { d: "M12 5v14M5 12h14" }),
-        check: /* @__PURE__ */ jsx("path", { d: "M5 13l4 4L19 7" }),
-        image: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }),
-          /* @__PURE__ */ jsx("circle", { cx: "9", cy: "10", r: "1.6" }),
-          /* @__PURE__ */ jsx("path", { d: "m3 17 5-5 5 5 3-3 5 5" })
-        ] }),
-        film: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M7 4v16M17 4v16M3 9h4M3 14h4M17 9h4M17 14h4" })
-        ] }),
-        tv: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "13", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M8 21h8M12 18v3" })
-        ] }),
-        list: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" }) }),
-        star: /* @__PURE__ */ jsx("path", { d: "M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.9L12 16.6 6.8 19.3l1-5.9L3.5 9.2l5.9-.9L12 3z" }),
-        trending: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M3 17l6-6 4 4 8-8" }),
-          /* @__PURE__ */ jsx("path", { d: "M14 7h7v7" })
-        ] }),
-        clock: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
-          /* @__PURE__ */ jsx("path", { d: "M12 7v5l3 2" })
-        ] }),
-        folder: /* @__PURE__ */ jsx("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" }),
-        history: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 3v5h5M12 8v5l3 2" })
-        ] }),
-        zap: /* @__PURE__ */ jsx("path", { d: "M13 2 4 14h7l-1 8 9-12h-7l1-8z" }),
-        youtube: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "3" }),
-          /* @__PURE__ */ jsx("path", { d: "M10.5 9.5v5l4-2.5z", fill: "currentColor", stroke: "none" })
-        ] }),
-        cog: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "3" }),
-          /* @__PURE__ */ jsx("path", { d: "M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" })
-        ] }),
-        upload: /* @__PURE__ */ jsx("path", { d: "M12 16V4M6 10l6-6 6 6M4 20h16" }),
-        refresh: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M3 12a9 9 0 0 1 15.5-6.3L21 8" }),
-          /* @__PURE__ */ jsx("path", { d: "M21 3v5h-5" }),
-          /* @__PURE__ */ jsx("path", { d: "M21 12a9 9 0 0 1-15.5 6.3L3 16" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 21v-5h5" })
-        ] }),
-        globe: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18" })
-        ] }),
-        calendar: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "16", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 9h18M8 3v4M16 3v4" })
-        ] }),
-        eye: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" }),
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "3" })
-        ] }),
-        bookmark: /* @__PURE__ */ jsx("path", { d: "M6 4h12v17l-6-3.5L6 21z" }),
-        award: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "9", r: "6" }),
-          /* @__PURE__ */ jsx("path", { d: "m8.5 14-1.5 7 5-2.5L17 21l-1.5-7" })
-        ] }),
-        grid: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1" }),
-          /* @__PURE__ */ jsx("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1" }),
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1" }),
-          /* @__PURE__ */ jsx("rect", { x: "14", y: "14", width: "7", height: "7", rx: "1" })
-        ] }),
-        carousel: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "6", y: "6", width: "12", height: "12", rx: "1.5" }),
-          /* @__PURE__ */ jsx("path", { d: "M3 8v8M21 8v8" })
-        ] }),
-        rows: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "4", rx: "1" }),
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "11", width: "18", height: "2", rx: "1" }),
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "15", width: "18", height: "4", rx: "1" })
-        ] }),
-        showcase: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "6", width: "9", height: "12", rx: "1.5" }),
-          /* @__PURE__ */ jsx("rect", { x: "14", y: "6", width: "3", height: "5", rx: "0.7" }),
-          /* @__PURE__ */ jsx("rect", { x: "18", y: "6", width: "3", height: "5", rx: "0.7" }),
-          /* @__PURE__ */ jsx("rect", { x: "14", y: "13", width: "3", height: "5", rx: "0.7" }),
-          /* @__PURE__ */ jsx("rect", { x: "18", y: "13", width: "3", height: "5", rx: "0.7" })
-        ] }),
-        play: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
-          /* @__PURE__ */ jsx("path", { d: "M10 8l6 4-6 4z", fill: "currentColor", stroke: "none" })
-        ] }),
-        trash: /* @__PURE__ */ jsx("path", { d: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" }),
-        user: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("circle", { cx: "12", cy: "8", r: "3.5" }),
-          /* @__PURE__ */ jsx("path", { d: "M4.5 20a7.5 7.5 0 0 1 15 0" })
-        ] }),
-        keyboard: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 14h12" })
-        ] }),
-        warning: /* @__PURE__ */ jsx("path", { d: "M10.3 3.86l-8.61 14.92A2 2 0 0 0 3.44 22h17.12a2 2 0 0 0 1.74-3.22L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" }),
-        copy: /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" })
-        ] })
-      };
-    }
-  });
-
-  // lib/tv-keyboard-settings.ts
-  var init_tv_keyboard_settings = __esm({
-    "lib/tv-keyboard-settings.ts"() {
-      "use client";
-      init_profile_storage_shim();
-    }
-  });
-
-  // lib/tv-hint-mode.ts
-  var init_tv_hint_mode = __esm({
-    "lib/tv-hint-mode.ts"() {
-      "use client";
-      init_profile_storage_shim();
-    }
-  });
-
-  // components/tv/tv-settings-rows.tsx
-  var TV, ROW_STYLE;
-  var init_tv_settings_rows = __esm({
-    "components/tv/tv-settings-rows.tsx"() {
-      "use client";
-      init_esm();
-      init_addon_inbox();
-      init_react_shim();
-      init_tv_auto_stations();
-      init_tv_metrics();
-      init_primitives();
-      init_tv_keyboard_settings();
-      init_tv_hint_mode();
-      init_i18n();
-      init_jsx_runtime_shim();
-      TV = {
-        bg: "#161826",
-        surface: "#232532",
-        text: "#e9e9ed",
-        accent: "var(--color-accent)",
-        accent100: "var(--color-accent-100)",
-        accent200: "var(--color-accent-200)",
-        accent300: "var(--color-accent-300)",
-        accent700: "var(--color-accent-700)",
-        accent800: "var(--color-accent-800)",
-        accent900: "var(--color-accent-900)",
-        neutral100: "#f3f5fe",
-        neutral300: "#cfd3e5",
-        neutral400: "#b2b6ca",
-        neutral500: "#9397ab",
-        neutral600: "#75798c",
-        neutral700: "#595d6c",
-        neutral800: "#3f424d",
-        neutral900: "#292b31",
-        /** Sidlistans grund: en ton mörkare än innehållet, så kolumnerna skiljs utan linje. */
-        sideBg: "#12131e",
-        /** Segmenthylsans botten — samma ton som sidlistan. */
-        segTrack: "#12131e",
-        danger: "#e0776a",
-        dotDone: "#57c08a",
-        dotAction: "#e0b060",
-        shadowLg: "0 0 0 1px #9397ab, 0 16px 40px rgba(0,0,0,0.65)"
-      };
-      ROW_STYLE = {
-        display: "flex",
-        alignItems: "center",
-        gap: 18,
-        padding: `${tvBox(22)} ${tvBox(30)}`,
-        /* 52 → 64 → 84. Höjden följer titeln (nu 30 px): en rad som inte växer med
-           texten ser trängd ut på tre meters håll. minHeight, inte height — texten
-           får ta mer plats om textstorleken skruvas upp. */
-        minHeight: tvBox(84),
-        borderRadius: 10,
-        background: TV.neutral900,
-        border: `1px solid ${TV.neutral800}`,
-        cursor: "pointer",
-        width: "100%",
-        textAlign: "left"
-      };
-    }
-  });
-
   // components/results/full-cast-page.tsx
   var init_full_cast_page = __esm({
     "components/results/full-cast-page.tsx"() {
@@ -37076,8 +41479,8 @@ ${cue.text}`).join("\n\n")}
   });
 
   // components/series-lock/copy.ts
-  function fill(text2, vars) {
-    return text2.replace(/\{(\w+)\}/g, (match, name) => name in vars ? String(vars[name]) : match);
+  function fill(text3, vars) {
+    return text3.replace(/\{(\w+)\}/g, (match, name) => name in vars ? String(vars[name]) : match);
   }
   function joinNames(names, t) {
     if (names.length <= 1) return names[0] ?? "";
@@ -37139,8 +41542,8 @@ ${cue.text}`).join("\n\n")}
       const arm = () => {
         if (timer4) clearTimeout(timer4);
         timer4 = setTimeout(() => {
-          const btn = playButtonRef.current;
-          if (btn && btn.isConnected && document.activeElement !== btn) btn.focus();
+          const btn2 = playButtonRef.current;
+          if (btn2 && btn2.isConnected && document.activeElement !== btn2) btn2.focus();
         }, 1e4);
       };
       arm();
@@ -37319,11 +41722,11 @@ ${cue.text}`).join("\n\n")}
       }
     );
   }
-  function LockedLine({ waitingFor, text: text2 }) {
+  function LockedLine({ waitingFor, text: text3 }) {
     const avatar = getProfiles().find((p) => p.id === waitingFor[0]);
     return /* @__PURE__ */ jsxs("p", { "data-series-lock-next": "", className: "mt-1 flex items-center gap-1.5 text-[0.6875rem] text-slate-300", children: [
       avatar ? /* @__PURE__ */ jsx(ProfileAvatar, { profile: avatar, className: "h-[1.125rem] w-[1.125rem] shrink-0 text-[0.5rem]" }) : null,
-      /* @__PURE__ */ jsx("span", { className: "line-clamp-2", children: text2 })
+      /* @__PURE__ */ jsx("span", { className: "line-clamp-2", children: text3 })
     ] });
   }
   var init_next_episode_card = __esm({
@@ -37390,8 +41793,8 @@ ${cue.text}`).join("\n\n")}
       beginStreamTimelineFor(getStreamTimingTarget() ?? url);
       markStreamPhase("request-sent", { via: "plugin" });
     }
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-    const payload = await invoke7("desktop_stream_lookup", {
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const payload = await invoke8("desktop_stream_lookup", {
       url,
       streamProviderName: streamProviderName ?? null,
       timeoutMs: timeoutMs ?? null
@@ -37404,9 +41807,9 @@ ${cue.text}`).join("\n\n")}
     if (!isPluginDesktopHost()) return false;
     const stage = payload.stage.trim();
     if (!stage) return false;
-    const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
+    const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
     try {
-      return await invoke7("playback_session_telemetry", {
+      return await invoke8("playback_session_telemetry", {
         payload: {
           sessionId: payload.sessionId ?? null,
           stage,
@@ -37424,8 +41827,8 @@ ${cue.text}`).join("\n\n")}
     const normalized = pathAndQuery.trim();
     if (!normalized.startsWith("/api/")) return null;
     try {
-      const { invoke: invoke7 } = await Promise.resolve().then(() => __toESM(require_core()));
-      return await invoke7("desktop_api_query", {
+      const { invoke: invoke8 } = await Promise.resolve().then(() => __toESM(require_core()));
+      return await invoke8("desktop_api_query", {
         pathAndQuery: normalized,
         timeoutMs: timeoutMs ?? null
       });
@@ -37447,9 +41850,12 @@ ${cue.text}`).join("\n\n")}
       init_client();
       init_mode();
       init_profile_storage_shim();
+      init_budget();
+      init_settings();
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
+      init_settings();
       init_tv_focus_shim();
       init_tv_hold();
       init_tv_hold();
@@ -37504,13 +41910,13 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/index.ts
   var runtime_exports = {};
   __export(runtime_exports, {
     PlexPlugin: () => PlexPlugin
   });
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-storage.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-storage.ts
   init_plugin_sdk();
   var AUTH_KEY2 = "plex_auth";
   var SETTINGS_KEY = "plex_settings";
@@ -37548,7 +41954,7 @@ ${cue.text}`).join("\n\n")}
     }
     return `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
-  function emit4(name) {
+  function emit6(name) {
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(name));
     }
@@ -37699,7 +42105,7 @@ ${cue.text}`).join("\n\n")}
     if (typeof window === "undefined") return;
     if (!message) {
       removeScopedStorageItem(LIBRARY_ERROR_KEY);
-      emit4(LIBRARY_ERROR_EVENT);
+      emit6(LIBRARY_ERROR_EVENT);
       return;
     }
     const payload = {
@@ -37707,7 +42113,7 @@ ${cue.text}`).join("\n\n")}
       updatedAt: Date.now()
     };
     setScopedStorageItem(LIBRARY_ERROR_KEY, JSON.stringify(payload));
-    emit4(LIBRARY_ERROR_EVENT);
+    emit6(LIBRARY_ERROR_EVENT);
   }
   function onPlexLibraryErrorChanged(listener) {
     if (typeof window === "undefined") return () => {
@@ -37719,11 +42125,11 @@ ${cue.text}`).join("\n\n")}
     if (typeof window === "undefined") return;
     if (!auth) {
       removeScopedStorageItem(AUTH_KEY2);
-      emit4(AUTH_EVENT);
+      emit6(AUTH_EVENT);
       return;
     }
     setScopedStorageItem(AUTH_KEY2, JSON.stringify(auth));
-    emit4(AUTH_EVENT);
+    emit6(AUTH_EVENT);
   }
   function clearPlexAuth() {
     setPlexAuth(null);
@@ -37754,7 +42160,7 @@ ${cue.text}`).join("\n\n")}
     const currentRaw = getScopedStorageItem(SETTINGS_KEY);
     if (currentRaw === nextRaw) return;
     setScopedStorageItem(SETTINGS_KEY, nextRaw);
-    emit4(SETTINGS_EVENT);
+    emit6(SETTINGS_EVENT);
   }
   function getCachedPlexLibraryItems(limit) {
     return readItemsCache(LIBRARY_CACHE_KEY, getPlexSettings(), limit)?.items ?? null;
@@ -37789,7 +42195,7 @@ ${cue.text}`).join("\n\n")}
     return () => window.removeEventListener(SETTINGS_EVENT, listener);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-library-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-library-provider.ts
   var PAGE_SIZE = 200;
   var EPISODE_CONCURRENCY = 3;
   var MAX_BATCH_BYTES = 1e6;
@@ -37844,8 +42250,8 @@ ${cue.text}`).join("\n\n")}
       }
     }
     if (!response.ok) {
-      const text2 = await response.text().catch(() => "");
-      throw new Error(`Plex ${response.status}: ${text2.slice(0, 200)}`);
+      const text3 = await response.text().catch(() => "");
+      throw new Error(`Plex ${response.status}: ${text3.slice(0, 200)}`);
     }
     return await response.json();
   }
@@ -37854,29 +42260,29 @@ ${cue.text}`).join("\n\n")}
     let next = 0;
     const workers = Array.from({ length: Math.min(limit, items2.length) }, async () => {
       while (next < items2.length) {
-        const index = next++;
-        out[index] = await fn(items2[index]);
+        const index2 = next++;
+        out[index2] = await fn(items2[index2]);
       }
     });
     await Promise.all(workers);
     return out;
   }
-  async function emitSized(emit5, titles) {
+  async function emitSized(emit7, titles) {
     let chunk = [];
     let bytes = 0;
     for (const title of titles) {
       const size = JSON.stringify(title).length;
       if (chunk.length > 0 && bytes + size > MAX_BATCH_BYTES) {
-        await emit5({ upsert: chunk });
+        await emit7({ upsert: chunk });
         chunk = [];
         bytes = 0;
       }
       chunk.push(title);
       bytes += size;
     }
-    if (chunk.length > 0) await emit5({ upsert: chunk });
+    if (chunk.length > 0) await emit7({ upsert: chunk });
   }
-  async function scan(source, updatedAtMin, emit5, progress, signal) {
+  async function scan(source, updatedAtMin, emit7, progress, signal) {
     const auth = getPlexAuth();
     const settings = ensureCanonicalPlexSettings();
     if (!auth || !settings.serverUri || settings.libraries.length === 0) {
@@ -37914,7 +42320,7 @@ ${cue.text}`).join("\n\n")}
             }
           });
         }
-        await emitSized(emit5, items2);
+        await emitSized(emit7, items2);
         done += items2.length;
         progress({ phase: "titles", section: library.title, done, total: total ?? void 0 });
         if (page.nextStart == null) break;
@@ -37935,10 +42341,10 @@ ${cue.text}`).join("\n\n")}
       const source = plexLibrarySourceRef(settings);
       return source ? [source] : [];
     },
-    scanAll: (source, emit5, progress, signal) => scan(source, null, emit5, progress, signal),
-    scanDelta: (source, cursor, emit5, progress, signal) => {
+    scanAll: (source, emit7, progress, signal) => scan(source, null, emit7, progress, signal),
+    scanDelta: (source, cursor, emit7, progress, signal) => {
       const since = cursor ? Number.parseInt(cursor, 10) : NaN;
-      return scan(source, Number.isFinite(since) ? since : null, emit5, progress, signal);
+      return scan(source, Number.isFinite(since) ? since : null, emit7, progress, signal);
     },
     async resolvePlayback(_source, media) {
       const auth = getPlexAuth();
@@ -37960,7 +42366,7 @@ ${cue.text}`).join("\n\n")}
      * ratingKey ligger i indexnycklarna: titel `<källa>:<ratingKey>`, avsnitt
      * `<titelnyckel>:e<ratingKey>`.
      */
-    async reportProgress(_source, ref, state3) {
+    async reportProgress(_source, ref, state4) {
       const auth = getPlexAuth();
       const settings = ensureCanonicalPlexSettings();
       const token = settings.serverAccessToken ?? auth?.authToken ?? null;
@@ -37969,12 +42375,12 @@ ${cue.text}`).join("\n\n")}
       const ratingKey = ref.episodeKey ? ref.episodeKey.split(":e").pop() : ref.title.key.split(":").pop();
       if (!ratingKey) return;
       const common = `X-Plex-Token=${encodeURIComponent(token)}&X-Plex-Client-Identifier=${encodeURIComponent(ensurePlexClientIdentifier())}`;
-      const url = state3.finished ? `${base}/:/scrobble?identifier=com.plexapp.plugins.library&key=${encodeURIComponent(ratingKey)}&${common}` : `${base}/:/timeline?ratingKey=${encodeURIComponent(ratingKey)}&key=${encodeURIComponent(`/library/metadata/${ratingKey}`)}&state=playing&time=${Math.max(0, state3.positionMs)}&duration=${Math.max(0, state3.durationMs)}&${common}`;
+      const url = state4.finished ? `${base}/:/scrobble?identifier=com.plexapp.plugins.library&key=${encodeURIComponent(ratingKey)}&${common}` : `${base}/:/timeline?ratingKey=${encodeURIComponent(ratingKey)}&key=${encodeURIComponent(`/library/metadata/${ratingKey}`)}&state=playing&time=${Math.max(0, state4.positionMs)}&duration=${Math.max(0, state4.durationMs)}&${common}`;
       await fetch(url, { method: "GET", headers: { Accept: "application/json" } });
     }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-sync.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-sync.ts
   init_plugin_sdk();
   var plexLibraryInFlight = /* @__PURE__ */ new Map();
   var plexLibraryCooldownUntil = /* @__PURE__ */ new Map();
@@ -38603,7 +43009,7 @@ ${cue.text}`).join("\n\n")}
     });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/playback-utils.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/playback-utils.ts
   function normalizeTitle2(value) {
     return (value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
@@ -38683,7 +43089,7 @@ ${cue.text}`).join("\n\n")}
     return Boolean(plexItem && plexItem.source === "plex" && isPlexPlaybackReady(plexItem));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/playback-capability-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/playback-capability-provider.ts
   var plexPlaybackCapabilityProvider = {
     id: "plex-playback",
     pluginId: "com.lumio.plex",
@@ -38721,11 +43127,11 @@ ${cue.text}`).join("\n\n")}
     }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-browse-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-browse-page.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-grid.tsx
   init_react_shim();
   init_plugin_sdk();
   init_jsx_runtime_shim();
@@ -39088,7 +43494,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-browse-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-browse-page.tsx
   init_jsx_runtime_shim();
   var defaultFilterOptions = {
     providers: [],
@@ -39134,7 +43540,7 @@ ${cue.text}`).join("\n\n")}
     const showControls = !gridEmpty || hasActiveFilters;
     useEffect(() => {
       const incoming = params?.titleQuery ?? "";
-      setFilters((current2) => current2.titleQuery === incoming ? current2 : { ...current2, titleQuery: incoming, page: 1 });
+      setFilters((current3) => current3.titleQuery === incoming ? current3 : { ...current3, titleQuery: incoming, page: 1 });
     }, [params?.titleQuery]);
     const buttonBase = "rounded-full border border-transparent bg-[#fcfcff14] px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] backdrop-blur-md transition";
     const buttonActive = "bg-[#fcfcff2e] text-white";
@@ -39148,7 +43554,7 @@ ${cue.text}`).join("\n\n")}
               {
                 type: "button",
                 className: buttonBase + " " + (filters.mediaType == "all" ? buttonActive : buttonInactive),
-                onClick: () => setFilters((current2) => ({ ...current2, mediaType: "all", page: 1 })),
+                onClick: () => setFilters((current3) => ({ ...current3, mediaType: "all", page: 1 })),
                 children: t("all")
               }
             ),
@@ -39157,7 +43563,7 @@ ${cue.text}`).join("\n\n")}
               {
                 type: "button",
                 className: buttonBase + " " + (filters.mediaType == "movie" ? buttonActive : buttonInactive),
-                onClick: () => setFilters((current2) => ({ ...current2, mediaType: "movie", page: 1 })),
+                onClick: () => setFilters((current3) => ({ ...current3, mediaType: "movie", page: 1 })),
                 children: t("movies")
               }
             ),
@@ -39166,7 +43572,7 @@ ${cue.text}`).join("\n\n")}
               {
                 type: "button",
                 className: buttonBase + " " + (filters.mediaType == "tv" ? buttonActive : buttonInactive),
-                onClick: () => setFilters((current2) => ({ ...current2, mediaType: "tv", page: 1 })),
+                onClick: () => setFilters((current3) => ({ ...current3, mediaType: "tv", page: 1 })),
                 children: t("series")
               }
             )
@@ -39201,10 +43607,10 @@ ${cue.text}`).join("\n\n")}
           onRefreshStateChange: setRefreshingGrid,
           onFilterOptionsChange: setFilterOptions,
           onEmptyChange: setGridEmpty,
-          onGenreSelect: (genre) => setFilters((current2) => ({
-            ...current2,
+          onGenreSelect: (genre) => setFilters((current3) => ({
+            ...current3,
             page: 1,
-            genres: current2.genres.includes(genre) ? current2.genres : [...current2.genres, genre]
+            genres: current3.genres.includes(genre) ? current3.genres : [...current3.genres, genre]
           })),
           onClearFilters: () => setFilters(defaultFilters)
         }
@@ -39212,7 +43618,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-home-override.tsx
   init_react_shim();
   init_jsx_runtime_shim();
   var defaultFilterOptions2 = {
@@ -39254,20 +43660,20 @@ ${cue.text}`).join("\n\n")}
         filters,
         onOpenDetails,
         onFilterOptionsChange: setFilterOptions,
-        onGenreSelect: (genre) => setFilters((current2) => ({
-          ...current2,
+        onGenreSelect: (genre) => setFilters((current3) => ({
+          ...current3,
           page: 1,
-          genres: current2.genres.includes(genre) ? current2.genres : [...current2.genres, genre]
+          genres: current3.genres.includes(genre) ? current3.genres : [...current3.genres, genre]
         })),
         onClearFilters: () => setFilters(defaultFilters2)
       }
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-section.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-library-index-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-library-index-panel.tsx
   init_react_shim();
   init_plugin_sdk();
   init_jsx_runtime_shim();
@@ -39355,7 +43761,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-section.tsx
   init_plugin_sdk();
   init_jsx_runtime_shim();
   var HOME_OVERRIDE_PLUGIN_ID = "com.lumio.plex";
@@ -39720,8 +44126,8 @@ ${cue.text}`).join("\n\n")}
         setHomeOverrideError(t("homeOverrideAlreadySet"));
       }
     }
-    const fieldLabel = (text2) => /* @__PURE__ */ jsx("div", { style: { ...eyebrowStyle, marginBottom: 6 }, children: text2 });
-    const note = (text2, tone = "dim") => /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 12, lineHeight: 1.5, color: tone === "ok" ? TOKENS.mint : tone === "warn" ? TOKENS.warn : tone === "error" ? TOKENS.red : TOKENS.textMute }, children: text2 });
+    const fieldLabel = (text3) => /* @__PURE__ */ jsx("div", { style: { ...eyebrowStyle, marginBottom: 6 }, children: text3 });
+    const note = (text3, tone = "dim") => /* @__PURE__ */ jsx("p", { style: { margin: 0, fontSize: 12, lineHeight: 1.5, color: tone === "ok" ? TOKENS.mint : tone === "warn" ? TOKENS.warn : tone === "error" ? TOKENS.red : TOKENS.textMute }, children: text3 });
     const stack = { display: "flex", flexDirection: "column", gap: 12 };
     return /* @__PURE__ */ jsxs("div", { style: stack, children: [
       homeOverrideEnabled ? /* @__PURE__ */ jsxs(Card, { children: [
@@ -39869,7 +44275,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/plex-episode-sidebar.tsx
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/plex-episode-sidebar.tsx
   init_react_shim();
   init_plugin_sdk();
   init_jsx_runtime_shim();
@@ -40182,19 +44588,19 @@ ${cue.text}`).join("\n\n")}
         setNextEpUrlReady(false);
       }
     }
-    function handleTimeUpdate(current2, duration) {
+    function handleTimeUpdate(current3, duration) {
       const currentEpisode = playingEpisodeRef.current;
       if (!currentEpisode || !isFinite(duration) || duration === 0) return;
       if (!sawEarlyPlaybackForEpisodeRef.current) {
-        if (current2 <= 15) {
+        if (current3 <= 15) {
           sawEarlyPlaybackForEpisodeRef.current = true;
         } else {
           return;
         }
       }
       if (!watchedMarkedInSessionRef.current) {
-        const completionRatio = current2 / duration;
-        const secondsRemaining = duration - current2;
+        const completionRatio = current3 / duration;
+        const secondsRemaining = duration - current3;
         if (completionRatio >= 0.92 || secondsRemaining <= 90) {
           markWatched(currentEpisode, true);
           watchedMarkedInSessionRef.current = true;
@@ -40202,12 +44608,12 @@ ${cue.text}`).join("\n\n")}
       }
       if (!getAutoPlayNextEpisode()) return;
       if (!nextEpArmedRef.current) {
-        if (current2 < 30) return;
-        const progressRatio = current2 / duration;
+        if (current3 < 30) return;
+        const progressRatio = current3 / duration;
         if (progressRatio > 0.25) return;
         nextEpArmedRef.current = true;
       }
-      const remaining = duration - current2;
+      const remaining = duration - current3;
       const popupAt = getNextEpPopupSeconds();
       const preloadLead = getNextEpPreloadLeadSeconds();
       const preloadAt = popupAt + preloadLead;
@@ -40363,7 +44769,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/episode-sidebar-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/episode-sidebar-provider.ts
   function isPlexItem(item) {
     return item.source === "plex" || item.id?.startsWith("plex-") || (item.providers ?? []).includes("Plex");
   }
@@ -40376,7 +44782,7 @@ ${cue.text}`).join("\n\n")}
     SidebarSection: PlexEpisodeSidebar
   };
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/sync-identity-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/sync-identity-provider.ts
   async function resolvePlexSyncIdentity(item) {
     let resolvedTmdbId = item.id.match(/^(?:movie|tv)-(\d+)$/)?.[1] ?? null;
     let resolvedImdbId = item.imdbId?.trim() ?? null;
@@ -40439,7 +44845,7 @@ ${cue.text}`).join("\n\n")}
     }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/merge-main/plugins/plex/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/plex/runtime/index.ts
   var PlexPlugin = {
     id: "com.lumio.plex",
     name: { en: "Plex", sv: "Plex", de: "Plex", fr: "Plex", es: "Plex" },
