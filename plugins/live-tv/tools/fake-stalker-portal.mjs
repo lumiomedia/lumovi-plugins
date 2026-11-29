@@ -138,6 +138,9 @@ function api(req, res, url) {
     const cat = q.get('category')
     const movieId = q.get('movie_id')
     if (movieId) {
+      // En film slagen direkt på id (bryggans riktade uppslag efter en cachemiss).
+      const film = vods.find((row) => row.id === movieId)
+      if (film) return js(res, page([film], 1))
       // Säsonger för en serie: avsnittsnumren ligger direkt i säsongsraden.
       const s = series.find((row) => row.id === movieId)
       return js(res, page(s ? [1, 2].map((n) => ({ id: `${movieId}:${n}`, name: `Säsong ${n}`, season_number: String(n), cmd: s.cmd, series: [1, 2, 3, 4] })) : [], 1))
