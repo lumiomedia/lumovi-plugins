@@ -284,7 +284,7 @@ describe('LiveTvSettingsSection', () => {
       id: 's1',
       name: 'Stalker',
       kind: 'xtream',
-      source: 'xtream://127.0.0.1:3012/stk-1',
+      source: 'xtream://127.0.0.1:3014/stk-1',
       xtreamLoginId: 'stk-1',
       channelCount: 0,
       needsReimport: true,

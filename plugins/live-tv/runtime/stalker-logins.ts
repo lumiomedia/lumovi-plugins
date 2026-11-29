@@ -3,7 +3,7 @@
 /**
  * Stalker/Ministra-portaler (portal-URL + MAC) — EXPERIMENTELLT.
  *
- * Appens värd har en brygga (`127.0.0.1:3012`, bara den här enheten) som
+ * Appens värd har en brygga (`127.0.0.1:3014`, bara den här enheten) som
  * utåt är en Xtream-server och inåt pratar med portalen. Här sparas portalen
  * och MAC:en (`stalker_logins`, enhetslokal — följer inte med i synk eller
  * enhetsflytt), registreras hos värden, och en vanlig `XtreamLogin` skapas
@@ -27,7 +27,7 @@ import {
   type XtreamLogin,
 } from './live-tv-data'
 
-export const STALKER_BRIDGE_BASE = 'http://127.0.0.1:3012'
+export const STALKER_BRIDGE_BASE = 'http://127.0.0.1:3014'
 const STALKER_LOGINS_KEY = 'stalker_logins'
 const MAG_PREFIX = '00:1A:79'
 

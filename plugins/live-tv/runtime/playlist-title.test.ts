@@ -31,12 +31,12 @@ describe('playlistTitle', () => {
   it('två Stalker-portaler numreras — aldrig inloggningens interna id', () => {
     seed(
       [
-        { id: 'a', name: 'Stalker', kind: 'xtream', source: 'xtream://127.0.0.1:3012/s1', xtreamLoginId: 's1' },
-        { id: 'b', name: 'Stalker', kind: 'xtream', source: 'xtream://127.0.0.1:3012/s2', xtreamLoginId: 's2' },
+        { id: 'a', name: 'Stalker', kind: 'xtream', source: 'xtream://127.0.0.1:3014/s1', xtreamLoginId: 's1' },
+        { id: 'b', name: 'Stalker', kind: 'xtream', source: 'xtream://127.0.0.1:3014/s2', xtreamLoginId: 's2' },
       ],
       [
-        { id: 's1', base: 'http://127.0.0.1:3012', username: 's1', password: 'k1' },
-        { id: 's2', base: 'http://127.0.0.1:3012', username: 's2', password: 'k2' },
+        { id: 's1', base: 'http://127.0.0.1:3014', username: 's1', password: 'k1' },
+        { id: 's2', base: 'http://127.0.0.1:3014', username: 's2', password: 'k2' },
       ],
     )
     const lists = getLiveTvLists()

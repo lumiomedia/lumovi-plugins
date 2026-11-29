@@ -1023,7 +1023,7 @@ export function ensureXtreamList(login: XtreamLogin): LiveTvList {
   } catch { /* behåll basen som fallback */ }
   const next: LiveTvList = {
     id: crypto.randomUUID(),
-    // En Stalker-inloggnings värd är bryggan (127.0.0.1:3012) — inget namn
+    // En Stalker-inloggnings värd är bryggan (127.0.0.1:3014) — inget namn
     // att visa. Portalens värd skrivs inte in: listorna synkas, portalen inte.
     name: login.via === 'stalker' ? 'Stalker' : host,
     kind: 'xtream',
