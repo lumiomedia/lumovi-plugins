@@ -19,6 +19,7 @@ import { pickMultiviewKeys } from '../../sport/sport-day-model'
 import { displayTitle } from '../../display-title'
 import { useChannelRecording } from '../../use-channel-recording'
 import { RecordingErrorNote } from '../recording-error-note'
+import { lt, useLargeText } from './use-large-text'
 
 /**
  * Scenens låda i porträtt (handoffen §10: video överst, 16:9 + lite luft).
@@ -48,15 +49,20 @@ const SAFE_SIDE_R = 'max(60px, env(safe-area-inset-right, 0px))'
 type Sheet = 'audio' | 'more' | 'sources' | 'matches' | null
 
 function Round({ size, label, onPress, background = 'rgba(0,0,0,0.55)', children }: { size: number; label: string; onPress: () => void; background?: string; children: ReactNode }) {
+  // Synläget: minst 56 px och ikonen en fjärdedel större (ikonerna har fast
+  // storlek, så de skalas som grupp).
+  const large = useLargeText()
+  const box = large.active ? Math.max(56, Math.round(size * 1.3)) : size
   return (
-    <div {...station(onPress, undefined, { 'aria-label': label })} style={{ width: size, height: size, minHeight: size, flexShrink: 0, borderRadius: 999, background, color: MT.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-      {children}
+    <div {...station(onPress, undefined, { 'aria-label': label })} style={{ width: box, height: box, minHeight: box, flexShrink: 0, borderRadius: 999, background, color: MT.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+      {large.active ? <span style={{ display: 'inline-flex', transform: 'scale(1.3)' }}>{children}</span> : children}
     </div>
   )
 }
 
 function Pill({ label, onPress, disabled = false, testId }: { label: string; onPress?: () => void; disabled?: boolean; testId?: string }) {
-  const shared: CSSProperties = { height: 44, minHeight: 44, padding: '0 16px', borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', boxSizing: 'border-box', flexShrink: 0 }
+  const large = useLargeText()
+  const shared: CSSProperties = { height: large.active ? 'auto' : 44, minHeight: large.active ? 56 : 44, padding: large.active ? '8px 18px' : '0 16px', borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: lt(14, large), fontWeight: 600, whiteSpace: large.active ? 'normal' : 'nowrap', boxSizing: 'border-box', flexShrink: 0 }
   if (disabled || !onPress) return <div aria-disabled="true" style={{ ...shared, color: MT.muted }}>{label}</div>
   return <div {...station(onPress)} data-testid={testId} style={{ ...shared, color: MT.text, cursor: 'pointer' }}>{label}</div>
 }
@@ -91,6 +97,7 @@ function ProgressBar({ value, height }: { value: number; height: number }) {
  * pekarrörelse — ett tryck på videon visar/döljer överlägget.
  */
 export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePause, onClose, landscape }: { channel: M3uChannel; tv: LiveTvPlayerTvProps; controls?: LiveTvPlayerControls; paused: boolean; onTogglePause: () => void; onClose: () => void; landscape: boolean }) {
+  const large = useLargeText()
   const { tt } = useTvText()
   const [visible, setVisible] = useState(true)
   const [sheet, setSheet] = useState<Sheet>(null)
@@ -320,7 +327,7 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
             <span style={{ display: 'flex', color: tv.favourite ? MT.acc : MT.text }}><MIcons.Heart size={22} filled={tv.favourite} /></span>
           </Round>
         </div>
-        <div data-testid="phone-title" style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.2, ...clamp2 }}>{displayTitle(info.now?.title) ?? channel.name}</div>
+        <div data-testid="phone-title" style={{ fontSize: lt(22, large), fontWeight: 600, lineHeight: 1.2, ...clamp2 }}>{displayTitle(info.now?.title) ?? channel.name}</div>
         {timeLine ? <div style={{ fontSize: 14, color: MT.muted70, ...ellipsis }}>{timeLine}</div> : null}
         {nextLine ? <div style={{ fontSize: 14, color: MT.muted, ...ellipsis }}>{nextLine}</div> : null}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

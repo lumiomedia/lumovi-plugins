@@ -48,4 +48,21 @@ describe('MobileChannelRow', () => {
     expect(row.style.height).toBe('')
     expect(row.querySelector('[data-pinned]')).not.toBeNull()
   })
+  it('synläget: större text och kanalnamn/program på upp till två rader', () => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', '1.6')
+    try {
+      render(<MobileChannelRow channel={channel} number={12} now={now} nowMs={nowMs} locale="en-GB" noProgrammeLabel="x" onPress={vi.fn()} />)
+      const name = screen.getByText('EN| Development Channel International HD')
+      expect(parseFloat(name.style.fontSize)).toBe(24)
+      expect(name.style.textOverflow).not.toBe('ellipsis')
+      expect(name.style.whiteSpace).not.toBe('nowrap')
+      const title = screen.getByText('Grand Prix qualifying')
+      expect(parseFloat(title.style.fontSize)).toBe(22)
+      expect(title.style.textOverflow).not.toBe('ellipsis')
+    } finally {
+      delete document.documentElement.dataset.largeText
+      document.documentElement.style.removeProperty('--lt-text')
+    }
+  })
 })

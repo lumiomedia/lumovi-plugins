@@ -145,4 +145,20 @@ describe('Guiden · Tablå (Timeline) på telefon', () => {
     const { box } = await mountGrid()
     expect(box.textContent).not.toMatch(/\bOK\b|håll|hold OK/)
   })
+  it('synläget: bredare kanalkolumn, högre block och större text', async () => {
+    document.documentElement.dataset.largeText = '1'
+    document.documentElement.style.setProperty('--lt-text', '1.6')
+    try {
+      await mountGrid()
+      const col = screen.getAllByTestId('grid-phone-channel')[0]
+      expect(parseFloat(col.style.width)).toBeGreaterThan(PHONE_CHANNEL_COL_PX)
+      const name = col.querySelector('span:last-child') as HTMLElement
+      expect(parseFloat(name.style.fontSize)).toBeGreaterThan(12)
+      const block = screen.getAllByTestId('grid-block')[0]
+      expect(parseFloat(block.style.height)).toBeGreaterThan(48)
+    } finally {
+      delete document.documentElement.dataset.largeText
+      document.documentElement.style.removeProperty('--lt-text')
+    }
+  })
 })

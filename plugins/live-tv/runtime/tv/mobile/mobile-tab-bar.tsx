@@ -4,6 +4,7 @@ import { useTvText, type TvStringKey } from '../tv-strings'
 import type { TvView } from '../tv-shell'
 import { MT } from './mobile-tokens'
 import { MIcons } from './mobile-icons'
+import { lt, useLargeText } from './use-large-text'
 import { useFeatureLocked } from '../../supporter'
 
 export type MobileTab = 'home' | 'hub' | 'guide' | 'sport' | 'search' | 'library' | 'more'
@@ -51,6 +52,10 @@ export function MobileTabBar({ view, activeOverride, onGo, onMore, showLibrary =
   // Sportläget är Plus (supporter.ts): fliken döljs tyst när det är låst.
   const sportLocked = useFeatureLocked('sportsMode')
   const tabs = tabsFor(showLibrary, !sportLocked)
+  // Synläget (appens stora text): stora ikoner, etikett bara på vald flik —
+  // alla flikar finns kvar och varje flik är minst 48 px. Namnet finns kvar
+  // i aria-label för skärmläsaren.
+  const large = useLargeText()
   return (
     <nav
       data-testid="mobile-tab-bar"
@@ -72,12 +77,12 @@ export function MobileTabBar({ view, activeOverride, onGo, onMore, showLibrary =
             data-testid={`tab-${key}`}
             {...station(() => (key === 'more' ? onMore() : onGo(key as 'home' | 'hub' | 'guide' | 'sport' | 'search' | 'library')), undefined, { ...(isActive ? { 'aria-current': 'page' } : {}), 'aria-label': tt(label) })}
             style={{
-              flex: 1, minHeight: MT.TAB_BAR, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
-              color: isActive ? MT.acc : 'rgba(243,244,248,0.55)', fontSize: 11, fontWeight: isActive ? 600 : 400, cursor: 'pointer',
+              flex: 1, minWidth: 0, minHeight: large.active ? Math.max(48, MT.TAB_BAR) : MT.TAB_BAR, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+              color: isActive ? MT.acc : 'rgba(243,244,248,0.55)', fontSize: lt(11, large), fontWeight: isActive ? 600 : 400, cursor: 'pointer',
             }}
           >
-            <Icon size={22} />
-            <span>{tt(label)}</span>
+            <Icon size={large.active ? 28 : 22} />
+            {large.active && !isActive ? null : <span style={large.active ? { overflow: 'visible', whiteSpace: 'nowrap' } : undefined}>{tt(label)}</span>}
           </div>
         )
       })}

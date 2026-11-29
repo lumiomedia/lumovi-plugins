@@ -1,3 +1,4 @@
+import { lt, useLargeText } from './use-large-text'
 import type { ReactNode } from 'react'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
@@ -43,6 +44,7 @@ export function MobileHeader({ title, right, back, onBack, close, onClose, testI
   onClose?: () => void
   testId?: string
 }) {
+  const large = useLargeText()
   const { tt } = useTvText()
   return (
     <div
@@ -77,7 +79,7 @@ export function MobileHeader({ title, right, back, onBack, close, onClose, testI
           <MIcons.CaretLeft />
         </div>
       ) : null}
-      <div style={{ flex: 1, fontSize: 21, fontWeight: 600, ...ellipsis }}>{title}</div>
+      <div style={{ flex: 1, fontSize: lt(21, large), fontWeight: 600, ...ellipsis }}>{title}</div>
       {right ? <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>{right}</div> : null}
     </div>
   )
