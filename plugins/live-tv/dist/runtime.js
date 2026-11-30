@@ -48425,6 +48425,7 @@ ${cue.text}`).join("\n\n")}
         fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
       } : entry));
       if (!options?.liveOnly && list.kind === "xtream" && list.source && !isVodChoiceMade(list.source)) setVodCategoryChoice(list.source, [], []);
+      if (options?.liveOnly) await whenLiveTvPlayerClosed();
       emitIndexChanged();
     }
     return status;

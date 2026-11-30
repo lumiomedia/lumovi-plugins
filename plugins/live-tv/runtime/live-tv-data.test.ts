@@ -22,6 +22,7 @@ import {
   type XtreamLogin,
 } from './live-tv-data'
 import { ensureVodChoiceMigrated, isVodChoiceMade } from './vod-category-filter'
+import { onIndexChanged } from './index-client'
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
   return { ok, status, json: () => Promise.resolve(body) } as Response
@@ -561,5 +562,31 @@ describe('daglig omhämtning (Nyligen tillagda)', () => {
     expect(bodies).toHaveLength(1)
     expect((bodies[0]!.xtream as Record<string, unknown>).vodDefer).toBe(true)
     expect(getLiveTvLists()[0].fetchedAt).not.toBe(hoursAgo(30))
+  })
+})
+
+describe('daglig omhämtning väntar in spelaren', () => {
+  it('kanalerna laddas inte om förrän spelaren stängts', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
+      const s = String(url)
+      if (s.includes('/api/live-tv/import/status')) return jsonResponse({ state: 'done', received: 1, result: { total: 3, groups: [], urlTvg: null, truncated: false } })
+      if (s.includes('/api/live-tv/import')) return jsonResponse({ job: 'job-1' })
+      throw new Error(`unexpected fetch: ${s}`)
+    }))
+    const m3u = rawList({ id: 'm1', name: 'a.tld', kind: 'm3u', source: 'http://a.tld/list.m3u', url: 'http://a.tld/list.m3u', fetchedAt: '2026-01-01T00:00:00Z' })
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [m3u])
+    const player = document.createElement('div')
+    player.setAttribute('data-lumio-player-open', '1')
+    document.body.appendChild(player)
+    let reloads = 0
+    const off = onIndexChanged(() => { reloads++ })
+
+    const done = importList(getLiveTvLists()[0], undefined, { liveOnly: true })
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(reloads).toBe(0)
+    player.remove()
+    await done
+    expect(reloads).toBe(1)
+    off()
   })
 })

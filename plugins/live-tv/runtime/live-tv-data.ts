@@ -1113,6 +1113,11 @@ export async function importList(
     // tills användaren gallrar. Utan det hade Hem och den automatiska
     // biblioteksgenomgången väntat på ett val som inte efterfrågas någonstans.
     if (!options?.liveOnly && list.kind === 'xtream' && list.source && !isVodChoiceMade(list.source)) setVodCategoryChoice(list.source, [], [])
+    // Bakgrundshämtningen laddar inte om kanalerna mitt i en spelning: indexet
+    // är redan bytt i appen, men vyernas omladdning (tusentals kanaler att
+    // tolka) väntar tills spelaren stängts — annars kan bilden hacka på en
+    // svag TV-box om man startade en kanal medan hämtningen pågick.
+    if (options?.liveOnly) await whenLiveTvPlayerClosed()
     emitIndexChanged()
   }
   return status
