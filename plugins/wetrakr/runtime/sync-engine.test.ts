@@ -126,7 +126,7 @@ describe('runWetrakrSync', () => {
     await runWetrakrSync({ host: h.host, api: first.api, prefs: prefs(), hasAuth: () => true }, { pushWatched: true, reason: 'a' })
     const second = makeApi(baselineRoutes())
     const out = await runWetrakrSync({ host: h.host, api: second.api, prefs: prefs(), hasAuth: () => true }, { pushWatched: true, reason: 'b' })
-    expect(out).toEqual({ status: 'unchanged' })
+    expect(out).toMatchObject({ status: 'unchanged' })
     expect(second.calls.map((c) => c.path)).toEqual(['/sync/last_activities'])
   })
 
@@ -395,5 +395,43 @@ describe('slutgranskningen: följda serier (C1)', () => {
       ] } }),
     })).api)
     expect(h.state.watchlistMovies).toContainEqual(expect.objectContaining({ tmdbId: '27205', title: 'Inception' }))
+  })
+})
+
+describe('rättelser efter slutgranskningen (punkt 6, 10, 11)', () => {
+  let h: ReturnType<typeof makeHost>
+  const run = (api: WetrakrApi, full = false) => runWetrakrSync({ host: h.host, api, prefs: prefs({ watchlist: false }), hasAuth: () => true }, { pushWatched: true, reason: 't', full })
+
+  it('punkt 6: synken lämnar playing-stämpeln vidare (Fortsätt titta behöver inget eget anrop)', async () => {
+    h = makeHost()
+    const out = await run(makeApi(baselineRoutes({ 'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ movies: { last_playback_at: '2026-11-30T10:00:00.000Z' } }) }) })).api)
+    expect(out).toMatchObject({ status: 'done', playingStamp: '2026-11-30T10:00:00.000Z' })
+    const again = await run(makeApi(baselineRoutes({ 'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ movies: { last_playback_at: '2026-11-30T10:00:00.000Z' } }) }) })).api)
+    expect(again).toMatchObject({ status: 'unchanged', playingStamp: '2026-11-30T10:00:00.000Z' })
+  })
+
+  it('punkt 10: en avmarkering vars titel inte längre har någon play hos WeTrakr glöms vid baslinjen', async () => {
+    h = makeHost()
+    h.store.set(UNMARKED_KEY, { 'm:tmdb:777': '2026-10-01T00:00:00.000Z', 'm:tmdb:155': '2026-12-01T00:00:00.000Z' })
+    await run(makeApi(baselineRoutes()).api)
+    // 777 finns inte i historiken → glöms. 155 finns, med en äldre play → minns.
+    expect(h.store.get(UNMARKED_KEY)).toEqual({ 'm:tmdb:155': '2026-12-01T00:00:00.000Z' })
+  })
+
+  it('punkt 11: avsnitt vars serie saknar TMDb-id i historiken slås upp en gång och skickas inte om', async () => {
+    h = makeHost({ episodes: [{ tmdbId: '4087', season: 1, episode: 1 }] })
+    const routes = () => baselineRoutes({
+      'GET /sync/tracking/watched/history/episodes': (o) => (o.query?.after ? { status: 200, data: [] } : { status: 200, data: [
+        { type: 'episode', id: 9, ids: {}, show_id: 1177840, season_number: 1, number: 1, watched_at: '2026-10-01T20:00:00.000Z' },
+      ] }),
+      'GET /shows/1177840': () => ({ status: 200, data: { id: 1177840, ids: { tmdb: 4087 } } }),
+    })
+    const first = makeApi(routes())
+    await run(first.api)
+    expect(first.calls.filter((c) => c.path === '/shows/1177840')).toHaveLength(1)
+    expect(first.calls.some((c) => c.path === '/sync/tracking' && JSON.stringify(c.opts.body).includes('4087'))).toBe(false)
+    const second = makeApi(routes())
+    await run(second.api, true)
+    expect(second.calls.some((c) => c.path === '/shows/1177840')).toBe(false)
   })
 })

@@ -76,6 +76,13 @@ export const S = {
   },
   importOpen: { en: 'Open wetrakr.com', sv: 'Öppna wetrakr.com', de: 'wetrakr.com öffnen', fr: 'Ouvrir wetrakr.com', es: 'Abrir wetrakr.com' },
   importDismiss: { en: 'Not now', sv: 'Inte nu', de: 'Nicht jetzt', fr: 'Pas maintenant', es: 'Ahora no' },
+  disconnectConfirmBody: {
+    en: 'Lumovi stops sending to WeTrakr on this device and removes the login and WeTrakr sync data here. Your history on WeTrakr and in Lumovi stays.',
+    sv: 'Lumovi slutar skicka till WeTrakr på den här enheten och tar bort inloggningen och WeTrakr-synkens data här. Din historik på WeTrakr och i Lumovi ligger kvar.',
+    de: 'Lumovi sendet auf diesem Gerät nichts mehr an WeTrakr und entfernt hier die Anmeldung und die WeTrakr-Sync-Daten. Dein Verlauf auf WeTrakr und in Lumovi bleibt erhalten.',
+    fr: 'Lumovi n’envoie plus rien à WeTrakr sur cet appareil et y supprime la connexion et les données de synchro WeTrakr. Votre historique sur WeTrakr et dans Lumovi est conservé.',
+    es: 'Lumovi deja de enviar a WeTrakr en este dispositivo y borra aquí el inicio de sesión y los datos de sincronización de WeTrakr. Tu historial en WeTrakr y en Lumovi se conserva.',
+  },
   dataFromWetrakr: { en: 'Data from WeTrakr', sv: 'Data från WeTrakr', de: 'Daten von WeTrakr', fr: 'Données de WeTrakr', es: 'Datos de WeTrakr' },
   errorOffline: {
     en: 'Could not reach WeTrakr',

@@ -14,6 +14,8 @@ export interface CallOptions {
   token?: string | null
   /** WeTrakrs Idempotency-Key: ett omförsök med samma nyckel och kropp görs inte två gånger. */
   idempotencyKey?: string
+  /** OAuth: ett 429 här (slow_down, för många koder) gäller bara det anropet och pausar inte pluginet. */
+  noPause?: boolean
 }
 
 export interface WetrakrApi {
@@ -45,7 +47,7 @@ export function createWetrakrApi(deps: {
   }
 
   async function send<T>(method: Method, path: string, opts: CallOptions, token: string | null): Promise<ApiResult<T>> {
-    if (deps.now() < pausedUntil) return { ok: false, status: 429, error: 'paused', retryAfter: Math.ceil((pausedUntil - deps.now()) / 1000) }
+    if (!opts.noPause && deps.now() < pausedUntil) return { ok: false, status: 429, error: 'paused', retryAfter: Math.ceil((pausedUntil - deps.now()) / 1000) }
     const payload: Record<string, unknown> = { clientId: deps.clientId, method, path }
     if (opts.query) payload.query = opts.query
     if (opts.body !== undefined) payload.body = opts.body
@@ -60,13 +62,17 @@ export function createWetrakrApi(deps: {
     let body: ProxyBody = {}
     try { body = (await res.json()) as ProxyBody } catch { /* tom kropp */ }
     if (!res.ok) {
-      if (res.status === 429) return paused(body.retryAfter ?? 60)
+      if (res.status === 429) return opts.noPause ? { ok: false, status: 429, error: 'local queue full', retryAfter: body.retryAfter ?? 60 } : paused(body.retryAfter ?? 60)
       // 400/413 är vårt eget fel; 502 och annat är "nådde inte fram".
       if (res.status === 400 || res.status === 413) return { ok: false, status: res.status, error: body.error ?? `proxy ${res.status}` }
       return { ok: false, status: 0, error: body.error ?? `proxy ${res.status}` }
     }
     const status = typeof body.status === 'number' ? body.status : 0
-    if (status === 429) return paused(body.retryAfter ?? 60)
+    if (status === 429) {
+      if (!opts.noPause) return paused(body.retryAfter ?? 60)
+      const d = body.data as { error?: unknown } | null | undefined
+      return { ok: false, status, error: typeof d?.error === 'string' ? d.error : 'rate limited', retryAfter: body.retryAfter ?? undefined, data: body.data }
+    }
     if (status >= 200 && status < 300) return { ok: true, status, data: body.data as T, pagination: body.pagination ?? null }
     const data = body.data as { error?: unknown; message?: unknown } | null | undefined
     const error = typeof data?.error === 'string' ? data.error : typeof data?.message === 'string' ? data.message : `HTTP ${status}`

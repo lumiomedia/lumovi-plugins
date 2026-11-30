@@ -14,10 +14,16 @@ export async function pullPlayingList(deps: {
   setStamp(stamp: string): void
   log(message: string): void
   force: boolean
+  /** Stämpeln ur synkens egen `last_activities` — då behövs inget eget anrop. */
+  knownStamp?: string | null
 }): Promise<void> {
   if (!deps.enabled || !deps.importer) return
-  const acts = await deps.api.call<unknown>('GET', '/sync/last_activities')
-  const stamp = acts.ok ? parseActivities(acts.data).playing : null
+  let stamp: string | null
+  if (deps.knownStamp !== undefined) stamp = deps.knownStamp
+  else {
+    const acts = await deps.api.call<unknown>('GET', '/sync/last_activities')
+    stamp = acts.ok ? parseActivities(acts.data).playing : null
+  }
   if (!deps.force && stamp && stamp === deps.getStamp()) return
   const movies = await deps.api.call<unknown>('GET', '/sync/tracking/playing/movies', { query: { limit: 100 } })
   if (!movies.ok) { deps.log(`fortsätt titta: hämtningen misslyckades (${movies.status})`); return }

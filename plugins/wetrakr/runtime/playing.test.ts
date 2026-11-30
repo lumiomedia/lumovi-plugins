@@ -15,7 +15,7 @@ function setup(o: { stamp?: string | null; stored?: string | null; moviesStatus?
     },
   }
   const importer = vi.fn(async () => ({ applied: 0 }))
-  const run = (force = false) => pullPlayingList({ api, enabled: true, importer, getStamp: () => stored, setStamp: (s) => { stored = s }, log: () => {}, force })
+  const run = (force = false, knownStamp?: string | null) => pullPlayingList({ api, enabled: true, importer, getStamp: () => stored, setStamp: (s) => { stored = s }, log: () => {}, force, ...(knownStamp !== undefined ? { knownStamp } : {}) })
   return { run, calls, importer, stored: () => stored }
 }
 
@@ -40,5 +40,12 @@ describe('pullPlayingList (I3)', () => {
     const t = setup({ stamp: 'A', stored: 'A' })
     await t.run(true)
     expect(t.calls).toContain('/sync/tracking/playing/movies')
+  })
+  it('punkt 6: en stämpel från synken återanvänds — inget eget last_activities', async () => {
+    const t = setup({ stamp: 'X', stored: 'A' })
+    await t.run(false, 'B')
+    expect(t.calls).not.toContain('/sync/last_activities')
+    expect(t.calls).toContain('/sync/tracking/playing/movies')
+    expect(t.stored()).toBe('B')
   })
 })

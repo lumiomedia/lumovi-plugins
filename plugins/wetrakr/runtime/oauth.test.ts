@@ -11,6 +11,7 @@ function fakeApi(handler: (method: string, path: string, opts: { body?: unknown;
     pausedUntil: () => 0,
     async call(method, path, opts = {}) {
       calls.push({ method, path, body: opts.body, anonymous: opts.anonymous, token: opts.token })
+      void (opts as { noPause?: boolean }).noPause
       const r = handler(method, path, opts)
       return r.status < 400
         ? { ok: true, status: r.status, data: r.data as never, pagination: null }
@@ -109,5 +110,19 @@ describe('enhetsflödet mot WeTrakr', () => {
     })
     await device.start()
     expect(device.state()).toMatchObject({ phase: 'error', error: 'too_many_requests' })
+  })
+
+  it('slow_down når kitet (pollningen saktar in) och OAuth-anropen pausar aldrig pluginet', async () => {
+    const opts: unknown[] = []
+    const { api } = fakeApi((_m, path, o) => { opts.push(o); return path === '/oauth/device/token' ? { status: 429, data: { error: 'slow_down' } } : { status: 200, data: {} } })
+    const t = createWetrakrTransport(api, CLIENT, () => null)
+    const r = await t.token({ grant_type: 'x', device_code: 'dc', client_id: CLIENT })
+    expect(r.data.error).toBe('slow_down')
+    expect(opts.every((o) => (o as { noPause?: boolean }).noPause === true)).toBe(true)
+  })
+  it('M2: utloggningen använder en färsk access-token (en gammal hade gett 401 och lämnat refresh-token aktiv)', async () => {
+    const { api, calls } = fakeApi(() => ({ status: 200, data: {} }))
+    await createWetrakrTransport(api, CLIENT, () => 'rt-9', async () => 'fresh-at').revoke({ token: 'stale-at', client_id: CLIENT })
+    expect(calls[0]).toMatchObject({ path: '/oauth/logout', token: 'fresh-at', body: { refresh_token: 'rt-9' } })
   })
 })

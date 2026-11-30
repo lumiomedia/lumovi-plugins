@@ -17,7 +17,8 @@ import { IMPORT_DISMISSED_KEY, shouldOfferImport } from './import-card'
 import { createWetrakrTransport } from './oauth'
 import { parseAccount } from './parse'
 import { pullPlayingList } from './playing'
-import { createSessionWatch, SESSION_EXPIRED_KEY } from './session'
+import { connectionAfterAuthFailure, createSessionWatch, SESSION_EXPIRED_KEY } from './session'
+import { kindsToEnableOnFirstConnect } from './first-connect'
 import { createPrefs, type PrefKind } from '../../_shared/tracker-kit/prefs'
 import { startScheduler } from '../../_shared/tracker-kit/scheduler'
 import { createStatus } from '../../_shared/tracker-kit/status'
@@ -93,7 +94,7 @@ export const api = createWetrakrApi({
 })
 
 device = createDeviceAuth({
-  transport: createWetrakrTransport(api, WETRAKR_CLIENT_ID, () => readToken()?.refreshToken ?? null),
+  transport: createWetrakrTransport(api, WETRAKR_CLIENT_ID, () => readToken()?.refreshToken ?? null, () => device.getAccessToken()),
   scope: '',
   fallbackVerificationUri: 'https://wetrakr.com/activate',
   readToken,
@@ -107,7 +108,11 @@ device = createDeviceAuth({
   cancel: (handle) => window.clearTimeout(handle as number),
   clientId: WETRAKR_CLIENT_ID,
   log,
-  onConnected: () => checkConnection(),
+  onConnected: () => {
+    // Första anslutningen: slå på scrobble, sett och bevakningslista om inget reglage någonsin rörts.
+    for (const kind of kindsToEnableOnFirstConnect((k) => getScopedStorageItem(k))) prefs.setOn(kind, true)
+    return checkConnection()
+  },
   scopeId: () => getActiveProfileId(),
 })
 export { device }
@@ -205,12 +210,13 @@ export async function syncNow(opts: { pushWatched: boolean; reason: string; full
     writeJson(LAST_SYNC_KEY, { at: patch.lastSyncAt, changes: patch.lastChanges })
     if (status.get().connection === 'bad-key') patch.connection = 'ok'
   }
-  if (out.status === 'failed' && out.authFailed) patch.connection = 'bad-key'
+  // Token kvar = tillfälligt förnyelsefel (backoff): visa inte "inloggningen gäller inte".
+  if (out.status === 'failed' && out.authFailed) patch.connection = connectionAfterAuthFailure(device.hasToken(), status.get().connection)
   status.set(patch)
-  if (out.status === 'done' || out.status === 'unchanged') await pullContinueWatching(opts.full === true)
+  if (out.status === 'done' || out.status === 'unchanged') await pullContinueWatching(opts.full === true, out.playingStamp)
 }
 
-async function pullContinueWatching(force: boolean): Promise<void> {
+async function pullContinueWatching(force: boolean, knownStamp?: string | null): Promise<void> {
   if (!prefs.isOn('watched') || !hasAuth() || api.pausedUntil() > Date.now()) return
   await pullPlayingList({
     api,
@@ -220,6 +226,7 @@ async function pullContinueWatching(force: boolean): Promise<void> {
     setStamp: (stamp) => setScopedStorageItem(PLAYING_STAMP_KEY, stamp),
     log,
     force,
+    ...(knownStamp !== undefined ? { knownStamp } : {}),
   }).catch((error: unknown) => log(`fortsätt titta: ${error instanceof Error ? error.message : String(error)}`))
 }
 

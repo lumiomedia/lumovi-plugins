@@ -106,7 +106,7 @@ export function buildTvRows(view: TvView, actions: TvActions): PluginSettingsRow
 
   rows.push(
     { t: 'action', label: S.pluginName, hint: S.tvConnectedHint, value: connectionTitle(view.status, view.hasAuth) },
-    { t: 'action', label: S.disconnect, danger: true, run: actions.disconnect, confirm: { title: S.disconnect, body: S.notConnectedBody, confirmLabel: S.disconnect } },
+    { t: 'action', label: S.disconnect, danger: true, run: actions.disconnect, confirm: { title: S.disconnect, body: S.disconnectConfirmBody, confirmLabel: S.disconnect } },
   )
   if (view.offerImport) {
     rows.push(

@@ -31,3 +31,11 @@ describe('createSessionWatch (I2)', () => {
     expect(again.expired()).toBe(false)
   })
 })
+
+import { connectionAfterAuthFailure } from './session'
+describe('connectionAfterAuthFailure (punkt 7)', () => {
+  it('token kvar = tillfälligt fel: anslutningen står kvar; token borta = anslut igen', () => {
+    expect(connectionAfterAuthFailure(true, 'ok')).toBe('ok')
+    expect(connectionAfterAuthFailure(false, 'ok')).toBe('bad-key')
+  })
+})

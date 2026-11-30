@@ -55,4 +55,14 @@ describe('utgången inloggning (I2)', () => {
     const rows = buildTvRows(view({ hasAuth: false, status: status({ connection: 'bad-key', username: null }) }), actions())
     expect(rows.find((r) => r.t === 'action')).toMatchObject({ label: S.connect, hint: S.badKeyBody, value: S.badKey, danger: true })
   })
+
+  it('Koppla från på TV frågar med en egen text om vad som tas bort', () => {
+    const rows = buildTvRows(view(), actions())
+    const d = rows.find((r) => r.t === 'action' && (r.label as { en: string }).en === S.disconnect.en) as { confirm: { body: { en: string } } }
+    expect(d.confirm.body).toEqual(S.disconnectConfirmBody)
+  })
+  it('importkortet öppnar WeTrakrs datasida', async () => {
+    const { IMPORT_URL } = await import('./import-card')
+    expect(IMPORT_URL).toBe('https://wetrakr.com/settings/data')
+  })
 })

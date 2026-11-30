@@ -76,8 +76,8 @@ export interface WtSnapshot {
 
 export type SyncOutcome =
   | { status: 'skipped'; reason: string }
-  | { status: 'unchanged' }
-  | { status: 'done'; changes: number }
+  | { status: 'unchanged'; playingStamp?: string | null }
+  | { status: 'done'; changes: number; playingStamp?: string | null }
   | { status: 'failed'; error: string; authFailed: boolean }
 
 export interface SyncDeps {
@@ -158,7 +158,7 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
         host.writeJson(SNAPSHOT_KEY, { ...snapshot, syncedKinds: { watched: wantWatched, watchlist: wantWatchlist } })
       }
       host.log(`synk (${opts.reason}): inget nytt — ett anrop`)
-      return { status: 'unchanged' }
+      return { status: 'unchanged', playingStamp: acts.playing }
     }
 
     const unmarkedAtStart = host.readJson<Record<string, string>>(UNMARKED_KEY) ?? {}
@@ -199,6 +199,18 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
         const rows = [...await readHistory(api, 'movies'), ...await readHistory(api, 'episodes')]
         guard()
         for (const r of rows) if (r.kind === 'episode' && r.showWtId != null && r.tmdbId) showMap[String(r.showWtId)] = r.tmdbId
+        // Avsnitt vars serie saknar TMDb-id i historiken: slå upp serien (en gång,
+        // sedan i kartan). Annars skickades samma avsnitt om vid varje baslinje.
+        const resolveShow = createShowResolver(api, host, showMap)
+        for (const r of rows) {
+          if (r.kind === 'episode' && !r.tmdbId && r.showWtId != null) r.tmdbId = await resolveShow(r.showWtId)
+        }
+        guard()
+        // En avmarkering vars titel inte längre har någon play hos WeTrakr behövs inte mer.
+        const remoteKeys = new Set(rows.flatMap((r) => (r.kind === 'episode'
+          ? (r.tmdbId && r.season != null && r.episode != null ? [episodeKey(r.tmdbId, r.season, r.episode)] : [])
+          : movieKeys(r))))
+        for (const key of Object.keys(unmarkedAtStart)) if (!remoteKeys.has(key)) cleared.add(key)
         changes += applyWatchedBaseline(host, rows, acceptPlay)
         if (opts.pushWatched) changes += await pushMissingWatched(api, host, rows, guard, remoteRemoved)
       }
@@ -258,7 +270,7 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
       host.writeJson(UNMARKED_KEY, fresh)
     }
     host.log(`synk (${opts.reason}): ${baseline ? 'baslinje' : 'journal'}, ${changes} ändringar`)
-    return { status: 'done', changes }
+    return { status: 'done', changes, playingStamp: acts.playing }
   } catch (error) {
     if (error instanceof ScopeChanged) return skip('profilen byttes under körningen')
     const result = error instanceof SyncAbort ? error.result : null
@@ -271,6 +283,27 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
     return { status: 'failed', error: message, authFailed: result?.status === 401 }
   } finally {
     running.delete(scope)
+  }
+}
+
+/// Seriens TMDb-id ur WeTrakrs serie-id: kartan först, annars GET /shows/{id}
+/// en gång. Ett tillfälligt fel avbryter körningen; bara ett svar utan id (eller
+/// 404) räknas som "finns inte" — och bara för den här körningen.
+function createShowResolver(api: WetrakrApi, host: SyncHost, showMap: Record<string, string>) {
+  const missing = new Set<number>()
+  return async (wtId: number): Promise<string | null> => {
+    const known = showMap[String(wtId)]
+    if (known) return known
+    if (missing.has(wtId)) return null
+    const result = await api.call<unknown>('GET', `/shows/${wtId}`)
+    if (!result.ok && result.status !== 404) must(result)
+    const tmdb = result.ok ? idsOf((result.data as { ids?: unknown } | null)?.ids).tmdbId : null
+    if (tmdb) showMap[String(wtId)] = tmdb
+    else {
+      missing.add(wtId)
+      host.log(`synk: serie ${wtId} saknar TMDb-id — avsnittet hoppas över`)
+    }
+    return tmdb
   }
 }
 
@@ -443,22 +476,7 @@ async function applyJournal(
   api: WetrakrApi, host: SyncHost, entries: JournalEntry[],
   ctx: { wantWatched: boolean; wantWatchlist: boolean; showMap: Record<string, string>; remoteRemoved: Record<string, string>; acceptPlay: (key: string, at: string | null) => boolean; guard: () => void },
 ): Promise<number> {
-  const missingShows = new Set<number>()
-  /** Seriens TMDb-id. Ett tillfälligt fel avbryter körningen (markören flyttas inte); bara ett svar utan id räknas som "finns inte". */
-  const showTmdb = async (wtId: number): Promise<string | null> => {
-    const known = ctx.showMap[String(wtId)]
-    if (known) return known
-    if (missingShows.has(wtId)) return null
-    const result = await api.call<unknown>('GET', `/shows/${wtId}`)
-    if (!result.ok && result.status !== 404) must(result)
-    const tmdb = result.ok ? idsOf((result.data as { ids?: unknown } | null)?.ids).tmdbId : null
-    if (tmdb) ctx.showMap[String(wtId)] = tmdb
-    else {
-      missingShows.add(wtId)
-      host.log(`synk: serie ${wtId} saknar TMDb-id — avsnittet hoppas över`)
-    }
-    return tmdb
-  }
+  const showTmdb = createShowResolver(api, host, ctx.showMap)
 
   // Slutläget per titel, i journalens ordning: sista raden vinner.
   type Watched = { kind: 'movie'; tmdbId: string | null; imdbId: string | null; watchedAt: string | null } | { kind: 'episode'; tmdbId: string; season: number; episode: number; watchedAt: string | null }

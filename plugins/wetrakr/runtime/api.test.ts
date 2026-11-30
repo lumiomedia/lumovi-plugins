@@ -115,4 +115,16 @@ describe('createWetrakrApi', () => {
     const { api } = setup([() => proxyReply({ status: 404, data: { error: 'NOT_FOUND', message: 'Media not found' } })])
     expect(await api.call('POST', '/scrobble/start', { body: {} })).toMatchObject({ ok: false, status: 404, error: 'NOT_FOUND', data: { error: 'NOT_FOUND' } })
   })
+
+  it('noPause: ett 429 (slow_down på enhetskoden) pausar inte resten av pluginet och felkoden följer med', async () => {
+    const { api, fetchImpl } = setup([
+      () => proxyReply({ status: 429, data: { error: 'slow_down' }, retryAfter: 60 }),
+      () => proxyReply({ status: 200, data: 1 }),
+    ])
+    const r = await api.call('POST', '/oauth/device/token', { anonymous: true, noPause: true })
+    expect(r).toMatchObject({ ok: false, status: 429, data: { error: 'slow_down' } })
+    expect(api.pausedUntil()).toBe(0)
+    expect((await api.call('GET', '/x')).ok).toBe(true)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
 })

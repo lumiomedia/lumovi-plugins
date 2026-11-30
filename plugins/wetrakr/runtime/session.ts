@@ -19,3 +19,8 @@ export function createSessionWatch(storage: { get(key: string): string | null; s
     expired: (): boolean => storage.get(SESSION_EXPIRED_KEY) === '1',
   }
 }
+
+/** Efter ett 401 som förnyelsen inte löste: finns token kvar var det tillfälligt (backoff), annars "anslut igen". */
+export function connectionAfterAuthFailure<C extends string>(hasToken: boolean, current: C): C | 'bad-key' {
+  return hasToken ? current : 'bad-key'
+}
