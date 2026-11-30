@@ -7601,19 +7601,19 @@
     }
     if (!raw) return null;
     if (raw === sessionCacheRaw) return sessionCache;
-    let session;
+    let session2;
     try {
       const parsed = JSON.parse(raw);
-      session = {
+      session2 = {
         since: typeof parsed.since === "number" ? parsed.since : 0,
         returnTo: typeof parsed.returnTo === "string" && parsed.returnTo ? parsed.returnTo : null
       };
     } catch {
-      session = { since: 0, returnTo: null };
+      session2 = { since: 0, returnTo: null };
     }
     sessionCacheRaw = raw;
-    sessionCache = session;
-    return session;
+    sessionCache = session2;
+    return session2;
   }
   function isGuestMode() {
     return readGuestSession() !== null;
@@ -15772,7 +15772,12 @@
     return {
       all: str(d.all),
       watched: pick2("last_tracking_watched_at", "movies", "shows", "episodes"),
-      planning: pick2("last_tracking_planning_at", "movies", "shows"),
+      // Bevakningslistan = filmernas Planerad + seriernas följlägen (Planerad,
+      // Tittar på, Väntar, Pausad) och Avbruten, som tar bort en följd serie.
+      planning: latest(
+        pick2("last_tracking_planning_at", "movies", "shows"),
+        ...["last_tracking_watching_at", "last_tracking_waiting_at", "last_tracking_hold_at", "last_tracking_paused_at", "last_tracking_dropped_at"].map((f) => pick2(f, "shows"))
+      ),
       removed: pick2("last_tracking_removed_at", "movies", "shows", "episodes"),
       playing: pick2("last_playback_at", "movies", "episodes"),
       journalVisibleUntil: str(d.journal_visible_until)
@@ -15804,6 +15809,7 @@
         season: isEpisode ? int(e.season_number) : type === "season" ? int(e.number) : null,
         episode: isEpisode ? int(e.number) : null,
         watchedAt: e.watched_at_unknown === true ? null : str(e.watched_at),
+        title: str(e.title) ?? "",
         at
       });
     }
@@ -15871,6 +15877,8 @@
   var UNMARKED_KEY = "wetrakr_unmarked";
   var JOURNAL_OVERLAP_MS = 5e3;
   var REMOVED_KEEP_MS = 90 * 864e5;
+  var JOURNAL_CATEGORIES = "watched,planning,watching,waiting,paused,dropped";
+  var SHOW_FOLLOW_CATEGORIES = /* @__PURE__ */ new Set(["planning", "watching", "waiting", "paused"]);
   var SNAPSHOT_VERSION = 1;
   var FULL_EVERY_MS = 24 * 36e5;
   var PUSH_BATCH = 100;
@@ -15979,7 +15987,7 @@
           if (opts.pushWatched) changes += await pushMissingWatched(api2, host, rows, guard, remoteRemoved);
         }
         if (wantWatchlist) {
-          const remote = [...await readPlanning(api2, "movies"), ...await readPlanning(api2, "shows")];
+          const remote = await readRemoteLists(api2);
           guard();
           const out = await syncWatchlist(api2, host, localShows, localMovies, remote, snapshot?.syncedKinds.watchlist ? watchlistIds : null, guard);
           changes += out.changes;
@@ -15990,7 +15998,7 @@
       } else {
         if (journal && journal.length) changes += await applyJournal(api2, host, journal, { wantWatched, wantWatchlist, showMap, remoteRemoved, acceptPlay, guard });
         if (localListChanged) {
-          const remote = [...await readPlanning(api2, "movies"), ...await readPlanning(api2, "shows")];
+          const remote = await readRemoteLists(api2);
           guard();
           const out = await syncWatchlist(api2, host, host.getShows(), host.getMovies(), remote, watchlistIds, guard);
           changes += out.changes;
@@ -16048,7 +16056,7 @@
     let visibleUntil = null;
     const overlapFrom = new Date(Date.parse(from) - JOURNAL_OVERLAP_MS).toISOString();
     for (let page = 1; page <= MAX_PAGES; page += 1) {
-      const result = await api2.call("GET", "/sync/journal", { query: { from_date: Number.isFinite(Date.parse(from)) ? overlapFrom : from, category: "watched,planning", limit: 1e3, page } });
+      const result = await api2.call("GET", "/sync/journal", { query: { from_date: Number.isFinite(Date.parse(from)) ? overlapFrom : from, category: JOURNAL_CATEGORIES, limit: 1e3, page } });
       if (!result.ok && result.data?.error === "JOURNAL_EXPIRED") return "expired";
       const parsed = parseJournal(must(result));
       if (parsed.expired) return "expired";
@@ -16088,7 +16096,17 @@
     return out;
   }
   var readHistory2 = (api2, target) => readCompact(api2, `/sync/tracking/watched/history/${target}`, HISTORY_PAGE, parseHistoryPage);
-  var readPlanning = (api2, target) => readPaged(api2, `/sync/tracking/planning/${target}`, PLANNING_PAGE, parsePlanningPage);
+  var FOLLOW_STATUSES = ["planning", "watching", "waiting", "hold"];
+  var KNOWN_ONLY_STATUSES = ["dropped", "watched"];
+  var readList = async (api2, status2, target) => (await readPaged(api2, `/sync/tracking/${status2}/${target}`, PLANNING_PAGE, parsePlanningPage)).map((r) => ({ ...r, status: status2 }));
+  async function readRemoteLists(api2) {
+    const movies = await readList(api2, "planning", "movies");
+    const showsFollow = [];
+    for (const st of FOLLOW_STATUSES) showsFollow.push(...await readList(api2, st, "shows"));
+    const showsKnown = new Set(showsFollow.map((r) => r.tmdbId).filter((id) => id != null));
+    for (const st of KNOWN_ONLY_STATUSES) for (const r of await readList(api2, st, "shows")) if (r.tmdbId) showsKnown.add(r.tmdbId);
+    return { movies, showsFollow, showsKnown };
+  }
   function applyWatchedBaseline(host, rows, acceptPlay) {
     const latest2 = /* @__PURE__ */ new Map();
     for (const r of rows) {
@@ -16149,25 +16167,29 @@
   }
   async function syncWatchlist(api2, host, localShows, localMovies, remote, snapshotIds, guard) {
     const toEntry = (r) => ({ tmdbId: r.tmdbId, imdbId: r.imdbId, title: r.title, posterUrl: null });
-    const remoteShows = remote.filter((r) => r.kind === "show" && r.tmdbId).map(toEntry);
-    const remoteMovies = remote.filter((r) => r.kind === "movie" && r.tmdbId).map(toEntry);
-    const showPlan = host.planWatchlistSync(localShows, remoteShows, snapshotIds?.shows ?? null, "merge");
-    const moviePlan = host.planWatchlistSync(localMovies, remoteMovies, snapshotIds?.movies ?? null, "merge");
+    const unique = (rows) => [...new Map(rows.filter((r) => r.tmdbId).map((r) => [r.tmdbId, r])).values()];
+    const followRows = unique(remote.showsFollow);
+    const statusOf = new Map(followRows.map((r) => [r.tmdbId, r.status]));
+    const showPlan = host.planWatchlistSync(localShows, followRows.map(toEntry), snapshotIds?.shows ?? null, "merge", { keepLocal: true });
+    const moviePlan = host.planWatchlistSync(localMovies, unique(remote.movies).map(toEntry), snapshotIds?.movies ?? null, "merge");
+    const showAdds = showPlan.pushAdds.filter((e) => !remote.showsKnown.has(e.tmdbId));
+    const showRemoves = showPlan.pushRemoves.filter((e) => statusOf.get(e.tmdbId) === "planning");
+    const watchedMovies = new Set(host.getWatchedMovies().map((m) => m.tmdbId).filter(Boolean));
+    const movieAdds = moviePlan.pushAdds.filter((e) => !watchedMovies.has(e.tmdbId));
     const send = async (path, kind, entries) => {
       if (!entries.length) return;
       guard();
       must(await api2.call("POST", path, { body: buildTrackingBody(entries.map((e) => ({ kind, tmdbId: e.tmdbId, imdbId: e.imdbId, status: "planning" }))) }));
     };
-    await send("/sync/tracking", "movie", moviePlan.pushAdds);
-    await send("/sync/tracking", "show", showPlan.pushAdds);
+    await send("/sync/tracking", "movie", movieAdds);
+    await send("/sync/tracking", "show", showAdds);
     await send("/sync/tracking/remove", "movie", moviePlan.pushRemoves);
-    await send("/sync/tracking/remove", "show", showPlan.pushRemoves);
+    await send("/sync/tracking/remove", "show", showRemoves);
     guard();
     if (showPlan.localAdds.length) host.addShows(showPlan.localAdds);
-    for (const id of showPlan.localRemoveIds) host.removeShow(id);
     if (moviePlan.localAdds.length) host.addMovies(moviePlan.localAdds);
     for (const id of moviePlan.localRemoveIds) host.removeMovie(id);
-    const changes = [showPlan, moviePlan].reduce((n, p) => n + p.pushAdds.length + p.pushRemoves.length + p.localAdds.length + p.localRemoveIds.length, 0);
+    const changes = movieAdds.length + showAdds.length + moviePlan.pushRemoves.length + showRemoves.length + showPlan.localAdds.length + moviePlan.localAdds.length + moviePlan.localRemoveIds.length;
     return { changes, ids: { shows: showPlan.nextIds, movies: moviePlan.nextIds } };
   }
   async function applyJournal(api2, host, entries, ctx) {
@@ -16188,7 +16210,9 @@
     };
     const watched = /* @__PURE__ */ new Map();
     const planning = /* @__PURE__ */ new Map();
+    const watchedMovieIds = /* @__PURE__ */ new Set();
     for (const e of [...entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+      if (e.category === "watched" && e.type === "movie" && e.status !== "removed" && e.tmdbId) watchedMovieIds.add(e.tmdbId);
       if (e.category === "watched" && ctx.wantWatched) {
         let key = null;
         let item = null;
@@ -16203,8 +16227,12 @@
           }
         }
         if (key && item) watched.set(key, { add: e.status !== "removed", item, at: e.at });
-      } else if (e.category === "planning" && ctx.wantWatchlist && e.tmdbId && (e.type === "movie" || e.type === "show")) {
-        planning.set(`${e.type}:${e.tmdbId}`, { add: e.status !== "removed", kind: e.type, entry: { tmdbId: e.tmdbId, imdbId: e.imdbId, title: "", posterUrl: null } });
+      } else if (ctx.wantWatchlist && e.tmdbId && e.type === "show") {
+        const entry = { tmdbId: e.tmdbId, imdbId: e.imdbId, title: e.title, posterUrl: null };
+        if (e.status !== "removed" && SHOW_FOLLOW_CATEGORIES.has(e.category)) planning.set(`show:${e.tmdbId}`, { add: true, kind: "show", entry });
+        else if (e.status !== "removed" && e.category === "dropped") planning.set(`show:${e.tmdbId}`, { add: false, kind: "show", entry });
+      } else if (ctx.wantWatchlist && e.tmdbId && e.type === "movie" && e.category === "planning") {
+        planning.set(`movie:${e.tmdbId}`, { add: e.status !== "removed", kind: "movie", entry: { tmdbId: e.tmdbId, imdbId: e.imdbId, title: e.title, posterUrl: null } });
       }
     }
     ctx.guard();
@@ -16233,6 +16261,7 @@
     const addShows = [];
     const addMovies = [];
     for (const { add, kind, entry } of planning.values()) {
+      if (!add && kind === "movie" && watchedMovieIds.has(entry.tmdbId)) continue;
       const have = kind === "movie" ? haveMovies : haveShows;
       if (add && !have.has(entry.tmdbId)) (kind === "movie" ? addMovies : addShows).push(entry);
       else if (!add && have.has(entry.tmdbId)) {
@@ -16339,15 +16368,15 @@
     };
     const offs = [
       deps.subscribe.onShow((m) => {
-        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watchlist")) return;
+        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watchlist") || !deps.hasAuth()) return;
         enqueue(`s:${m.entry.tmdbId}`, m.action === "add", { kind: "show", tmdbId: m.entry.tmdbId, imdbId: m.entry.imdbId, status: "planning" });
       }),
       deps.subscribe.onMovie((m) => {
-        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watchlist")) return;
+        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watchlist") || !deps.hasAuth()) return;
         enqueue(`f:${m.entry.tmdbId}`, m.action === "add", { kind: "movie", tmdbId: m.entry.tmdbId, imdbId: m.entry.imdbId, status: "planning" });
       }),
       deps.subscribe.onEpisodeWatched((m) => {
-        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watched")) return;
+        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watched") || !deps.hasAuth()) return;
         watchedChange(
           episodeKey(m.tmdbId, m.season, m.episode),
           m.watched,
@@ -16355,7 +16384,7 @@
         );
       }),
       deps.subscribe.onMovieWatched((m) => {
-        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watched")) return;
+        if (!deps.isUserMutation(m.source) || !deps.prefs.isOn("watched") || !deps.hasAuth()) return;
         const key = movieKeys(m.entry)[0];
         if (!key || !m.entry.tmdbId) {
           deps.log("brygga: film utan TMDb-id hoppas \xF6ver");
@@ -16604,25 +16633,6 @@
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/prefs.ts
-  function prefKeys(prefix) {
-    return {
-      scrobble: `${prefix}_scrobble_enabled`,
-      watched: `${prefix}_sync_watched_enabled`,
-      watchlist: `${prefix}_sync_watchlist_enabled`
-    };
-  }
-  function createPrefs(storage, onChange, prefix) {
-    const keys2 = prefKeys(prefix);
-    return {
-      isOn: (kind) => storage.get(keys2[kind]) === "1",
-      setOn: (kind, on) => {
-        storage.set(keys2[kind], on ? "1" : "0");
-        onChange();
-      }
-    };
-  }
-
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/playback.ts
   var obj3 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
   var num2 = (v) => {
@@ -16635,17 +16645,6 @@
     if (!o) return null;
     return { tmdb: num2(o.tmdb) ?? null, imdb: str3(o.imdb) };
   };
-  function playbackRows(payload) {
-    if (Array.isArray(payload)) return payload.map(obj3).filter((r) => r !== null);
-    const o = obj3(payload);
-    if (!o) return [];
-    const out = [];
-    for (const key of ["playback", "items", "movies", "episodes", "shows", "tv_shows"]) {
-      const bucket = o[key];
-      if (Array.isArray(bucket)) out.push(...bucket.map(obj3).filter((r) => r !== null));
-    }
-    return out;
-  }
   function normalizePlaybackRow(row) {
     const progress = num2(row.progress);
     if (progress == null) return null;
@@ -16677,19 +16676,71 @@
       }
     };
   }
-  async function pullPlayback(deps) {
-    if (!deps.enabled || !deps.importer) return 0;
-    const result = await deps.fetch();
-    if (!result.ok) {
-      deps.log(`forts\xE4tt titta: h\xE4mtningen misslyckades (${result.error})`);
-      return 0;
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/playing.ts
+  async function pullPlayingList(deps) {
+    if (!deps.enabled || !deps.importer) return;
+    const acts = await deps.api.call("GET", "/sync/last_activities");
+    const stamp = acts.ok ? parseActivities(acts.data).playing : null;
+    if (!deps.force && stamp && stamp === deps.getStamp()) return;
+    const movies = await deps.api.call("GET", "/sync/tracking/playing/movies", { query: { limit: 100 } });
+    if (!movies.ok) {
+      deps.log(`forts\xE4tt titta: h\xE4mtningen misslyckades (${movies.status})`);
+      return;
     }
-    const rows = playbackRows(result.data).map(normalizePlaybackRow).filter((r) => r !== null);
+    const episodes = await deps.api.call("GET", "/sync/tracking/playing/episodes", { query: { limit: 100 } });
+    if (!episodes.ok) {
+      deps.log(`forts\xE4tt titta: h\xE4mtningen misslyckades (${episodes.status})`);
+      return;
+    }
+    const rows = toPlaybackRows(movies.data, episodes.data).map((r) => normalizePlaybackRow(r)).filter((r) => r !== null);
     const pending3 = deps.importer(rows);
-    if (!pending3) return 0;
-    const { applied } = await pending3;
-    deps.log(`forts\xE4tt titta: ${rows.length} pausade hos tj\xE4nsten, ${applied} inlagda`);
-    return applied;
+    if (pending3) {
+      const { applied } = await pending3;
+      deps.log(`forts\xE4tt titta: ${rows.length} pausade hos WeTrakr, ${applied} inlagda`);
+    }
+    if (stamp) deps.setStamp(stamp);
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/session.ts
+  var SESSION_EXPIRED_KEY = "wetrakr_session_expired";
+  function createSessionWatch(storage) {
+    let explicit = false;
+    return {
+      onTokenWritten(hasToken) {
+        if (hasToken) storage.remove(SESSION_EXPIRED_KEY);
+        else if (!explicit) storage.set(SESSION_EXPIRED_KEY, "1");
+      },
+      async disconnecting(run) {
+        explicit = true;
+        try {
+          await run();
+        } finally {
+          explicit = false;
+        }
+        storage.remove(SESSION_EXPIRED_KEY);
+      },
+      expired: () => storage.get(SESSION_EXPIRED_KEY) === "1"
+    };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/prefs.ts
+  function prefKeys(prefix) {
+    return {
+      scrobble: `${prefix}_scrobble_enabled`,
+      watched: `${prefix}_sync_watched_enabled`,
+      watchlist: `${prefix}_sync_watchlist_enabled`
+    };
+  }
+  function createPrefs(storage, onChange, prefix) {
+    const keys2 = prefKeys(prefix);
+    return {
+      isOn: (kind) => storage.get(keys2[kind]) === "1",
+      setOn: (kind, on) => {
+        storage.set(keys2[kind], on ? "1" : "0");
+        onChange();
+      }
+    };
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/scheduler.ts
@@ -16773,7 +16824,7 @@
       if (!result.ok) deps.log(`scrobble ${e.action} ${key}: ${result.status} ${result.error}`);
     }
     return (event) => {
-      if (event.pulse || !deps.prefs.isOn("scrobble")) return Promise.resolve();
+      if (event.pulse || !deps.prefs.isOn("scrobble") || !deps.hasAuth()) return Promise.resolve();
       chain2 = chain2.then(() => send(event)).catch((error) => deps.log(`scrobble: ${error instanceof Error ? error.message : String(error)}`));
       return chain2;
     };
@@ -16824,6 +16875,11 @@
   var lastSync = readJson(LAST_SYNC_KEY);
   var status = createStatus(lastSync ? { lastSyncAt: lastSync.at, lastChanges: lastSync.changes } : {});
   var readToken = () => readJson(TOKEN_KEY);
+  var session = createSessionWatch({
+    get: (k) => getScopedStorageItem(k),
+    set: (k, v) => setScopedStorageItem(k, v),
+    remove: (k) => removeScopedStorageItem(k)
+  });
   var device;
   var api = createWetrakrApi({
     fetchImpl: (...args) => fetch(...args),
@@ -16840,6 +16896,7 @@
     readToken,
     writeToken: (token) => {
       writeJson(TOKEN_KEY, token);
+      session.onTokenWritten(token != null);
       emit3(AUTH_EVENT);
     },
     now: () => Date.now(),
@@ -16851,7 +16908,7 @@
     scopeId: () => getActiveProfileId()
   });
   var hasAuth = () => device.hasToken();
-  var scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION });
+  var scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() });
   var remoteWatchedCount = null;
   var offerImport = () => shouldOfferImport({
     traktConnected: Boolean(getTraktAuth()),
@@ -16906,7 +16963,7 @@
   }
   async function checkConnection() {
     if (!hasAuth()) {
-      status.set({ connection: "none", username: null, supporter: false, accountKey: null });
+      status.set({ connection: session.expired() ? "bad-key" : "none", username: null, supporter: false, accountKey: null });
       return;
     }
     const scope = getActiveProfileId();
@@ -16943,27 +17000,19 @@
   }
   async function pullContinueWatching(force) {
     if (!prefs.isOn("watched") || !hasAuth() || api.pausedUntil() > Date.now()) return;
-    const acts = await api.call("GET", "/sync/last_activities");
-    const stamp = acts.ok ? parseActivities(acts.data).playing : null;
-    if (!force && stamp && stamp === getScopedStorageItem(PLAYING_STAMP_KEY)) return;
-    await pullPlayback({
+    await pullPlayingList({
+      api,
       enabled: true,
       importer: canImportPlaybackPositions() ? (items2) => importPlaybackPositions("wetrakr", items2) : null,
-      fetch: async () => {
-        const movies = await api.call("GET", "/sync/tracking/playing/movies", { query: { limit: 100 } });
-        if (!movies.ok) return { ok: false, error: movies.error };
-        const episodes = await api.call("GET", "/sync/tracking/playing/episodes", { query: { limit: 100 } });
-        if (!episodes.ok) return { ok: false, error: episodes.error };
-        return { ok: true, data: toPlaybackRows(movies.data, episodes.data) };
-      },
-      log
-    }).then(() => {
-      if (stamp) setScopedStorageItem(PLAYING_STAMP_KEY, stamp);
+      getStamp: () => getScopedStorageItem(PLAYING_STAMP_KEY),
+      setStamp: (stamp) => setScopedStorageItem(PLAYING_STAMP_KEY, stamp),
+      log,
+      force
     }).catch((error) => log(`forts\xE4tt titta: ${error instanceof Error ? error.message : String(error)}`));
   }
   async function disconnect() {
-    await device.disconnect();
-    for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY]) removeScopedStorageItem(key);
+    await session.disconnecting(() => device.disconnect());
+    for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key);
     remoteWatchedCount = null;
     status.set({ lastSyncAt: null, lastChanges: 0 });
     await checkConnection();
@@ -17020,6 +17069,7 @@
       log,
       markUnmarked,
       clearUnmarked,
+      hasAuth,
       now: () => Date.now(),
       schedule: (fn, ms) => window.setTimeout(fn, ms),
       cancel: (h) => window.clearTimeout(h)
@@ -17477,8 +17527,8 @@
     return view.hasAuth && view.status.connection !== "bad-key";
   }
   function connectionTitle(status2, hasAuth2) {
-    if (!hasAuth2) return S.notConnected;
     if (status2.connection === "bad-key") return S.badKey;
+    if (!hasAuth2) return S.notConnected;
     if (status2.connection === "offline") return S.offline;
     if (status2.connection === "checking") return S.checking;
     return status2.username ? fillBoth(S.connectedAs, { name: status2.username }) : S.connected;
@@ -17594,8 +17644,8 @@
     const flow = device.state();
     const authed = hasAuth();
     const ok = authed && state2.connection === "ok";
-    const badge = !authed ? { text: S.badgeNotConnected, bg: "rgba(255,255,255,.06)", fg: "#8b8e99" } : state2.connection === "bad-key" ? { text: S.badgeBadKey, bg: "rgba(255,90,106,.14)", fg: RED } : { text: S.badgeConnected, bg: "rgba(60,214,163,.14)", fg: MINT };
-    const body = !authed ? S.notConnectedBody : state2.connection === "bad-key" ? S.badKeyBody : S.connectedBody;
+    const badge = state2.connection === "bad-key" ? { text: S.badgeBadKey, bg: "rgba(255,90,106,.14)", fg: RED } : !authed ? { text: S.badgeNotConnected, bg: "rgba(255,255,255,.06)", fg: "#8b8e99" } : { text: S.badgeConnected, bg: "rgba(60,214,163,.14)", fg: MINT };
+    const body = state2.connection === "bad-key" ? S.badKeyBody : !authed ? S.notConnectedBody : S.connectedBody;
     return /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }, children: [
         /* @__PURE__ */ jsxs("div", { children: [
@@ -17814,7 +17864,7 @@
   function getStatus() {
     const state2 = status.get();
     const base = { canConnect: true, requiresUserGesture: true, supportsSilentReconnect: false };
-    if (!hasAuth()) return { ...base, state: "disconnected", canDisconnect: false };
+    if (!hasAuth()) return session.expired() ? { ...base, state: "error", canDisconnect: false, detail: S.badKey } : { ...base, state: "disconnected", canDisconnect: false };
     if (state2.connection === "bad-key") return { ...base, state: "error", canDisconnect: device.hasToken(), detail: S.badKey };
     return { ...base, state: "connected", canDisconnect: device.hasToken(), accountLabel: state2.username ?? "WeTrakr" };
   }
