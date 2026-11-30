@@ -15638,7 +15638,7 @@
       return renewing;
     };
     async function send(method, path, opts, token) {
-      if (deps.now() < pausedUntil) return { ok: false, status: 429, error: "paused", retryAfter: Math.ceil((pausedUntil - deps.now()) / 1e3) };
+      if (!opts.noPause && deps.now() < pausedUntil) return { ok: false, status: 429, error: "paused", retryAfter: Math.ceil((pausedUntil - deps.now()) / 1e3) };
       const payload = { clientId: deps.clientId, method, path };
       if (opts.query) payload.query = opts.query;
       if (opts.body !== void 0) payload.body = opts.body;
@@ -15656,12 +15656,16 @@
       } catch {
       }
       if (!res.ok) {
-        if (res.status === 429) return paused(body.retryAfter ?? 60);
+        if (res.status === 429) return opts.noPause ? { ok: false, status: 429, error: "local queue full", retryAfter: body.retryAfter ?? 60 } : paused(body.retryAfter ?? 60);
         if (res.status === 400 || res.status === 413) return { ok: false, status: res.status, error: body.error ?? `proxy ${res.status}` };
         return { ok: false, status: 0, error: body.error ?? `proxy ${res.status}` };
       }
       const status2 = typeof body.status === "number" ? body.status : 0;
-      if (status2 === 429) return paused(body.retryAfter ?? 60);
+      if (status2 === 429) {
+        if (!opts.noPause) return paused(body.retryAfter ?? 60);
+        const d = body.data;
+        return { ok: false, status: status2, error: typeof d?.error === "string" ? d.error : "rate limited", retryAfter: body.retryAfter ?? void 0, data: body.data };
+      }
       if (status2 >= 200 && status2 < 300) return { ok: true, status: status2, data: body.data, pagination: body.pagination ?? null };
       const data = body.data;
       const error = typeof data?.error === "string" ? data.error : typeof data?.message === "string" ? data.message : `HTTP ${status2}`;
@@ -15946,7 +15950,7 @@
           host.writeJson(SNAPSHOT_KEY, { ...snapshot, syncedKinds: { watched: wantWatched, watchlist: wantWatchlist } });
         }
         host.log(`synk (${opts.reason}): inget nytt \u2014 ett anrop`);
-        return { status: "unchanged" };
+        return { status: "unchanged", playingStamp: acts.playing };
       }
       const unmarkedAtStart = host.readJson(UNMARKED_KEY) ?? {};
       const cleared = /* @__PURE__ */ new Set();
@@ -15983,6 +15987,13 @@
           const rows = [...await readHistory2(api2, "movies"), ...await readHistory2(api2, "episodes")];
           guard();
           for (const r of rows) if (r.kind === "episode" && r.showWtId != null && r.tmdbId) showMap[String(r.showWtId)] = r.tmdbId;
+          const resolveShow = createShowResolver(api2, host, showMap);
+          for (const r of rows) {
+            if (r.kind === "episode" && !r.tmdbId && r.showWtId != null) r.tmdbId = await resolveShow(r.showWtId);
+          }
+          guard();
+          const remoteKeys = new Set(rows.flatMap((r) => r.kind === "episode" ? r.tmdbId && r.season != null && r.episode != null ? [episodeKey(r.tmdbId, r.season, r.episode)] : [] : movieKeys(r)));
+          for (const key of Object.keys(unmarkedAtStart)) if (!remoteKeys.has(key)) cleared.add(key);
           changes += applyWatchedBaseline(host, rows, acceptPlay);
           if (opts.pushWatched) changes += await pushMissingWatched(api2, host, rows, guard, remoteRemoved);
         }
@@ -16036,7 +16047,7 @@
         host.writeJson(UNMARKED_KEY, fresh);
       }
       host.log(`synk (${opts.reason}): ${baseline ? "baslinje" : "journal"}, ${changes} \xE4ndringar`);
-      return { status: "done", changes };
+      return { status: "done", changes, playingStamp: acts.playing };
     } catch (error) {
       if (error instanceof ScopeChanged) return skip("profilen byttes under k\xF6rningen");
       const result = error instanceof SyncAbort ? error.result : null;
@@ -16050,6 +16061,23 @@
     } finally {
       running.delete(scope);
     }
+  }
+  function createShowResolver(api2, host, showMap) {
+    const missing = /* @__PURE__ */ new Set();
+    return async (wtId) => {
+      const known = showMap[String(wtId)];
+      if (known) return known;
+      if (missing.has(wtId)) return null;
+      const result = await api2.call("GET", `/shows/${wtId}`);
+      if (!result.ok && result.status !== 404) must(result);
+      const tmdb = result.ok ? idsOf(result.data?.ids).tmdbId : null;
+      if (tmdb) showMap[String(wtId)] = tmdb;
+      else {
+        missing.add(wtId);
+        host.log(`synk: serie ${wtId} saknar TMDb-id \u2014 avsnittet hoppas \xF6ver`);
+      }
+      return tmdb;
+    };
   }
   async function readJournal(api2, from, seen) {
     const all = [];
@@ -16193,21 +16221,7 @@
     return { changes, ids: { shows: showPlan.nextIds, movies: moviePlan.nextIds } };
   }
   async function applyJournal(api2, host, entries, ctx) {
-    const missingShows = /* @__PURE__ */ new Set();
-    const showTmdb = async (wtId) => {
-      const known = ctx.showMap[String(wtId)];
-      if (known) return known;
-      if (missingShows.has(wtId)) return null;
-      const result = await api2.call("GET", `/shows/${wtId}`);
-      if (!result.ok && result.status !== 404) must(result);
-      const tmdb = result.ok ? idsOf(result.data?.ids).tmdbId : null;
-      if (tmdb) ctx.showMap[String(wtId)] = tmdb;
-      else {
-        missingShows.add(wtId);
-        host.log(`synk: serie ${wtId} saknar TMDb-id \u2014 avsnittet hoppas \xF6ver`);
-      }
-      return tmdb;
-    };
+    const showTmdb = createShowResolver(api2, host, ctx.showMap);
     const watched = /* @__PURE__ */ new Map();
     const planning = /* @__PURE__ */ new Map();
     const watchedMovieIds = /* @__PURE__ */ new Set();
@@ -16601,34 +16615,35 @@
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/import-card.ts
   var IMPORT_THRESHOLD = 20;
   var IMPORT_DISMISSED_KEY = "wetrakr_import_dismissed";
-  var IMPORT_URL = "https://wetrakr.com";
+  var IMPORT_URL = "https://wetrakr.com/settings/data";
   function shouldOfferImport(v) {
     return v.traktConnected && !v.dismissed && v.remoteWatchedCount != null && v.remoteWatchedCount < IMPORT_THRESHOLD;
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/oauth.ts
   var obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
-  function createWetrakrTransport(api2, clientId, readRefreshToken) {
+  function createWetrakrTransport(api2, clientId, readRefreshToken, freshAccessToken) {
     const reply = (r) => ({ status: r.status, data: obj2(r.ok ? r.data : r.data) });
     return {
       async device() {
-        const r = reply(await api2.call("POST", "/oauth/device/code", { body: { client_id: clientId }, anonymous: true }));
+        const r = reply(await api2.call("POST", "/oauth/device/code", { body: { client_id: clientId }, anonymous: true, noPause: true }));
         if (typeof r.data.verification_url === "string" && r.data.verification_uri === void 0) r.data.verification_uri = r.data.verification_url;
         if (r.status === 429 && !r.data.error) r.data.error = "too_many_requests";
         return r;
       },
       async token(form) {
         if (form.grant_type === "refresh_token") {
-          const r2 = reply(await api2.call("POST", "/oauth/token/refresh", { body: { refresh_token: form.refresh_token, client_id: clientId }, anonymous: true }));
+          const r2 = reply(await api2.call("POST", "/oauth/token/refresh", { body: { refresh_token: form.refresh_token, client_id: clientId }, anonymous: true, noPause: true }));
           if (r2.status >= 400 && r2.status < 500 && r2.status !== 429) r2.data.error = "invalid_grant";
           return r2;
         }
-        const r = reply(await api2.call("POST", "/oauth/device/token", { body: { code: form.code ?? form.device_code, client_id: clientId }, anonymous: true }));
+        const r = reply(await api2.call("POST", "/oauth/device/token", { body: { code: form.code ?? form.device_code, client_id: clientId }, anonymous: true, noPause: true }));
         if (r.status === 404 || r.status === 409) r.data.error = "expired_token";
         return r;
       },
       async revoke(form) {
-        return reply(await api2.call("POST", "/oauth/logout", { body: { refresh_token: readRefreshToken() }, token: form.token ?? null }));
+        const token = await freshAccessToken?.().catch(() => null) ?? form.token ?? null;
+        return reply(await api2.call("POST", "/oauth/logout", { body: { refresh_token: readRefreshToken() }, token, noPause: true }));
       }
     };
   }
@@ -16680,8 +16695,12 @@
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/playing.ts
   async function pullPlayingList(deps) {
     if (!deps.enabled || !deps.importer) return;
-    const acts = await deps.api.call("GET", "/sync/last_activities");
-    const stamp = acts.ok ? parseActivities(acts.data).playing : null;
+    let stamp;
+    if (deps.knownStamp !== void 0) stamp = deps.knownStamp;
+    else {
+      const acts = await deps.api.call("GET", "/sync/last_activities");
+      stamp = acts.ok ? parseActivities(acts.data).playing : null;
+    }
     if (!deps.force && stamp && stamp === deps.getStamp()) return;
     const movies = await deps.api.call("GET", "/sync/tracking/playing/movies", { query: { limit: 100 } });
     if (!movies.ok) {
@@ -16723,6 +16742,9 @@
       expired: () => storage.get(SESSION_EXPIRED_KEY) === "1"
     };
   }
+  function connectionAfterAuthFailure(hasToken, current2) {
+    return hasToken ? current2 : "bad-key";
+  }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/prefs.ts
   function prefKeys(prefix) {
@@ -16741,6 +16763,13 @@
         onChange();
       }
     };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/first-connect.ts
+  var KINDS = ["scrobble", "watched", "watchlist"];
+  function kindsToEnableOnFirstConnect(get) {
+    const keys2 = prefKeys("wetrakr");
+    return KINDS.every((k) => get(keys2[k]) == null) ? [...KINDS] : [];
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/scheduler.ts
@@ -16890,7 +16919,7 @@
     onUnauthorized: () => device.forceRefresh()
   });
   device = createDeviceAuth({
-    transport: createWetrakrTransport(api, WETRAKR_CLIENT_ID, () => readToken()?.refreshToken ?? null),
+    transport: createWetrakrTransport(api, WETRAKR_CLIENT_ID, () => readToken()?.refreshToken ?? null, () => device.getAccessToken()),
     scope: "",
     fallbackVerificationUri: "https://wetrakr.com/activate",
     readToken,
@@ -16904,7 +16933,10 @@
     cancel: (handle) => window.clearTimeout(handle),
     clientId: WETRAKR_CLIENT_ID,
     log,
-    onConnected: () => checkConnection(),
+    onConnected: () => {
+      for (const kind of kindsToEnableOnFirstConnect((k) => getScopedStorageItem(k))) prefs.setOn(kind, true);
+      return checkConnection();
+    },
     scopeId: () => getActiveProfileId()
   });
   var hasAuth = () => device.hasToken();
@@ -16994,11 +17026,11 @@
       writeJson(LAST_SYNC_KEY, { at: patch.lastSyncAt, changes: patch.lastChanges });
       if (status.get().connection === "bad-key") patch.connection = "ok";
     }
-    if (out.status === "failed" && out.authFailed) patch.connection = "bad-key";
+    if (out.status === "failed" && out.authFailed) patch.connection = connectionAfterAuthFailure(device.hasToken(), status.get().connection);
     status.set(patch);
-    if (out.status === "done" || out.status === "unchanged") await pullContinueWatching(opts.full === true);
+    if (out.status === "done" || out.status === "unchanged") await pullContinueWatching(opts.full === true, out.playingStamp);
   }
-  async function pullContinueWatching(force) {
+  async function pullContinueWatching(force, knownStamp) {
     if (!prefs.isOn("watched") || !hasAuth() || api.pausedUntil() > Date.now()) return;
     await pullPlayingList({
       api,
@@ -17007,7 +17039,8 @@
       getStamp: () => getScopedStorageItem(PLAYING_STAMP_KEY),
       setStamp: (stamp) => setScopedStorageItem(PLAYING_STAMP_KEY, stamp),
       log,
-      force
+      force,
+      ...knownStamp !== void 0 ? { knownStamp } : {}
     }).catch((error) => log(`forts\xE4tt titta: ${error instanceof Error ? error.message : String(error)}`));
   }
   async function disconnect() {
@@ -17163,6 +17196,13 @@
     },
     importOpen: { en: "Open wetrakr.com", sv: "\xD6ppna wetrakr.com", de: "wetrakr.com \xF6ffnen", fr: "Ouvrir wetrakr.com", es: "Abrir wetrakr.com" },
     importDismiss: { en: "Not now", sv: "Inte nu", de: "Nicht jetzt", fr: "Pas maintenant", es: "Ahora no" },
+    disconnectConfirmBody: {
+      en: "Lumovi stops sending to WeTrakr on this device and removes the login and WeTrakr sync data here. Your history on WeTrakr and in Lumovi stays.",
+      sv: "Lumovi slutar skicka till WeTrakr p\xE5 den h\xE4r enheten och tar bort inloggningen och WeTrakr-synkens data h\xE4r. Din historik p\xE5 WeTrakr och i Lumovi ligger kvar.",
+      de: "Lumovi sendet auf diesem Ger\xE4t nichts mehr an WeTrakr und entfernt hier die Anmeldung und die WeTrakr-Sync-Daten. Dein Verlauf auf WeTrakr und in Lumovi bleibt erhalten.",
+      fr: "Lumovi n\u2019envoie plus rien \xE0 WeTrakr sur cet appareil et y supprime la connexion et les donn\xE9es de synchro WeTrakr. Votre historique sur WeTrakr et dans Lumovi est conserv\xE9.",
+      es: "Lumovi deja de enviar a WeTrakr en este dispositivo y borra aqu\xED el inicio de sesi\xF3n y los datos de sincronizaci\xF3n de WeTrakr. Tu historial en WeTrakr y en Lumovi se conserva."
+    },
     dataFromWetrakr: { en: "Data from WeTrakr", sv: "Data fr\xE5n WeTrakr", de: "Daten von WeTrakr", fr: "Donn\xE9es de WeTrakr", es: "Datos de WeTrakr" },
     errorOffline: {
       en: "Could not reach WeTrakr",
@@ -17586,7 +17626,7 @@
     }
     rows.push(
       { t: "action", label: S.pluginName, hint: S.tvConnectedHint, value: connectionTitle(view.status, view.hasAuth) },
-      { t: "action", label: S.disconnect, danger: true, run: actions.disconnect, confirm: { title: S.disconnect, body: S.notConnectedBody, confirmLabel: S.disconnect } }
+      { t: "action", label: S.disconnect, danger: true, run: actions.disconnect, confirm: { title: S.disconnect, body: S.disconnectConfirmBody, confirmLabel: S.disconnect } }
     );
     if (view.offerImport) {
       rows.push(
