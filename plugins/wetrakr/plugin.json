@@ -1,0 +1,19 @@
+{
+  "id": "com.lumio.wetrakr",
+  "slug": "wetrakr",
+  "name": { "en": "WeTrakr", "sv": "WeTrakr", "de": "WeTrakr", "fr": "WeTrakr", "es": "WeTrakr" },
+  "version": "0.1.0",
+  "description": {
+    "en": "Scrobble playback and sync watched titles, your watchlist and Continue watching with WeTrakr.",
+    "sv": "Scrobbla uppspelning och synka sedda titlar, bevakningslistan och Fortsätt titta med WeTrakr.",
+    "de": "Scrobble die Wiedergabe und synchronisiere gesehene Titel, deine Merkliste und Weiterschauen mit WeTrakr.",
+    "fr": "Scrobblez la lecture et synchronisez les titres vus, votre liste et Reprendre avec WeTrakr.",
+    "es": "Registra la reproducción y sincroniza los títulos vistos, tu lista y Seguir viendo con WeTrakr."
+  },
+  "official": true,
+  "bundled": true,
+  "removable": true,
+  "runtimeBundlePath": "dist/runtime.js",
+  "sdkCapabilities": ["settings-section"],
+  "minAppVersion": "0.1.648"
+}
