@@ -134,6 +134,7 @@ const listDeps = {
   hasAuth,
   region: () => getContentRegion(),
   scope: () => getActiveProfileId(),
+  generation: () => listCache.generation(),
   readJson: <T,>(key: string) => listCache.readJson<T>(key),
   writeJson: (key: string, value: unknown) => listCache.writeJson(key, value),
   now: () => Date.now(),
@@ -210,6 +211,8 @@ export async function checkConnection(): Promise<void> {
   if (getActiveProfileId() !== scope) return
   if (result.ok) {
     const account = parseAccount(result.data)
+    // Ett annat konto än cachen hör till: förra kontots listor bort först.
+    if (account.accountKey && listCache.rememberAccount(account.accountKey)) notifyCalendarSourcesChanged()
     if (account.plan && account.plan !== listCache.readJson<string>(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan)
     status.set({ connection: 'ok', username: account.username, supporter: false, accountKey: account.accountKey })
     void refreshImportOffer()
@@ -261,6 +264,7 @@ export async function disconnect(): Promise<void> {
   for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key)
   // Listornas och kalenderns cache (inkl. planen), och kalendrarna tappar filmerna.
   listCache.clear()
+  removeScopedStorageItem('wetrakr_list_account')
   notifyCalendarSourcesChanged()
   remoteWatchedCount = null
   status.set({ lastSyncAt: null, lastChanges: 0 })

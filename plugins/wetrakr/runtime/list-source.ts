@@ -20,6 +20,9 @@ const MINUTE = 60_000
 const OWN_TTL = 15 * MINUTE
 const CATALOG_TTL = 6 * 60 * MINUTE
 const LIMIT = 100
+const META_MAX = 200
+/** Väljaren väntar högst så här länge på kontots listor; sedan visas resten ändå. */
+const CATALOG_WAIT_MS = 5_000
 const UPCOMING_DAYS = 30
 const UPCOMING_PER_DAY = 4
 const BADGE_MAX = 14
@@ -274,6 +277,8 @@ export function createListSource(deps: {
   region(): Promise<string>
   /** Aktiv profil — ett svar som kommer efter ett profilbyte skrivs inte. */
   scope(): string | null
+  /** Listcachens generation — ökar vid frånkoppling; ett svar från före den skrivs inte. */
+  generation?(): number
   readJson<T>(key: string): T | null
   writeJson(key: string, value: unknown): void
   now(): number
@@ -281,6 +286,9 @@ export function createListSource(deps: {
   log(message: string): void
 }) {
   const inflight = new Map<string, Promise<ListItem[] | null>>()
+  const gen = () => deps.generation?.() ?? 0
+  /** Rader vars senaste läsning föll tillfälligt — underrubriken säger det. */
+  const failedIds = new Set<string>()
   /** Rader lästa i den här sessionen — de som forgetLists kan behöva glömma. */
   const loadedIds = new Set<string>()
   let catalogJob: Promise<Catalog | null> | null = null
@@ -292,7 +300,9 @@ export function createListSource(deps: {
   }
   function saveMeta(entries: Array<[string, Meta]>) {
     if (entries.length === 0) return
-    deps.writeJson(META_KEY, { ...readMeta(), ...Object.fromEntries(entries) })
+    const merged = Object.entries({ ...readMeta(), ...Object.fromEntries(entries) })
+    // Taket: de senast sedda listorna står sist i objektet och behålls.
+    deps.writeJson(META_KEY, Object.fromEntries(merged.slice(-META_MAX)))
   }
 
   function describe(id: string): ListInfo | null {
@@ -318,7 +328,9 @@ export function createListSource(deps: {
       case 'mine':
       case 'list': {
         const meta = readMeta()[id]
-        if (!meta) return null
+        // Namnet finns inte här (annan enhet, efter frånkoppling): raden får
+        // ett allmänt namn tills väljaren läst listorna igen.
+        if (!meta) return { ...base, name: pick(S.listUnknown, l), dynamic: false, group: parsed.kind === 'mine' ? GROUPS.mine : GROUPS.popular }
         return { ...base, name: meta.name, description: attribution(meta.owner), owner: meta.owner, itemCount: meta.itemCount, dynamic: false, group: meta.group === 'mine' ? GROUPS.mine : GROUPS.popular }
       }
     }
@@ -329,6 +341,7 @@ export function createListSource(deps: {
     if (cached && deps.now() - cached.fetchedAt < OWN_TTL) return cached
     catalogJob ??= (async () => {
       const scope = deps.scope()
+      const startGen = gen()
       const vip = isVip(deps.plan())
       const get = (path: string, query?: Record<string, string | number>) => deps.api.call<unknown>('GET', path, query ? { query } : {})
       const [own, liked, followed, trending] = await Promise.all([
@@ -337,7 +350,7 @@ export function createListSource(deps: {
         vip ? get('/sync/lists/followed') : Promise.resolve(null),
         get('/lists/trending', { limit: 20 }),
       ])
-      if (deps.scope() !== scope) return null
+      if (deps.scope() !== scope || gen() !== startGen) return null
       const part = (result: ApiResult<unknown> | null, previous: ListRow[] | undefined) => {
         if (!result) return []
         if (result.ok) return parseLists(result.data)
@@ -395,20 +408,25 @@ export function createListSource(deps: {
     const key = `${scope ?? ''}|${id}`
     const running = inflight.get(key)
     if (running) return running
+    const startGen = gen()
     const job = (async () => {
       const result = await fetchItems(parsed)
-      // Profilbyte under anropet: svaret hör till förra profilen.
-      if (deps.scope() !== scope) return null
+      // Profilbyte eller frånkoppling under anropet: svaret hör inte hit längre.
+      if (deps.scope() !== scope || gen() !== startGen) return null
+      const region = result.region ? { region: result.region } : {}
       if (result.ok) {
         const items = result.map ? result.map(result.data) : []
-        deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items, ...(result.region ? { region: result.region } : {}) })
+        deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items, ...region })
+        failedIds.delete(id)
         return items
       }
       deps.log(`lista ${id}: ${result.error}`)
       if (PERMANENT.has(result.status)) {
-        deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: [] })
+        deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: [], ...region })
+        failedIds.delete(id)
         return []
       }
+      failedIds.add(id)
       return null
     })().catch((error: unknown) => {
       deps.log(`lista ${id}: ${error instanceof Error ? error.message : String(error)}`)
@@ -427,7 +445,10 @@ export function createListSource(deps: {
         ...(Object.keys(DISCOVER) as DiscoverKind[]).flatMap((k) => [`discover:${k}:movie`, `discover:${k}:show`]),
         'upcoming',
       ]
-      const catalog = await loadCatalog().catch(() => null)
+      const catalog = await Promise.race([
+        loadCatalog().catch(() => null),
+        new Promise<Catalog | null>((resolve) => setTimeout(() => resolve(deps.readJson<Catalog>(CATALOG_KEY)), CATALOG_WAIT_MS)),
+      ])
       const vip = isVip(deps.plan())
       const meta: Array<[string, Meta]> = []
       const add = (prefix: 'mine' | 'list', rows: ListRow[] | undefined, group: Meta['group']) => {
@@ -494,8 +515,10 @@ export function createListSource(deps: {
 
     describeList(id: string): ListInfo | null {
       const info = describe(id)
-      if (!info || deps.hasAuth()) return info
-      return { ...info, description: pick(S.listConnectHint, deps.lang()) }
+      if (!info) return null
+      if (!deps.hasAuth()) return { ...info, description: pick(S.listConnectHint, deps.lang()) }
+      if (failedIds.has(id)) return { ...info, description: `${info.description ?? pick(S.pluginName, deps.lang())} · ${pick(S.listReadFailed, deps.lang())}` }
+      return info
     },
   }
 }

@@ -6,8 +6,8 @@ import { LIST_CACHE_PREFIX } from './list-source'
 /// DIGITAL release (`release_type=4`) i fönstret, i Lumovis region. De visas i
 /// appens kalender, Kommer snart och schemapanelen.
 ///
-/// `mode=following` ger bara användarens egna titlar i ett anrop per högst 31
-/// dagar — billigare än att läsa hela Planerad och slå upp varje films datum.
+/// `mode=following` ger bara användarens egna titlar i ett anrop per
+/// kalendermånad — billigare än att läsa hela Planerad och slå upp varje films datum.
 /// Redan sedda filmer hoppas över.
 
 export interface CalendarMovie {
@@ -19,7 +19,6 @@ export interface CalendarMovie {
 }
 
 const TTL = 15 * 60_000
-const MAX_DAYS = 31
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w342'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const cacheKey = (start: string, end: string) => `${LIST_CACHE_PREFIX}cal_${start}_${end}`
@@ -31,16 +30,20 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 const parseYmd = (ymd: string) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y!, m! - 1, d!) }
 const ymd = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
-/** Fönstret i bitar om högst 31 dagar, båda ändar med. */
+/**
+ * Fönstret i hela kalendermånader (högst 31 dagar, WeTrakrs gräns). Månaderna
+ * är fasta, så kalendern, Kommer snart och schemapanelen delar samma bitar i
+ * cachen i stället för att skriva en ny nyckel för varje fönster.
+ */
 export function splitWindow(from: string, to: string): Array<[string, string]> {
   const out: Array<[string, string]> = []
-  let start = parseYmd(from)
+  const first = parseYmd(from)
   const end = parseYmd(to)
-  while (start <= end) {
-    const stop = new Date(start.getFullYear(), start.getMonth(), start.getDate() + MAX_DAYS - 1)
-    const last = stop < end ? stop : end
-    out.push([ymd(start), ymd(last)])
-    start = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)
+  let month = new Date(first.getFullYear(), first.getMonth(), 1)
+  while (month <= end) {
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
+    out.push([ymd(month), ymd(last)])
+    month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
   }
   return out
 }
@@ -80,6 +83,8 @@ export function createCalendarSource(deps: {
   hasAuth(): boolean
   region(): Promise<string>
   scope(): string | null
+  /** Listcachens generation — ökar vid frånkoppling; ett svar från före den skrivs inte. */
+  generation?(): number
   readJson<T>(key: string): T | null
   writeJson(key: string, value: unknown): void
   now(): number
@@ -92,9 +97,10 @@ export function createCalendarSource(deps: {
     const key = `${scope ?? ''}|${start}|${end}|${region}`
     const running = inflight.get(key)
     if (running) return running
+    const gen = deps.generation?.() ?? 0
     const job = (async () => {
       const result = await deps.api.call<unknown>('GET', '/calendar/movies', { query: { start, end, mode: 'following', release_type: '4', region } })
-      if (deps.scope() !== scope) return null
+      if (deps.scope() !== scope || (deps.generation?.() ?? 0) !== gen) return null
       if (!result.ok) throw new Error(`kalender ${start}–${end}: ${result.error}`)
       const movies = parseDays(result.data)
       deps.writeJson(cacheKey(start, end), { fetchedAt: deps.now(), region, movies } satisfies Cached)
@@ -123,7 +129,11 @@ export function createCalendarSource(deps: {
       // anropet pågår ger inga filmer och skriver inget i den nya profilen.
       const scope = deps.scope()
       const region = await deps.region()
-      const parts = await Promise.all(splitWindow(from, to).map(([start, end]) => chunk(start, end, region, scope)))
+      // En månad som inte gick att läsa tar inte bort de andra; föll alla kastar
+      // vi, så att appen försöker igen om en stund.
+      const settled = await Promise.allSettled(splitWindow(from, to).map(([start, end]) => chunk(start, end, region, scope)))
+      const parts = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+      if (parts.length === 0 && settled.length > 0) throw (settled[0] as PromiseRejectedResult).reason
       return parts.flat().filter((movie) => movie.releaseDate >= from && movie.releaseDate <= to)
     },
   }

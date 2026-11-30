@@ -16,7 +16,7 @@ function setup(opts: { auth?: boolean; plan?: string | null; lang?: string; repl
   const calls: Call[] = []
   const replies: Record<string, Reply> = { ...opts.replies }
   const stores: Record<string, Map<string, unknown>> = { a: new Map(), b: new Map() }
-  const state = { auth: opts.auth ?? true, plan: opts.plan ?? 'free', scope: 'a', now: NOW, lang: opts.lang ?? 'sv', region: 'US' }
+  const state = { auth: opts.auth ?? true, plan: opts.plan ?? 'free', scope: 'a', now: NOW, lang: opts.lang ?? 'sv', region: 'US', generation: 0 }
   const api = {
     async call<T>(method: string, path: string, o?: { query?: Record<string, string | number | boolean> }): Promise<ApiResult<T>> {
       calls.push({ method, path, query: o?.query })
@@ -32,6 +32,7 @@ function setup(opts: { auth?: boolean; plan?: string | null; lang?: string; repl
     plan: () => state.plan,
     region: async () => state.region,
     scope: () => state.scope,
+    generation: () => state.generation,
     readJson: <T,>(key: string) => (stores[state.scope]!.get(key) as T | undefined) ?? null,
     writeJson: (key: string, value: unknown) => { if (value === null) stores[state.scope]!.delete(key); else stores[state.scope]!.set(key, value) },
     now: () => state.now,
@@ -116,7 +117,7 @@ describe('väljaren', () => {
 
   it('describeList läser listans namn ur cachen efter väljaren', async () => {
     const { source } = setup({ replies: lists })
-    expect(source.describeList('list:17599')).toBeNull()
+    expect(source.describeList('list:17599')).toMatchObject({ name: 'WeTrakr-lista' })
     await source.listLists()
     expect(source.describeList('list:17599')).toMatchObject({ name: '1001 Greatest' })
     expect(source.describeList('discover:popular:show')).toMatchObject({ name: 'Populära serier' })
@@ -365,5 +366,56 @@ describe('steg 3: socialt och bibliotek', () => {
     source.forgetLists(['favorites:', 'ratings:'])
     expect((await source.loadList('favorites:movies')).map((i) => i.title)).toEqual(['A', 'B'])
     expect(calls).toHaveLength(2)
+  })
+})
+
+describe('listkällan: granskning steg 2', () => {
+  it('egen eller gillad lista utan namn i cachen (annan enhet, efter frånkoppling) får ett namn och anslutningshintet (M2)', () => {
+    const connected = setup()
+    expect(connected.source.describeList('mine:18120')).toMatchObject({ name: 'WeTrakr-lista', group: { id: 'mine' } })
+    const off = setup({ auth: false })
+    expect(off.source.describeList('list:17599')).toMatchObject({ name: 'WeTrakr-lista', description: 'Anslut WeTrakr för att visa raden' })
+  })
+
+  it('Kommande: en permanent vägran cachas med regionen, så den inte frågas vid varje visning (M3)', async () => {
+    const { source, calls } = setup({ replies: { '/calendar/movies': fail(403) } })
+    await source.loadList('upcoming')
+    await source.loadList('upcoming')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('ett tillfälligt fel syns i underrubriken tills raden lästs (M4)', async () => {
+    const { source, replies } = setup({ replies: { '/discover/popular': fail(0, 'nät') } })
+    expect(await source.loadList('discover:popular:movie')).toEqual([])
+    expect(source.describeList('discover:popular:movie')?.description).toBe('WeTrakr · Kunde inte läsas just nu')
+    replies['/discover/popular'] = ok([movie(1, 10, 'A')])
+    await source.loadList('discover:popular:movie')
+    expect(source.describeList('discover:popular:movie')?.description).toBe('WeTrakr')
+  })
+
+  it('väljaren väntar inte på en hängande kontolista (M5)', async () => {
+    const { source } = setup({ replies: { '/sync/lists': () => new Promise(() => {}), '/sync/lists/liked': () => new Promise(() => {}), '/lists/trending': () => new Promise(() => {}) } })
+    const started = Date.now()
+    const out = await source.listLists()
+    expect(Date.now() - started).toBeLessThan(7_000)
+    expect(out.map((l) => l.id)).toContain('discover:trending:movie')
+  }, 10_000)
+
+  it('ett svar efter frånkoppling skrivs inte (I3)', async () => {
+    let release: ((r: ApiResult<unknown>) => void) | undefined
+    const { source, stores, state } = setup({ replies: { '/sync/tracking/planning/movies': () => new Promise((r) => { release = r }) } })
+    const pending = source.loadList('status:planning:movies')
+    while (!release) await new Promise((r) => setTimeout(r, 0))
+    state.generation += 1
+    release(ok([movie(1, 10, 'Gammalt konto')]))
+    expect(await pending).toEqual([])
+    expect([...stores.a!.keys()].filter((k) => k.startsWith('wetrakr_list_items'))).toEqual([])
+  })
+
+  it('namncachen har ett tak (M7)', async () => {
+    const many = Array.from({ length: 260 }, (_, i) => ({ id: 1000 + i, name: `L${i}` }))
+    const { source, stores } = setup({ replies: { '/sync/lists': ok(many) } })
+    await source.listLists()
+    expect(Object.keys(stores.a!.get('wetrakr_list_meta') as object).length).toBeLessThanOrEqual(200)
   })
 })

@@ -6454,50 +6454,6 @@
     }
   });
 
-  // lib/content-region.ts
-  function getContentRegion() {
-    if (cached) return Promise.resolve(cached);
-    inflight ?? (inflight = (async () => {
-      try {
-        const response = await fetch("/api/env-settings");
-        if (!response.ok) return FALLBACK;
-        const body = await response.json();
-        const raw = typeof body?.TMDB_REGION === "string" ? body.TMDB_REGION.trim().toUpperCase() : "";
-        const region = /^[A-Z]{2}$/.test(raw) ? raw : FALLBACK;
-        cached = region;
-        return region;
-      } catch {
-        return FALLBACK;
-      } finally {
-        inflight = null;
-      }
-    })());
-    return inflight;
-  }
-  var FALLBACK, cached, inflight;
-  var init_content_region = __esm({
-    "lib/content-region.ts"() {
-      "use strict";
-      FALLBACK = "SE";
-      cached = null;
-      inflight = null;
-    }
-  });
-
-  // lib/calendar-source-signal.ts
-  function notifyCalendarSourcesChanged() {
-    epoch += 1;
-    for (const listener of [...listeners2]) listener();
-  }
-  var epoch, listeners2;
-  var init_calendar_source_signal = __esm({
-    "lib/calendar-source-signal.ts"() {
-      "use strict";
-      epoch = 0;
-      listeners2 = /* @__PURE__ */ new Set();
-    }
-  });
-
   // ../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/tv-focus-shim.ts
   var init_tv_focus_shim = __esm({
     "../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/tv-focus-shim.ts"() {
@@ -7367,7 +7323,7 @@
 
   // lib/pip.ts
   function notify() {
-    for (const fn of listeners3) fn();
+    for (const fn of listeners2) fn();
   }
   function isTvDocument() {
     if (typeof document === "undefined") return false;
@@ -7419,7 +7375,7 @@
     }
     return false;
   }
-  var backendOverride, current, active, listeners3;
+  var backendOverride, current, active, listeners2;
   var init_pip = __esm({
     "lib/pip.ts"() {
       "use strict";
@@ -7431,7 +7387,7 @@
       backendOverride = null;
       current = null;
       active = false;
-      listeners3 = /* @__PURE__ */ new Set();
+      listeners2 = /* @__PURE__ */ new Set();
       if (typeof window !== "undefined") {
         ;
         window.__lumioPip = onNative;
@@ -7582,6 +7538,50 @@
       init_tv_focus_shim();
       init_tv_scene();
       init_jsx_runtime_shim();
+    }
+  });
+
+  // lib/content-region.ts
+  function getContentRegion() {
+    if (cached) return Promise.resolve(cached);
+    inflight ?? (inflight = (async () => {
+      try {
+        const response = await fetch("/api/env-settings");
+        if (!response.ok) return FALLBACK;
+        const body = await response.json();
+        const raw = typeof body?.TMDB_REGION === "string" ? body.TMDB_REGION.trim().toUpperCase() : "";
+        const region = /^[A-Z]{2}$/.test(raw) ? raw : FALLBACK;
+        cached = region;
+        return region;
+      } catch {
+        return FALLBACK;
+      } finally {
+        inflight = null;
+      }
+    })());
+    return inflight;
+  }
+  var FALLBACK, cached, inflight;
+  var init_content_region = __esm({
+    "lib/content-region.ts"() {
+      "use strict";
+      FALLBACK = "SE";
+      cached = null;
+      inflight = null;
+    }
+  });
+
+  // lib/calendar-source-signal.ts
+  function notifyCalendarSourcesChanged() {
+    epoch += 1;
+    for (const listener of [...listeners3]) listener();
+  }
+  var epoch, listeners3;
+  var init_calendar_source_signal = __esm({
+    "lib/calendar-source-signal.ts"() {
+      "use strict";
+      epoch = 0;
+      listeners3 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -15579,6 +15579,15 @@
   });
 
   // lib/plugin-sdk.ts
+  function getContentRegion2() {
+    const host = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.getContentRegion;
+    return host ? host() : getContentRegion();
+  }
+  function notifyCalendarSourcesChanged2() {
+    const host = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.notifyCalendarSourcesChanged;
+    if (host) host();
+    else notifyCalendarSourcesChanged();
+  }
   function waitForStartIdle2() {
     const host = typeof window !== "undefined" ? window.__lumioPluginRuntime?.sdk?.waitForStartIdle : void 0;
     return host ? host() : waitForStartIdle();
@@ -15602,8 +15611,6 @@
       init_timing();
       init_profile_storage_shim();
       init_i18n();
-      init_content_region();
-      init_calendar_source_signal();
       init_tv_focus_shim();
       init_pip();
       init_plugin_registry();
@@ -15616,6 +15623,8 @@
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
+      init_content_region();
+      init_calendar_source_signal();
       init_settings();
       init_tv_focus_shim();
       init_tv_hold();
@@ -16274,6 +16283,17 @@
     listLastShows: { en: "Newly added series", sv: "Senast tillagda serier", de: "Neu hinzugef\xFCgte Serien", fr: "S\xE9ries ajout\xE9es r\xE9cemment", es: "Series a\xF1adidas recientemente" },
     listRecommendedMovies: { en: "Recommended movies for you", sv: "Rekommenderade filmer f\xF6r dig", de: "Empfohlene Filme f\xFCr dich", fr: "Films recommand\xE9s pour vous", es: "Pel\xEDculas recomendadas para ti" },
     listRecommendedShows: { en: "Recommended series for you", sv: "Rekommenderade serier f\xF6r dig", de: "Empfohlene Serien f\xFCr dich", fr: "S\xE9ries recommand\xE9es pour vous", es: "Series recomendadas para ti" },
+    listGroupFriends: { en: "Friends", sv: "V\xE4nner", de: "Freunde", fr: "Amis", es: "Amigos" },
+    listGroupLibrary: { en: "My library", sv: "Mitt bibliotek", de: "Meine Sammlung", fr: "Ma collection", es: "Mi colecci\xF3n" },
+    listFriendsFeed: { en: "Friends activity", sv: "V\xE4nners aktivitet", de: "Aktivit\xE4t von Freunden", fr: "Activit\xE9 des amis", es: "Actividad de amigos" },
+    listFavoritesMovies: { en: "Favorites: movies", sv: "Favoriter: filmer", de: "Favoriten: Filme", fr: "Favoris : films", es: "Favoritos: pel\xEDculas" },
+    listFavoritesShows: { en: "Favorites: series", sv: "Favoriter: serier", de: "Favoriten: Serien", fr: "Favoris : s\xE9ries", es: "Favoritos: series" },
+    listRatingsMovies: { en: "My ratings: movies", sv: "Mina betyg: filmer", de: "Meine Bewertungen: Filme", fr: "Mes notes : films", es: "Mis valoraciones: pel\xEDculas" },
+    listRatingsShows: { en: "My ratings: series", sv: "Mina betyg: serier", de: "Meine Bewertungen: Serien", fr: "Mes notes : s\xE9ries", es: "Mis valoraciones: series" },
+    listLibraryMovies: { en: "Library: movies", sv: "Bibliotek: filmer", de: "Sammlung: Filme", fr: "Collection : films", es: "Colecci\xF3n: pel\xEDculas" },
+    listLibraryShows: { en: "Library: series", sv: "Bibliotek: serier", de: "Sammlung: Serien", fr: "Collection : s\xE9ries", es: "Colecci\xF3n: series" },
+    listUnknown: { en: "WeTrakr list", sv: "WeTrakr-lista", de: "WeTrakr-Liste", fr: "Liste WeTrakr", es: "Lista de WeTrakr" },
+    listReadFailed: { en: "Could not be read right now", sv: "Kunde inte l\xE4sas just nu", de: "Gerade nicht lesbar", fr: "Illisible pour le moment", es: "No se pudo leer ahora" },
     listSourceLabel: { en: "WeTrakr lists", sv: "WeTrakr-listor", de: "WeTrakr-Listen", fr: "Listes WeTrakr", es: "Listas de WeTrakr" }
   };
   function pick2(text2, lang) {
@@ -16296,6 +16316,8 @@
   var OWN_TTL = 15 * MINUTE;
   var CATALOG_TTL = 6 * 60 * MINUTE;
   var LIMIT = 100;
+  var META_MAX = 200;
+  var CATALOG_WAIT_MS = 5e3;
   var UPCOMING_DAYS = 30;
   var UPCOMING_PER_DAY = 4;
   var BADGE_MAX = 14;
@@ -16326,7 +16348,14 @@
     discover: { id: "discover", label: S.listGroupDiscover },
     upcoming: { id: "upcoming", label: S.listGroupUpcoming },
     popular: { id: "popular-lists", label: S.listGroupPopularLists },
-    connect: { id: "connect", label: S.pluginName }
+    connect: { id: "connect", label: S.pluginName },
+    friends: { id: "friends", label: S.listGroupFriends },
+    library: { id: "library", label: S.listGroupLibrary }
+  };
+  var PERSONAL = {
+    favorites: { movies: S.listFavoritesMovies, shows: S.listFavoritesShows },
+    ratings: { movies: S.listRatingsMovies, shows: S.listRatingsShows },
+    library: { movies: S.listLibraryMovies, shows: S.listLibraryShows }
   };
   var LOCALE = { sv: "sv-SE", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES" };
   var localeOf = (lang) => LOCALE[lang.slice(0, 2)] ?? "en-GB";
@@ -16334,11 +16363,13 @@
     if (id === "next") return { kind: "next" };
     if (id === "upcoming") return { kind: "upcoming" };
     if (id === "connect") return { kind: "connect" };
+    if (id === "friends-feed") return { kind: "friends" };
     const [kind, a, b] = id.split(":");
     if (kind === "status") {
       const hit = STATUS_LISTS.find(([s, t]) => s === a && t === b);
       return hit ? { kind: "status", status: hit[0], target: hit[1], name: hit[2] } : null;
     }
+    if ((kind === "favorites" || kind === "ratings" || kind === "library") && (a === "movies" || a === "shows") && b === void 0) return { kind: "personal", which: kind, target: a };
     if (kind === "discover" && a && a in DISCOVER && (b === "movie" || b === "show")) return { kind: "discover", which: a, type: b };
     if ((kind === "mine" || kind === "list") && a && /^\d+$/.test(a) && b === void 0) return { kind, listId: a };
     return null;
@@ -16366,6 +16397,50 @@
   function ratingBadge(rating, lang) {
     if (typeof rating !== "number" || !Number.isFinite(rating)) return null;
     return clip(`\u2605 ${rating.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  }
+  function scoreText(rating, lang) {
+    return Number.isInteger(rating) ? String(rating) : rating.toLocaleString(localeOf(lang), { maximumFractionDigits: 1 });
+  }
+  function mapFriendsFeed(data, lang) {
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const raw of arr2(obj2(data)?.items)) {
+      const e = obj2(raw);
+      const target = str2(e?.target);
+      if (!e || target !== "movie" && target !== "show") continue;
+      const { tmdbId, imdbId } = idsOf(e.ids);
+      const title = str2(e.title);
+      if (!tmdbId || !title) continue;
+      const key = `${target}:${tmdbId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const info = obj2(obj2(e.user)?.info);
+      const who = str2(info?.username) ?? str2(info?.display_name);
+      const rating = typeof e.rating === "number" && e.type === "rating" ? `\u2605 ${scoreText(e.rating, lang)} ` : "";
+      const poster = str2(e.poster_path);
+      out.push({
+        mediaType: target === "movie" ? "movie" : "tv",
+        tmdbId,
+        imdbId,
+        title,
+        posterUrl: poster ? `${POSTER_BASE}${poster}` : null,
+        badge: who ? clip(`${rating}@${who}`) : rating ? clip(rating.trim()) : null
+      });
+      if (out.length >= LIMIT) break;
+    }
+    return out;
+  }
+  function mapMyRatings(data, lang) {
+    const out = [];
+    for (const raw of arr2(data)) {
+      const hit = toItem(raw);
+      if (!hit) continue;
+      const r = obj2(obj2(obj2(hit.source.interactions)?.user)?.rating)?.rating ?? hit.source.rating;
+      if (typeof r === "number" && Number.isFinite(r)) hit.item.badge = clip(`\u2605 ${scoreText(r, lang)}`);
+      out.push(hit.item);
+      if (out.length >= LIMIT) break;
+    }
+    return out;
   }
   function dateBadge(ymd2, lang) {
     const [y, mo, d] = ymd2.split("-").map(Number);
@@ -16427,6 +16502,9 @@
   var isVip = (plan) => plan != null && plan !== "free";
   function createListSource(deps) {
     const inflight2 = /* @__PURE__ */ new Map();
+    const gen = () => deps.generation?.() ?? 0;
+    const failedIds = /* @__PURE__ */ new Set();
+    const loadedIds = /* @__PURE__ */ new Set();
     let catalogJob = null;
     const attribution = (owner) => owner ? `${pick2(S.pluginName, deps.lang())} \xB7 ${owner}` : pick2(S.pluginName, deps.lang());
     function readMeta() {
@@ -16434,7 +16512,8 @@
     }
     function saveMeta(entries) {
       if (entries.length === 0) return;
-      deps.writeJson(META_KEY, { ...readMeta(), ...Object.fromEntries(entries) });
+      const merged = Object.entries({ ...readMeta(), ...Object.fromEntries(entries) });
+      deps.writeJson(META_KEY, Object.fromEntries(merged.slice(-META_MAX)));
     }
     function describe(id) {
       const parsed = parseListId(id);
@@ -16452,10 +16531,14 @@
           return { ...base, name: pick2(S.listUpcoming, l), group: GROUPS.upcoming };
         case "discover":
           return { ...base, name: pick2(DISCOVER[parsed.which][parsed.type], l), group: GROUPS.discover };
+        case "friends":
+          return { ...base, name: pick2(S.listFriendsFeed, l), group: GROUPS.friends };
+        case "personal":
+          return { ...base, name: pick2(PERSONAL[parsed.which][parsed.target], l), group: parsed.which === "library" ? GROUPS.library : GROUPS.mine };
         case "mine":
         case "list": {
           const meta = readMeta()[id];
-          if (!meta) return null;
+          if (!meta) return { ...base, name: pick2(S.listUnknown, l), dynamic: false, group: parsed.kind === "mine" ? GROUPS.mine : GROUPS.popular };
           return { ...base, name: meta.name, description: attribution(meta.owner), owner: meta.owner, itemCount: meta.itemCount, dynamic: false, group: meta.group === "mine" ? GROUPS.mine : GROUPS.popular };
         }
       }
@@ -16465,6 +16548,7 @@
       if (cached2 && deps.now() - cached2.fetchedAt < OWN_TTL) return cached2;
       catalogJob ?? (catalogJob = (async () => {
         const scope = deps.scope();
+        const startGen = gen();
         const vip = isVip(deps.plan());
         const get = (path, query) => deps.api.call("GET", path, query ? { query } : {});
         const [own, liked, followed, trending] = await Promise.all([
@@ -16473,7 +16557,7 @@
           vip ? get("/sync/lists/followed") : Promise.resolve(null),
           get("/lists/trending", { limit: 20 })
         ]);
-        if (deps.scope() !== scope) return null;
+        if (deps.scope() !== scope || gen() !== startGen) return null;
         const part = (result, previous) => {
           if (!result) return [];
           if (result.ok) return parseLists(result.data);
@@ -16514,6 +16598,12 @@
           return { ...await get(`/sync/lists/${parsed.listId}/items`, { limit: LIMIT }), map: (d) => mapMedia(d, l) };
         case "list":
           return { ...await get(`/lists/${parsed.listId}/items/all`, { limit: LIMIT }), map: (d) => mapMedia(d, l) };
+        case "friends":
+          return { ...await get("/account/friends/feed", { types_in: "watched,watching,rating,favorite", limit: 60 }), map: (d) => mapFriendsFeed(d, l) };
+        case "personal": {
+          const path = parsed.which === "library" ? `/sync/library/${parsed.target}` : `/sync/${parsed.which}/${parsed.target}`;
+          return { ...await get(path, { limit: LIMIT }), map: (d) => parsed.which === "ratings" ? mapMyRatings(d, l) : mapMedia(d, l) };
+        }
         case "connect":
           return { ok: true, status: 200, data: [], pagination: null, map: () => [] };
       }
@@ -16524,19 +16614,24 @@
       const key = `${scope ?? ""}|${id}`;
       const running2 = inflight2.get(key);
       if (running2) return running2;
+      const startGen = gen();
       const job = (async () => {
         const result = await fetchItems(parsed);
-        if (deps.scope() !== scope) return null;
+        if (deps.scope() !== scope || gen() !== startGen) return null;
+        const region = result.region ? { region: result.region } : {};
         if (result.ok) {
           const items2 = result.map ? result.map(result.data) : [];
-          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: items2, ...result.region ? { region: result.region } : {} });
+          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: items2, ...region });
+          failedIds.delete(id);
           return items2;
         }
         deps.log(`lista ${id}: ${result.error}`);
         if (PERMANENT.has(result.status)) {
-          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: [] });
+          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: [], ...region });
+          failedIds.delete(id);
           return [];
         }
+        failedIds.add(id);
         return null;
       })().catch((error) => {
         deps.log(`lista ${id}: ${error instanceof Error ? error.message : String(error)}`);
@@ -16556,7 +16651,10 @@
           ...Object.keys(DISCOVER).flatMap((k) => [`discover:${k}:movie`, `discover:${k}:show`]),
           "upcoming"
         ];
-        const catalog = await loadCatalog().catch(() => null);
+        const catalog = await Promise.race([
+          loadCatalog().catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(deps.readJson(CATALOG_KEY)), CATALOG_WAIT_MS))
+        ]);
         const vip = isVip(deps.plan());
         const meta = [];
         const add = (prefix, rows, group) => {
@@ -16574,13 +16672,16 @@
         saveMeta(unique);
         const mine = unique.filter(([, m]) => m.group === "mine").map(([id]) => id);
         const popular = unique.filter(([, m]) => m.group === "popular").map(([id]) => id);
-        return [...fixed.slice(0, STATUS_LISTS.length + 1), ...mine, ...fixed.slice(STATUS_LISTS.length + 1), ...popular].map((id) => describe(id)).filter((info) => info != null);
+        const personal = ["favorites:movies", "favorites:shows", "ratings:movies", "ratings:shows"];
+        const social = ["friends-feed", "library:movies", "library:shows"];
+        return [...fixed.slice(0, STATUS_LISTS.length + 1), ...mine, ...personal, ...social, ...fixed.slice(STATUS_LISTS.length + 1), ...popular].map((id) => describe(id)).filter((info) => info != null);
       },
       /** Ur cache; för gammal cache visas och hämtas om i bakgrunden. Okänt id eller ingen anslutning: tom rad. */
       async loadList(id) {
         if (!deps.hasAuth()) return [];
         const parsed = parseListId(id);
         if (!parsed || parsed.kind === "connect") return [];
+        loadedIds.add(id);
         let cached2 = deps.readJson(itemsKey(id));
         if (cached2 && parsed.kind === "upcoming" && cached2.region !== await deps.region()) cached2 = null;
         if (cached2) {
@@ -16606,17 +16707,25 @@
         saveMeta([[id, { name: row.name, owner: row.owner, itemCount: row.itemCount, group: known?.group ?? "popular" }]]);
         return describe(id);
       },
+      /** Panelen skrev något (betyg, favorit, lista): raderna med de här prefixen läses om nästa gång. */
+      forgetLists(prefixes) {
+        const ids2 = /* @__PURE__ */ new Set([...loadedIds, ...Object.keys(readMeta()), "favorites:movies", "favorites:shows", "ratings:movies", "ratings:shows"]);
+        for (const id of ids2) {
+          if (prefixes.some((prefix) => id.startsWith(prefix))) deps.writeJson(itemsKey(id), null);
+        }
+      },
       describeList(id) {
         const info = describe(id);
-        if (!info || deps.hasAuth()) return info;
-        return { ...info, description: pick2(S.listConnectHint, deps.lang()) };
+        if (!info) return null;
+        if (!deps.hasAuth()) return { ...info, description: pick2(S.listConnectHint, deps.lang()) };
+        if (failedIds.has(id)) return { ...info, description: `${info.description ?? pick2(S.pluginName, deps.lang())} \xB7 ${pick2(S.listReadFailed, deps.lang())}` };
+        return info;
       }
     };
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/calendar-source.ts
   var TTL = 15 * 6e4;
-  var MAX_DAYS = 31;
   var POSTER_BASE2 = "https://image.tmdb.org/t/p/w342";
   var DATE = /^\d{4}-\d{2}-\d{2}$/;
   var cacheKey = (start, end) => `${LIST_CACHE_PREFIX}cal_${start}_${end}`;
@@ -16629,13 +16738,13 @@
   var ymd = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   function splitWindow(from, to) {
     const out = [];
-    let start = parseYmd(from);
+    const first = parseYmd(from);
     const end = parseYmd(to);
-    while (start <= end) {
-      const stop = new Date(start.getFullYear(), start.getMonth(), start.getDate() + MAX_DAYS - 1);
-      const last2 = stop < end ? stop : end;
-      out.push([ymd(start), ymd(last2)]);
-      start = new Date(last2.getFullYear(), last2.getMonth(), last2.getDate() + 1);
+    let month = new Date(first.getFullYear(), first.getMonth(), 1);
+    while (month <= end) {
+      const last2 = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+      out.push([ymd(month), ymd(last2)]);
+      month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
     }
     return out;
   }
@@ -16672,9 +16781,10 @@
       const key = `${scope ?? ""}|${start}|${end}|${region}`;
       const running2 = inflight2.get(key);
       if (running2) return running2;
+      const gen = deps.generation?.() ?? 0;
       const job = (async () => {
         const result = await deps.api.call("GET", "/calendar/movies", { query: { start, end, mode: "following", release_type: "4", region } });
-        if (deps.scope() !== scope) return null;
+        if (deps.scope() !== scope || (deps.generation?.() ?? 0) !== gen) return null;
         if (!result.ok) throw new Error(`kalender ${start}\u2013${end}: ${result.error}`);
         const movies = parseDays(result.data);
         deps.writeJson(cacheKey(start, end), { fetchedAt: deps.now(), region, movies });
@@ -16701,7 +16811,9 @@
         if (!deps.hasAuth() || !DATE.test(from) || !DATE.test(to) || from > to) return [];
         const scope = deps.scope();
         const region = await deps.region();
-        const parts = await Promise.all(splitWindow(from, to).map(([start, end]) => chunk(start, end, region, scope)));
+        const settled = await Promise.allSettled(splitWindow(from, to).map(([start, end]) => chunk(start, end, region, scope)));
+        const parts = settled.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
+        if (parts.length === 0 && settled.length > 0) throw settled[0].reason;
         return parts.flat().filter((movie) => movie.releaseDate >= from && movie.releaseDate <= to);
       }
     };
@@ -16709,21 +16821,56 @@
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/list-cache.ts
   var LIST_INDEX_KEY = `${LIST_CACHE_PREFIX}index`;
+  var ACCOUNT_KEY = `${LIST_CACHE_PREFIX}account`;
+  var CAL_PREFIX = `${LIST_CACHE_PREFIX}cal_`;
+  var MAX_CAL = 12;
+  var MAX_KEYS = 200;
   function createListCache(store2) {
     const index2 = () => store2.readJson(LIST_INDEX_KEY) ?? [];
+    let generation = 0;
     return {
+      generation: () => generation,
       readJson(key) {
         return store2.readJson(key);
       },
-      writeJson(key, value) {
+      /** `gen`: generationen när hämtningen startade — en annan än nu släpps. */
+      writeJson(key, value, gen) {
         if (!key.startsWith(LIST_CACHE_PREFIX) || key === LIST_INDEX_KEY) throw new Error(`listcachen skriver bara ${LIST_CACHE_PREFIX}*: ${key}`);
+        if (gen !== void 0 && gen !== generation) return;
         store2.writeJson(key, value);
-        const known = index2();
-        if (value !== null && !known.includes(key)) store2.writeJson(LIST_INDEX_KEY, [...known, key]);
+        if (value === null) {
+          const known2 = index2();
+          if (known2.includes(key)) store2.writeJson(LIST_INDEX_KEY, known2.filter((k) => k !== key));
+          return;
+        }
+        let known = [...index2().filter((k) => k !== key), key];
+        const evict = (victim) => {
+          store2.writeJson(victim, null);
+          known = known.filter((k) => k !== victim);
+        };
+        const cal = known.filter((k) => k.startsWith(CAL_PREFIX));
+        for (const victim of cal.slice(0, Math.max(0, cal.length - MAX_CAL))) evict(victim);
+        while (known.length > MAX_KEYS) evict(known[0]);
+        store2.writeJson(LIST_INDEX_KEY, known);
       },
       clear() {
+        generation += 1;
         for (const key of index2()) store2.writeJson(key, null);
         store2.writeJson(LIST_INDEX_KEY, null);
+      },
+      /**
+       * Kontot som cachen hör till. Ett annat konto (inloggning efter utgången
+       * session, utan frånkoppling däremellan) tömmer cachen: förra kontots
+       * listor och rekommendationer ska aldrig visas för nästa. Svarar true när
+       * cachen tömdes.
+       */
+      rememberAccount(accountKey) {
+        const previous = store2.readJson(ACCOUNT_KEY);
+        if (previous === accountKey) return false;
+        const changed2 = previous != null;
+        if (changed2) this.clear();
+        store2.writeJson(ACCOUNT_KEY, accountKey);
+        return changed2;
       }
     };
   }
@@ -17920,8 +18067,9 @@
   var listDeps = {
     api,
     hasAuth,
-    region: () => getContentRegion(),
+    region: () => getContentRegion2(),
     scope: () => getActiveProfileId(),
+    generation: () => listCache.generation(),
     readJson: (key) => listCache.readJson(key),
     writeJson: (key, value) => listCache.writeJson(key, value),
     now: () => Date.now(),
@@ -17994,6 +18142,7 @@
     if (getActiveProfileId() !== scope) return;
     if (result.ok) {
       const account = parseAccount(result.data);
+      if (account.accountKey && listCache.rememberAccount(account.accountKey)) notifyCalendarSourcesChanged2();
       if (account.plan && account.plan !== listCache.readJson(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan);
       status.set({ connection: "ok", username: account.username, supporter: false, accountKey: account.accountKey });
       void refreshImportOffer();
@@ -18037,7 +18186,8 @@
     await session.disconnecting(() => device.disconnect());
     for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key);
     listCache.clear();
-    notifyCalendarSourcesChanged();
+    removeScopedStorageItem("wetrakr_list_account");
+    notifyCalendarSourcesChanged2();
     remoteWatchedCount = null;
     status.set({ lastSyncAt: null, lastChanges: 0 });
     await checkConnection();
@@ -18065,7 +18215,7 @@
     void checkConnection();
     const offAuthCheck = onAuthChanged(() => {
       void checkConnection();
-      notifyCalendarSourcesChanged();
+      notifyCalendarSourcesChanged2();
     });
     const offProfileCheck = onProfileChanged(() => {
       device.cancel();

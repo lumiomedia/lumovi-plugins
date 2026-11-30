@@ -474,6 +474,8 @@ export const S = {
   listRatingsShows: { en: 'My ratings: series', sv: 'Mina betyg: serier', de: 'Meine Bewertungen: Serien', fr: 'Mes notes : séries', es: 'Mis valoraciones: series' },
   listLibraryMovies: { en: 'Library: movies', sv: 'Bibliotek: filmer', de: 'Sammlung: Filme', fr: 'Collection : films', es: 'Colección: películas' },
   listLibraryShows: { en: 'Library: series', sv: 'Bibliotek: serier', de: 'Sammlung: Serien', fr: 'Collection : séries', es: 'Colección: series' },
+  listUnknown: { en: 'WeTrakr list', sv: 'WeTrakr-lista', de: 'WeTrakr-Liste', fr: 'Liste WeTrakr', es: 'Lista de WeTrakr' },
+  listReadFailed: { en: 'Could not be read right now', sv: 'Kunde inte läsas just nu', de: 'Gerade nicht lesbar', fr: 'Illisible pour le moment', es: 'No se pudo leer ahora' },
   listSourceLabel: { en: 'WeTrakr lists', sv: 'WeTrakr-listor', de: 'WeTrakr-Listen', fr: 'Listes WeTrakr', es: 'Listas de WeTrakr' },
 } satisfies Record<string, Text>
 
