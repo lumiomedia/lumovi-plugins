@@ -51,3 +51,14 @@ describe('siffrorna', () => {
     expect(await partial.stats.load()).toMatchObject({ favorites: 0, ratings: 412 })
   })
 })
+
+import { statsLine } from './stats'
+
+describe('sifferraden', () => {
+  it('i användarens språk, med tusentalsavgränsare', () => {
+    const s = { hours: 990, movies: 1834, episodes: 1636, ratings: 412, favorites: 38, friends: 2 }
+    expect(statsLine(s, 'sv')).toBe('990 h tittat · 1 834 filmer · 1 636 avsnitt · 412 betyg · 38 favoriter · 2 vänner')
+    expect(statsLine(s, 'en')).toBe('990 h watched · 1,834 movies · 1,636 episodes · 412 ratings · 38 favorites · 2 friends')
+    expect(statsLine({ ...s, friends: 1, favorites: 1, ratings: 1, movies: 1, episodes: 1 }, 'sv')).toBe('990 h tittat · 1 film · 1 avsnitt · 1 betyg · 1 favorit · 1 vän')
+  })
+})

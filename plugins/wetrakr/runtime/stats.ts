@@ -46,3 +46,25 @@ export function createStats(deps: {
     },
   }
 }
+
+const WORDS: Record<string, { watched: string; movie: [string, string]; episode: [string, string]; rating: [string, string]; favorite: [string, string]; friend: [string, string] }> = {
+  sv: { watched: 'h tittat', movie: ['film', 'filmer'], episode: ['avsnitt', 'avsnitt'], rating: ['betyg', 'betyg'], favorite: ['favorit', 'favoriter'], friend: ['vän', 'vänner'] },
+  en: { watched: 'h watched', movie: ['movie', 'movies'], episode: ['episode', 'episodes'], rating: ['rating', 'ratings'], favorite: ['favorite', 'favorites'], friend: ['friend', 'friends'] },
+  de: { watched: 'Std. geschaut', movie: ['Film', 'Filme'], episode: ['Folge', 'Folgen'], rating: ['Bewertung', 'Bewertungen'], favorite: ['Favorit', 'Favoriten'], friend: ['Freund', 'Freunde'] },
+  fr: { watched: 'h regardées', movie: ['film', 'films'], episode: ['épisode', 'épisodes'], rating: ['note', 'notes'], favorite: ['favori', 'favoris'], friend: ['ami', 'amis'] },
+  es: { watched: 'h vistas', movie: ['película', 'películas'], episode: ['episodio', 'episodios'], rating: ['valoración', 'valoraciones'], favorite: ['favorito', 'favoritos'], friend: ['amigo', 'amigos'] },
+}
+const LOCALES: Record<string, string> = { sv: 'sv-SE', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' }
+
+/** "990 h tittat · 1 834 filmer · …" — WeTrakr-sektionens sifferrad. */
+export function statsLine(stats: WetrakrStats, lang: string): string {
+  const code = lang.slice(0, 2)
+  const w = WORDS[code] ?? WORDS.en!
+  const fmt = (value: number) => value.toLocaleString(LOCALES[code] ?? 'en-GB').replace(/\u202f|\u00a0/g, ' ')
+  const count = (value: number, [one, many]: [string, string]) => `${fmt(value)} ${value === 1 ? one : many}`
+  return [
+    `${fmt(stats.hours)} ${w.watched}`,
+    count(stats.movies, w.movie), count(stats.episodes, w.episode), count(stats.ratings, w.rating),
+    count(stats.favorites, w.favorite), count(stats.friends, w.friend),
+  ].join(' · ')
+}

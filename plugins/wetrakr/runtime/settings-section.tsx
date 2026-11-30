@@ -5,7 +5,8 @@ import {
   Card, PillBtn, QRCodeSVG, Switch, TOKENS, eyebrowStyle, monoFont,
   onProfileChanged, openExternalUrl, resolvePluginText, useLang,
 } from '@/lib/plugin-sdk'
-import { device, disconnect, dismissImport, hasAuth, offerImport, onTick, prefs, prefsSnapshot, status, syncNow } from './host'
+import { device, disconnect, dismissImport, hasAuth, offerImport, onTick, prefs, prefsSnapshot, stats, status, syncNow } from './host'
+import { statsLine, type WetrakrStats } from './stats'
 import type { PrefKind } from '../../_shared/tracker-kit/prefs'
 import { connectionTitle, countdown, deviceErrorText, syncText } from './rows'
 import { IMPORT_URL } from './import-card'
@@ -90,6 +91,8 @@ export function WetrakrSettingsSection() {
             </div>
           ) : null}
 
+          {ok ? <StatsLine lang={lang} /> : null}
+
           {/* Attribution (WeTrakrs villkor): var datan kommer ifrån, med länk. */}
           <a
             href="https://wetrakr.com"
@@ -103,6 +106,18 @@ export function WetrakrSettingsSection() {
 
     </div>
   )
+}
+
+/** Kontots siffror (steg 3): läses när sektionen visas, cachas en timme. */
+function StatsLine({ lang }: { lang: string }) {
+  const [value, setValue] = useState<WetrakrStats | null>(null)
+  useEffect(() => {
+    let live = true
+    void stats.load().then((next) => { if (live) setValue(next) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  if (!value) return null
+  return <div style={{ fontSize: 12.5, color: TOKENS.textMute }}>{statsLine(value, lang)}</div>
 }
 
 /**

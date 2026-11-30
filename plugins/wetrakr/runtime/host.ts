@@ -14,6 +14,8 @@ import {
 import { createCalendarSource } from './calendar-source'
 import { createListCache } from './list-cache'
 import { createListSource } from './list-source'
+import { createStats } from './stats'
+import { createTitleApi } from './title-api'
 import { createWetrakrApi } from './api'
 import { startBridge } from './bridge'
 import { createDeviceAuth, type OauthToken } from '../../_shared/tracker-kit/device-auth'
@@ -142,6 +144,15 @@ const listDeps = {
 }
 export const listSource = createListSource({ ...listDeps, plan: () => listCache.readJson<string>(PLAN_KEY), lang: () => readStoredLang() })
 export const calendarSource = createCalendarSource(listDeps)
+export const stats = createStats(listDeps)
+let writeCounter = 0
+/** Detaljsidans panel (steg 3). En Idempotency-Key per tryck. */
+export const titleApi = createTitleApi({
+  api,
+  hasAuth,
+  scope: () => getActiveProfileId(),
+  newKey: () => `lumovi-${Date.now().toString(36)}-${(writeCounter += 1).toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+})
 
 export const scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() })
 
