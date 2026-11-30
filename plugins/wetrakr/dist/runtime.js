@@ -5,7 +5,7 @@
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __defNormalProp = (obj6, key, value) => key in obj6 ? __defProp(obj6, key, { enumerable: true, configurable: true, writable: true, value }) : obj6[key] = value;
+  var __defNormalProp = (obj8, key, value) => key in obj8 ? __defProp(obj8, key, { enumerable: true, configurable: true, writable: true, value }) : obj8[key] = value;
   var __esm = (fn, res) => function __init() {
     return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
   };
@@ -33,7 +33,7 @@
     mod
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-  var __publicField = (obj6, key, value) => __defNormalProp(obj6, typeof key !== "symbol" ? key + "" : key, value);
+  var __publicField = (obj8, key, value) => __defNormalProp(obj8, typeof key !== "symbol" ? key + "" : key, value);
 
   // ../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/react-shim.ts
   var react_shim_exports = {};
@@ -6564,17 +6564,17 @@
   function hexToTriplet(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
     if (!m) return null;
-    const n = parseInt(m[1], 16);
-    return `${n >> 16 & 255} ${n >> 8 & 255} ${n & 255}`;
+    const n2 = parseInt(m[1], 16);
+    return `${n2 >> 16 & 255} ${n2 >> 8 & 255} ${n2 & 255}`;
   }
   function shade(hex, pct2) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
     if (!m) return null;
-    const n = parseInt(m[1], 16);
+    const n2 = parseInt(m[1], 16);
     const target = pct2 >= 0 ? 255 : 0;
     const p = Math.abs(pct2);
     const ch = (v) => Math.round(v + (target - v) * p);
-    return `${ch(n >> 16 & 255)} ${ch(n >> 8 & 255)} ${ch(n & 255)}`;
+    return `${ch(n2 >> 16 & 255)} ${ch(n2 >> 8 & 255)} ${ch(n2 & 255)}`;
   }
   function applyCustomThemeVars(theme) {
     if (typeof document === "undefined") return;
@@ -7929,8 +7929,8 @@
   function getWatchedThresholdPct() {
     const raw = getItem(STORAGE_KEY3);
     if (raw == null || raw === "") return null;
-    const n = Number(raw);
-    return Number.isFinite(n) ? clampWatchedThreshold(n) : null;
+    const n2 = Number(raw);
+    return Number.isFinite(n2) ? clampWatchedThreshold(n2) : null;
   }
   function watchedRule(kind) {
     return watchedRuleFor(kind, getWatchedThresholdPct());
@@ -8520,7 +8520,7 @@
       __getOwnPropSymbols = Object.getOwnPropertySymbols;
       __hasOwnProp2 = Object.prototype.hasOwnProperty;
       __propIsEnum = Object.prototype.propertyIsEnumerable;
-      __defNormalProp2 = (obj6, key, value) => key in obj6 ? __defProp2(obj6, key, { enumerable: true, configurable: true, writable: true, value }) : obj6[key] = value;
+      __defNormalProp2 = (obj8, key, value) => key in obj8 ? __defProp2(obj8, key, { enumerable: true, configurable: true, writable: true, value }) : obj8[key] = value;
       __spreadValues = (a, b) => {
         for (var prop in b || (b = {}))
           if (__hasOwnProp2.call(b, prop))
@@ -9004,10 +9004,10 @@
           // Can only be called immediately after a light run is added, and
           // returns either 0, 1, or 2. A helper function for getPenaltyScore().
           finderPenaltyCountPatterns(runHistory) {
-            const n = runHistory[1];
-            assert(n <= this.size * 3);
-            const core = n > 0 && runHistory[2] == n && runHistory[3] == n * 3 && runHistory[4] == n && runHistory[5] == n;
-            return (core && runHistory[0] >= n * 4 && runHistory[6] >= n ? 1 : 0) + (core && runHistory[6] >= n * 4 && runHistory[0] >= n ? 1 : 0);
+            const n2 = runHistory[1];
+            assert(n2 <= this.size * 3);
+            const core = n2 > 0 && runHistory[2] == n2 && runHistory[3] == n2 * 3 && runHistory[4] == n2 && runHistory[5] == n2;
+            return (core && runHistory[0] >= n2 * 4 && runHistory[6] >= n2 ? 1 : 0) + (core && runHistory[6] >= n2 * 4 && runHistory[0] >= n2 ? 1 : 0);
           }
           // Must be called at the end of a line (row or column) of modules. A helper function for getPenaltyScore().
           finderPenaltyTerminateAndCount(currentRunColor, currentRunLength, runHistory) {
@@ -9101,9 +9101,9 @@
               throw new RangeError("String contains non-numeric characters");
             let bb = [];
             for (let i = 0; i < digits.length; ) {
-              const n = Math.min(digits.length - i, 3);
-              appendBits(parseInt(digits.substring(i, i + n), 10), n * 3 + 1, bb);
-              i += n;
+              const n2 = Math.min(digits.length - i, 3);
+              appendBits(parseInt(digits.substring(i, i + n2), 10), n2 * 3 + 1, bb);
+              i += n2;
             }
             return new _QrSegment2(_QrSegment2.Mode.NUMERIC, digits.length, bb);
           }
@@ -9183,14 +9183,14 @@
             return result;
           }
           // Returns a new array of bytes representing the given string encoded in UTF-8.
-          static toUtf8ByteArray(str6) {
-            str6 = encodeURI(str6);
+          static toUtf8ByteArray(str7) {
+            str7 = encodeURI(str7);
             let result = [];
-            for (let i = 0; i < str6.length; i++) {
-              if (str6.charAt(i) != "%")
-                result.push(str6.charCodeAt(i));
+            for (let i = 0; i < str7.length; i++) {
+              if (str7.charAt(i) != "%")
+                result.push(str7.charCodeAt(i));
               else {
-                result.push(parseInt(str6.substring(i + 1, i + 3), 16));
+                result.push(parseInt(str7.substring(i + 1, i + 3), 16));
                 i += 2;
               }
             }
@@ -13294,9 +13294,9 @@
   });
 
   // lib/barcode/barcode-model.ts
-  function columnIndex(t, duration, n) {
-    if (!(duration > 0) || !Number.isFinite(t) || t < 0 || n <= 0) return -1;
-    return Math.min(n - 1, Math.floor(t / duration * n));
+  function columnIndex(t, duration, n2) {
+    if (!(duration > 0) || !Number.isFinite(t) || t < 0 || n2 <= 0) return -1;
+    return Math.min(n2 - 1, Math.floor(t / duration * n2));
   }
   function hasBogusEnd(b) {
     return b.endAt != null && !(b.endAt > 0);
@@ -13316,12 +13316,12 @@
     return Boolean(b.completedAt) && !hasBogusEnd(b) || coverage(b) >= COMPLETE_THRESHOLD;
   }
   function displayColumns(b) {
-    const n = b.colors.length;
-    if (!isComplete(b) || n === 0) return { colors: b.colors, tail: tailFrom(b), scale: 1 };
-    let end = tailFrom(b) ?? n;
+    const n2 = b.colors.length;
+    if (!isComplete(b) || n2 === 0) return { colors: b.colors, tail: tailFrom(b), scale: 1 };
+    let end = tailFrom(b) ?? n2;
     while (end > 0 && !b.colors[end - 1]) end--;
-    if (end <= 0 || end >= n) return { colors: b.colors, tail: end >= n ? null : tailFrom(b), scale: 1 };
-    return { colors: b.colors.slice(0, end), tail: null, scale: n / end };
+    if (end <= 0 || end >= n2) return { colors: b.colors, tail: end >= n2 ? null : tailFrom(b), scale: 1 };
+    return { colors: b.colors.slice(0, end), tail: null, scale: n2 / end };
   }
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
@@ -13489,16 +13489,16 @@
     return shape === "ring" ? RING_HATCH[i % 2] : "transparent";
   }
   function barcodeBackground(colors, unseen, shape, tailFrom2 = null) {
-    const n = colors.length;
+    const n2 = colors.length;
     const underlay = unseen === "hatch" && shape !== "ring" ? HATCH_UNDERLAY : null;
-    if (n === 0) return { background: EMPTY, underlay };
+    if (n2 === 0) return { background: EMPTY, underlay };
     const stops = [];
     let runColor = "";
     let runStart = 0;
-    for (let i = 0; i <= n; i++) {
-      const color = i < n ? colors[i] ?? (tailFrom2 != null && i >= tailFrom2 ? TAIL : unseenColor(unseen, shape, i)) : "";
-      if (i === n || color !== runColor) {
-        if (i > 0) stops.push(`${runColor} ${pct(runStart / n * 100)} ${pct(i / n * 100)}`);
+    for (let i = 0; i <= n2; i++) {
+      const color = i < n2 ? colors[i] ?? (tailFrom2 != null && i >= tailFrom2 ? TAIL : unseenColor(unseen, shape, i)) : "";
+      if (i === n2 || color !== runColor) {
+        if (i > 0) stops.push(`${runColor} ${pct(runStart / n2 * 100)} ${pct(i / n2 * 100)}`);
         runColor = color;
         runStart = i;
       }
@@ -13540,7 +13540,7 @@
     "lib/barcode/barcode-library-model.ts"() {
       init_barcode_model();
       init_i18n();
-      pad = (n) => String(n).padStart(2, "0");
+      pad = (n2) => String(n2).padStart(2, "0");
     }
   });
 
@@ -15696,8 +15696,8 @@
   var arr = (v) => Array.isArray(v) ? v : [];
   var str = (v) => typeof v === "string" && v ? v : null;
   var int = (v) => {
-    const n = typeof v === "string" ? Number(v) : v;
-    return typeof n === "number" && Number.isInteger(n) ? n : null;
+    const n2 = typeof v === "string" ? Number(v) : v;
+    return typeof n2 === "number" && Number.isInteger(n2) ? n2 : null;
   };
   var latest = (...stamps) => stamps.reduce((best, s) => s && (!best || Date.parse(s) > Date.parse(best)) ? s : best, null);
   function idValue(v) {
@@ -15715,7 +15715,7 @@
   function parseActivities(data) {
     const d = obj(data) ?? {};
     const section = (name) => obj(d[name]) ?? {};
-    const pick3 = (field, ...names) => latest(...names.map((n) => str(section(n)[field])));
+    const pick3 = (field, ...names) => latest(...names.map((n2) => str(section(n2)[field])));
     return {
       all: str(d.all),
       watched: pick3("last_tracking_watched_at", "movies", "shows", "episodes"),
@@ -16294,6 +16294,41 @@
     listLibraryShows: { en: "Library: series", sv: "Bibliotek: serier", de: "Sammlung: Serien", fr: "Collection : s\xE9ries", es: "Colecci\xF3n: series" },
     listUnknown: { en: "WeTrakr list", sv: "WeTrakr-lista", de: "WeTrakr-Liste", fr: "Liste WeTrakr", es: "Lista de WeTrakr" },
     listReadFailed: { en: "Could not be read right now", sv: "Kunde inte l\xE4sas just nu", de: "Gerade nicht lesbar", fr: "Illisible pour le moment", es: "No se pudo leer ahora" },
+    // ── Steg 3: detaljsidans panel ────────────────────────────────────────────
+    panelOpen: { en: "WeTrakr", sv: "WeTrakr", de: "WeTrakr", fr: "WeTrakr", es: "WeTrakr" },
+    panelClose: { en: "Close", sv: "St\xE4ng", de: "Schlie\xDFen", fr: "Fermer", es: "Cerrar" },
+    panelNotConnected: {
+      en: "Connect WeTrakr in Settings \u2192 Tracking services to rate, favorite and list titles.",
+      sv: "Anslut WeTrakr i Inst\xE4llningar \u2192 Sp\xE5rningstj\xE4nster f\xF6r att betygs\xE4tta, favoritmarkera och lista titlar.",
+      de: "Verbinde WeTrakr unter Einstellungen \u2192 Tracking-Dienste, um Titel zu bewerten, zu favorisieren und in Listen zu legen.",
+      fr: "Connectez WeTrakr dans R\xE9glages \u2192 Services de suivi pour noter, mettre en favori et ajouter des titres \xE0 vos listes.",
+      es: "Conecta WeTrakr en Ajustes \u2192 Servicios de seguimiento para valorar, marcar favoritos y a\xF1adir t\xEDtulos a listas."
+    },
+    panelLoading: { en: "Loading\u2026", sv: "H\xE4mtar\u2026", de: "Wird geladen\u2026", fr: "Chargement\u2026", es: "Cargando\u2026" },
+    panelMissing: { en: "This title is not on WeTrakr.", sv: "Titeln finns inte p\xE5 WeTrakr.", de: "Dieser Titel ist nicht auf WeTrakr.", fr: "Ce titre n\u2019est pas sur WeTrakr.", es: "Este t\xEDtulo no est\xE1 en WeTrakr." },
+    panelCommunity: { en: "WeTrakr community", sv: "WeTrakrs anv\xE4ndare", de: "WeTrakr-Community", fr: "Communaut\xE9 WeTrakr", es: "Comunidad de WeTrakr" },
+    panelVotes: { en: "{n} votes", sv: "{n} r\xF6ster", de: "{n} Stimmen", fr: "{n} votes", es: "{n} votos" },
+    panelYourRating: { en: "Your rating", sv: "Ditt betyg", de: "Deine Bewertung", fr: "Votre note", es: "Tu valoraci\xF3n" },
+    panelRatingHint: { en: "Tap your rating again to remove it.", sv: "Tryck p\xE5 ditt betyg igen f\xF6r att ta bort det.", de: "Tippe erneut auf deine Bewertung, um sie zu entfernen.", fr: "Touchez \xE0 nouveau votre note pour la retirer.", es: "Toca tu valoraci\xF3n otra vez para quitarla." },
+    panelFavorite: { en: "Favorite", sv: "Favorit", de: "Favorit", fr: "Favori", es: "Favorito" },
+    panelLists: { en: "Your lists", sv: "Dina listor", de: "Deine Listen", fr: "Vos listes", es: "Tus listas" },
+    panelNoLists: { en: "You have no lists on WeTrakr yet.", sv: "Du har inga listor p\xE5 WeTrakr \xE4n.", de: "Du hast noch keine Listen auf WeTrakr.", fr: "Vous n\u2019avez pas encore de listes sur WeTrakr.", es: "A\xFAn no tienes listas en WeTrakr." },
+    panelSaveLists: { en: "Save lists", sv: "Spara listor", de: "Listen speichern", fr: "Enregistrer les listes", es: "Guardar listas" },
+    panelNote: { en: "Private note", sv: "Privat anteckning", de: "Private Notiz", fr: "Note priv\xE9e", es: "Nota privada" },
+    panelNoteHint: { en: "Only you can read it.", sv: "Bara du kan l\xE4sa den.", de: "Nur du kannst sie lesen.", fr: "Vous seul pouvez la lire.", es: "Solo t\xFA puedes leerla." },
+    panelNoteShow: { en: "Show note", sv: "Visa anteckning", de: "Notiz zeigen", fr: "Afficher la note", es: "Ver nota" },
+    panelNoteSpoiler: { en: "Contains spoilers", sv: "Inneh\xE5ller spoilers", de: "Enth\xE4lt Spoiler", fr: "Contient des spoilers", es: "Contiene spoilers" },
+    panelSave: { en: "Save", sv: "Spara", de: "Speichern", fr: "Enregistrer", es: "Guardar" },
+    panelRemove: { en: "Remove", sv: "Ta bort", de: "Entfernen", fr: "Supprimer", es: "Eliminar" },
+    panelCollection: { en: "Collection", sv: "Filmsamling", de: "Filmreihe", fr: "Saga", es: "Saga" },
+    panelCollectionProgress: { en: "{w} of {r} watched", sv: "{w} av {r} sedda", de: "{w} von {r} gesehen", fr: "{w} sur {r} vus", es: "{w} de {r} vistas" },
+    panelPlanCollection: { en: "Plan the collection", sv: "Planera samlingen", de: "Reihe planen", fr: "Pr\xE9voir la saga", es: "Planear la saga" },
+    panelComments: { en: "Comments", sv: "Kommentarer", de: "Kommentare", fr: "Commentaires", es: "Comentarios" },
+    panelNoComments: { en: "No comments yet.", sv: "Inga kommentarer \xE4n.", de: "Noch keine Kommentare.", fr: "Pas encore de commentaires.", es: "A\xFAn no hay comentarios." },
+    panelSpoiler: { en: "Spoiler \u2014 tap to show", sv: "Spoiler \u2014 tryck f\xF6r att visa", de: "Spoiler \u2014 tippen zum Anzeigen", fr: "Spoiler \u2014 touchez pour afficher", es: "Spoiler \u2014 toca para ver" },
+    panelErrorPaused: { en: "WeTrakr asked us to wait. Try again in a moment.", sv: "WeTrakr bad oss v\xE4nta. F\xF6rs\xF6k igen om en stund.", de: "WeTrakr bat uns zu warten. Versuche es gleich noch einmal.", fr: "WeTrakr nous demande de patienter. R\xE9essayez dans un instant.", es: "WeTrakr pidi\xF3 esperar. Int\xE9ntalo en un momento." },
+    panelErrorLimit: { en: "Your WeTrakr plan is full (free accounts keep 100 notes).", sv: "Din WeTrakr-plan \xE4r full (gratiskonton har 100 anteckningar).", de: "Dein WeTrakr-Plan ist voll (kostenlose Konten haben 100 Notizen).", fr: "Votre forfait WeTrakr est plein (100 notes pour un compte gratuit).", es: "Tu plan de WeTrakr est\xE1 lleno (las cuentas gratis tienen 100 notas)." },
+    panelErrorGeneric: { en: "WeTrakr did not save that. Try again.", sv: "WeTrakr sparade inte det. F\xF6rs\xF6k igen.", de: "WeTrakr hat das nicht gespeichert. Versuche es erneut.", fr: "WeTrakr n\u2019a pas enregistr\xE9. R\xE9essayez.", es: "WeTrakr no lo guard\xF3. Int\xE9ntalo de nuevo." },
     listSourceLabel: { en: "WeTrakr lists", sv: "WeTrakr-listor", de: "WeTrakr-Listen", fr: "Listes WeTrakr", es: "Listas de WeTrakr" }
   };
   function pick2(text2, lang) {
@@ -16875,6 +16910,224 @@
     };
   }
 
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/stats.ts
+  var KEY6 = `${LIST_CACHE_PREFIX}stats`;
+  var TTL2 = 60 * 6e4;
+  var obj4 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var n = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+  function createStats(deps) {
+    return {
+      async load() {
+        if (!deps.hasAuth()) return null;
+        const cached2 = deps.readJson(KEY6);
+        if (cached2 && deps.now() - cached2.at < TTL2) return cached2.stats;
+        const [time, ratings, favorites, friends] = await Promise.all([
+          deps.api.call("GET", "/account/stats/watched-time"),
+          deps.api.call("GET", "/sync/ratings/counters"),
+          deps.api.call("GET", "/sync/favorites/counters"),
+          deps.api.call("GET", "/account/friends")
+        ]);
+        if (!time.ok) return cached2?.stats ?? null;
+        const t = obj4(time.data);
+        const stats2 = {
+          hours: Math.round(n(t?.minutes) / 60),
+          movies: n(t?.movies_watched),
+          episodes: n(t?.episodes_watched),
+          ratings: ratings.ok ? n(obj4(ratings.data)?.all) : 0,
+          favorites: favorites.ok ? n(obj4(favorites.data)?.all) : 0,
+          friends: friends.ok && Array.isArray(friends.data) ? friends.data.length : 0
+        };
+        deps.writeJson(KEY6, { at: deps.now(), stats: stats2 });
+        return stats2;
+      }
+    };
+  }
+  var WORDS = {
+    sv: { watched: "h tittat", movie: ["film", "filmer"], episode: ["avsnitt", "avsnitt"], rating: ["betyg", "betyg"], favorite: ["favorit", "favoriter"], friend: ["v\xE4n", "v\xE4nner"] },
+    en: { watched: "h watched", movie: ["movie", "movies"], episode: ["episode", "episodes"], rating: ["rating", "ratings"], favorite: ["favorite", "favorites"], friend: ["friend", "friends"] },
+    de: { watched: "Std. geschaut", movie: ["Film", "Filme"], episode: ["Folge", "Folgen"], rating: ["Bewertung", "Bewertungen"], favorite: ["Favorit", "Favoriten"], friend: ["Freund", "Freunde"] },
+    fr: { watched: "h regard\xE9es", movie: ["film", "films"], episode: ["\xE9pisode", "\xE9pisodes"], rating: ["note", "notes"], favorite: ["favori", "favoris"], friend: ["ami", "amis"] },
+    es: { watched: "h vistas", movie: ["pel\xEDcula", "pel\xEDculas"], episode: ["episodio", "episodios"], rating: ["valoraci\xF3n", "valoraciones"], favorite: ["favorito", "favoritos"], friend: ["amigo", "amigos"] }
+  };
+  var LOCALES = { sv: "sv-SE", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES" };
+  function statsLine(stats2, lang) {
+    const code = lang.slice(0, 2);
+    const w = WORDS[code] ?? WORDS.en;
+    const fmt = (value) => value.toLocaleString(LOCALES[code] ?? "en-GB").replace(/\u202f|\u00a0/g, " ");
+    const count = (value, [one, many]) => `${fmt(value)} ${value === 1 ? one : many}`;
+    return [
+      `${fmt(stats2.hours)} ${w.watched}`,
+      count(stats2.movies, w.movie),
+      count(stats2.episodes, w.episode),
+      count(stats2.ratings, w.rating),
+      count(stats2.favorites, w.favorite),
+      count(stats2.friends, w.friend)
+    ].join(" \xB7 ");
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/title-api.ts
+  var obj5 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var arr3 = (v) => Array.isArray(v) ? v : [];
+  var str4 = (v) => typeof v === "string" && v ? v : null;
+  var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+  var int3 = (v) => typeof v === "number" && Number.isInteger(v) ? v : null;
+  var plural = (kind) => kind === "movie" ? "movies" : "shows";
+  var NOTE_PAGES = 10;
+  var NOTE_PAGE_SIZE = 20;
+  function rejected(data) {
+    const d = obj5(data);
+    for (const key of ["errored", "notFound"]) {
+      const block = obj5(d?.[key]);
+      if (block && Object.values(block).some((v) => Array.isArray(v) && v.length > 0)) return true;
+    }
+    return false;
+  }
+  function collectionOf(data) {
+    const d = obj5(data);
+    if (!d) return null;
+    return { status: str4(d.status), watched: int3(d.watched_movies) ?? 0, released: int3(d.released_movies) ?? 0 };
+  }
+  function createTitleApi(deps) {
+    const ids2 = /* @__PURE__ */ new Map();
+    const notes = /* @__PURE__ */ new Map();
+    let commentsDisabled = false;
+    const noteKey = (kind, tmdbId) => `${deps.scope() ?? ""}|${kind}:${tmdbId}`;
+    async function resolveWtId(tmdbId, kind) {
+      const key = `${kind}:${tmdbId}`;
+      if (ids2.has(key)) return ids2.get(key);
+      const result = await deps.api.call("GET", `/media/external/tmdb/${tmdbId}`, { query: { type: kind } });
+      if (!result.ok) {
+        if (result.status === 404) ids2.set(key, null);
+        return null;
+      }
+      const id = int3(obj5(result.data)?.id);
+      ids2.set(key, id);
+      return id;
+    }
+    async function write5(path, body) {
+      if (!deps.hasAuth()) return { ok: false, error: "auth" };
+      const result = await deps.api.call("POST", path, { body, idempotencyKey: deps.newKey() });
+      if (!result.ok) {
+        if (result.status === 429) return { ok: false, error: "paused" };
+        if (result.status === 420) return { ok: false, error: "limit" };
+        return { ok: false, error: result.error };
+      }
+      if (rejected(result.data)) return { ok: false, error: "rejected" };
+      return { ok: true, data: result.data };
+    }
+    const plain = (r) => r.ok ? { ok: true } : { ok: false, error: r.error };
+    const item = (tmdbId, extra = {}) => ({ ids: { tmdb: Number(tmdbId) }, ...extra });
+    return {
+      resolveWtId,
+      async loadTitleState(tmdbId, kind) {
+        if (!deps.hasAuth()) return null;
+        const scope = deps.scope();
+        const wtId = await resolveWtId(tmdbId, kind);
+        if (wtId == null) return null;
+        const base = `/${plural(kind)}/${wtId}`;
+        const [details, rating, lists] = await Promise.all([
+          deps.api.call("GET", base, { query: { extended: "interactions" } }),
+          deps.api.call("GET", `${base}/rating`),
+          deps.api.call("GET", `/sync/lists/item/${kind}/${wtId}`)
+        ]);
+        if (deps.scope() !== scope || !details.ok) return null;
+        const d = obj5(details.data);
+        const user = obj5(obj5(d?.interactions)?.user);
+        const collectionId = kind === "movie" ? int3(obj5(d?.belongs_to_collection)?.id) : null;
+        let collection = null;
+        if (collectionId != null) {
+          const c = await deps.api.call("GET", `/sync/tracking/collections/${collectionId}`);
+          if (deps.scope() !== scope) return null;
+          if (c.ok) collection = collectionOf(c.data);
+        }
+        const r = rating.ok ? obj5(rating.data) : null;
+        const communityRating = num(r?.rating);
+        return {
+          wtId,
+          community: communityRating != null ? { rating: communityRating, votes: int3(r?.votes) ?? 0 } : null,
+          mine: { rating: num(obj5(user?.rating)?.rating), favorite: obj5(user?.favorite)?.value === true },
+          collectionId,
+          collection,
+          lists: lists.ok ? arr3(lists.data).flatMap((raw) => {
+            const l = obj5(raw);
+            const id = int3(l?.id);
+            const name = str4(l?.name);
+            return id != null && name ? [{ id, name, included: l?.included === true }] : [];
+          }) : []
+        };
+      },
+      async loadComments(wtId, kind) {
+        if (commentsDisabled || !deps.hasAuth()) return { enabled: false, comments: [] };
+        const result = await deps.api.call("GET", `/${plural(kind)}/${wtId}/comments`, { query: { limit: 10 } });
+        if (!result.ok) {
+          if (result.status === 403 && obj5(result.data)?.error === "COMMENTS_NOT_ENABLED") commentsDisabled = true;
+          return { enabled: !commentsDisabled, comments: [] };
+        }
+        const comments = arr3(result.data).flatMap((raw) => {
+          const c = obj5(raw);
+          const id = int3(c?.id);
+          const text2 = str4(c?.text);
+          const info = obj5(obj5(c?.user)?.info);
+          const author = str4(info?.display_name) ?? str4(info?.username);
+          return id != null && text2 && author ? [{ id, author, text: text2, spoiler: c?.spoiler === true, at: str4(c?.comment_added_at) }] : [];
+        });
+        return { enabled: true, comments };
+      },
+      async findNote(tmdbId, kind) {
+        const key = noteKey(kind, tmdbId);
+        if (notes.has(key)) return notes.get(key);
+        if (!deps.hasAuth()) return null;
+        for (let page = 1; page <= NOTE_PAGES; page += 1) {
+          const result = await deps.api.call("GET", `/sync/notes/${plural(kind)}`, { query: { page, limit: NOTE_PAGE_SIZE } });
+          if (!result.ok) return null;
+          const rows = arr3(result.data);
+          for (const raw of rows) {
+            const n2 = obj5(raw);
+            const ids3 = obj5(obj5(n2?.[kind])?.ids);
+            const tmdb = ids3?.tmdb;
+            const value = obj5(tmdb) ? obj5(tmdb).id : tmdb;
+            if (String(value) === tmdbId && str4(n2?.text)) {
+              const found = { text: str4(n2?.text), spoiler: n2?.spoiler === true };
+              notes.set(key, found);
+              return found;
+            }
+          }
+          if (rows.length < NOTE_PAGE_SIZE) break;
+        }
+        notes.set(key, null);
+        return null;
+      },
+      async setRating(tmdbId, kind, rating) {
+        return plain(await write5("/sync/ratings", { [plural(kind)]: [item(tmdbId, { rating })] }));
+      },
+      async removeRating(tmdbId, kind) {
+        return plain(await write5("/sync/ratings/remove", { [plural(kind)]: [item(tmdbId)] }));
+      },
+      async setFavorite(tmdbId, kind, on) {
+        return plain(await write5(on ? "/sync/favorites" : "/sync/favorites/remove", { [plural(kind)]: [item(tmdbId)] }));
+      },
+      async saveLists(wtId, kind, lists) {
+        return plain(await write5(`/sync/lists/item/${kind}/${wtId}`, { lists: lists.map(({ id, included }) => ({ id, included })) }));
+      },
+      async saveNote(tmdbId, kind, text2, spoiler) {
+        const clean = text2.trim().slice(0, 1e4);
+        if (!clean) return { ok: false, error: "empty" };
+        const r = plain(await write5("/sync/notes", { [plural(kind)]: [item(tmdbId, { text: clean, spoiler })] }));
+        if (r.ok) notes.set(noteKey(kind, tmdbId), { text: clean, spoiler });
+        return r;
+      },
+      async removeNote(tmdbId, kind) {
+        const r = plain(await write5("/sync/notes/remove", { [plural(kind)]: [item(tmdbId)] }));
+        if (r.ok) notes.set(noteKey(kind, tmdbId), null);
+        return r;
+      },
+      async planCollection(collectionId) {
+        const r = await write5(`/sync/tracking/collections/${collectionId}`, { status: "planning" });
+        return r.ok ? { ok: true, collection: collectionOf(r.data) } : { ok: false, error: r.error };
+      }
+    };
+  }
+
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/api.ts
   var PROXY = "/api/plugins/wetrakr/call";
   function createWetrakrApi(deps) {
@@ -17236,7 +17489,7 @@
   async function readCompact(api2, path, limit, parse) {
     const out = [];
     let after;
-    for (let n = 0; n < MAX_PAGES; n += 1) {
+    for (let n2 = 0; n2 < MAX_PAGES; n2 += 1) {
       const result = await api2.call("GET", path, { query: { compact: true, limit, ...after ? { after } : {} } });
       const rows = parse(must(result));
       out.push(...rows);
@@ -17544,8 +17797,8 @@
   var DEFAULT_INTERVAL_S = 5;
   var DEFAULT_EXPIRES_S = 300;
   var DEFAULT_TOKEN_LIFETIME_S = 30 * 24 * 60 * 60;
-  var str4 = (v) => typeof v === "string" && v ? v : null;
-  var num = (v, fallback) => typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  var str5 = (v) => typeof v === "string" && v ? v : null;
+  var num2 = (v, fallback) => typeof v === "number" && Number.isFinite(v) ? v : fallback;
   function createDeviceAuth(deps) {
     const scopeNow = () => deps.scopeId?.() ?? "";
     let state2 = { phase: "idle" };
@@ -17560,12 +17813,12 @@
       for (const listener of listeners4) listener();
     };
     const tokenFrom = (data, previousRefresh) => {
-      const accessToken = str4(data.access_token);
+      const accessToken = str5(data.access_token);
       if (!accessToken) return null;
       return {
         accessToken,
-        refreshToken: str4(data.refresh_token) ?? previousRefresh ?? "",
-        expiresAt: deps.now() + num(data.expires_in, DEFAULT_TOKEN_LIFETIME_S) * 1e3
+        refreshToken: str5(data.refresh_token) ?? previousRefresh ?? "",
+        expiresAt: deps.now() + num2(data.expires_in, DEFAULT_TOKEN_LIFETIME_S) * 1e3
       };
     };
     function stopTimer() {
@@ -17591,11 +17844,11 @@
         return;
       }
       const token = tokenFrom(reply.data);
-      const rejected = token ? deps.acceptToken?.(reply.data) ?? null : null;
-      if (token && rejected) {
-        deps.log(`enhetskod: token avvisad \u2014 ${rejected}`);
+      const rejected2 = token ? deps.acceptToken?.(reply.data) ?? null : null;
+      if (token && rejected2) {
+        deps.log(`enhetskod: token avvisad \u2014 ${rejected2}`);
         void deps.transport.revoke({ token: token.accessToken, client_id: deps.clientId }).catch(() => null);
-        set({ phase: "error", error: rejected });
+        set({ phase: "error", error: rejected2 });
         return;
       }
       if (token) {
@@ -17609,7 +17862,7 @@
         }
         return;
       }
-      const error = str4(reply.data.error);
+      const error = str5(reply.data.error);
       if (error === "expired_token") {
         set({ ...state2, phase: "expired" });
         return;
@@ -17630,27 +17883,27 @@
       set({ phase: "waiting" });
       const reply = await deps.transport.device({ client_id: deps.clientId, scope: deps.scope });
       if (run !== generation) return;
-      const deviceCode = str4(reply.data.device_code);
-      const userCode = str4(reply.data.user_code);
+      const deviceCode = str5(reply.data.device_code);
+      const userCode = str5(reply.data.user_code);
       if (!deviceCode || !userCode) {
-        const error = str4(reply.data.error_description) ?? str4(reply.data.error) ?? `HTTP ${reply.status}`;
+        const error = str5(reply.data.error_description) ?? str5(reply.data.error) ?? `HTTP ${reply.status}`;
         deps.log(`enhetskod: kunde inte starta \u2014 ${error}`);
         set({ phase: "error", error });
         return;
       }
-      const verificationUri = str4(reply.data.verification_uri) ?? deps.fallbackVerificationUri ?? null;
+      const verificationUri = str5(reply.data.verification_uri) ?? deps.fallbackVerificationUri ?? null;
       if (!verificationUri) {
         deps.log("enhetskod: svaret saknar verification_uri");
         set({ phase: "error", error: "verification_uri" });
         return;
       }
-      const intervalS = num(reply.data.interval, DEFAULT_INTERVAL_S);
-      const expiresAt = deps.now() + num(reply.data.expires_in, DEFAULT_EXPIRES_S) * 1e3;
+      const intervalS = num2(reply.data.interval, DEFAULT_INTERVAL_S);
+      const expiresAt = deps.now() + num2(reply.data.expires_in, DEFAULT_EXPIRES_S) * 1e3;
       set({
         phase: "waiting",
         userCode,
         verificationUri,
-        verificationUriComplete: str4(reply.data.verification_uri_complete) ?? `${verificationUri}?user_code=${encodeURIComponent(userCode)}`,
+        verificationUriComplete: str5(reply.data.verification_uri_complete) ?? `${verificationUri}?user_code=${encodeURIComponent(userCode)}`,
         expiresAt
       });
       const scope = scopeNow();
@@ -17674,7 +17927,7 @@
         deps.log("token f\xF6rnyad");
         return next.accessToken;
       }
-      if (str4(reply.data.error) === "invalid_grant") {
+      if (str5(reply.data.error) === "invalid_grant") {
         const stored = deps.readToken();
         if (stored && stored.refreshToken !== token.refreshToken) {
           deps.log("token: f\xF6rnyad p\xE5 en annan enhet \u2014 anv\xE4nder den");
@@ -17743,9 +17996,9 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/oauth.ts
-  var obj4 = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+  var obj6 = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
   function createWetrakrTransport(api2, clientId, readRefreshToken, freshAccessToken) {
-    const reply = (r) => ({ status: r.status, data: obj4(r.ok ? r.data : r.data) });
+    const reply = (r) => ({ status: r.status, data: obj6(r.ok ? r.data : r.data) });
     return {
       async device() {
         const r = reply(await api2.call("POST", "/oauth/device/code", { body: { client_id: clientId }, anonymous: true, noPause: true }));
@@ -17771,45 +18024,45 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/playback.ts
-  var obj5 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
-  var num2 = (v) => {
-    const n = typeof v === "string" ? Number(v) : v;
-    return typeof n === "number" && Number.isFinite(n) ? n : null;
+  var obj7 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var num3 = (v) => {
+    const n2 = typeof v === "string" ? Number(v) : v;
+    return typeof n2 === "number" && Number.isFinite(n2) ? n2 : null;
   };
-  var str5 = (v) => typeof v === "string" && v.trim() ? v : null;
+  var str6 = (v) => typeof v === "string" && v.trim() ? v : null;
   var ids = (v) => {
-    const o = obj5(v);
+    const o = obj7(v);
     if (!o) return null;
-    return { tmdb: num2(o.tmdb) ?? null, imdb: str5(o.imdb) };
+    return { tmdb: num3(o.tmdb) ?? null, imdb: str6(o.imdb) };
   };
   function normalizePlaybackRow(row) {
-    const progress = num2(row.progress);
+    const progress = num3(row.progress);
     if (progress == null) return null;
-    const movie = obj5(row.movie);
-    const pausedAt = str5(row.paused_at) ?? str5(row.watched_at) ?? str5(row.progress_at);
+    const movie = obj7(row.movie);
+    const pausedAt = str6(row.paused_at) ?? str6(row.watched_at) ?? str6(row.progress_at);
     if (movie || row.type === "movie") {
       const m = movie ?? row;
       return {
-        id: num2(row.id),
+        id: num3(row.id),
         progress,
         paused_at: pausedAt,
         type: "movie",
-        movie: { title: str5(m.title), year: num2(m.year), runtime: num2(m.runtime), ids: ids(m.ids) }
+        movie: { title: str6(m.title), year: num3(m.year), runtime: num3(m.runtime), ids: ids(m.ids) }
       };
     }
-    const show = obj5(row.show);
+    const show = obj7(row.show);
     if (!show) return null;
-    const episode = obj5(row.episode) ?? {};
+    const episode = obj7(row.episode) ?? {};
     return {
-      id: num2(row.id),
+      id: num3(row.id),
       progress,
       paused_at: pausedAt,
       type: "episode",
-      show: { title: str5(show.title), year: num2(show.year), runtime: num2(show.runtime), ids: ids(show.ids) },
+      show: { title: str6(show.title), year: num3(show.year), runtime: num3(show.runtime), ids: ids(show.ids) },
       episode: {
-        season: num2(episode.season) ?? num2(row.season),
-        number: num2(episode.number) ?? num2(episode.episode) ?? num2(row.episode),
-        runtime: num2(episode.runtime)
+        season: num3(episode.season) ?? num3(row.season),
+        number: num3(episode.number) ?? num3(episode.episode) ?? num3(row.episode),
+        runtime: num3(episode.runtime)
       }
     };
   }
@@ -17983,7 +18236,7 @@
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/host.ts
   var WETRAKR_CLIENT_ID = "594820c83791dbbf0cdb157275570439";
-  var PLUGIN_VERSION = "0.2.0";
+  var PLUGIN_VERSION = "0.3.0";
   var PREFS_EVENT = "lumio-wetrakr-prefs-changed";
   var AUTH_EVENT = "lumio-wetrakr-auth-changed";
   var IMPORT_EVENT = "lumio-wetrakr-import-changed";
@@ -18077,6 +18330,14 @@
   };
   var listSource = createListSource({ ...listDeps, plan: () => listCache.readJson(PLAN_KEY), lang: () => readStoredLang() });
   var calendarSource = createCalendarSource(listDeps);
+  var stats = createStats(listDeps);
+  var writeCounter = 0;
+  var titleApi = createTitleApi({
+    api,
+    hasAuth,
+    scope: () => getActiveProfileId(),
+    newKey: () => `lumovi-${Date.now().toString(36)}-${(writeCounter += 1).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  });
   var scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() });
   var remoteWatchedCount = null;
   var offerImport = () => shouldOfferImport({
@@ -18281,10 +18542,10 @@
     if (status2.connection === "checking") return S.checking;
     return status2.username ? fillBoth(S.connectedAs, { name: status2.username }) : S.connected;
   }
-  function changesText(n) {
-    if (n === 0) return S.changesNone;
-    if (n === 1) return S.changesOne;
-    return fillBoth(S.changesMany, { n });
+  function changesText(n2) {
+    if (n2 === 0) return S.changesNone;
+    if (n2 === 1) return S.changesOne;
+    return fillBoth(S.changesMany, { n: n2 });
   }
   function syncText(status2, now) {
     if (status2.pausedUntil > now) return fillBoth(S.pausedUntil, { time: clock(status2.pausedUntil) });
@@ -18368,7 +18629,7 @@
   var RED = "#FF5A6A";
   function useLive() {
     const [, rerender] = useState(0);
-    const bump = () => rerender((n) => n + 1);
+    const bump = () => rerender((n2) => n2 + 1);
     useEffect(() => {
       const offs = [status.subscribe(bump), device.subscribe(bump), onTick(bump), onProfileChanged(bump)];
       return () => {
@@ -18421,6 +18682,7 @@
           /* @__PURE__ */ jsx(PillBtn, { onClick: () => dismissImport(), children: tx(S.importDismiss) })
         ] })
       ] }) : null,
+      ok ? /* @__PURE__ */ jsx(StatsLine, { lang }) : null,
       /* @__PURE__ */ jsxs(
         "a",
         {
@@ -18437,6 +18699,21 @@
         }
       )
     ] }) }) });
+  }
+  function StatsLine({ lang }) {
+    const [value, setValue] = useState(null);
+    useEffect(() => {
+      let live = true;
+      void stats.load().then((next) => {
+        if (live) setValue(next);
+      }).catch(() => {
+      });
+      return () => {
+        live = false;
+      };
+    }, []);
+    if (!value) return null;
+    return /* @__PURE__ */ jsx("div", { style: { fontSize: 12.5, color: TOKENS.textMute }, children: statsLine(value, lang) });
   }
   function WetrakrSyncSection() {
     const { lang } = useLang();
@@ -18608,6 +18885,337 @@
     ] });
   }
 
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
+  init_react_shim();
+  var import_react_dom7 = __toESM(require_react_dom(), 1);
+  init_plugin_sdk();
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/panel-controller.ts
+  function titleRef(item) {
+    const kind = item.type === "movie" ? "movie" : item.type === "tv" ? "show" : null;
+    if (!kind) return null;
+    const explicit = item.tmdbId != null ? String(item.tmdbId) : null;
+    const fromId = /^(?:movie-|tv-)?(\d+)$/.exec(String(item.id))?.[1] ?? null;
+    const tmdbId = explicit && /^\d+$/.test(explicit) ? explicit : fromId;
+    return tmdbId ? { tmdbId, kind } : null;
+  }
+  function createPanelController(deps) {
+    const { api: api2, ref } = deps;
+    let state2 = {
+      phase: "idle",
+      title: null,
+      comments: null,
+      note: { loaded: false, text: "", spoiler: false },
+      listsDirty: false,
+      busy: false,
+      error: null,
+      revealed: /* @__PURE__ */ new Set()
+    };
+    let savedLists = [];
+    const listeners4 = /* @__PURE__ */ new Set();
+    const set = (patch) => {
+      state2 = { ...state2, ...patch };
+      for (const listener of [...listeners4]) listener();
+    };
+    const setTitle = (patch) => {
+      if (state2.title) set({ title: { ...state2.title, ...patch } });
+    };
+    const setMine = (patch) => {
+      if (state2.title) setTitle({ mine: { ...state2.title.mine, ...patch } });
+    };
+    return {
+      get: () => state2,
+      subscribe(listener) {
+        listeners4.add(listener);
+        return () => {
+          listeners4.delete(listener);
+        };
+      },
+      async open() {
+        set({ phase: "loading", error: null });
+        const title = await api2.loadTitleState(ref.tmdbId, ref.kind).catch(() => null);
+        if (!title) {
+          set({ phase: "missing" });
+          return;
+        }
+        savedLists = title.lists.map((l) => ({ ...l }));
+        set({ phase: "ready", title });
+        const comments = await api2.loadComments(title.wtId, ref.kind).catch(() => ({ enabled: false, comments: [] }));
+        set({ comments });
+      },
+      /** Ett tryck sätter betyget; samma betyg igen tar bort det. */
+      async rate(value) {
+        if (!state2.title) return;
+        const before = state2.title.mine.rating;
+        const removing = before === value;
+        setMine({ rating: removing ? null : value });
+        set({ error: null });
+        const r = removing ? await api2.removeRating(ref.tmdbId, ref.kind) : await api2.setRating(ref.tmdbId, ref.kind, value);
+        if (!r.ok) {
+          setMine({ rating: before });
+          set({ error: r.error });
+          return;
+        }
+        deps.forgetLists(["ratings:"]);
+      },
+      async toggleFavorite() {
+        if (!state2.title) return;
+        const before = state2.title.mine.favorite;
+        setMine({ favorite: !before });
+        set({ error: null });
+        const r = await api2.setFavorite(ref.tmdbId, ref.kind, !before);
+        if (!r.ok) {
+          setMine({ favorite: before });
+          set({ error: r.error });
+          return;
+        }
+        deps.forgetLists(["favorites:"]);
+      },
+      toggleList(id) {
+        if (!state2.title) return;
+        setTitle({ lists: state2.title.lists.map((l) => l.id === id ? { ...l, included: !l.included } : l) });
+        set({ listsDirty: true });
+      },
+      async saveLists() {
+        if (!state2.title || state2.busy) return;
+        set({ busy: true, error: null });
+        const lists = state2.title.lists.map(({ id, included }) => ({ id, included }));
+        const r = await api2.saveLists(state2.title.wtId, ref.kind, lists);
+        if (!r.ok) {
+          setTitle({ lists: savedLists.map((l) => ({ ...l })) });
+          set({ busy: false, listsDirty: false, error: r.error });
+          return;
+        }
+        savedLists = state2.title.lists.map((l) => ({ ...l }));
+        set({ busy: false, listsDirty: false });
+        deps.forgetLists(["mine:"]);
+      },
+      async openNote() {
+        if (state2.note.loaded) return;
+        const note = await api2.findNote(ref.tmdbId, ref.kind).catch(() => null);
+        set({ note: { loaded: true, text: note?.text ?? "", spoiler: note?.spoiler ?? false } });
+      },
+      async saveNote(text2, spoiler) {
+        if (state2.busy) return;
+        set({ busy: true, error: null });
+        const r = await api2.saveNote(ref.tmdbId, ref.kind, text2, spoiler);
+        if (!r.ok) {
+          set({ busy: false, error: r.error });
+          return;
+        }
+        set({ busy: false, note: { loaded: true, text: text2.trim(), spoiler } });
+      },
+      async removeNote() {
+        if (state2.busy) return;
+        set({ busy: true, error: null });
+        const r = await api2.removeNote(ref.tmdbId, ref.kind);
+        if (!r.ok) {
+          set({ busy: false, error: r.error });
+          return;
+        }
+        set({ busy: false, note: { loaded: true, text: "", spoiler: false } });
+      },
+      async planCollection() {
+        const id = state2.title?.collectionId;
+        if (id == null || state2.busy) return;
+        set({ busy: true, error: null });
+        const r = await api2.planCollection(id);
+        if (!r.ok) {
+          set({ busy: false, error: r.error });
+          return;
+        }
+        if (r.collection) setTitle({ collection: r.collection });
+        set({ busy: false });
+      },
+      reveal(commentId) {
+        set({ revealed: /* @__PURE__ */ new Set([...state2.revealed, commentId]) });
+      }
+    };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
+  init_jsx_runtime_shim();
+  var ERRORS = { paused: S.panelErrorPaused, limit: S.panelErrorLimit };
+  function WetrakrDetailsButton({ item, className }) {
+    const { lang } = useLang();
+    const ref = useMemo(() => titleRef(item), [item]);
+    const [open2, setOpen] = useState(false);
+    if (!ref) return null;
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsx(
+        "button",
+        {
+          type: "button",
+          className,
+          "data-wetrakr-details": "",
+          onClick: () => setOpen(true),
+          style: { borderRadius: 999, padding: "6px 14px", fontSize: 13, fontWeight: 600, color: "#fff", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" },
+          children: resolvePluginText(S.panelOpen, lang)
+        }
+      ),
+      open2 ? (0, import_react_dom7.createPortal)(/* @__PURE__ */ jsx(Panel, { tmdbId: ref.tmdbId, kind: ref.kind, title: item.title, onClose: () => setOpen(false) }), document.body) : null
+    ] });
+  }
+  function Panel({ tmdbId, kind, title, onClose }) {
+    const { lang } = useLang();
+    const tx = (text2) => resolvePluginText(text2, lang);
+    const authed = hasAuth();
+    const controller = useMemo(
+      () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists: (prefixes) => listSource.forgetLists(prefixes) }),
+      [tmdbId, kind]
+    );
+    const state2 = useSyncExternalStore(controller.subscribe, controller.get, controller.get);
+    useEffect(() => {
+      if (authed) void controller.open();
+    }, [controller, authed]);
+    useEffect(() => {
+      const onKey = (event) => {
+        if (event.key === "Escape") onClose();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        "data-wetrakr-panel": "",
+        onClick: onClose,
+        style: { position: "fixed", inset: 0, zIndex: 2e3, background: "rgba(2,6,23,.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 },
+        children: /* @__PURE__ */ jsxs(
+          "div",
+          {
+            role: "dialog",
+            "aria-label": `WeTrakr \xB7 ${title}`,
+            onClick: (event) => event.stopPropagation(),
+            style: { width: "min(520px, 100%)", maxHeight: "85vh", overflowY: "auto", borderRadius: 18, background: "#0f1422", border: "1px solid rgba(255,255,255,.08)", padding: 20, display: "flex", flexDirection: "column", gap: 16, color: TOKENS.text },
+            children: [
+              /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }, children: [
+                /* @__PURE__ */ jsxs("div", { children: [
+                  /* @__PURE__ */ jsx("div", { style: { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: TOKENS.textDim }, children: "WeTrakr" }),
+                  /* @__PURE__ */ jsx("div", { style: { fontSize: 17, fontWeight: 600 }, children: title })
+                ] }),
+                /* @__PURE__ */ jsx(PillBtn, { onClick: onClose, children: tx(S.panelClose) })
+              ] }),
+              !authed ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNotConnected) }) : /* @__PURE__ */ jsx(Body, { state: state2, controller, tx, lang })
+            ]
+          }
+        )
+      }
+    );
+  }
+  function Body({ state: state2, controller, tx, lang }) {
+    const [noteText, setNoteText] = useState(null);
+    const [noteSpoiler, setNoteSpoiler] = useState(false);
+    if (state2.phase === "loading" || state2.phase === "idle") return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelLoading) });
+    if (state2.phase === "missing" || !state2.title) return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelMissing) });
+    const t = state2.title;
+    const number = (n2, digits = 0) => n2.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    const errorText = state2.error ? tx(ERRORS[state2.error] ?? S.panelErrorGeneric) : null;
+    const editing = noteText ?? state2.note.text;
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      errorText ? /* @__PURE__ */ jsx("div", { role: "alert", style: { fontSize: 12.5, color: "#ff8a96" }, children: errorText }) : null,
+      t.community ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelCommunity), children: /* @__PURE__ */ jsxs("div", { style: { fontSize: 15 }, children: [
+        "\u2605 ",
+        number(t.community.rating, 1),
+        " \xB7 ",
+        fill2(tx(S.panelVotes), { n: number(t.community.votes) })
+      ] }) }) : null,
+      /* @__PURE__ */ jsxs(Section2, { label: tx(S.panelYourRating), children: [
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: Array.from({ length: 10 }, (_, i) => i + 1).map((value) => /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            "data-wetrakr-rate": value,
+            "aria-pressed": t.mine.rating === value,
+            onClick: () => {
+              void controller.rate(value);
+            },
+            style: { width: 34, height: 34, borderRadius: 999, cursor: "pointer", fontWeight: 600, border: "1px solid rgba(255,255,255,.14)", color: "#fff", background: t.mine.rating != null && value <= t.mine.rating ? "rgba(245,197,24,.85)" : "rgba(255,255,255,.05)" },
+            children: value
+          },
+          value
+        )) }),
+        /* @__PURE__ */ jsx(Muted, { children: tx(S.panelRatingHint) })
+      ] }),
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelFavorite), children: /* @__PURE__ */ jsxs(
+        "button",
+        {
+          type: "button",
+          "data-wetrakr-favorite": "",
+          "aria-pressed": t.mine.favorite,
+          onClick: () => {
+            void controller.toggleFavorite();
+          },
+          style: { alignSelf: "flex-start", borderRadius: 999, padding: "6px 14px", cursor: "pointer", color: "#fff", border: "1px solid rgba(255,255,255,.14)", background: t.mine.favorite ? "rgba(255,90,106,.8)" : "rgba(255,255,255,.05)" },
+          children: [
+            t.mine.favorite ? "\u2665" : "\u2661",
+            " ",
+            tx(S.panelFavorite)
+          ]
+        }
+      ) }),
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelLists), children: t.lists.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoLists) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+        t.lists.map((list) => /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, cursor: "pointer" }, children: [
+          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: list.included, onChange: () => controller.toggleList(list.id) }),
+          list.name
+        ] }, list.id)),
+        state2.listsDirty ? /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
+          void controller.saveLists();
+        }, children: tx(S.panelSaveLists) }) : null
+      ] }) }),
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelNote), children: !state2.note.loaded ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+        void controller.openNote();
+      }, children: tx(S.panelNoteShow) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+        /* @__PURE__ */ jsx(
+          "textarea",
+          {
+            value: editing,
+            maxLength: 1e4,
+            onChange: (event) => setNoteText(event.target.value),
+            rows: 3,
+            style: { width: "100%", borderRadius: 10, padding: 10, background: "rgba(255,255,255,.05)", color: "#fff", border: "1px solid rgba(255,255,255,.1)", fontSize: 13.5 }
+          }
+        ),
+        /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12.5 }, children: [
+          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: noteText != null ? noteSpoiler : state2.note.spoiler, onChange: (event) => {
+            if (noteText == null) setNoteText(state2.note.text);
+            setNoteSpoiler(event.target.checked);
+          } }),
+          tx(S.panelNoteSpoiler)
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
+            void controller.saveNote(editing, noteText != null ? noteSpoiler : state2.note.spoiler).then(() => setNoteText(null));
+          }, children: tx(S.panelSave) }),
+          state2.note.text ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+            void controller.removeNote().then(() => setNoteText(null));
+          }, children: tx(S.panelRemove) }) : null
+        ] }),
+        /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoteHint) })
+      ] }) }),
+      t.collection ? /* @__PURE__ */ jsxs(Section2, { label: tx(S.panelCollection), children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5 }, children: fill2(tx(S.panelCollectionProgress), { w: t.collection.watched, r: t.collection.released }) }),
+        t.collection.status !== "planning" && t.collection.status !== "watched" ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+          void controller.planCollection();
+        }, children: tx(S.panelPlanCollection) }) : null
+      ] }) : null,
+      state2.comments?.enabled ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelComments), children: state2.comments.comments.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoComments) }) : state2.comments.comments.map((comment) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,.035)" }, children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, color: TOKENS.textMute }, children: comment.author }),
+        comment.spoiler && !state2.revealed.has(comment.id) ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => controller.reveal(comment.id), style: { alignSelf: "flex-start", fontSize: 12.5, color: TOKENS.textDim, background: "none", border: "none", cursor: "pointer", padding: 0 }, children: tx(S.panelSpoiler) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5, lineHeight: 1.45, whiteSpace: "pre-wrap" }, children: comment.text })
+      ] }, comment.id)) }) : null,
+      /* @__PURE__ */ jsx("div", { style: { fontSize: 11.5, color: TOKENS.textDim }, children: tx(S.dataFromWetrakr) })
+    ] });
+  }
+  function Section2({ label, children }) {
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+      /* @__PURE__ */ jsx("div", { style: { fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: TOKENS.textDim }, children: label }),
+      children
+    ] });
+  }
+  function Muted({ children }) {
+    return /* @__PURE__ */ jsx("div", { style: { fontSize: 12.5, color: TOKENS.textMute }, children });
+  }
+
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/index.ts
   function getStatus() {
     const state2 = status.get();
@@ -18642,7 +19250,7 @@
   var WetrakrPlugin = {
     id: "com.lumio.wetrakr",
     name: S.pluginName,
-    version: "0.2.0",
+    version: "0.3.0",
     description: S.description,
     preinstalled: true,
     // Kortet i onboardingens Integrationer-steg — läses ur bunten före installationen.
@@ -18653,6 +19261,7 @@
       ctx.registerTracker?.({ id: "wetrakr", label: S.pluginName, scrobble: scrobbler });
       ctx.registerListSource?.({ id: "wetrakr", label: S.listSourceLabel, ...listSource });
       ctx.registerCalendarSource?.({ id: "wetrakr", label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) });
+      ctx.registerMediaDetailsAction({ id: "wetrakr-details", label: S.pluginName, Button: WetrakrDetailsButton });
       ctx.registerSettingsSection({
         id: "wetrakr",
         label: S.pluginName,

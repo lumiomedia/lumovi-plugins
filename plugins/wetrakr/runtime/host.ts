@@ -33,7 +33,7 @@ import { createScrobbler } from './tracker'
 
 /** Lumovis appnyckel hos WeTrakr. Publikt id — ingen hemlighet följer med (villkoren förbjuder det). */
 export const WETRAKR_CLIENT_ID = '594820c83791dbbf0cdb157275570439'
-const PLUGIN_VERSION = '0.2.0'
+const PLUGIN_VERSION = '0.3.0'
 const PREFS_EVENT = 'lumio-wetrakr-prefs-changed'
 const AUTH_EVENT = 'lumio-wetrakr-auth-changed'
 const IMPORT_EVENT = 'lumio-wetrakr-import-changed'

@@ -10,6 +10,7 @@ import {
 import { IMPORT_URL } from './import-card'
 import { buildTvRows } from './rows'
 import { WetrakrOnboardingCard } from './onboarding-card'
+import { WetrakrDetailsButton } from './details-panel'
 import { WetrakrSettingsSection, WetrakrSyncSection } from './settings-section'
 import { S } from './strings'
 
@@ -46,7 +47,7 @@ function WetrakrBootstrap() {
 export const WetrakrPlugin: LumioPlugin = {
   id: 'com.lumio.wetrakr',
   name: S.pluginName,
-  version: '0.2.0',
+  version: '0.3.0',
   description: S.description,
   preinstalled: true,
   // Kortet i onboardingens Integrationer-steg — läses ur bunten före installationen.
@@ -60,6 +61,8 @@ export const WetrakrPlugin: LumioPlugin = {
     // Steg 2: hemrader (listkällan) och filmer i kalendern. Valfria krokar.
     ctx.registerListSource?.({ id: 'wetrakr', label: S.listSourceLabel, ...listSource })
     ctx.registerCalendarSource?.({ id: 'wetrakr', label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) })
+    // Steg 3: betyg, favorit, listor, anteckning, samling och kommentarer på detaljsidan.
+    ctx.registerMediaDetailsAction({ id: 'wetrakr-details', label: S.pluginName, Button: WetrakrDetailsButton })
     ctx.registerSettingsSection({
       id: 'wetrakr',
       label: S.pluginName,

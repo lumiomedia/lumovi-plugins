@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- A WeTrakr button on the details page (computer): the community rating and
+  yours (tap 1–10, tap again to remove), favorite, which of your lists hold
+  the title, a private note, progress in a movie collection with "Plan the
+  collection", and comments with their authors (spoilers hidden until tapped;
+  only when WeTrakr has enabled comments for Lumovi).
+- New home rows: friends activity, favorites, your ratings and your library.
+- Your WeTrakr numbers in Settings: hours watched, movies, episodes, ratings,
+  favorites and friends.
+
 ## 0.2.0
 
 - Home rows from WeTrakr: your lists, liked and (VIP) followed lists, your
