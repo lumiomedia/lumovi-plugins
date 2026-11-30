@@ -165,3 +165,39 @@ describe('getVodStreams', () => {
     expect(queryVod).not.toHaveBeenCalled()
   })
 })
+
+describe('getVodStreams i barnprofilen', () => {
+  beforeEach(async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    sdkStub.__resetForTests()
+    ;(await import('./kids-vod')).__resetVodKidsForTests()
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list('l1', SOURCE_A, 'login-a')])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [
+      { id: 'login-a', base: 'http://panel-a', username: 'u', password: 'p', format: 'ts', categoryIds: [] },
+    ])
+    sdkStub.__setKidsForTests({ enabled: true, liveTv: true })
+  })
+  afterEach(async () => { (await import('@/lib/plugin-sdk')).__resetForTests() })
+
+  it('ger ingen ström för en titel som inte är godkänd, och frågar inte panelen', async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    sdkStub.__setKidsRatingsForTests([])
+    queryVod.mockResolvedValue({ items: [movie()], total: 1, known: true })
+    expect(await getVodStreams({ mediaType: 'movie', tmdbId: '438631' })).toEqual([])
+    expect(queryVod).not.toHaveBeenCalled()
+  })
+
+  it('en godkänd titel spelas som vanligt', async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    sdkStub.__setKidsRatingsForTests(['movie:438631'])
+    queryVod.mockResolvedValue({ items: [movie()], total: 1, known: true })
+    expect(await getVodStreams({ mediaType: 'movie', tmdbId: '438631' })).toHaveLength(1)
+  })
+
+  it('serier kontrolleras på seriens tv-id; äldre värd utan registret ger inget', async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    sdkStub.__setKidsRatingsForTests(['tv:70523'], null)
+    expect(await getVodStreams({ mediaType: 'tv', tmdbId: '70523', season: 1, episode: 1 })).toEqual([])
+    expect(queryVod).not.toHaveBeenCalled()
+  })
+})

@@ -15,6 +15,7 @@
 
 import { getXtreamLogins, getLiveTvLists, type LiveTvList, type XtreamLogin } from './live-tv-data'
 import { fetchVodEpisodes, queryVod, type VodItem, type XtreamVodImportSource } from './vod-client'
+import { ensureVodKidsAllowed } from './kids-vod'
 
 /** En källa med sin inloggning — allt som krävs för att slå upp OCH spela. */
 interface XtreamSource {
@@ -92,6 +93,9 @@ export async function getVodStreams(query: {
 }): Promise<VodStreamCandidate[]> {
   const tmdbId = Number.parseInt(String(query.tmdbId ?? ''), 10)
   if (!Number.isFinite(tmdbId) || tmdbId <= 0) return []
+  // Barnprofil: en titel som åldersregistret inte godkänt får ingen ström
+  // (kids-vod.ts) — panelen frågas inte ens.
+  if (!(await ensureVodKidsAllowed({ kind: query.mediaType === 'tv' ? 'series' : 'movie', tmdbId }))) return []
 
   if (query.mediaType === 'movie') {
     const item = await findMovieByTmdb(tmdbId)

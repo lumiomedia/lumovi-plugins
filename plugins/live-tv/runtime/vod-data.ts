@@ -11,6 +11,7 @@
 import { onPluginStorageChanged, readPluginJson, requestOpenMediaItem, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from './live-tv-data'
 import type { VodItem } from './vod-client'
+import { vodKidsAllowed } from './kids-vod'
 
 /**
  * Vad spellistans film och serier får göra i Live TV.
@@ -154,6 +155,8 @@ export function vodItemToMediaItem(item: VodItem): Record<string, unknown> | nul
  * stället för att inte göra någonting alls när man trycker OK.
  */
 export function openVodItem(item: VodItem, opts?: { autoPlay?: boolean }): boolean {
+  // Barnprofil: en titel som inte är godkänd öppnas inte (kids-vod.ts).
+  if (!vodKidsAllowed(item)) return false
   const media = vodItemToMediaItem(item)
   if (!media) return false
   requestOpenMediaItem({

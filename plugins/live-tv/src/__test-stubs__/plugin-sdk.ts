@@ -254,6 +254,20 @@ export function onKidsSettingsChanged(cb: () => void): () => void {
 export function getKidsRemainingSeconds(): number | null {
   return kidsForTests.enabled ? kidsRemainingForTests : null
 }
+/**
+ * Åldersregistret (lib/plugin-sdk.ts `kidsAllowedTitles`). Testerna anger
+ * vilka nycklar (`movie:1`, `tv:2`) som är godkända; allt annat är "inte
+ * godkänt". `undefined` = en äldre värd utan funktionen.
+ */
+const defaultKidsAllowed = async (items: Array<{ type: 'movie' | 'tv'; id: number }>): Promise<Map<string, boolean>> =>
+  new Map(items.map((i) => [`${i.type}:${i.id}`, kidsApprovedForTests.has(`${i.type}:${i.id}`)] as const))
+let kidsApprovedForTests = new Set<string>()
+export let kidsAllowedTitles: typeof defaultKidsAllowed | undefined = defaultKidsAllowed
+/** Godkända nycklar; `fn` ersätter hela funktionen (null = saknas på värden). */
+export function __setKidsRatingsForTests(approved: string[], fn?: typeof defaultKidsAllowed | null): void {
+  kidsApprovedForTests = new Set(approved)
+  kidsAllowedTitles = fn === null ? undefined : fn ?? defaultKidsAllowed
+}
 
 // __resetForTests is convenient for tests that need a clean slate
 export function __resetForTests(): void {
@@ -264,6 +278,8 @@ export function __resetForTests(): void {
   kidsForTests = { ...DEFAULT_KIDS }
   kidsRemainingForTests = null
   kidsListeners.clear()
+  kidsApprovedForTests = new Set()
+  kidsAllowedTitles = defaultKidsAllowed
   pinForTests = null
   sceneBoxPortalTargetForTests = null
   hostClockForTests = null

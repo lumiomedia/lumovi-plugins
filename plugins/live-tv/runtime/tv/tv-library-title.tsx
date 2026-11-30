@@ -10,6 +10,7 @@ import type { TvViewProps } from './tv-shell'
 import { Icons, TV, dp, station } from './tv-ui'
 import { MT } from './mobile/mobile-tokens'
 import { useTvText } from './tv-strings'
+import { ensureVodKidsAllowed, vodKidsAllowed } from '../kids-vod'
 
 /**
  * Bibliotekets detaljvy — appens detaljsida, men inne i Live TV.
@@ -66,11 +67,21 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
   // Titeln slås upp på nyckeln i stället för att skickas som parametrar: en
   // URL med titel, affisch och ström-URL i frågesträngen hade burit hela
   // panelens adress i navigeringshistoriken.
+  // Barnprofil: titeln visas först när åldersregistret godkänt den
+  // (kids-vod.ts); annars ett meddelande, ingen affisch och ingen Spela.
+  const [kidsBlocked, setKidsBlocked] = useState(false)
   useEffect(() => {
     if (!itemKey) return
     let cancelled = false
+    setKidsBlocked(false)
     void lookupVod(source, [itemKey])
-      .then((hits) => { if (!cancelled) setItem(hits[0] ?? null) })
+      .then(async (hits) => {
+        const hit = hits[0] ?? null
+        const allowed = hit ? await ensureVodKidsAllowed(hit) : true
+        if (cancelled) return
+        setKidsBlocked(!allowed)
+        setItem(allowed ? hit : null)
+      })
       .catch(() => { if (!cancelled) setItem(null) })
     return () => { cancelled = true }
   }, [itemKey, source])
@@ -138,8 +149,8 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
 
   if (!item) {
     return (
-      <div data-testid="tv-library-title" style={{ flex: 1, padding: dp(48), fontSize: dp(20), color: TV.dim }}>
-        {tt('libraryLoading')}
+      <div data-testid="tv-library-title" data-kids-blocked={kidsBlocked ? '' : undefined} style={{ flex: 1, padding: dp(48), fontSize: dp(20), color: TV.dim }}>
+        {kidsBlocked ? tt('kidsTitleBlocked') : tt('libraryLoading')}
       </div>
     )
   }
@@ -170,6 +181,7 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
   const canPlay = Boolean(playUrl)
 
   const openPlayer = (url: string, episode?: VodEpisode) => {
+    if (!vodKidsAllowed(item)) return
     nav.playStream({
       url,
       title,

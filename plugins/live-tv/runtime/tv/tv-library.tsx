@@ -12,6 +12,7 @@ import type { TvViewProps } from './tv-shell'
 import { TV, dp, station } from './tv-ui'
 import { MT } from './mobile/mobile-tokens'
 import { useTvText } from './tv-strings'
+import { vodKidsAllowed } from '../kids-vod'
 
 /**
  * Biblioteket: spellistans film och serier i ett affischrutnät.
@@ -197,6 +198,8 @@ export function TvLibrary({ model, nav }: TvViewProps) {
   }
 
   const holdMenu = (item: VodItem, element: HTMLElement) => {
+    // Barnprofil: rutnätet visar bara godkända titlar; spela inget annat ändå.
+    if (!vodKidsAllowed(item)) return
     const actions = [
       ...(item.url
         ? [{

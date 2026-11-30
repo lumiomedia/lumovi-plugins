@@ -314,3 +314,25 @@ describe('Åtgärdsknapparnas namn', () => {
     }
   })
 })
+
+describe('TvLibraryTitle i barnprofilen', () => {
+  it('en titel som inte är godkänd visas inte och kan inte spelas', async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    ;(await import('../kids-vod')).__resetVodKidsForTests()
+    sdkStub.__setKidsForTests({ enabled: true, liveTv: true })
+    sdkStub.__setKidsRatingsForTests([])
+    mount(MOVIE)
+    await waitFor(() => expect(screen.getByTestId('tv-library-title').getAttribute('data-kids-blocked')).toBe(''))
+    expect(screen.queryByTestId('title-play')).toBeNull()
+    expect(screen.queryByText('Toy Story 5')).toBeNull()
+  })
+
+  it('en godkänd titel visas och går att spela', async () => {
+    const sdkStub = await import('@/lib/plugin-sdk')
+    ;(await import('../kids-vod')).__resetVodKidsForTests()
+    sdkStub.__setKidsForTests({ enabled: true, liveTv: true })
+    sdkStub.__setKidsRatingsForTests(['movie:1084244'])
+    mount(MOVIE)
+    await waitFor(() => expect(screen.getByTestId('title-play')).toBeTruthy())
+  })
+})

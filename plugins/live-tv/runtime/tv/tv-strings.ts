@@ -1058,6 +1058,7 @@ const EN = {
   kidsLiveTvOffHint: 'A parent can turn it on under Settings, Profiles.',
   kidsTimeUp: 'Time is up for today',
   kidsTimeUpHint: 'Ask a parent for more time.',
+  kidsTitleBlocked: 'This title is not available in the kids profile',
   kidsClose: 'Close',
 } as const
 
@@ -2066,6 +2067,7 @@ const SV: Record<keyof typeof EN, string> = {
   kidsLiveTvOffHint: 'En förälder kan slå på det under Inställningar, Profiler.',
   kidsTimeUp: 'Tiden är slut för idag',
   kidsTimeUpHint: 'Fråga en förälder om mer tid.',
+  kidsTitleBlocked: 'Den här titeln finns inte i barnprofilen',
   kidsClose: 'Stäng',
 }
 
@@ -3070,6 +3072,7 @@ const DE: Record<keyof typeof EN, string> = {
   kidsLiveTvOffHint: 'Ein Elternteil kann es unter Einstellungen, Profile einschalten.',
   kidsTimeUp: 'Die Zeit für heute ist um',
   kidsTimeUpHint: 'Frag ein Elternteil nach mehr Zeit.',
+  kidsTitleBlocked: 'Dieser Titel ist im Kinderprofil nicht verfügbar',
   kidsClose: 'Schließen',
 }
 
@@ -4074,6 +4077,7 @@ const FR: Record<keyof typeof EN, string> = {
   kidsLiveTvOffHint: 'Un parent peut l\'activer dans Réglages, Profils.',
   kidsTimeUp: 'Le temps est écoulé pour aujourd\'hui',
   kidsTimeUpHint: 'Demande plus de temps à un parent.',
+  kidsTitleBlocked: 'Ce titre n\'est pas disponible dans le profil enfant',
   kidsClose: 'Fermer',
 }
 
@@ -5078,6 +5082,7 @@ const ES: Record<keyof typeof EN, string> = {
   kidsLiveTvOffHint: 'Un adulto puede activarla en Ajustes, Perfiles.',
   kidsTimeUp: 'Se acabó el tiempo de hoy',
   kidsTimeUpHint: 'Pide más tiempo a un adulto.',
+  kidsTitleBlocked: 'Este título no está disponible en el perfil infantil',
   kidsClose: 'Cerrar',
 }
 

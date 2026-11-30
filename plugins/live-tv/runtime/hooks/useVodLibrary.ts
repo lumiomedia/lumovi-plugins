@@ -10,6 +10,7 @@ import {
   type VodSort,
 } from '../vod-client'
 import { getLiveTvLists, onLiveTvListsChanged } from '../live-tv-data'
+import { filterVodForKids, requestVodKidsVerdicts, useVodKidsVersion, vodKidsPending } from '../kids-vod'
 import { VOD_MERGE_PREFIX, getVodMerges, isVodItemIncluded, useVodExcluded, useVodMerges, vodCategoryKey, vodIdFromKey, vodMergeId, type VodCategoryMerge } from '../vod-category-filter'
 
 /** En sida i affischrutnätet. 120 titlar ≈ 17 rader à 7 — långt under taket. */
@@ -192,6 +193,9 @@ function compareVod(sort: VodSort): (a: VodItem, b: VodItem) => number {
   return (a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0)
 }
 
+/** Så många sidor fyller barnprofilen på av sig själv när titlar är dolda. */
+const KIDS_AUTOFILL_PAGES = 8
+
 export interface VodLibraryPage {
   items: VodItem[]
   total: number
@@ -317,13 +321,33 @@ export function useVodPage(opts: {
   // Mot värdens rader, inte de som syns: en sida med bara bortvalda titlar
   // får inte se ut som slutet.
   const hasMore = rawCount < total + (rawCount - items.length)
-  // En sida där nästan allt var bortvalt fyller inte vyn, och då når man
-  // aldrig rullningsvakten som laddar mer. Hämta vidare själv tills sidan
-  // är full eller värden inte har mer.
+
+  /*
+    Barnprofil (kids-vod.ts): bara titlar som åldersregistret godkänt syns —
+    utan TMDb-träff bara med allowUnratedAddons, och en titel vars kontroll
+    pågår är dold tills svaret kommit. Sållningen sker efter kategorivalet,
+    på det som redan hämtats; registret frågas om det som saknar svar.
+  */
+  const kidsVersion = useVodKidsVersion()
   useEffect(() => {
-    if (!enabled || loading || loadingMore || !hasMore || excluded.size === 0) return
-    if (items.length < limit * wanted) setWanted((n) => n + 1)
-  }, [enabled, loading, loadingMore, hasMore, items.length, limit, wanted, excluded.size])
+    if (items.length > 0) void requestVodKidsVerdicts(items)
+  }, [items, kidsVersion])
+  const visible = useMemo(() => filterVodForKids(items), [items, kidsVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+  const kidsHidden = items.length - visible.length
+
+  // En sida där nästan allt var bortvalt (eller dolt i barnprofilen) fyller
+  // inte vyn, och då når man aldrig rullningsvakten som laddar mer. Hämta
+  // vidare själv tills sidan är full eller värden inte har mer.
+  // Barnprofilen väntar in registrets svar först (annars hade hela katalogen
+  // hämtats medan allt ännu var dolt) och fyller på högst KIDS_AUTOFILL_PAGES
+  // sidor av sig själv — resten laddas när man rullar.
+  const kidsWaiting = kidsHidden > 0 && vodKidsPending(items)
+  useEffect(() => {
+    if (!enabled || loading || loadingMore || !hasMore || (excluded.size === 0 && kidsHidden === 0)) return
+    if (kidsWaiting) return
+    if (excluded.size === 0 && wanted >= KIDS_AUTOFILL_PAGES) return
+    if (visible.length < limit * wanted) setWanted((n) => n + 1)
+  }, [enabled, loading, loadingMore, hasMore, visible.length, limit, wanted, excluded.size, kidsHidden, kidsWaiting])
   /**
    * Nästa sida hämtas som `offset 0, limit n×sidan` — hela listan om igen,
    * inte ett tillägg.
@@ -339,5 +363,5 @@ export function useVodPage(opts: {
     setWanted((n) => n + 1)
   }, [])
 
-  return { items, total, known, loading, loadingMore, error, hasMore, loadMore }
+  return { items: visible, total: Math.max(visible.length, total - kidsHidden), known, loading, loadingMore, error, hasMore, loadMore }
 }

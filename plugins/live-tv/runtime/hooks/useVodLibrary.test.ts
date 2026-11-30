@@ -148,3 +148,35 @@ describe('useVodPage', () => {
     expect(result.current.items).toHaveLength(0)
   })
 })
+
+describe('useVodPage i barnprofilen', () => {
+  beforeEach(async () => {
+    queryVod.mockReset()
+    const sdkStub = await import('@/lib/plugin-sdk')
+    sdkStub.__resetForTests()
+    const kidsVod = await import('../kids-vod')
+    kidsVod.__resetVodKidsForTests()
+    sdkStub.__setKidsRatingsForTests(['movie:1'])
+    sdkStub.__setKidsForTests({ enabled: true, liveTv: true })
+  })
+  afterEach(async () => {
+    cleanup()
+    ;(await import('@/lib/plugin-sdk')).__resetForTests()
+  })
+
+  const rated = (key: string, title: string, tmdbId?: number): VodItem => ({ ...item(key, title), ...(tmdbId != null ? { tmdbId } : {}) })
+
+  it('visar bara titlar som åldersregistret godkänt; utan TMDb-träff dolt; inget medan kontrollen pågår', async () => {
+    queryVod.mockResolvedValue({
+      items: [rated('vod:1', 'Pippi', 1), rated('vod:2', 'Mommy', 500), rated('vod:3', 'Okänd')],
+      total: 3,
+      known: true,
+    })
+    const { result } = renderHook(() => useVodPage({ source: 'panel', sort: 'az' }))
+    await waitFor(() => expect(queryVod).toHaveBeenCalled())
+    // Aldrig något ej godkänt, inte ens innan svaret kommit.
+    expect(result.current.items.map((i) => i.title)).not.toContain('Mommy')
+    await waitFor(() => expect(result.current.items.map((i) => i.title)).toEqual(['Pippi']))
+    expect(result.current.loading).toBe(false)
+  })
+})
