@@ -13,7 +13,7 @@ import { setTvSettings } from './tv-settings-store'
 type TT = (key: TvStringKey, vars?: Record<string, string | number>) => string
 
 const BUILTIN_LABEL: Record<BuiltinHubRow, TvStringKey> = {
-  onNow: 'spotlightOnNow', sport: 'xpLiveSport', continue: 'continueWatching', yours: 'xpYours', soon: 'xpSoon', explore: 'xpExplore',
+  onNow: 'spotlightOnNow', sport: 'xpLiveSport', continue: 'continueWatching', yours: 'xpYours', added: 'xpAdded', soon: 'xpSoon', explore: 'xpExplore',
 }
 
 /**

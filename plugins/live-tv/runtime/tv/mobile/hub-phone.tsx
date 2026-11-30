@@ -22,6 +22,8 @@ import { MobileSheet } from './mobile-sheet'
 import { MobileLogo } from './mobile-logo'
 import { MobileChips } from './mobile-chips'
 import { displayTitle } from '../../display-title'
+import { isNewlyAdded, recentlyAdded, useRecentlyAddedMarks } from '../../recently-added'
+import { useTvSettings } from '../tv-settings-store'
 
 // Telefonen visar ETT spotlightkort i full bredd (handoffen §1), inte tre.
 const SPOTLIGHT_COUNT_PHONE = 1
@@ -78,6 +80,10 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
   const { tt, locale } = useTvText()
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const { favourites, recent, spotlight, replays, filtered, shown, group, setGroup, visible, setVisible, epgStatus } = useHubData(model, SPOTLIGHT_COUNT_PHONE)
+  // Nyligen tillagda (recently-added.ts); döljs med samma val som raden i Upplevelse.
+  const marks = useRecentlyAddedMarks()
+  const addedHidden = useTvSettings().hubRows.some((r) => r.id === 'added' && r.hidden)
+  const added = useMemo(() => (addedHidden ? [] : recentlyAdded(model.channels, marks)), [addedHidden, model.channels, marks])
   const noProgrammeLabel = epgStatus === 'loading' ? tt('loadingGuide') : tt('noProgramme')
   const reasonLabel = (reason: SpotlightReason) =>
     reason === 'favouriteLive' ? tt('spotlightFavouriteLive') : reason === 'favourite' ? tt('spotlightFavourite') : reason === 'recent' ? tt('spotlightRecent') : tt('spotlightOnNow')
@@ -187,6 +193,29 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.25, ...clamp2 }}>{channel.name}</div>
                     <div style={{ fontSize: 12, color: MT.muted, ...ellipsis }}>{displayTitle(info.now?.title) ?? noProgrammeLabel}</div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Nyligen tillagda: tio kanaler, Ny-tagg den första veckan. */}
+      {added.length > 0 ? (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+          <SectionTitle title={tt('xpAdded')} />
+          <div data-row="" data-testid="hub-added" style={{ display: 'flex', gap: 10, overflowX: 'auto', scrollSnapType: 'x mandatory', margin: `0 -${MT.PAD}px`, padding: `0 ${MT.PAD}px`, scrollPaddingLeft: MT.PAD }}>
+            {added.map(({ channel, addedAt }) => {
+              const info = model.nowFor(channel)
+              return (
+                <div key={channelKey(channel)} {...cardStation(channel)} style={{ ...card, width: 170, flexShrink: 0, scrollSnapAlign: 'start', borderRadius: 14 }}>
+                  <ChannelArt channel={channel} height={96} radius={0}>
+                    {isNewlyAdded(addedAt, model.nowMs) ? <div style={{ position: 'absolute', top: 8, right: 8 }}><ReplayTag>{tt('tagNew')}</ReplayTag></div> : null}
+                  </ChannelArt>
+                  <div style={{ padding: '8px 10px', minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, ...ellipsis }}>{channel.name}</div>
+                    <div style={{ fontSize: 12, color: MT.muted, ...ellipsis }}>{displayTitle(info.now?.title) ?? channel.group}</div>
                   </div>
                 </div>
               )

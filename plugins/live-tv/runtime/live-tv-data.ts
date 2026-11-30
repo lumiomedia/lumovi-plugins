@@ -1,5 +1,6 @@
 'use client'
 
+import { whenLiveTvPlayerClosed } from './player-open'
 import { isVodChoiceMade, setVodCategoryChoice, vodImportFilter } from './vod-category-filter'
 import {
   clearPluginMemoryCache,
@@ -1060,7 +1061,11 @@ export function ensureXtreamList(login: XtreamLogin): LiveTvList {
  * fetchedAt`) bara vid `done`; ett fel lämnar listan orörd (Rust-jobbets
  * `error` bär texten, `waitForJob` löser aldrig ut på annat än done/error).
  */
-export async function importList(list: LiveTvList, onProgress?: (status: ImportStatus) => void): Promise<ImportStatus> {
+export async function importList(
+  list: LiveTvList,
+  onProgress?: (status: ImportStatus) => void,
+  options?: { liveOnly?: boolean },
+): Promise<ImportStatus> {
   if (!list.source) throw new Error(`live tv list "${list.name}" has no source to import`)
   const body: { source: string; m3u?: { url: string }; xtream?: XtreamImportSource } = { source: list.source }
 
@@ -1073,7 +1078,9 @@ export async function importList(list: LiveTvList, onProgress?: (status: ImportS
       password: login.password,
       format: login.format,
       ...(login.categoryIds.length > 0 ? { categoryIds: login.categoryIds } : {}),
-      ...vodImportFilter(list.source),
+      // Bara kanalerna (den dagliga omhämtningen): `vodDefer` hoppar över
+      // film- och seriekatalogen, som annars hämtas om i sin helhet.
+      ...(options?.liveOnly ? { vodDefer: true } : vodImportFilter(list.source)),
     }
   } else if (list.kind === 'm3u') {
     if (!list.url) throw new Error(`m3u url missing for list "${list.name}"`)
@@ -1105,10 +1112,53 @@ export async function importList(list: LiveTvList, onProgress?: (status: ImportS
     // Katalogen hämtades i sin helhet (vodImportFilter): valet är "allt med"
     // tills användaren gallrar. Utan det hade Hem och den automatiska
     // biblioteksgenomgången väntat på ett val som inte efterfrågas någonstans.
-    if (list.kind === 'xtream' && list.source && !isVodChoiceMade(list.source)) setVodCategoryChoice(list.source, [], [])
+    if (!options?.liveOnly && list.kind === 'xtream' && list.source && !isVodChoiceMade(list.source)) setVodCategoryChoice(list.source, [], [])
     emitIndexChanged()
   }
   return status
+}
+
+/**
+ * DAGLIG OMHÄMTNING (Nyligen tillagda, 2026-11-30).
+ *
+ * Nya kanaler hamnar i indexet först när spellistan hämtas om, och det
+ * gjorde den förut bara när användaren bad om det. Nu hämtas en lista som är
+ * äldre än ett dygn om i bakgrunden, en gång per start: en minut efter att
+ * Live TV öppnats och aldrig medan en kanal spelas. Xtream hämtar bara
+ * kanalerna (`liveOnly`); ett fel lämnar listan som den var och provas igen
+ * vid nästa start.
+ */
+export const LIST_REFRESH_AFTER_MS = 24 * 3_600_000
+const LIST_REFRESH_DELAY_MS = 60_000
+let staleRefreshScheduled = false
+
+export function staleLists(lists: readonly LiveTvList[], now: number): LiveTvList[] {
+  return lists.filter((list) => {
+    if ((list.kind !== 'xtream' && list.kind !== 'm3u') || !list.source || !list.fetchedAt) return false
+    const at = Date.parse(list.fetchedAt)
+    return Number.isFinite(at) && now - at >= LIST_REFRESH_AFTER_MS
+  })
+}
+
+export async function refreshStaleLists(now = Date.now()): Promise<void> {
+  for (const list of staleLists(readLists(), now)) {
+    await whenLiveTvPlayerClosed()
+    try {
+      await importList(list, undefined, { liveOnly: true })
+    } catch {
+      // Nästa start provar igen.
+    }
+  }
+}
+
+export function scheduleStaleListRefresh(delayMs = LIST_REFRESH_DELAY_MS): void {
+  if (staleRefreshScheduled || typeof window === 'undefined') return
+  staleRefreshScheduled = true
+  window.setTimeout(() => { void refreshStaleLists() }, delayMs)
+}
+
+export function __resetStaleListRefreshForTests(): void {
+  staleRefreshScheduled = false
 }
 
 /**

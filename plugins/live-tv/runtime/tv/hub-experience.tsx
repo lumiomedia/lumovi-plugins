@@ -24,6 +24,7 @@ import { xpInitial, xpNavReduce, xpNormalise, type XpKey, type XpNavState } from
 import { CutoutLayer } from './cutout-layer'
 import { LivePreviewArt } from './live-preview-art'
 import { displayTitle } from '../display-title'
+import { isNewlyAdded } from '../recently-added'
 
 /**
  * KANALER, LAYOUT UPPLEVELSE (handoff v2 "Screen 1 – Live TV Hem v3").
@@ -57,6 +58,8 @@ const ROW: Record<XpRowId, { w: number; h: number; gap: number; extra: number; r
   // Live sport: samma kort som Sänds nu (med matchtiteln).
   sport: { w: 440, h: 248, gap: 20, extra: 46, radius: 16, poster: true },
   yours: { w: 250, h: 160, gap: 18, extra: 76, radius: 16 },
+  // Nyligen tillagda: samma logokort som Dina kanaler.
+  added: { w: 250, h: 160, gap: 18, extra: 76, radius: 16 },
   soon: { w: 380, h: 210, gap: 20, extra: 30, radius: 16 },
   explore: { w: 320, h: 180, gap: 20, extra: 30, radius: 16 },
   // Rutnätets rad (TV): kortet 160 px yta + 64 px text, 14 px mellanrum.
@@ -69,7 +72,7 @@ const TV_ROW_SPACING = 72
 const HERO_TV_H = 334
 /** Radens kortmått. TV: Dina kanaler har Fortsätt tittas kort (420×236) sedan 2026-10-31. */
 function rowDims(id: XpRowId, tv: boolean): (typeof ROW)[XpRowId] {
-  if (tv && id === 'yours') return ROW.continue
+  if (tv && (id === 'yours' || id === 'added')) return ROW.continue
   // TV: Utforska har Börjar snarts kortmått (380×210) sedan 2026-10-31.
   if (tv && id === 'explore') return { ...ROW.soon }
   return ROW[id]
@@ -94,7 +97,7 @@ const YOURS_PLATE: [number, number] = [250 - 2 * YOURS_FRAME, 160 - 2 * YOURS_FR
  * Fortsätt titta, logon på bild i Sänds nu) tar den nere till höger, där
  * texten håller undan på skrivbordet (`HOLD_PAD`). Övriga behåller standarden.
  */
-const HOLD_CORNER: Record<XpRowId, 'tr' | 'br'> = { continue: 'br', onNow: 'br', sport: 'br', soon: 'br', yours: 'tr', explore: 'tr', grid: 'br' }
+const HOLD_CORNER: Record<XpRowId, 'tr' | 'br'> = { continue: 'br', onNow: 'br', sport: 'br', soon: 'br', yours: 'tr', added: 'br', explore: 'tr', grid: 'br' }
 /** Knappens 36 px + 6 px inpass + luft: så långt håller texten undan från högerkanten på skrivbordet. */
 const HOLD_PAD = 52
 /** Rutnätskortets fasta ythöjd på TV (radernas toppar räknas; skrivbordet tar 16:9). */
@@ -507,7 +510,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
                           native={native}
                           lookup={native ? ii < 6 : Math.abs(ii - col) <= 4}
                           nowMs={model.nowMs}
-                          number={row.id === 'yours' && item.channel ? model.channelNumber(item.channel) : null}
+                          number={(row.id === 'yours' || row.id === 'added') && item.channel ? model.channelNumber(item.channel) : null}
                           api={cardApi}
                         />
                       )
@@ -617,6 +620,7 @@ function rowHead(id: XpRowId, chip: string | null, chipLabel: string | null, isT
     const hint = isTv ? tt('xpYoursSub') : null
     return { title: tt('xpYours'), sub: chip ? [chipLabel, hint].filter(Boolean).join(' · ') : hint }
   }
+  if (id === 'added') return { title: tt('xpAdded'), sub: tt('xpAddedSub') }
   if (id === 'soon') return { title: tt('xpSoon'), sub: isTv ? tt('okRemind') : null }
   return { title: tt('xpExplore'), sub: tt('categories') }
 }
@@ -711,7 +715,7 @@ const XpCard = memo(function XpCard({ rowId, item, ri, ii, focused, ring, hidden
         <CardFace rowId={rowId} item={item} nowMs={nowMs} number={number} lookup={lookup} holdPad={native && HOLD_CORNER[rowId] === 'br' ? HOLD_PAD : 0} tv={!native} />
       </div>
       {/* Skrivbordet: Dina kanaler har bildtexten under kortet. TV: inne i kortet, som Fortsätt titta. */}
-      {native && rowId === 'yours' && item.channel ? (
+      {native && (rowId === 'yours' || rowId === 'added') && item.channel ? (
         <div style={{ padding: `${dp(12)}px ${dp(4)}px 0` }}>
           {/* Dämpad text med färgens alfa, inte opacity (se regeln för data-dim). */}
           <div style={{ fontSize: dp(17), fontWeight: 600, color: focused ? V2.text : 'rgba(243,244,248,0.65)', ...ellipsis }}>{item.channel.name}</div>
@@ -749,7 +753,12 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
     )
   }
 
-  if (rowId === 'yours' && tv) {
+  // Ny-taggen (Nyligen tillagda, första veckan) uppe till höger på logokortet.
+  const newTag = rowId === 'added' && isNewlyAdded(item.addedAt, nowMs)
+    ? <span data-testid="xp-new-tag" style={{ position: 'absolute', right: dp(tv ? 14 : YOURS_FRAME + 5), top: dp(tv ? 14 : YOURS_FRAME + 5) }}><AccentTag>{tt('tagNew')}</AccentTag></span>
+    : null
+
+  if ((rowId === 'yours' || rowId === 'added') && tv) {
     // TV (Jerry 2026-10-31): exakt som Fortsätt tittas kort — vit logoplatta 180×90 centrerad 40 %
     // ner, mörk bottentoning, kanalnamn + det som sänds inne i kortet, förlopp i nederkanten.
     return (
@@ -757,6 +766,7 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
         <div style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translate(-50%, -50%)' }}><LogoPlate channel={channel} width={180} height={90} radius={10} /></div>
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.75))' }} />
         {number != null ? <span data-testid="xp-yours-number" style={{ position: 'absolute', left: dp(14), top: dp(14), padding: `${dp(2)}px ${dp(9)}px`, borderRadius: dp(8), background: 'rgba(17,19,26,.78)', color: V2.text, fontSize: dp(19), fontWeight: 700, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{number}</span> : null}
+        {newTag}
         <div data-testid="xp-yours-text" style={{ position: 'absolute', left: dp(16), right: dp(16), bottom: dp(18) }}>
           <div style={{ fontSize: dp(21), fontWeight: 700, ...ellipsis }}>{channel.name}</div>
           <div style={{ fontSize: dp(15), color: V2.text2, ...ellipsis }}>{displayTitle(p?.title) ?? ''}</div>
@@ -766,7 +776,7 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
     )
   }
 
-  if (rowId === 'yours') {
+  if (rowId === 'yours' || rowId === 'added') {
     // Mörk kortyta som de andra raderna; logobilden står direkt på den, utan
     // platta, så stor den ryms inom en jämn luft på 11 px och med rundade hörn
     // på själva bilden (Jerry 2026-10-30). Numret som liten mörk bricka uppe
@@ -775,6 +785,7 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
       <div data-testid="xp-yours-face" data-surface="dark" style={{ position: 'absolute', inset: 0, background: V2.noArt }}>
         <LogoPlate bare channel={channel} width={YOURS_PLATE[0]} height={YOURS_PLATE[1]} radius={10} style={{ position: 'absolute', left: dp(YOURS_FRAME), top: dp(YOURS_FRAME) }} />
         {number != null ? <span data-testid="xp-yours-number" style={{ position: 'absolute', left: dp(YOURS_FRAME + 5), top: dp(YOURS_FRAME + 5), padding: `0 ${dp(6)}px`, borderRadius: dp(5), background: 'rgba(17,19,26,.78)', color: V2.text, fontSize: dp(14), fontWeight: 700, lineHeight: 1.45, fontVariantNumeric: 'tabular-nums' }}>{number}</span> : null}
+        {newTag}
         {progress !== null ? <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}><V2Progress value={progress} height={5} track="rgba(0,0,0,.45)" /></div> : null}
       </div>
     )

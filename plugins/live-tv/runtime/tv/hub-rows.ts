@@ -5,18 +5,23 @@
  * listans kanaler. Sparas som en ordnad lista i TV-inställningarna
  * (`hubRows`); en lista som tagits bort hoppas över när raderna byggs.
  */
-export type BuiltinHubRow = 'onNow' | 'sport' | 'continue' | 'yours' | 'soon' | 'explore'
+export type BuiltinHubRow = 'onNow' | 'sport' | 'continue' | 'yours' | 'added' | 'soon' | 'explore'
 export interface HubRowPref { id: string; hidden: boolean }
 
 /** Dagens ordning (hub-experience-data.ts `homeRows`). */
-export const BUILTIN_HUB_ROWS: readonly BuiltinHubRow[] = ['onNow', 'sport', 'continue', 'yours', 'soon', 'explore']
+export const BUILTIN_HUB_ROWS: readonly BuiltinHubRow[] = ['onNow', 'sport', 'continue', 'yours', 'added', 'soon', 'explore']
 
 const LIST_PREFIX = 'list:'
 export const listRowId = (listId: string): string => `${LIST_PREFIX}${listId}`
 export const listIdOf = (rowId: string): string | null => (rowId.startsWith(LIST_PREFIX) && rowId.length > LIST_PREFIX.length ? rowId.slice(LIST_PREFIX.length) : null)
 export const isBuiltinHubRow = (id: string): id is BuiltinHubRow => (BUILTIN_HUB_ROWS as readonly string[]).includes(id)
 
-/** Giltiga rader i sparad ordning; inbyggda som saknas (nya rader i en uppdatering) läggs sist, synliga. */
+/**
+ * Giltiga rader i sparad ordning. Inbyggda som saknas (nya rader i en
+ * uppdatering) läggs in synliga direkt efter raden som står före dem i
+ * standardordningen, om den raden fanns sparad — Nyligen tillagda efter Dina
+ * kanaler, inte längst ner under Utforska. Annars läggs de sist.
+ */
 export function sanitizeHubRows(raw: unknown): HubRowPref[] {
   const out: HubRowPref[] = []
   const seen = new Set<string>()
@@ -26,7 +31,16 @@ export function sanitizeHubRows(raw: unknown): HubRowPref[] {
     seen.add(id)
     out.push({ id, hidden: (entry as { hidden?: unknown }).hidden === true })
   }
-  for (const id of BUILTIN_HUB_ROWS) if (!seen.has(id)) out.push({ id, hidden: false })
+  // Bara en SPARAD föregångare räknas: annars drar en ny rad med sig nästa ny
+  // rad, och ordningen blir svår att förutse.
+  const saved = new Set(seen)
+  BUILTIN_HUB_ROWS.forEach((id, index) => {
+    if (seen.has(id)) return
+    const prev = index > 0 ? BUILTIN_HUB_ROWS[index - 1]! : null
+    const before = prev && saved.has(prev) ? out.findIndex((r) => r.id === prev) : -1
+    out.splice(before < 0 ? out.length : before + 1, 0, { id, hidden: false })
+    seen.add(id)
+  })
   return out
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { recordLoadedChannels } from './recently-added'
 import { whenLiveTvPlayerClosed } from './player-open'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playlistTitle } from './playlist-title'
@@ -40,6 +41,8 @@ import {
   getLiveTvLists,
   getPinnedLiveTvKeys,
   importMissingSources,
+  scheduleStaleListRefresh,
+  __resetStaleListRefreshForTests,
   isLogoFallbackEnabled,
   onLiveTvListsChanged,
   onPinnedLiveTvKeysChanged,
@@ -221,6 +224,7 @@ function ensureBootstrap(): Promise<void> {
       if (!supported) return
       await migrateStorageV2().catch(() => {})
       await importMissingSources().catch(() => {})
+      scheduleStaleListRefresh()
     })()
   }
   return bootstrapPromise
@@ -483,6 +487,9 @@ export function loadChannelsShared(source: string | null): Promise<IndexChannel[
     // Spellistans gruppordning FÖRE kurateringen: panelerna och
     // Spellistor-trädet ritas ur kvitton i bokstavsordning (group-order.ts).
     if (source !== null) recordRawGroupOrder(source, items)
+    // Nyligen tillagda: högsta stream-id per konto, FÖRE kurateringen — en
+    // grupp som visas igen ska inte få sina kanaler märkta som nya.
+    if (source !== null) recordLoadedChannels(items)
     // Kurateringen (dolda grupper, ihopslagningar) tillämpas HÄR, innan
     // cachen: alla vyer läser samma kuraterade uppsättning. "Alla" byggs av
     // per-källa-laddningarna i loadEveryChannel och blir kuraterad på köpet.
@@ -516,6 +523,7 @@ export function subscribeChannelGeneration(listener: () => void): () => void {
 }
 
 export function __resetLiveTvModelForTests(): void {
+  __resetStaleListRefreshForTests()
   bootstrapPromise = null
   appTooOldFlag = false
   epgRefreshRequested.clear()

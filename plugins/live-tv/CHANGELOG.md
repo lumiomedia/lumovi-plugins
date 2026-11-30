@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.0
+
+- Channels: a new row, Recently added, shows the ten newest channels from your provider. Channels added since the last update carry a New tag for a week. The row works with Xtream accounts (and M3U lists from an Xtream panel); it can be moved or hidden under Appearance → rows. On the phone it is a section under Favourites.
+- Playlists older than a day are updated in the background a minute after Live TV opens, never while a channel is playing. For Xtream only the channels are fetched, not the film and series catalogue.
+
 ## 0.23.1
 
 - Phone and web: choosing a playlist in the playlist menu on the Channels page now works. Before, the choice was saved but the page stayed on "All playlists".

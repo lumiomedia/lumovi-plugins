@@ -9,6 +9,8 @@ import {
   deleteXtreamLoginAndData,
   getLiveTvLists,
   importList,
+  refreshStaleLists,
+  staleLists,
   fetchXtreamAccount,
   importMissingSources,
   isLogoFallbackEnabled,
@@ -514,5 +516,50 @@ describe('deleteXtreamLoginAndData: Stalker-inloggning', () => {
 
     expect(readPluginJson(LIVE_TV_PLUGIN_ID, 'stalker_logins', [])).toEqual([])
     await vi.waitFor(() => expect(calls).toContain('DELETE /api/stalker/register/S1'))
+  })
+})
+
+describe('daglig omhämtning (Nyligen tillagda)', () => {
+  const NOW = Date.parse('2026-11-30T12:00:00Z')
+  const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString()
+
+  function stubImport() {
+    const bodies: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const s = String(url)
+      if (s.includes('/api/live-tv/import/status')) return jsonResponse({ state: 'done', received: 1, result: { total: 3, groups: [], urlTvg: null, truncated: false } })
+      if (s.includes('/api/live-tv/import')) {
+        bodies.push(JSON.parse(String(init?.body ?? '{}')))
+        return jsonResponse({ job: `job-${bodies.length}` })
+      }
+      throw new Error(`unexpected fetch: ${s}`)
+    }))
+    return bodies
+  }
+
+  it('bara listor äldre än ett dygn, aldrig egna listor eller listor som aldrig hämtats', () => {
+    const lists = [
+      rawList({ id: 'old', name: 'old', kind: 'm3u', source: 'http://o/l.m3u', url: 'http://o/l.m3u', fetchedAt: hoursAgo(25) }),
+      rawList({ id: 'fresh', name: 'fresh', kind: 'm3u', source: 'http://f/l.m3u', url: 'http://f/l.m3u', fetchedAt: hoursAgo(2) }),
+      rawList({ id: 'never', name: 'never', kind: 'm3u', source: 'http://n/l.m3u', url: 'http://n/l.m3u', fetchedAt: null }),
+      rawList({ id: 'mine', name: 'mine', kind: 'custom', fetchedAt: hoursAgo(99) }),
+    ]
+    expect(staleLists(lists, NOW).map((l) => l.id)).toEqual(['old'])
+  })
+
+  it('Xtream hämtas om utan film- och seriekatalogen', async () => {
+    const bodies = stubImport()
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [
+      { id: 'login1', base: 'http://panel.example:8080', username: 'u', password: 'p', format: 'ts', categoryIds: [] },
+    ])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+      rawList({ id: 'x1', name: 'panel', kind: 'xtream', source: 'xtream://panel.example:8080/login1', xtreamLoginId: 'login1', fetchedAt: hoursAgo(30) }),
+    ])
+
+    await refreshStaleLists(NOW)
+
+    expect(bodies).toHaveLength(1)
+    expect((bodies[0]!.xtream as Record<string, unknown>).vodDefer).toBe(true)
+    expect(getLiveTvLists()[0].fetchedAt).not.toBe(hoursAgo(30))
   })
 })

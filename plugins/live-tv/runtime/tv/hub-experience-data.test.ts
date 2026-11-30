@@ -241,3 +241,17 @@ describe('hemraderna enligt inställningen', () => {
     expect(out.rows.some((r) => r.key?.startsWith('list:'))).toBe(false)
   })
 })
+
+describe('Nyligen tillagda', () => {
+  it('raden står efter Dina kanaler, kanalerna i given ordning med sitt datum', () => {
+    const out = buildExperienceRows(base({ added: [{ channel: K1, addedAt: now - 1000 }, { channel: S1, addedAt: null }] }))
+    expect(ids(out)).toContain('added')
+    expect(ids(out).indexOf('added')).toBe(ids(out).indexOf('yours') + 1)
+    expect(row(out, 'added').items.map((i) => [i.channel!.name, i.addedAt])).toEqual([['K1', now - 1000], ['S1', null]])
+  })
+
+  it('utan nya kanaler ingen rad, och ingen rad i kategoriläget', () => {
+    expect(ids(buildExperienceRows(base()))).not.toContain('added')
+    expect(ids(buildExperienceRows(base({ chip: 'Sport', added: [{ channel: S1, addedAt: null }] })))).not.toContain('added')
+  })
+})

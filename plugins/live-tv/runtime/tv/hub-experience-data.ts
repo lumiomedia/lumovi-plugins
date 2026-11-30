@@ -14,9 +14,14 @@ import { matchTitle, type SportMatch } from '../sport/sport-model'
 import { statusAt } from '../sport/sport-day-model'
 import { titleKey } from '../display-title'
 import { localDayKey, useSportDay } from '../sport/sport-epg'
+import { recentlyAdded, useRecentlyAddedMarks, type RecentlyAddedItem } from '../recently-added'
 
 /**
  * RADERNA I KANALER, LAYOUT UPPLEVELSE (handoff v2 "Rows").
+ *
+ * NYLIGEN TILLAGDA (2026-11-30): de tio kanaler med högst stream-id per
+ * konto, ritade som Dina kanaler med en Ny-tagg den första veckan. Urvalet
+ * och märkena bor i `recently-added.ts`.
  *
  * Toppkortet + raderna. Ingen tittarstatistik finns, så "Sänds nu" är
  * favoriter först och sedan spellistans ordning. I hemläget står kanalerna
@@ -52,8 +57,10 @@ export type XpItem = {
   catchUp?: CatchUpItem
   /** Live sport: matchens titel ("AIK - Hammarby") och liga. */
   sport?: { title: string; league: string }
+  /** Nyligen tillagda: när kanalen först sågs (`null` = före baslinjen). */
+  addedAt?: number | null
 }
-export type XpRowId = 'continue' | 'onNow' | 'sport' | 'yours' | 'soon' | 'explore' | 'grid'
+export type XpRowId = 'continue' | 'onNow' | 'sport' | 'yours' | 'added' | 'soon' | 'explore' | 'grid'
 /** `total` = rutnätets kanaler i kategorin (bara på dess första rad, till rubriken). */
 /**
  * `key`: radens unika nyckel när `id` inte räcker — en egen listrad ritas som
@@ -103,6 +110,8 @@ export interface XpInput {
   channelFor?: (key: string) => M3uChannel | undefined
   /** Hemradernas ordning och synlighet (`hub-rows.ts`); utan den dagens ordning. */
   hubRows?: readonly HubRowPref[]
+  /** Nyligen tillagda (`recently-added.ts`), redan urvalda och ordnade. */
+  added?: readonly RecentlyAddedItem[]
   /** Användarens egna listor (kanalerna redan uppslagna i modellen). */
   lists?: readonly { id: string; name: string; channels: readonly M3uChannel[] }[]
 }
@@ -202,6 +211,7 @@ function homeRows(input: XpInput, onNow: XpItem[], continueItems: XpItem[]): XpR
     { id: 'sport', items: liveSportItems(input) },
     { id: 'continue', items: continueItems },
     { id: 'yours', items: yours },
+    { id: 'added', items: (input.added ?? []).map(({ channel, addedAt }): XpItem => ({ ...liveItem('added', channel, nowFor), addedAt })) },
     { id: 'soon', items: upcoming },
     { id: 'explore', items: explore },
   ]
@@ -319,10 +329,13 @@ export function useExperienceRows(model: LiveTvModel, chip: string | null, limit
   const channelFor = useMemo(() => (key: string) => byKey.get(key), [byKey])
   // Egna listor som hemrader: listans sparade kanaler slås upp i modellen (aktuell ström/logga).
   const { hubRows } = useTvSettings()
+  // Nyligen tillagda: bara i hemläget; urvalet räknas om när kanalerna byts.
+  const marks = useRecentlyAddedMarks()
+  const added = useMemo(() => (chip === null ? recentlyAdded(model.channels, marks) : []), [chip, model.channels, marks])
   const lists = useMemo(() => model.lists
     .filter((l) => l.kind === 'custom')
     .map((l) => ({ id: l.id, name: l.label || l.name, channels: (l.channels ?? []).map((c) => byKey.get(channelKey(c)) ?? model.byUrl.get(c.url) ?? c) })), [model.lists, byKey, model.byUrl])
   return useMemo(() => buildExperienceRows({
-    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists,
-  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists])
+    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists, added,
+  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added])
 }

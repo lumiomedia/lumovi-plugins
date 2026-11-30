@@ -5,10 +5,15 @@ describe('hemraderna i Upplevelse (Jerry 2026-10-31)', () => {
   it('standard: de inbyggda raderna i dagens ordning, alla synliga', () => {
     expect(sanitizeHubRows(undefined)).toEqual(BUILTIN_HUB_ROWS.map((id) => ({ id, hidden: false })))
   })
-  it('sanering: okända id bort, dubbletter bort, saknade inbyggda läggs sist', () => {
+  it('sanering: okända id bort, dubbletter bort, saknade inbyggda läggs efter sin föregångare', () => {
     const rows = sanitizeHubRows([{ id: 'yours', hidden: true }, { id: 'nope' }, { id: 'yours' }, { id: 'list:abc' }, { id: 'list:' }])
-    expect(rows.slice(0, 2)).toEqual([{ id: 'yours', hidden: true }, { id: 'list:abc', hidden: false }])
-    expect(rows.slice(2).map((r) => r.id)).toEqual(BUILTIN_HUB_ROWS.filter((id) => id !== 'yours'))
+    expect(rows.slice(0, 3)).toEqual([{ id: 'yours', hidden: true }, { id: 'added', hidden: false }, { id: 'list:abc', hidden: false }])
+    // Utan föregångare (onNow är först) sist, och resten efter den.
+    expect(rows.slice(3).map((r) => r.id)).toEqual(['onNow', 'sport', 'continue', 'soon', 'explore'])
+  })
+  it('en sparad ordning från före Nyligen tillagda får raden efter Dina kanaler', () => {
+    const saved = [{ id: 'sport' }, { id: 'onNow' }, { id: 'continue' }, { id: 'yours' }, { id: 'soon', hidden: true }, { id: 'explore' }]
+    expect(sanitizeHubRows(saved).map((r) => r.id)).toEqual(['sport', 'onNow', 'continue', 'yours', 'added', 'soon', 'explore'])
   })
   it('dölj/visa växlar bara den raden', () => {
     const rows = toggleHubRow(sanitizeHubRows(undefined), 'sport')
