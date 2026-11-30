@@ -465,6 +465,15 @@ export const S = {
   listLastShows: { en: 'Newly added series', sv: 'Senast tillagda serier', de: 'Neu hinzugefügte Serien', fr: 'Séries ajoutées récemment', es: 'Series añadidas recientemente' },
   listRecommendedMovies: { en: 'Recommended movies for you', sv: 'Rekommenderade filmer för dig', de: 'Empfohlene Filme für dich', fr: 'Films recommandés pour vous', es: 'Películas recomendadas para ti' },
   listRecommendedShows: { en: 'Recommended series for you', sv: 'Rekommenderade serier för dig', de: 'Empfohlene Serien für dich', fr: 'Séries recommandées pour vous', es: 'Series recomendadas para ti' },
+  listGroupFriends: { en: 'Friends', sv: 'Vänner', de: 'Freunde', fr: 'Amis', es: 'Amigos' },
+  listGroupLibrary: { en: 'My library', sv: 'Mitt bibliotek', de: 'Meine Sammlung', fr: 'Ma collection', es: 'Mi colección' },
+  listFriendsFeed: { en: 'Friends activity', sv: 'Vänners aktivitet', de: 'Aktivität von Freunden', fr: 'Activité des amis', es: 'Actividad de amigos' },
+  listFavoritesMovies: { en: 'Favorites: movies', sv: 'Favoriter: filmer', de: 'Favoriten: Filme', fr: 'Favoris : films', es: 'Favoritos: películas' },
+  listFavoritesShows: { en: 'Favorites: series', sv: 'Favoriter: serier', de: 'Favoriten: Serien', fr: 'Favoris : séries', es: 'Favoritos: series' },
+  listRatingsMovies: { en: 'My ratings: movies', sv: 'Mina betyg: filmer', de: 'Meine Bewertungen: Filme', fr: 'Mes notes : films', es: 'Mis valoraciones: películas' },
+  listRatingsShows: { en: 'My ratings: series', sv: 'Mina betyg: serier', de: 'Meine Bewertungen: Serien', fr: 'Mes notes : séries', es: 'Mis valoraciones: series' },
+  listLibraryMovies: { en: 'Library: movies', sv: 'Bibliotek: filmer', de: 'Sammlung: Filme', fr: 'Collection : films', es: 'Colección: películas' },
+  listLibraryShows: { en: 'Library: series', sv: 'Bibliotek: serier', de: 'Sammlung: Serien', fr: 'Collection : séries', es: 'Colección: series' },
   listSourceLabel: { en: 'WeTrakr lists', sv: 'WeTrakr-listor', de: 'WeTrakr-Listen', fr: 'Listes WeTrakr', es: 'Listas de WeTrakr' },
 } satisfies Record<string, Text>
 

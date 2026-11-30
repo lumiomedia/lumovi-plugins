@@ -78,7 +78,15 @@ const GROUPS = {
   upcoming: { id: 'upcoming', label: S.listGroupUpcoming },
   popular: { id: 'popular-lists', label: S.listGroupPopularLists },
   connect: { id: 'connect', label: S.pluginName },
+  friends: { id: 'friends', label: S.listGroupFriends },
+  library: { id: 'library', label: S.listGroupLibrary },
 } as const
+const PERSONAL: Record<'favorites' | 'ratings' | 'library', Record<Target, Text>> = {
+  favorites: { movies: S.listFavoritesMovies, shows: S.listFavoritesShows },
+  ratings: { movies: S.listRatingsMovies, shows: S.listRatingsShows },
+  library: { movies: S.listLibraryMovies, shows: S.listLibraryShows },
+}
+type Personal = keyof typeof PERSONAL
 
 const LOCALE: Record<string, string> = { sv: 'sv-SE', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' }
 const localeOf = (lang: string) => LOCALE[lang.slice(0, 2)] ?? 'en-GB'
@@ -91,16 +99,20 @@ type Parsed =
   | { kind: 'mine'; listId: string }
   | { kind: 'list'; listId: string }
   | { kind: 'connect' }
+  | { kind: 'friends' }
+  | { kind: 'personal'; which: Personal; target: Target }
 
 export function parseListId(id: string): Parsed | null {
   if (id === 'next') return { kind: 'next' }
   if (id === 'upcoming') return { kind: 'upcoming' }
   if (id === 'connect') return { kind: 'connect' }
+  if (id === 'friends-feed') return { kind: 'friends' }
   const [kind, a, b] = id.split(':')
   if (kind === 'status') {
     const hit = STATUS_LISTS.find(([s, t]) => s === a && t === b)
     return hit ? { kind: 'status', status: hit[0], target: hit[1], name: hit[2] } : null
   }
+  if ((kind === 'favorites' || kind === 'ratings' || kind === 'library') && (a === 'movies' || a === 'shows') && b === undefined) return { kind: 'personal', which: kind, target: a }
   if (kind === 'discover' && a && a in DISCOVER && (b === 'movie' || b === 'show')) return { kind: 'discover', which: a as DiscoverKind, type: b }
   if ((kind === 'mine' || kind === 'list') && a && /^\d+$/.test(a) && b === undefined) return { kind, listId: a }
   return null
@@ -134,6 +146,52 @@ function toItem(raw: unknown): { item: ListItem; source: Obj } | null {
 function ratingBadge(rating: unknown, lang: string): string | null {
   if (typeof rating !== 'number' || !Number.isFinite(rating)) return null
   return clip(`★ ${rating.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`)
+}
+
+/** Ett eget betyg: heltal som de sattes ("★ 9"), annars en decimal. */
+function scoreText(rating: number, lang: string): string {
+  return Number.isInteger(rating) ? String(rating) : rating.toLocaleString(localeOf(lang), { maximumFractionDigits: 1 })
+}
+
+/** Vänners flöde: nyaste händelsen per titel, märkt med vännen ("★ 9 @anna"). */
+function mapFriendsFeed(data: unknown, lang: string): ListItem[] {
+  const out: ListItem[] = []
+  const seen = new Set<string>()
+  for (const raw of arr(obj(data)?.items)) {
+    const e = obj(raw)
+    const target = str(e?.target)
+    if (!e || (target !== 'movie' && target !== 'show')) continue
+    const { tmdbId, imdbId } = idsOf(e.ids)
+    const title = str(e.title)
+    if (!tmdbId || !title) continue
+    const key = `${target}:${tmdbId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const info = obj(obj(e.user)?.info)
+    const who = str(info?.username) ?? str(info?.display_name)
+    const rating = typeof e.rating === 'number' && e.type === 'rating' ? `★ ${scoreText(e.rating, lang)} ` : ''
+    const poster = str(e.poster_path)
+    out.push({
+      mediaType: target === 'movie' ? 'movie' : 'tv', tmdbId, imdbId, title,
+      posterUrl: poster ? `${POSTER_BASE}${poster}` : null,
+      badge: who ? clip(`${rating}@${who}`) : (rating ? clip(rating.trim()) : null),
+    })
+    if (out.length >= LIMIT) break
+  }
+  return out
+}
+
+function mapMyRatings(data: unknown, lang: string): ListItem[] {
+  const out: ListItem[] = []
+  for (const raw of arr(data)) {
+    const hit = toItem(raw)
+    if (!hit) continue
+    const r = obj(obj(obj(hit.source.interactions)?.user)?.rating)?.rating ?? hit.source.rating
+    if (typeof r === 'number' && Number.isFinite(r)) hit.item.badge = clip(`★ ${scoreText(r, lang)}`)
+    out.push(hit.item)
+    if (out.length >= LIMIT) break
+  }
+  return out
 }
 
 /** "lör 12 dec" — lokala datum, utan punkter och kommatecken. */
@@ -223,6 +281,8 @@ export function createListSource(deps: {
   log(message: string): void
 }) {
   const inflight = new Map<string, Promise<ListItem[] | null>>()
+  /** Rader lästa i den här sessionen — de som forgetLists kan behöva glömma. */
+  const loadedIds = new Set<string>()
   let catalogJob: Promise<Catalog | null> | null = null
 
   const attribution = (owner: string | null) => (owner ? `${pick(S.pluginName, deps.lang())} · ${owner}` : pick(S.pluginName, deps.lang()))
@@ -251,6 +311,10 @@ export function createListSource(deps: {
         return { ...base, name: pick(S.listUpcoming, l), group: GROUPS.upcoming }
       case 'discover':
         return { ...base, name: pick(DISCOVER[parsed.which][parsed.type], l), group: GROUPS.discover }
+      case 'friends':
+        return { ...base, name: pick(S.listFriendsFeed, l), group: GROUPS.friends }
+      case 'personal':
+        return { ...base, name: pick(PERSONAL[parsed.which][parsed.target], l), group: parsed.which === 'library' ? GROUPS.library : GROUPS.mine }
       case 'mine':
       case 'list': {
         const meta = readMeta()[id]
@@ -313,6 +377,12 @@ export function createListSource(deps: {
         return { ...(await get(`/sync/lists/${parsed.listId}/items`, { limit: LIMIT })), map: (d) => mapMedia(d, l) }
       case 'list':
         return { ...(await get(`/lists/${parsed.listId}/items/all`, { limit: LIMIT })), map: (d) => mapMedia(d, l) }
+      case 'friends':
+        return { ...(await get('/account/friends/feed', { types_in: 'watched,watching,rating,favorite', limit: 60 })), map: (d) => mapFriendsFeed(d, l) }
+      case 'personal': {
+        const path = parsed.which === 'library' ? `/sync/library/${parsed.target}` : `/sync/${parsed.which}/${parsed.target}`
+        return { ...(await get(path, { limit: LIMIT })), map: (d) => (parsed.which === 'ratings' ? mapMyRatings(d, l) : mapMedia(d, l)) }
+      }
       case 'connect':
         return { ok: true, status: 200, data: [], pagination: null, map: () => [] }
     }
@@ -376,7 +446,9 @@ export function createListSource(deps: {
       saveMeta(unique)
       const mine = unique.filter(([, m]) => m.group === 'mine').map(([id]) => id)
       const popular = unique.filter(([, m]) => m.group === 'popular').map(([id]) => id)
-      return [...fixed.slice(0, STATUS_LISTS.length + 1), ...mine, ...fixed.slice(STATUS_LISTS.length + 1), ...popular]
+      const personal = ['favorites:movies', 'favorites:shows', 'ratings:movies', 'ratings:shows']
+      const social = ['friends-feed', 'library:movies', 'library:shows']
+      return [...fixed.slice(0, STATUS_LISTS.length + 1), ...mine, ...personal, ...social, ...fixed.slice(STATUS_LISTS.length + 1), ...popular]
         .map((id) => describe(id))
         .filter((info): info is ListInfo => info != null)
     },
@@ -386,6 +458,7 @@ export function createListSource(deps: {
       if (!deps.hasAuth()) return []
       const parsed = parseListId(id)
       if (!parsed || parsed.kind === 'connect') return []
+      loadedIds.add(id)
       let cached = deps.readJson<{ fetchedAt: number; items: ListItem[]; region?: string }>(itemsKey(id))
       // Kommande följer appens region: en cache från ett annat land gäller inte.
       if (cached && parsed.kind === 'upcoming' && cached.region !== (await deps.region())) cached = null
@@ -409,6 +482,14 @@ export function createListSource(deps: {
       const known = readMeta()[id]
       saveMeta([[id, { name: row.name, owner: row.owner, itemCount: row.itemCount, group: known?.group ?? 'popular' }]])
       return describe(id)
+    },
+
+    /** Panelen skrev något (betyg, favorit, lista): raderna med de här prefixen läses om nästa gång. */
+    forgetLists(prefixes: string[]): void {
+      const ids = new Set<string>([...loadedIds, ...Object.keys(readMeta()), 'favorites:movies', 'favorites:shows', 'ratings:movies', 'ratings:shows'])
+      for (const id of ids) {
+        if (prefixes.some((prefix) => id.startsWith(prefix))) deps.writeJson(itemsKey(id), null)
+      }
     },
 
     describeList(id: string): ListInfo | null {

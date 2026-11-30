@@ -308,3 +308,62 @@ describe('inklistrad länk', () => {
     expect(await source.resolveListRef('https://wetrakr.com/lists/404')).toBeNull()
   })
 })
+
+describe('steg 3: socialt och bibliotek', () => {
+  const who = (username: string) => ({ id: 1, info: { username, display_name: username.toUpperCase() } })
+
+  it('Vänners aktivitet: rätt typer, nyaste händelsen per titel, märkning med vännen', async () => {
+    const { source, calls } = setup({
+      replies: {
+        '/account/friends/feed': ok({
+          items: [
+            { type: 'rating', at: '2026-11-30T20:00:00Z', user: who('anna'), title: 'The Dark Knight', target: 'movie', ids: { tmdb: 155 }, poster_path: '/dk.jpg', rating: 9 },
+            { type: 'watched', at: '2026-11-30T19:00:00Z', user: who('bo'), title: 'The Dark Knight', target: 'movie', ids: { tmdb: 155 }, poster_path: '/dk.jpg' },
+            { type: 'watched', at: '2026-11-30T18:00:00Z', user: who('verylongusername'), title: 'Breaking Bad', subtitle: 'S1·E1', target: 'show', ids: { tmdb: 1396 }, poster_path: '/bb.jpg' },
+            { type: 'list', at: '2026-11-30T17:00:00Z', user: who('bo'), title: 'Lista', list_id: 3 },
+          ],
+          total: 4,
+        }),
+      },
+    })
+    const items = await source.loadList('friends-feed')
+    expect(calls[0]).toMatchObject({ path: '/account/friends/feed', query: { types_in: 'watched,watching,rating,favorite', limit: 60 } })
+    expect(items).toEqual([
+      { mediaType: 'movie', tmdbId: '155', imdbId: null, title: 'The Dark Knight', posterUrl: 'https://image.tmdb.org/t/p/w342/dk.jpg', badge: '★ 9 @anna' },
+      { mediaType: 'tv', tmdbId: '1396', imdbId: null, title: 'Breaking Bad', posterUrl: 'https://image.tmdb.org/t/p/w342/bb.jpg', badge: '@verylongusern' },
+    ])
+  })
+
+  it('favoriter, betyg (★ ditt betyg) och bibliotek', async () => {
+    const { source, calls } = setup({
+      replies: {
+        '/sync/favorites/movies': ok([movie(1, 105, 'Back to the Future')]),
+        '/sync/ratings/shows': ok([show(2, 1396, 'Breaking Bad', { interactions: { user: { rating: { rating: 10 } } } })]),
+        '/sync/library/movies': ok([movie(3, 155, 'The Dark Knight', { library: { copies: [] } })]),
+      },
+    })
+    expect((await source.loadList('favorites:movies')).map((i) => [i.title, i.badge])).toEqual([['Back to the Future', null]])
+    expect((await source.loadList('ratings:shows')).map((i) => [i.title, i.badge])).toEqual([['Breaking Bad', '★ 10']])
+    expect((await source.loadList('library:movies')).map((i) => i.title)).toEqual(['The Dark Knight'])
+    expect(calls.map((c) => [c.path, c.query?.limit])).toEqual([['/sync/favorites/movies', 100], ['/sync/ratings/shows', 100], ['/sync/library/movies', 100]])
+  })
+
+  it('väljaren har Vänner och Mitt bibliotek, favoriter och betyg under Mina listor', async () => {
+    const { source } = setup({ replies: {} })
+    const out = await source.listLists()
+    const byId = Object.fromEntries(out.map((l) => [l.id, l]))
+    expect(byId['friends-feed']).toMatchObject({ name: 'Vänners aktivitet', group: { id: 'friends' } })
+    expect(byId['library:shows']).toMatchObject({ name: 'Bibliotek: serier', group: { id: 'library' } })
+    expect(byId['favorites:movies']).toMatchObject({ name: 'Favoriter: filmer', group: { id: 'mine' } })
+    expect(byId['ratings:movies']).toMatchObject({ name: 'Mina betyg: filmer', group: { id: 'mine' } })
+  })
+
+  it('forgetLists glömmer raderna så nästa visning läser om', async () => {
+    const { source, calls, replies } = setup({ replies: { '/sync/favorites/movies': ok([movie(1, 105, 'A')]) } })
+    await source.loadList('favorites:movies')
+    replies['/sync/favorites/movies'] = ok([movie(1, 105, 'A'), movie(2, 106, 'B')])
+    source.forgetLists(['favorites:', 'ratings:'])
+    expect((await source.loadList('favorites:movies')).map((i) => i.title)).toEqual(['A', 'B'])
+    expect(calls).toHaveLength(2)
+  })
+})
