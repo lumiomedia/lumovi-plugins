@@ -33,6 +33,16 @@ const when = (trackedAt: string | null | undefined) => (trackedAt ? { tracked_at
 /// nästlad form per serie och säsong; `allow_rewatch: false` när något är
 /// watched, så att en omsändning aldrig blåser upp användarens räknare.
 export function buildTrackingBody(items: TrackingItem[]): { allow_rewatch?: false; movies: object[]; shows: object[] } {
+  return build(items, true)
+}
+
+/// Kroppen till `/sync/tracking/remove` vid en avmarkering: utan datum tar
+/// WeTrakr bort den SENASTE playen (aldrig alla), och utan allow_rewatch.
+export function buildRemoveBody(items: TrackingItem[]): { movies: object[]; shows: object[] } {
+  return build(items, false)
+}
+
+function build(items: TrackingItem[], dated: boolean): { allow_rewatch?: false; movies: object[]; shows: object[] } {
   const movies: object[] = []
   const shows: object[] = []
   const seriesIndex = new Map<number, { ids: WtIds; seasons: Array<{ number: number; episodes: object[] }> }>()
@@ -42,7 +52,7 @@ export function buildTrackingBody(items: TrackingItem[]): { allow_rewatch?: fals
     if (!ids) continue
     if (item.kind === 'movie') {
       if (item.status === 'watched') anyWatched = true
-      movies.push({ ids, status: item.status, ...(item.status === 'watched' ? when(item.trackedAt) : {}) })
+      movies.push({ ids, status: item.status, ...(item.status === 'watched' && dated ? when(item.trackedAt) : {}) })
     } else if (item.kind === 'show') {
       shows.push({ ids, status: item.status })
     } else {
@@ -58,8 +68,8 @@ export function buildTrackingBody(items: TrackingItem[]): { allow_rewatch?: fals
         season = { number: item.season, episodes: [] }
         series.seasons.push(season)
       }
-      season.episodes.push({ number: item.episode, status: 'watched', ...when(item.trackedAt) })
+      season.episodes.push({ number: item.episode, status: 'watched', ...(dated ? when(item.trackedAt) : {}) })
     }
   }
-  return anyWatched ? { allow_rewatch: false, movies, shows } : { movies, shows }
+  return anyWatched && dated ? { allow_rewatch: false, movies, shows } : { movies, shows }
 }

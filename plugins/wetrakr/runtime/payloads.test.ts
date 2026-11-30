@@ -54,3 +54,20 @@ describe('buildTrackingBody', () => {
       .toEqual({ movies: [], shows: [{ ids: { tmdb: 5 }, status: 'planning' }] })
   })
 })
+
+describe('buildRemoveBody', () => {
+  it('ingen datumuppgift och inget allow_rewatch — WeTrakr tar då bort den SENASTE playen', async () => {
+    const { buildRemoveBody } = await import('./payloads')
+    expect(buildRemoveBody([
+      { kind: 'movie', tmdbId: '155', status: 'watched' },
+      { kind: 'episode', tmdbId: '1399', season: 1, episode: 2, status: 'watched' },
+      { kind: 'show', tmdbId: '1396', status: 'planning' },
+    ])).toEqual({
+      movies: [{ ids: { tmdb: 155 }, status: 'watched' }],
+      shows: [
+        { ids: { tmdb: 1399 }, seasons: [{ number: 1, episodes: [{ number: 2, status: 'watched' }] }] },
+        { ids: { tmdb: 1396 }, status: 'planning' },
+      ],
+    })
+  })
+})
