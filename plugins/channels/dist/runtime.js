@@ -3633,14 +3633,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners11 = /* @__PURE__ */ new Set();
+        const listeners12 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
         let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
         const emit6 = (patch) => {
           state4 = { ...state4, ...patch };
-          for (const l of [...listeners11]) l(state4);
+          for (const l of [...listeners12]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -3713,15 +3713,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners11.add(l);
-            return () => listeners11.delete(l);
+            listeners12.add(l);
+            return () => listeners12.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
             if (reason) emit6({ loadFailed: true });
-            listeners11.clear();
+            listeners12.clear();
           }
         };
       }
@@ -3775,17 +3775,17 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners11 = /* @__PURE__ */ new Set();
+    const listeners12 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit6 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners11]) listener(state4);
+      for (const listener of [...listeners12]) listener(state4);
     };
     const dispatch = (next2) => {
       state4 = next2;
-      for (const listener of [...listeners11]) listener(next2);
+      for (const listener of [...listeners12]) listener(next2);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
@@ -3862,15 +3862,15 @@
         }
       },
       onState(listener) {
-        listeners11.add(listener);
+        listeners12.add(listener);
         return () => {
-          listeners11.delete(listener);
+          listeners12.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         if (reason) emit6({ loadFailed: true });
-        listeners11.clear();
+        listeners12.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -3933,18 +3933,18 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners11 = /* @__PURE__ */ new Set();
+    const listeners12 = /* @__PURE__ */ new Set();
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit6 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners11]) listener(state4);
+      for (const listener of [...listeners12]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
     let createPromise = null;
     let pollHandle = null;
     let pendingRect = null;
-    let generation = 0;
+    let generation2 = 0;
     function stopPolling() {
       if (pollHandle === null) return;
       clearInterval(pollHandle);
@@ -3963,21 +3963,21 @@
     }
     function startPolling(surface, myGeneration) {
       stopPolling();
-      if (myGeneration !== generation) {
+      if (myGeneration !== generation2) {
         stopPolling();
         return;
       }
       pollHandle = setInterval(() => {
-        if (myGeneration !== generation) {
+        if (myGeneration !== generation2) {
           stopPolling();
           return;
         }
         void np({ cmd: "surfaceStatus", surface }).then((value) => {
-          if (myGeneration !== generation) return;
+          if (myGeneration !== generation2) return;
           const next2 = toSurfaceState(value);
           if (!next2) return;
           state4 = next2;
-          for (const listener of [...listeners11]) listener(next2);
+          for (const listener of [...listeners12]) listener(next2);
         });
       }, 250);
     }
@@ -4010,9 +4010,9 @@
     }
     return {
       async open(opts) {
-        const myGeneration = generation;
+        const myGeneration = generation2;
         const surface = await ensureCreated();
-        if (surface === null || myGeneration !== generation) return;
+        if (surface === null || myGeneration !== generation2) return;
         await np({
           cmd: "surfaceOpen",
           surface,
@@ -4024,11 +4024,11 @@
           // sätter dem på varje begäran, HLS-segment inräknade.
           ...opts.requestHeaders ? { headers: opts.requestHeaders } : {}
         });
-        if (myGeneration !== generation) return;
+        if (myGeneration !== generation2) return;
         startPolling(surface, myGeneration);
       },
       async close() {
-        generation++;
+        generation2++;
         stopPolling();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
@@ -4053,17 +4053,17 @@
         return false;
       },
       onState(listener) {
-        listeners11.add(listener);
+        listeners12.add(listener);
         return () => {
-          listeners11.delete(listener);
+          listeners12.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
-        generation++;
+        generation2++;
         stopPolling();
         if (reason) emit6({ loadFailed: true });
-        listeners11.clear();
+        listeners12.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -9507,6 +9507,7 @@
         kidsTimeUpPinBody: "Adds 30 minutes for today only.",
         kidsSettingsPinBody: "Enter the parent PIN to open settings.",
         kidsSectionTitle: "Kids profile",
+        kidsConfigure: "Set up",
         kidsEnableTitle: "Use as a kids profile",
         kidsEnableDesc: "A home screen with only age-checked titles, a daily viewing limit and settings locked behind your PIN.",
         kidsMaxAgeTitle: "Highest age rating",
@@ -9515,7 +9516,7 @@
         kidsLimitNone: "No limit",
         kidsLimitMinutes: "{n} min",
         kidsLiveTvTitle: "Allow Live TV",
-        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, the IPTV library's posters are visible too, and channel previews count toward today's time.",
+        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, films and series in the IPTV library follow the age limit, and channel previews count toward today's time.",
         kidsUnratedTitle: "Allow sources without age rating",
         kidsUnratedDesc: "Add-on sources that cannot be checked are hidden unless you allow them.",
         kidsEditorPinBody: "Enter your PIN to change kids settings.",
@@ -10639,6 +10640,84 @@
       KIDS_USAGE_KEY = "kids_usage_v1";
       DAY_START_HOUR = 4;
       num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+    }
+  });
+
+  // lib/kids/ratings-client.ts
+  function kidsRefOf(item) {
+    const id = tmdbIdOf(item);
+    return id == null ? null : { type: item.type, id };
+  }
+  async function fetchBatch(refs) {
+    try {
+      const res = await fetch("/api/kids/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: refs })
+      });
+      if (!res.ok) return;
+      const body = await res.json();
+      const ratings = body?.ratings;
+      if (!ratings || typeof ratings !== "object") return;
+      for (const ref of refs) {
+        const key = kidsRatingKey(ref);
+        if (!(key in ratings)) continue;
+        const v = ratings[key];
+        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
+      }
+    } catch {
+    }
+  }
+  async function ensureRated(refs) {
+    const wait = [];
+    const missing = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      if (seen.has(key) || ageCache.has(key)) continue;
+      seen.add(key);
+      const pending5 = inflight2.get(key);
+      if (pending5) wait.push(pending5);
+      else missing.push(ref);
+    }
+    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+      const chunk = missing.slice(i, i + BATCH_SIZE);
+      const run = fetchBatch(chunk).finally(() => {
+        for (const ref of chunk) inflight2.delete(kidsRatingKey(ref));
+      });
+      for (const ref of chunk) inflight2.set(kidsRatingKey(ref), run);
+      wait.push(run);
+    }
+    await Promise.all(wait);
+  }
+  async function kidsAllowed(items2, maxAge) {
+    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
+    await ensureRated(refs);
+    const out = /* @__PURE__ */ new Map();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      const age = ageCache.get(key);
+      out.set(key, typeof age === "number" && age <= maxAge);
+    }
+    return out;
+  }
+  async function filterKidsAllowed(items2, maxAge) {
+    if (items2.length === 0) return items2;
+    const allowed = await kidsAllowed(items2, maxAge);
+    return items2.filter((item) => {
+      const ref = kidsRefOf(item);
+      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
+    });
+  }
+  var BATCH_SIZE, ageCache, inflight2, kidsRatingKey;
+  var init_ratings_client = __esm({
+    "lib/kids/ratings-client.ts"() {
+      "use strict";
+      init_ids();
+      BATCH_SIZE = 60;
+      ageCache = /* @__PURE__ */ new Map();
+      inflight2 = /* @__PURE__ */ new Map();
+      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -13337,16 +13416,16 @@
           // error correction level, data codeword bytes, and mask number.
           // This is a low-level API that most users should not use directly.
           // A mid-level API is the encodeSegments() function.
-          constructor(version3, errorCorrectionLevel, dataCodewords, msk) {
-            this.version = version3;
+          constructor(version4, errorCorrectionLevel, dataCodewords, msk) {
+            this.version = version4;
             this.errorCorrectionLevel = errorCorrectionLevel;
             this.modules = [];
             this.isFunction = [];
-            if (version3 < _QrCode2.MIN_VERSION || version3 > _QrCode2.MAX_VERSION)
+            if (version4 < _QrCode2.MIN_VERSION || version4 > _QrCode2.MAX_VERSION)
               throw new RangeError("Version value out of range");
             if (msk < -1 || msk > 7)
               throw new RangeError("Mask value out of range");
-            this.size = version3 * 4 + 17;
+            this.size = version4 * 4 + 17;
             let row = [];
             for (let i = 0; i < this.size; i++)
               row.push(false);
@@ -13407,31 +13486,31 @@
           static encodeSegments(segs, ecl, minVersion = 1, maxVersion = 40, mask = -1, boostEcl = true) {
             if (!(_QrCode2.MIN_VERSION <= minVersion && minVersion <= maxVersion && maxVersion <= _QrCode2.MAX_VERSION) || mask < -1 || mask > 7)
               throw new RangeError("Invalid value");
-            let version3;
+            let version4;
             let dataUsedBits;
-            for (version3 = minVersion; ; version3++) {
-              const dataCapacityBits2 = _QrCode2.getNumDataCodewords(version3, ecl) * 8;
-              const usedBits = QrSegment.getTotalBits(segs, version3);
+            for (version4 = minVersion; ; version4++) {
+              const dataCapacityBits2 = _QrCode2.getNumDataCodewords(version4, ecl) * 8;
+              const usedBits = QrSegment.getTotalBits(segs, version4);
               if (usedBits <= dataCapacityBits2) {
                 dataUsedBits = usedBits;
                 break;
               }
-              if (version3 >= maxVersion)
+              if (version4 >= maxVersion)
                 throw new RangeError("Data too long");
             }
             for (const newEcl of [_QrCode2.Ecc.MEDIUM, _QrCode2.Ecc.QUARTILE, _QrCode2.Ecc.HIGH]) {
-              if (boostEcl && dataUsedBits <= _QrCode2.getNumDataCodewords(version3, newEcl) * 8)
+              if (boostEcl && dataUsedBits <= _QrCode2.getNumDataCodewords(version4, newEcl) * 8)
                 ecl = newEcl;
             }
             let bb = [];
             for (const seg of segs) {
               appendBits(seg.mode.modeBits, 4, bb);
-              appendBits(seg.numChars, seg.mode.numCharCountBits(version3), bb);
+              appendBits(seg.numChars, seg.mode.numCharCountBits(version4), bb);
               for (const b of seg.getData())
                 bb.push(b);
             }
             assert(bb.length == dataUsedBits);
-            const dataCapacityBits = _QrCode2.getNumDataCodewords(version3, ecl) * 8;
+            const dataCapacityBits = _QrCode2.getNumDataCodewords(version4, ecl) * 8;
             assert(bb.length <= dataCapacityBits);
             appendBits(0, Math.min(4, dataCapacityBits - bb.length), bb);
             appendBits(0, (8 - bb.length % 8) % 8, bb);
@@ -13442,7 +13521,7 @@
             while (dataCodewords.length * 8 < bb.length)
               dataCodewords.push(0);
             bb.forEach((b, i) => dataCodewords[i >>> 3] |= b << 7 - (i & 7));
-            return new _QrCode2(version3, ecl, dataCodewords, mask);
+            return new _QrCode2(version4, ecl, dataCodewords, mask);
           }
           /*-- Accessor methods --*/
           // Returns the color of the module (pixel) at the given coordinates, which is false
@@ -13958,10 +14037,10 @@
           }
           // (Package-private) Calculates and returns the number of bits needed to encode the given segments at
           // the given version. The result is infinity if a segment has too many characters to fit its length field.
-          static getTotalBits(segs, version3) {
+          static getTotalBits(segs, version4) {
             let result = 0;
             for (const seg of segs) {
-              const ccbits = seg.mode.numCharCountBits(version3);
+              const ccbits = seg.mode.numCharCountBits(version4);
               if (seg.numChars >= 1 << ccbits)
                 return Infinity;
               result += 4 + ccbits + seg.bitData.length;
@@ -15387,7 +15466,7 @@
     return cached && Date.now() - cached.at < cached.ttl ? cached.result : null;
   }
   function resetCoreStreamLookupMemo() {
-    inflight2.clear();
+    inflight3.clear();
     memo3.clear();
   }
   function coreLookupAnsweredEmpty(target2) {
@@ -15425,7 +15504,7 @@
     const replay = (result) => replayLookup(result, options);
     const cached = freshMemo(target2);
     if (cached) return replay(cached);
-    const pending5 = inflight2.get(key);
+    const pending5 = inflight3.get(key);
     if (pending5) return pending5.then(replay);
     const run = lookupCoreStreamsUncached(target2, options).then((result) => {
       const answered2 = result.reports.some(isAnswered);
@@ -15434,8 +15513,8 @@
         memo3.set(key, { at: Date.now(), result, ttl: memoTtl(result) });
       }
       return result;
-    }).finally(() => inflight2.delete(key));
-    inflight2.set(key, run);
+    }).finally(() => inflight3.delete(key));
+    inflight3.set(key, run);
     return run;
   }
   async function toAddonNumbering(target2) {
@@ -15466,7 +15545,7 @@
     });
     return { streams: merged, reports };
   }
-  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight2, memo3;
+  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight3, memo3;
   var init_lookup = __esm({
     "lib/core-streams/lookup.ts"() {
       "use client";
@@ -15484,7 +15563,7 @@
       RETRY_DELAY_MS = 700;
       MEMO_TTL_MS = 45e3;
       COMPLETE_MEMO_TTL_MS = FRESH_SOURCE_MS;
-      inflight2 = /* @__PURE__ */ new Map();
+      inflight3 = /* @__PURE__ */ new Map();
       memo3 = /* @__PURE__ */ new Map();
     }
   });
@@ -17084,6 +17163,96 @@
     }
   });
 
+  // lib/subtitle-overlay-style.ts
+  function hexToRgb(hex) {
+    const normalized = hex.replace("#", "");
+    const color = /^[0-9a-f]{6}$/i.test(normalized) ? normalized : "ffffff";
+    return [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
+  }
+  function clampPercent(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+  function rgba(hex, opacityPercent) {
+    const [r, g, b] = hexToRgb(hex);
+    const alpha = Math.round(clampPercent(opacityPercent) * 10) / 1e3;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  function toMpvNativeColor(hex, opacityPercent = 100) {
+    const [r, g, b] = hexToRgb(hex);
+    const alpha = Math.round(clampPercent(opacityPercent) / 100 * 255);
+    return `#${[alpha, r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  }
+  function subtitleBoxOpacity(subOpacity) {
+    return Math.max(35, subOpacity);
+  }
+  function mpvLikeOverlayStyle(input) {
+    const height = Math.max(1, input.containerHeight);
+    const perReference = height / MPV_REFERENCE_HEIGHT;
+    const subScale = Math.max(0.5, input.subSize / 100);
+    const nativeFontSize = Math.max(18, Math.round(42 * subScale));
+    const typo = assSubtitleTypography(input.legibility, Math.max(14, 20 * subScale), nativeFontSize);
+    const marginY = Math.max(12, Math.round(input.subVerticalPos / 100 * height));
+    const lift = (100 - clampPercent(100 - input.subVerticalPos)) / 100;
+    const metrics = FACE_METRICS[input.legibility.font][typo.bold ? "bold" : "regular"];
+    const winEm = metrics.winAscent + metrics.winDescent;
+    const em = typo.nativeFontSize * subScale * perReference / winEm;
+    const outline = MPV_OUTLINE_SIZE * subScale * perReference;
+    const boxed = input.subBackgroundColor !== "transparent";
+    const lineScale = input.scale ?? 1;
+    const scriptUnit = MPV_REFERENCE_HEIGHT / MPV_SCRIPT_HEIGHT;
+    const margin = Math.floor(marginY / scriptUnit) * scriptUnit * perReference * subScale;
+    const lineBottom = margin + lift * (height - margin);
+    const mpvBaseline = lineBottom + metrics.winDescent * em;
+    const lineHeight = Math.round(winEm * (input.legibility.lineSpacing / 100) * 1e3) / 1e3;
+    const cssBaseline = ((lineHeight - (metrics.cssAscent + metrics.cssDescent)) / 2 + metrics.cssDescent) * em;
+    const padding = boxed ? outline : 0;
+    const dom = domSubtitleTypography(input.legibility);
+    const spacingPx = typo.nativeSpacing * subScale * perReference * lineScale;
+    const line = {
+      fontFamily: dom.fontFamily ?? DEFAULT_FONT_FAMILY,
+      fontSize: `${round2(em * lineScale)}px`,
+      fontWeight: typo.bold ? 700 : 400,
+      lineHeight,
+      letterSpacing: spacingPx > 0 ? `${round2(spacingPx)}px` : void 0,
+      color: rgba(input.subTextColor, input.subOpacity),
+      // Strecket är centrerat på glyfkanten; bakom fyllningen syns bara den yttre halvan.
+      WebkitTextStrokeWidth: `${round2(2 * outline * lineScale)}px`,
+      WebkitTextStrokeColor: rgba(input.subOutlineColor, input.subOpacity),
+      paintOrder: "stroke fill",
+      textShadow: "none",
+      backgroundColor: boxed ? rgba(input.subBackgroundColor, subtitleBoxOpacity(input.subOpacity)) : "transparent",
+      padding: boxed ? `${round2(padding * lineScale)}px` : 0,
+      borderRadius: 0,
+      textAlign: "center"
+    };
+    return { line, bottomPx: round2(mpvBaseline - cssBaseline - padding) };
+  }
+  var MPV_REFERENCE_HEIGHT, MPV_SCRIPT_HEIGHT, MPV_OUTLINE_SIZE, FACE_METRICS, DEFAULT_FONT_FAMILY, round2;
+  var init_subtitle_overlay_style = __esm({
+    "lib/subtitle-overlay-style.ts"() {
+      init_subtitle_legibility();
+      MPV_REFERENCE_HEIGHT = 720;
+      MPV_SCRIPT_HEIGHT = 288;
+      MPV_OUTLINE_SIZE = 1.65;
+      FACE_METRICS = {
+        default: {
+          regular: { winAscent: 0.9502, winDescent: 0.2251, cssAscent: 0.92, cssDescent: 0.23 },
+          bold: { winAscent: 0.96, winDescent: 0.2319, cssAscent: 0.92, cssDescent: 0.23 }
+        },
+        atkinson: {
+          regular: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 },
+          bold: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 }
+        },
+        opendyslexic: {
+          regular: { winAscent: 1.603, winDescent: 0.533, cssAscent: 1.3, cssDescent: 0.52 },
+          bold: { winAscent: 1.694, winDescent: 0.535, cssAscent: 1.3, cssDescent: 0.52 }
+        }
+      };
+      DEFAULT_FONT_FAMILY = "Helvetica, Arial, sans-serif";
+      round2 = (value) => Math.round(value * 100) / 100;
+    }
+  });
+
   // lib/dual-subtitles.ts
   function findActiveCueText(cues, time) {
     const cue = cues.find((c) => time >= c.start && time <= c.end);
@@ -17396,83 +17565,6 @@
       } else {
         module.exports = null;
       }
-    }
-  });
-
-  // lib/kids/ratings-client.ts
-  function kidsRefOf(item) {
-    const id = tmdbIdOf(item);
-    return id == null ? null : { type: item.type, id };
-  }
-  async function fetchBatch(refs) {
-    try {
-      const res = await fetch("/api/kids/ratings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: refs })
-      });
-      if (!res.ok) return;
-      const body = await res.json();
-      const ratings = body?.ratings;
-      if (!ratings || typeof ratings !== "object") return;
-      for (const ref of refs) {
-        const key = kidsRatingKey(ref);
-        if (!(key in ratings)) continue;
-        const v = ratings[key];
-        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
-      }
-    } catch {
-    }
-  }
-  async function ensureRated(refs) {
-    const wait = [];
-    const missing = [];
-    const seen = /* @__PURE__ */ new Set();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      if (seen.has(key) || ageCache.has(key)) continue;
-      seen.add(key);
-      const pending5 = inflight3.get(key);
-      if (pending5) wait.push(pending5);
-      else missing.push(ref);
-    }
-    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
-      const chunk = missing.slice(i, i + BATCH_SIZE);
-      const run = fetchBatch(chunk).finally(() => {
-        for (const ref of chunk) inflight3.delete(kidsRatingKey(ref));
-      });
-      for (const ref of chunk) inflight3.set(kidsRatingKey(ref), run);
-      wait.push(run);
-    }
-    await Promise.all(wait);
-  }
-  async function kidsAllowed(items2, maxAge) {
-    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
-    await ensureRated(refs);
-    const out = /* @__PURE__ */ new Map();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      const age = ageCache.get(key);
-      out.set(key, typeof age === "number" && age <= maxAge);
-    }
-    return out;
-  }
-  async function filterKidsAllowed(items2, maxAge) {
-    if (items2.length === 0) return items2;
-    const allowed = await kidsAllowed(items2, maxAge);
-    return items2.filter((item) => {
-      const ref = kidsRefOf(item);
-      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
-    });
-  }
-  var BATCH_SIZE, ageCache, inflight3, kidsRatingKey;
-  var init_ratings_client = __esm({
-    "lib/kids/ratings-client.ts"() {
-      init_ids();
-      BATCH_SIZE = 60;
-      ageCache = /* @__PURE__ */ new Map();
-      inflight3 = /* @__PURE__ */ new Map();
-      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -18211,9 +18303,9 @@
           super(rid);
         }
         /** Creates a new Image using RGBA data, in row-major order from top to bottom, and with specified width and height. */
-        static async new(rgba, width, height) {
+        static async new(rgba2, width, height) {
           return core.invoke("plugin:image|new", {
-            rgba: transformImage(rgba),
+            rgba: transformImage(rgba2),
             width,
             height
           }).then((rid) => new _Image(rid));
@@ -18417,8 +18509,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners11 = this.listeners[event$1];
-              listeners11.splice(listeners11.indexOf(handler), 1);
+              const listeners12 = this.listeners[event$1];
+              listeners12.splice(listeners12.indexOf(handler), 1);
             };
           }
           return event.listen(event$1, handler, {
@@ -18447,8 +18539,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners11 = this.listeners[event$1];
-              listeners11.splice(listeners11.indexOf(handler), 1);
+              const listeners12 = this.listeners[event$1];
+              listeners12.splice(listeners12.indexOf(handler), 1);
             };
           }
           return event.once(event$1, handler, {
@@ -21727,7 +21819,7 @@
     let status = "idle";
     let lastRequested = null;
     let consecutiveFailures = 0;
-    let generation = 0;
+    let generation2 = 0;
     let runToken = null;
     const setStatus = (next2) => {
       if (status === next2) return;
@@ -21758,8 +21850,8 @@
       if (runToken || stopped()) return;
       const token = {};
       runToken = token;
-      const gen = generation;
-      const live2 = () => gen === generation && !stopped();
+      const gen = generation2;
+      const live2 = () => gen === generation2 && !stopped();
       try {
         await Promise.resolve();
         if (!live2()) return;
@@ -21772,7 +21864,7 @@
           } catch {
             detected = null;
           }
-          if (gen !== generation) return;
+          if (gen !== generation2) return;
           sourceKnown = true;
           source = normalizeLang(detected);
           if (source && source === target2) {
@@ -21791,7 +21883,7 @@
             } catch {
               ready = false;
             }
-            if (gen !== generation) return;
+            if (gen !== generation2) return;
             if (!ready) {
               setStatus("needs-model");
               return;
@@ -21813,7 +21905,7 @@
             result = null;
           }
           const took = Math.max(0, opts.now() - began);
-          if (gen !== generation) return;
+          if (gen !== generation2) return;
           if (!result) {
             for (const key of lines2) failed.add(key);
             consecutiveFailures += 1;
@@ -21879,7 +21971,7 @@
         prefetchList = [];
       },
       reset() {
-        generation += 1;
+        generation2 += 1;
         runToken = null;
         cache8.clear();
         failed.clear();
@@ -33978,15 +34070,6 @@ ${cue.text}`).join("\n\n")}
     const alpha = clampByte(255 - Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
     return `&H${alpha}${blue}${green}${red}&`;
   }
-  function toMpvNativeColor(hex, opacityPercent = 100) {
-    const normalized = hex.replace("#", "");
-    const color = normalized.length === 6 ? normalized : "ffffff";
-    const red = color.slice(0, 2);
-    const green = color.slice(2, 4);
-    const blue = color.slice(4, 6);
-    const alpha = clampByte(Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
-    return `#${alpha}${blue}${green}${red}`;
-  }
   function fmt(s) {
     if (!isFinite(s)) return "0:00";
     const h = Math.floor(s / 3600);
@@ -35987,7 +36070,10 @@ ${cue.text}`).join("\n\n")}
         marginY: Math.max(12, Math.round(subVerticalPos / 100 * containerSize.height)),
         color: toMpvNativeColor(subTextColor, subOpacity),
         outlineColor: toMpvNativeColor(subOutlineColor, subOpacity),
-        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, Math.max(35, subOpacity)),
+        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, subtitleBoxOpacity(subOpacity)),
+        // Textundertexter (SRT/VTT) ritar rutan bara med background-box; utan
+        // den blev bakgrundsfärgen en osynlig skugga.
+        borderStyle: subBackgroundColor === "transparent" ? "outline-and-shadow" : "background-box",
         assStyle: style
       });
     }, [useMpv, subDelay, subDrift, subTextColor, subOutlineColor, subBackgroundColor, subOpacity, subSize, subVerticalPos, subLegibility, containerSize.height, activeSubId, mpv.sid]);
@@ -41361,6 +41447,18 @@ ${cue.text}`).join("\n\n")}
       setTranslateOverlay(translateShowing && isMpvEngine);
     }, [translateShowing, isMpvEngine]);
     const displayPrimaryText = translateShowing ? translatedText ?? translateSourceText : overlayPrimaryText;
+    const mpvOverlayInput = isMpvEngine && (translateOverlay || learningMode) && containerSize.height > 0 ? {
+      containerHeight: containerSize.height,
+      subSize,
+      subTextColor,
+      subOutlineColor,
+      subBackgroundColor,
+      subOpacity,
+      subVerticalPos,
+      legibility: subLegibility
+    } : null;
+    const mpvOverlay = mpvOverlayInput ? mpvLikeOverlayStyle(mpvOverlayInput) : null;
+    const mpvOverlaySecondary = mpvOverlayInput ? mpvLikeOverlayStyle({ ...mpvOverlayInput, scale: 0.85 }) : null;
     const translateNoticeRef = useRef(null);
     useEffect(() => {
       if (translateStatus !== "failed" && translateStatus !== "needs-model") return;
@@ -42987,18 +43085,33 @@ ${cue.text}`).join("\n\n")}
                   index2
                 )) }),
                 (displayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
-                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30). */
+                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30).
+                   I mpv-spelaren ersätter överlägget mpv:s egen rad och ritas
+                   därför med mpv:s mått (mpvOverlay); Android/native som förut. */
                 /* @__PURE__ */ jsxs(
                   "div",
                   {
                     className: "pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-1 px-8 transition-[bottom] duration-200 ease-out",
-                    style: { bottom: controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
+                    style: { bottom: mpvOverlay ? controlsVisible && controlsReady && titleClearance > 0 ? `${Math.max(mpvOverlay.bottomPx, titleClearance + 12)}px` : `${mpvOverlay.bottomPx}px` : controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
                     children: [
                       secondaryNotice && /* @__PURE__ */ jsx("div", { className: "mb-1 rounded-md bg-black/70 px-3 py-1 text-xs text-white/90", children: secondaryNotice }),
                       [
                         { text: displayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
                         { text: overlaySecondaryText, scale: 0.85, color: secondarySubColor, key: "secondary" }
-                      ].filter((line) => line.text).map((line) => /* @__PURE__ */ jsx(
+                      ].filter((line) => line.text).map((line) => mpvOverlay ? /* @__PURE__ */ jsx(
+                        "div",
+                        {
+                          style: {
+                            ...line.scale === 1 ? mpvOverlay.line : mpvOverlaySecondary.line,
+                            ...line.key === "secondary" ? { color: line.color } : null
+                          },
+                          children: line.text.split("\n").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [
+                            i > 0 && /* @__PURE__ */ jsx("br", {}),
+                            part
+                          ] }, i))
+                        },
+                        line.key
+                      ) : /* @__PURE__ */ jsx(
                         "div",
                         {
                           className: "rounded px-3 py-1 text-center",
@@ -44297,6 +44410,7 @@ ${cue.text}`).join("\n\n")}
       init_playback_settings();
       init_playback_settings();
       init_playback_settings();
+      init_subtitle_overlay_style();
       init_subtitle_legibility();
       init_dual_subtitles();
       init_playback_speed_store();
@@ -45821,8 +45935,8 @@ ${cue.text}`).join("\n\n")}
          */
         emit(eventName, arg) {
           if (eventName in this.eventListeners) {
-            const listeners11 = this.eventListeners[eventName];
-            for (const listener of listeners11)
+            const listeners12 = this.eventListeners[eventName];
+            for (const listener of listeners12)
               listener(arg);
             return true;
           }
@@ -46179,6 +46293,7 @@ ${cue.text}`).join("\n\n")}
     isTraktUnsynced: () => isTraktUnsynced,
     isUserMutation: () => isUserMutation,
     isWatching: () => isWatching,
+    kidsAllowedTitles: () => kidsAllowedTitles,
     launchLibretroGame: () => launchLibretroGame,
     launchPluginProgram: () => launchPluginProgram,
     libraryHas: () => libraryHas,
@@ -46313,6 +46428,10 @@ ${cue.text}`).join("\n\n")}
   function getKidsRemainingSeconds() {
     const id = getActiveProfileId();
     return id && isKidsProfileActive() ? remainingKidsSeconds(id, Date.now()) : null;
+  }
+  async function kidsAllowedTitles(items2) {
+    const refs = items2.filter((item) => (item.type === "movie" || item.type === "tv") && Number.isInteger(item.id) && item.id > 0).map((item) => ({ id: `${item.type}-${item.id}`, type: item.type }));
+    return kidsAllowed(refs, getKidsSettings().maxAge);
   }
   function activeProfileHasPin() {
     const id = getActiveProfileId();
@@ -46643,8 +46762,8 @@ ${cue.text}`).join("\n\n")}
     if (layout === "slider") return PLUGIN_HOME_ROW_SLIDER_TRACK_CLASS;
     return options?.gridClassName?.trim() || PLUGIN_HOME_ROW_GRID_TRACK_CLASS;
   }
-  function playerFrameUrl(key, version3) {
-    const v = version3 == null ? "" : `&v=${encodeURIComponent(String(version3))}`;
+  function playerFrameUrl(key, version4) {
+    const v = version4 == null ? "" : `&v=${encodeURIComponent(String(version4))}`;
     return `/api/player-frame?key=${playerFrameId(key)}${v}`;
   }
   async function capturePlayerFrame(key, video) {
@@ -46710,6 +46829,7 @@ ${cue.text}`).join("\n\n")}
       init_profile_storage_shim();
       init_budget();
       init_settings();
+      init_ratings_client();
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
@@ -48105,6 +48225,118 @@ ${cue.text}`).join("\n\n")}
     return timed;
   }
 
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/kids.ts
+  init_react_shim();
+  init_plugin_sdk();
+  function bridgeFn(name) {
+    try {
+      const fn = plugin_sdk_exports[name];
+      return typeof fn === "function" ? fn : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  function kidsActive() {
+    const fn = bridgeFn("isKidsProfileActive");
+    try {
+      return fn ? fn() === true : false;
+    } catch {
+      return false;
+    }
+  }
+  function kidsKeyOf(item) {
+    const id = item.tmdbId;
+    if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) return null;
+    return `${item.kind === "movie" ? "movie" : "tv"}:${id}`;
+  }
+  var DENIED_RETRY_MS = 5 * 6e4;
+  var verdicts = /* @__PURE__ */ new Map();
+  var inflight10 = /* @__PURE__ */ new Set();
+  var listeners11 = /* @__PURE__ */ new Set();
+  var version3 = 0;
+  var generation = 0;
+  var unsubscribeSettings = null;
+  function notify2() {
+    version3 += 1;
+    for (const fn of [...listeners11]) fn();
+  }
+  function watchSettings() {
+    if (unsubscribeSettings) return;
+    const on = bridgeFn("onKidsSettingsChanged");
+    if (!on) return;
+    try {
+      unsubscribeSettings = on(() => {
+        generation += 1;
+        verdicts.clear();
+        inflight10.clear();
+        notify2();
+      });
+    } catch {
+    }
+  }
+  function kidsApproved(item) {
+    if (!kidsActive()) return true;
+    watchSettings();
+    const key = kidsKeyOf(item);
+    return key != null && verdicts.get(key)?.ok === true;
+  }
+  function filterKidsApproved(items2) {
+    if (!kidsActive()) return items2;
+    return items2.filter(kidsApproved);
+  }
+  var needsCheck = (key, now2) => {
+    const v = verdicts.get(key);
+    return !v || !v.ok && now2 - v.at > DENIED_RETRY_MS;
+  };
+  function kidsPending(items2) {
+    if (!kidsActive() || !bridgeFn("kidsAllowedTitles")) return false;
+    return items2.some((item) => {
+      const key = kidsKeyOf(item);
+      return key != null && !verdicts.has(key);
+    });
+  }
+  async function requestKidsVerdicts(items2) {
+    if (!kidsActive()) return;
+    watchSettings();
+    const ask = bridgeFn("kidsAllowedTitles");
+    if (!ask) return;
+    const now2 = Date.now();
+    const refs = [];
+    const keys2 = [];
+    for (const item of items2) {
+      const key = kidsKeyOf(item);
+      if (key == null || inflight10.has(key) || keys2.includes(key) || !needsCheck(key, now2)) continue;
+      keys2.push(key);
+      refs.push({ type: item.kind === "movie" ? "movie" : "tv", id: item.tmdbId });
+    }
+    if (refs.length === 0) return;
+    for (const key of keys2) inflight10.add(key);
+    const asked = generation;
+    try {
+      const answer = await ask(refs);
+      if (generation !== asked) return;
+      const at = Date.now();
+      for (const key of keys2) verdicts.set(key, { ok: answer.get(key) === true, at });
+      notify2();
+    } catch {
+    } finally {
+      if (generation === asked) for (const key of keys2) inflight10.delete(key);
+    }
+  }
+  function useKidsVersion() {
+    const [v, setV] = useState(version3);
+    useEffect(() => {
+      watchSettings();
+      const fn = () => setV(version3);
+      listeners11.add(fn);
+      fn();
+      return () => {
+        listeners11.delete(fn);
+      };
+    }, []);
+    return v;
+  }
+
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/channels/runtime/host.ts
   init_plugin_sdk();
 
@@ -48115,7 +48347,7 @@ ${cue.text}`).join("\n\n")}
     return season != null && episode != null ? `${kind}:${tmdbId}:${season}:${episode}` : `${kind}:${tmdbId}`;
   }
   function createMetaCache(store2, fetcher, now2 = Date.now) {
-    const inflight10 = /* @__PURE__ */ new Map();
+    const inflight11 = /* @__PURE__ */ new Map();
     const pending5 = {};
     const fresh = (entry) => entry != null && now2() - entry.at < TTL_MS;
     let snapshot = null;
@@ -48141,7 +48373,7 @@ ${cue.text}`).join("\n\n")}
     };
     function fetchOne(kind, tmdbId) {
       const key = metaKey(kind, tmdbId);
-      const running2 = inflight10.get(key);
+      const running2 = inflight11.get(key);
       if (running2) return running2;
       const job = (async () => {
         await acquire();
@@ -48152,8 +48384,8 @@ ${cue.text}`).join("\n\n")}
         } finally {
           release();
         }
-      })().finally(() => inflight10.delete(key));
-      inflight10.set(key, job);
+      })().finally(() => inflight11.delete(key));
+      inflight11.set(key, job);
       return job;
     }
     function flush3() {
@@ -48184,7 +48416,7 @@ ${cue.text}`).join("\n\n")}
     return { get, ensure };
   }
   function createSeasonsCache(store2, fetcher, now2 = Date.now, prefix = "seasons") {
-    const inflight10 = /* @__PURE__ */ new Map();
+    const inflight11 = /* @__PURE__ */ new Map();
     const pending5 = {};
     let timer4;
     const fresh = (e) => e != null && now2() - e.at < TTL_MS;
@@ -48206,7 +48438,7 @@ ${cue.text}`).join("\n\n")}
       const key = `${prefix}:${tmdbId}`;
       const hit = pending5[key] ?? (snapshot ?? (snapshot = store2.read()))[key];
       if (fresh(hit)) return Promise.resolve(hit.seasons);
-      const running2 = inflight10.get(tmdbId);
+      const running2 = inflight11.get(tmdbId);
       if (running2) return running2;
       const job = fetcher(tmdbId).then((seasons) => {
         if (seasons.length > 0) {
@@ -48214,8 +48446,8 @@ ${cue.text}`).join("\n\n")}
           timer4 ?? (timer4 = setTimeout(flush3, 1e3));
         }
         return seasons;
-      }).finally(() => inflight10.delete(tmdbId));
-      inflight10.set(tmdbId, job);
+      }).finally(() => inflight11.delete(tmdbId));
+      inflight11.set(tmdbId, job);
       return job;
     }
     return Object.assign(load, { flush: flush3 });
@@ -48226,7 +48458,7 @@ ${cue.text}`).join("\n\n")}
   function createTitleMatchCache(store2, search, now2 = Date.now, perEnsure = 60) {
     let snapshot = null;
     const pending5 = {};
-    const inflight10 = /* @__PURE__ */ new Map();
+    const inflight11 = /* @__PURE__ */ new Map();
     const fresh = (e) => e != null && now2() - e.at < (e.id != null ? HIT_TTL_MS : MISS_TTL_MS2);
     function get(ref) {
       const key = matchKey(ref);
@@ -48256,13 +48488,13 @@ ${cue.text}`).join("\n\n")}
         while (cursor < todo.length) {
           const ref = todo[cursor++];
           const key = matchKey(ref);
-          let job = inflight10.get(key);
+          let job = inflight11.get(key);
           if (!job) {
             job = search(ref).then((id) => {
               if (id !== void 0) pending5[key] = { id, at: now2() };
             }).catch(() => {
-            }).finally(() => inflight10.delete(key));
-            inflight10.set(key, job);
+            }).finally(() => inflight11.delete(key));
+            inflight11.set(key, job);
           }
           await job;
         }
@@ -48287,6 +48519,13 @@ ${cue.text}`).join("\n\n")}
       return Promise.resolve(null);
     }
     const keyOf2 = (ref, allowCatalog) => allowCatalog === false ? `${ref}|novod` : ref;
+    const allowed = (item) => {
+      try {
+        return deps.allow ? deps.allow(item) === true : true;
+      } catch {
+        return false;
+      }
+    };
     async function resolveNext(item, exclude, allowCatalog) {
       cache8.delete(keyOf2(item.ref, allowCatalog));
       const value = await Promise.resolve().then(() => call2(item.play, exclude, allowCatalog)).catch(() => null);
@@ -48294,6 +48533,11 @@ ${cue.text}`).join("\n\n")}
     }
     async function resolve(item, exclude = [], opts = {}) {
       const { allowCatalog } = opts;
+      if (!allowed(item)) {
+        cache8.delete(keyOf2(item.ref));
+        cache8.delete(keyOf2(item.ref, false));
+        return null;
+      }
       if (exclude.length > 0) return resolveNext(item, exclude, allowCatalog);
       const key = keyOf2(item.ref, allowCatalog);
       const hit = cache8.get(key);
@@ -48561,7 +48805,9 @@ ${cue.text}`).join("\n\n")}
     // exclude: äldre värdar ignorerar fältet och ger samma adress igen (resolvern tolkar det som "inga fler").
     // allowCatalog skickas bara när det är falskt (kanal utan IPTV-VOD); äldre värdar ignorerar fältet.
     library: (r, exclude, allowCatalog) => channelResolveLibraryPlayback({ ...r, ...exclude?.length ? { exclude } : {}, ...allowCatalog === false ? { allowCatalog: false } : {} }),
-    stream: (r, exclude) => channelResolveTitleStream(exclude?.length ? { ...r, exclude } : r)
+    stream: (r, exclude) => channelResolveTitleStream(exclude?.length ? { ...r, exclude } : r),
+    // Barnprofil: bara titlar som åldersregistret godkänt får en adress (kids.ts).
+    allow: kidsApproved
   });
   function rememberPlayedStream(token) {
     if (token) channelRememberStream(token);
@@ -48617,7 +48863,7 @@ ${cue.text}`).join("\n\n")}
   }
   function readCachedRundown(channel) {
     const pool = readCachedPool(channel.id);
-    return pool ? lockRundown(channel, buildRundown(pool, channel.order, channel.seed)) : null;
+    return pool ? lockRundown(channel, buildRundown(filterKidsApproved(pool), channel.order, channel.seed)) : null;
   }
   function renewAt(rundown) {
     const horizon = lockHorizon(attachedLock(rundown));
@@ -48629,20 +48875,20 @@ ${cue.text}`).join("\n\n")}
     }, done: Promise.resolve(pool) };
   }
   function startJob(channel, sig, deps, key) {
-    const listeners11 = /* @__PURE__ */ new Set();
+    const listeners12 = /* @__PURE__ */ new Set();
     const job = {
       view: { pool: null, complete: false },
       subscribe(fn) {
-        listeners11.add(fn);
+        listeners12.add(fn);
         return () => {
-          listeners11.delete(fn);
+          listeners12.delete(fn);
         };
       },
       done: Promise.resolve(EMPTY5)
     };
     const publish = (view) => {
       job.view = view;
-      for (const fn of [...listeners11]) fn(view);
+      for (const fn of [...listeners12]) fn(view);
     };
     const fixes = readRuntimeFixes();
     job.done = loadPoolProgressive(channel, deps, (partial) => publish({ pool: capPool(applyRuntimeFixes(partial, fixes), MAX_POOL_ITEMS, channel.seed), complete: false })).then((items2) => {
@@ -48738,7 +48984,14 @@ ${cue.text}`).join("\n\n")}
       };
     }, [key]);
     const view = channel ? state4?.key === key ? state4.view : stale ? { pool: stale, complete: false, stale: true } : null : null;
-    const pool = view?.pool ?? EMPTY5;
+    const fullPool = view?.pool ?? EMPTY5;
+    const kidsVersion = useKidsVersion();
+    const kids = kidsActive();
+    useEffect(() => {
+      if (kids && fullPool.length > 0) void requestKidsVerdicts(fullPool);
+    }, [fullPool, kids, kidsVersion]);
+    const pool = useMemo(() => kids ? filterKidsApproved(fullPool) : fullPool, [fullPool, kids, kidsVersion]);
+    const kidsWaiting = kids && pool.length === 0 && kidsPending(fullPool);
     const [renew, setRenew] = useState(0);
     const lockSig = channel ? lockSignature(channel) : "";
     const rundown = useMemo(
@@ -48755,7 +49008,7 @@ ${cue.text}`).join("\n\n")}
     return {
       pool,
       rundown,
-      loading: channel != null && view?.pool == null,
+      loading: channel != null && (view?.pool == null || kidsWaiting),
       partial: view != null && view.pool != null && !view.complete && !view.stale
     };
   }
@@ -49069,63 +49322,77 @@ ${cue.text}`).join("\n\n")}
       setRundowns((prev) => prev[id] === rundown ? prev : { ...prev, [id]: rundown });
     }, []);
     const now2 = useChannelClock(channels.map((channel) => ({ channel, rundown: rundowns[channel.id] ?? [] })));
+    useKidsVersion();
+    const kids = kidsActive();
     if (channels.length === 0) return null;
     const slider = layout === "slider";
     const open2 = (channelId) => onNavigate({ pageId: CHANNELS_PAGE_ID, params: { channelId, play: "live" } });
-    return /* @__PURE__ */ jsxs("section", { "data-channels-home-row": "", style: { color: C.text, fontFamily: FONT3.ui }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: dim(12, isTv), marginBottom: dim(14, isTv) }, children: [
-        /* @__PURE__ */ jsxs("div", { style: isTv ? { display: "flex", minWidth: 0, alignItems: "baseline", gap: dim(12, isTv) } : { minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("h2", { "data-home-row-title": "", style: { margin: 0, fontSize: fontSize(21, isTv), fontWeight: 600, letterSpacing: "-0.2px", whiteSpace: isTv ? "nowrap" : void 0 }, children: t("homeRowTitle") }),
-          isTv ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { color: C.textDim }, children: "\u2022" }) : null,
-          /* @__PURE__ */ jsx("p", { style: { margin: isTv ? 0 : `${dimS(4, isTv)} 0 0`, fontSize: fontSize(14, isTv), color: C.textDim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: t("homeRowSubtitle", { time: formatClock2(now2) }) })
-        ] }),
-        isTv ? null : /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            "data-f": "",
-            className: "focus-card-ring",
-            onClick: () => onNavigate({ pageId: CHANNELS_PAGE_ID }),
-            style: {
-              flexShrink: 0,
-              cursor: "pointer",
-              padding: `${dimS(6, isTv)} ${dimS(12, isTv, 16)}`,
-              borderRadius: RADIUS.pill,
-              ...glass(isTv, { fill: C.pillBg, blur: 20 }),
-              color: C.textSoft,
-              fontFamily: FONT3.mono,
-              fontSize: fontSize(10.5, isTv),
-              letterSpacing: "0.12em"
-            },
-            children: t("homeRowShowGuide")
-          }
-        )
-      ] }),
-      /* @__PURE__ */ jsx(
-        "div",
-        {
-          "data-row": "",
-          className: getPluginHomeRowTrackClass(layout, { gridClassName: "grid grid-cols-2 gap-3 md:grid-cols-4" }),
-          children: channels.map((channel) => /* @__PURE__ */ jsx(
-            HomeCard,
+    const cards = channels.map((channel) => /* @__PURE__ */ jsx(
+      HomeCard,
+      {
+        channel,
+        now: now2,
+        isTv,
+        kids,
+        width: slider ? sliderCardWidth : void 0,
+        onRundown,
+        onOpen: open2
+      },
+      channel.id
+    ));
+    const hidden = kids && !channels.some((c) => (rundowns[c.id]?.length ?? 0) > 0);
+    return /* @__PURE__ */ jsxs(
+      "section",
+      {
+        "data-channels-home-row": hidden ? void 0 : "",
+        hidden,
+        style: { color: C.text, fontFamily: FONT3.ui, ...hidden ? { display: "none" } : {} },
+        children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: dim(12, isTv), marginBottom: dim(14, isTv) }, children: [
+            /* @__PURE__ */ jsxs("div", { style: isTv ? { display: "flex", minWidth: 0, alignItems: "baseline", gap: dim(12, isTv) } : { minWidth: 0 }, children: [
+              /* @__PURE__ */ jsx("h2", { "data-home-row-title": "", style: { margin: 0, fontSize: fontSize(21, isTv), fontWeight: 600, letterSpacing: "-0.2px", whiteSpace: isTv ? "nowrap" : void 0 }, children: t("homeRowTitle") }),
+              isTv ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { color: C.textDim }, children: "\u2022" }) : null,
+              /* @__PURE__ */ jsx("p", { style: { margin: isTv ? 0 : `${dimS(4, isTv)} 0 0`, fontSize: fontSize(14, isTv), color: C.textDim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: t("homeRowSubtitle", { time: formatClock2(now2) }) })
+            ] }),
+            isTv ? null : /* @__PURE__ */ jsx(
+              "button",
+              {
+                type: "button",
+                "data-f": "",
+                className: "focus-card-ring",
+                onClick: () => onNavigate({ pageId: CHANNELS_PAGE_ID }),
+                style: {
+                  flexShrink: 0,
+                  cursor: "pointer",
+                  padding: `${dimS(6, isTv)} ${dimS(12, isTv, 16)}`,
+                  borderRadius: RADIUS.pill,
+                  ...glass(isTv, { fill: C.pillBg, blur: 20 }),
+                  color: C.textSoft,
+                  fontFamily: FONT3.mono,
+                  fontSize: fontSize(10.5, isTv),
+                  letterSpacing: "0.12em"
+                },
+                children: t("homeRowShowGuide")
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsx(
+            "div",
             {
-              channel,
-              now: now2,
-              isTv,
-              width: slider ? sliderCardWidth : void 0,
-              onRundown,
-              onOpen: open2
-            },
-            channel.id
-          ))
-        }
-      )
-    ] });
+              "data-row": "",
+              className: getPluginHomeRowTrackClass(layout, { gridClassName: "grid grid-cols-2 gap-3 md:grid-cols-4" }),
+              children: cards
+            }
+          )
+        ]
+      }
+    );
   }
-  var HomeCard = memo(function HomeCard2({ channel, now: now2, isTv, width, onRundown, onOpen }) {
+  var HomeCard = memo(function HomeCard2({ channel, now: now2, isTv, kids, width, onRundown, onOpen }) {
     const t = useText();
     const { rundown, loading: loading2 } = useChannelPool(channel);
     useReport(channel.id, rundown, onRundown);
+    if (kids && rundown.length === 0) return null;
     const m = homeCardModel(channel, rundown, now2);
     const title = m.resting ? t("playerRest", { time: formatClock2(m.restUntil ?? now2) }) : m.title ?? (loading2 ? t("guideLoading") : t(unsupportedSourceOnly(channel) ? "sourceUnsupported" : "playerEmpty"));
     const hasTitle = m.title != null;
@@ -51956,7 +52223,7 @@ ${cue.text}`).join("\n\n")}
     const minutes = pool.reduce((sum, item) => sum + Math.max(0, item.runtimeMin), 0);
     const hours = minutes / 60;
     const totalHours = hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours);
-    const rundown = buildRundown(pool, draft.order, seed);
+    const rundown = buildRundown(filterKidsApproved(pool), draft.order, seed);
     const tonight = [];
     for (const slot of listing(rundown, draft.airWindow, now2, tonightEnd(now2))) {
       if (slot.kind !== "programme") continue;
@@ -51990,7 +52257,7 @@ ${cue.text}`).join("\n\n")}
     const cache8 = /* @__PURE__ */ new Map();
     let current3 = "";
     let timer4;
-    let inflight10 = false;
+    let inflight11 = false;
     let queued = null;
     let disposed = false;
     const emit6 = (state4) => {
@@ -51998,7 +52265,7 @@ ${cue.text}`).join("\n\n")}
     };
     const keyOf2 = (q2) => q2.toLowerCase();
     function run(q2) {
-      inflight10 = true;
+      inflight11 = true;
       search(q2).then(
         (results) => {
           cache8.set(keyOf2(q2), results);
@@ -52008,7 +52275,7 @@ ${cue.text}`).join("\n\n")}
           if (keyOf2(q2) === current3) emit6({ query: q2, results: [], status: "failed" });
         }
       ).finally(() => {
-        inflight10 = false;
+        inflight11 = false;
         const next2 = queued;
         queued = null;
         if (!disposed && next2 != null && keyOf2(next2) === current3 && !cache8.has(current3)) run(next2);
@@ -52020,7 +52287,7 @@ ${cue.text}`).join("\n\n")}
         emit6({ query: q2, results: hit, status: "done" });
         return;
       }
-      if (inflight10) {
+      if (inflight11) {
         queued = q2;
         return;
       }
@@ -52372,15 +52639,15 @@ ${cue.text}`).join("\n\n")}
       };
     }, []);
     const started = useRef(/* @__PURE__ */ new Set());
-    const generation = useRef({ library: 0, watchlist: 0, vod: 0 });
+    const generation2 = useRef({ library: 0, watchlist: 0, vod: 0 });
     const load = useCallback((source, run) => {
       started.current.add(source);
-      const gen = ++generation.current[source];
+      const gen = ++generation2.current[source];
       return run().then(
         (items2) => ({ items: items2, failed: false }),
         () => ({ items: [], failed: true })
       ).then(({ items: items2, failed }) => {
-        if (!alive.current || generation.current[source] !== gen) return;
+        if (!alive.current || generation2.current[source] !== gen) return;
         setPools((p) => ({ ...p, [source]: items2 }));
         setFailedSources((f) => ({ ...f, [source]: failed }));
       });
