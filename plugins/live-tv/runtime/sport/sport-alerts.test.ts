@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { dueReminders, getReminders, reminderId, replaceSportReminders, toggleReminder } from '../reminders'
-import { KICKOFF_LEAD_MS, SPORT_ALERT_START_DELAY_MS, kickoffReminders, kickoffWants, startSportAlertSync, syncKickoffReminders } from './sport-alerts'
+import { KICKOFF_LEAD_MS, SPORT_ALERT_START_DELAY_MS, __resetSportAlertsForTests, isLaterReplay, kickoffReminders, kickoffWants, recordLiveAirings, startSportAlertSync, syncKickoffReminders } from './sport-alerts'
 import { getFollows, getSportSettings, setFollowRecord, setSportSettings, toggleFollow } from './sport-store'
 import { buildSportCtx } from './sport-ctx'
 import type { LiveTvModel } from '../live-tv-model'
 import type { TvNav } from '../tv/tv-shell'
 import { sourceChannel } from './sport-model'
 import { HOUR, MIN, fxDay, fxMatch, stubSportDays } from './__sport-fixture'
-import { localDayKey } from './sport-epg'
+import { localDayKey, shiftDay } from './sport-epg'
+import { fxSource } from './__sport-fixture'
 
-beforeEach(() => __resetForTests())
+beforeEach(() => { __resetForTests(); __resetSportAlertsForTests() })
 
 const now = Date.now()
 const hammarby = { sport: 'football' as const, kind: 'team' as const, key: 'hammarby', name: 'Hammarby' }
@@ -83,12 +84,12 @@ describe('syncKickoffReminders', () => {
     await syncKickoffReminders(now)
     expect(spy).not.toHaveBeenCalled()
   })
-  it('med följda läses idag och imorgon och påminnelserna skrivs', async () => {
+  it('med följda läses idag och imorgon (och gårdagen en gång per dag) och påminnelserna skrivs', async () => {
     toggleFollow(hammarby)
     setSportSettings({ alert: '15' })
     const spy = stubSportDays({ [localDayKey(now)]: [fxMatch({ start: now + HOUR })] })
     await syncKickoffReminders(now)
-    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenCalledTimes(3)
     expect(getReminders(now).filter((r) => r.origin === 'sport')).toHaveLength(1)
   })
 })
@@ -111,7 +112,7 @@ describe('startSportAlertSync', () => {
     await vi.advanceTimersByTimeAsync(SPORT_ALERT_START_DELAY_MS - 1000)
     expect(spy).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
-    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenCalledTimes(3)
     stop()
   })
   it('läser aldrig i bakgrunden — körs igen när appen blir synlig', async () => {
@@ -126,7 +127,7 @@ describe('startSportAlertSync', () => {
     expect(spy).not.toHaveBeenCalled()
     setVisibility('visible')
     await vi.advanceTimersByTimeAsync(0)
-    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenCalledTimes(3)
     stop()
   })
   it('synlig före fördröjningen startar inget i förtid', async () => {
@@ -221,3 +222,43 @@ describe('spela in matcher (följningens record)', () => {
   })
 })
 
+
+describe('repris en annan dag (Arsenal - Man City, 2026-11-30)', () => {
+  // Jerrys tablå: livesändningen i går hade live-markering, sändningarna i dag
+  // saknade den men var ändå `rerun: false`.
+  const live = (start: number) => fxMatch({ start, sources: [fxSource('V Sport Premium FHD SE', { programmeStart: start, programmeStop: start + 2 * HOUR, liveFlag: true })] })
+  const replay = (start: number) => fxMatch({ start, sources: [fxSource('Sky Sports Premier League', { programmeStart: start, programmeStop: start + 2 * HOUR, liveFlag: false })] })
+
+  it('ingen notis för en sändning utan markering dagen efter livesändningen', async () => {
+    toggleFollow(hammarby)
+    setSportSettings({ alert: '15' })
+    const today = localDayKey(now)
+    stubSportDays({
+      [shiftDay(today, -1)]: [live(now - 23 * HOUR)],
+      [today]: [replay(now + HOUR)],
+    })
+    await syncKickoffReminders(now)
+    expect(getReminders(now).filter((r) => r.origin === 'sport')).toEqual([])
+  })
+
+  it('minnet bär över till nästa dag även när gårdagen inte går att läsa', () => {
+    const seen = recordLiveAirings({}, [fxDay('d', [live(now - 30 * HOUR)])], [hammarby], now)
+    expect(isLaterReplay(replay(now + 10 * HOUR), seen)).toBe(true)
+    expect(kickoffReminders([fxDay('d', [replay(now + HOUR)])], [hammarby], '15', {}, now, {}, seen)).toEqual([])
+  })
+
+  it('förprogram och sen start inom tre timmar är samma sändning, och en markerad sändning är aldrig repris', () => {
+    const seen = recordLiveAirings({}, [fxDay('d', [live(now)])], [hammarby], now)
+    expect(isLaterReplay(replay(now + 2 * HOUR), seen)).toBe(false)
+    expect(isLaterReplay(live(now + 24 * HOUR), seen)).toBe(false)
+    // Utan någon livesändning i minnet: som förut (appens egen rerun-flagga gäller).
+    expect(isLaterReplay(replay(now + 24 * HOUR), {})).toBe(false)
+  })
+
+  it('minnet är bara följda matcher och glömmer efter fem dagar', () => {
+    const other = fxMatch({ start: now, home: 'Arsenal', away: 'Chelsea' })
+    expect(recordLiveAirings({}, [fxDay('d', [other])], [hammarby], now)).toEqual({})
+    const seen = recordLiveAirings({}, [fxDay('d', [live(now)])], [hammarby], now)
+    expect(recordLiveAirings(seen, [], [hammarby], now + 6 * 24 * HOUR)).toEqual({})
+  })
+})

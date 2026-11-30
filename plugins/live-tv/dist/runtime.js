@@ -78889,15 +78889,46 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_sport_day_model();
   init_sport_store();
   var KICKOFF_LEAD_MS = { "15": 15 * 6e4, kickoff: 0 };
+  var SPORT_LIVE_SEEN_KEY = "sport_live_seen_v1";
+  var LIVE_SEEN_KEEP_MS = 5 * 864e5;
+  var SAME_AIRING_MS = 3 * 36e5;
+  function matchIdentity(m) {
+    return m.homeKey && m.awayKey ? `${m.leagueKey}|${m.homeKey}|${m.awayKey}` : null;
+  }
+  var airedLive = (m) => !m.rerun && m.sources.some((s) => s.liveFlag);
+  function isLaterReplay(m, seen2) {
+    if (m.rerun) return true;
+    if (airedLive(m)) return false;
+    const id = matchIdentity(m);
+    const liveAt = id ? seen2[id] : void 0;
+    return liveAt !== void 0 && m.start - liveAt >= SAME_AIRING_MS;
+  }
+  function recordLiveAirings(seen2, days, follows, now2) {
+    const out = {};
+    for (const [id, at] of Object.entries(seen2)) if (typeof at === "number" && now2 - at < LIVE_SEEN_KEEP_MS) out[id] = at;
+    for (const day of days) {
+      for (const m of day?.matches ?? []) {
+        if (!airedLive(m) || !followState(m, follows).any) continue;
+        const id = matchIdentity(m);
+        if (id && (out[id] === void 0 || m.start < out[id])) out[id] = m.start;
+      }
+    }
+    return out;
+  }
+  function getLiveSeen() {
+    const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, SPORT_LIVE_SEEN_KEY, {});
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  }
+  var yesterdayReadFor = null;
   var SPORT_ALERT_SYNC_MS = 30 * 6e4;
   var anyAlertOn = (follows, global) => follows.some((f) => followAlert(f, global) !== "off");
   var EARLIEST = ["15", "kickoff"];
-  function kickoffReminders(days, follows, alert, overrides, now2, skip = {}) {
+  function kickoffReminders(days, follows, alert, overrides, now2, skip = {}, liveSeen = {}) {
     if (!anyAlertOn(follows, alert)) return [];
     const out = [];
     for (const day of days) {
       for (const m of day?.matches ?? []) {
-        if (m.rerun || m.id in skip || statusAt(m, now2) !== "upcoming") continue;
+        if (isLaterReplay(m, liveSeen) || m.id in skip || statusAt(m, now2) !== "upcoming") continue;
         const wanted = new Set(follows.filter((f) => followState(m, [f]).any).map((f) => followAlert(f, alert)));
         const lead = EARLIEST.find((a) => wanted.has(a));
         if (!lead) continue;
@@ -78928,13 +78959,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
   var anyRecordOn = (follows) => follows.some((f) => f.record === true);
-  function kickoffWants(days, follows, overrides, now2) {
+  function kickoffWants(days, follows, overrides, now2, liveSeen = {}) {
     const recording = follows.filter((f) => f.record === true);
     if (recording.length === 0) return [];
     const out = [];
     for (const day of days) {
       for (const m of day?.matches ?? []) {
-        if (m.rerun || statusAt(m, now2) !== "upcoming") continue;
+        if (isLaterReplay(m, liveSeen) || statusAt(m, now2) !== "upcoming") continue;
         const owner2 = recording.find((f) => followState(m, [f]).any);
         if (!owner2) continue;
         const reminder = matchReminder(m, overrides, now2, KICKOFF_LEAD_MS["15"]);
@@ -78954,9 +78985,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
     const today = localDayKey(now2);
     const days = await Promise.all([today, shiftDay(today, 1)].map((day) => fetchSportDay(day, now2).catch(() => null)));
-    const reminders = kickoffReminders(days, follows, alert, getOverrides(), now2, getAlertSkips());
+    const yesterday = yesterdayReadFor === today ? null : await fetchSportDay(shiftDay(today, -1), now2).catch(() => null);
+    if (yesterday) yesterdayReadFor = today;
+    const before = getLiveSeen();
+    const liveSeen = recordLiveAirings(before, [yesterday, ...days], follows, now2);
+    if (JSON.stringify(liveSeen) !== JSON.stringify(before)) writePluginJson(LIVE_TV_PLUGIN_ID2, SPORT_LIVE_SEEN_KEY, liveSeen);
+    const reminders = kickoffReminders(days, follows, alert, getOverrides(), now2, getAlertSkips(), liveSeen);
     const skips = getAlertSkips();
-    const wants = kickoffWants(days, follows, getOverrides(), now2);
+    const wants = kickoffWants(days, follows, getOverrides(), now2, liveSeen);
     const activeOriginIds = follows.filter((f) => f.record === true).map(followOriginId);
     const recorded = await reconcileIfNeeded("sport", wants, { activeOriginIds, now: now2, reconcile });
     const extra = recorded !== "ok" ? wants.filter((w) => !(w.matchId && w.matchId in skips)).map((w) => w.reminder).filter((r) => !reminders.some((x) => x.id === r.id)) : [];
@@ -94388,7 +94424,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.25.0"
+      version: "0.25.1"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -94409,7 +94445,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.25.0",
+    version: "0.25.1",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",

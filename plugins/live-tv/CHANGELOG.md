@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+
+- Sport: no kick-off notice for a replay of a match that was shown live on an earlier day. A broadcast without the live marker of a followed match that has already been shown live (within the last five days) now counts as a replay, also when the guide does not say so. Same for automatic recordings.
+
 ## 0.25.0
 
 - Channels: a new row, Recently added, shows the ten newest channels from your provider. Channels added since the last update carry a New tag for a week. The row works with Xtream accounts (and M3U lists from an Xtream panel); it can be moved or hidden under Appearance → rows. On the phone it is a section under Favourites.

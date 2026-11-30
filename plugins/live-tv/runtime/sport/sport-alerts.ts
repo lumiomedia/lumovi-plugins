@@ -1,11 +1,11 @@
 'use client'
 
-import { onPluginStorageChanged } from '@/lib/plugin-sdk'
+import { onPluginStorageChanged, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, channelKey } from '../live-tv-data'
 import { reminderId, replaceSportReminders, type Reminder } from '../reminders'
 import { reconcileAutoRecordings, reconcileIfNeeded, type AutoRecordWant } from '../auto-record'
 import { fetchSportDay, localDayKey, shiftDay } from './sport-epg'
-import { matchTitle, sourceChannel, type SportDay } from './sport-model'
+import { matchTitle, sourceChannel, type SportDay, type SportMatch } from './sport-model'
 import { followState, rankedSources, statusAt } from './sport-day-model'
 import {
   SPORT_ALERT_SKIP_KEY, SPORT_FOLLOWS_KEY, SPORT_OVERRIDES_KEY, SPORT_SETTINGS_KEY, getAlertSkips, getFollows, getOverrides, getSportSettings,
@@ -22,6 +22,65 @@ import {
 */
 
 export const KICKOFF_LEAD_MS = { '15': 15 * 60_000, kickoff: 0 } as const
+
+/*
+  REPRISER EN ANNAN DAG (tm34fun 2026-11-30: notis om Arsenal - Man City
+  dagen efter matchen).
+
+  Appen märker en sändning som repris när beskrivningen har ett annat
+  sändningsdatum, eller när samma match sänts LIVE tidigare SAMMA dag. En
+  repris dagen efter utan datum gick därför igenom som en ny match: i Jerrys
+  tablå sändes matchen 17:25 med live-markering, och dagen efter fanns tre
+  sändningar utan markering (03:30, 09:00, 17:00) — alla `rerun: false`.
+
+  Pluginet minns därför när en följd match sänts med live-markering
+  (`sport_live_seen_v1`, några dagar, bara följda matcher), och en senare
+  sändning UTAN markering av samma match räknas som repris. Inom tre timmar
+  från livestarten är det samma sändning (förprogram, sen start), inte en
+  repris. En sändning som själv bär markeringen är aldrig en repris här.
+*/
+export const SPORT_LIVE_SEEN_KEY = 'sport_live_seen_v1'
+const LIVE_SEEN_KEEP_MS = 5 * 86_400_000
+const SAME_AIRING_MS = 3 * 3_600_000
+export type LiveSeen = Record<string, number>
+
+export function matchIdentity(m: Pick<SportMatch, 'leagueKey' | 'homeKey' | 'awayKey'>): string | null {
+  return m.homeKey && m.awayKey ? `${m.leagueKey}|${m.homeKey}|${m.awayKey}` : null
+}
+
+const airedLive = (m: SportMatch): boolean => !m.rerun && m.sources.some((s) => s.liveFlag)
+
+/** Senare sändning, utan live-markering, av en match som redan sänts live. */
+export function isLaterReplay(m: SportMatch, seen: LiveSeen): boolean {
+  if (m.rerun) return true
+  if (airedLive(m)) return false
+  const id = matchIdentity(m)
+  const liveAt = id ? seen[id] : undefined
+  return liveAt !== undefined && m.start - liveAt >= SAME_AIRING_MS
+}
+
+/** Minnet efter en läsning: gamla poster bort, följda livesändningar in (tidigaste starten vinner). */
+export function recordLiveAirings(seen: LiveSeen, days: (SportDay | null)[], follows: SportFollow[], now: number): LiveSeen {
+  const out: LiveSeen = {}
+  for (const [id, at] of Object.entries(seen)) if (typeof at === 'number' && now - at < LIVE_SEEN_KEEP_MS) out[id] = at
+  for (const day of days) {
+    for (const m of day?.matches ?? []) {
+      if (!airedLive(m) || !followState(m, follows).any) continue
+      const id = matchIdentity(m)
+      if (id && (out[id] === undefined || m.start < out[id]!)) out[id] = m.start
+    }
+  }
+  return out
+}
+
+function getLiveSeen(): LiveSeen {
+  const raw = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, SPORT_LIVE_SEEN_KEY, {})
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as LiveSeen) : {}
+}
+
+/** Gårdagen läses en gång per dag (den räcker för minnet); `/sport/day` är dyr. */
+let yesterdayReadFor: string | null = null
+export function __resetSportAlertsForTests(): void { yesterdayReadFor = null }
 export const SPORT_ALERT_SYNC_MS = 30 * 60_000
 
 /** Finns det någon klocka på alls? Annars behöver synken inte läsa någon dag. */
@@ -36,12 +95,14 @@ export function kickoffReminders(
   now: number,
   /** Matcher där användaren bockat av påminnelsen (`sport_alert_skip_v1`). */
   skip: Record<string, number> = {},
+  /** Följda matcher som redan sänts live (`recordLiveAirings`). */
+  liveSeen: LiveSeen = {},
 ): Reminder[] {
   if (!anyAlertOn(follows, alert)) return []
   const out: Reminder[] = []
   for (const day of days) {
     for (const m of day?.matches ?? []) {
-      if (m.rerun || m.id in skip || statusAt(m, now) !== 'upcoming') continue
+      if (isLaterReplay(m, liveSeen) || m.id in skip || statusAt(m, now) !== 'upcoming') continue
       // Flera följda på samma match (lag + liga): den tidigaste förvarningen gäller.
       const wanted = new Set(follows.filter((f) => followState(m, [f]).any).map((f) => followAlert(f, alert)))
       const lead = EARLIEST.find((a) => wanted.has(a))
@@ -88,13 +149,14 @@ export function kickoffWants(
   follows: SportFollow[],
   overrides: SportOverrides,
   now: number,
+  liveSeen: LiveSeen = {},
 ): AutoRecordWant[] {
   const recording = follows.filter((f) => f.record === true)
   if (recording.length === 0) return []
   const out: AutoRecordWant[] = []
   for (const day of days) {
     for (const m of day?.matches ?? []) {
-      if (m.rerun || statusAt(m, now) !== 'upcoming') continue
+      if (isLaterReplay(m, liveSeen) || statusAt(m, now) !== 'upcoming') continue
       const owner = recording.find((f) => followState(m, [f]).any)
       if (!owner) continue
       const reminder = matchReminder(m, overrides, now, KICKOFF_LEAD_MS['15'])
@@ -119,9 +181,16 @@ export async function syncKickoffReminders(
   }
   const today = localDayKey(now)
   const days = await Promise.all([today, shiftDay(today, 1)].map((day) => fetchSportDay(day, now).catch(() => null)))
-  const reminders = kickoffReminders(days, follows, alert, getOverrides(), now, getAlertSkips())
+  // Gårdagens livesändningar till minnet (en gång per dag): en repris i dag
+  // av gårdagens match känns annars inte igen om appen inte gick i går.
+  const yesterday = yesterdayReadFor === today ? null : await fetchSportDay(shiftDay(today, -1), now).catch(() => null)
+  if (yesterday) yesterdayReadFor = today
+  const before = getLiveSeen()
+  const liveSeen = recordLiveAirings(before, [yesterday, ...days], follows, now)
+  if (JSON.stringify(liveSeen) !== JSON.stringify(before)) writePluginJson(LIVE_TV_PLUGIN_ID, SPORT_LIVE_SEEN_KEY, liveSeen)
+  const reminders = kickoffReminders(days, follows, alert, getOverrides(), now, getAlertSkips(), liveSeen)
   const skips = getAlertSkips()
-  const wants = kickoffWants(days, follows, getOverrides(), now)
+  const wants = kickoffWants(days, follows, getOverrides(), now, liveSeen)
   // Aktiva källor = följningar som spelar in; deras planerade får stå kvar även
   // om en dag inte gick att läsa.
   const activeOriginIds = follows.filter((f) => f.record === true).map(followOriginId)
