@@ -3,6 +3,7 @@
  * Källorna hämtas en gång när studion öppnas; allt här räknas lokalt om vid
  * varje regeländring, utan uppslag och utan strömmar.
  */
+import { filterKidsApproved } from '../kids'
 import { channelTitleKey, hasTitles, normTitle, type AirWindow, type ChannelDraft, type ChannelTitle, type OrderRule, type SourceId, type TitleSuggestion } from '../model/channel'
 import { buildRundown, listing } from '../model/schedule'
 import { applyChannelRules, dedupePool, restrictToTitles, type PoolItem } from '../data/pool'
@@ -194,7 +195,8 @@ export function previewFor(draft: ChannelDraft, pools: SourcePools, seed: number
   const minutes = pool.reduce((sum, item) => sum + Math.max(0, item.runtimeMin), 0)
   const hours = minutes / 60
   const totalHours = hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)
-  const rundown = buildRundown(pool, draft.order, seed)
+  // Barnprofil: kvällens rader bara med titlar som åldersregistret godkänt (kids.ts).
+  const rundown = buildRundown(filterKidsApproved(pool), draft.order, seed)
   const tonight: PreviewRow[] = []
   for (const slot of listing(rundown, draft.airWindow, now, tonightEnd(now))) {
     if (slot.kind !== 'programme') continue

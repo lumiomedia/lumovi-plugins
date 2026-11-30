@@ -9,6 +9,7 @@ import { capPool, MAX_POOL_ITEMS, poolRules, poolSignature, type PoolItem } from
 import { packPool, unpackPool } from '../data/pool-pack'
 import { loadPoolProgressive, type SourceDeps } from '../data/sources'
 import { applyRuntimeFixes } from '../data/runtime-fix'
+import { filterKidsApproved, kidsActive, kidsPending, requestKidsVerdicts, useKidsVersion } from '../kids'
 import { libraryItemOnThisDevice, onChannelsChanged, prunePoolCaches, readChannels, readDefaultsSeeded, readPoolCache, readRuntimeFixes, readScheduleLock, removePoolCache, removeScheduleLock, sourceDeps, sourceSignatures, writeChannels, writeDefaultsSeeded, writePoolCache, writeScheduleLock } from '../host'
 
 export function saveChannel(def: ChannelDef): void {
@@ -65,10 +66,14 @@ export function lockRundown<T extends PoolItem>(channel: ChannelDef, rundown: T[
   return withLock(rundown, next)
 }
 
-/** Sparad pool som låst rundown (utan uppslag): null när cachen är kall. */
+/**
+ * Sparad pool som låst rundown (utan uppslag): null när cachen är kall.
+ * Barnprofil: bara titlar som redan är godkända (inget uppslag här, så det
+ * okontrollerade döljs; useChannelPool frågar registret).
+ */
 export function readCachedRundown(channel: ChannelDef): PoolItem[] | null {
   const pool = readCachedPool(channel.id)
-  return pool ? lockRundown(channel, buildRundown(pool, channel.order, channel.seed)) : null
+  return pool ? lockRundown(channel, buildRundown(filterKidsApproved(pool), channel.order, channel.seed)) : null
 }
 
 /** När låset behöver förlängas (horisonten minus förnyelsemarginalen), eller null. */
@@ -235,7 +240,24 @@ export function useChannelPool(channel: ChannelDef | null): ChannelPoolState {
     return () => { alive = false; unsubscribe() }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   const view: PoolView | null = channel ? (state?.key === key ? state.view : stale ? { pool: stale, complete: false, stale: true } : null) : null
-  const pool = view?.pool ?? EMPTY
+  const fullPool = view?.pool ?? EMPTY
+  /*
+    Barnprofil: tablån byggs ENBART av titlar som åldersregistret godkänt
+    (kids.ts). Det är den enklaste korrekta regeln: eftersom rundownen bara
+    innehåller godkända titlar är det som "sänds nu" alltid godkänt — kanalen
+    hoppar i praktiken över allt annat, och tablå, hero, hemrad och spelare
+    läser samma rundown. Ett lagt tablålås vars titel inte finns i rundownen
+    ersätts av den räknade tablån (programmeAt), så inte heller ett gammalt
+    lås kan visa en ej godkänd titel. Titlar vars kontroll pågår är dolda; en
+    kanal utan godkända titlar blir tom och döljs på hemraden.
+  */
+  const kidsVersion = useKidsVersion()
+  const kids = kidsActive()
+  useEffect(() => {
+    if (kids && fullPool.length > 0) void requestKidsVerdicts(fullPool)
+  }, [fullPool, kids, kidsVersion])
+  const pool = useMemo(() => (kids ? filterKidsApproved(fullPool) : fullPool), [fullPool, kids, kidsVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+  const kidsWaiting = kids && pool.length === 0 && kidsPending(fullPool)
   // Rullande förlängning av låset: räknas om när det behöver fyllas på.
   const [renew, setRenew] = useState(0)
   const lockSig = channel ? lockSignature(channel) : ''
@@ -251,7 +273,7 @@ export function useChannelPool(channel: ChannelDef | null): ChannelPoolState {
   }, [due])
   return {
     pool, rundown,
-    loading: channel != null && view?.pool == null,
+    loading: channel != null && (view?.pool == null || kidsWaiting),
     partial: view != null && view.pool != null && !view.complete && !view.stale,
   }
 }

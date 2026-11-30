@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+const kidsMock = vi.hoisted(() => ({ active: false }))
+vi.mock('../kids', () => ({
+  filterKidsApproved: <T extends { tmdbId?: number }>(items: T[]) => (kidsMock.active ? items.filter((i) => i.tmdbId === 9) : items),
+}))
 import { createTitleSearch, effectiveName, genreOptions, localTitleSuggestions, mergeSuggestions, missingTitles, orderForTitles, previewFor, sourceCounts, tonightEnd } from './studio-logic'
 import { emptyDraft } from '../model/channel'
 import type { PoolItem } from '../data/pool'
@@ -20,6 +24,18 @@ describe('studion', () => {
     const drama = previewFor({ ...emptyDraft(), name: 'X', sources: ['library'], genres: ['Drama'] }, pools, 1, now)
     expect(drama.count).toBe(1)
     expect(previewFor({ ...emptyDraft(), name: 'X', sources: [] }, pools, 1, now).count).toBe(0)
+  })
+
+  it('barnprofil: kvällens rader visar bara godkända titlar', () => {
+    const now = new Date(2026, 9, 14, 21, 47).getTime()
+    kidsMock.active = true
+    try {
+      const kid = previewFor({ ...emptyDraft(), name: 'X', sources: ['library', 'watchlist'] }, pools, 1, now)
+      expect(kid.tonight.length).toBeGreaterThan(0)
+      expect(new Set(kid.tonight.map((r) => r.title))).toEqual(new Set(['c']))
+    } finally {
+      kidsMock.active = false
+    }
   })
 
   it('genrelistan innehåller poolens genrer', () => {

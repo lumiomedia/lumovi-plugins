@@ -18,6 +18,12 @@ export interface ResolveDeps {
   /** `allowCatalog: false` = aldrig titelns IPTV-VOD-versioner (kanalen har inte VOD som källa). */
   library(ref: Extract<PlayRef, { type: 'library' }>, exclude?: string[], allowCatalog?: boolean): Promise<Playable | null>
   stream(ref: Extract<PlayRef, { type: 'stream' }>, exclude?: string[]): Promise<Playable | null>
+  /**
+   * Får posten spelas alls? Barnprofilen (kids.ts): en ej godkänd post får
+   * ingen adress — varken ur värden eller ur cachen — så uppspelningen vägras
+   * oavsett vilken väg (zapp, tablå, förladdning) som ber om den.
+   */
+  allow?(item: PoolItem): boolean
 }
 
 const TTL_MS = 10 * 60_000
@@ -41,6 +47,10 @@ export function createResolver(deps: ResolveDeps, now: () => number = Date.now) 
   /** Cachenyckeln: samma post kan spelas från kanaler med och utan IPTV-VOD. */
   const keyOf = (ref: string, allowCatalog?: boolean) => (allowCatalog === false ? `${ref}|novod` : ref)
 
+  const allowed = (item: PoolItem): boolean => {
+    try { return deps.allow ? deps.allow(item) === true : true } catch { return false }
+  }
+
   async function resolveNext(item: PoolItem, exclude: string[], allowCatalog?: boolean): Promise<Playable | null> {
     cache.delete(keyOf(item.ref, allowCatalog))
     const value = await Promise.resolve().then(() => call(item.play, exclude, allowCatalog)).catch(() => null)
@@ -49,6 +59,10 @@ export function createResolver(deps: ResolveDeps, now: () => number = Date.now) 
 
   async function resolve(item: PoolItem, exclude: string[] = [], opts: { allowCatalog?: boolean } = {}): Promise<Playable | null> {
     const { allowCatalog } = opts
+    if (!allowed(item)) {
+      cache.delete(keyOf(item.ref)); cache.delete(keyOf(item.ref, false))
+      return null
+    }
     if (exclude.length > 0) return resolveNext(item, exclude, allowCatalog)
     const key = keyOf(item.ref, allowCatalog)
     const hit = cache.get(key)

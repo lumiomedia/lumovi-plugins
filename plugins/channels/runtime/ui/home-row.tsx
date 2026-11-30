@@ -17,6 +17,7 @@ import { CHANNELS_PAGE_ID, formatClock } from './guide-layout'
 import { C, FONT, glass, RADIUS, fontSize } from './tokens'
 import { dim, dimS } from './tv'
 import { useText } from './use-text'
+import { kidsActive, useKidsVersion } from '../kids'
 
 export function ChannelsHomeRow({ onNavigate, layout = 'slider', count, sliderCardWidth = '16rem' }: HomeRowProps) {
   const t = useText()
@@ -28,13 +29,37 @@ export function ChannelsHomeRow({ onNavigate, layout = 'slider', count, sliderCa
     setRundowns((prev) => (prev[id] === rundown ? prev : { ...prev, [id]: rundown }))
   }, [])
   const now = useChannelClock(channels.map((channel) => ({ channel, rundown: rundowns[channel.id] ?? [] })))
+  useKidsVersion()
+  const kids = kidsActive()
   if (channels.length === 0) return null
 
   const slider = layout === 'slider'
   const open = (channelId: string) => onNavigate({ pageId: CHANNELS_PAGE_ID, params: { channelId, play: 'live' } })
+  const cards = channels.map((channel) => (
+    <HomeCard
+      key={channel.id}
+      channel={channel}
+      now={now}
+      isTv={isTv}
+      kids={kids}
+      width={slider ? sliderCardWidth : undefined}
+      onRundown={onRundown}
+      onOpen={open}
+    />
+  ))
+
+  // Barnprofil: kanaler utan godkända titlar döljs (HomeCard), och har ingen
+  // kanal något godkänt än syns inte raden alls. Korten monteras ändå (samma
+  // träd, bara dolt) så att de laddar sina pooler och rapporterar när något
+  // blir godkänt — ett annat träd hade monterat om dem i en loop.
+  const hidden = kids && !channels.some((c) => (rundowns[c.id]?.length ?? 0) > 0)
 
   return (
-    <section data-channels-home-row="" style={{ color: C.text, fontFamily: FONT.ui }}>
+    <section
+      data-channels-home-row={hidden ? undefined : ''}
+      hidden={hidden}
+      style={{ color: C.text, fontFamily: FONT.ui, ...(hidden ? { display: 'none' } : {}) }}
+    >
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: dim(12, isTv), marginBottom: dim(14, isTv) }}>
         {/* TV: undertiteln på samma rad som rubriken, med • emellan — raden tog
             en rad mer höjd än de andra (Jerry 2026-10-26). Skrivbord och mobil
@@ -65,26 +90,18 @@ export function ChannelsHomeRow({ onNavigate, layout = 'slider', count, sliderCa
         data-row=""
         className={getPluginHomeRowTrackClass(layout, { gridClassName: 'grid grid-cols-2 gap-3 md:grid-cols-4' })}
       >
-        {channels.map((channel) => (
-          <HomeCard
-            key={channel.id}
-            channel={channel}
-            now={now}
-            isTv={isTv}
-            width={slider ? sliderCardWidth : undefined}
-            onRundown={onRundown}
-            onOpen={open}
-          />
-        ))}
+        {cards}
       </div>
     </section>
   )
 }
 
-const HomeCard = memo(function HomeCard({ channel, now, isTv, width, onRundown, onOpen }: {
+const HomeCard = memo(function HomeCard({ channel, now, isTv, kids, width, onRundown, onOpen }: {
   channel: ChannelDef
   now: number
   isTv: boolean
+  /** Barnprofil: ett kort utan godkänd titel (eller medan kontrollen pågår) visas inte. */
+  kids: boolean
   width: string | undefined
   onRundown(id: string, rundown: PoolItem[]): void
   onOpen(channelId: string): void
@@ -93,6 +110,7 @@ const HomeCard = memo(function HomeCard({ channel, now, isTv, width, onRundown, 
   const { rundown, loading } = useChannelPool(channel)
   // Rapporterar uppåt i en effekt så render förblir ren.
   useReport(channel.id, rundown, onRundown)
+  if (kids && rundown.length === 0) return null
   const m = homeCardModel(channel, rundown, now)
   const title = m.resting
     ? t('playerRest', { time: formatClock(m.restUntil ?? now) })

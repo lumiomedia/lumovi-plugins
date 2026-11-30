@@ -15,6 +15,7 @@ import { MAX_POOL_ITEMS } from './data/pool'
 import { createResolver } from './play/resolve'
 import { hasRetiredSources, sourcesFromStorage } from './model/channel'
 import { trace } from './trace'
+import { kidsApproved } from './kids'
 
 export const PLUGIN_ID = 'com.lumio.channels'
 
@@ -340,6 +341,8 @@ export const resolver = createResolver({
   // allowCatalog skickas bara när det är falskt (kanal utan IPTV-VOD); äldre värdar ignorerar fältet.
   library: (r, exclude, allowCatalog) => channelResolveLibraryPlayback({ ...r, ...(exclude?.length ? { exclude } : {}), ...(allowCatalog === false ? { allowCatalog: false } : {}) }),
   stream: (r, exclude) => channelResolveTitleStream(exclude?.length ? { ...r, exclude } : r),
+  // Barnprofil: bara titlar som åldersregistret godkänt får en adress (kids.ts).
+  allow: kidsApproved,
 })
 
 /**

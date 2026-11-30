@@ -6,6 +6,19 @@ const item = (ref: string, play: PoolItem['play']): PoolItem =>
   ({ ref, title: ref, runtimeMin: 10, runtimeKnown: true, year: null, kind: 'movie', source: 'library', genres: [], play })
 
 describe('createResolver', () => {
+  it('vägrar spela en post som inte är tillåten (barnprofilen): ingen adress, inget anrop, inte ur cachen', async () => {
+    let allowed = true
+    const library = vi.fn(async () => ({ url: 'L' }))
+    const r = createResolver({ library, stream: vi.fn(async () => null), allow: () => allowed })
+    const a = item('a', { type: 'library', key: 'k', mediaType: 'movie' })
+    expect(await r.resolve(a)).toEqual({ url: 'L' })
+    allowed = false
+    expect(await r.resolve(a)).toBeNull()
+    expect(await r.resolve(a, ['L'])).toBeNull()
+    expect(r.peek('a')).toBe(false)
+    expect(library).toHaveBeenCalledTimes(1)
+  })
+
   it('väljer värdfunktion efter play.type', async () => {
     const deps = {
       library: vi.fn(async () => ({ url: 'L' })),

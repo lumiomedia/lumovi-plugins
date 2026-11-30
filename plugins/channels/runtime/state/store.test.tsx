@@ -10,6 +10,13 @@ const sdk = {
   idle: (): Promise<void> => Promise.resolve(),
   lang: 'sv',
   profileListeners: [] as Array<() => void>,
+  kids: false,
+  kidsGate: null as Promise<void> | null,
+  kidsAllowed: vi.fn(async (items: Array<{ type: string; id: number }>) => {
+    if (sdk.kidsGate) await sdk.kidsGate
+    // Godkänt: id under 100 (t.ex. "Mommy" har 500 och är för gammal).
+    return new Map(items.map((i) => [`${i.type}:${i.id}`, i.id < 100] as const))
+  }),
 }
 vi.mock('@/lib/plugin-sdk', () => ({
   readPluginJson: (_id: string, key: string, fallback: unknown) => storage.get(key) ?? fallback,
@@ -26,6 +33,9 @@ vi.mock('@/lib/plugin-sdk', () => ({
   channelResolveLibraryPlayback: async () => null,
   channelResolveTitleStream: async () => null,
   hasChannelHost: () => true,
+  isKidsProfileActive: () => sdk.kids,
+  onKidsSettingsChanged: () => () => {},
+  kidsAllowedTitles: (items: Array<{ type: string; id: number }>) => sdk.kidsAllowed(items),
 }))
 
 import { deleteChannel, loadPoolCached, restoreDefaultChannels, saveChannel, seedDefaultChannels, useChannelClock, useChannelPool } from './store'
@@ -33,8 +43,9 @@ import { ChannelsBootstrap } from '../ui/bootstrap'
 import { render } from '@testing-library/react'
 import { prunePoolCaches, readChannels, resetSourceSignatures, retireCloudSource, sourceSignatures } from '../host'
 import { createChannel, emptyDraft } from '../model/channel'
+import { __resetKidsForTests } from '../kids'
 
-beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) }))); sdk.idle = () => Promise.resolve(); sdk.lang = 'sv'; sdk.profileListeners = []; sdk.queryLibrary = async () => ({ items: [] }); sdk.movieWatchlist = () => []; failWrites = 0; resetSourceSignatures(); storage.clear(); libraryStatus = { total: 3, sources: [{ lastFullSync: 100, lastDeltaSync: null }] } })
+beforeEach(() => { sdk.kids = false; sdk.kidsGate = null; sdk.kidsAllowed.mockClear(); __resetKidsForTests(); vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) }))); sdk.idle = () => Promise.resolve(); sdk.lang = 'sv'; sdk.profileListeners = []; sdk.queryLibrary = async () => ({ items: [] }); sdk.movieWatchlist = () => []; failWrites = 0; resetSourceSignatures(); storage.clear(); libraryStatus = { total: 3, sources: [{ lastFullSync: 100, lastDeltaSync: null }] } })
 
 describe('kanallagret', () => {
   it('sparar, ersätter och tar bort kanaler', () => {
@@ -374,5 +385,49 @@ describe('tablålåset i lagringen', () => {
     expect(storage.has(`lock:${ch.id}`)).toBe(true)
     deleteChannel(ch.id)
     expect(storage.has(`lock:${ch.id}`)).toBe(false)
+  })
+})
+
+describe('barnprofilen', () => {
+  const movie = (key: string, tmdbId: number | null) => ({ key, kind: 'movie', ...(tmdbId != null ? { tmdbId } : {}), title: key, year: 2000, genres: [], runtimeMin: 95 })
+
+  it('tablån byggs bara av godkända titlar; medan kontrollen pågår visas inget och kanalen laddar', async () => {
+    sdk.kids = true
+    let release: () => void = () => {}
+    sdk.kidsGate = new Promise<void>((r) => { release = r })
+    const ch = createChannel({ ...emptyDraft(), name: 'A', sources: ['library'] }, [], 1, () => 0.1)
+    sdk.queryLibrary = async () => ({ items: [movie('ok', 1), movie('mommy', 500), movie('okand', null)] })
+    const { result } = renderHook(() => useChannelPool(ch))
+    await waitFor(() => expect(sdk.kidsAllowed).toHaveBeenCalled())
+    expect(result.current.rundown).toEqual([])
+    expect(result.current.pool).toEqual([])
+    expect(result.current.loading).toBe(true)
+    await act(async () => { release() })
+    await waitFor(() => expect(result.current.rundown.map((i) => i.ref)).toEqual(['lib:ok']))
+    expect(result.current.pool.map((i) => i.ref)).toEqual(['lib:ok'])
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('en kanal utan godkända titlar blir tom (inte laddande)', async () => {
+    sdk.kids = true
+    const ch = createChannel({ ...emptyDraft(), name: 'A', sources: ['library'] }, [], 1, () => 0.1)
+    sdk.queryLibrary = async () => ({ items: [movie('mommy', 500)] })
+    const { result } = renderHook(() => useChannelPool(ch))
+    await waitFor(() => expect(sdk.kidsAllowed).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.rundown).toEqual([])
+  })
+
+  it('den sparade tablån (utan uppslag) visar bara redan godkända titlar', async () => {
+    const { readCachedRundown } = await import('./store')
+    const ch = createChannel({ ...emptyDraft(), name: 'A', sources: ['library'] }, [], 1, () => 0.1)
+    sdk.queryLibrary = async () => ({ items: [movie('ok', 1), movie('mommy', 500)] })
+    await loadPoolCached(ch)
+    expect(readCachedRundown(ch)!.map((i) => i.ref).sort()).toEqual(['lib:mommy', 'lib:ok'])
+    sdk.kids = true
+    expect(readCachedRundown(ch)).toEqual([])
+    const { requestKidsVerdicts } = await import('../kids')
+    await requestKidsVerdicts([{ kind: 'movie', tmdbId: 1 }, { kind: 'movie', tmdbId: 500 }])
+    expect(readCachedRundown(ch)!.map((i) => i.ref)).toEqual(['lib:ok'])
   })
 })
