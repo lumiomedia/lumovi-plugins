@@ -35,6 +35,12 @@ describe('createWetrakrApi', () => {
     expect(res).toEqual({ ok: true, status: 200, data: { ok: 1 }, pagination: { page: 1 } })
   })
 
+  it('idempotensnyckeln följer med till proxyn', async () => {
+    const { api, calls } = setup([() => proxyReply({ status: 200, data: {} })])
+    await api.call('POST', '/sync/tracking/remove', { body: {}, idempotencyKey: 'wt-abc12345' })
+    expect(calls[0]!.body.idempotencyKey).toBe('wt-abc12345')
+  })
+
   it('anonymous utelämnar token', async () => {
     const { api, calls } = setup([() => proxyReply({ status: 200, data: [] })])
     await api.call('GET', '/movies/126', { anonymous: true })

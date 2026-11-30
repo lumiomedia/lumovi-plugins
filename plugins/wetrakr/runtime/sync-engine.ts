@@ -6,6 +6,14 @@ import type { ApiResult, LocalEntry, RemoteEntry } from './types'
 
 export const SNAPSHOT_KEY = 'wetrakr_sync_snapshot'
 export const FAILURE_KEY = 'wetrakr_sync_failure'
+/// Avmarkeringar (nyckel → när), skrivna av BRYGGAN när användaren avmarkerar.
+/// Egen nyckel, inte i snapshoten: synken kan köra i minuter, och en snapshot
+/// som läses i början och skrivs i slutet hade skrivit över en avmarkering som
+/// gjordes under tiden. Motorn tar bara bort poster den själv läst.
+export const UNMARKED_KEY = 'wetrakr_unmarked'
+/** Journalen läses om med så här mycket överlapp; redan tillämpade rader hoppas över. */
+const JOURNAL_OVERLAP_MS = 5_000
+const REMOVED_KEEP_MS = 90 * 86_400_000
 const SNAPSHOT_VERSION = 1
 /** En full baslinje per dygn fångar det andra källor (Trakt, SIMKL) markerat lokalt. */
 const FULL_EVERY_MS = 24 * 3_600_000
@@ -52,8 +60,10 @@ export interface WtSnapshot {
   stamps: { watched: string | null; planning: string | null; removed: string | null }
   /** `from_date` för nästa journalläsning. */
   journalFrom: string | null
-  /** Avmarkerat i Lumovi (nyckel → när). Markeras inte sett igen förrän en NYARE play dyker upp. */
-  unmarked: Record<string, string>
+  /** Rader (entry_id) vid markören som redan tillämpats — journalen läses om med överlapp. */
+  journalSeen: string[]
+  /** Plays som raderats på wetrakr.com (nyckel → när): skickas inte tillbaka av baslinjen. */
+  remoteRemoved: Record<string, string>
   watchlist: { shows: string[]; movies: string[] }
   /** WeTrakrs serie-id → TMDb-id. Journalen anger avsnitt bara med seriens WeTrakr-id. */
   showMap: Record<string, string>
@@ -140,33 +150,42 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
     const localListChanged = wantWatchlist && snapshot != null
       && (!sameSet(localShows.map((e) => e.tmdbId), snapshot.watchlist.shows) || !sameSet(localMovies.map((e) => e.tmdbId), snapshot.watchlist.movies))
     if (!baseline && !remoteMoved && !localListChanged) {
+      // Ett avslaget reglage glöms även när inget annat ändrats, så att nästa
+      // påslag blir en ny sammanslagning och inte jämförs mot en gammal lista.
+      if (snapshot && ((!wantWatched && snapshot.syncedKinds.watched) || (!wantWatchlist && snapshot.syncedKinds.watchlist))) {
+        host.writeJson(SNAPSHOT_KEY, { ...snapshot, syncedKinds: { watched: wantWatched, watchlist: wantWatchlist } })
+      }
       host.log(`synk (${opts.reason}): inget nytt — ett anrop`)
       return { status: 'unchanged' }
     }
 
-    const unmarked: Record<string, string> = { ...(snapshot?.unmarked ?? {}) }
+    const unmarkedAtStart = host.readJson<Record<string, string>>(UNMARKED_KEY) ?? {}
+    const cleared = new Set<string>()
     const showMap: Record<string, string> = { ...(snapshot?.showMap ?? {}) }
+    const remoteRemoved: Record<string, string> = Object.fromEntries(Object.entries(snapshot?.remoteRemoved ?? {}).filter(([, at]) => host.now() - Date.parse(at) < REMOVED_KEEP_MS))
     let journalFrom = snapshot?.journalFrom ?? null
+    let journalSeen = snapshot?.journalSeen ?? []
     let changes = 0
 
     /** Ska en fjärrplay markera titeln sedd lokalt? Inte om användaren avmarkerat den efter playen. */
     const acceptPlay = (key: string, watchedAt: string | null): boolean => {
-      const since = unmarked[key]
-      if (!since) return true
-      if (newer(watchedAt, since)) { delete unmarked[key]; return true }
+      const since = unmarkedAtStart[key]
+      if (!since || cleared.has(key)) return true
+      if (newer(watchedAt, since)) { cleared.add(key); return true }
       return false
     }
 
     // ---- Journalen (deltan) -------------------------------------------------
     let journal: JournalEntry[] | null = null
     if (!baseline && remoteMoved) {
-      const read = await readJournal(api, journalFrom!)
+      const read = await readJournal(api, journalFrom!, new Set(journalSeen))
       if (read === 'expired') {
         host.log('synk: journalen har gått ut — baslinje')
         baseline = true
       } else {
         journal = read.entries
         journalFrom = read.next ?? journalFrom
+        journalSeen = read.seenAtMark
       }
     }
     guard()
@@ -179,18 +198,20 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
         guard()
         for (const r of rows) if (r.kind === 'episode' && r.showWtId != null && r.tmdbId) showMap[String(r.showWtId)] = r.tmdbId
         changes += applyWatchedBaseline(host, rows, acceptPlay)
-        if (opts.pushWatched) changes += await pushMissingWatched(api, host, rows, guard)
+        if (opts.pushWatched) changes += await pushMissingWatched(api, host, rows, guard, remoteRemoved)
       }
       if (wantWatchlist) {
         const remote = [...await readPlanning(api, 'movies'), ...await readPlanning(api, 'shows')]
         guard()
-        const out = await syncWatchlist(api, host, localShows, localMovies, remote, snapshot ? watchlistIds : null, guard)
+        // Nyss påslagen (eller första gången): sammanslagning utan borttagningar.
+        const out = await syncWatchlist(api, host, localShows, localMovies, remote, snapshot?.syncedKinds.watchlist ? watchlistIds : null, guard)
         changes += out.changes
         watchlistIds = out.ids
       }
-      journalFrom = acts.journalVisibleUntil ?? new Date(host.now()).toISOString()
+      journalFrom = acts.journalVisibleUntil ?? acts.all ?? journalFrom ?? new Date(host.now()).toISOString()
+      journalSeen = []
     } else {
-      if (journal && journal.length) changes += await applyJournal(api, host, journal, { wantWatched, wantWatchlist, showMap, acceptPlay, guard })
+      if (journal && journal.length) changes += await applyJournal(api, host, journal, { wantWatched, wantWatchlist, showMap, remoteRemoved, acceptPlay, guard })
       if (localListChanged) {
         const remote = [...await readPlanning(api, 'movies'), ...await readPlanning(api, 'shows')]
         guard()
@@ -203,28 +224,47 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
     }
 
     guard()
+    // En stämpel nyare än vad journalen visar än är en ändring att läsa NÄSTA
+    // gång, inte en att markera som sedd (referensen, last_activities).
+    const visible = acts.journalVisibleUntil
+    const seen = (stamp: string | null, previous: string | null | undefined) =>
+      stamp && visible && Date.parse(stamp) > Date.parse(visible) ? previous ?? null : stamp
     const next: WtSnapshot = {
       version: SNAPSHOT_VERSION,
       accountKey,
-      stamps: { watched: acts.watched, planning: acts.planning, removed: acts.removed },
+      stamps: {
+        watched: seen(acts.watched, snapshot?.stamps.watched),
+        planning: seen(acts.planning, snapshot?.stamps.planning),
+        removed: seen(acts.removed, snapshot?.stamps.removed),
+      },
       journalFrom,
-      unmarked,
+      journalSeen,
+      remoteRemoved,
       watchlist: watchlistIds,
       showMap,
-      syncedKinds: { watched: wantWatched || (snapshot?.syncedKinds.watched ?? false), watchlist: wantWatchlist || (snapshot?.syncedKinds.watchlist ?? false) },
+      // Ett avslaget reglage glöms: slås det på igen blir det en ny sammanslagning.
+      syncedKinds: { watched: wantWatched, watchlist: wantWatchlist },
       fullAt: baseline ? host.now() : snapshot?.fullAt ?? host.now(),
       syncedAt: host.now(),
     }
     host.writeJson(SNAPSHOT_KEY, next)
     host.writeJson(FAILURE_KEY, null)
+    if (cleared.size) {
+      // Läs om: bryggan kan ha skrivit nya avmarkeringar under körningen.
+      const fresh = { ...(host.readJson<Record<string, string>>(UNMARKED_KEY) ?? {}) }
+      for (const key of cleared) if (fresh[key] === unmarkedAtStart[key]) delete fresh[key]
+      host.writeJson(UNMARKED_KEY, fresh)
+    }
     host.log(`synk (${opts.reason}): ${baseline ? 'baslinje' : 'journal'}, ${changes} ändringar`)
     return { status: 'done', changes }
   } catch (error) {
     if (error instanceof ScopeChanged) return skip('profilen byttes under körningen')
     const result = error instanceof SyncAbort ? error.result : null
     const message = error instanceof Error ? error.message : String(error)
-    const previous = host.readJson<{ count: number; at: number }>(FAILURE_KEY)
-    host.writeJson(FAILURE_KEY, { count: (previous?.count ?? 0) + 1, at: host.now() })
+    if ((host.scopeId() ?? '') === scope) {
+      const previous = host.readJson<{ count: number; at: number }>(FAILURE_KEY)
+      host.writeJson(FAILURE_KEY, { count: (previous?.count ?? 0) + 1, at: host.now() })
+    }
     host.log(`synk (${opts.reason}): misslyckades — ${result ? `${result.status} ` : ''}${message}`)
     return { status: 'failed', error: message, authFailed: result?.status === 401 }
   } finally {
@@ -232,27 +272,33 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
   }
 }
 
-async function readJournal(api: WetrakrApi, from: string): Promise<'expired' | { entries: JournalEntry[]; next: string | null }> {
-  const entries: JournalEntry[] = []
+async function readJournal(api: WetrakrApi, from: string, seen: Set<string>): Promise<'expired' | { entries: JournalEntry[]; next: string | null; seenAtMark: string[] }> {
+  const all: JournalEntry[] = []
   let visibleUntil: string | null = null
+  const overlapFrom = new Date(Date.parse(from) - JOURNAL_OVERLAP_MS).toISOString()
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const result = await api.call<unknown>('GET', '/sync/journal', { query: { from_date: from, category: 'watched,planning', limit: 1000, page } })
+    const result = await api.call<unknown>('GET', '/sync/journal', { query: { from_date: Number.isFinite(Date.parse(from)) ? overlapFrom : from, category: 'watched,planning', limit: 1000, page } })
     if (!result.ok && (result.data as { error?: string } | undefined)?.error === 'JOURNAL_EXPIRED') return 'expired'
     const parsed = parseJournal(must(result))
     if (parsed.expired) return 'expired'
-    entries.push(...parsed.entries)
+    all.push(...parsed.entries)
     visibleUntil = parsed.visibleUntil ?? visibleUntil
     const count = result.ok ? result.pagination?.pageCount ?? 1 : 1
     if (page >= count || parsed.entries.length === 0) break
   }
-  const newest = entries.reduce<string | null>((best, e) => (!best || Date.parse(e.at) > Date.parse(best) ? e.at : best), null)
-  return { entries, next: newest ?? visibleUntil }
+  const entries = all.filter((e) => !seen.has(e.entryId))
+  const newest = all.reduce<string | null>((best, e) => (!best || Date.parse(e.at) > Date.parse(best) ? e.at : best), null)
+  if (!newest) return { entries, next: visibleUntil && Number.isFinite(Date.parse(visibleUntil)) && Date.parse(visibleUntil) > Date.parse(from) ? visibleUntil : from, seenAtMark: [...seen] }
+  // Raderna inom överlappet före den nya markören: de läses igen nästa gång och ska då hoppas över.
+  const window = Date.parse(newest) - JOURNAL_OVERLAP_MS
+  const seenAtMark = all.filter((e) => Date.parse(e.at) >= window).map((e) => e.entryId)
+  return { entries, next: newest, seenAtMark }
 }
 
-async function readPaged<T>(api: WetrakrApi, path: string, limit: number, parse: (data: unknown) => T[], compact: boolean): Promise<T[]> {
+async function readPaged<T>(api: WetrakrApi, path: string, limit: number, parse: (data: unknown) => T[]): Promise<T[]> {
   const out: T[] = []
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const result = await api.call<unknown>('GET', path, { query: { page, limit, ...(compact ? { compact: true } : {}) } })
+    const result = await api.call<unknown>('GET', path, { query: { page, limit } })
     const rows = parse(must(result))
     out.push(...rows)
     const count = result.ok ? result.pagination?.pageCount ?? 1 : 1
@@ -261,8 +307,23 @@ async function readPaged<T>(api: WetrakrApi, path: string, limit: number, parse:
   return out
 }
 
-const readHistory = (api: WetrakrApi, target: 'movies' | 'episodes') => readPaged<HistoryRow>(api, `/sync/tracking/watched/history/${target}`, HISTORY_PAGE, parseHistoryPage, true)
-const readPlanning = (api: WetrakrApi, target: 'movies' | 'shows') => readPaged<PlanningRow>(api, `/sync/tracking/planning/${target}`, PLANNING_PAGE, parsePlanningPage, false)
+/// Kompakta sidor går BARA med markören `after` (= X-Pagination-Next); `page`
+/// tillsammans med `compact=true` svarar 400 CURSOR_REQUIRED.
+async function readCompact<T>(api: WetrakrApi, path: string, limit: number, parse: (data: unknown) => T[]): Promise<T[]> {
+  const out: T[] = []
+  let after: string | undefined
+  for (let n = 0; n < MAX_PAGES; n += 1) {
+    const result = await api.call<unknown>('GET', path, { query: { compact: true, limit, ...(after ? { after } : {}) } })
+    const rows = parse(must(result))
+    out.push(...rows)
+    after = result.ok ? result.pagination?.next : undefined
+    if (!after || rows.length === 0) break
+  }
+  return out
+}
+
+const readHistory = (api: WetrakrApi, target: 'movies' | 'episodes') => readCompact<HistoryRow>(api, `/sync/tracking/watched/history/${target}`, HISTORY_PAGE, parseHistoryPage)
+const readPlanning = (api: WetrakrApi, target: 'movies' | 'shows') => readPaged<PlanningRow>(api, `/sync/tracking/planning/${target}`, PLANNING_PAGE, parsePlanningPage)
 
 /** Fjärrens sett som saknas lokalt, en skrivning per sort (som SIMKL: en per titel frös en Shield). */
 function applyWatchedBaseline(host: SyncHost, rows: HistoryRow[], acceptPlay: (key: string, at: string | null) => boolean): number {
@@ -292,8 +353,8 @@ function applyWatchedBaseline(host: SyncHost, rows: HistoryRow[], acceptPlay: (k
 }
 
 /** Lokala sett som WeTrakr saknar, i omgångar om högst 100 poster. */
-async function pushMissingWatched(api: WetrakrApi, host: SyncHost, rows: HistoryRow[], guard: () => void): Promise<number> {
-  const remote = new Set<string>()
+async function pushMissingWatched(api: WetrakrApi, host: SyncHost, rows: HistoryRow[], guard: () => void, removed: Record<string, string>): Promise<number> {
+  const remote = new Set<string>(Object.keys(removed))
   for (const r of rows) {
     if (r.kind === 'episode' && r.tmdbId && r.season != null && r.episode != null) remote.add(episodeKey(r.tmdbId, r.season, r.episode))
     else if (r.kind === 'movie') for (const k of movieKeys(r)) remote.add(k)
@@ -349,56 +410,87 @@ async function syncWatchlist(
 
 async function applyJournal(
   api: WetrakrApi, host: SyncHost, entries: JournalEntry[],
-  ctx: { wantWatched: boolean; wantWatchlist: boolean; showMap: Record<string, string>; acceptPlay: (key: string, at: string | null) => boolean; guard: () => void },
+  ctx: { wantWatched: boolean; wantWatchlist: boolean; showMap: Record<string, string>; remoteRemoved: Record<string, string>; acceptPlay: (key: string, at: string | null) => boolean; guard: () => void },
 ): Promise<number> {
-  const episodes: Array<{ tmdbId: string; season: number; episode: number; watchedAt: string | null }> = []
-  const movies: Array<{ tmdbId: string | null; imdbId: string | null; watchedAt: string | null }> = []
-  const addShows: RemoteEntry[] = []
-  const addMovies: RemoteEntry[] = []
-  const removeShows: string[] = []
-  const removeMovies: string[] = []
-  let changes = 0
-
+  const missingShows = new Set<number>()
+  /** Seriens TMDb-id. Ett tillfälligt fel avbryter körningen (markören flyttas inte); bara ett svar utan id räknas som "finns inte". */
   const showTmdb = async (wtId: number): Promise<string | null> => {
     const known = ctx.showMap[String(wtId)]
     if (known) return known
+    if (missingShows.has(wtId)) return null
     const result = await api.call<unknown>('GET', `/shows/${wtId}`)
+    if (!result.ok && result.status !== 404) must(result)
     const tmdb = result.ok ? idsOf((result.data as { ids?: unknown } | null)?.ids).tmdbId : null
     if (tmdb) ctx.showMap[String(wtId)] = tmdb
-    else host.log(`synk: serie ${wtId} saknar TMDb-id — avsnittet hoppas över`)
+    else {
+      missingShows.add(wtId)
+      host.log(`synk: serie ${wtId} saknar TMDb-id — avsnittet hoppas över`)
+    }
     return tmdb
   }
 
-  for (const e of entries) {
-    if (e.category === 'watched' && e.status !== 'removed' && ctx.wantWatched) {
+  // Slutläget per titel, i journalens ordning: sista raden vinner.
+  type Watched = { kind: 'movie'; tmdbId: string | null; imdbId: string | null; watchedAt: string | null } | { kind: 'episode'; tmdbId: string; season: number; episode: number; watchedAt: string | null }
+  const watched = new Map<string, { add: boolean; item: Watched; at: string }>()
+  const planning = new Map<string, { add: boolean; kind: 'movie' | 'show'; entry: RemoteEntry }>()
+  for (const e of [...entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    if (e.category === 'watched' && ctx.wantWatched) {
+      let key: string | null = null
+      let item: Watched | null = null
       if (e.type === 'movie' && (e.tmdbId || e.imdbId)) {
-        const key = movieKeys(e)[0]!
-        if (ctx.acceptPlay(key, e.watchedAt)) movies.push({ tmdbId: e.tmdbId, imdbId: e.imdbId, watchedAt: e.watchedAt })
+        key = movieKeys(e)[0]!
+        item = { kind: 'movie', tmdbId: e.tmdbId, imdbId: e.imdbId, watchedAt: e.watchedAt }
       } else if (e.type === 'episode' && e.showWtId != null && e.season != null && e.episode != null) {
         const tmdb = await showTmdb(e.showWtId)
-        if (tmdb && ctx.acceptPlay(episodeKey(tmdb, e.season, e.episode), e.watchedAt)) episodes.push({ tmdbId: tmdb, season: e.season, episode: e.episode, watchedAt: e.watchedAt })
+        if (tmdb) {
+          key = episodeKey(tmdb, e.season, e.episode)
+          item = { kind: 'episode', tmdbId: tmdb, season: e.season, episode: e.episode, watchedAt: e.watchedAt }
+        }
       }
+      if (key && item) watched.set(key, { add: e.status !== 'removed', item, at: e.at })
     } else if (e.category === 'planning' && ctx.wantWatchlist && e.tmdbId && (e.type === 'movie' || e.type === 'show')) {
-      const entry: RemoteEntry = { tmdbId: e.tmdbId, imdbId: e.imdbId, title: '', posterUrl: null }
-      if (e.status === 'removed') (e.type === 'movie' ? removeMovies : removeShows).push(e.tmdbId)
-      else (e.type === 'movie' ? addMovies : addShows).push(entry)
+      planning.set(`${e.type}:${e.tmdbId}`, { add: e.status !== 'removed', kind: e.type, entry: { tmdbId: e.tmdbId, imdbId: e.imdbId, title: '', posterUrl: null } })
     }
   }
   ctx.guard()
+
   const localEpisodes = new Set(host.getWatchedEpisodes().map((x) => episodeKey(x.tmdbId, x.season, x.episode)))
   const localMovies = new Set(host.getWatchedMovies().flatMap((m) => movieKeys(m)))
-  const newEpisodes = episodes.filter((x) => !localEpisodes.has(episodeKey(x.tmdbId, x.season, x.episode)))
-  const newMovies = movies.filter((m) => !movieKeys(m).some((k) => localMovies.has(k)))
-  if (newEpisodes.length) host.markEpisodesWatched(newEpisodes)
-  if (newMovies.length) host.markMoviesWatched(newMovies)
-  changes += newEpisodes.length + newMovies.length
+  const episodes: Array<{ tmdbId: string; season: number; episode: number; watchedAt: string | null }> = []
+  const movies: Array<{ tmdbId: string | null; imdbId: string | null; watchedAt: string | null }> = []
+  for (const [key, { add, item, at }] of watched) {
+    if (!add) {
+      // Raderad på wetrakr.com: står kvar lokalt (tillägg åt båda hållen), men
+      // baslinjen får inte skicka tillbaka den.
+      ctx.remoteRemoved[key] = at
+      continue
+    }
+    delete ctx.remoteRemoved[key]
+    if (!ctx.acceptPlay(key, item.watchedAt)) continue
+    if (item.kind === 'episode') {
+      if (!localEpisodes.has(key)) episodes.push({ tmdbId: item.tmdbId, season: item.season, episode: item.episode, watchedAt: item.watchedAt })
+    } else if (!movieKeys(item).some((k) => localMovies.has(k))) {
+      movies.push({ tmdbId: item.tmdbId, imdbId: item.imdbId, watchedAt: item.watchedAt })
+    }
+  }
+  if (episodes.length) host.markEpisodesWatched(episodes)
+  if (movies.length) host.markMoviesWatched(movies)
+  let changes = episodes.length + movies.length
+
   const haveShows = new Set(host.getShows().map((x) => x.tmdbId))
   const haveMovies = new Set(host.getMovies().map((x) => x.tmdbId))
-  const shows = addShows.filter((x) => !haveShows.has(x.tmdbId))
-  const films = addMovies.filter((x) => !haveMovies.has(x.tmdbId))
-  if (shows.length) host.addShows(shows)
-  if (films.length) host.addMovies(films)
-  for (const id of removeShows) if (haveShows.has(id)) { host.removeShow(id); changes += 1 }
-  for (const id of removeMovies) if (haveMovies.has(id)) { host.removeMovie(id); changes += 1 }
-  return changes + shows.length + films.length
+  const addShows: RemoteEntry[] = []
+  const addMovies: RemoteEntry[] = []
+  for (const { add, kind, entry } of planning.values()) {
+    const have = kind === 'movie' ? haveMovies : haveShows
+    if (add && !have.has(entry.tmdbId)) (kind === 'movie' ? addMovies : addShows).push(entry)
+    else if (!add && have.has(entry.tmdbId)) {
+      if (kind === 'movie') host.removeMovie(entry.tmdbId)
+      else host.removeShow(entry.tmdbId)
+      changes += 1
+    }
+  }
+  if (addShows.length) host.addShows(addShows)
+  if (addMovies.length) host.addMovies(addMovies)
+  return changes + addShows.length + addMovies.length
 }

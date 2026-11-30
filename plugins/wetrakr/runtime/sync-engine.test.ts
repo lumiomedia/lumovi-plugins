@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { WetrakrApi, Method, CallOptions } from './api'
 import type { LocalEntry, RemoteEntry } from './types'
-import { FAILURE_KEY, SNAPSHOT_KEY, runWetrakrSync, type SyncHost, type WtSnapshot } from './sync-engine'
+import { FAILURE_KEY, SNAPSHOT_KEY, UNMARKED_KEY, runWetrakrSync, type SyncHost, type WtSnapshot } from './sync-engine'
 
 const T0 = Date.parse('2026-11-30T12:00:00Z')
 
@@ -77,14 +77,15 @@ const ACTS = (over: Record<string, unknown> = {}) => ({
 function baselineRoutes(extra: Record<string, Route> = {}): Record<string, Route> {
   return {
     'GET /sync/last_activities': () => ({ status: 200, data: ACTS() }),
-    'GET /sync/tracking/watched/history/movies': (o) => ({ status: 200, data: o.query?.page === 1 ? [{ type: 'movie', id: 126, ids: { tmdb: 155 }, watched_at: '2026-10-01T20:00:00.000Z' }] : [], pagination: { page: Number(o.query?.page), pageCount: 1 } }),
-    'GET /sync/tracking/watched/history/episodes': (o) => ({
+    'GET /sync/tracking/watched/history/movies': (o) => (o.query?.page !== undefined ? { status: 400, data: { error: 'CURSOR_REQUIRED' } } : !o.query?.after
+      ? { status: 200, data: [{ type: 'movie', id: 126, ids: { tmdb: 155 }, watched_at: '2026-10-01T20:00:00.000Z' }], pagination: { next: 'c2' } as never }
+      : { status: 200, data: [] }),
+    'GET /sync/tracking/watched/history/episodes': (o) => (o.query?.page !== undefined ? { status: 400, data: { error: 'CURSOR_REQUIRED' } } : {
       status: 200,
-      data: o.query?.page === 1 ? [
+      data: !o.query?.after ? [
         { type: 'episode', id: 1, show_id: 900, show_ids: { tmdb: 1399 }, season_number: 1, number: 1, watched_at: '2026-10-02T20:00:00.000Z' },
         { type: 'episode', id: 2, show_id: 900, show_ids: { tmdb: 1399 }, season_number: 1, number: 2, watched_at: '2026-10-03T20:00:00.000Z' },
       ] : [],
-      pagination: { page: Number(o.query?.page), pageCount: 1 },
     }),
     'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 7, ids: { tmdb: 27205 }, title: 'Inception' }], pagination: { page: 1, pageCount: 1 } }),
     'GET /sync/tracking/planning/shows': () => ({ status: 200, data: [], pagination: { page: 1, pageCount: 1 } }),
@@ -147,7 +148,7 @@ describe('runWetrakrSync', () => {
     ] } }))
     expect(out.status).toBe('done')
     const journalCall = calls.find((c) => c.path === '/sync/journal')!
-    expect(journalCall.opts.query).toMatchObject({ from_date: '2026-11-30T11:59:55.000Z', category: 'watched,planning', limit: 1000 })
+    expect(journalCall.opts.query).toMatchObject({ from_date: '2026-11-30T11:59:50.000Z', category: 'watched,planning', limit: 1000 })
     expect(calls.some((c) => c.path.startsWith('/sync/tracking/watched/history'))).toBe(false)
     expect(h.state.marked.movies).toContainEqual({ tmdbId: '680', imdbId: null, watchedAt: '2026-11-30T11:00:00.000Z' })
     expect(h.state.marked.episodes).toContainEqual({ tmdbId: '1399', season: 3, episode: 1, watchedAt: '2026-11-30T11:05:00.000Z' })
@@ -172,8 +173,7 @@ describe('runWetrakrSync', () => {
 
   it('avmarkerad titel markeras inte sedd igen av en äldre play, men av en nyare', async () => {
     await runWetrakrSync({ host: h.host, api: makeApi(baselineRoutes()).api, prefs: prefs(), hasAuth: () => true }, { pushWatched: true, reason: 'a' })
-    const snap = snapshotOf(h.store)
-    h.store.set(SNAPSHOT_KEY, { ...snap, unmarked: { 'm:tmdb:680': '2026-11-30T11:10:00.000Z', 'e:1399:4:1': '2026-11-30T11:10:00.000Z' } })
+    h.store.set(UNMARKED_KEY, { 'm:tmdb:680': '2026-11-30T11:10:00.000Z', 'e:1399:4:1': '2026-11-30T11:10:00.000Z' })
     const moved = makeApi(baselineRoutes({
       'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ movies: { last_tracking_watched_at: '2026-11-30T11:30:00.000Z' } }) }),
       'GET /sync/journal': () => ({ status: 200, data: { visible_until: 'x', journal: [
@@ -184,7 +184,7 @@ describe('runWetrakrSync', () => {
     await runWetrakrSync({ host: h.host, api: moved.api, prefs: prefs(), hasAuth: () => true }, { pushWatched: true, reason: 'b' })
     expect(h.state.marked.movies.some((m) => (m as { tmdbId: string }).tmdbId === '680')).toBe(false)
     expect(h.state.marked.episodes).toContainEqual({ tmdbId: '1399', season: 4, episode: 1, watchedAt: '2026-11-30T11:15:00.000Z' })
-    const unmarked = snapshotOf(h.store).unmarked
+    const unmarked = h.store.get(UNMARKED_KEY) as Record<string, string>
     expect(unmarked['m:tmdb:680']).toBe('2026-11-30T11:10:00.000Z')
     expect(unmarked['e:1399:4:1']).toBeUndefined()
   })
@@ -229,5 +229,98 @@ describe('runWetrakrSync', () => {
     await runWetrakrSync({ host: many.host, api, prefs: prefs({ watchlist: false }), hasAuth: () => true }, { pushWatched: true, reason: 'a' })
     const sizes = calls.filter((c) => c.path === '/sync/tracking').map((c) => (c.opts.body as { movies: unknown[] }).movies.length)
     expect(sizes).toEqual([100, 100, 30])
+  })
+})
+
+describe('granskningens fynd', () => {
+  let h: ReturnType<typeof makeHost>
+  beforeEach(() => { h = makeHost({ movies: [{ tmdbId: '603', watchedAt: '2026-08-08T20:00:00.000Z' }] }) })
+  const run = (api: WetrakrApi, on: { watched?: boolean; watchlist?: boolean } = {}, full = false) =>
+    runWetrakrSync({ host: h.host, api, prefs: prefs(on), hasAuth: () => true }, { pushWatched: true, reason: 't', full })
+  const moved = (extra: Record<string, Route> = {}, acts = ACTS({ movies: { last_tracking_watched_at: '2026-11-30T11:30:00.000Z', last_tracking_planning_at: '2026-11-30T11:30:00.000Z' } })) =>
+    makeApi(baselineRoutes({ 'GET /sync/last_activities': () => ({ status: 200, data: acts }), ...extra }))
+
+  it('C1: kompakta historiksidor följs med markören after, aldrig page', async () => {
+    const { api, calls } = makeApi(baselineRoutes())
+    expect((await run(api)).status).toBe('done')
+    const hist = calls.filter((c) => c.path === '/sync/tracking/watched/history/movies')
+    expect(hist.map((c) => c.opts.query?.after)).toEqual([undefined, 'c2'])
+    expect(hist.every((c) => c.opts.query?.page === undefined && c.opts.query?.compact === true)).toBe(true)
+  })
+
+  it('C3: en avmarkering som görs MEDAN synken kör skrivs inte över', async () => {
+    const routes = baselineRoutes()
+    const orig = routes['GET /sync/tracking/planning/movies']!
+    // 155 avmarkerades före sin play hos WeTrakr → motorn rensar den. Under tiden avmarkerar användaren 999.
+    h.store.set(UNMARKED_KEY, { 'm:tmdb:155': '2026-09-01T00:00:00.000Z' })
+    routes['GET /sync/tracking/planning/movies'] = (o) => { h.store.set(UNMARKED_KEY, { ...(h.store.get(UNMARKED_KEY) as object), 'm:tmdb:999': '2026-11-30T11:59:00.000Z' }); return orig(o) }
+    await run(makeApi(routes).api)
+    expect(h.store.get(UNMARKED_KEY)).toEqual({ 'm:tmdb:999': '2026-11-30T11:59:00.000Z' })
+  })
+
+  it('I4: journalen tillämpas i ordning — sista raden per titel vinner', async () => {
+    h = makeHost({ watchlistMovies: [{ tmdbId: '1', title: 'A' }] })
+    await run(makeApi(baselineRoutes({ 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 1, ids: { tmdb: 1 } }] }) })).api)
+    await run(moved({ 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 1, ids: { tmdb: 1 } }] }), 'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T11:59:58.000Z', journal: [
+      { entry_id: 'r1', category: 'planning', status: 'removed', action_at: '2026-11-30T11:20:00.000Z', type: 'movie', id: 1, ids: { tmdb: 1 } },
+      { entry_id: 'a1', category: 'planning', status: 'added', action_at: '2026-11-30T11:21:00.000Z', type: 'movie', id: 1, ids: { tmdb: 1 } },
+      { entry_id: 'a2', category: 'planning', status: 'added', action_at: '2026-11-30T11:22:00.000Z', type: 'movie', id: 2, ids: { tmdb: 2 } },
+      { entry_id: 'r2', category: 'planning', status: 'removed', action_at: '2026-11-30T11:23:00.000Z', type: 'movie', id: 2, ids: { tmdb: 2 } },
+    ] } }) }).api)
+    expect(h.state.watchlistMovies.map((m) => m.tmdbId)).toEqual(['1'])
+  })
+
+  it('I5: en stämpel nyare än journalens synlighetsgräns räknas inte som sedd', async () => {
+    await run(makeApi(baselineRoutes()).api)
+    const acts = ACTS({ journal_visible_until: '2026-11-30T11:29:58.000Z', movies: { last_tracking_watched_at: '2026-11-30T11:30:00.000Z' } })
+    const journal: Route = () => ({ status: 200, data: { visible_until: '2026-11-30T11:29:58.000Z', journal: [] } })
+    await run(moved({ 'GET /sync/journal': journal }, acts).api)
+    const again = moved({ 'GET /sync/journal': journal }, acts)
+    expect((await run(again.api)).status).not.toBe('unchanged')
+    expect(again.calls.some((c) => c.path === '/sync/journal')).toBe(true)
+  })
+
+  it('I6: ett tillfälligt fel på GET /shows/{id} avbryter utan att flytta markören', async () => {
+    await run(makeApi(baselineRoutes()).api)
+    const before = snapshotOf(h.store).journalFrom
+    const out = await run(moved({ 'GET /shows/777': () => ({ status: 503, data: {} }), 'GET /sync/journal': () => ({ status: 200, data: { visible_until: 'x', journal: [
+      { entry_id: 'e', category: 'watched', status: 'added', action_at: '2026-11-30T11:20:00.000Z', type: 'episode', id: 3, ids: {}, media_id: 777, season_number: 1, number: 1, watched_at: null },
+    ] } }) }).api)
+    expect(out.status).toBe('failed')
+    expect(snapshotOf(h.store).journalFrom).toBe(before)
+  })
+
+  it('I7: en play som raderats på wetrakr.com skickas inte tillbaka vid nästa baslinje', async () => {
+    await run(makeApi(baselineRoutes()).api)
+    await run(moved({ 'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T11:59:58.000Z', journal: [
+      { entry_id: 'x', category: 'watched', status: 'removed', action_at: '2026-11-30T11:20:00.000Z', type: 'movie', id: 9, ids: { tmdb: 603 } },
+    ] } }) }).api)
+    const daily = makeApi(baselineRoutes())
+    await run(daily.api, {}, true)
+    const pushed = daily.calls.filter((c) => c.path === '/sync/tracking').map((c) => JSON.stringify(c.opts.body)).join()
+    expect(pushed).not.toContain('603')
+  })
+
+  it('M1: bevakningslistan av och på igen ger en ny sammanslagning utan borttagningar', async () => {
+    h = makeHost({ watchlistMovies: [{ tmdbId: '1', title: 'A' }] })
+    await run(makeApi(baselineRoutes({ 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 1, ids: { tmdb: 1 } }] }) })).api)
+    await run(makeApi(baselineRoutes()).api, { watchlist: false })
+    h.state.watchlistMovies = []
+    const back = makeApi(baselineRoutes({ 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 1, ids: { tmdb: 1 } }] }) }))
+    await run(back.api)
+    expect(back.calls.some((c) => c.path === '/sync/tracking/remove')).toBe(false)
+    expect(h.state.watchlistMovies.map((m) => m.tmdbId)).toEqual(['1'])
+  })
+
+  it('M2: journalen läses om med överlapp och redan tillämpade rader hoppas över', async () => {
+    await run(makeApi(baselineRoutes()).api)
+    const row = { entry_id: 's1', category: 'watched', status: 'added', action_at: '2026-11-30T12:10:00.000Z', type: 'movie', id: 5, ids: { tmdb: 5 }, watched_at: '2026-11-30T12:00:00.000Z' }
+    await run(moved({ 'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T12:10:01.000Z', journal: [row] } }) }).api)
+    expect(snapshotOf(h.store).journalFrom).toBe('2026-11-30T12:10:00.000Z')
+    const marked = h.state.marked.movies.length
+    const second = moved({ 'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T12:10:09.000Z', journal: [row] } }) }, ACTS({ movies: { last_tracking_watched_at: '2026-11-30T12:10:05.000Z' } }))
+    await run(second.api)
+    expect(second.calls.find((c) => c.path === '/sync/journal')!.opts.query?.from_date).toBe('2026-11-30T12:09:55.000Z')
+    expect(h.state.marked.movies.length).toBe(marked)
   })
 })

@@ -38,11 +38,14 @@ export function buildTrackingBody(items: TrackingItem[]): { allow_rewatch?: fals
 
 /// Kroppen till `/sync/tracking/remove` vid en avmarkering: utan datum tar
 /// WeTrakr bort den SENASTE playen (aldrig alla), och utan allow_rewatch.
-export function buildRemoveBody(items: TrackingItem[]): { movies: object[]; shows: object[] } {
-  return build(items, false)
+/// Med `exactPlay` bär posterna sitt `tracked_at`, och WeTrakr tar då bort
+/// just den playen (en som bryggan själv lade till) — finns ingen sådan tas
+/// ingenting bort.
+export function buildRemoveBody(items: TrackingItem[], opts: { exactPlay?: boolean } = {}): { movies: object[]; shows: object[] } {
+  return build(items, false, opts.exactPlay === true)
 }
 
-function build(items: TrackingItem[], dated: boolean): { allow_rewatch?: false; movies: object[]; shows: object[] } {
+function build(items: TrackingItem[], dated: boolean, exact = false): { allow_rewatch?: false; movies: object[]; shows: object[] } {
   const movies: object[] = []
   const shows: object[] = []
   const seriesIndex = new Map<number, { ids: WtIds; seasons: Array<{ number: number; episodes: object[] }> }>()
@@ -52,7 +55,7 @@ function build(items: TrackingItem[], dated: boolean): { allow_rewatch?: false; 
     if (!ids) continue
     if (item.kind === 'movie') {
       if (item.status === 'watched') anyWatched = true
-      movies.push({ ids, status: item.status, ...(item.status === 'watched' && dated ? when(item.trackedAt) : {}) })
+      movies.push({ ids, status: item.status, ...(item.status === 'watched' && dated ? when(item.trackedAt) : {}), ...(exact && item.status === 'watched' && item.trackedAt ? { tracked_at: item.trackedAt } : {}) })
     } else if (item.kind === 'show') {
       shows.push({ ids, status: item.status })
     } else {
@@ -68,7 +71,7 @@ function build(items: TrackingItem[], dated: boolean): { allow_rewatch?: false; 
         season = { number: item.season, episodes: [] }
         series.seasons.push(season)
       }
-      season.episodes.push({ number: item.episode, status: 'watched', ...(dated ? when(item.trackedAt) : {}) })
+      season.episodes.push({ number: item.episode, status: 'watched', ...(dated ? when(item.trackedAt) : {}), ...(exact && item.trackedAt ? { tracked_at: item.trackedAt } : {}) })
     }
   }
   return anyWatched && dated ? { allow_rewatch: false, movies, shows } : { movies, shows }

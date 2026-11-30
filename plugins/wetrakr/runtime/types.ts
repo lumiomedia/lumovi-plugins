@@ -28,7 +28,7 @@ export interface LocalEntry {
 
 export type WtIds = { tmdb?: number; imdb?: string }
 
-export interface Pagination { page?: number; limit?: number; pageCount?: number; itemCount?: number }
+export interface Pagination { page?: number; limit?: number; pageCount?: number; itemCount?: number; /** X-Pagination-Next: markören till nästa kompakta sida. */ next?: string }
 
 export type ApiResult<T> =
   | { ok: true; status: number; data: T; pagination: Pagination | null }

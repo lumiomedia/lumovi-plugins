@@ -20,7 +20,7 @@ import { createPrefs, type PrefKind } from '../../_shared/tracker-kit/prefs'
 import { pullPlayback } from '../../_shared/tracker-kit/playback'
 import { startScheduler } from '../../_shared/tracker-kit/scheduler'
 import { createStatus } from '../../_shared/tracker-kit/status'
-import { FAILURE_KEY, runWetrakrSync, SNAPSHOT_KEY, type SyncHost, type WtSnapshot } from './sync-engine'
+import { FAILURE_KEY, runWetrakrSync, SNAPSHOT_KEY, UNMARKED_KEY, type SyncHost } from './sync-engine'
 import { createScrobbler } from './tracker'
 
 /** Lumovis appnyckel hos WeTrakr. Publikt id — ingen hemlighet följer med (villkoren förbjuder det). */
@@ -154,11 +154,15 @@ const syncHost: SyncHost = {
   scopeId: () => getActiveProfileId(),
 }
 
-/** Bryggans avmarkering in i snapshoten, så att synken inte markerar sett igen. */
+/** Bryggans avmarkering, direkt vid händelsen — synken markerar då inte titeln sedd igen. */
 function markUnmarked(key: string, at: string): void {
-  const snap = readJson<WtSnapshot>(SNAPSHOT_KEY)
-  if (!snap) return
-  writeJson(SNAPSHOT_KEY, { ...snap, unmarked: { ...snap.unmarked, [key]: at } })
+  writeJson(UNMARKED_KEY, { ...(readJson<Record<string, string>>(UNMARKED_KEY) ?? {}), [key]: at })
+}
+function clearUnmarked(key: string): void {
+  const current = readJson<Record<string, string>>(UNMARKED_KEY)
+  if (!current || !(key in current)) return
+  const { [key]: _gone, ...rest } = current
+  writeJson(UNMARKED_KEY, rest)
 }
 
 /** Vem är vi hos WeTrakr? `GET /account/settings` — också beviset att token gäller. */
@@ -226,7 +230,7 @@ async function pullContinueWatching(force: boolean): Promise<void> {
 /// historik ligger kvar — de är användarens egen historik i appen.
 export async function disconnect(): Promise<void> {
   await device.disconnect()
-  for (const key of [SNAPSHOT_KEY, FAILURE_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY]) removeScopedStorageItem(key)
+  for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY]) removeScopedStorageItem(key)
   remoteWatchedCount = null
   status.set({ lastSyncAt: null, lastChanges: 0 })
   await checkConnection()
@@ -275,7 +279,7 @@ export function startBackground(): () => void {
       onEpisodeWatched: (l) => onWatchedEpisodeMutation(l),
       onMovieWatched: (l) => onWatchedMovieMutation(l),
     },
-    api, prefs, isUserMutation, log, markUnmarked,
+    api, prefs, isUserMutation, log, markUnmarked, clearUnmarked,
     now: () => Date.now(),
     schedule: (fn, ms) => window.setTimeout(fn, ms),
     cancel: (h) => window.clearTimeout(h as number),

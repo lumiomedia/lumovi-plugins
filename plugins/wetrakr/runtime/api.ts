@@ -12,6 +12,8 @@ export interface CallOptions {
   anonymous?: boolean
   /** En annan token än den sparade (utloggningen skickar den som ska återkallas). */
   token?: string | null
+  /** WeTrakrs Idempotency-Key: ett omförsök med samma nyckel och kropp görs inte två gånger. */
+  idempotencyKey?: string
 }
 
 export interface WetrakrApi {
@@ -48,6 +50,7 @@ export function createWetrakrApi(deps: {
     if (opts.query) payload.query = opts.query
     if (opts.body !== undefined) payload.body = opts.body
     if (token) payload.token = token
+    if (opts.idempotencyKey) payload.idempotencyKey = opts.idempotencyKey
     let res: Response
     try {
       res = await deps.fetchImpl(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
