@@ -38,8 +38,8 @@ export function isConnected(view: Pick<TvView, 'hasAuth' | 'status'>): boolean {
 }
 
 export function connectionTitle(status: StatusState, hasAuth: boolean): Text {
-  if (!hasAuth) return S.notConnected
   if (status.connection === 'bad-key') return S.badKey
+  if (!hasAuth) return S.notConnected
   if (status.connection === 'offline') return S.offline
   if (status.connection === 'checking') return S.checking
   return status.username ? fillBoth(S.connectedAs, { name: status.username }) : S.connected

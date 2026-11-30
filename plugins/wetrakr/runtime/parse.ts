@@ -43,7 +43,12 @@ export function parseActivities(data: unknown): Activities {
   return {
     all: str(d.all),
     watched: pick('last_tracking_watched_at', 'movies', 'shows', 'episodes'),
-    planning: pick('last_tracking_planning_at', 'movies', 'shows'),
+    // Bevakningslistan = filmernas Planerad + seriernas följlägen (Planerad,
+    // Tittar på, Väntar, Pausad) och Avbruten, som tar bort en följd serie.
+    planning: latest(
+      pick('last_tracking_planning_at', 'movies', 'shows'),
+      ...['last_tracking_watching_at', 'last_tracking_waiting_at', 'last_tracking_hold_at', 'last_tracking_paused_at', 'last_tracking_dropped_at'].map((f) => pick(f, 'shows')),
+    ),
     removed: pick('last_tracking_removed_at', 'movies', 'shows', 'episodes'),
     playing: pick('last_playback_at', 'movies', 'episodes'),
     journalVisibleUntil: str(d.journal_visible_until),
@@ -62,6 +67,8 @@ export interface JournalEntry {
   season: number | null
   episode: number | null
   watchedAt: string | null
+  /** Filmer och serier: titeln, så att en ny post i bevakningslistan inte blir namnlös. */
+  title: string
   at: string
 }
 
@@ -92,6 +99,7 @@ export function parseJournal(data: unknown): { entries: JournalEntry[]; visibleU
       season: isEpisode ? int(e.season_number) : type === 'season' ? int(e.number) : null,
       episode: isEpisode ? int(e.number) : null,
       watchedAt: e.watched_at_unknown === true ? null : str(e.watched_at),
+      title: str(e.title) ?? '',
       at,
     })
   }
@@ -127,7 +135,7 @@ export function parseHistoryPage(data: unknown): HistoryRow[] {
   return out
 }
 
-export interface PlanningRow { kind: 'movie' | 'show'; wtId: number | null; tmdbId: string | null; imdbId: string | null; title: string }
+export interface PlanningRow { kind: 'movie' | 'show'; wtId: number | null; tmdbId: string | null; imdbId: string | null; title: string; /** Listan raden lästes ur (planning, watching …). */ status?: string }
 
 /** En sida ur `/sync/tracking/planning/{movies|shows}?compact=true`. */
 export function parsePlanningPage(data: unknown): PlanningRow[] {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { WetrakrApi } from './api'
 import { createScrobbler } from './tracker'
 
-function setup(opts: { on?: boolean; status?: number } = {}) {
+function setup(opts: { on?: boolean; status?: number; authed?: boolean } = {}) {
   const calls: Array<{ path: string; body: unknown; query: unknown }> = []
   let release: (() => void) | null = null
   const api: WetrakrApi = {
@@ -15,7 +15,7 @@ function setup(opts: { on?: boolean; status?: number } = {}) {
     },
   }
   const log = vi.fn()
-  const scrobble = createScrobbler({ api, prefs: { isOn: () => opts.on ?? true, setOn: () => {} }, log, appVersion: '0.1.0' })
+  const scrobble = createScrobbler({ api, prefs: { isOn: () => opts.on ?? true, setOn: () => {} }, log, appVersion: '0.1.0', hasAuth: () => opts.authed ?? true })
   return { scrobble, calls, log }
 }
 const ev = (action: 'start' | 'pause' | 'stop', over = {}) => ({ action, mediaType: 'movie' as const, tmdbId: '155', imdbId: null, season: null, episode: null, progress: 40, ...over })
@@ -60,5 +60,10 @@ describe('createScrobbler', () => {
     const { scrobble, log } = setup({ status: 404 })
     await scrobble(ev('start'))
     expect(log).toHaveBeenCalledWith(expect.stringContaining('155'))
+  })
+  it('I1: utan inloggning skickas ingenting', async () => {
+    const { scrobble, calls } = setup({ authed: false })
+    await scrobble(ev('start'))
+    expect(calls).toEqual([])
   })
 })

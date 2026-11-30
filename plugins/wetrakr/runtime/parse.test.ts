@@ -52,7 +52,7 @@ describe('parseJournal', () => {
     expect(j.visibleUntil).toBe('2026-09-26T09:12:40.000Z')
     expect(j.expired).toBe(false)
     expect(j.entries.map((e) => e.entryId)).toEqual(['a', 'b', 'c'])
-    expect(j.entries[1]).toEqual({ entryId: 'b', category: 'watched', status: 'added', type: 'movie', tmdbId: '155', imdbId: 'tt0468569', showWtId: null, season: null, episode: null, watchedAt: '2026-09-25T21:10:00.000Z', at: '2026-09-26T08:14:02.311Z' })
+    expect(j.entries[1]).toEqual({ entryId: 'b', category: 'watched', status: 'added', type: 'movie', tmdbId: '155', imdbId: 'tt0468569', showWtId: null, season: null, episode: null, watchedAt: '2026-09-25T21:10:00.000Z', title: '', at: '2026-09-26T08:14:02.311Z' })
     expect(j.entries[2]).toMatchObject({ type: 'episode', showWtId: 1396, season: 1, episode: 1, status: 'removed' })
   })
   it('JOURNAL_EXPIRED', () => {

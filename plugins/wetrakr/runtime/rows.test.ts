@@ -49,3 +49,10 @@ describe('buildTvRows', () => {
     expect(a.dismissImport).toHaveBeenCalled()
   })
 })
+
+describe('utgången inloggning (I2)', () => {
+  it('utan token men med bad-key: Anslut med "anslut igen"-texten, inte som ny anslutning', () => {
+    const rows = buildTvRows(view({ hasAuth: false, status: status({ connection: 'bad-key', username: null }) }), actions())
+    expect(rows.find((r) => r.t === 'action')).toMatchObject({ label: S.connect, hint: S.badKeyBody, value: S.badKey, danger: true })
+  })
+})

@@ -4,7 +4,7 @@ import { startBridge, type WtBridgeDeps } from './bridge'
 
 type Listener<T> = (m: T) => void
 
-function setup(opts: { status?: number[]; prefs?: Record<string, boolean>; gate?: Promise<void> } = {}) {
+function setup(opts: { status?: number[]; prefs?: Record<string, boolean>; gate?: Promise<void>; authed?: boolean } = {}) {
   const statuses = [...(opts.status ?? [])]
   const calls: Array<{ path: string; body: unknown; key?: string }> = []
   const api: WetrakrApi = {
@@ -31,6 +31,7 @@ function setup(opts: { status?: number[]; prefs?: Record<string, boolean>; gate?
     api,
     prefs: { isOn: (k) => opts.prefs?.[k] ?? true, setOn: () => {} },
     isUserMutation: (s) => s === 'local',
+    hasAuth: () => opts.authed ?? true,
     markUnmarked,
     clearUnmarked,
     log: () => {},
@@ -150,5 +151,13 @@ describe('startBridge', () => {
     await c.run(3_000)
     await c.run(30 * 60_000)
     expect(c.calls).toHaveLength(1)
+  })
+  it('I1: utan inloggning köas ingenting och inget minns', async () => {
+    const b = setup({ authed: false })
+    b.listeners.movieWatched!({ action: 'remove', entry: { tmdbId: '155', watchedAt: '' }, source: 'local', entries: [] })
+    b.listeners.movie!({ action: 'add', entry: { tmdbId: '2', imdbId: null, title: '', posterUrl: null }, source: 'local' })
+    await b.run(3_000)
+    expect(b.calls).toEqual([])
+    expect(b.markUnmarked).not.toHaveBeenCalled()
   })
 })

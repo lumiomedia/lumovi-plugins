@@ -89,6 +89,7 @@ function baselineRoutes(extra: Record<string, Route> = {}): Record<string, Route
     }),
     'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 7, ids: { tmdb: 27205 }, title: 'Inception' }], pagination: { page: 1, pageCount: 1 } }),
     'GET /sync/tracking/planning/shows': () => ({ status: 200, data: [], pagination: { page: 1, pageCount: 1 } }),
+    ...Object.fromEntries(['watching', 'waiting', 'hold', 'dropped', 'watched'].map((st) => [`GET /sync/tracking/${st}/shows`, () => ({ status: 200, data: [] })])),
     'POST /sync/tracking': () => ({ status: 200, data: {} }),
     'POST /sync/tracking/remove': () => ({ status: 200, data: {} }),
     ...extra,
@@ -148,7 +149,7 @@ describe('runWetrakrSync', () => {
     ] } }))
     expect(out.status).toBe('done')
     const journalCall = calls.find((c) => c.path === '/sync/journal')!
-    expect(journalCall.opts.query).toMatchObject({ from_date: '2026-11-30T11:59:50.000Z', category: 'watched,planning', limit: 1000 })
+    expect(journalCall.opts.query).toMatchObject({ from_date: '2026-11-30T11:59:50.000Z', category: 'watched,planning,watching,waiting,paused,dropped', limit: 1000 })
     expect(calls.some((c) => c.path.startsWith('/sync/tracking/watched/history'))).toBe(false)
     expect(h.state.marked.movies).toContainEqual({ tmdbId: '680', imdbId: null, watchedAt: '2026-11-30T11:00:00.000Z' })
     expect(h.state.marked.episodes).toContainEqual({ tmdbId: '1399', season: 3, episode: 1, watchedAt: '2026-11-30T11:05:00.000Z' })
@@ -322,5 +323,77 @@ describe('granskningens fynd', () => {
     await run(second.api)
     expect(second.calls.find((c) => c.path === '/sync/journal')!.opts.query?.from_date).toBe('2026-11-30T12:09:55.000Z')
     expect(h.state.marked.movies.length).toBe(marked)
+  })
+})
+
+describe('slutgranskningen: följda serier (C1)', () => {
+  let h: ReturnType<typeof makeHost>
+  const run = (api: WetrakrApi) => runWetrakrSync({ host: h.host, api, prefs: prefs({ watched: false }), hasAuth: () => true }, { pushWatched: true, reason: 't' })
+  const shows = (byStatus: Record<string, Array<{ id: number; tmdb: number }>>): Record<string, Route> => Object.fromEntries(
+    ['planning', 'watching', 'waiting', 'hold', 'dropped', 'watched'].map((st) => [`GET /sync/tracking/${st}/shows`, () => ({ status: 200, data: (byStatus[st] ?? []).map((s) => ({ type: 'show', id: s.id, ids: { tmdb: s.tmdb }, title: `S${s.tmdb}` })) })]),
+  )
+
+  it('en serie som gått från Planerad till Tittar på hos WeTrakr ligger kvar lokalt och skickas inte tillbaka som Planerad', async () => {
+    h = makeHost({ shows: [{ tmdbId: '95396', title: 'Severance' }] })
+    await run(makeApi(baselineRoutes(shows({ planning: [{ id: 1, tmdb: 95396 }] }))).api)
+    const second = makeApi(baselineRoutes(shows({ watching: [{ id: 1, tmdb: 95396 }] })))
+    await runWetrakrSync({ host: h.host, api: second.api, prefs: prefs({ watched: false }), hasAuth: () => true }, { pushWatched: true, reason: 't', full: true })
+    expect(h.state.shows.map((s) => s.tmdbId)).toEqual(['95396'])
+    expect(second.calls.some((c) => c.path === '/sync/tracking' || c.path === '/sync/tracking/remove')).toBe(false)
+  })
+
+  it('första synken: följda serier som WeTrakr redan har i ett annat läge skickas inte som Planerad; okända gör det', async () => {
+    h = makeHost({ shows: [{ tmdbId: '1', title: 'A' }, { tmdbId: '2', title: 'B' }, { tmdbId: '3', title: 'C' }] })
+    const { api, calls } = makeApi(baselineRoutes(shows({ watching: [{ id: 10, tmdb: 1 }], watched: [{ id: 20, tmdb: 2 }] })))
+    await run(api)
+    const pushed = calls.filter((c) => c.path === '/sync/tracking').map((c) => c.opts.body)
+    expect(pushed).toEqual([{ movies: [], shows: [{ ids: { tmdb: 3 }, status: 'planning' }] }])
+    expect(h.state.shows.map((s) => s.tmdbId).sort()).toEqual(['1', '2', '3'])
+  })
+
+  it('journalen: Planerad borttagen + avsnitt sett behåller serien; Avbruten tar bort den', async () => {
+    h = makeHost({ shows: [{ tmdbId: '95396', title: 'Severance' }, { tmdbId: '1396', title: 'BB' }] })
+    await run(makeApi(baselineRoutes(shows({ planning: [{ id: 1, tmdb: 95396 }, { id: 2, tmdb: 1396 }] }))).api)
+    const moved = makeApi(baselineRoutes({
+      ...shows({ watching: [{ id: 1, tmdb: 95396 }] }),
+      'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ shows: { last_tracking_planning_at: '2026-11-30T11:30:00.000Z', last_tracking_watching_at: '2026-11-30T11:30:00.000Z' } }) }),
+      'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T11:59:58.000Z', journal: [
+        { entry_id: 'p', category: 'planning', status: 'removed', action_at: '2026-11-30T11:20:00.000Z', type: 'show', id: 1, ids: { tmdb: 95396 } },
+        { entry_id: 'w', category: 'watching', status: 'added', action_at: '2026-11-30T11:20:00.000Z', type: 'show', id: 1, ids: { tmdb: 95396 } },
+        { entry_id: 'd', category: 'dropped', status: 'added', action_at: '2026-11-30T11:21:00.000Z', type: 'show', id: 2, ids: { tmdb: 1396 } },
+      ] } }),
+    }))
+    await run(moved.api)
+    expect(h.state.shows.map((s) => s.tmdbId)).toEqual(['95396'])
+    expect(moved.calls.find((c) => c.path === '/sync/journal')!.opts.query?.category).toContain('dropped')
+  })
+
+  it('journalen: en film som lämnar Planerad för att den setts ligger kvar i filmlistan', async () => {
+    h = makeHost({ watchlistMovies: [{ tmdbId: '155', title: 'TDK' }] })
+    await run(makeApi(baselineRoutes({ 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [{ type: 'movie', id: 126, ids: { tmdb: 155 } }] }) })).api)
+    await run(makeApi(baselineRoutes({
+      'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [] }),
+      'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ movies: { last_tracking_planning_at: '2026-11-30T11:30:00.000Z' } }) }),
+      'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T11:59:58.000Z', journal: [
+        { entry_id: 'p', category: 'planning', status: 'removed', action_at: '2026-11-30T11:20:00.000Z', type: 'movie', id: 126, ids: { tmdb: 155 } },
+        { entry_id: 'w', category: 'watched', status: 'added', action_at: '2026-11-30T11:20:00.000Z', type: 'movie', id: 126, ids: { tmdb: 155 }, watched_at: '2026-11-30T11:00:00.000Z' },
+      ] } }),
+    })).api)
+    expect(h.state.watchlistMovies.map((m) => m.tmdbId)).toEqual(['155'])
+  })
+
+  it('M5: titlar från journalen följer med till bevakningslistan', async () => {
+    h = makeHost()
+    const noMovies = { 'GET /sync/tracking/planning/movies': () => ({ status: 200, data: [] }) }
+    await run(makeApi(baselineRoutes({ ...shows({}), ...noMovies })).api)
+    await run(makeApi(baselineRoutes({
+      ...shows({}),
+      ...noMovies,
+      'GET /sync/last_activities': () => ({ status: 200, data: ACTS({ movies: { last_tracking_planning_at: '2026-11-30T11:30:00.000Z' } }) }),
+      'GET /sync/journal': () => ({ status: 200, data: { visible_until: '2026-11-30T11:59:58.000Z', journal: [
+        { entry_id: 'a', category: 'planning', status: 'added', action_at: '2026-11-30T11:20:00.000Z', type: 'movie', id: 7, title: 'Inception', ids: { tmdb: 27205 } },
+      ] } }),
+    })).api)
+    expect(h.state.watchlistMovies).toContainEqual(expect.objectContaining({ tmdbId: '27205', title: 'Inception' }))
   })
 })

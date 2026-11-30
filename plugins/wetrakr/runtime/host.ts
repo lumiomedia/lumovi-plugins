@@ -15,9 +15,10 @@ import { startBridge } from './bridge'
 import { createDeviceAuth, type OauthToken } from '../../_shared/tracker-kit/device-auth'
 import { IMPORT_DISMISSED_KEY, shouldOfferImport } from './import-card'
 import { createWetrakrTransport } from './oauth'
-import { parseAccount, parseActivities, toPlaybackRows } from './parse'
+import { parseAccount } from './parse'
+import { pullPlayingList } from './playing'
+import { createSessionWatch, SESSION_EXPIRED_KEY } from './session'
 import { createPrefs, type PrefKind } from '../../_shared/tracker-kit/prefs'
-import { pullPlayback } from '../../_shared/tracker-kit/playback'
 import { startScheduler } from '../../_shared/tracker-kit/scheduler'
 import { createStatus } from '../../_shared/tracker-kit/status'
 import { FAILURE_KEY, runWetrakrSync, SNAPSHOT_KEY, UNMARKED_KEY, type SyncHost } from './sync-engine'
@@ -72,6 +73,12 @@ const lastSync = readJson<{ at: number; changes: number }>(LAST_SYNC_KEY)
 export const status = createStatus(lastSync ? { lastSyncAt: lastSync.at, lastChanges: lastSync.changes } : {})
 
 const readToken = () => readJson<OauthToken>(TOKEN_KEY)
+/** "Anslut igen" i stället för "inte ansluten" när WeTrakr avvisat inloggningen. */
+export const session = createSessionWatch({
+  get: (k) => getScopedStorageItem(k),
+  set: (k, v) => setScopedStorageItem(k, v),
+  remove: (k) => removeScopedStorageItem(k),
+})
 
 // eslint-disable-next-line prefer-const -- api och device behöver varandra.
 let device: ReturnType<typeof createDeviceAuth>
@@ -92,6 +99,7 @@ device = createDeviceAuth({
   readToken,
   writeToken: (token) => {
     writeJson(TOKEN_KEY, token)
+    session.onTokenWritten(token != null)
     emit(AUTH_EVENT)
   },
   now: () => Date.now(),
@@ -107,7 +115,7 @@ export { device }
 /** Inloggningen på den här enheten (enhetslokal — refresh-token roterar). */
 export const hasAuth = () => device.hasToken()
 
-export const scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION })
+export const scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() })
 
 // ---- Importkortet -----------------------------------------------------------
 
@@ -167,7 +175,7 @@ function clearUnmarked(key: string): void {
 
 /** Vem är vi hos WeTrakr? `GET /account/settings` — också beviset att token gäller. */
 export async function checkConnection(): Promise<void> {
-  if (!hasAuth()) { status.set({ connection: 'none', username: null, supporter: false, accountKey: null }); return }
+  if (!hasAuth()) { status.set({ connection: session.expired() ? 'bad-key' : 'none', username: null, supporter: false, accountKey: null }); return }
   const scope = getActiveProfileId()
   const previous = status.get().connection
   if (previous === 'none' || previous === 'bad-key') status.set({ connection: 'checking' })
@@ -202,35 +210,25 @@ export async function syncNow(opts: { pushWatched: boolean; reason: string; full
   if (out.status === 'done' || out.status === 'unchanged') await pullContinueWatching(opts.full === true)
 }
 
-/// Fortsätt titta: WeTrakrs lista med pausade titlar (`/sync/tracking/playing`).
-/// Den har inga journalrader, så den läses bara om när `last_playback_at`
-/// rört sig sedan förra läsningen — eller vid Synka nu.
 async function pullContinueWatching(force: boolean): Promise<void> {
   if (!prefs.isOn('watched') || !hasAuth() || api.pausedUntil() > Date.now()) return
-  const acts = await api.call<unknown>('GET', '/sync/last_activities')
-  const stamp = acts.ok ? parseActivities(acts.data).playing : null
-  if (!force && stamp && stamp === getScopedStorageItem(PLAYING_STAMP_KEY)) return
-  await pullPlayback({
+  await pullPlayingList({
+    api,
     enabled: true,
     importer: canImportPlaybackPositions() ? (items) => importPlaybackPositions('wetrakr', items) : null,
-    fetch: async () => {
-      const movies = await api.call<unknown>('GET', '/sync/tracking/playing/movies', { query: { limit: 100 } })
-      if (!movies.ok) return { ok: false, error: movies.error }
-      const episodes = await api.call<unknown>('GET', '/sync/tracking/playing/episodes', { query: { limit: 100 } })
-      if (!episodes.ok) return { ok: false, error: episodes.error }
-      return { ok: true, data: toPlaybackRows(movies.data, episodes.data) }
-    },
+    getStamp: () => getScopedStorageItem(PLAYING_STAMP_KEY),
+    setStamp: (stamp) => setScopedStorageItem(PLAYING_STAMP_KEY, stamp),
     log,
-  }).then(() => { if (stamp) setScopedStorageItem(PLAYING_STAMP_KEY, stamp) })
-    .catch((error: unknown) => log(`fortsätt titta: ${error instanceof Error ? error.message : String(error)}`))
+    force,
+  }).catch((error: unknown) => log(`fortsätt titta: ${error instanceof Error ? error.message : String(error)}`))
 }
 
 /// Koppla från: återkalla token hos WeTrakr och radera pluginets WeTrakr-data
 /// på enheten (villkoren: "delete on disconnect"). Sett-markeringar i Lumovis
 /// historik ligger kvar — de är användarens egen historik i appen.
 export async function disconnect(): Promise<void> {
-  await device.disconnect()
-  for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY]) removeScopedStorageItem(key)
+  await session.disconnecting(() => device.disconnect())
+  for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key)
   remoteWatchedCount = null
   status.set({ lastSyncAt: null, lastChanges: 0 })
   await checkConnection()
@@ -279,7 +277,7 @@ export function startBackground(): () => void {
       onEpisodeWatched: (l) => onWatchedEpisodeMutation(l),
       onMovieWatched: (l) => onWatchedMovieMutation(l),
     },
-    api, prefs, isUserMutation, log, markUnmarked, clearUnmarked,
+    api, prefs, isUserMutation, log, markUnmarked, clearUnmarked, hasAuth,
     now: () => Date.now(),
     schedule: (fn, ms) => window.setTimeout(fn, ms),
     cancel: (h) => window.clearTimeout(h as number),

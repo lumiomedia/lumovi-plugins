@@ -10,7 +10,7 @@ const MIN_PROGRESS = 80
 /// Pulser skickas aldrig (WeTrakr räknar själv fram förloppet ur klockan),
 /// och en paus eller ett stopp skickas bara efter en start för samma titel.
 /// Anropen går i tur och ordning, så att ett stopp aldrig hinner före sin start.
-export function createScrobbler(deps: { api: WetrakrApi; prefs: Prefs; log: (message: string) => void; appVersion: string }): (event: ScrobbleEvent) => Promise<void> {
+export function createScrobbler(deps: { api: WetrakrApi; prefs: Prefs; log: (message: string) => void; appVersion: string; hasAuth(): boolean }): (event: ScrobbleEvent) => Promise<void> {
   const started = new Set<string>()
   let chain: Promise<void> = Promise.resolve()
 
@@ -31,7 +31,8 @@ export function createScrobbler(deps: { api: WetrakrApi; prefs: Prefs; log: (mes
   }
 
   return (event) => {
-    if (event.pulse || !deps.prefs.isOn('scrobble')) return Promise.resolve()
+    // Utan inloggning (frånkopplad, avvisad förnyelse) går ingenting till WeTrakr.
+    if (event.pulse || !deps.prefs.isOn('scrobble') || !deps.hasAuth()) return Promise.resolve()
     chain = chain.then(() => send(event)).catch((error: unknown) => deps.log(`scrobble: ${error instanceof Error ? error.message : String(error)}`))
     return chain
   }

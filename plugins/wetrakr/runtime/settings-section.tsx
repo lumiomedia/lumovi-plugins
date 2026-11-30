@@ -42,12 +42,13 @@ export function WetrakrSettingsSection() {
   const authed = hasAuth()
   const ok = authed && state.connection === 'ok'
 
-  const badge = !authed
-    ? { text: S.badgeNotConnected, bg: 'rgba(255,255,255,.06)', fg: '#8b8e99' }
-    : state.connection === 'bad-key'
-      ? { text: S.badgeBadKey, bg: 'rgba(255,90,106,.14)', fg: RED }
+  // "Anslut igen" vinner över "inte ansluten": en utgången inloggning har ingen token kvar.
+  const badge = state.connection === 'bad-key'
+    ? { text: S.badgeBadKey, bg: 'rgba(255,90,106,.14)', fg: RED }
+    : !authed
+      ? { text: S.badgeNotConnected, bg: 'rgba(255,255,255,.06)', fg: '#8b8e99' }
       : { text: S.badgeConnected, bg: 'rgba(60,214,163,.14)', fg: MINT }
-  const body = !authed ? S.notConnectedBody : state.connection === 'bad-key' ? S.badKeyBody : S.connectedBody
+  const body = state.connection === 'bad-key' ? S.badKeyBody : !authed ? S.notConnectedBody : S.connectedBody
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

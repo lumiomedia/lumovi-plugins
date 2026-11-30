@@ -16,6 +16,8 @@ export interface WtBridgeDeps {
   api: WetrakrApi
   prefs: Prefs
   isUserMutation(source: Source): boolean
+  /** Utan inloggning köas ingenting (frånkopplad, avvisad förnyelse). */
+  hasAuth(): boolean
   /** Avmarkeringsminnet (sync-engine UNMARKED_KEY): skrivs DIREKT vid händelsen. */
   markUnmarked(key: string, at: string): void
   /** En ny markering som sett gör en tidigare avmarkering ogiltig. */
@@ -140,20 +142,20 @@ export function startBridge(deps: WtBridgeDeps): () => void {
 
   const offs = [
     deps.subscribe.onShow((m) => {
-      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watchlist')) return
+      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watchlist') || !deps.hasAuth()) return
       enqueue(`s:${m.entry.tmdbId}`, m.action === 'add', { kind: 'show', tmdbId: m.entry.tmdbId, imdbId: m.entry.imdbId, status: 'planning' })
     }),
     deps.subscribe.onMovie((m) => {
-      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watchlist')) return
+      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watchlist') || !deps.hasAuth()) return
       enqueue(`f:${m.entry.tmdbId}`, m.action === 'add', { kind: 'movie', tmdbId: m.entry.tmdbId, imdbId: m.entry.imdbId, status: 'planning' })
     }),
     deps.subscribe.onEpisodeWatched((m) => {
-      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watched')) return
+      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watched') || !deps.hasAuth()) return
       watchedChange(episodeKey(m.tmdbId, m.season, m.episode), m.watched,
         { kind: 'episode', tmdbId: m.tmdbId, season: m.season, episode: m.episode, status: 'watched', trackedAt: m.watchedAt ?? new Date(deps.now()).toISOString() })
     }),
     deps.subscribe.onMovieWatched((m) => {
-      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watched')) return
+      if (!deps.isUserMutation(m.source) || !deps.prefs.isOn('watched') || !deps.hasAuth()) return
       const key = movieKeys(m.entry)[0]
       if (!key || !m.entry.tmdbId) { deps.log('brygga: film utan TMDb-id hoppas över'); return }
       watchedChange(key, m.action === 'add', { kind: 'movie', tmdbId: m.entry.tmdbId, imdbId: m.entry.imdbId ?? null, status: 'watched', trackedAt: m.entry.watchedAt || null })

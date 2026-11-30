@@ -5,7 +5,7 @@ import {
 } from '@/lib/plugin-sdk'
 import {
   device, disconnect, dismissImport, hasAuth, offerImport, onAuthChanged, onImportChanged, onTick, prefs, prefsSnapshot,
-  scrobbler, startBackground, status, syncNow,
+  scrobbler, session, startBackground, status, syncNow,
 } from './host'
 import { IMPORT_URL } from './import-card'
 import { buildTvRows } from './rows'
@@ -16,7 +16,7 @@ import { S } from './strings'
 function getStatus(): AuthCapabilityStatus {
   const state = status.get()
   const base = { canConnect: true, requiresUserGesture: true, supportsSilentReconnect: false }
-  if (!hasAuth()) return { ...base, state: 'disconnected', canDisconnect: false }
+  if (!hasAuth()) return session.expired() ? { ...base, state: 'error', canDisconnect: false, detail: S.badKey } : { ...base, state: 'disconnected', canDisconnect: false }
   if (state.connection === 'bad-key') return { ...base, state: 'error', canDisconnect: device.hasToken(), detail: S.badKey }
   return { ...base, state: 'connected', canDisconnect: device.hasToken(), accountLabel: state.username ?? 'WeTrakr' }
 }

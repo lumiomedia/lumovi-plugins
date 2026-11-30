@@ -14,6 +14,8 @@ export const UNMARKED_KEY = 'wetrakr_unmarked'
 /** Journalen läses om med så här mycket överlapp; redan tillämpade rader hoppas över. */
 const JOURNAL_OVERLAP_MS = 5_000
 const REMOVED_KEEP_MS = 90 * 86_400_000
+const JOURNAL_CATEGORIES = 'watched,planning,watching,waiting,paused,dropped'
+const SHOW_FOLLOW_CATEGORIES = new Set(['planning', 'watching', 'waiting', 'paused'])
 const SNAPSHOT_VERSION = 1
 /** En full baslinje per dygn fångar det andra källor (Trakt, SIMKL) markerat lokalt. */
 const FULL_EVERY_MS = 24 * 3_600_000
@@ -201,7 +203,7 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
         if (opts.pushWatched) changes += await pushMissingWatched(api, host, rows, guard, remoteRemoved)
       }
       if (wantWatchlist) {
-        const remote = [...await readPlanning(api, 'movies'), ...await readPlanning(api, 'shows')]
+        const remote = await readRemoteLists(api)
         guard()
         // Nyss påslagen (eller första gången): sammanslagning utan borttagningar.
         const out = await syncWatchlist(api, host, localShows, localMovies, remote, snapshot?.syncedKinds.watchlist ? watchlistIds : null, guard)
@@ -213,7 +215,7 @@ export async function runWetrakrSync(deps: SyncDeps, opts: { pushWatched: boolea
     } else {
       if (journal && journal.length) changes += await applyJournal(api, host, journal, { wantWatched, wantWatchlist, showMap, remoteRemoved, acceptPlay, guard })
       if (localListChanged) {
-        const remote = [...await readPlanning(api, 'movies'), ...await readPlanning(api, 'shows')]
+        const remote = await readRemoteLists(api)
         guard()
         const out = await syncWatchlist(api, host, host.getShows(), host.getMovies(), remote, watchlistIds, guard)
         changes += out.changes
@@ -277,7 +279,7 @@ async function readJournal(api: WetrakrApi, from: string, seen: Set<string>): Pr
   let visibleUntil: string | null = null
   const overlapFrom = new Date(Date.parse(from) - JOURNAL_OVERLAP_MS).toISOString()
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const result = await api.call<unknown>('GET', '/sync/journal', { query: { from_date: Number.isFinite(Date.parse(from)) ? overlapFrom : from, category: 'watched,planning', limit: 1000, page } })
+    const result = await api.call<unknown>('GET', '/sync/journal', { query: { from_date: Number.isFinite(Date.parse(from)) ? overlapFrom : from, category: JOURNAL_CATEGORIES, limit: 1000, page } })
     if (!result.ok && (result.data as { error?: string } | undefined)?.error === 'JOURNAL_EXPIRED') return 'expired'
     const parsed = parseJournal(must(result))
     if (parsed.expired) return 'expired'
@@ -323,7 +325,27 @@ async function readCompact<T>(api: WetrakrApi, path: string, limit: number, pars
 }
 
 const readHistory = (api: WetrakrApi, target: 'movies' | 'episodes') => readCompact<HistoryRow>(api, `/sync/tracking/watched/history/${target}`, HISTORY_PAGE, parseHistoryPage)
-const readPlanning = (api: WetrakrApi, target: 'movies' | 'shows') => readPaged<PlanningRow>(api, `/sync/tracking/planning/${target}`, PLANNING_PAGE, parsePlanningPage)
+/** Lägen där en serie räknas som FÖLJD i Lumovi (följlistan och kalendern). */
+const FOLLOW_STATUSES = ['planning', 'watching', 'waiting', 'hold'] as const
+/** Lägen som bara säger att WeTrakr redan känner serien — dit skickas inget Planerad. */
+const KNOWN_ONLY_STATUSES = ['dropped', 'watched'] as const
+
+const readList = async (api: WetrakrApi, status: string, target: 'movies' | 'shows') =>
+  (await readPaged<PlanningRow>(api, `/sync/tracking/${status}/${target}`, PLANNING_PAGE, parsePlanningPage)).map((r) => ({ ...r, status }))
+
+export interface RemoteLists { movies: PlanningRow[]; showsFollow: PlanningRow[]; showsKnown: Set<string> }
+
+/// Bevakningslistan hos WeTrakr. Filmer: Planerad. Serier: allt som räknas som
+/// följt — en serie lämnar Planerad för Tittar på vid första avsnittet, och det
+/// är ingen avföljning (samma lärdom som Trakt, watchlist-merge.ts keepLocal).
+async function readRemoteLists(api: WetrakrApi): Promise<RemoteLists> {
+  const movies = await readList(api, 'planning', 'movies')
+  const showsFollow: PlanningRow[] = []
+  for (const st of FOLLOW_STATUSES) showsFollow.push(...await readList(api, st, 'shows'))
+  const showsKnown = new Set(showsFollow.map((r) => r.tmdbId).filter((id): id is string => id != null))
+  for (const st of KNOWN_ONLY_STATUSES) for (const r of await readList(api, st, 'shows')) if (r.tmdbId) showsKnown.add(r.tmdbId)
+  return { movies, showsFollow, showsKnown }
+}
 
 /** Fjärrens sett som saknas lokalt, en skrivning per sort (som SIMKL: en per titel frös en Shield). */
 function applyWatchedBaseline(host: SyncHost, rows: HistoryRow[], acceptPlay: (key: string, at: string | null) => boolean): number {
@@ -382,29 +404,38 @@ async function pushMissingWatched(api: WetrakrApi, host: SyncHost, rows: History
 }
 
 async function syncWatchlist(
-  api: WetrakrApi, host: SyncHost, localShows: LocalEntry[], localMovies: LocalEntry[], remote: PlanningRow[],
+  api: WetrakrApi, host: SyncHost, localShows: LocalEntry[], localMovies: LocalEntry[], remote: RemoteLists,
   snapshotIds: { shows: string[]; movies: string[] } | null, guard: () => void,
 ): Promise<{ changes: number; ids: { shows: string[]; movies: string[] } }> {
   const toEntry = (r: PlanningRow): RemoteEntry => ({ tmdbId: r.tmdbId!, imdbId: r.imdbId, title: r.title, posterUrl: null })
-  const remoteShows = remote.filter((r) => r.kind === 'show' && r.tmdbId).map(toEntry)
-  const remoteMovies = remote.filter((r) => r.kind === 'movie' && r.tmdbId).map(toEntry)
-  const showPlan = host.planWatchlistSync(localShows, remoteShows, snapshotIds?.shows ?? null, 'merge')
-  const moviePlan = host.planWatchlistSync(localMovies, remoteMovies, snapshotIds?.movies ?? null, 'merge')
+  const unique = (rows: PlanningRow[]) => [...new Map(rows.filter((r) => r.tmdbId).map((r) => [r.tmdbId!, r])).values()]
+  const followRows = unique(remote.showsFollow)
+  const statusOf = new Map(followRows.map((r) => [r.tmdbId!, r.status]))
+  // Serier: keepLocal — en serie som saknas hos WeTrakr tas aldrig bort lokalt.
+  const showPlan = host.planWatchlistSync(localShows, followRows.map(toEntry), snapshotIds?.shows ?? null, 'merge', { keepLocal: true })
+  const moviePlan = host.planWatchlistSync(localMovies, unique(remote.movies).map(toEntry), snapshotIds?.movies ?? null, 'merge')
+  // Aldrig Planerad för en serie WeTrakr redan har i ett annat läge (Klar,
+  // Avbruten …): det hade flyttat den. Och avföljning tar bara bort den ur Planerad.
+  const showAdds = showPlan.pushAdds.filter((e) => !remote.showsKnown.has(e.tmdbId))
+  const showRemoves = showPlan.pushRemoves.filter((e) => statusOf.get(e.tmdbId) === 'planning')
+  // En lokalt sedd film läggs inte i Planerad hos WeTrakr.
+  const watchedMovies = new Set(host.getWatchedMovies().map((m) => m.tmdbId).filter(Boolean))
+  const movieAdds = moviePlan.pushAdds.filter((e) => !watchedMovies.has(e.tmdbId))
   const send = async (path: '/sync/tracking' | '/sync/tracking/remove', kind: 'movie' | 'show', entries: RemoteEntry[]) => {
     if (!entries.length) return
     guard()
     must(await api.call('POST', path, { body: buildTrackingBody(entries.map((e) => ({ kind, tmdbId: e.tmdbId, imdbId: e.imdbId, status: 'planning' as const }))) }))
   }
-  await send('/sync/tracking', 'movie', moviePlan.pushAdds)
-  await send('/sync/tracking', 'show', showPlan.pushAdds)
+  await send('/sync/tracking', 'movie', movieAdds)
+  await send('/sync/tracking', 'show', showAdds)
   await send('/sync/tracking/remove', 'movie', moviePlan.pushRemoves)
-  await send('/sync/tracking/remove', 'show', showPlan.pushRemoves)
+  await send('/sync/tracking/remove', 'show', showRemoves)
   guard()
   if (showPlan.localAdds.length) host.addShows(showPlan.localAdds)
-  for (const id of showPlan.localRemoveIds) host.removeShow(id)
   if (moviePlan.localAdds.length) host.addMovies(moviePlan.localAdds)
   for (const id of moviePlan.localRemoveIds) host.removeMovie(id)
-  const changes = [showPlan, moviePlan].reduce((n, p) => n + p.pushAdds.length + p.pushRemoves.length + p.localAdds.length + p.localRemoveIds.length, 0)
+  const changes = movieAdds.length + showAdds.length + moviePlan.pushRemoves.length + showRemoves.length
+    + showPlan.localAdds.length + moviePlan.localAdds.length + moviePlan.localRemoveIds.length
   return { changes, ids: { shows: showPlan.nextIds, movies: moviePlan.nextIds } }
 }
 
@@ -433,7 +464,10 @@ async function applyJournal(
   type Watched = { kind: 'movie'; tmdbId: string | null; imdbId: string | null; watchedAt: string | null } | { kind: 'episode'; tmdbId: string; season: number; episode: number; watchedAt: string | null }
   const watched = new Map<string, { add: boolean; item: Watched; at: string }>()
   const planning = new Map<string, { add: boolean; kind: 'movie' | 'show'; entry: RemoteEntry }>()
+  /** Filmer som setts i den här omgången — oavsett reglaget för sett (se planning nedan). */
+  const watchedMovieIds = new Set<string>()
   for (const e of [...entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    if (e.category === 'watched' && e.type === 'movie' && e.status !== 'removed' && e.tmdbId) watchedMovieIds.add(e.tmdbId)
     if (e.category === 'watched' && ctx.wantWatched) {
       let key: string | null = null
       let item: Watched | null = null
@@ -448,8 +482,14 @@ async function applyJournal(
         }
       }
       if (key && item) watched.set(key, { add: e.status !== 'removed', item, at: e.at })
-    } else if (e.category === 'planning' && ctx.wantWatchlist && e.tmdbId && (e.type === 'movie' || e.type === 'show')) {
-      planning.set(`${e.type}:${e.tmdbId}`, { add: e.status !== 'removed', kind: e.type, entry: { tmdbId: e.tmdbId, imdbId: e.imdbId, title: '', posterUrl: null } })
+    } else if (ctx.wantWatchlist && e.tmdbId && e.type === 'show') {
+      // Serier: ett följläge in = följd; Avbruten in = avföljd. Att LÄMNA ett
+      // läge (Planerad → Tittar på vid första avsnittet) är ingen avföljning.
+      const entry = { tmdbId: e.tmdbId, imdbId: e.imdbId, title: e.title, posterUrl: null }
+      if (e.status !== 'removed' && SHOW_FOLLOW_CATEGORIES.has(e.category)) planning.set(`show:${e.tmdbId}`, { add: true, kind: 'show', entry })
+      else if (e.status !== 'removed' && e.category === 'dropped') planning.set(`show:${e.tmdbId}`, { add: false, kind: 'show', entry })
+    } else if (ctx.wantWatchlist && e.tmdbId && e.type === 'movie' && e.category === 'planning') {
+      planning.set(`movie:${e.tmdbId}`, { add: e.status !== 'removed', kind: 'movie', entry: { tmdbId: e.tmdbId, imdbId: e.imdbId, title: e.title, posterUrl: null } })
     }
   }
   ctx.guard()
@@ -481,7 +521,9 @@ async function applyJournal(
   const haveMovies = new Set(host.getMovies().map((x) => x.tmdbId))
   const addShows: RemoteEntry[] = []
   const addMovies: RemoteEntry[] = []
+  // En film som lämnade Planerad för att den setts ligger kvar i Lumovis lista.
   for (const { add, kind, entry } of planning.values()) {
+    if (!add && kind === 'movie' && watchedMovieIds.has(entry.tmdbId)) continue
     const have = kind === 'movie' ? haveMovies : haveShows
     if (add && !have.has(entry.tmdbId)) (kind === 'movie' ? addMovies : addShows).push(entry)
     else if (!add && have.has(entry.tmdbId)) {
