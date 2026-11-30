@@ -16,6 +16,8 @@ const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ?
 export function createStats(deps: {
   api: Pick<WetrakrApi, 'call' | 'pausedUntil'>
   hasAuth(): boolean
+  /** Listcachens generation — ett svar som kom efter frånkoppling skrivs inte. */
+  generation?(): number
   readJson<T>(key: string): T | null
   writeJson(key: string, value: unknown): void
   now(): number
@@ -25,12 +27,14 @@ export function createStats(deps: {
       if (!deps.hasAuth()) return null
       const cached = deps.readJson<{ at: number; stats: WetrakrStats }>(KEY)
       if (cached && deps.now() - cached.at < TTL) return cached.stats
+      const gen = deps.generation?.() ?? 0
       const [time, ratings, favorites, friends] = await Promise.all([
         deps.api.call<unknown>('GET', '/account/stats/watched-time'),
         deps.api.call<unknown>('GET', '/sync/ratings/counters'),
         deps.api.call<unknown>('GET', '/sync/favorites/counters'),
         deps.api.call<unknown>('GET', '/account/friends'),
       ])
+      if ((deps.generation?.() ?? 0) !== gen) return null
       if (!time.ok) return cached?.stats ?? null
       const t = obj(time.data)
       const stats: WetrakrStats = {
@@ -41,7 +45,8 @@ export function createStats(deps: {
         favorites: favorites.ok ? n(obj(favorites.data)?.all) : 0,
         friends: friends.ok && Array.isArray(friends.data) ? friends.data.length : 0,
       }
-      deps.writeJson(KEY, { at: deps.now(), stats })
+      // Föll en räknare visas nollan nu, men cachas inte en timme.
+      if (ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY, { at: deps.now(), stats })
       return stats
     },
   }

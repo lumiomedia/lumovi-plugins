@@ -1,16 +1,22 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { PillBtn, TOKENS, resolvePluginText, useLang, type MediaDetailsActionProps } from '@/lib/plugin-sdk'
-import { hasAuth, listSource, titleApi } from './host'
-import { createPanelController, titleRef, type PanelState } from './panel-controller'
+import { PillBtn, TOKENS, openExternalUrl, resolvePluginText, useLang, type MediaDetailsActionProps } from '@/lib/plugin-sdk'
+import { forgetLists, hasAuth, onAuthChanged, titleApi } from './host'
+import { commentCredit, createPanelController, titleRef, type PanelState } from './panel-controller'
 import { fill, S, type Text } from './strings'
 
 /// Detaljsidans WeTrakr-knapp och panel (steg 3). All logik bor i
 /// panel-controller.ts; här ritas bara läget.
 
-const ERRORS: Record<string, Text> = { paused: S.panelErrorPaused, limit: S.panelErrorLimit }
+const ERRORS: Record<string, Text> = {
+  paused: S.panelErrorPaused,
+  'limit-note': S.panelErrorLimit,
+  'limit-list': S.panelErrorLimitList,
+  'note-empty': S.panelErrorNoteEmpty,
+  load: S.panelErrorLoad,
+}
 
 export function WetrakrDetailsButton({ item, className }: MediaDetailsActionProps) {
   const { lang } = useLang()
@@ -33,26 +39,42 @@ export function WetrakrDetailsButton({ item, className }: MediaDetailsActionProp
   )
 }
 
+/** Händelser från panelen ska inte nå detaljsidan under (svep tillbaka, rullning). */
+const stop = (event: SyntheticEvent) => event.stopPropagation()
+
 function Panel({ tmdbId, kind, title, onClose }: { tmdbId: string; kind: 'movie' | 'show'; title: string; onClose: () => void }) {
   const { lang } = useLang()
   const tx = (text: Text) => resolvePluginText(text, lang)
-  const authed = hasAuth()
+  // Inloggningen kan ändras medan panelen är öppen (utgången session, frånkoppling).
+  const authed = useSyncExternalStore(onAuthChanged, hasAuth, hasAuth)
   const controller = useMemo(
-    () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists: (prefixes) => listSource.forgetLists(prefixes) }),
+    () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists }),
     [tmdbId, kind],
   )
   const state = useSyncExternalStore(controller.subscribe, controller.get, controller.get)
   useEffect(() => { if (authed) void controller.open() }, [controller, authed])
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Fångstfasen: detaljsidans egen Escape-lyssnare kör annars först och
+    // stänger sidan under panelen. preventDefault säger åt den att stå ner.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
   return (
     <div
       data-wetrakr-panel=""
       onClick={onClose}
+      onWheel={stop}
+      onPointerDown={stop}
+      onTouchStart={stop}
+      onTouchMove={stop}
+      onKeyDown={stop}
       style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(2,6,23,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
       <div
@@ -77,14 +99,19 @@ function Panel({ tmdbId, kind, title, onClose }: { tmdbId: string; kind: 'movie'
 type Controller = ReturnType<typeof createPanelController>
 
 function Body({ state, controller, tx, lang }: { state: PanelState; controller: Controller; tx: (t: Text) => string; lang: string }) {
-  const [noteText, setNoteText] = useState<string | null>(null)
-  const [noteSpoiler, setNoteSpoiler] = useState(false)
   if (state.phase === 'loading' || state.phase === 'idle') return <Muted>{tx(S.panelLoading)}</Muted>
-  if (state.phase === 'missing' || !state.title) return <Muted>{tx(S.panelMissing)}</Muted>
+  if (state.phase === 'missing') return <Muted>{tx(S.panelMissing)}</Muted>
+  if (state.phase === 'error' || !state.title) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+        <Muted>{tx(ERRORS[state.error ?? 'load'] ?? S.panelErrorLoad)}</Muted>
+        <PillBtn onClick={() => { void controller.open() }}>{tx(S.panelRetry)}</PillBtn>
+      </div>
+    )
+  }
   const t = state.title
   const number = (n: number, digits = 0) => n.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
   const errorText = state.error ? tx(ERRORS[state.error] ?? S.panelErrorGeneric) : null
-  const editing = noteText ?? state.note.text
 
   return (
     <>
@@ -104,6 +131,7 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
               type="button"
               data-wetrakr-rate={value}
               aria-pressed={t.mine.rating === value}
+              disabled={state.writing.rating}
               onClick={() => { void controller.rate(value) }}
               style={{ width: 34, height: 34, borderRadius: 999, cursor: 'pointer', fontWeight: 600, border: '1px solid rgba(255,255,255,.14)', color: '#fff', background: t.mine.rating != null && value <= t.mine.rating ? 'rgba(245,197,24,.85)' : 'rgba(255,255,255,.05)' }}
             >
@@ -119,6 +147,7 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
           type="button"
           data-wetrakr-favorite=""
           aria-pressed={t.mine.favorite}
+          disabled={state.writing.favorite}
           onClick={() => { void controller.toggleFavorite() }}
           style={{ alignSelf: 'flex-start', borderRadius: 999, padding: '6px 14px', cursor: 'pointer', color: '#fff', border: '1px solid rgba(255,255,255,.14)', background: t.mine.favorite ? 'rgba(255,90,106,.8)' : 'rgba(255,255,255,.05)' }}
         >
@@ -131,7 +160,7 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {t.lists.map((list) => (
               <label key={list.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, cursor: 'pointer' }}>
-                <input type="checkbox" checked={list.included} onChange={() => controller.toggleList(list.id)} />
+                <input type="checkbox" checked={list.included} disabled={state.busy} onChange={() => controller.toggleList(list.id)} />
                 {list.name}
               </label>
             ))}
@@ -146,19 +175,19 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <textarea
-              value={editing}
+              value={state.note.draftText}
               maxLength={10_000}
-              onChange={(event) => setNoteText(event.target.value)}
+              onChange={(event) => controller.editNote(event.target.value)}
               rows={3}
               style={{ width: '100%', borderRadius: 10, padding: 10, background: 'rgba(255,255,255,.05)', color: '#fff', border: '1px solid rgba(255,255,255,.1)', fontSize: 13.5 }}
             />
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
-              <input type="checkbox" checked={noteText != null ? noteSpoiler : state.note.spoiler} onChange={(event) => { if (noteText == null) setNoteText(state.note.text); setNoteSpoiler(event.target.checked) }} />
+              <input type="checkbox" checked={state.note.draftSpoiler} onChange={(event) => controller.setNoteSpoiler(event.target.checked)} />
               {tx(S.panelNoteSpoiler)}
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <PillBtn variant="accent" onClick={() => { void controller.saveNote(editing, noteText != null ? noteSpoiler : state.note.spoiler).then(() => setNoteText(null)) }}>{tx(S.panelSave)}</PillBtn>
-              {state.note.text ? <PillBtn onClick={() => { void controller.removeNote().then(() => setNoteText(null)) }}>{tx(S.panelRemove)}</PillBtn> : null}
+              <PillBtn variant="accent" onClick={() => { void controller.saveNote() }}>{tx(S.panelSave)}</PillBtn>
+              {state.note.text ? <PillBtn onClick={() => { void controller.removeNote() }}>{tx(S.panelRemove)}</PillBtn> : null}
             </div>
             <Muted>{tx(S.panelNoteHint)}</Muted>
           </div>
@@ -179,11 +208,23 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
           {state.comments.comments.length === 0 ? <Muted>{tx(S.panelNoComments)}</Muted> : state.comments.comments.map((comment) => (
             <div key={comment.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,255,255,.035)' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: TOKENS.textMute }}>{comment.author}</div>
-              {comment.spoiler && !state.revealed.has(comment.id) ? (
-                <button type="button" onClick={() => controller.reveal(comment.id)} style={{ alignSelf: 'flex-start', fontSize: 12.5, color: TOKENS.textDim, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                  {tx(S.panelSpoiler)}
-                </button>
-              ) : <div style={{ fontSize: 13.5, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{comment.text}</div>}
+              {comment.spoiler && !state.revealed.has(String(comment.id)) ? (
+                <SpoilerButton label={tx(S.panelSpoiler)} onReveal={() => controller.reveal(comment.id)} />
+              ) : (
+                <div style={{ fontSize: 13.5, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>
+                  {comment.parts.map((part, index) => (part.spoiler && !state.revealed.has(`${comment.id}:${index}`)
+                    ? <SpoilerButton key={index} inline label={tx(S.panelSpoiler)} onReveal={() => controller.reveal(`${comment.id}:${index}`)} />
+                    : <span key={index}>{part.text}</span>))}
+                </div>
+              )}
+              {/* Varje kommentar krediterar sin källa och länkar till den på wetrakr.com (WeTrakrs villkor). */}
+              <a
+                href={comment.url}
+                onClick={(event) => { event.preventDefault(); void openExternalUrl(comment.url) }}
+                style={{ fontSize: 11.5, color: TOKENS.textDim, cursor: 'pointer', alignSelf: 'flex-start' }}
+              >
+                {commentCredit(comment.source, lang)} ↗
+              </a>
             </div>
           ))}
         </Section>
@@ -192,6 +233,18 @@ function Body({ state, controller, tx, lang }: { state: PanelState; controller: 
       {/* Attribution (WeTrakrs villkor). */}
       <div style={{ fontSize: 11.5, color: TOKENS.textDim }}>{tx(S.dataFromWetrakr)}</div>
     </>
+  )
+}
+
+function SpoilerButton({ label, onReveal, inline = false }: { label: string; onReveal: () => void; inline?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onReveal}
+      style={{ display: inline ? 'inline' : 'block', fontSize: 12.5, color: TOKENS.textDim, background: 'rgba(255,255,255,.06)', border: 'none', borderRadius: 6, cursor: 'pointer', padding: '0 6px' }}
+    >
+      {label}
+    </button>
   )
 }
 

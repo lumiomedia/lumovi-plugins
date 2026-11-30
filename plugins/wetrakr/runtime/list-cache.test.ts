@@ -75,3 +75,13 @@ describe('listcachen: kontobyte utan frånkoppling (I3)', () => {
     expect(cache.readJson('wetrakr_list_account')).toBe('45')
   })
 })
+
+describe('listcachen: planen trängs aldrig ut (M9)', () => {
+  it('wetrakr_list_plan överlever taket', () => {
+    const s = store()
+    const cache = createListCache(s)
+    cache.writeJson('wetrakr_list_plan', 'vip')
+    for (let i = 0; i < 250; i += 1) cache.writeJson(`wetrakr_list_items_list:${i}`, { i })
+    expect(cache.readJson('wetrakr_list_plan')).toBe('vip')
+  })
+})

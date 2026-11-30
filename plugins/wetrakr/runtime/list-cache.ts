@@ -7,6 +7,8 @@ const ACCOUNT_KEY = `${LIST_CACHE_PREFIX}account`
 const CAL_PREFIX = `${LIST_CACHE_PREFIX}cal_`
 /** Kalendermånader som sparas; äldre faller bort (de visas sällan igen). */
 const MAX_CAL = 12
+/** Nycklar som taket aldrig tar: planen läses bara om vid nästa anslutningskoll. */
+const PINNED = new Set([`${LIST_CACHE_PREFIX}plan`])
 /** Hela cachen: en lista man klistrat in eller sett trenda en gång ska inte ligga kvar för alltid. */
 const MAX_KEYS = 200
 
@@ -42,7 +44,7 @@ export function createListCache(store: {
       const evict = (victim: string) => { store.writeJson(victim, null); known = known.filter((k) => k !== victim) }
       const cal = known.filter((k) => k.startsWith(CAL_PREFIX))
       for (const victim of cal.slice(0, Math.max(0, cal.length - MAX_CAL))) evict(victim)
-      while (known.length > MAX_KEYS) evict(known[0]!)
+      while (known.filter((k) => !PINNED.has(k)).length > MAX_KEYS) evict(known.find((k) => !PINNED.has(k))!)
       store.writeJson(LIST_INDEX_KEY, known)
     },
     clear(): void {

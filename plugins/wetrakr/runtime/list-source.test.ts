@@ -419,3 +419,18 @@ describe('listkällan: granskning steg 2', () => {
     expect(Object.keys(stores.a!.get('wetrakr_list_meta') as object).length).toBeLessThanOrEqual(200)
   })
 })
+
+describe('listkällan: granskning steg 3 (M1)', () => {
+  it('ett svar som startade före forgetLists skriver inte tillbaka det gamla', async () => {
+    let release: ((r: ApiResult<unknown>) => void) | undefined
+    const { source, stores, replies } = setup({ replies: { '/sync/favorites/movies': () => new Promise((r) => { release = r }) } })
+    const pending = source.loadList('favorites:movies')
+    while (!release) await new Promise((r) => setTimeout(r, 0))
+    source.forgetLists(['favorites:'])
+    release(ok([movie(1, 10, 'Gammal')]))
+    await pending
+    expect(stores.a!.has('wetrakr_list_items_favorites:movies')).toBe(false)
+    replies['/sync/favorites/movies'] = ok([movie(2, 20, 'Ny')])
+    expect((await source.loadList('favorites:movies')).map((i) => i.title)).toEqual(['Ny'])
+  })
+})

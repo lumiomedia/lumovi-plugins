@@ -168,7 +168,7 @@ describe('kommentarer', () => {
     const { api } = setup({
       'GET /movies/126/comments': ok([{ id: 80055, text: 'Great pacing.', spoiler: true, comment_added_at: '2026-07-30T18:45:37.615Z', user: { info: { username: 'reelrachel', display_name: 'Rachel' } } }]),
     })
-    expect(await api.loadComments(126, 'movie')).toEqual({ enabled: true, comments: [{ id: 80055, author: 'Rachel', text: 'Great pacing.', spoiler: true, at: '2026-07-30T18:45:37.615Z' }] })
+    expect(await api.loadComments(126, 'movie')).toEqual({ enabled: true, comments: [{ id: 80055, author: 'Rachel', text: 'Great pacing.', parts: [{ text: 'Great pacing.', spoiler: false }], spoiler: true, source: 'wetrakr', url: 'https://wetrakr.com/comments/80055', at: '2026-07-30T18:45:37.615Z' }] })
   })
 
   it('COMMENTS_NOT_ENABLED: avsnittet av, och frågas inte igen', async () => {
@@ -185,5 +185,53 @@ describe('anteckningar och profiler', () => {
     expect(await s.api.findNote('155', 'movie')).toEqual({ text: 'A:s', spoiler: false })
     s.state.scope = 'b'
     expect(await s.api.findNote('155', 'movie')).toBeNull()
+  })
+})
+
+describe('granskning steg 3: titel-API', () => {
+  it('inbäddade [spoiler]-delar och HTML delas upp; källan och länken följer med (I1, I2)', async () => {
+    const { api } = setup({
+      'GET /movies/126/comments': ok([{ id: 7, source: 'tvtime', spoiler: false, text: 'Loved it.<br>[spoiler]Bruce dies[/spoiler] <b>Wow</b>', user: { info: { username: 'anna' } } }]),
+    })
+    const { comments } = await api.loadComments(126, 'movie')
+    expect(comments[0]).toMatchObject({
+      author: 'anna', source: 'tvtime', url: 'https://wetrakr.com/comments/7', spoiler: false,
+      parts: [{ text: 'Loved it.\n', spoiler: false }, { text: 'Bruce dies', spoiler: true }, { text: ' Wow', spoiler: false }],
+    })
+  })
+
+  it('tillfälligt fel skiljs från "finns inte" (I8)', async () => {
+    expect(await setup({ 'GET /media/external/tmdb/155': fail(404) }).api.loadTitleResult('155', 'movie')).toEqual({ ok: false, reason: 'missing' })
+    expect(await setup({ 'GET /media/external/tmdb/155': fail(429) }).api.loadTitleResult('155', 'movie')).toEqual({ ok: false, reason: 'paused' })
+    expect(await setup({ ...titleReplies, 'GET /movies/126': fail(500) }).api.loadTitleResult('155', 'movie')).toEqual({ ok: false, reason: 'error' })
+    expect((await setup(titleReplies).api.loadTitleResult('155', 'movie')).ok).toBe(true)
+  })
+
+  it('forget() glömmer anteckningarna (nästa konto ser aldrig förra kontots) (I7)', async () => {
+    let text = 'A:s hemliga'
+    const s = setup({ 'GET /sync/notes/movies': () => ok([{ id: 1, text, spoiler: false, movie: { ids: { tmdb: 155 } } }]) })
+    expect((await s.api.findNote('155', 'movie'))?.text).toBe('A:s hemliga')
+    s.api.forget()
+    text = 'B:s'
+    expect((await s.api.findNote('155', 'movie'))?.text).toBe('B:s')
+  })
+
+  it('samlingen: ett delvis fel men nytt läge i svaret räknas som sparat (M2)', async () => {
+    const { api } = setup({ 'POST /sync/tracking/collections/12': ok({ status: 'planning', watched_movies: 0, released_movies: 4, errored: { movies: [{ id: 1 }] } }) })
+    expect(await api.planCollection(12)).toEqual({ ok: true, collection: { status: 'planning', watched: 0, released: 4 } })
+  })
+
+  it('anteckningssökningen täcker VIP-taket (1 000 anteckningar = 50 sidor) (M3)', async () => {
+    const page = (p: number) => Array.from({ length: 20 }, (_, i) => ({ id: p * 100 + i, text: 'x', movie: { ids: { tmdb: 1_000_000 + p * 100 + i } } }))
+    const { api, calls } = setup({ 'GET /sync/notes/movies': (c) => (Number(c.query?.page) === 50 ? ok([{ id: 1, text: 'sist', movie: { ids: { tmdb: 155 } } }]) : ok(page(Number(c.query?.page)))) })
+    expect((await api.findNote('155', 'movie'))?.text).toBe('sist')
+    expect(calls).toHaveLength(50)
+  })
+
+  it('id-cachen har ett tak (M11)', async () => {
+    const { api, calls } = setup({})
+    for (let i = 0; i < 520; i += 1) await api.resolveWtId(String(i), 'movie')
+    await api.resolveWtId('0', 'movie')
+    expect(calls).toHaveLength(521)
   })
 })

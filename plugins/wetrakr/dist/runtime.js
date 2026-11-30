@@ -15588,6 +15588,11 @@
     if (host) host();
     else notifyCalendarSourcesChanged();
   }
+  function notifyPluginRegistryChanged2() {
+    const host = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.notifyPluginRegistryChanged;
+    if (host) host();
+    else notifyPluginRegistryChanged();
+  }
   function waitForStartIdle2() {
     const host = typeof window !== "undefined" ? window.__lumioPluginRuntime?.sdk?.waitForStartIdle : void 0;
     return host ? host() : waitForStartIdle();
@@ -16329,6 +16334,10 @@
     panelErrorPaused: { en: "WeTrakr asked us to wait. Try again in a moment.", sv: "WeTrakr bad oss v\xE4nta. F\xF6rs\xF6k igen om en stund.", de: "WeTrakr bat uns zu warten. Versuche es gleich noch einmal.", fr: "WeTrakr nous demande de patienter. R\xE9essayez dans un instant.", es: "WeTrakr pidi\xF3 esperar. Int\xE9ntalo en un momento." },
     panelErrorLimit: { en: "Your WeTrakr plan is full (free accounts keep 100 notes).", sv: "Din WeTrakr-plan \xE4r full (gratiskonton har 100 anteckningar).", de: "Dein WeTrakr-Plan ist voll (kostenlose Konten haben 100 Notizen).", fr: "Votre forfait WeTrakr est plein (100 notes pour un compte gratuit).", es: "Tu plan de WeTrakr est\xE1 lleno (las cuentas gratis tienen 100 notas)." },
     panelErrorGeneric: { en: "WeTrakr did not save that. Try again.", sv: "WeTrakr sparade inte det. F\xF6rs\xF6k igen.", de: "WeTrakr hat das nicht gespeichert. Versuche es erneut.", fr: "WeTrakr n\u2019a pas enregistr\xE9. R\xE9essayez.", es: "WeTrakr no lo guard\xF3. Int\xE9ntalo de nuevo." },
+    panelErrorLimitList: { en: "That list is full on your WeTrakr plan.", sv: "Listan \xE4r full p\xE5 din WeTrakr-plan.", de: "Diese Liste ist in deinem WeTrakr-Plan voll.", fr: "Cette liste est pleine avec votre forfait WeTrakr.", es: "Esa lista est\xE1 llena en tu plan de WeTrakr." },
+    panelErrorNoteEmpty: { en: "Write something first.", sv: "Skriv n\xE5got f\xF6rst.", de: "Schreibe zuerst etwas.", fr: "\xC9crivez quelque chose d\u2019abord.", es: "Escribe algo primero." },
+    panelErrorLoad: { en: "WeTrakr could not be reached.", sv: "WeTrakr gick inte att n\xE5.", de: "WeTrakr ist nicht erreichbar.", fr: "WeTrakr est injoignable.", es: "No se pudo contactar con WeTrakr." },
+    panelRetry: { en: "Try again", sv: "F\xF6rs\xF6k igen", de: "Erneut versuchen", fr: "R\xE9essayer", es: "Reintentar" },
     listSourceLabel: { en: "WeTrakr lists", sv: "WeTrakr-listor", de: "WeTrakr-Listen", fr: "Listes WeTrakr", es: "Listas de WeTrakr" }
   };
   function pick2(text2, lang) {
@@ -16540,6 +16549,7 @@
     const gen = () => deps.generation?.() ?? 0;
     const failedIds = /* @__PURE__ */ new Set();
     const loadedIds = /* @__PURE__ */ new Set();
+    const forgotten = /* @__PURE__ */ new Map();
     let catalogJob = null;
     const attribution = (owner) => owner ? `${pick2(S.pluginName, deps.lang())} \xB7 ${owner}` : pick2(S.pluginName, deps.lang());
     function readMeta() {
@@ -16650,9 +16660,10 @@
       const running2 = inflight2.get(key);
       if (running2) return running2;
       const startGen = gen();
+      const startForgotten = forgotten.get(id) ?? 0;
       const job = (async () => {
         const result = await fetchItems(parsed);
-        if (deps.scope() !== scope || gen() !== startGen) return null;
+        if (deps.scope() !== scope || gen() !== startGen || (forgotten.get(id) ?? 0) !== startForgotten) return null;
         const region = result.region ? { region: result.region } : {};
         if (result.ok) {
           const items2 = result.map ? result.map(result.data) : [];
@@ -16686,10 +16697,14 @@
           ...Object.keys(DISCOVER).flatMap((k) => [`discover:${k}:movie`, `discover:${k}:show`]),
           "upcoming"
         ];
+        let waitTimer;
         const catalog = await Promise.race([
           loadCatalog().catch(() => null),
-          new Promise((resolve) => setTimeout(() => resolve(deps.readJson(CATALOG_KEY)), CATALOG_WAIT_MS))
+          new Promise((resolve) => {
+            waitTimer = setTimeout(() => resolve(deps.readJson(CATALOG_KEY)), CATALOG_WAIT_MS);
+          })
         ]);
+        clearTimeout(waitTimer);
         const vip = isVip(deps.plan());
         const meta = [];
         const add = (prefix, rows, group) => {
@@ -16746,7 +16761,10 @@
       forgetLists(prefixes) {
         const ids2 = /* @__PURE__ */ new Set([...loadedIds, ...Object.keys(readMeta()), "favorites:movies", "favorites:shows", "ratings:movies", "ratings:shows"]);
         for (const id of ids2) {
-          if (prefixes.some((prefix) => id.startsWith(prefix))) deps.writeJson(itemsKey(id), null);
+          if (!prefixes.some((prefix) => id.startsWith(prefix))) continue;
+          forgotten.set(id, (forgotten.get(id) ?? 0) + 1);
+          deps.writeJson(itemsKey(id), null);
+          for (const key of [...inflight2.keys()]) if (key.endsWith(`|${id}`)) inflight2.delete(key);
         }
       },
       describeList(id) {
@@ -16859,6 +16877,7 @@
   var ACCOUNT_KEY = `${LIST_CACHE_PREFIX}account`;
   var CAL_PREFIX = `${LIST_CACHE_PREFIX}cal_`;
   var MAX_CAL = 12;
+  var PINNED = /* @__PURE__ */ new Set([`${LIST_CACHE_PREFIX}plan`]);
   var MAX_KEYS = 200;
   function createListCache(store2) {
     const index2 = () => store2.readJson(LIST_INDEX_KEY) ?? [];
@@ -16885,7 +16904,7 @@
         };
         const cal = known.filter((k) => k.startsWith(CAL_PREFIX));
         for (const victim of cal.slice(0, Math.max(0, cal.length - MAX_CAL))) evict(victim);
-        while (known.length > MAX_KEYS) evict(known[0]);
+        while (known.filter((k) => !PINNED.has(k)).length > MAX_KEYS) evict(known.find((k) => !PINNED.has(k)));
         store2.writeJson(LIST_INDEX_KEY, known);
       },
       clear() {
@@ -16921,12 +16940,14 @@
         if (!deps.hasAuth()) return null;
         const cached2 = deps.readJson(KEY6);
         if (cached2 && deps.now() - cached2.at < TTL2) return cached2.stats;
+        const gen = deps.generation?.() ?? 0;
         const [time, ratings, favorites, friends] = await Promise.all([
           deps.api.call("GET", "/account/stats/watched-time"),
           deps.api.call("GET", "/sync/ratings/counters"),
           deps.api.call("GET", "/sync/favorites/counters"),
           deps.api.call("GET", "/account/friends")
         ]);
+        if ((deps.generation?.() ?? 0) !== gen) return null;
         if (!time.ok) return cached2?.stats ?? null;
         const t = obj4(time.data);
         const stats2 = {
@@ -16937,7 +16958,7 @@
           favorites: favorites.ok ? n(obj4(favorites.data)?.all) : 0,
           friends: friends.ok && Array.isArray(friends.data) ? friends.data.length : 0
         };
-        deps.writeJson(KEY6, { at: deps.now(), stats: stats2 });
+        if (ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY6, { at: deps.now(), stats: stats2 });
         return stats2;
       }
     };
@@ -16972,7 +16993,28 @@
   var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
   var int3 = (v) => typeof v === "number" && Number.isInteger(v) ? v : null;
   var plural = (kind) => kind === "movie" ? "movies" : "shows";
-  var NOTE_PAGES = 10;
+  var NOTE_PAGES = 50;
+  var ID_CACHE_MAX = 500;
+  var NOTE_CACHE_MAX = 200;
+  function plainText(html) {
+    return html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>\s*<p[^>]*>/gi, "\n\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  }
+  function commentParts(raw) {
+    const parts = [];
+    const re = /\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi;
+    let last2 = 0;
+    let m;
+    while (m = re.exec(raw)) {
+      if (m.index > last2) parts.push({ text: plainText(raw.slice(last2, m.index)), spoiler: false });
+      parts.push({ text: plainText(m[1] ?? ""), spoiler: true });
+      last2 = m.index + m[0].length;
+    }
+    if (last2 < raw.length) parts.push({ text: plainText(raw.slice(last2)), spoiler: false });
+    return parts.filter((part) => part.text !== "");
+  }
+  function capped(map, max) {
+    while (map.size > max) map.delete(map.keys().next().value);
+  }
   var NOTE_PAGE_SIZE = 20;
   function rejected(data) {
     const d = obj5(data);
@@ -16994,15 +17036,27 @@
     const noteKey = (kind, tmdbId) => `${deps.scope() ?? ""}|${kind}:${tmdbId}`;
     async function resolveWtId(tmdbId, kind) {
       const key = `${kind}:${tmdbId}`;
-      if (ids2.has(key)) return ids2.get(key);
+      return (await lookup2(tmdbId, kind)).id;
+    }
+    async function lookup2(tmdbId, kind) {
+      const key = `${kind}:${tmdbId}`;
+      if (ids2.has(key)) {
+        const id2 = ids2.get(key);
+        return id2 == null ? { id: id2, reason: "missing" } : { id: id2 };
+      }
       const result = await deps.api.call("GET", `/media/external/tmdb/${tmdbId}`, { query: { type: kind } });
       if (!result.ok) {
-        if (result.status === 404) ids2.set(key, null);
-        return null;
+        if (result.status === 404) {
+          ids2.set(key, null);
+          capped(ids2, ID_CACHE_MAX);
+          return { id: null, reason: "missing" };
+        }
+        return { id: null, reason: result.status === 429 ? "paused" : "error" };
       }
       const id = int3(obj5(result.data)?.id);
       ids2.set(key, id);
-      return id;
+      capped(ids2, ID_CACHE_MAX);
+      return id == null ? { id, reason: "missing" } : { id };
     }
     async function write5(path, body) {
       if (!deps.hasAuth()) return { ok: false, error: "auth" };
@@ -17019,30 +17073,40 @@
     const item = (tmdbId, extra = {}) => ({ ids: { tmdb: Number(tmdbId) }, ...extra });
     return {
       resolveWtId,
+      /** Glöm det som hör till kontot (anteckningar) — vid frånkoppling och kontobyte. */
+      forget() {
+        notes.clear();
+      },
       async loadTitleState(tmdbId, kind) {
-        if (!deps.hasAuth()) return null;
+        const r = await this.loadTitleResult(tmdbId, kind);
+        return r.ok ? r.state : null;
+      },
+      async loadTitleResult(tmdbId, kind) {
+        if (!deps.hasAuth()) return { ok: false, reason: "auth" };
         const scope = deps.scope();
-        const wtId = await resolveWtId(tmdbId, kind);
-        if (wtId == null) return null;
+        const found = await lookup2(tmdbId, kind);
+        if (found.id == null) return { ok: false, reason: found.reason ?? "missing" };
+        const wtId = found.id;
         const base = `/${plural(kind)}/${wtId}`;
         const [details, rating, lists] = await Promise.all([
           deps.api.call("GET", base, { query: { extended: "interactions" } }),
           deps.api.call("GET", `${base}/rating`),
           deps.api.call("GET", `/sync/lists/item/${kind}/${wtId}`)
         ]);
-        if (deps.scope() !== scope || !details.ok) return null;
+        if (deps.scope() !== scope) return { ok: false, reason: "stale" };
+        if (!details.ok) return { ok: false, reason: details.status === 429 ? "paused" : details.status === 404 ? "missing" : "error" };
         const d = obj5(details.data);
         const user = obj5(obj5(d?.interactions)?.user);
         const collectionId = kind === "movie" ? int3(obj5(d?.belongs_to_collection)?.id) : null;
         let collection = null;
         if (collectionId != null) {
           const c = await deps.api.call("GET", `/sync/tracking/collections/${collectionId}`);
-          if (deps.scope() !== scope) return null;
+          if (deps.scope() !== scope) return { ok: false, reason: "stale" };
           if (c.ok) collection = collectionOf(c.data);
         }
         const r = rating.ok ? obj5(rating.data) : null;
         const communityRating = num(r?.rating);
-        return {
+        return { ok: true, state: {
           wtId,
           community: communityRating != null ? { rating: communityRating, votes: int3(r?.votes) ?? 0 } : null,
           mine: { rating: num(obj5(user?.rating)?.rating), favorite: obj5(user?.favorite)?.value === true },
@@ -17054,7 +17118,7 @@
             const name = str4(l?.name);
             return id != null && name ? [{ id, name, included: l?.included === true }] : [];
           }) : []
-        };
+        } };
       },
       async loadComments(wtId, kind) {
         if (commentsDisabled || !deps.hasAuth()) return { enabled: false, comments: [] };
@@ -17069,7 +17133,19 @@
           const text2 = str4(c?.text);
           const info = obj5(obj5(c?.user)?.info);
           const author = str4(info?.display_name) ?? str4(info?.username);
-          return id != null && text2 && author ? [{ id, author, text: text2, spoiler: c?.spoiler === true, at: str4(c?.comment_added_at) }] : [];
+          if (id == null || !text2 || !author) return [];
+          const parts = commentParts(text2);
+          if (parts.length === 0) return [];
+          return [{
+            id,
+            author,
+            text: parts.map((p) => p.text).join(""),
+            parts,
+            spoiler: c?.spoiler === true,
+            source: str4(c?.source) ?? "wetrakr",
+            url: `https://wetrakr.com/comments/${id}`,
+            at: str4(c?.comment_added_at)
+          }];
         });
         return { enabled: true, comments };
       },
@@ -17089,6 +17165,7 @@
             if (String(value) === tmdbId && str4(n2?.text)) {
               const found = { text: str4(n2?.text), spoiler: n2?.spoiler === true };
               notes.set(key, found);
+              capped(notes, NOTE_CACHE_MAX);
               return found;
             }
           }
@@ -17122,8 +17199,12 @@
         return r;
       },
       async planCollection(collectionId) {
-        const r = await write5(`/sync/tracking/collections/${collectionId}`, { status: "planning" });
-        return r.ok ? { ok: true, collection: collectionOf(r.data) } : { ok: false, error: r.error };
+        if (!deps.hasAuth()) return { ok: false, error: "auth" };
+        const result = await deps.api.call("POST", `/sync/tracking/collections/${collectionId}`, { body: { status: "planning" }, idempotencyKey: deps.newKey() });
+        if (!result.ok) return { ok: false, error: result.status === 429 ? "paused" : result.error };
+        const collection = collectionOf(result.data);
+        if (collection?.status) return { ok: true, collection };
+        return rejected(result.data) ? { ok: false, error: "rejected" } : { ok: true, collection };
       }
     };
   }
@@ -18332,6 +18413,10 @@
   var calendarSource = createCalendarSource(listDeps);
   var stats = createStats(listDeps);
   var writeCounter = 0;
+  function forgetLists(prefixes) {
+    listSource.forgetLists(prefixes);
+    notifyPluginRegistryChanged2();
+  }
   var titleApi = createTitleApi({
     api,
     hasAuth,
@@ -18403,7 +18488,10 @@
     if (getActiveProfileId() !== scope) return;
     if (result.ok) {
       const account = parseAccount(result.data);
-      if (account.accountKey && listCache.rememberAccount(account.accountKey)) notifyCalendarSourcesChanged2();
+      if (account.accountKey && listCache.rememberAccount(account.accountKey)) {
+        titleApi.forget();
+        notifyCalendarSourcesChanged2();
+      }
       if (account.plan && account.plan !== listCache.readJson(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan);
       status.set({ connection: "ok", username: account.username, supporter: false, accountKey: account.accountKey });
       void refreshImportOffer();
@@ -18447,6 +18535,7 @@
     await session.disconnecting(() => device.disconnect());
     for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key);
     listCache.clear();
+    titleApi.forget();
     removeScopedStorageItem("wetrakr_list_account");
     notifyCalendarSourcesChanged2();
     remoteWatchedCount = null;
@@ -18899,15 +18988,17 @@
     const tmdbId = explicit && /^\d+$/.test(explicit) ? explicit : fromId;
     return tmdbId ? { tmdbId, kind } : null;
   }
+  var sameLists = (a, b) => a.length === b.length && a.every((l, i) => l.id === b[i]?.id && l.included === b[i]?.included);
   function createPanelController(deps) {
     const { api: api2, ref } = deps;
     let state2 = {
       phase: "idle",
       title: null,
       comments: null,
-      note: { loaded: false, text: "", spoiler: false },
+      note: { loaded: false, text: "", spoiler: false, draftText: "", draftSpoiler: false },
       listsDirty: false,
       busy: false,
+      writing: { rating: false, favorite: false },
       error: null,
       revealed: /* @__PURE__ */ new Set()
     };
@@ -18923,6 +19014,9 @@
     const setMine = (patch) => {
       if (state2.title) setTitle({ mine: { ...state2.title.mine, ...patch } });
     };
+    const setWriting = (patch) => set({ writing: { ...state2.writing, ...patch } });
+    const setNote = (patch) => set({ note: { ...state2.note, ...patch } });
+    const errorFor = (error, what) => error === "limit" ? `limit-${what}` : error;
     return {
       get: () => state2,
       subscribe(listener) {
@@ -18933,77 +19027,104 @@
       },
       async open() {
         set({ phase: "loading", error: null });
-        const title = await api2.loadTitleState(ref.tmdbId, ref.kind).catch(() => null);
-        if (!title) {
-          set({ phase: "missing" });
+        const result = await api2.loadTitleResult(ref.tmdbId, ref.kind).catch(() => ({ ok: false, reason: "error" }));
+        if (!result.ok) {
+          if (result.reason === "missing") set({ phase: "missing" });
+          else set({ phase: "error", error: result.reason === "paused" ? "paused" : "load" });
           return;
         }
-        savedLists = title.lists.map((l) => ({ ...l }));
-        set({ phase: "ready", title });
-        const comments = await api2.loadComments(title.wtId, ref.kind).catch(() => ({ enabled: false, comments: [] }));
+        savedLists = result.state.lists.map((l) => ({ ...l }));
+        set({ phase: "ready", title: result.state, listsDirty: false });
+        const comments = await api2.loadComments(result.state.wtId, ref.kind).catch(() => ({ enabled: false, comments: [] }));
         set({ comments });
       },
-      /** Ett tryck sätter betyget; samma betyg igen tar bort det. */
+      /** Ett tryck sätter betyget; samma betyg igen tar bort det. Ett tryck medan förra skrivningen pågår ignoreras. */
       async rate(value) {
-        if (!state2.title) return;
+        if (!state2.title || state2.writing.rating) return;
         const before = state2.title.mine.rating;
         const removing = before === value;
-        setMine({ rating: removing ? null : value });
+        const optimistic = removing ? null : value;
+        setMine({ rating: optimistic });
+        setWriting({ rating: true });
         set({ error: null });
         const r = removing ? await api2.removeRating(ref.tmdbId, ref.kind) : await api2.setRating(ref.tmdbId, ref.kind, value);
+        setWriting({ rating: false });
         if (!r.ok) {
-          setMine({ rating: before });
+          if (state2.title?.mine.rating === optimistic) setMine({ rating: before });
           set({ error: r.error });
           return;
         }
         deps.forgetLists(["ratings:"]);
       },
       async toggleFavorite() {
-        if (!state2.title) return;
+        if (!state2.title || state2.writing.favorite) return;
         const before = state2.title.mine.favorite;
         setMine({ favorite: !before });
+        setWriting({ favorite: true });
         set({ error: null });
         const r = await api2.setFavorite(ref.tmdbId, ref.kind, !before);
+        setWriting({ favorite: false });
         if (!r.ok) {
-          setMine({ favorite: before });
+          if (state2.title?.mine.favorite === !before) setMine({ favorite: before });
           set({ error: r.error });
           return;
         }
         deps.forgetLists(["favorites:"]);
       },
+      /** Bockar går inte att ändra medan en sparning pågår. */
       toggleList(id) {
-        if (!state2.title) return;
-        setTitle({ lists: state2.title.lists.map((l) => l.id === id ? { ...l, included: !l.included } : l) });
-        set({ listsDirty: true });
+        if (!state2.title || state2.busy) return;
+        const lists = state2.title.lists.map((l) => l.id === id ? { ...l, included: !l.included } : l);
+        setTitle({ lists });
+        set({ listsDirty: !sameLists(lists, savedLists) });
       },
       async saveLists() {
         if (!state2.title || state2.busy) return;
+        const sent = state2.title.lists.map((l) => ({ ...l }));
         set({ busy: true, error: null });
-        const lists = state2.title.lists.map(({ id, included }) => ({ id, included }));
-        const r = await api2.saveLists(state2.title.wtId, ref.kind, lists);
+        const r = await api2.saveLists(state2.title.wtId, ref.kind, sent.map(({ id, included }) => ({ id, included })));
         if (!r.ok) {
           setTitle({ lists: savedLists.map((l) => ({ ...l })) });
-          set({ busy: false, listsDirty: false, error: r.error });
+          set({ busy: false, listsDirty: false, error: errorFor(r.error, "list") });
           return;
         }
-        savedLists = state2.title.lists.map((l) => ({ ...l }));
-        set({ busy: false, listsDirty: false });
+        savedLists = sent;
+        set({ busy: false, listsDirty: !sameLists(state2.title?.lists ?? [], savedLists) });
         deps.forgetLists(["mine:"]);
       },
       async openNote() {
         if (state2.note.loaded) return;
         const note = await api2.findNote(ref.tmdbId, ref.kind).catch(() => null);
-        set({ note: { loaded: true, text: note?.text ?? "", spoiler: note?.spoiler ?? false } });
+        const text2 = note?.text ?? "";
+        const spoiler = note?.spoiler ?? false;
+        set({ note: { loaded: true, text: text2, spoiler, draftText: text2, draftSpoiler: spoiler } });
       },
-      async saveNote(text2, spoiler) {
+      editNote(text2) {
+        setNote({ draftText: text2 });
+      },
+      setNoteSpoiler(spoiler) {
+        setNote({ draftSpoiler: spoiler });
+      },
+      /** Sparar utkastet. Ett tomt utkast tar bort en befintlig anteckning. Faller sparningen står utkastet kvar. */
+      async saveNote() {
         if (state2.busy) return;
+        const text2 = state2.note.draftText.trim();
+        const spoiler = state2.note.draftSpoiler;
+        if (!text2) {
+          if (state2.note.text) {
+            await this.removeNote();
+            return;
+          }
+          set({ error: "note-empty" });
+          return;
+        }
         set({ busy: true, error: null });
         const r = await api2.saveNote(ref.tmdbId, ref.kind, text2, spoiler);
         if (!r.ok) {
-          set({ busy: false, error: r.error });
+          set({ busy: false, error: errorFor(r.error, "note") });
           return;
         }
-        set({ busy: false, note: { loaded: true, text: text2.trim(), spoiler } });
+        set({ busy: false, note: { loaded: true, text: text2, spoiler, draftText: text2, draftSpoiler: spoiler } });
       },
       async removeNote() {
         if (state2.busy) return;
@@ -19013,7 +19134,7 @@
           set({ busy: false, error: r.error });
           return;
         }
-        set({ busy: false, note: { loaded: true, text: "", spoiler: false } });
+        set({ busy: false, note: { loaded: true, text: "", spoiler: false, draftText: "", draftSpoiler: false } });
       },
       async planCollection() {
         const id = state2.title?.collectionId;
@@ -19026,16 +19147,38 @@
         }
         if (r.collection) setTitle({ collection: r.collection });
         set({ busy: false });
+        deps.forgetLists(["status:planning:"]);
       },
-      reveal(commentId) {
-        set({ revealed: /* @__PURE__ */ new Set([...state2.revealed, commentId]) });
+      /** Visar en spoiler: hela kommentaren (`id`) eller en del (`id:index`). */
+      reveal(key) {
+        set({ revealed: /* @__PURE__ */ new Set([...state2.revealed, String(key)]) });
       }
     };
+  }
+  var SOURCE_NAMES = { tvtime: "TV Time", trakt: "Trakt", letterboxd: "Letterboxd", simkl: "SIMKL", imdb: "IMDb", tmdb: "TMDB" };
+  var CREDIT = {
+    en: { own: "Review from WeTrakr", other: (n2) => `${n2} review from WeTrakr` },
+    sv: { own: "Recension fr\xE5n WeTrakr", other: (n2) => `${n2}-recension fr\xE5n WeTrakr` },
+    de: { own: "Rezension von WeTrakr", other: (n2) => `${n2}-Rezension von WeTrakr` },
+    fr: { own: "Critique de WeTrakr", other: (n2) => `Critique ${n2} via WeTrakr` },
+    es: { own: "Rese\xF1a de WeTrakr", other: (n2) => `Rese\xF1a de ${n2} v\xEDa WeTrakr` }
+  };
+  function commentCredit(source, lang) {
+    const words = CREDIT[lang.slice(0, 2)] ?? CREDIT.en;
+    if (!source || source === "wetrakr") return words.own;
+    const name = SOURCE_NAMES[source] ?? source.charAt(0).toUpperCase() + source.slice(1);
+    return words.other(name);
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
   init_jsx_runtime_shim();
-  var ERRORS = { paused: S.panelErrorPaused, limit: S.panelErrorLimit };
+  var ERRORS = {
+    paused: S.panelErrorPaused,
+    "limit-note": S.panelErrorLimit,
+    "limit-list": S.panelErrorLimitList,
+    "note-empty": S.panelErrorNoteEmpty,
+    load: S.panelErrorLoad
+  };
   function WetrakrDetailsButton({ item, className }) {
     const { lang } = useLang();
     const ref = useMemo(() => titleRef(item), [item]);
@@ -19056,12 +19199,13 @@
       open2 ? (0, import_react_dom7.createPortal)(/* @__PURE__ */ jsx(Panel, { tmdbId: ref.tmdbId, kind: ref.kind, title: item.title, onClose: () => setOpen(false) }), document.body) : null
     ] });
   }
+  var stop = (event) => event.stopPropagation();
   function Panel({ tmdbId, kind, title, onClose }) {
     const { lang } = useLang();
     const tx = (text2) => resolvePluginText(text2, lang);
-    const authed = hasAuth();
+    const authed = useSyncExternalStore(onAuthChanged, hasAuth, hasAuth);
     const controller = useMemo(
-      () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists: (prefixes) => listSource.forgetLists(prefixes) }),
+      () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists }),
       [tmdbId, kind]
     );
     const state2 = useSyncExternalStore(controller.subscribe, controller.get, controller.get);
@@ -19070,16 +19214,24 @@
     }, [controller, authed]);
     useEffect(() => {
       const onKey = (event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
       };
-      window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
     }, [onClose]);
     return /* @__PURE__ */ jsx(
       "div",
       {
         "data-wetrakr-panel": "",
         onClick: onClose,
+        onWheel: stop,
+        onPointerDown: stop,
+        onTouchStart: stop,
+        onTouchMove: stop,
+        onKeyDown: stop,
         style: { position: "fixed", inset: 0, zIndex: 2e3, background: "rgba(2,6,23,.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 },
         children: /* @__PURE__ */ jsxs(
           "div",
@@ -19104,14 +19256,19 @@
     );
   }
   function Body({ state: state2, controller, tx, lang }) {
-    const [noteText, setNoteText] = useState(null);
-    const [noteSpoiler, setNoteSpoiler] = useState(false);
     if (state2.phase === "loading" || state2.phase === "idle") return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelLoading) });
-    if (state2.phase === "missing" || !state2.title) return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelMissing) });
+    if (state2.phase === "missing") return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelMissing) });
+    if (state2.phase === "error" || !state2.title) {
+      return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }, children: [
+        /* @__PURE__ */ jsx(Muted, { children: tx(ERRORS[state2.error ?? "load"] ?? S.panelErrorLoad) }),
+        /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+          void controller.open();
+        }, children: tx(S.panelRetry) })
+      ] });
+    }
     const t = state2.title;
     const number = (n2, digits = 0) => n2.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
     const errorText = state2.error ? tx(ERRORS[state2.error] ?? S.panelErrorGeneric) : null;
-    const editing = noteText ?? state2.note.text;
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       errorText ? /* @__PURE__ */ jsx("div", { role: "alert", style: { fontSize: 12.5, color: "#ff8a96" }, children: errorText }) : null,
       t.community ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelCommunity), children: /* @__PURE__ */ jsxs("div", { style: { fontSize: 15 }, children: [
@@ -19127,6 +19284,7 @@
             type: "button",
             "data-wetrakr-rate": value,
             "aria-pressed": t.mine.rating === value,
+            disabled: state2.writing.rating,
             onClick: () => {
               void controller.rate(value);
             },
@@ -19143,6 +19301,7 @@
           type: "button",
           "data-wetrakr-favorite": "",
           "aria-pressed": t.mine.favorite,
+          disabled: state2.writing.favorite,
           onClick: () => {
             void controller.toggleFavorite();
           },
@@ -19156,7 +19315,7 @@
       ) }),
       /* @__PURE__ */ jsx(Section2, { label: tx(S.panelLists), children: t.lists.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoLists) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
         t.lists.map((list) => /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, cursor: "pointer" }, children: [
-          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: list.included, onChange: () => controller.toggleList(list.id) }),
+          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: list.included, disabled: state2.busy, onChange: () => controller.toggleList(list.id) }),
           list.name
         ] }, list.id)),
         state2.listsDirty ? /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
@@ -19169,26 +19328,23 @@
         /* @__PURE__ */ jsx(
           "textarea",
           {
-            value: editing,
+            value: state2.note.draftText,
             maxLength: 1e4,
-            onChange: (event) => setNoteText(event.target.value),
+            onChange: (event) => controller.editNote(event.target.value),
             rows: 3,
             style: { width: "100%", borderRadius: 10, padding: 10, background: "rgba(255,255,255,.05)", color: "#fff", border: "1px solid rgba(255,255,255,.1)", fontSize: 13.5 }
           }
         ),
         /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12.5 }, children: [
-          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: noteText != null ? noteSpoiler : state2.note.spoiler, onChange: (event) => {
-            if (noteText == null) setNoteText(state2.note.text);
-            setNoteSpoiler(event.target.checked);
-          } }),
+          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: state2.note.draftSpoiler, onChange: (event) => controller.setNoteSpoiler(event.target.checked) }),
           tx(S.panelNoteSpoiler)
         ] }),
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8 }, children: [
           /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
-            void controller.saveNote(editing, noteText != null ? noteSpoiler : state2.note.spoiler).then(() => setNoteText(null));
+            void controller.saveNote();
           }, children: tx(S.panelSave) }),
           state2.note.text ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
-            void controller.removeNote().then(() => setNoteText(null));
+            void controller.removeNote();
           }, children: tx(S.panelRemove) }) : null
         ] }),
         /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoteHint) })
@@ -19201,10 +19357,36 @@
       ] }) : null,
       state2.comments?.enabled ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelComments), children: state2.comments.comments.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoComments) }) : state2.comments.comments.map((comment) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,.035)" }, children: [
         /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, color: TOKENS.textMute }, children: comment.author }),
-        comment.spoiler && !state2.revealed.has(comment.id) ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => controller.reveal(comment.id), style: { alignSelf: "flex-start", fontSize: 12.5, color: TOKENS.textDim, background: "none", border: "none", cursor: "pointer", padding: 0 }, children: tx(S.panelSpoiler) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5, lineHeight: 1.45, whiteSpace: "pre-wrap" }, children: comment.text })
+        comment.spoiler && !state2.revealed.has(String(comment.id)) ? /* @__PURE__ */ jsx(SpoilerButton, { label: tx(S.panelSpoiler), onReveal: () => controller.reveal(comment.id) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5, lineHeight: 1.45, whiteSpace: "pre-wrap" }, children: comment.parts.map((part, index2) => part.spoiler && !state2.revealed.has(`${comment.id}:${index2}`) ? /* @__PURE__ */ jsx(SpoilerButton, { inline: true, label: tx(S.panelSpoiler), onReveal: () => controller.reveal(`${comment.id}:${index2}`) }, index2) : /* @__PURE__ */ jsx("span", { children: part.text }, index2)) }),
+        /* @__PURE__ */ jsxs(
+          "a",
+          {
+            href: comment.url,
+            onClick: (event) => {
+              event.preventDefault();
+              void openExternalUrl(comment.url);
+            },
+            style: { fontSize: 11.5, color: TOKENS.textDim, cursor: "pointer", alignSelf: "flex-start" },
+            children: [
+              commentCredit(comment.source, lang),
+              " \u2197"
+            ]
+          }
+        )
       ] }, comment.id)) }) : null,
       /* @__PURE__ */ jsx("div", { style: { fontSize: 11.5, color: TOKENS.textDim }, children: tx(S.dataFromWetrakr) })
     ] });
+  }
+  function SpoilerButton({ label, onReveal, inline = false }) {
+    return /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        onClick: onReveal,
+        style: { display: inline ? "inline" : "block", fontSize: 12.5, color: TOKENS.textDim, background: "rgba(255,255,255,.06)", border: "none", borderRadius: 6, cursor: "pointer", padding: "0 6px" },
+        children: label
+      }
+    );
   }
   function Section2({ label, children }) {
     return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
@@ -19238,10 +19420,10 @@
   };
   function WetrakrBootstrap() {
     useEffect(() => {
-      const stop = startBackground();
+      const stop2 = startBackground();
       const offStatus = status.subscribe(() => notifyAuthCapabilitiesChanged());
       return () => {
-        stop();
+        stop2();
         offStatus();
       };
     }, []);

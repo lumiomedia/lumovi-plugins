@@ -62,3 +62,23 @@ describe('sifferraden', () => {
     expect(statsLine({ ...s, friends: 1, favorites: 1, ratings: 1, movies: 1, episodes: 1 }, 'sv')).toBe('990 h tittat · 1 film · 1 avsnitt · 1 betyg · 1 favorit · 1 vän')
   })
 })
+
+describe('siffrorna: granskning steg 3 (I10)', () => {
+  it('ett svar efter frånkoppling skrivs inte; ett delvis fel cachas inte en timme', async () => {
+    let gen = 0
+    const store = new Map<string, unknown>()
+    const s = createStats({
+      api: { async call<T>(_m: string, path: string) { if (path === '/account/stats/watched-time') gen += 1; return (all as Record<string, ApiResult<unknown>>)[path] as ApiResult<T> }, pausedUntil: () => 0 },
+      hasAuth: () => true,
+      generation: () => gen,
+      readJson: <T,>(k: string) => (store.get(k) as T | undefined) ?? null,
+      writeJson: (k: string, v: unknown) => { store.set(k, v) },
+      now: () => 1,
+    })
+    expect(await s.load()).toBeNull()
+    expect(store.size).toBe(0)
+    const partial = setup({ ...all, '/account/friends': { ok: false, status: 500, error: 'x' } })
+    await partial.stats.load()
+    expect(partial.store.size).toBe(0)
+  })
+})

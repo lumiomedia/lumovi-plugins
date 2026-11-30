@@ -16,7 +16,22 @@ export interface TitleState {
   collection: CollectionState | null
   lists: ListPick[]
 }
-export interface Comment { id: number; author: string; text: string; spoiler: boolean; at: string | null }
+export interface CommentPart { text: string; spoiler: boolean }
+export interface Comment {
+  id: number
+  author: string
+  text: string
+  /** Texten i delar: inbäddade `[spoiler]…[/spoiler]` döljs var för sig tills man trycker. */
+  parts: CommentPart[]
+  /** Hela kommentaren är markerad som spoiler. */
+  spoiler: boolean
+  /** Varifrån kommentaren kommer (wetrakr, tvtime, trakt, letterboxd …) — krediteras på varje kommentar. */
+  source: string
+  /** Kommentaren på wetrakr.com (WeTrakrs villkor). */
+  url: string
+  at: string | null
+}
+export type TitleResult = { ok: true; state: TitleState } | { ok: false; reason: 'missing' | 'paused' | 'error' | 'auth' | 'stale' }
 export type WriteResult = { ok: true } | { ok: false; error: string }
 
 type Obj = Record<string, unknown>
@@ -27,7 +42,39 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null)
 
 const plural = (kind: Kind) => (kind === 'movie' ? 'movies' : 'shows')
-const NOTE_PAGES = 10
+/** VIP-taket är 1 000 anteckningar = 50 sidor; sökningen slutar vid första träff. */
+const NOTE_PAGES = 50
+const ID_CACHE_MAX = 500
+const NOTE_CACHE_MAX = 200
+
+/** WeTrakrs tillåtna HTML i kommentarer → text (radbrytningar behålls, resten tas bort). */
+function plainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+}
+
+/** `Loved it. [spoiler]Bruce dies[/spoiler]` → vanlig text och spoilerdelar. */
+export function commentParts(raw: string): CommentPart[] {
+  const parts: CommentPart[] = []
+  const re = /\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi
+  let last = 0
+  let m: RegExpExecArray | null
+  while ((m = re.exec(raw))) {
+    if (m.index > last) parts.push({ text: plainText(raw.slice(last, m.index)), spoiler: false })
+    parts.push({ text: plainText(m[1] ?? ''), spoiler: true })
+    last = m.index + m[0].length
+  }
+  if (last < raw.length) parts.push({ text: plainText(raw.slice(last)), spoiler: false })
+  return parts.filter((part) => part.text !== '')
+}
+
+/** Ett tak för minnescacharna: äldsta posten först ut. */
+function capped<K, V>(map: Map<K, V>, max: number): void {
+  while (map.size > max) map.delete(map.keys().next().value as K)
+}
 const NOTE_PAGE_SIZE = 20
 
 /** Fanns titeln i `errored`/`notFound`? Då sparades den inte, fast svaret var 200. */
@@ -61,16 +108,23 @@ export function createTitleApi(deps: {
 
   async function resolveWtId(tmdbId: string, kind: Kind): Promise<number | null> {
     const key = `${kind}:${tmdbId}`
-    if (ids.has(key)) return ids.get(key)!
+    return (await lookup(tmdbId, kind)).id
+  }
+
+  /** Id-uppslaget, med skälet när det inte gick: finns inte (404), pausat eller annat fel. */
+  async function lookup(tmdbId: string, kind: Kind): Promise<{ id: number | null; reason?: 'missing' | 'paused' | 'error' }> {
+    const key = `${kind}:${tmdbId}`
+    if (ids.has(key)) { const id = ids.get(key)!; return id == null ? { id, reason: 'missing' } : { id } }
     const result = await deps.api.call<unknown>('GET', `/media/external/tmdb/${tmdbId}`, { query: { type: kind } })
     if (!result.ok) {
       // 404 = finns inte hos WeTrakr (minns); annat fel = försök igen nästa gång.
-      if (result.status === 404) ids.set(key, null)
-      return null
+      if (result.status === 404) { ids.set(key, null); capped(ids, ID_CACHE_MAX); return { id: null, reason: 'missing' } }
+      return { id: null, reason: result.status === 429 ? 'paused' : 'error' }
     }
     const id = int(obj(result.data)?.id)
     ids.set(key, id)
-    return id
+    capped(ids, ID_CACHE_MAX)
+    return id == null ? { id, reason: 'missing' } : { id }
   }
 
   async function write(path: string, body: unknown): Promise<WriteResult & { data?: unknown }> {
@@ -90,30 +144,42 @@ export function createTitleApi(deps: {
   return {
     resolveWtId,
 
+    /** Glöm det som hör till kontot (anteckningar) — vid frånkoppling och kontobyte. */
+    forget(): void {
+      notes.clear()
+    },
+
     async loadTitleState(tmdbId: string, kind: Kind): Promise<TitleState | null> {
-      if (!deps.hasAuth()) return null
+      const r = await this.loadTitleResult(tmdbId, kind)
+      return r.ok ? r.state : null
+    },
+
+    async loadTitleResult(tmdbId: string, kind: Kind): Promise<TitleResult> {
+      if (!deps.hasAuth()) return { ok: false, reason: 'auth' }
       const scope = deps.scope()
-      const wtId = await resolveWtId(tmdbId, kind)
-      if (wtId == null) return null
+      const found = await lookup(tmdbId, kind)
+      if (found.id == null) return { ok: false, reason: found.reason ?? 'missing' }
+      const wtId = found.id
       const base = `/${plural(kind)}/${wtId}`
       const [details, rating, lists] = await Promise.all([
         deps.api.call<unknown>('GET', base, { query: { extended: 'interactions' } }),
         deps.api.call<unknown>('GET', `${base}/rating`),
         deps.api.call<unknown>('GET', `/sync/lists/item/${kind}/${wtId}`),
       ])
-      if (deps.scope() !== scope || !details.ok) return null
+      if (deps.scope() !== scope) return { ok: false, reason: 'stale' }
+      if (!details.ok) return { ok: false, reason: details.status === 429 ? 'paused' : details.status === 404 ? 'missing' : 'error' }
       const d = obj(details.data)
       const user = obj(obj(d?.interactions)?.user)
       const collectionId = kind === 'movie' ? int(obj(d?.belongs_to_collection)?.id) : null
       let collection: CollectionState | null = null
       if (collectionId != null) {
         const c = await deps.api.call<unknown>('GET', `/sync/tracking/collections/${collectionId}`)
-        if (deps.scope() !== scope) return null
+        if (deps.scope() !== scope) return { ok: false, reason: 'stale' }
         if (c.ok) collection = collectionOf(c.data)
       }
       const r = rating.ok ? obj(rating.data) : null
       const communityRating = num(r?.rating)
-      return {
+      return { ok: true, state: {
         wtId,
         community: communityRating != null ? { rating: communityRating, votes: int(r?.votes) ?? 0 } : null,
         mine: { rating: num(obj(user?.rating)?.rating), favorite: obj(user?.favorite)?.value === true },
@@ -127,7 +193,7 @@ export function createTitleApi(deps: {
             return id != null && name ? [{ id, name, included: l?.included === true }] : []
           })
           : [],
-      }
+      } }
     },
 
     async loadComments(wtId: number, kind: Kind): Promise<{ enabled: boolean; comments: Comment[] }> {
@@ -144,7 +210,13 @@ export function createTitleApi(deps: {
         const info = obj(obj(c?.user)?.info)
         const author = str(info?.display_name) ?? str(info?.username)
         // Utan författare visas ingen kommentar (WeTrakrs villkor).
-        return id != null && text && author ? [{ id, author, text, spoiler: c?.spoiler === true, at: str(c?.comment_added_at) }] : []
+        if (id == null || !text || !author) return []
+        const parts = commentParts(text)
+        if (parts.length === 0) return []
+        return [{
+          id, author, text: parts.map((p) => p.text).join(''), parts, spoiler: c?.spoiler === true,
+          source: str(c?.source) ?? 'wetrakr', url: `https://wetrakr.com/comments/${id}`, at: str(c?.comment_added_at),
+        }]
       })
       return { enabled: true, comments }
     },
@@ -165,6 +237,7 @@ export function createTitleApi(deps: {
           if (String(value) === tmdbId && str(n?.text)) {
             const found = { text: str(n?.text)!, spoiler: n?.spoiler === true }
             notes.set(key, found)
+            capped(notes, NOTE_CACHE_MAX)
             return found
           }
         }
@@ -199,8 +272,14 @@ export function createTitleApi(deps: {
       return r
     },
     async planCollection(collectionId: number): Promise<{ ok: true; collection: CollectionState | null } | { ok: false; error: string }> {
-      const r = await write(`/sync/tracking/collections/${collectionId}`, { status: 'planning' })
-      return r.ok ? { ok: true, collection: collectionOf(r.data) } : { ok: false, error: r.error }
+      if (!deps.hasAuth()) return { ok: false, error: 'auth' }
+      const result = await deps.api.call<unknown>('POST', `/sync/tracking/collections/${collectionId}`, { body: { status: 'planning' }, idempotencyKey: deps.newKey() })
+      if (!result.ok) return { ok: false, error: result.status === 429 ? 'paused' : result.error }
+      // Några filmer kan hamna i `errored` medan samlingen ändå planerades:
+      // läget i svaret är sanningen, så visa det (granskning M2).
+      const collection = collectionOf(result.data)
+      if (collection?.status) return { ok: true, collection }
+      return rejected(result.data) ? { ok: false, error: 'rejected' } : { ok: true, collection }
     },
   }
 }

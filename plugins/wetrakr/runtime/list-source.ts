@@ -291,6 +291,8 @@ export function createListSource(deps: {
   const failedIds = new Set<string>()
   /** Rader lästa i den här sessionen — de som forgetLists kan behöva glömma. */
   const loadedIds = new Set<string>()
+  /** Ökar per rad vid forgetLists: ett svar som startade före skrivs inte tillbaka. */
+  const forgotten = new Map<string, number>()
   let catalogJob: Promise<Catalog | null> | null = null
 
   const attribution = (owner: string | null) => (owner ? `${pick(S.pluginName, deps.lang())} · ${owner}` : pick(S.pluginName, deps.lang()))
@@ -409,10 +411,11 @@ export function createListSource(deps: {
     const running = inflight.get(key)
     if (running) return running
     const startGen = gen()
+    const startForgotten = forgotten.get(id) ?? 0
     const job = (async () => {
       const result = await fetchItems(parsed)
-      // Profilbyte eller frånkoppling under anropet: svaret hör inte hit längre.
-      if (deps.scope() !== scope || gen() !== startGen) return null
+      // Profilbyte, frånkoppling eller en skrivning i panelen under anropet: svaret är inaktuellt.
+      if (deps.scope() !== scope || gen() !== startGen || (forgotten.get(id) ?? 0) !== startForgotten) return null
       const region = result.region ? { region: result.region } : {}
       if (result.ok) {
         const items = result.map ? result.map(result.data) : []
@@ -445,10 +448,12 @@ export function createListSource(deps: {
         ...(Object.keys(DISCOVER) as DiscoverKind[]).flatMap((k) => [`discover:${k}:movie`, `discover:${k}:show`]),
         'upcoming',
       ]
+      let waitTimer: ReturnType<typeof setTimeout> | undefined
       const catalog = await Promise.race([
         loadCatalog().catch(() => null),
-        new Promise<Catalog | null>((resolve) => setTimeout(() => resolve(deps.readJson<Catalog>(CATALOG_KEY)), CATALOG_WAIT_MS)),
+        new Promise<Catalog | null>((resolve) => { waitTimer = setTimeout(() => resolve(deps.readJson<Catalog>(CATALOG_KEY)), CATALOG_WAIT_MS) }),
       ])
+      clearTimeout(waitTimer)
       const vip = isVip(deps.plan())
       const meta: Array<[string, Meta]> = []
       const add = (prefix: 'mine' | 'list', rows: ListRow[] | undefined, group: Meta['group']) => {
@@ -509,7 +514,10 @@ export function createListSource(deps: {
     forgetLists(prefixes: string[]): void {
       const ids = new Set<string>([...loadedIds, ...Object.keys(readMeta()), 'favorites:movies', 'favorites:shows', 'ratings:movies', 'ratings:shows'])
       for (const id of ids) {
-        if (prefixes.some((prefix) => id.startsWith(prefix))) deps.writeJson(itemsKey(id), null)
+        if (!prefixes.some((prefix) => id.startsWith(prefix))) continue
+        forgotten.set(id, (forgotten.get(id) ?? 0) + 1)
+        deps.writeJson(itemsKey(id), null)
+        for (const key of [...inflight.keys()]) if (key.endsWith(`|${id}`)) inflight.delete(key)
       }
     },
 

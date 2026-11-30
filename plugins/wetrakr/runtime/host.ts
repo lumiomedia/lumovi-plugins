@@ -9,7 +9,7 @@ import {
   removeFromMovieWatchlist, removeFromWatchlist, removeScopedStorageItem,
   setScopedStorageItem, waitForStartIdle,
   canImportPlaybackPositions, importPlaybackPositions,
-  getContentRegion, notifyCalendarSourcesChanged, readStoredLang,
+  getContentRegion, notifyCalendarSourcesChanged, notifyPluginRegistryChanged, readStoredLang,
 } from '@/lib/plugin-sdk'
 import { createCalendarSource } from './calendar-source'
 import { createListCache } from './list-cache'
@@ -146,6 +146,11 @@ export const listSource = createListSource({ ...listDeps, plan: () => listCache.
 export const calendarSource = createCalendarSource(listDeps)
 export const stats = createStats(listDeps)
 let writeCounter = 0
+/** Panelen skrev något: raderna med prefixen glöms, och raderna på skärmen läser om. */
+export function forgetLists(prefixes: string[]): void {
+  listSource.forgetLists(prefixes)
+  notifyPluginRegistryChanged()
+}
 /** Detaljsidans panel (steg 3). En Idempotency-Key per tryck. */
 export const titleApi = createTitleApi({
   api,
@@ -223,7 +228,10 @@ export async function checkConnection(): Promise<void> {
   if (result.ok) {
     const account = parseAccount(result.data)
     // Ett annat konto än cachen hör till: förra kontots listor bort först.
-    if (account.accountKey && listCache.rememberAccount(account.accountKey)) notifyCalendarSourcesChanged()
+    if (account.accountKey && listCache.rememberAccount(account.accountKey)) {
+      titleApi.forget()
+      notifyCalendarSourcesChanged()
+    }
     if (account.plan && account.plan !== listCache.readJson<string>(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan)
     status.set({ connection: 'ok', username: account.username, supporter: false, accountKey: account.accountKey })
     void refreshImportOffer()
@@ -275,6 +283,7 @@ export async function disconnect(): Promise<void> {
   for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key)
   // Listornas och kalenderns cache (inkl. planen), och kalendrarna tappar filmerna.
   listCache.clear()
+  titleApi.forget()
   removeScopedStorageItem('wetrakr_list_account')
   notifyCalendarSourcesChanged()
   remoteWatchedCount = null

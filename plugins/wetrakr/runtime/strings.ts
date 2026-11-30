@@ -511,6 +511,10 @@ export const S = {
   panelErrorPaused: { en: 'WeTrakr asked us to wait. Try again in a moment.', sv: 'WeTrakr bad oss vänta. Försök igen om en stund.', de: 'WeTrakr bat uns zu warten. Versuche es gleich noch einmal.', fr: 'WeTrakr nous demande de patienter. Réessayez dans un instant.', es: 'WeTrakr pidió esperar. Inténtalo en un momento.' },
   panelErrorLimit: { en: 'Your WeTrakr plan is full (free accounts keep 100 notes).', sv: 'Din WeTrakr-plan är full (gratiskonton har 100 anteckningar).', de: 'Dein WeTrakr-Plan ist voll (kostenlose Konten haben 100 Notizen).', fr: 'Votre forfait WeTrakr est plein (100 notes pour un compte gratuit).', es: 'Tu plan de WeTrakr está lleno (las cuentas gratis tienen 100 notas).' },
   panelErrorGeneric: { en: 'WeTrakr did not save that. Try again.', sv: 'WeTrakr sparade inte det. Försök igen.', de: 'WeTrakr hat das nicht gespeichert. Versuche es erneut.', fr: 'WeTrakr n’a pas enregistré. Réessayez.', es: 'WeTrakr no lo guardó. Inténtalo de nuevo.' },
+  panelErrorLimitList: { en: 'That list is full on your WeTrakr plan.', sv: 'Listan är full på din WeTrakr-plan.', de: 'Diese Liste ist in deinem WeTrakr-Plan voll.', fr: 'Cette liste est pleine avec votre forfait WeTrakr.', es: 'Esa lista está llena en tu plan de WeTrakr.' },
+  panelErrorNoteEmpty: { en: 'Write something first.', sv: 'Skriv något först.', de: 'Schreibe zuerst etwas.', fr: 'Écrivez quelque chose d’abord.', es: 'Escribe algo primero.' },
+  panelErrorLoad: { en: 'WeTrakr could not be reached.', sv: 'WeTrakr gick inte att nå.', de: 'WeTrakr ist nicht erreichbar.', fr: 'WeTrakr est injoignable.', es: 'No se pudo contactar con WeTrakr.' },
+  panelRetry: { en: 'Try again', sv: 'Försök igen', de: 'Erneut versuchen', fr: 'Réessayer', es: 'Reintentar' },
   listSourceLabel: { en: 'WeTrakr lists', sv: 'WeTrakr-listor', de: 'WeTrakr-Listen', fr: 'Listes WeTrakr', es: 'Listas de WeTrakr' },
 } satisfies Record<string, Text>
 
