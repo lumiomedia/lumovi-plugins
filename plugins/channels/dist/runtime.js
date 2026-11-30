@@ -10444,205 +10444,6 @@
     }
   });
 
-  // lib/library/client.ts
-  async function readJson(response) {
-    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
-    return await response.json();
-  }
-  async function fetchLibraryStatus() {
-    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
-  }
-  async function postLibraryBatch(source, batch) {
-    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
-    for (let attempt = 0; ; attempt += 1) {
-      let response;
-      try {
-        response = await fetch("/api/library/batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body
-        });
-      } catch (err) {
-        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
-        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
-        continue;
-      }
-      return readJson(response);
-    }
-  }
-  async function fetchLibraryKeys(sourceId) {
-    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
-    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
-    return payload.keys;
-  }
-  async function resetLibrarySource(sourceId) {
-    const payload = await readJson(
-      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
-    );
-    notifyLibraryIndexChanged();
-    return payload.removed;
-  }
-  function queryString(query) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value === void 0 || value === null || value === "") continue;
-      if (Array.isArray(value)) {
-        if (value.length > 0) params.set(key, value.join(","));
-        continue;
-      }
-      params.set(key, String(value));
-    }
-    return params.toString();
-  }
-  async function queryLibrary(query) {
-    const scoped = query.sourceId === void 0 ? { ...query, sourceId: librarySourceParam() } : query;
-    return readJson(await fetch(`/api/library/query?${queryString(scoped)}`, { cache: "no-store" }));
-  }
-  async function libraryHas(ids, episode) {
-    const payload = await readJson(
-      await fetch(`/api/library/query?${queryString({ kind: "has", tmdbId: ids.tmdbId ?? void 0, imdbId: ids.imdbId ?? void 0, season: episode?.season, episode: episode?.episode, sourceId: librarySourceParam() })}`, { cache: "no-store" })
-    );
-    return payload.has;
-  }
-  async function fetchLibraryItem(ref) {
-    const params = new URLSearchParams();
-    if (ref.key) params.set("key", ref.key);
-    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
-    if (ref.imdbId) params.set("imdbId", ref.imdbId);
-    if (!ref.key) {
-      const scope = ref.sourceId ?? librarySourceParam();
-      if (scope) params.set("sourceId", scope);
-    }
-    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
-    if (response.status === 404) return null;
-    const payload = await readJson(response);
-    return payload.item;
-  }
-  var BATCH_RETRY_DELAYS_MS;
-  var init_client = __esm({
-    "lib/library/client.ts"() {
-      "use client";
-      init_ids();
-      init_mode();
-      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
-    }
-  });
-
-  // lib/kids/settings.ts
-  function sanitizeAge(v) {
-    return typeof v === "number" && KIDS_AGE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.maxAge;
-  }
-  function sanitizeMinutes(v) {
-    if (v === null) return null;
-    return typeof v === "number" && KIDS_MINUTE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.dailyMinutes;
-  }
-  function sanitizeKidsSettings(raw) {
-    if (!raw || typeof raw !== "object") return { ...DEFAULT_KIDS_SETTINGS };
-    const o = raw;
-    return {
-      enabled: o.enabled === true,
-      maxAge: sanitizeAge(o.maxAge),
-      // Saknat fält ger standard (60), uttryckligt null betyder "ingen gräns".
-      dailyMinutes: "dailyMinutes" in o ? sanitizeMinutes(o.dailyMinutes) : DEFAULT_KIDS_SETTINGS.dailyMinutes,
-      liveTv: o.liveTv === true,
-      allowUnratedAddons: o.allowUnratedAddons === true
-    };
-  }
-  function parse(raw) {
-    if (!raw) return { ...DEFAULT_KIDS_SETTINGS };
-    try {
-      return sanitizeKidsSettings(JSON.parse(raw));
-    } catch {
-      return { ...DEFAULT_KIDS_SETTINGS };
-    }
-  }
-  function getKidsSettings(profileId) {
-    const raw = profileId ? getItem(getProfileStorageKey(KIDS_STORAGE_KEY, profileId)) : getScopedStorageItem(KIDS_STORAGE_KEY);
-    return parse(raw);
-  }
-  function isKidsProfileActive() {
-    if (!getActiveProfileId()) return false;
-    return getKidsSettings().enabled;
-  }
-  function onKidsSettingsChanged(cb) {
-    if (typeof window === "undefined") return () => {
-    };
-    window.addEventListener(KIDS_EVENT, cb);
-    const offProfile = onProfileChanged(cb);
-    return () => {
-      window.removeEventListener(KIDS_EVENT, cb);
-      offProfile();
-    };
-  }
-  var KIDS_AGE_OPTIONS, KIDS_MINUTE_OPTIONS, KIDS_STORAGE_KEY, KIDS_EVENT, DEFAULT_KIDS_SETTINGS;
-  var init_settings = __esm({
-    "lib/kids/settings.ts"() {
-      "use strict";
-      init_app_storage();
-      init_profile_storage_shim();
-      KIDS_AGE_OPTIONS = [3, 7, 11, 13, 15];
-      KIDS_MINUTE_OPTIONS = [null, 30, 60, 90, 120, 180];
-      KIDS_STORAGE_KEY = "kids_v1";
-      KIDS_EVENT = "lumio-kids-settings-changed";
-      DEFAULT_KIDS_SETTINGS = Object.freeze({
-        enabled: false,
-        maxAge: 7,
-        dailyMinutes: 60,
-        liveTv: false,
-        allowUnratedAddons: false
-      });
-    }
-  });
-
-  // lib/kids/budget.ts
-  function kidsDayKey(now2) {
-    const d = new Date(now2);
-    if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
-    const p = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  }
-  function storageKey(profileId) {
-    return getProfileStorageKey(KIDS_USAGE_KEY, profileId);
-  }
-  function getKidsUsage(profileId, now2) {
-    const day = kidsDayKey(now2);
-    try {
-      const raw = getItem(storageKey(profileId));
-      if (raw) {
-        const o = JSON.parse(raw);
-        if (o && o.day === day) return { day, seconds: num(o.seconds), bonusSeconds: num(o.bonusSeconds) };
-      }
-    } catch {
-    }
-    return { day, seconds: 0, bonusSeconds: 0 };
-  }
-  function save(profileId, u) {
-    setItem(storageKey(profileId), JSON.stringify(u));
-  }
-  function grantKidsBonus(profileId, minutes, now2) {
-    if (!(minutes > 0)) return;
-    const u = getKidsUsage(profileId, now2);
-    save(profileId, { ...u, bonusSeconds: u.bonusSeconds + minutes * 60 });
-  }
-  function remainingKidsSeconds(profileId, now2) {
-    const { dailyMinutes } = getKidsSettings(profileId);
-    if (dailyMinutes === null) return null;
-    const u = getKidsUsage(profileId, now2);
-    return Math.max(0, dailyMinutes * 60 + u.bonusSeconds - u.seconds);
-  }
-  var KIDS_USAGE_KEY, DAY_START_HOUR, num;
-  var init_budget = __esm({
-    "lib/kids/budget.ts"() {
-      "use strict";
-      init_app_storage();
-      init_profile_storage_shim();
-      init_settings();
-      KIDS_USAGE_KEY = "kids_usage_v1";
-      DAY_START_HOUR = 4;
-      num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
-    }
-  });
-
   // lib/kids/ratings-client.ts
   function kidsRefOf(item) {
     const id = tmdbIdOf(item);
@@ -10718,6 +10519,236 @@
       ageCache = /* @__PURE__ */ new Map();
       inflight2 = /* @__PURE__ */ new Map();
       kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
+    }
+  });
+
+  // lib/kids/settings.ts
+  function sanitizeAge(v) {
+    return typeof v === "number" && KIDS_AGE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.maxAge;
+  }
+  function sanitizeMinutes(v) {
+    if (v === null) return null;
+    return typeof v === "number" && KIDS_MINUTE_OPTIONS.includes(v) ? v : DEFAULT_KIDS_SETTINGS.dailyMinutes;
+  }
+  function sanitizeKidsSettings(raw) {
+    if (!raw || typeof raw !== "object") return { ...DEFAULT_KIDS_SETTINGS };
+    const o = raw;
+    return {
+      enabled: o.enabled === true,
+      maxAge: sanitizeAge(o.maxAge),
+      // Saknat fält ger standard (60), uttryckligt null betyder "ingen gräns".
+      dailyMinutes: "dailyMinutes" in o ? sanitizeMinutes(o.dailyMinutes) : DEFAULT_KIDS_SETTINGS.dailyMinutes,
+      liveTv: o.liveTv === true,
+      allowUnratedAddons: o.allowUnratedAddons === true
+    };
+  }
+  function parse(raw) {
+    if (!raw) return { ...DEFAULT_KIDS_SETTINGS };
+    try {
+      return sanitizeKidsSettings(JSON.parse(raw));
+    } catch {
+      return { ...DEFAULT_KIDS_SETTINGS };
+    }
+  }
+  function getKidsSettings(profileId) {
+    const raw = profileId ? getItem(getProfileStorageKey(KIDS_STORAGE_KEY, profileId)) : getScopedStorageItem(KIDS_STORAGE_KEY);
+    return parse(raw);
+  }
+  function isKidsProfileActive() {
+    if (!getActiveProfileId()) return false;
+    return getKidsSettings().enabled;
+  }
+  function onKidsSettingsChanged(cb) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(KIDS_EVENT, cb);
+    const offProfile = onProfileChanged(cb);
+    return () => {
+      window.removeEventListener(KIDS_EVENT, cb);
+      offProfile();
+    };
+  }
+  var KIDS_AGE_OPTIONS, KIDS_MINUTE_OPTIONS, KIDS_STORAGE_KEY, KIDS_EVENT, DEFAULT_KIDS_SETTINGS;
+  var init_settings = __esm({
+    "lib/kids/settings.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      KIDS_AGE_OPTIONS = [3, 7, 11, 13, 15];
+      KIDS_MINUTE_OPTIONS = [null, 30, 60, 90, 120, 180];
+      KIDS_STORAGE_KEY = "kids_v1";
+      KIDS_EVENT = "lumio-kids-settings-changed";
+      DEFAULT_KIDS_SETTINGS = Object.freeze({
+        enabled: false,
+        maxAge: 7,
+        dailyMinutes: 60,
+        liveTv: false,
+        allowUnratedAddons: false
+      });
+    }
+  });
+
+  // lib/kids/library.ts
+  async function kidsFilterLibraryTitles(items2) {
+    if (items2.length === 0 || !isKidsProfileActive()) return items2;
+    const kids = getKidsSettings();
+    const vod = items2.filter((t) => (t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX));
+    if (vod.length === 0) return items2;
+    const refs = vod.map(refOf).filter((r) => r !== null);
+    const allowed = refs.length > 0 ? await kidsAllowed(refs, kids.maxAge) : /* @__PURE__ */ new Map();
+    return items2.filter((t) => {
+      if (!(t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX)) return true;
+      const ref = refOf(t);
+      if (!ref) return kids.allowUnratedAddons;
+      return allowed.get(kidsRatingKey({ type: ref.type, id: t.tmdbId })) === true;
+    });
+  }
+  var KIDS_VOD_SOURCE_PREFIX, refOf;
+  var init_library = __esm({
+    "lib/kids/library.ts"() {
+      init_ratings_client();
+      init_settings();
+      KIDS_VOD_SOURCE_PREFIX = "xtream-vod:";
+      refOf = (t) => typeof t.tmdbId === "number" && Number.isFinite(t.tmdbId) ? { id: `${t.kind === "series" ? "tv" : "movie"}-${t.tmdbId}`, type: t.kind === "series" ? "tv" : "movie" } : null;
+    }
+  });
+
+  // lib/library/client.ts
+  async function readJson(response) {
+    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
+    return await response.json();
+  }
+  async function fetchLibraryStatus() {
+    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
+  }
+  async function postLibraryBatch(source, batch) {
+    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
+    for (let attempt = 0; ; attempt += 1) {
+      let response;
+      try {
+        response = await fetch("/api/library/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        });
+      } catch (err) {
+        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
+        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
+        continue;
+      }
+      return readJson(response);
+    }
+  }
+  async function fetchLibraryKeys(sourceId) {
+    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
+    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
+    return payload.keys;
+  }
+  async function resetLibrarySource(sourceId) {
+    const payload = await readJson(
+      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
+    );
+    notifyLibraryIndexChanged();
+    return payload.removed;
+  }
+  function queryString(query) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === void 0 || value === null || value === "") continue;
+      if (Array.isArray(value)) {
+        if (value.length > 0) params.set(key, value.join(","));
+        continue;
+      }
+      params.set(key, String(value));
+    }
+    return params.toString();
+  }
+  async function queryLibrary(query) {
+    const scoped = query.sourceId === void 0 ? { ...query, sourceId: librarySourceParam() } : query;
+    const payload = await readJson(
+      await fetch(`/api/library/query?${queryString(scoped)}`, { cache: "no-store" })
+    );
+    const items2 = await kidsFilterLibraryTitles(payload.items ?? []);
+    return items2 === payload.items ? payload : { ...payload, items: items2, total: Math.max(0, payload.total - ((payload.items?.length ?? 0) - items2.length)) };
+  }
+  async function libraryHas(ids, episode) {
+    const payload = await readJson(
+      await fetch(`/api/library/query?${queryString({ kind: "has", tmdbId: ids.tmdbId ?? void 0, imdbId: ids.imdbId ?? void 0, season: episode?.season, episode: episode?.episode, sourceId: librarySourceParam() })}`, { cache: "no-store" })
+    );
+    return payload.has;
+  }
+  async function fetchLibraryItem(ref) {
+    const params = new URLSearchParams();
+    if (ref.key) params.set("key", ref.key);
+    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
+    if (ref.imdbId) params.set("imdbId", ref.imdbId);
+    if (!ref.key) {
+      const scope = ref.sourceId ?? librarySourceParam();
+      if (scope) params.set("sourceId", scope);
+    }
+    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
+    if (response.status === 404) return null;
+    const payload = await readJson(response);
+    if (!payload.item) return null;
+    return (await kidsFilterLibraryTitles([payload.item]))[0] ?? null;
+  }
+  var BATCH_RETRY_DELAYS_MS;
+  var init_client = __esm({
+    "lib/library/client.ts"() {
+      "use client";
+      init_ids();
+      init_mode();
+      init_library();
+      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
+    }
+  });
+
+  // lib/kids/budget.ts
+  function kidsDayKey(now2) {
+    const d = new Date(now2);
+    if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function storageKey(profileId) {
+    return getProfileStorageKey(KIDS_USAGE_KEY, profileId);
+  }
+  function getKidsUsage(profileId, now2) {
+    const day = kidsDayKey(now2);
+    try {
+      const raw = getItem(storageKey(profileId));
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (o && o.day === day) return { day, seconds: num(o.seconds), bonusSeconds: num(o.bonusSeconds) };
+      }
+    } catch {
+    }
+    return { day, seconds: 0, bonusSeconds: 0 };
+  }
+  function save(profileId, u) {
+    setItem(storageKey(profileId), JSON.stringify(u));
+  }
+  function grantKidsBonus(profileId, minutes, now2) {
+    if (!(minutes > 0)) return;
+    const u = getKidsUsage(profileId, now2);
+    save(profileId, { ...u, bonusSeconds: u.bonusSeconds + minutes * 60 });
+  }
+  function remainingKidsSeconds(profileId, now2) {
+    const { dailyMinutes } = getKidsSettings(profileId);
+    if (dailyMinutes === null) return null;
+    const u = getKidsUsage(profileId, now2);
+    return Math.max(0, dailyMinutes * 60 + u.bonusSeconds - u.seconds);
+  }
+  var KIDS_USAGE_KEY, DAY_START_HOUR, num;
+  var init_budget = __esm({
+    "lib/kids/budget.ts"() {
+      "use strict";
+      init_app_storage();
+      init_profile_storage_shim();
+      init_settings();
+      KIDS_USAGE_KEY = "kids_usage_v1";
+      DAY_START_HOUR = 4;
+      num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
     }
   });
 

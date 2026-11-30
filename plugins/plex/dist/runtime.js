@@ -9478,6 +9478,7 @@
         kidsTimeUpPinBody: "Adds 30 minutes for today only.",
         kidsSettingsPinBody: "Enter the parent PIN to open settings.",
         kidsSectionTitle: "Kids profile",
+        kidsConfigure: "Set up",
         kidsEnableTitle: "Use as a kids profile",
         kidsEnableDesc: "A home screen with only age-checked titles, a daily viewing limit and settings locked behind your PIN.",
         kidsMaxAgeTitle: "Highest age rating",
@@ -9486,7 +9487,7 @@
         kidsLimitNone: "No limit",
         kidsLimitMinutes: "{n} min",
         kidsLiveTvTitle: "Allow Live TV",
-        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, the IPTV library's posters are visible too, and channel previews count toward today's time.",
+        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, films and series in the IPTV library follow the age limit, and channel previews count toward today's time.",
         kidsUnratedTitle: "Allow sources without age rating",
         kidsUnratedDesc: "Add-on sources that cannot be checked are hidden unless you allow them.",
         kidsEditorPinBody: "Enter your PIN to change kids settings.",
@@ -10403,65 +10404,81 @@
     }
   });
 
-  // lib/library/client.ts
-  async function readJson(response) {
-    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
-    return await response.json();
+  // lib/kids/ratings-client.ts
+  function kidsRefOf(item) {
+    const id = tmdbIdOf(item);
+    return id == null ? null : { type: item.type, id };
   }
-  async function fetchLibraryStatus() {
-    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
-  }
-  async function postLibraryBatch(source, batch) {
-    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
-    for (let attempt = 0; ; attempt += 1) {
-      let response;
-      try {
-        response = await fetch("/api/library/batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body
-        });
-      } catch (err) {
-        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
-        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
-        continue;
+  async function fetchBatch(refs) {
+    try {
+      const res = await fetch("/api/kids/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: refs })
+      });
+      if (!res.ok) return;
+      const body = await res.json();
+      const ratings = body?.ratings;
+      if (!ratings || typeof ratings !== "object") return;
+      for (const ref of refs) {
+        const key = kidsRatingKey(ref);
+        if (!(key in ratings)) continue;
+        const v = ratings[key];
+        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
       }
-      return readJson(response);
+    } catch {
     }
   }
-  async function fetchLibraryKeys(sourceId) {
-    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
-    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
-    return payload.keys;
-  }
-  async function resetLibrarySource(sourceId) {
-    const payload = await readJson(
-      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
-    );
-    notifyLibraryIndexChanged();
-    return payload.removed;
-  }
-  async function fetchLibraryItem(ref) {
-    const params = new URLSearchParams();
-    if (ref.key) params.set("key", ref.key);
-    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
-    if (ref.imdbId) params.set("imdbId", ref.imdbId);
-    if (!ref.key) {
-      const scope = ref.sourceId ?? librarySourceParam();
-      if (scope) params.set("sourceId", scope);
+  async function ensureRated(refs) {
+    const wait = [];
+    const missing = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      if (seen.has(key) || ageCache.has(key)) continue;
+      seen.add(key);
+      const pending5 = inflight2.get(key);
+      if (pending5) wait.push(pending5);
+      else missing.push(ref);
     }
-    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
-    if (response.status === 404) return null;
-    const payload = await readJson(response);
-    return payload.item;
+    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+      const chunk = missing.slice(i, i + BATCH_SIZE);
+      const run = fetchBatch(chunk).finally(() => {
+        for (const ref of chunk) inflight2.delete(kidsRatingKey(ref));
+      });
+      for (const ref of chunk) inflight2.set(kidsRatingKey(ref), run);
+      wait.push(run);
+    }
+    await Promise.all(wait);
   }
-  var BATCH_RETRY_DELAYS_MS;
-  var init_client = __esm({
-    "lib/library/client.ts"() {
-      "use client";
+  async function kidsAllowed(items2, maxAge) {
+    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
+    await ensureRated(refs);
+    const out = /* @__PURE__ */ new Map();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      const age = ageCache.get(key);
+      out.set(key, typeof age === "number" && age <= maxAge);
+    }
+    return out;
+  }
+  async function filterKidsAllowed(items2, maxAge) {
+    if (items2.length === 0) return items2;
+    const allowed = await kidsAllowed(items2, maxAge);
+    return items2.filter((item) => {
+      const ref = kidsRefOf(item);
+      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
+    });
+  }
+  var BATCH_SIZE, ageCache, inflight2, kidsRatingKey;
+  var init_ratings_client = __esm({
+    "lib/kids/ratings-client.ts"() {
+      "use strict";
       init_ids();
-      init_mode();
-      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
+      BATCH_SIZE = 60;
+      ageCache = /* @__PURE__ */ new Map();
+      inflight2 = /* @__PURE__ */ new Map();
+      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -10528,6 +10545,95 @@
         liveTv: false,
         allowUnratedAddons: false
       });
+    }
+  });
+
+  // lib/kids/library.ts
+  async function kidsFilterLibraryTitles(items2) {
+    if (items2.length === 0 || !isKidsProfileActive()) return items2;
+    const kids = getKidsSettings();
+    const vod = items2.filter((t) => (t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX));
+    if (vod.length === 0) return items2;
+    const refs = vod.map(refOf).filter((r) => r !== null);
+    const allowed = refs.length > 0 ? await kidsAllowed(refs, kids.maxAge) : /* @__PURE__ */ new Map();
+    return items2.filter((t) => {
+      if (!(t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX)) return true;
+      const ref = refOf(t);
+      if (!ref) return kids.allowUnratedAddons;
+      return allowed.get(kidsRatingKey({ type: ref.type, id: t.tmdbId })) === true;
+    });
+  }
+  var KIDS_VOD_SOURCE_PREFIX, refOf;
+  var init_library = __esm({
+    "lib/kids/library.ts"() {
+      init_ratings_client();
+      init_settings();
+      KIDS_VOD_SOURCE_PREFIX = "xtream-vod:";
+      refOf = (t) => typeof t.tmdbId === "number" && Number.isFinite(t.tmdbId) ? { id: `${t.kind === "series" ? "tv" : "movie"}-${t.tmdbId}`, type: t.kind === "series" ? "tv" : "movie" } : null;
+    }
+  });
+
+  // lib/library/client.ts
+  async function readJson(response) {
+    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
+    return await response.json();
+  }
+  async function fetchLibraryStatus() {
+    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
+  }
+  async function postLibraryBatch(source, batch) {
+    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
+    for (let attempt = 0; ; attempt += 1) {
+      let response;
+      try {
+        response = await fetch("/api/library/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        });
+      } catch (err) {
+        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
+        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
+        continue;
+      }
+      return readJson(response);
+    }
+  }
+  async function fetchLibraryKeys(sourceId) {
+    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
+    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
+    return payload.keys;
+  }
+  async function resetLibrarySource(sourceId) {
+    const payload = await readJson(
+      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
+    );
+    notifyLibraryIndexChanged();
+    return payload.removed;
+  }
+  async function fetchLibraryItem(ref) {
+    const params = new URLSearchParams();
+    if (ref.key) params.set("key", ref.key);
+    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
+    if (ref.imdbId) params.set("imdbId", ref.imdbId);
+    if (!ref.key) {
+      const scope = ref.sourceId ?? librarySourceParam();
+      if (scope) params.set("sourceId", scope);
+    }
+    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
+    if (response.status === 404) return null;
+    const payload = await readJson(response);
+    if (!payload.item) return null;
+    return (await kidsFilterLibraryTitles([payload.item]))[0] ?? null;
+  }
+  var BATCH_RETRY_DELAYS_MS;
+  var init_client = __esm({
+    "lib/library/client.ts"() {
+      "use client";
+      init_ids();
+      init_mode();
+      init_library();
+      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
     }
   });
 
@@ -13553,7 +13659,7 @@
     return cached && Date.now() - cached.at < cached.ttl ? cached.result : null;
   }
   function resetCoreStreamLookupMemo() {
-    inflight2.clear();
+    inflight3.clear();
     memo3.clear();
   }
   function coreLookupAnsweredEmpty(target2) {
@@ -13591,7 +13697,7 @@
     const replay = (result) => replayLookup(result, options);
     const cached = freshMemo(target2);
     if (cached) return replay(cached);
-    const pending5 = inflight2.get(key);
+    const pending5 = inflight3.get(key);
     if (pending5) return pending5.then(replay);
     const run = lookupCoreStreamsUncached(target2, options).then((result) => {
       const answered2 = result.reports.some(isAnswered);
@@ -13600,8 +13706,8 @@
         memo3.set(key, { at: Date.now(), result, ttl: memoTtl(result) });
       }
       return result;
-    }).finally(() => inflight2.delete(key));
-    inflight2.set(key, run);
+    }).finally(() => inflight3.delete(key));
+    inflight3.set(key, run);
     return run;
   }
   async function toAddonNumbering(target2) {
@@ -13632,7 +13738,7 @@
     });
     return { streams: merged, reports };
   }
-  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight2, memo3;
+  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight3, memo3;
   var init_lookup = __esm({
     "lib/core-streams/lookup.ts"() {
       "use client";
@@ -13650,7 +13756,7 @@
       RETRY_DELAY_MS = 700;
       MEMO_TTL_MS = 45e3;
       COMPLETE_MEMO_TTL_MS = FRESH_SOURCE_MS;
-      inflight2 = /* @__PURE__ */ new Map();
+      inflight3 = /* @__PURE__ */ new Map();
       memo3 = /* @__PURE__ */ new Map();
     }
   });
@@ -14696,6 +14802,96 @@
     }
   });
 
+  // lib/subtitle-overlay-style.ts
+  function hexToRgb(hex) {
+    const normalized = hex.replace("#", "");
+    const color = /^[0-9a-f]{6}$/i.test(normalized) ? normalized : "ffffff";
+    return [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
+  }
+  function clampPercent(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+  function rgba(hex, opacityPercent) {
+    const [r, g, b] = hexToRgb(hex);
+    const alpha = Math.round(clampPercent(opacityPercent) * 10) / 1e3;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  function toMpvNativeColor(hex, opacityPercent = 100) {
+    const [r, g, b] = hexToRgb(hex);
+    const alpha = Math.round(clampPercent(opacityPercent) / 100 * 255);
+    return `#${[alpha, r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  }
+  function subtitleBoxOpacity(subOpacity) {
+    return Math.max(35, subOpacity);
+  }
+  function mpvLikeOverlayStyle(input) {
+    const height = Math.max(1, input.containerHeight);
+    const perReference = height / MPV_REFERENCE_HEIGHT;
+    const subScale = Math.max(0.5, input.subSize / 100);
+    const nativeFontSize = Math.max(18, Math.round(42 * subScale));
+    const typo = assSubtitleTypography(input.legibility, Math.max(14, 20 * subScale), nativeFontSize);
+    const marginY = Math.max(12, Math.round(input.subVerticalPos / 100 * height));
+    const lift = (100 - clampPercent(100 - input.subVerticalPos)) / 100;
+    const metrics = FACE_METRICS[input.legibility.font][typo.bold ? "bold" : "regular"];
+    const winEm = metrics.winAscent + metrics.winDescent;
+    const em = typo.nativeFontSize * subScale * perReference / winEm;
+    const outline = MPV_OUTLINE_SIZE * subScale * perReference;
+    const boxed = input.subBackgroundColor !== "transparent";
+    const lineScale = input.scale ?? 1;
+    const scriptUnit = MPV_REFERENCE_HEIGHT / MPV_SCRIPT_HEIGHT;
+    const margin = Math.floor(marginY / scriptUnit) * scriptUnit * perReference * subScale;
+    const lineBottom = margin + lift * (height - margin);
+    const mpvBaseline = lineBottom + metrics.winDescent * em;
+    const lineHeight = Math.round(winEm * (input.legibility.lineSpacing / 100) * 1e3) / 1e3;
+    const cssBaseline = ((lineHeight - (metrics.cssAscent + metrics.cssDescent)) / 2 + metrics.cssDescent) * em;
+    const padding = boxed ? outline : 0;
+    const dom = domSubtitleTypography(input.legibility);
+    const spacingPx = typo.nativeSpacing * subScale * perReference * lineScale;
+    const line = {
+      fontFamily: dom.fontFamily ?? DEFAULT_FONT_FAMILY,
+      fontSize: `${round2(em * lineScale)}px`,
+      fontWeight: typo.bold ? 700 : 400,
+      lineHeight,
+      letterSpacing: spacingPx > 0 ? `${round2(spacingPx)}px` : void 0,
+      color: rgba(input.subTextColor, input.subOpacity),
+      // Strecket är centrerat på glyfkanten; bakom fyllningen syns bara den yttre halvan.
+      WebkitTextStrokeWidth: `${round2(2 * outline * lineScale)}px`,
+      WebkitTextStrokeColor: rgba(input.subOutlineColor, input.subOpacity),
+      paintOrder: "stroke fill",
+      textShadow: "none",
+      backgroundColor: boxed ? rgba(input.subBackgroundColor, subtitleBoxOpacity(input.subOpacity)) : "transparent",
+      padding: boxed ? `${round2(padding * lineScale)}px` : 0,
+      borderRadius: 0,
+      textAlign: "center"
+    };
+    return { line, bottomPx: round2(mpvBaseline - cssBaseline - padding) };
+  }
+  var MPV_REFERENCE_HEIGHT, MPV_SCRIPT_HEIGHT, MPV_OUTLINE_SIZE, FACE_METRICS, DEFAULT_FONT_FAMILY, round2;
+  var init_subtitle_overlay_style = __esm({
+    "lib/subtitle-overlay-style.ts"() {
+      init_subtitle_legibility();
+      MPV_REFERENCE_HEIGHT = 720;
+      MPV_SCRIPT_HEIGHT = 288;
+      MPV_OUTLINE_SIZE = 1.65;
+      FACE_METRICS = {
+        default: {
+          regular: { winAscent: 0.9502, winDescent: 0.2251, cssAscent: 0.92, cssDescent: 0.23 },
+          bold: { winAscent: 0.96, winDescent: 0.2319, cssAscent: 0.92, cssDescent: 0.23 }
+        },
+        atkinson: {
+          regular: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 },
+          bold: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 }
+        },
+        opendyslexic: {
+          regular: { winAscent: 1.603, winDescent: 0.533, cssAscent: 1.3, cssDescent: 0.52 },
+          bold: { winAscent: 1.694, winDescent: 0.535, cssAscent: 1.3, cssDescent: 0.52 }
+        }
+      };
+      DEFAULT_FONT_FAMILY = "Helvetica, Arial, sans-serif";
+      round2 = (value) => Math.round(value * 100) / 100;
+    }
+  });
+
   // lib/dual-subtitles.ts
   function findActiveCueText(cues, time) {
     const cue = cues.find((c) => time >= c.start && time <= c.end);
@@ -15008,83 +15204,6 @@
       } else {
         module.exports = null;
       }
-    }
-  });
-
-  // lib/kids/ratings-client.ts
-  function kidsRefOf(item) {
-    const id = tmdbIdOf(item);
-    return id == null ? null : { type: item.type, id };
-  }
-  async function fetchBatch(refs) {
-    try {
-      const res = await fetch("/api/kids/ratings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: refs })
-      });
-      if (!res.ok) return;
-      const body = await res.json();
-      const ratings = body?.ratings;
-      if (!ratings || typeof ratings !== "object") return;
-      for (const ref of refs) {
-        const key = kidsRatingKey(ref);
-        if (!(key in ratings)) continue;
-        const v = ratings[key];
-        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
-      }
-    } catch {
-    }
-  }
-  async function ensureRated(refs) {
-    const wait = [];
-    const missing = [];
-    const seen = /* @__PURE__ */ new Set();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      if (seen.has(key) || ageCache.has(key)) continue;
-      seen.add(key);
-      const pending5 = inflight3.get(key);
-      if (pending5) wait.push(pending5);
-      else missing.push(ref);
-    }
-    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
-      const chunk = missing.slice(i, i + BATCH_SIZE);
-      const run = fetchBatch(chunk).finally(() => {
-        for (const ref of chunk) inflight3.delete(kidsRatingKey(ref));
-      });
-      for (const ref of chunk) inflight3.set(kidsRatingKey(ref), run);
-      wait.push(run);
-    }
-    await Promise.all(wait);
-  }
-  async function kidsAllowed(items2, maxAge) {
-    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
-    await ensureRated(refs);
-    const out = /* @__PURE__ */ new Map();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      const age = ageCache.get(key);
-      out.set(key, typeof age === "number" && age <= maxAge);
-    }
-    return out;
-  }
-  async function filterKidsAllowed(items2, maxAge) {
-    if (items2.length === 0) return items2;
-    const allowed = await kidsAllowed(items2, maxAge);
-    return items2.filter((item) => {
-      const ref = kidsRefOf(item);
-      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
-    });
-  }
-  var BATCH_SIZE, ageCache, inflight3, kidsRatingKey;
-  var init_ratings_client = __esm({
-    "lib/kids/ratings-client.ts"() {
-      init_ids();
-      BATCH_SIZE = 60;
-      ageCache = /* @__PURE__ */ new Map();
-      inflight3 = /* @__PURE__ */ new Map();
-      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -15823,9 +15942,9 @@
           super(rid);
         }
         /** Creates a new Image using RGBA data, in row-major order from top to bottom, and with specified width and height. */
-        static async new(rgba, width, height) {
+        static async new(rgba2, width, height) {
           return core.invoke("plugin:image|new", {
-            rgba: transformImage(rgba),
+            rgba: transformImage(rgba2),
             width,
             height
           }).then((rid) => new _Image(rid));
@@ -20098,7 +20217,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -31133,15 +31251,6 @@ ${cue.text}`).join("\n\n")}
     const alpha = clampByte(255 - Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
     return `&H${alpha}${blue}${green}${red}&`;
   }
-  function toMpvNativeColor(hex, opacityPercent = 100) {
-    const normalized = hex.replace("#", "");
-    const color = normalized.length === 6 ? normalized : "ffffff";
-    const red = color.slice(0, 2);
-    const green = color.slice(2, 4);
-    const blue = color.slice(4, 6);
-    const alpha = clampByte(Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
-    return `#${alpha}${blue}${green}${red}`;
-  }
   function fmt(s) {
     if (!isFinite(s)) return "0:00";
     const h = Math.floor(s / 3600);
@@ -33142,7 +33251,10 @@ ${cue.text}`).join("\n\n")}
         marginY: Math.max(12, Math.round(subVerticalPos / 100 * containerSize.height)),
         color: toMpvNativeColor(subTextColor, subOpacity),
         outlineColor: toMpvNativeColor(subOutlineColor, subOpacity),
-        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, Math.max(35, subOpacity)),
+        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, subtitleBoxOpacity(subOpacity)),
+        // Textundertexter (SRT/VTT) ritar rutan bara med background-box; utan
+        // den blev bakgrundsfärgen en osynlig skugga.
+        borderStyle: subBackgroundColor === "transparent" ? "outline-and-shadow" : "background-box",
         assStyle: style
       });
     }, [useMpv, subDelay, subDrift, subTextColor, subOutlineColor, subBackgroundColor, subOpacity, subSize, subVerticalPos, subLegibility, containerSize.height, activeSubId, mpv.sid]);
@@ -38516,6 +38628,18 @@ ${cue.text}`).join("\n\n")}
       setTranslateOverlay(translateShowing && isMpvEngine);
     }, [translateShowing, isMpvEngine]);
     const displayPrimaryText = translateShowing ? translatedText ?? translateSourceText : overlayPrimaryText;
+    const mpvOverlayInput = isMpvEngine && (translateOverlay || learningMode) && containerSize.height > 0 ? {
+      containerHeight: containerSize.height,
+      subSize,
+      subTextColor,
+      subOutlineColor,
+      subBackgroundColor,
+      subOpacity,
+      subVerticalPos,
+      legibility: subLegibility
+    } : null;
+    const mpvOverlay = mpvOverlayInput ? mpvLikeOverlayStyle(mpvOverlayInput) : null;
+    const mpvOverlaySecondary = mpvOverlayInput ? mpvLikeOverlayStyle({ ...mpvOverlayInput, scale: 0.85 }) : null;
     const translateNoticeRef = useRef(null);
     useEffect(() => {
       if (translateStatus !== "failed" && translateStatus !== "needs-model") return;
@@ -40142,18 +40266,33 @@ ${cue.text}`).join("\n\n")}
                   index2
                 )) }),
                 (displayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
-                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30). */
+                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30).
+                   I mpv-spelaren ersätter överlägget mpv:s egen rad och ritas
+                   därför med mpv:s mått (mpvOverlay); Android/native som förut. */
                 /* @__PURE__ */ jsxs(
                   "div",
                   {
                     className: "pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-1 px-8 transition-[bottom] duration-200 ease-out",
-                    style: { bottom: controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
+                    style: { bottom: mpvOverlay ? controlsVisible && controlsReady && titleClearance > 0 ? `${Math.max(mpvOverlay.bottomPx, titleClearance + 12)}px` : `${mpvOverlay.bottomPx}px` : controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
                     children: [
                       secondaryNotice && /* @__PURE__ */ jsx("div", { className: "mb-1 rounded-md bg-black/70 px-3 py-1 text-xs text-white/90", children: secondaryNotice }),
                       [
                         { text: displayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
                         { text: overlaySecondaryText, scale: 0.85, color: secondarySubColor, key: "secondary" }
-                      ].filter((line) => line.text).map((line) => /* @__PURE__ */ jsx(
+                      ].filter((line) => line.text).map((line) => mpvOverlay ? /* @__PURE__ */ jsx(
+                        "div",
+                        {
+                          style: {
+                            ...line.scale === 1 ? mpvOverlay.line : mpvOverlaySecondary.line,
+                            ...line.key === "secondary" ? { color: line.color } : null
+                          },
+                          children: line.text.split("\n").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [
+                            i > 0 && /* @__PURE__ */ jsx("br", {}),
+                            part
+                          ] }, i))
+                        },
+                        line.key
+                      ) : /* @__PURE__ */ jsx(
                         "div",
                         {
                           className: "rounded px-3 py-1 text-center",
@@ -41452,6 +41591,7 @@ ${cue.text}`).join("\n\n")}
       init_playback_settings();
       init_playback_settings();
       init_playback_settings();
+      init_subtitle_overlay_style();
       init_subtitle_legibility();
       init_dual_subtitles();
       init_playback_speed_store();
@@ -42076,6 +42216,7 @@ ${cue.text}`).join("\n\n")}
       init_profile_storage_shim();
       init_budget();
       init_settings();
+      init_ratings_client();
       init_tv_scene();
       init_scan();
       init_tv_scene_box();

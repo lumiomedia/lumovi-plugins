@@ -3715,14 +3715,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners24 = /* @__PURE__ */ new Set();
+        const listeners25 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
         let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
         const emit13 = (patch) => {
           state4 = { ...state4, ...patch };
-          for (const l of [...listeners24]) l(state4);
+          for (const l of [...listeners25]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -3795,15 +3795,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners24.add(l);
-            return () => listeners24.delete(l);
+            listeners25.add(l);
+            return () => listeners25.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
             if (reason) emit13({ loadFailed: true });
-            listeners24.clear();
+            listeners25.clear();
           }
         };
       }
@@ -3857,17 +3857,17 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners24 = /* @__PURE__ */ new Set();
+    const listeners25 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit13 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners24]) listener(state4);
+      for (const listener of [...listeners25]) listener(state4);
     };
     const dispatch = (next) => {
       state4 = next;
-      for (const listener of [...listeners24]) listener(next);
+      for (const listener of [...listeners25]) listener(next);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
@@ -3944,15 +3944,15 @@
         }
       },
       onState(listener) {
-        listeners24.add(listener);
+        listeners25.add(listener);
         return () => {
-          listeners24.delete(listener);
+          listeners25.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         if (reason) emit13({ loadFailed: true });
-        listeners24.clear();
+        listeners25.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -4015,18 +4015,18 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners24 = /* @__PURE__ */ new Set();
+    const listeners25 = /* @__PURE__ */ new Set();
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit13 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners24]) listener(state4);
+      for (const listener of [...listeners25]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
     let createPromise = null;
     let pollHandle = null;
     let pendingRect = null;
-    let generation3 = 0;
+    let generation4 = 0;
     function stopPolling() {
       if (pollHandle === null) return;
       clearInterval(pollHandle);
@@ -4045,21 +4045,21 @@
     }
     function startPolling(surface, myGeneration) {
       stopPolling();
-      if (myGeneration !== generation3) {
+      if (myGeneration !== generation4) {
         stopPolling();
         return;
       }
       pollHandle = setInterval(() => {
-        if (myGeneration !== generation3) {
+        if (myGeneration !== generation4) {
           stopPolling();
           return;
         }
         void np({ cmd: "surfaceStatus", surface }).then((value) => {
-          if (myGeneration !== generation3) return;
+          if (myGeneration !== generation4) return;
           const next = toSurfaceState(value);
           if (!next) return;
           state4 = next;
-          for (const listener of [...listeners24]) listener(next);
+          for (const listener of [...listeners25]) listener(next);
         });
       }, 250);
     }
@@ -4092,9 +4092,9 @@
     }
     return {
       async open(opts) {
-        const myGeneration = generation3;
+        const myGeneration = generation4;
         const surface = await ensureCreated();
-        if (surface === null || myGeneration !== generation3) return;
+        if (surface === null || myGeneration !== generation4) return;
         await np({
           cmd: "surfaceOpen",
           surface,
@@ -4106,11 +4106,11 @@
           // sätter dem på varje begäran, HLS-segment inräknade.
           ...opts.requestHeaders ? { headers: opts.requestHeaders } : {}
         });
-        if (myGeneration !== generation3) return;
+        if (myGeneration !== generation4) return;
         startPolling(surface, myGeneration);
       },
       async close() {
-        generation3++;
+        generation4++;
         stopPolling();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
@@ -4135,17 +4135,17 @@
         return false;
       },
       onState(listener) {
-        listeners24.add(listener);
+        listeners25.add(listener);
         return () => {
-          listeners24.delete(listener);
+          listeners25.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
-        generation3++;
+        generation4++;
         stopPolling();
         if (reason) emit13({ loadFailed: true });
-        listeners24.clear();
+        listeners25.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -9589,6 +9589,7 @@
         kidsTimeUpPinBody: "Adds 30 minutes for today only.",
         kidsSettingsPinBody: "Enter the parent PIN to open settings.",
         kidsSectionTitle: "Kids profile",
+        kidsConfigure: "Set up",
         kidsEnableTitle: "Use as a kids profile",
         kidsEnableDesc: "A home screen with only age-checked titles, a daily viewing limit and settings locked behind your PIN.",
         kidsMaxAgeTitle: "Highest age rating",
@@ -9597,7 +9598,7 @@
         kidsLimitNone: "No limit",
         kidsLimitMinutes: "{n} min",
         kidsLiveTvTitle: "Allow Live TV",
-        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, the IPTV library's posters are visible too, and channel previews count toward today's time.",
+        kidsLiveTvDesc: "Live channels have no age ratings, so they are off by default. When on, films and series in the IPTV library follow the age limit, and channel previews count toward today's time.",
         kidsUnratedTitle: "Allow sources without age rating",
         kidsUnratedDesc: "Add-on sources that cannot be checked are hidden unless you allow them.",
         kidsEditorPinBody: "Enter your PIN to change kids settings.",
@@ -10525,87 +10526,81 @@
     }
   });
 
-  // lib/library/client.ts
-  async function readJson(response) {
-    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
-    return await response.json();
+  // lib/kids/ratings-client.ts
+  function kidsRefOf(item) {
+    const id = tmdbIdOf(item);
+    return id == null ? null : { type: item.type, id };
   }
-  async function fetchLibraryStatus() {
-    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
-  }
-  async function postLibraryBatch(source, batch) {
-    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
-    for (let attempt = 0; ; attempt += 1) {
-      let response;
-      try {
-        response = await fetch("/api/library/batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body
-        });
-      } catch (err) {
-        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
-        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
-        continue;
+  async function fetchBatch(refs) {
+    try {
+      const res = await fetch("/api/kids/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: refs })
+      });
+      if (!res.ok) return;
+      const body = await res.json();
+      const ratings = body?.ratings;
+      if (!ratings || typeof ratings !== "object") return;
+      for (const ref of refs) {
+        const key = kidsRatingKey(ref);
+        if (!(key in ratings)) continue;
+        const v = ratings[key];
+        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
       }
-      return readJson(response);
+    } catch {
     }
   }
-  async function fetchLibraryKeys(sourceId) {
-    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
-    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
-    return payload.keys;
-  }
-  async function resetLibrarySource(sourceId) {
-    const payload = await readJson(
-      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
-    );
-    notifyLibraryIndexChanged();
-    return payload.removed;
-  }
-  function queryString(query) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value === void 0 || value === null || value === "") continue;
-      if (Array.isArray(value)) {
-        if (value.length > 0) params.set(key, value.join(","));
-        continue;
-      }
-      params.set(key, String(value));
+  async function ensureRated(refs) {
+    const wait = [];
+    const missing = [];
+    const seen2 = /* @__PURE__ */ new Set();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      if (seen2.has(key) || ageCache.has(key)) continue;
+      seen2.add(key);
+      const pending5 = inflight2.get(key);
+      if (pending5) wait.push(pending5);
+      else missing.push(ref);
     }
-    return params.toString();
-  }
-  async function queryLibrary(query) {
-    const scoped = query.sourceId === void 0 ? { ...query, sourceId: librarySourceParam() } : query;
-    return readJson(await fetch(`/api/library/query?${queryString(scoped)}`, { cache: "no-store" }));
-  }
-  async function libraryHas(ids, episode) {
-    const payload = await readJson(
-      await fetch(`/api/library/query?${queryString({ kind: "has", tmdbId: ids.tmdbId ?? void 0, imdbId: ids.imdbId ?? void 0, season: episode?.season, episode: episode?.episode, sourceId: librarySourceParam() })}`, { cache: "no-store" })
-    );
-    return payload.has;
-  }
-  async function fetchLibraryItem(ref) {
-    const params = new URLSearchParams();
-    if (ref.key) params.set("key", ref.key);
-    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
-    if (ref.imdbId) params.set("imdbId", ref.imdbId);
-    if (!ref.key) {
-      const scope = ref.sourceId ?? librarySourceParam();
-      if (scope) params.set("sourceId", scope);
+    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+      const chunk2 = missing.slice(i, i + BATCH_SIZE);
+      const run3 = fetchBatch(chunk2).finally(() => {
+        for (const ref of chunk2) inflight2.delete(kidsRatingKey(ref));
+      });
+      for (const ref of chunk2) inflight2.set(kidsRatingKey(ref), run3);
+      wait.push(run3);
     }
-    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
-    if (response.status === 404) return null;
-    const payload = await readJson(response);
-    return payload.item;
+    await Promise.all(wait);
   }
-  var BATCH_RETRY_DELAYS_MS;
-  var init_client = __esm({
-    "lib/library/client.ts"() {
-      "use client";
+  async function kidsAllowed(items2, maxAge) {
+    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
+    await ensureRated(refs);
+    const out = /* @__PURE__ */ new Map();
+    for (const ref of refs) {
+      const key = kidsRatingKey(ref);
+      const age = ageCache.get(key);
+      out.set(key, typeof age === "number" && age <= maxAge);
+    }
+    return out;
+  }
+  async function filterKidsAllowed(items2, maxAge) {
+    if (items2.length === 0) return items2;
+    const allowed = await kidsAllowed(items2, maxAge);
+    return items2.filter((item) => {
+      const ref = kidsRefOf(item);
+      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
+    });
+  }
+  var BATCH_SIZE, ageCache, inflight2, kidsRatingKey;
+  var init_ratings_client = __esm({
+    "lib/kids/ratings-client.ts"() {
+      "use strict";
       init_ids();
-      init_mode();
-      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
+      BATCH_SIZE = 60;
+      ageCache = /* @__PURE__ */ new Map();
+      inflight2 = /* @__PURE__ */ new Map();
+      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -10672,6 +10667,121 @@
         liveTv: false,
         allowUnratedAddons: false
       });
+    }
+  });
+
+  // lib/kids/library.ts
+  async function kidsFilterLibraryTitles(items2) {
+    if (items2.length === 0 || !isKidsProfileActive()) return items2;
+    const kids = getKidsSettings();
+    const vod = items2.filter((t) => (t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX));
+    if (vod.length === 0) return items2;
+    const refs = vod.map(refOf).filter((r) => r !== null);
+    const allowed = refs.length > 0 ? await kidsAllowed(refs, kids.maxAge) : /* @__PURE__ */ new Map();
+    return items2.filter((t) => {
+      if (!(t.sourceId ?? "").startsWith(KIDS_VOD_SOURCE_PREFIX)) return true;
+      const ref = refOf(t);
+      if (!ref) return kids.allowUnratedAddons;
+      return allowed.get(kidsRatingKey({ type: ref.type, id: t.tmdbId })) === true;
+    });
+  }
+  var KIDS_VOD_SOURCE_PREFIX, refOf;
+  var init_library = __esm({
+    "lib/kids/library.ts"() {
+      init_ratings_client();
+      init_settings();
+      KIDS_VOD_SOURCE_PREFIX = "xtream-vod:";
+      refOf = (t) => typeof t.tmdbId === "number" && Number.isFinite(t.tmdbId) ? { id: `${t.kind === "series" ? "tv" : "movie"}-${t.tmdbId}`, type: t.kind === "series" ? "tv" : "movie" } : null;
+    }
+  });
+
+  // lib/library/client.ts
+  async function readJson(response) {
+    if (!response.ok) throw new Error(`library: HTTP ${response.status}`);
+    return await response.json();
+  }
+  async function fetchLibraryStatus() {
+    return readJson(await fetch("/api/library/status", { cache: "no-store" }));
+  }
+  async function postLibraryBatch(source, batch) {
+    const body = JSON.stringify({ source, upsert: batch.upsert ?? [], remove: batch.remove ?? [] });
+    for (let attempt = 0; ; attempt += 1) {
+      let response;
+      try {
+        response = await fetch("/api/library/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        });
+      } catch (err) {
+        if (attempt >= BATCH_RETRY_DELAYS_MS.length) throw err;
+        await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAYS_MS[attempt]));
+        continue;
+      }
+      return readJson(response);
+    }
+  }
+  async function fetchLibraryKeys(sourceId) {
+    const params = sourceId ? `?sourceId=${encodeURIComponent(sourceId)}` : "";
+    const payload = await readJson(await fetch(`/api/library/keys${params}`, { cache: "no-store" }));
+    return payload.keys;
+  }
+  async function resetLibrarySource(sourceId) {
+    const payload = await readJson(
+      await fetch("/api/library/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId }) })
+    );
+    notifyLibraryIndexChanged();
+    return payload.removed;
+  }
+  function queryString(query) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === void 0 || value === null || value === "") continue;
+      if (Array.isArray(value)) {
+        if (value.length > 0) params.set(key, value.join(","));
+        continue;
+      }
+      params.set(key, String(value));
+    }
+    return params.toString();
+  }
+  async function queryLibrary(query) {
+    const scoped = query.sourceId === void 0 ? { ...query, sourceId: librarySourceParam() } : query;
+    const payload = await readJson(
+      await fetch(`/api/library/query?${queryString(scoped)}`, { cache: "no-store" })
+    );
+    const items2 = await kidsFilterLibraryTitles(payload.items ?? []);
+    return items2 === payload.items ? payload : { ...payload, items: items2, total: Math.max(0, payload.total - ((payload.items?.length ?? 0) - items2.length)) };
+  }
+  async function libraryHas(ids, episode) {
+    const payload = await readJson(
+      await fetch(`/api/library/query?${queryString({ kind: "has", tmdbId: ids.tmdbId ?? void 0, imdbId: ids.imdbId ?? void 0, season: episode?.season, episode: episode?.episode, sourceId: librarySourceParam() })}`, { cache: "no-store" })
+    );
+    return payload.has;
+  }
+  async function fetchLibraryItem(ref) {
+    const params = new URLSearchParams();
+    if (ref.key) params.set("key", ref.key);
+    if (ref.tmdbId != null) params.set("tmdbId", String(ref.tmdbId));
+    if (ref.imdbId) params.set("imdbId", ref.imdbId);
+    if (!ref.key) {
+      const scope = ref.sourceId ?? librarySourceParam();
+      if (scope) params.set("sourceId", scope);
+    }
+    const response = await fetch(`/api/library/item?${params}`, { cache: "no-store" });
+    if (response.status === 404) return null;
+    const payload = await readJson(response);
+    if (!payload.item) return null;
+    return (await kidsFilterLibraryTitles([payload.item]))[0] ?? null;
+  }
+  var BATCH_RETRY_DELAYS_MS;
+  var init_client = __esm({
+    "lib/library/client.ts"() {
+      "use client";
+      init_ids();
+      init_mode();
+      init_library();
+      BATCH_RETRY_DELAYS_MS = [1e3, 3e3];
     }
   });
 
@@ -13419,16 +13529,16 @@
           // error correction level, data codeword bytes, and mask number.
           // This is a low-level API that most users should not use directly.
           // A mid-level API is the encodeSegments() function.
-          constructor(version3, errorCorrectionLevel, dataCodewords, msk) {
-            this.version = version3;
+          constructor(version4, errorCorrectionLevel, dataCodewords, msk) {
+            this.version = version4;
             this.errorCorrectionLevel = errorCorrectionLevel;
             this.modules = [];
             this.isFunction = [];
-            if (version3 < _QrCode2.MIN_VERSION || version3 > _QrCode2.MAX_VERSION)
+            if (version4 < _QrCode2.MIN_VERSION || version4 > _QrCode2.MAX_VERSION)
               throw new RangeError("Version value out of range");
             if (msk < -1 || msk > 7)
               throw new RangeError("Mask value out of range");
-            this.size = version3 * 4 + 17;
+            this.size = version4 * 4 + 17;
             let row = [];
             for (let i = 0; i < this.size; i++)
               row.push(false);
@@ -13489,31 +13599,31 @@
           static encodeSegments(segs, ecl, minVersion = 1, maxVersion = 40, mask = -1, boostEcl = true) {
             if (!(_QrCode2.MIN_VERSION <= minVersion && minVersion <= maxVersion && maxVersion <= _QrCode2.MAX_VERSION) || mask < -1 || mask > 7)
               throw new RangeError("Invalid value");
-            let version3;
+            let version4;
             let dataUsedBits;
-            for (version3 = minVersion; ; version3++) {
-              const dataCapacityBits2 = _QrCode2.getNumDataCodewords(version3, ecl) * 8;
-              const usedBits = QrSegment.getTotalBits(segs, version3);
+            for (version4 = minVersion; ; version4++) {
+              const dataCapacityBits2 = _QrCode2.getNumDataCodewords(version4, ecl) * 8;
+              const usedBits = QrSegment.getTotalBits(segs, version4);
               if (usedBits <= dataCapacityBits2) {
                 dataUsedBits = usedBits;
                 break;
               }
-              if (version3 >= maxVersion)
+              if (version4 >= maxVersion)
                 throw new RangeError("Data too long");
             }
             for (const newEcl of [_QrCode2.Ecc.MEDIUM, _QrCode2.Ecc.QUARTILE, _QrCode2.Ecc.HIGH]) {
-              if (boostEcl && dataUsedBits <= _QrCode2.getNumDataCodewords(version3, newEcl) * 8)
+              if (boostEcl && dataUsedBits <= _QrCode2.getNumDataCodewords(version4, newEcl) * 8)
                 ecl = newEcl;
             }
             let bb = [];
             for (const seg of segs) {
               appendBits(seg.mode.modeBits, 4, bb);
-              appendBits(seg.numChars, seg.mode.numCharCountBits(version3), bb);
+              appendBits(seg.numChars, seg.mode.numCharCountBits(version4), bb);
               for (const b of seg.getData())
                 bb.push(b);
             }
             assert(bb.length == dataUsedBits);
-            const dataCapacityBits = _QrCode2.getNumDataCodewords(version3, ecl) * 8;
+            const dataCapacityBits = _QrCode2.getNumDataCodewords(version4, ecl) * 8;
             assert(bb.length <= dataCapacityBits);
             appendBits(0, Math.min(4, dataCapacityBits - bb.length), bb);
             appendBits(0, (8 - bb.length % 8) % 8, bb);
@@ -13524,7 +13634,7 @@
             while (dataCodewords.length * 8 < bb.length)
               dataCodewords.push(0);
             bb.forEach((b, i) => dataCodewords[i >>> 3] |= b << 7 - (i & 7));
-            return new _QrCode2(version3, ecl, dataCodewords, mask);
+            return new _QrCode2(version4, ecl, dataCodewords, mask);
           }
           /*-- Accessor methods --*/
           // Returns the color of the module (pixel) at the given coordinates, which is false
@@ -14040,10 +14150,10 @@
           }
           // (Package-private) Calculates and returns the number of bits needed to encode the given segments at
           // the given version. The result is infinity if a segment has too many characters to fit its length field.
-          static getTotalBits(segs, version3) {
+          static getTotalBits(segs, version4) {
             let result2 = 0;
             for (const seg of segs) {
-              const ccbits = seg.mode.numCharCountBits(version3);
+              const ccbits = seg.mode.numCharCountBits(version4);
               if (seg.numChars >= 1 << ccbits)
                 return Infinity;
               result2 += 4 + ccbits + seg.bitData.length;
@@ -15469,7 +15579,7 @@
     return cached2 && Date.now() - cached2.at < cached2.ttl ? cached2.result : null;
   }
   function resetCoreStreamLookupMemo() {
-    inflight2.clear();
+    inflight3.clear();
     memo3.clear();
   }
   function coreLookupAnsweredEmpty(target2) {
@@ -15507,7 +15617,7 @@
     const replay = (result2) => replayLookup(result2, options);
     const cached2 = freshMemo(target2);
     if (cached2) return replay(cached2);
-    const pending5 = inflight2.get(key);
+    const pending5 = inflight3.get(key);
     if (pending5) return pending5.then(replay);
     const run3 = lookupCoreStreamsUncached(target2, options).then((result2) => {
       const answered2 = result2.reports.some(isAnswered);
@@ -15516,8 +15626,8 @@
         memo3.set(key, { at: Date.now(), result: result2, ttl: memoTtl(result2) });
       }
       return result2;
-    }).finally(() => inflight2.delete(key));
-    inflight2.set(key, run3);
+    }).finally(() => inflight3.delete(key));
+    inflight3.set(key, run3);
     return run3;
   }
   async function toAddonNumbering(target2) {
@@ -15548,7 +15658,7 @@
     });
     return { streams: merged, reports };
   }
-  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight2, memo3;
+  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight3, memo3;
   var init_lookup = __esm({
     "lib/core-streams/lookup.ts"() {
       "use client";
@@ -15566,7 +15676,7 @@
       RETRY_DELAY_MS = 700;
       MEMO_TTL_MS = 45e3;
       COMPLETE_MEMO_TTL_MS = FRESH_SOURCE_MS;
-      inflight2 = /* @__PURE__ */ new Map();
+      inflight3 = /* @__PURE__ */ new Map();
       memo3 = /* @__PURE__ */ new Map();
     }
   });
@@ -17166,6 +17276,96 @@
     }
   });
 
+  // lib/subtitle-overlay-style.ts
+  function hexToRgb(hex2) {
+    const normalized = hex2.replace("#", "");
+    const color = /^[0-9a-f]{6}$/i.test(normalized) ? normalized : "ffffff";
+    return [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
+  }
+  function clampPercent(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+  function rgba(hex2, opacityPercent) {
+    const [r, g, b] = hexToRgb(hex2);
+    const alpha = Math.round(clampPercent(opacityPercent) * 10) / 1e3;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  function toMpvNativeColor(hex2, opacityPercent = 100) {
+    const [r, g, b] = hexToRgb(hex2);
+    const alpha = Math.round(clampPercent(opacityPercent) / 100 * 255);
+    return `#${[alpha, r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  }
+  function subtitleBoxOpacity(subOpacity) {
+    return Math.max(35, subOpacity);
+  }
+  function mpvLikeOverlayStyle(input) {
+    const height = Math.max(1, input.containerHeight);
+    const perReference = height / MPV_REFERENCE_HEIGHT;
+    const subScale = Math.max(0.5, input.subSize / 100);
+    const nativeFontSize = Math.max(18, Math.round(42 * subScale));
+    const typo = assSubtitleTypography(input.legibility, Math.max(14, 20 * subScale), nativeFontSize);
+    const marginY = Math.max(12, Math.round(input.subVerticalPos / 100 * height));
+    const lift = (100 - clampPercent(100 - input.subVerticalPos)) / 100;
+    const metrics = FACE_METRICS[input.legibility.font][typo.bold ? "bold" : "regular"];
+    const winEm = metrics.winAscent + metrics.winDescent;
+    const em = typo.nativeFontSize * subScale * perReference / winEm;
+    const outline = MPV_OUTLINE_SIZE * subScale * perReference;
+    const boxed = input.subBackgroundColor !== "transparent";
+    const lineScale = input.scale ?? 1;
+    const scriptUnit = MPV_REFERENCE_HEIGHT / MPV_SCRIPT_HEIGHT;
+    const margin = Math.floor(marginY / scriptUnit) * scriptUnit * perReference * subScale;
+    const lineBottom = margin + lift * (height - margin);
+    const mpvBaseline = lineBottom + metrics.winDescent * em;
+    const lineHeight = Math.round(winEm * (input.legibility.lineSpacing / 100) * 1e3) / 1e3;
+    const cssBaseline = ((lineHeight - (metrics.cssAscent + metrics.cssDescent)) / 2 + metrics.cssDescent) * em;
+    const padding = boxed ? outline : 0;
+    const dom = domSubtitleTypography(input.legibility);
+    const spacingPx = typo.nativeSpacing * subScale * perReference * lineScale;
+    const line2 = {
+      fontFamily: dom.fontFamily ?? DEFAULT_FONT_FAMILY,
+      fontSize: `${round2(em * lineScale)}px`,
+      fontWeight: typo.bold ? 700 : 400,
+      lineHeight,
+      letterSpacing: spacingPx > 0 ? `${round2(spacingPx)}px` : void 0,
+      color: rgba(input.subTextColor, input.subOpacity),
+      // Strecket är centrerat på glyfkanten; bakom fyllningen syns bara den yttre halvan.
+      WebkitTextStrokeWidth: `${round2(2 * outline * lineScale)}px`,
+      WebkitTextStrokeColor: rgba(input.subOutlineColor, input.subOpacity),
+      paintOrder: "stroke fill",
+      textShadow: "none",
+      backgroundColor: boxed ? rgba(input.subBackgroundColor, subtitleBoxOpacity(input.subOpacity)) : "transparent",
+      padding: boxed ? `${round2(padding * lineScale)}px` : 0,
+      borderRadius: 0,
+      textAlign: "center"
+    };
+    return { line: line2, bottomPx: round2(mpvBaseline - cssBaseline - padding) };
+  }
+  var MPV_REFERENCE_HEIGHT, MPV_SCRIPT_HEIGHT, MPV_OUTLINE_SIZE, FACE_METRICS, DEFAULT_FONT_FAMILY, round2;
+  var init_subtitle_overlay_style = __esm({
+    "lib/subtitle-overlay-style.ts"() {
+      init_subtitle_legibility();
+      MPV_REFERENCE_HEIGHT = 720;
+      MPV_SCRIPT_HEIGHT = 288;
+      MPV_OUTLINE_SIZE = 1.65;
+      FACE_METRICS = {
+        default: {
+          regular: { winAscent: 0.9502, winDescent: 0.2251, cssAscent: 0.92, cssDescent: 0.23 },
+          bold: { winAscent: 0.96, winDescent: 0.2319, cssAscent: 0.92, cssDescent: 0.23 }
+        },
+        atkinson: {
+          regular: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 },
+          bold: { winAscent: 0.95, winDescent: 0.29, cssAscent: 0.95, cssDescent: 0.29 }
+        },
+        opendyslexic: {
+          regular: { winAscent: 1.603, winDescent: 0.533, cssAscent: 1.3, cssDescent: 0.52 },
+          bold: { winAscent: 1.694, winDescent: 0.535, cssAscent: 1.3, cssDescent: 0.52 }
+        }
+      };
+      DEFAULT_FONT_FAMILY = "Helvetica, Arial, sans-serif";
+      round2 = (value) => Math.round(value * 100) / 100;
+    }
+  });
+
   // lib/dual-subtitles.ts
   function findActiveCueText(cues, time) {
     const cue = cues.find((c) => time >= c.start && time <= c.end);
@@ -17478,83 +17678,6 @@
       } else {
         module.exports = null;
       }
-    }
-  });
-
-  // lib/kids/ratings-client.ts
-  function kidsRefOf(item) {
-    const id = tmdbIdOf(item);
-    return id == null ? null : { type: item.type, id };
-  }
-  async function fetchBatch(refs) {
-    try {
-      const res = await fetch("/api/kids/ratings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: refs })
-      });
-      if (!res.ok) return;
-      const body = await res.json();
-      const ratings = body?.ratings;
-      if (!ratings || typeof ratings !== "object") return;
-      for (const ref of refs) {
-        const key = kidsRatingKey(ref);
-        if (!(key in ratings)) continue;
-        const v = ratings[key];
-        ageCache.set(key, typeof v === "number" && Number.isFinite(v) ? v : null);
-      }
-    } catch {
-    }
-  }
-  async function ensureRated(refs) {
-    const wait = [];
-    const missing = [];
-    const seen2 = /* @__PURE__ */ new Set();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      if (seen2.has(key) || ageCache.has(key)) continue;
-      seen2.add(key);
-      const pending5 = inflight3.get(key);
-      if (pending5) wait.push(pending5);
-      else missing.push(ref);
-    }
-    for (let i = 0; i < missing.length; i += BATCH_SIZE) {
-      const chunk2 = missing.slice(i, i + BATCH_SIZE);
-      const run3 = fetchBatch(chunk2).finally(() => {
-        for (const ref of chunk2) inflight3.delete(kidsRatingKey(ref));
-      });
-      for (const ref of chunk2) inflight3.set(kidsRatingKey(ref), run3);
-      wait.push(run3);
-    }
-    await Promise.all(wait);
-  }
-  async function kidsAllowed(items2, maxAge) {
-    const refs = items2.map(kidsRefOf).filter((r) => r !== null);
-    await ensureRated(refs);
-    const out = /* @__PURE__ */ new Map();
-    for (const ref of refs) {
-      const key = kidsRatingKey(ref);
-      const age = ageCache.get(key);
-      out.set(key, typeof age === "number" && age <= maxAge);
-    }
-    return out;
-  }
-  async function filterKidsAllowed(items2, maxAge) {
-    if (items2.length === 0) return items2;
-    const allowed = await kidsAllowed(items2, maxAge);
-    return items2.filter((item) => {
-      const ref = kidsRefOf(item);
-      return ref != null && allowed.get(kidsRatingKey(ref)) === true;
-    });
-  }
-  var BATCH_SIZE, ageCache, inflight3, kidsRatingKey;
-  var init_ratings_client = __esm({
-    "lib/kids/ratings-client.ts"() {
-      init_ids();
-      BATCH_SIZE = 60;
-      ageCache = /* @__PURE__ */ new Map();
-      inflight3 = /* @__PURE__ */ new Map();
-      kidsRatingKey = (ref) => `${ref.type}:${ref.id}`;
     }
   });
 
@@ -18293,9 +18416,9 @@
           super(rid);
         }
         /** Creates a new Image using RGBA data, in row-major order from top to bottom, and with specified width and height. */
-        static async new(rgba2, width, height) {
+        static async new(rgba3, width, height) {
           return core.invoke("plugin:image|new", {
-            rgba: transformImage(rgba2),
+            rgba: transformImage(rgba3),
             width,
             height
           }).then((rid) => new _Image(rid));
@@ -18499,8 +18622,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners24 = this.listeners[event$1];
-              listeners24.splice(listeners24.indexOf(handler), 1);
+              const listeners25 = this.listeners[event$1];
+              listeners25.splice(listeners25.indexOf(handler), 1);
             };
           }
           return event2.listen(event$1, handler, {
@@ -18529,8 +18652,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners24 = this.listeners[event$1];
-              listeners24.splice(listeners24.indexOf(handler), 1);
+              const listeners25 = this.listeners[event$1];
+              listeners25.splice(listeners25.indexOf(handler), 1);
             };
           }
           return event2.once(event$1, handler, {
@@ -21809,7 +21932,7 @@
     let status = "idle";
     let lastRequested = null;
     let consecutiveFailures = 0;
-    let generation3 = 0;
+    let generation4 = 0;
     let runToken = null;
     const setStatus = (next) => {
       if (status === next) return;
@@ -21840,8 +21963,8 @@
       if (runToken || stopped()) return;
       const token = {};
       runToken = token;
-      const gen = generation3;
-      const live2 = () => gen === generation3 && !stopped();
+      const gen = generation4;
+      const live2 = () => gen === generation4 && !stopped();
       try {
         await Promise.resolve();
         if (!live2()) return;
@@ -21854,7 +21977,7 @@
           } catch {
             detected = null;
           }
-          if (gen !== generation3) return;
+          if (gen !== generation4) return;
           sourceKnown = true;
           source = normalizeLang(detected);
           if (source && source === target2) {
@@ -21873,7 +21996,7 @@
             } catch {
               ready = false;
             }
-            if (gen !== generation3) return;
+            if (gen !== generation4) return;
             if (!ready) {
               setStatus("needs-model");
               return;
@@ -21895,7 +22018,7 @@
             result2 = null;
           }
           const took = Math.max(0, opts.now() - began);
-          if (gen !== generation3) return;
+          if (gen !== generation4) return;
           if (!result2) {
             for (const key of lines2) failed.add(key);
             consecutiveFailures += 1;
@@ -21961,7 +22084,7 @@
         prefetchList = [];
       },
       reset() {
-        generation3 += 1;
+        generation4 += 1;
         runToken = null;
         cache14.clear();
         failed.clear();
@@ -22568,7 +22691,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -34060,15 +34182,6 @@ ${cue.text}`).join("\n\n")}
     const alpha = clampByte(255 - Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
     return `&H${alpha}${blue}${green}${red}&`;
   }
-  function toMpvNativeColor(hex2, opacityPercent = 100) {
-    const normalized = hex2.replace("#", "");
-    const color = normalized.length === 6 ? normalized : "ffffff";
-    const red = color.slice(0, 2);
-    const green = color.slice(2, 4);
-    const blue = color.slice(4, 6);
-    const alpha = clampByte(Math.max(0, Math.min(100, opacityPercent)) / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
-    return `#${alpha}${blue}${green}${red}`;
-  }
   function fmt(s) {
     if (!isFinite(s)) return "0:00";
     const h = Math.floor(s / 3600);
@@ -36069,7 +36182,10 @@ ${cue.text}`).join("\n\n")}
         marginY: Math.max(12, Math.round(subVerticalPos / 100 * containerSize.height)),
         color: toMpvNativeColor(subTextColor, subOpacity),
         outlineColor: toMpvNativeColor(subOutlineColor, subOpacity),
-        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, Math.max(35, subOpacity)),
+        backColor: subBackgroundColor === "transparent" ? "#00000000" : toMpvNativeColor(subBackgroundColor, subtitleBoxOpacity(subOpacity)),
+        // Textundertexter (SRT/VTT) ritar rutan bara med background-box; utan
+        // den blev bakgrundsfärgen en osynlig skugga.
+        borderStyle: subBackgroundColor === "transparent" ? "outline-and-shadow" : "background-box",
         assStyle: style
       });
     }, [useMpv, subDelay, subDrift, subTextColor, subOutlineColor, subBackgroundColor, subOpacity, subSize, subVerticalPos, subLegibility, containerSize.height, activeSubId, mpv.sid]);
@@ -41443,6 +41559,18 @@ ${cue.text}`).join("\n\n")}
       setTranslateOverlay(translateShowing && isMpvEngine);
     }, [translateShowing, isMpvEngine]);
     const displayPrimaryText = translateShowing ? translatedText ?? translateSourceText : overlayPrimaryText;
+    const mpvOverlayInput = isMpvEngine && (translateOverlay || learningMode) && containerSize.height > 0 ? {
+      containerHeight: containerSize.height,
+      subSize,
+      subTextColor,
+      subOutlineColor,
+      subBackgroundColor,
+      subOpacity,
+      subVerticalPos,
+      legibility: subLegibility
+    } : null;
+    const mpvOverlay = mpvOverlayInput ? mpvLikeOverlayStyle(mpvOverlayInput) : null;
+    const mpvOverlaySecondary = mpvOverlayInput ? mpvLikeOverlayStyle({ ...mpvOverlayInput, scale: 0.85 }) : null;
     const translateNoticeRef = useRef(null);
     useEffect(() => {
       if (translateStatus !== "failed" && translateStatus !== "needs-model") return;
@@ -43069,18 +43197,33 @@ ${cue.text}`).join("\n\n")}
                   index2
                 )) }),
                 (displayPrimaryText || overlaySecondaryText || secondaryNotice) && /* Med kontrollerna framme lyfts texten över titelblocket och
-                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30). */
+                   seekraden — annars låg repliken ovanpå tidslisten (TV 2026-10-30).
+                   I mpv-spelaren ersätter överlägget mpv:s egen rad och ritas
+                   därför med mpv:s mått (mpvOverlay); Android/native som förut. */
                 /* @__PURE__ */ jsxs(
                   "div",
                   {
                     className: "pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-1 px-8 transition-[bottom] duration-200 ease-out",
-                    style: { bottom: controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
+                    style: { bottom: mpvOverlay ? controlsVisible && controlsReady && titleClearance > 0 ? `${Math.max(mpvOverlay.bottomPx, titleClearance + 12)}px` : `${mpvOverlay.bottomPx}px` : controlsVisible && controlsReady && titleClearance > 0 ? `max(calc(${subVerticalPos}% + 3.5rem), ${titleClearance + 12}px)` : `calc(${subVerticalPos}% + 3.5rem)` },
                     children: [
                       secondaryNotice && /* @__PURE__ */ jsx("div", { className: "mb-1 rounded-md bg-black/70 px-3 py-1 text-xs text-white/90", children: secondaryNotice }),
                       [
                         { text: displayPrimaryText, scale: 1, color: subTextColor, key: "primary" },
                         { text: overlaySecondaryText, scale: 0.85, color: secondarySubColor, key: "secondary" }
-                      ].filter((line2) => line2.text).map((line2) => /* @__PURE__ */ jsx(
+                      ].filter((line2) => line2.text).map((line2) => mpvOverlay ? /* @__PURE__ */ jsx(
+                        "div",
+                        {
+                          style: {
+                            ...line2.scale === 1 ? mpvOverlay.line : mpvOverlaySecondary.line,
+                            ...line2.key === "secondary" ? { color: line2.color } : null
+                          },
+                          children: line2.text.split("\n").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [
+                            i > 0 && /* @__PURE__ */ jsx("br", {}),
+                            part
+                          ] }, i))
+                        },
+                        line2.key
+                      ) : /* @__PURE__ */ jsx(
                         "div",
                         {
                           className: "rounded px-3 py-1 text-center",
@@ -44379,6 +44522,7 @@ ${cue.text}`).join("\n\n")}
       init_playback_settings();
       init_playback_settings();
       init_playback_settings();
+      init_subtitle_overlay_style();
       init_subtitle_legibility();
       init_dual_subtitles();
       init_playback_speed_store();
@@ -45903,8 +46047,8 @@ ${cue.text}`).join("\n\n")}
          */
         emit(eventName, arg) {
           if (eventName in this.eventListeners) {
-            const listeners24 = this.eventListeners[eventName];
-            for (const listener of listeners24)
+            const listeners25 = this.eventListeners[eventName];
+            for (const listener of listeners25)
               listener(arg);
             return true;
           }
@@ -46261,6 +46405,7 @@ ${cue.text}`).join("\n\n")}
     isTraktUnsynced: () => isTraktUnsynced,
     isUserMutation: () => isUserMutation,
     isWatching: () => isWatching,
+    kidsAllowedTitles: () => kidsAllowedTitles,
     launchLibretroGame: () => launchLibretroGame,
     launchPluginProgram: () => launchPluginProgram,
     libraryHas: () => libraryHas,
@@ -46395,6 +46540,10 @@ ${cue.text}`).join("\n\n")}
   function getKidsRemainingSeconds() {
     const id = getActiveProfileId();
     return id && isKidsProfileActive() ? remainingKidsSeconds(id, Date.now()) : null;
+  }
+  async function kidsAllowedTitles(items2) {
+    const refs = items2.filter((item) => (item.type === "movie" || item.type === "tv") && Number.isInteger(item.id) && item.id > 0).map((item) => ({ id: `${item.type}-${item.id}`, type: item.type }));
+    return kidsAllowed(refs, getKidsSettings().maxAge);
   }
   function activeProfileHasPin() {
     const id = getActiveProfileId();
@@ -46725,8 +46874,8 @@ ${cue.text}`).join("\n\n")}
     if (layout === "slider") return PLUGIN_HOME_ROW_SLIDER_TRACK_CLASS;
     return options?.gridClassName?.trim() || PLUGIN_HOME_ROW_GRID_TRACK_CLASS;
   }
-  function playerFrameUrl(key, version3) {
-    const v = version3 == null ? "" : `&v=${encodeURIComponent(String(version3))}`;
+  function playerFrameUrl(key, version4) {
+    const v = version4 == null ? "" : `&v=${encodeURIComponent(String(version4))}`;
     return `/api/player-frame?key=${playerFrameId(key)}${v}`;
   }
   async function capturePlayerFrame(key, video) {
@@ -46792,6 +46941,7 @@ ${cue.text}`).join("\n\n")}
       init_profile_storage_shim();
       init_budget();
       init_settings();
+      init_ratings_client();
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
@@ -52281,6 +52431,7 @@ ${cue.text}`).join("\n\n")}
         kidsLiveTvOffHint: "A parent can turn it on under Settings, Profiles.",
         kidsTimeUp: "Time is up for today",
         kidsTimeUpHint: "Ask a parent for more time.",
+        kidsTitleBlocked: "This title is not available in the kids profile",
         kidsClose: "Close"
       };
       SV2 = {
@@ -53290,6 +53441,7 @@ ${cue.text}`).join("\n\n")}
         kidsLiveTvOffHint: "En f\xF6r\xE4lder kan sl\xE5 p\xE5 det under Inst\xE4llningar, Profiler.",
         kidsTimeUp: "Tiden \xE4r slut f\xF6r idag",
         kidsTimeUpHint: "Fr\xE5ga en f\xF6r\xE4lder om mer tid.",
+        kidsTitleBlocked: "Den h\xE4r titeln finns inte i barnprofilen",
         kidsClose: "St\xE4ng"
       };
       DE2 = {
@@ -54293,6 +54445,7 @@ ${cue.text}`).join("\n\n")}
         kidsLiveTvOffHint: "Ein Elternteil kann es unter Einstellungen, Profile einschalten.",
         kidsTimeUp: "Die Zeit f\xFCr heute ist um",
         kidsTimeUpHint: "Frag ein Elternteil nach mehr Zeit.",
+        kidsTitleBlocked: "Dieser Titel ist im Kinderprofil nicht verf\xFCgbar",
         kidsClose: "Schlie\xDFen"
       };
       FR2 = {
@@ -55296,6 +55449,7 @@ ${cue.text}`).join("\n\n")}
         kidsLiveTvOffHint: "Un parent peut l'activer dans R\xE9glages, Profils.",
         kidsTimeUp: "Le temps est \xE9coul\xE9 pour aujourd'hui",
         kidsTimeUpHint: "Demande plus de temps \xE0 un parent.",
+        kidsTitleBlocked: "Ce titre n'est pas disponible dans le profil enfant",
         kidsClose: "Fermer"
       };
       ES2 = {
@@ -56299,6 +56453,7 @@ ${cue.text}`).join("\n\n")}
         kidsLiveTvOffHint: "Un adulto puede activarla en Ajustes, Perfiles.",
         kidsTimeUp: "Se acab\xF3 el tiempo de hoy",
         kidsTimeUpHint: "Pide m\xE1s tiempo a un adulto.",
+        kidsTitleBlocked: "Este t\xEDtulo no est\xE1 disponible en el perfil infantil",
         kidsClose: "Cerrar"
       };
       TABLES2 = { en: EN2, sv: SV2, de: DE2, fr: FR2, es: ES2 };
@@ -58908,7 +59063,7 @@ ${cue.text}`).join("\n\n")}
     const hit = cache9.get(url);
     if (args.mode === "cache-only") return hit ? result(hit.data, true, isFresh(hit, args.req, now2()), hit.at, null) : result(null, true, false, null, null);
     if (hit && isFresh(hit, args.req, now2())) return result(hit.data, true, true, hit.at, null);
-    const running2 = inflight12.get(url);
+    const running2 = inflight13.get(url);
     if (running2) return running2;
     let release2 = () => {
     };
@@ -58933,14 +59088,14 @@ ${cue.text}`).join("\n\n")}
       } catch {
         return result(hit?.data ?? null, !!hit, false, hit?.at ?? null, "network");
       } finally {
-        inflight12.delete(url);
+        inflight13.delete(url);
       }
     })();
-    inflight12.set(url, run3);
+    inflight13.set(url, run3);
     release2();
     return run3;
   }
-  var BASES, MAX_ENTRIES7, cache9, inflight12, result;
+  var BASES, MAX_ENTRIES7, cache9, inflight13, result;
   var init_sport_direct = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/sport-direct.ts"() {
       "use strict";
@@ -58950,7 +59105,7 @@ ${cue.text}`).join("\n\n")}
       };
       MAX_ENTRIES7 = 120;
       cache9 = /* @__PURE__ */ new Map();
-      inflight12 = /* @__PURE__ */ new Map();
+      inflight13 = /* @__PURE__ */ new Map();
       result = (data, cached2, fresh, fetchedAt, error) => ({ data, cached: cached2, fresh, fetchedAt, quota: null, error });
     }
   });
@@ -59310,7 +59465,7 @@ ${cue.text}`).join("\n\n")}
   function useKeyHandoff(active5, onKey) {
     const [url, setUrl] = useState(null);
     const [expired, setExpired] = useState(false);
-    const [round2, setRound] = useState(0);
+    const [round3, setRound] = useState(0);
     const onKeyRef = useRef(onKey);
     onKeyRef.current = onKey;
     useEffect(() => {
@@ -59347,7 +59502,7 @@ ${cue.text}`).join("\n\n")}
         if (timer5) clearTimeout(timer5);
         if (code) void cancelKeyHandoff(code);
       };
-    }, [active5, round2]);
+    }, [active5, round3]);
     const restart = useCallback(() => setRound((n) => n + 1), []);
     return { url, expired, restart };
   }
@@ -60067,19 +60222,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
   function emitGoals(events) {
-    for (const e of events) for (const cb of [...listeners16]) cb(e);
+    for (const e of events) for (const cb of [...listeners17]) cb(e);
   }
   function onGoal(cb) {
-    listeners16.add(cb);
+    listeners17.add(cb);
     return () => {
-      listeners16.delete(cb);
+      listeners17.delete(cb);
     };
   }
-  var listeners16;
+  var listeners17;
   var init_goal_events = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/goal-events.ts"() {
       "use strict";
-      listeners16 = /* @__PURE__ */ new Set();
+      listeners17 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -60563,9 +60718,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return !(phoneId && key && phoneReveals.get(key)?.has(phoneId));
   }
   function onSpoilerChanged(cb) {
-    listeners17.add(cb);
+    listeners18.add(cb);
     return () => {
-      listeners17.delete(cb);
+      listeners18.delete(cb);
     };
   }
   function useSpoilerVersion() {
@@ -60583,7 +60738,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, []);
     return v;
   }
-  var SPOILER_KEEP_MS, REVEAL_TV_MS, SPOILER_TV_KEY, protectedUntil, phoneReveals, listeners17, emit9;
+  var SPOILER_KEEP_MS, REVEAL_TV_MS, SPOILER_TV_KEY, protectedUntil, phoneReveals, listeners18, emit9;
   var init_spoiler = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/couch/spoiler.ts"() {
       "use strict";
@@ -60596,9 +60751,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       SPOILER_TV_KEY = "sport_spoiler_tv_v1";
       protectedUntil = /* @__PURE__ */ new Map();
       phoneReveals = /* @__PURE__ */ new Map();
-      listeners17 = /* @__PURE__ */ new Set();
+      listeners18 = /* @__PURE__ */ new Set();
       emit9 = () => {
-        for (const cb of [...listeners17]) cb();
+        for (const cb of [...listeners18]) cb();
       };
     }
   });
@@ -60658,8 +60813,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       setEspnFocus(espnFocus);
       void controller2.runPlan({ sports, leagues });
     }, [controller2, opts.day, sports.join(","), espnFocusKey]);
-    const version3 = controller2?.version ?? 0;
-    const fixtures2 = useMemo(() => controller2 && opts.day ? controller2.allFixtures(opts.day) : [], [controller2, opts.day, version3]);
+    const version4 = controller2?.version ?? 0;
+    const fixtures2 = useMemo(() => controller2 && opts.day ? controller2.allFixtures(opts.day) : [], [controller2, opts.day, version4]);
     const fixtureIds = fixtures2.map(fixtureMatchKey).sort().join(",");
     useEffect(() => {
       if (!controller2 || !opts.day || fixtures2.length === 0) {
@@ -60678,7 +60833,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (!controller2) return opts.epg.map((m) => ({ ...m, coverage: coverageFor(null, m.kind) }));
       const history = opts.day ? controller2.history(opts.day) : [];
       return mergeLinked({ epg: opts.epg, fixtures: fixtures2, links: links2, overrides, history, coverage: (s) => controller2.router.coverage(s), canonical: (f) => controller2.canonicalOf(f) });
-    }, [controller2, opts.epg, opts.day, fixtures2, links2, overrides, version3]);
+    }, [controller2, opts.epg, opts.day, fixtures2, links2, overrides, version4]);
     const plan = useEveningPlan();
     const matches = useMemo(() => {
       const relevant = relevantMatches(allMatches, follows);
@@ -60688,7 +60843,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [allMatches, follows, plan]);
     useEffect(() => {
       if (controller2 && opts.day) controller2.probeReplays(opts.epg, opts.day);
-    }, [controller2, opts.day, opts.epg, version3]);
+    }, [controller2, opts.day, opts.epg, version4]);
     useEffect(() => {
       if (opts.day) controller2?.setMerged(matches);
     }, [controller2, opts.day, matches]);
@@ -61430,12 +61585,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             evict(storedAt);
             return items2;
           });
-          for (const key of wanted) inflight13.set(entryKey2(listId, key, from, to), request2);
+          for (const key of wanted) inflight14.set(entryKey2(listId, key, from, to), request2);
           request2.catch(() => {
           }).finally(() => {
             for (const key of wanted) {
-              if (inflight13.get(entryKey2(listId, key, from, to)) === request2) {
-                inflight13.delete(entryKey2(listId, key, from, to));
+              if (inflight14.get(entryKey2(listId, key, from, to)) === request2) {
+                inflight14.delete(entryKey2(listId, key, from, to));
               }
             }
           });
@@ -61492,7 +61647,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const waiting = /* @__PURE__ */ new Set();
     const queue3 = [];
     for (const key of missing) {
-      const pending5 = inflight13.get(entryKey2(listId, key, from, to));
+      const pending5 = inflight14.get(entryKey2(listId, key, from, to));
       if (pending5) waiting.add(pending5);
       else queue3.push(key);
     }
@@ -61515,7 +61670,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const anchor = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
     return { from: anchor - Math.max(0, hoursBack) * HOUR_MS, to: anchor + Math.max(1, hoursAhead) * HOUR_MS };
   }
-  var TTL_MS3, MAX_ENTRIES8, cache11, batches, inflight13, HOUR_MS;
+  var TTL_MS3, MAX_ENTRIES8, cache11, batches, inflight14, HOUR_MS;
   var init_schedule_cache = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/epg/schedule-cache.ts"() {
       "use strict";
@@ -61527,7 +61682,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       MAX_ENTRIES8 = 600;
       cache11 = /* @__PURE__ */ new Map();
       batches = /* @__PURE__ */ new Map();
-      inflight13 = /* @__PURE__ */ new Map();
+      inflight14 = /* @__PURE__ */ new Map();
       HOUR_MS = 36e5;
     }
   });
@@ -63973,7 +64128,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       release();
       release = null;
     }
-    for (const cb of [...listeners19]) cb();
+    for (const cb of [...listeners20]) cb();
   }
   function markPresence(phoneId, on, now2) {
     if (on) seen.set(phoneId, now2);
@@ -63989,19 +64144,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (changed2) sync();
   }
   function onPresenceChanged(cb) {
-    listeners19.add(cb);
+    listeners20.add(cb);
     return () => {
-      listeners19.delete(cb);
+      listeners20.delete(cb);
     };
   }
-  var PRESENCE_TTL_MS, seen, listeners19, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
+  var PRESENCE_TTL_MS, seen, listeners20, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
   var init_presence = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/couch/presence.ts"() {
       "use strict";
       init_live_poller();
       PRESENCE_TTL_MS = 6e4;
       seen = /* @__PURE__ */ new Map();
-      listeners19 = /* @__PURE__ */ new Set();
+      listeners20 = /* @__PURE__ */ new Set();
       release = null;
       hasCouchPresence = () => seen.size > 0;
       TIP_PRESENCE_PREFIX = "tip:";
@@ -65093,7 +65248,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts
   function emit10() {
-    for (const cb of [...listeners20]) cb();
+    for (const cb of [...listeners21]) cb();
   }
   function bindController() {
     const next = currentResults();
@@ -65148,17 +65303,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       added = true;
     }
     if (!added) return;
-    const notify3 = notifyPluginRegistryChanged;
-    if (typeof notify3 === "function") notify3();
+    const notify4 = notifyPluginRegistryChanged;
+    if (typeof notify4 === "function") notify4();
   }
   function ensureLinks(day, ids, fixtures2) {
     const key = `${day}|${ids}`;
     if (linking.has(key)) return;
     linking.add(key);
-    const gen = generation2;
+    const gen = generation3;
     void linkFixtures({ day, fixtures: fixtures2 }).then((map) => {
       linking.delete(key);
-      if (gen !== generation2) return;
+      if (gen !== generation3) return;
       links.set(day, { ids, map });
       recompute();
     });
@@ -65180,13 +65335,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
   async function refresh() {
-    const gen = generation2;
+    const gen = generation3;
     const now2 = Date.now();
     const today = localDayKey(now2);
     const yesterday = shiftDay(today, -1);
     const days = [yesterday, today, shiftDay(today, 1), ...weekWanted > 0 ? WEEK_DAYS.map((n) => shiftDay(today, n)) : []];
     const loaded2 = await Promise.all(days.map((day) => fetchSportDay(day, now2).then((d) => d.matches).catch(() => null)));
-    if (gen !== generation2) return;
+    if (gen !== generation3) return;
     const next = /* @__PURE__ */ new Map();
     days.forEach((day, i) => {
       const list = loaded2[i];
@@ -65197,7 +65352,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     void prime({ today, yesterday });
   }
   function start2() {
-    generation2 += 1;
+    generation3 += 1;
     controller = null;
     bindController();
     unsubs.push(
@@ -65214,7 +65369,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     void refresh();
   }
   function stop() {
-    generation2 += 1;
+    generation3 += 1;
     for (const u of unsubs) u();
     unsubs = [];
     unbindController = () => {
@@ -65224,14 +65379,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     timer4 = null;
   }
   function subscribe3(cb, week) {
-    listeners20.add(cb);
+    listeners21.add(cb);
     if (week) weekWanted += 1;
-    if (listeners20.size === 1) start2();
+    if (listeners21.size === 1) start2();
     else if (week && weekWanted === 1) void refresh();
     return () => {
-      listeners20.delete(cb);
+      listeners21.delete(cb);
       if (week) weekWanted -= 1;
-      if (listeners20.size === 0) stop();
+      if (listeners21.size === 0) stop();
     };
   }
   function useSportRows(opts = {}) {
@@ -65245,7 +65400,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
     return [...seenLeagues].map(([key, name]) => ({ key, name }));
   }
-  var REFRESH_MS, WEEK_DAYS, listeners20, weekWanted, snapshot, epg, links, linking, peeked, controller, cacheOwner, unsubs, timer4, generation2, seenLeagues, unbindController, subscribeDay, subscribeWeek, getSnapshot, leaguesPrimedAt;
+  var REFRESH_MS, WEEK_DAYS, listeners21, weekWanted, snapshot, epg, links, linking, peeked, controller, cacheOwner, unsubs, timer4, generation3, seenLeagues, unbindController, subscribeDay, subscribeWeek, getSnapshot, leaguesPrimedAt;
   var init_rows_feed = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts"() {
       "use strict";
@@ -65264,7 +65419,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_sport_store();
       REFRESH_MS = 6e4;
       WEEK_DAYS = [2, 3, 4, 5, 6];
-      listeners20 = /* @__PURE__ */ new Set();
+      listeners21 = /* @__PURE__ */ new Set();
       weekWanted = 0;
       snapshot = { matches: [], ready: false };
       epg = /* @__PURE__ */ new Map();
@@ -65275,7 +65430,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       cacheOwner = null;
       unsubs = [];
       timer4 = null;
-      generation2 = 0;
+      generation3 = 0;
       seenLeagues = /* @__PURE__ */ new Map();
       unbindController = () => {
       };
@@ -65437,7 +65592,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function publish3() {
     snapshot2 = [...cutouts.values()];
-    for (const listener of [...listeners21]) listener();
+    for (const listener of [...listeners22]) listener();
   }
   function registerSurfaceCutout(key, cutout) {
     const previous = cutouts.get(key);
@@ -65453,9 +65608,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return snapshot2;
   }
   function subscribeSurfaceCutouts(listener) {
-    listeners21.add(listener);
+    listeners22.add(listener);
     return () => {
-      listeners21.delete(listener);
+      listeners22.delete(listener);
     };
   }
   function useSurfaceCutouts() {
@@ -65489,14 +65644,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function round(value) {
     return Math.round(value * 100) / 100;
   }
-  var cutouts, listeners21, snapshot2;
+  var cutouts, listeners22, snapshot2;
   var init_surface_cutouts = __esm({
     "../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
       "use strict";
       "use client";
       init_react_shim();
       cutouts = /* @__PURE__ */ new Map();
-      listeners21 = /* @__PURE__ */ new Set();
+      listeners22 = /* @__PURE__ */ new Set();
       snapshot2 = [];
     }
   });
@@ -69805,6 +69960,143 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_react_shim();
   init_vod_client();
   init_live_tv_data();
+
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/kids-vod.ts
+  init_react_shim();
+  init_plugin_sdk();
+  function bridgeFn(name) {
+    try {
+      const fn = plugin_sdk_exports[name];
+      return typeof fn === "function" ? fn : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  function kidsActive() {
+    const fn = bridgeFn("isKidsProfileActive");
+    try {
+      return fn ? fn() === true : false;
+    } catch {
+      return false;
+    }
+  }
+  function allowUnrated() {
+    const fn = bridgeFn("getKidsSettings");
+    try {
+      return fn ? fn().allowUnratedAddons === true : false;
+    } catch {
+      return false;
+    }
+  }
+  function vodKidsKey(item) {
+    const id = item.tmdbId;
+    if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) return null;
+    return `${item.kind === "series" ? "tv" : "movie"}:${id}`;
+  }
+  var DENIED_RETRY_MS = 5 * 6e4;
+  var verdicts = /* @__PURE__ */ new Map();
+  var inflight12 = /* @__PURE__ */ new Map();
+  var listeners16 = /* @__PURE__ */ new Set();
+  var version3 = 0;
+  var generation = 0;
+  var unsubscribeSettings = null;
+  function notify2() {
+    version3 += 1;
+    for (const fn of [...listeners16]) fn();
+  }
+  function watchSettings() {
+    if (unsubscribeSettings) return;
+    const on = bridgeFn("onKidsSettingsChanged");
+    if (!on) return;
+    try {
+      unsubscribeSettings = on(() => {
+        generation += 1;
+        verdicts.clear();
+        inflight12.clear();
+        notify2();
+      });
+    } catch {
+    }
+  }
+  function vodKidsAllowed(item) {
+    if (!kidsActive()) return true;
+    watchSettings();
+    const key = vodKidsKey(item);
+    if (key == null) return allowUnrated();
+    return verdicts.get(key)?.ok === true;
+  }
+  function filterVodForKids(items2) {
+    if (!kidsActive()) return items2;
+    return items2.filter(vodKidsAllowed);
+  }
+  function vodKidsPending(items2) {
+    if (!kidsActive() || !bridgeFn("kidsAllowedTitles")) return false;
+    return items2.some((item) => {
+      const key = vodKidsKey(item);
+      return key != null && !verdicts.has(key);
+    });
+  }
+  async function requestVodKidsVerdicts(items2) {
+    if (!kidsActive()) return;
+    watchSettings();
+    const ask = bridgeFn("kidsAllowedTitles");
+    if (!ask) return;
+    const now2 = Date.now();
+    const refs = [];
+    const keys2 = [];
+    const waits = [];
+    for (const item of items2) {
+      const key = vodKidsKey(item);
+      if (key == null || keys2.includes(key)) continue;
+      const running2 = inflight12.get(key);
+      if (running2) {
+        waits.push(running2);
+        continue;
+      }
+      const v = verdicts.get(key);
+      if (v && (v.ok || now2 - v.at <= DENIED_RETRY_MS)) continue;
+      keys2.push(key);
+      refs.push({ type: item.kind === "series" ? "tv" : "movie", id: item.tmdbId });
+    }
+    if (refs.length > 0) {
+      const asked = generation;
+      const job = (async () => {
+        try {
+          const answer = await ask(refs);
+          if (generation !== asked) return;
+          const at = Date.now();
+          for (const key of keys2) verdicts.set(key, { ok: answer.get(key) === true, at });
+          notify2();
+        } catch {
+        } finally {
+          if (generation === asked) for (const key of keys2) inflight12.delete(key);
+        }
+      })();
+      for (const key of keys2) inflight12.set(key, job);
+      waits.push(job);
+    }
+    await Promise.all(waits);
+  }
+  async function ensureVodKidsAllowed(item) {
+    if (!kidsActive()) return true;
+    await requestVodKidsVerdicts([item]);
+    return vodKidsAllowed(item);
+  }
+  function useVodKidsVersion() {
+    const [v, setV] = useState(version3);
+    useEffect(() => {
+      watchSettings();
+      const fn = () => setV(version3);
+      listeners16.add(fn);
+      fn();
+      return () => {
+        listeners16.delete(fn);
+      };
+    }, []);
+    return v;
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/hooks/useVodLibrary.ts
   init_vod_category_filter();
   var PAGE_SIZE = 120;
   var IMPORT_POLL_MS = 2e3;
@@ -69915,6 +70207,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (sort === "rating") return (a, b) => (b.rating ?? 0) - (a.rating ?? 0);
     return (a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0);
   }
+  var KIDS_AUTOFILL_PAGES = 8;
   function useVodPage(opts) {
     const { categoryId, kind, q: q2, sort, enabled = true, limit = PAGE_SIZE } = opts;
     const source = useVodSource(opts.source);
@@ -69991,14 +70284,23 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       };
     }, [filterKey, wanted, enabled, limit]);
     const hasMore = rawCount < total + (rawCount - items2.length);
+    const kidsVersion = useVodKidsVersion();
     useEffect(() => {
-      if (!enabled || loading2 || loadingMore || !hasMore || excluded.size === 0) return;
-      if (items2.length < limit * wanted) setWanted((n) => n + 1);
-    }, [enabled, loading2, loadingMore, hasMore, items2.length, limit, wanted, excluded.size]);
+      if (items2.length > 0) void requestVodKidsVerdicts(items2);
+    }, [items2, kidsVersion]);
+    const visible = useMemo(() => filterVodForKids(items2), [items2, kidsVersion]);
+    const kidsHidden = items2.length - visible.length;
+    const kidsWaiting = kidsHidden > 0 && vodKidsPending(items2);
+    useEffect(() => {
+      if (!enabled || loading2 || loadingMore || !hasMore || excluded.size === 0 && kidsHidden === 0) return;
+      if (kidsWaiting) return;
+      if (excluded.size === 0 && wanted >= KIDS_AUTOFILL_PAGES) return;
+      if (visible.length < limit * wanted) setWanted((n) => n + 1);
+    }, [enabled, loading2, loadingMore, hasMore, visible.length, limit, wanted, excluded.size, kidsHidden, kidsWaiting]);
     const loadMore = useCallback(() => {
       setWanted((n) => n + 1);
     }, []);
-    return { items: items2, total, known: known2, loading: loading2, loadingMore, error, hasMore, loadMore };
+    return { items: visible, total: Math.max(visible.length, total - kidsHidden), known: known2, loading: loading2, loadingMore, error, hasMore, loadMore };
   }
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/vod-data.ts
@@ -70077,6 +70379,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
   function openVodItem(item, opts) {
+    if (!vodKidsAllowed(item)) return false;
     const media = vodItemToMediaItem(item);
     if (!media) return false;
     requestOpenMediaItem({
@@ -70528,14 +70831,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var sleep3 = (ms2) => new Promise((resolve) => {
     setTimeout(resolve, ms2);
   });
-  var generation = /* @__PURE__ */ new Map();
+  var generation2 = /* @__PURE__ */ new Map();
   async function applyVodCategoryChoice(source, excluded, merges) {
     const before = getVodCategoryChoice(source);
     setVodCategoryChoice(source, excluded, merges);
     const sameExcluded = before.excluded.length === excluded.length && excluded.every((key) => before.excluded.includes(key));
     if (before.decided && sameExcluded) return;
-    const mine = (generation.get(source) ?? 0) + 1;
-    generation.set(source, mine);
+    const mine = (generation2.get(source) ?? 0) + 1;
+    generation2.set(source, mine);
     try {
       const login = findXtreamLoginByPseudoUrl(source);
       const inIndex = (await vodStatus().catch(() => [])).some((entry) => entry.id === source && entry.total > 0);
@@ -70550,7 +70853,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (started2.started) {
           const t0 = Date.now();
           while (Date.now() - t0 < 1e4) {
-            if (generation.get(source) !== mine) return;
+            if (generation2.get(source) !== mine) return;
             const sources = await vodStatus().catch(() => []);
             if (sources.some((entry) => entry.id === source && entry.importing)) break;
             await sleep3(500);
@@ -70563,7 +70866,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (!built && vodHiddenForActivePlaylist()) return;
       const started = Date.now();
       for (; ; ) {
-        if (generation.get(source) !== mine) return;
+        if (generation2.get(source) !== mine) return;
         const importing = (await vodStatus().catch(() => [])).some((entry) => entry.id === source && entry.importing);
         if (!importing && !isLibraryScanRunning2()) break;
         if (Date.now() - started > WAIT_LIMIT_MS) {
@@ -71807,7 +72110,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [url, setUrl] = useState(null);
     const [expired, setExpired] = useState(false);
     const [failed, setFailed] = useState(false);
-    const [round2, setRound] = useState(0);
+    const [round3, setRound] = useState(0);
     const onValuesRef = useRef(onValues);
     onValuesRef.current = onValues;
     const specRef = useRef(spec);
@@ -71853,7 +72156,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (timer5) clearTimeout(timer5);
         if (code && !done) void cancelPhoneForm(code);
       };
-    }, [active5, round2]);
+    }, [active5, round3]);
     const restart = useCallback(() => setRound((n) => n + 1), []);
     return { url, expired, failed, restart };
   }
@@ -73163,20 +73466,20 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/rail-tint.ts
   init_react_shim();
   var current5 = null;
-  var listeners18 = /* @__PURE__ */ new Set();
+  var listeners19 = /* @__PURE__ */ new Set();
   function setRailTint(tone) {
     if (tone === current5 || tone && current5 && tone.every((v, i) => v === current5[i])) return;
     current5 = tone;
-    for (const l of listeners18) l();
+    for (const l of listeners19) l();
   }
   function useRailTint() {
     const [tone, setTone] = useState(current5);
     useEffect(() => {
       const l = () => setTone(current5);
-      listeners18.add(l);
+      listeners19.add(l);
       l();
       return () => {
-        listeners18.delete(l);
+        listeners19.delete(l);
       };
     }, []);
     return tone;
@@ -73186,10 +73489,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const f = lum > 64 ? 64 / lum : 1;
     return [Math.round(r * f), Math.round(g * f), Math.round(b * f)];
   }
-  var rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
+  var rgba2 = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
   function railTintBackground(tone) {
     const t = railTone(tone);
-    return `linear-gradient(180deg, ${rgba(t, 0.92)} 0%, ${rgba(t, 0.8)} 55%, ${rgba([12, 14, 18], 0.9)} 100%)`;
+    return `linear-gradient(180deg, ${rgba2(t, 0.92)} 0%, ${rgba2(t, 0.8)} 55%, ${rgba2([12, 14, 18], 0.9)} 100%)`;
   }
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/backdrop.ts
@@ -73244,8 +73547,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const own = scope === "all" ? void 0 : b.sports[scope];
     return own && own !== "inherit" ? { mode: own, slot: scope } : { mode: b.all, slot: "all" };
   }
-  function customBackdropUrl(slot, version3) {
-    return `/api/live-tv/sport/backdrop?slot=${slot}&v=${version3}`;
+  function customBackdropUrl(slot, version4) {
+    return `/api/live-tv/sport/backdrop?slot=${slot}&v=${version4}`;
   }
   function darkTone([r, g, b]) {
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -73518,7 +73821,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [url, setUrl] = useState(null);
     const [expired, setExpired] = useState(false);
     const [received, setReceived] = useState(false);
-    const [round2, setRound] = useState(0);
+    const [round3, setRound] = useState(0);
     const onReceivedRef = useRef(onReceived);
     onReceivedRef.current = onReceived;
     useEffect(() => {
@@ -73571,7 +73874,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (code && !done) void fetch(`${BASE3}?code=${encodeURIComponent(code)}`, { method: "DELETE" }).catch(() => {
         });
       };
-    }, [active5, slot, round2]);
+    }, [active5, slot, round3]);
     const restart = useCallback(() => setRound((n) => n + 1), []);
     return { url, expired, received, restart };
   }
@@ -76432,9 +76735,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_list_curation();
   init_live_tv_model();
   function useChannelGeneration() {
-    const [generation3, setGeneration] = useState(0);
+    const [generation4, setGeneration] = useState(0);
     useEffect(() => subscribeChannelGeneration(() => setGeneration((value) => value + 1)), []);
-    return generation3;
+    return generation4;
   }
   var EMPTY_BY_SOURCE = {};
   function useChannelsBySource(sources) {
@@ -76444,7 +76747,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [wantedId]
     );
-    const generation3 = useChannelGeneration();
+    const generation4 = useChannelGeneration();
     const [state4, setState] = useState(() => ({ bySource: EMPTY_BY_SOURCE, loading: false, error: null }));
     useEffect(() => {
       if (wanted.length === 0) {
@@ -76482,7 +76785,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return () => {
         live2 = false;
       };
-    }, [wantedId, generation3]);
+    }, [wantedId, generation4]);
     return state4;
   }
   function isAbort(err) {
@@ -76508,7 +76811,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { byListId, loading: loading2 };
   }
   function useChannelsPage(lists, limit, offset = 0) {
-    const generation3 = useChannelGeneration();
+    const generation4 = useChannelGeneration();
     const listsId = lists.map((list) => `${list.id}:${list.kind ?? ""}:${list.source ?? ""}`).join("|");
     const [state4, setState] = useState(() => ({ byListId: {}, totalByListId: {}, loading: false }));
     useEffect(() => {
@@ -76563,7 +76866,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         live2 = false;
         controller2?.abort();
       };
-    }, [listsId, limit, offset, generation3]);
+    }, [listsId, limit, offset, generation4]);
     return state4;
   }
   var MAX_REPLAY_CHANNELS = 40;
@@ -78582,7 +78885,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     pageId: "live-tv-browse",
     params: { view: "channel", autoplay: "1", ...encodeChannelParams(reminderToChannel(reminder)) }
   });
-  function notify2(id, title, body, reminder) {
+  function notify3(id, title, body, reminder) {
     if (typeof showSystemNotification !== "function") {
       tryNativeNotification(title, body);
       return;
@@ -78593,7 +78896,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const { h, locale } = useHubText();
     useEffect(
       () => startReminderScheduler((reminder) => {
-        notify2(`reminder:${reminder.id}`, displayTitle(reminder.title), h("startsNow", { channel: reminder.channelName }), reminder);
+        notify3(`reminder:${reminder.id}`, displayTitle(reminder.title), h("startsNow", { channel: reminder.channelName }), reminder);
         const channel = reminderToChannel(reminder);
         pushToast({
           key: `reminder:${reminder.id}`,
@@ -78620,7 +78923,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const title = hh("epgWatchFoundTitle", { query: watch.query });
         const line2 = hh("epgWatchFoundBody", { title: first.title, when, channel: first.channelName });
         const body = reminders.length > 1 ? `${line2} \xB7 ${hh("epgWatchMore", { n: reminders.length - 1 })}` : line2;
-        notify2(`watch:${watch.id}`, title, body, first);
+        notify3(`watch:${watch.id}`, title, body, first);
         pushToast({
           key: `watch:${watch.id}`,
           kicker: title,
@@ -78672,9 +78975,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/sport/couch/context.ts
   init_react_shim();
   var counts = /* @__PURE__ */ new Map();
-  var listeners22 = /* @__PURE__ */ new Set();
+  var listeners23 = /* @__PURE__ */ new Set();
   var emit11 = () => {
-    for (const cb of [...listeners22]) cb();
+    for (const cb of [...listeners23]) cb();
   };
   function acquireCouchMark(kind) {
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
@@ -78694,9 +78997,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var couchMarks = () => ({ sportPage: counts.has("sport-page"), multiview: counts.has("multiview") });
   function onCouchMarksChanged(cb) {
-    listeners22.add(cb);
+    listeners23.add(cb);
     return () => {
-      listeners22.delete(cb);
+      listeners23.delete(cb);
     };
   }
 
@@ -78821,9 +79124,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var GOAL_TOAST_MS = 8e3;
   var GOALS_MAX = 5;
   var entries = [];
-  var listeners23 = /* @__PURE__ */ new Set();
+  var listeners24 = /* @__PURE__ */ new Set();
   var emit12 = () => {
-    for (const cb of [...listeners23]) cb();
+    for (const cb of [...listeners24]) cb();
   };
   function addGoal(g, now2) {
     if (entries.some((e) => e.goal.goalId === g.goalId)) return;
@@ -78844,9 +79147,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return entries.map((e) => e.goal);
   }
   function onGoalsChanged(cb) {
-    listeners23.add(cb);
+    listeners24.add(cb);
     return () => {
-      listeners23.delete(cb);
+      listeners24.delete(cb);
     };
   }
   function goalFromEvent(e, match, overrides) {
@@ -79456,7 +79759,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [watching, setWatching] = useState(tvShowsSportish);
     const notifyRef = useRef(() => {
     });
-    const [notify3] = useState(() => () => notifyRef.current());
+    const [notify4] = useState(() => () => notifyRef.current());
     useEffect(() => {
       if (!enabled) return;
       let timer5 = null;
@@ -79479,34 +79782,34 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (c === controller2) return;
         offMerged?.();
         controller2 = c;
-        offMerged = c ? c.onMerged(notify3) : null;
+        offMerged = c ? c.onMerged(notify4) : null;
       };
       watchController();
       const subs = [
         onPlayingChannelChanged(() => {
           setWatching(tvShowsSportish());
-          notify3();
+          notify4();
         }),
         onCouchMarksChanged(() => {
           setWatching(tvShowsSportish());
-          notify3();
+          notify4();
         }),
         onPresenceChanged(() => {
           setPresent(hasCouchPresence());
-          notify3();
+          notify4();
         }),
-        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, MULTIVIEW_KEY, notify3),
+        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, MULTIVIEW_KEY, notify4),
         // Följda lag ändrar "följt" i bilden (och Följer-listan på telefonen).
-        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, SPORT_FOLLOWS_KEY, notify3),
+        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, SPORT_FOLLOWS_KEY, notify4),
         onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, SPORT_SETTINGS_KEY, () => {
           watchController();
-          notify3();
+          notify4();
         }),
         // Nytt eller stängt mål (TV:n eller en telefon): alla telefoner får samma lista.
-        onGoalsChanged(notify3),
+        onGoalsChanged(notify4),
         // Spoilerskyddet: ny repris, Visa resultat (telefon eller TV) eller utgånget visat på TV:n.
-        onSpoilerChanged(notify3),
-        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, SPOILER_TV_KEY, notify3)
+        onSpoilerChanged(notify4),
+        onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, SPOILER_TV_KEY, notify4)
       ];
       const goalSweep = setInterval(() => {
         openGoals(Date.now());
@@ -79520,13 +79823,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         notifyRef.current = () => {
         };
       };
-    }, [enabled, notify3]);
+    }, [enabled, notify4]);
     useEffect(() => {
       if (!enabled || !present) return;
       const sweep = setInterval(() => sweepPresence(Date.now()), SWEEP_MS);
       return () => clearInterval(sweep);
     }, [enabled, present]);
-    return enabled && (present || watching) ? /* @__PURE__ */ jsx(SportCouchFeeder, { onChange: notify3, merge: present }) : null;
+    return enabled && (present || watching) ? /* @__PURE__ */ jsx(SportCouchFeeder, { onChange: notify4, merge: present }) : null;
   }
 
   // ../../../lumio-official-plugins/.worktrees/stalker/plugins/live-tv/runtime/tv/tv-shell.tsx
@@ -81096,9 +81399,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ref;
   }
   function useRemindersVersion() {
-    const [version3, setVersion] = useState(0);
+    const [version4, setVersion] = useState(0);
     useEffect(() => onRemindersChanged(() => setVersion((v) => v + 1)), []);
-    return version3;
+    return version4;
   }
   function useFocusNowOnTick(rootRef, nowTick, selectedKey) {
     const first = useRef(true);
@@ -85573,10 +85876,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const listId = opts?.listId === void 0 ? LIVE_TV_GLOBAL_EPG_ID : opts.listId;
     const limit = opts?.limit ?? 30;
     const [state4, setState] = useState(() => ({ hits: EMPTY11, loading: false }));
-    const generation3 = useRef(0);
+    const generation4 = useRef(0);
     useEffect(() => {
       const q2 = query.trim();
-      const mine = ++generation3.current;
+      const mine = ++generation4.current;
       if (!listId || q2.length === 0) {
         setState({ hits: EMPTY11, loading: false });
         return;
@@ -85595,9 +85898,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             if (channel) hits.push({ channel, programme: item.programme });
           }
           hits.sort((left, right) => left.programme.start - right.programme.start);
-          if (generation3.current === mine) setState({ hits, loading: false });
+          if (generation4.current === mine) setState({ hits, loading: false });
         }).catch(() => {
-          if (generation3.current === mine) setState({ hits: EMPTY11, loading: false });
+          if (generation4.current === mine) setState({ hits: EMPTY11, loading: false });
         });
       }, DEBOUNCE_MS);
       return () => {
@@ -86488,6 +86791,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       nav.go("title", { key: item.key });
     };
     const holdMenu2 = (item, element) => {
+      if (!vodKidsAllowed(item)) return;
       const actions = [
         ...item.url ? [{
           key: "play",
@@ -87014,11 +87318,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [logoUrl, setLogoUrl] = useState(null);
     const [episodes, setEpisodes] = useState(null);
     const [season, setSeason] = useState(null);
+    const [kidsBlocked, setKidsBlocked] = useState(false);
     useEffect(() => {
       if (!itemKey) return;
       let cancelled = false;
-      void lookupVod(source, [itemKey]).then((hits) => {
-        if (!cancelled) setItem2(hits[0] ?? null);
+      setKidsBlocked(false);
+      void lookupVod(source, [itemKey]).then(async (hits) => {
+        const hit = hits[0] ?? null;
+        const allowed = hit ? await ensureVodKidsAllowed(hit) : true;
+        if (cancelled) return;
+        setKidsBlocked(!allowed);
+        setItem2(allowed ? hit : null);
       }).catch(() => {
         if (!cancelled) setItem2(null);
       });
@@ -87084,7 +87394,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       [episodes, season]
     );
     if (!item) {
-      return /* @__PURE__ */ jsx("div", { "data-testid": "tv-library-title", style: { flex: 1, padding: dp(48), fontSize: dp(20), color: TV2.dim }, children: tt("libraryLoading") });
+      return /* @__PURE__ */ jsx("div", { "data-testid": "tv-library-title", "data-kids-blocked": kidsBlocked ? "" : void 0, style: { flex: 1, padding: dp(48), fontSize: dp(20), color: TV2.dim }, children: kidsBlocked ? tt("kidsTitleBlocked") : tt("libraryLoading") });
     }
     const title = info?.title || item.title;
     const year = info?.year ?? item.year ?? null;
@@ -87101,6 +87411,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const playUrl = item.url ?? firstEpisode?.url ?? null;
     const canPlay = Boolean(playUrl);
     const openPlayer = (url, episode) => {
+      if (!vodKidsAllowed(item)) return;
       nav.playStream({
         url,
         title,
@@ -88776,8 +89087,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const numbered = sorted.filter((f) => f.league.round != null);
     if (numbered.length > 0) {
       const nearest = [...numbered].sort((a, b) => Math.abs(a.kickoff - now2) - Math.abs(b.kickoff - now2))[0];
-      const round2 = nearest.league.round;
-      return { round: round2, fixtures: numbered.filter((f) => f.league.round === round2) };
+      const round3 = nearest.league.round;
+      return { round: round3, fixtures: numbered.filter((f) => f.league.round === round3) };
     }
     const window2 = 7 * 864e5;
     return { round: null, fixtures: sorted.filter((f) => Math.abs(f.kickoff - now2) <= window2) };
@@ -90749,13 +91060,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     update({ standings: rows && rows.length > 0 ? rows : null });
     const d = localDates(opts.now, opts.tz);
     const roundCall = calls.leagueFixtures(sport, ref.id, { season, tz: opts.tz, from: shiftDate(d.today, -4), to: shiftDate(d.today, 4) });
-    let round2 = [];
+    let round3 = [];
     if (roundCall) {
       const res = await run2(b, sport, roundCall, opts.now);
-      round2 = res.data ?? [];
+      round3 = res.data ?? [];
     }
-    if (round2.length === 0) round2 = [...new Map(known2.filter((f) => f.provider === ref.provider && f.league.id === ref.id).map((f) => [f.id, f])).values()];
-    if (round2.length > 0) update({ round: roundFixtures(round2, opts.now) });
+    if (round3.length === 0) round3 = [...new Map(known2.filter((f) => f.provider === ref.provider && f.league.id === ref.id).map((f) => [f.id, f])).values()];
+    if (round3.length > 0) update({ round: roundFixtures(round3, opts.now) });
     const scorers = calls.topScorers(sport, ref.id, season);
     if (scorers) {
       const res = await run2(b, sport, scorers, opts.now);
@@ -90853,9 +91164,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const me = { sport: target2.sport, kind: "league", key: target2.key };
     const following = isFollowing(ctx.follows, me);
     const ref = data.ref ?? target2.ref;
-    const round2 = data.round;
-    const nothing = data.state === "ready" && !data.standings && !round2 && !data.scorers;
-    const available2 = [...data.standings ? ["table"] : [], ...round2 && round2.fixtures.length > 0 ? ["round"] : [], ...data.scorers?.length ? ["scorers"] : []];
+    const round3 = data.round;
+    const nothing = data.state === "ready" && !data.standings && !round3 && !data.scorers;
+    const available2 = [...data.standings ? ["table"] : [], ...round3 && round3.fixtures.length > 0 ? ["round"] : [], ...data.scorers?.length ? ["scorers"] : []];
     const [tab, setTab] = usePageTab("league", available2.length ? available2 : ["table"]);
     const headPart = /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsxs("div", { "data-testid": "lp-head", style: { display: "flex", alignItems: "center", gap: u(16) }, children: [
       /* @__PURE__ */ jsx("span", { style: { width: u(64), height: u(64), borderRadius: u(16), flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: TV2.s10, color: TV2.text }, children: /* @__PURE__ */ jsx(SportIcon, { kind: target2.sport, size: u(34) }) }),
@@ -90870,9 +91181,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportLeagueTable") }),
       /* @__PURE__ */ jsx(StandingsRows, { u, ctx, testId: "lp-standings", rows: data.standings, mark: -1, onOpen: (r) => ctx.openTeam(teamTargetFromRow(target2.sport, r, ref)) })
     ] }) : null });
-    const roundPart = /* @__PURE__ */ jsx(Fragment2, { children: round2 && round2.fixtures.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-round", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: round2.round != null ? ctx.tt("sportRound", { n: round2.round }) : ctx.tt("sportLeagueThisWeek") }),
-      round2.fixtures.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u, f, ctx, testId: "lp-fixture", title: `${f.home.name} \u2013 ${f.away.name}`, sub: "" }, f.id))
+    const roundPart = /* @__PURE__ */ jsx(Fragment2, { children: round3 && round3.fixtures.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-round", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u, children: round3.round != null ? ctx.tt("sportRound", { n: round3.round }) : ctx.tt("sportLeagueThisWeek") }),
+      round3.fixtures.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u, f, ctx, testId: "lp-fixture", title: `${f.home.name} \u2013 ${f.away.name}`, sub: "" }, f.id))
     ] }) : null });
     const scorersPart = /* @__PURE__ */ jsx(Fragment2, { children: data.scorers && data.scorers.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-scorers", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
       /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportLeagueScorers") }),
@@ -90891,7 +91202,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       data.state === "ready" && ref && !data.standings && !nothing ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-no-table", text: ctx.tt("sportTableEmpty") }) : null,
       nothing ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-no-data", text: ref ? ctx.tt("sportTableEmpty") : ctx.tt("sportLeagueNoData") }) : null
     ] });
-    const tabLabel = { table: ctx.tt("sportLeagueTable"), round: round2?.round != null ? ctx.tt("sportRound", { n: round2.round }) : ctx.tt("sportLeagueThisWeek"), scorers: ctx.tt("sportLeagueScorers") };
+    const tabLabel = { table: ctx.tt("sportLeagueTable"), round: round3?.round != null ? ctx.tt("sportRound", { n: round3.round }) : ctx.tt("sportLeagueThisWeek"), scorers: ctx.tt("sportLeagueScorers") };
     const scope = `[data-page-depth="${depth}"]`;
     const head = /* @__PURE__ */ jsxs("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
       headPart,
@@ -93593,6 +93904,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   async function getVodStreams(query) {
     const tmdbId = Number.parseInt(String(query.tmdbId ?? ""), 10);
     if (!Number.isFinite(tmdbId) || tmdbId <= 0) return [];
+    if (!await ensureVodKidsAllowed({ kind: query.mediaType === "tv" ? "series" : "movie", tmdbId })) return [];
     if (query.mediaType === "movie") {
       const item = await findMovieByTmdb(tmdbId);
       if (!item?.url) return [];
@@ -93835,8 +94147,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const frameBg = liveColors(settings).bg;
     const bgRgb = hexRgb(frameBg) ?? [22, 26, 35];
     const tint = heroTone ? railTone(heroTone) : bgRgb;
-    const rgba2 = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-    const tintImage = heroTone ? `linear-gradient(180deg, ${rgba2(tint, 0.82)} 0%, ${rgba2(tint, 0.7)} 55%, ${rgba2(bgRgb, 0.78)} 100%)` : `linear-gradient(180deg, ${rgba2(bgRgb, 0.72)} 0%, ${rgba2(bgRgb, 0.86)} 100%)`;
+    const rgba3 = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    const tintImage = heroTone ? `linear-gradient(180deg, ${rgba3(tint, 0.82)} 0%, ${rgba3(tint, 0.7)} 55%, ${rgba3(bgRgb, 0.78)} 100%)` : `linear-gradient(180deg, ${rgba3(bgRgb, 0.72)} 0%, ${rgba3(bgRgb, 0.86)} 100%)`;
     const glassStyle = glass ? {
       background: void 0,
       position: "relative",
@@ -93971,8 +94283,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       }
       if (typeof window !== "undefined") {
         onLiveTvHideHeroChanged(() => {
-          const notify3 = notifyPluginRegistryChanged;
-          if (typeof notify3 === "function") notify3();
+          const notify4 = notifyPluginRegistryChanged;
+          if (typeof notify4 === "function") notify4();
         });
       }
     }
