@@ -5,7 +5,7 @@
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __defNormalProp = (obj4, key, value) => key in obj4 ? __defProp(obj4, key, { enumerable: true, configurable: true, writable: true, value }) : obj4[key] = value;
+  var __defNormalProp = (obj6, key, value) => key in obj6 ? __defProp(obj6, key, { enumerable: true, configurable: true, writable: true, value }) : obj6[key] = value;
   var __esm = (fn, res) => function __init() {
     return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
   };
@@ -33,7 +33,7 @@
     mod
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-  var __publicField = (obj4, key, value) => __defNormalProp(obj4, typeof key !== "symbol" ? key + "" : key, value);
+  var __publicField = (obj6, key, value) => __defNormalProp(obj6, typeof key !== "symbol" ? key + "" : key, value);
 
   // ../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/react-shim.ts
   var react_shim_exports = {};
@@ -835,6 +835,7 @@
     getAuthCapabilityProviders: () => getAuthCapabilityProviders,
     getBootstraps: () => getBootstraps,
     getBrowsePages: () => getBrowsePages,
+    getCalendarSources: () => getCalendarSources,
     getEpisodeSidebarProviders: () => getEpisodeSidebarProviders,
     getHeroes: () => getHeroes,
     getHomeOverrides: () => getHomeOverrides,
@@ -945,6 +946,11 @@
       registerListSource(source) {
         if (listSources.find((entry) => entry.id === source.id)) return;
         listSources.push({ ...source, pluginId });
+        scheduleRegistryNotify();
+      },
+      registerCalendarSource(source) {
+        if (calendarSources.find((entry) => entry.id === source.id)) return;
+        calendarSources.push({ ...source, pluginId });
         scheduleRegistryNotify();
       },
       registerOverviewStatusProvider(provider) {
@@ -1091,6 +1097,9 @@
   function getListSources() {
     return listSources.filter((source) => !source.pluginId || isPluginEnabled(source.pluginId, 0, { installed: true, active: true }));
   }
+  function getCalendarSources() {
+    return calendarSources.filter((source) => !source.pluginId || isPluginEnabled(source.pluginId, 0, { installed: true, active: true }));
+  }
   function getListSource(id) {
     return getListSources().find((source) => source.id === id) ?? null;
   }
@@ -1159,7 +1168,7 @@
   function notifyPluginRegistryChanged() {
     notifyRegistryChanged();
   }
-  var streamProviders, libraryProviders, mediaStreamCatalogProviders, mediaStreamAvailabilityProviders, instantPlayProviders, resumeRefreshProviders, playableUrlRewriters, streamRequestConfigProviders, episodeSidebarProviders, playbackCapabilityProviders, syncIdentityProviders, authCapabilityProviders, overviewStatusProviders, settingsSections, mediaDownloadActions, mediaDetailsActions, homeRows, homeSources, bootstraps, heroes, homeOverrides, libraryFrames, browsePages, mainMenuItems, topbarItems, managedAuthConsumers, trackers, listSources, registeredPluginIds, registryRevision, registryListeners, registryNotifyScheduled, ownedMainMenuItemIds;
+  var streamProviders, libraryProviders, mediaStreamCatalogProviders, mediaStreamAvailabilityProviders, instantPlayProviders, resumeRefreshProviders, playableUrlRewriters, streamRequestConfigProviders, episodeSidebarProviders, playbackCapabilityProviders, syncIdentityProviders, authCapabilityProviders, overviewStatusProviders, settingsSections, mediaDownloadActions, mediaDetailsActions, homeRows, homeSources, bootstraps, heroes, homeOverrides, libraryFrames, browsePages, mainMenuItems, topbarItems, managedAuthConsumers, trackers, listSources, calendarSources, registeredPluginIds, registryRevision, registryListeners, registryNotifyScheduled, ownedMainMenuItemIds;
   var init_plugin_registry = __esm({
     "lib/plugin-registry.ts"() {
       "use strict";
@@ -1194,6 +1203,7 @@
       managedAuthConsumers = [];
       trackers = [];
       listSources = [];
+      calendarSources = [];
       registeredPluginIds = /* @__PURE__ */ new Set();
       registryRevision = 0;
       registryListeners = /* @__PURE__ */ new Set();
@@ -6444,6 +6454,50 @@
     }
   });
 
+  // lib/content-region.ts
+  function getContentRegion() {
+    if (cached) return Promise.resolve(cached);
+    inflight ?? (inflight = (async () => {
+      try {
+        const response = await fetch("/api/env-settings");
+        if (!response.ok) return FALLBACK;
+        const body = await response.json();
+        const raw = typeof body?.TMDB_REGION === "string" ? body.TMDB_REGION.trim().toUpperCase() : "";
+        const region = /^[A-Z]{2}$/.test(raw) ? raw : FALLBACK;
+        cached = region;
+        return region;
+      } catch {
+        return FALLBACK;
+      } finally {
+        inflight = null;
+      }
+    })());
+    return inflight;
+  }
+  var FALLBACK, cached, inflight;
+  var init_content_region = __esm({
+    "lib/content-region.ts"() {
+      "use strict";
+      FALLBACK = "SE";
+      cached = null;
+      inflight = null;
+    }
+  });
+
+  // lib/calendar-source-signal.ts
+  function notifyCalendarSourcesChanged() {
+    epoch += 1;
+    for (const listener of [...listeners2]) listener();
+  }
+  var epoch, listeners2;
+  var init_calendar_source_signal = __esm({
+    "lib/calendar-source-signal.ts"() {
+      "use strict";
+      epoch = 0;
+      listeners2 = /* @__PURE__ */ new Set();
+    }
+  });
+
   // ../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/tv-focus-shim.ts
   var init_tv_focus_shim = __esm({
     "../../../../../../var/folders/lc/1hd2j0b57z10tx5mflylq4r80000gp/T/lumio-plugin-build/tv-focus-shim.ts"() {
@@ -7313,7 +7367,7 @@
 
   // lib/pip.ts
   function notify() {
-    for (const fn of listeners2) fn();
+    for (const fn of listeners3) fn();
   }
   function isTvDocument() {
     if (typeof document === "undefined") return false;
@@ -7365,7 +7419,7 @@
     }
     return false;
   }
-  var backendOverride, current, active, listeners2;
+  var backendOverride, current, active, listeners3;
   var init_pip = __esm({
     "lib/pip.ts"() {
       "use strict";
@@ -7377,7 +7431,7 @@
       backendOverride = null;
       current = null;
       active = false;
-      listeners2 = /* @__PURE__ */ new Set();
+      listeners3 = /* @__PURE__ */ new Set();
       if (typeof window !== "undefined") {
         ;
         window.__lumioPip = onNative;
@@ -8466,7 +8520,7 @@
       __getOwnPropSymbols = Object.getOwnPropertySymbols;
       __hasOwnProp2 = Object.prototype.hasOwnProperty;
       __propIsEnum = Object.prototype.propertyIsEnumerable;
-      __defNormalProp2 = (obj4, key, value) => key in obj4 ? __defProp2(obj4, key, { enumerable: true, configurable: true, writable: true, value }) : obj4[key] = value;
+      __defNormalProp2 = (obj6, key, value) => key in obj6 ? __defProp2(obj6, key, { enumerable: true, configurable: true, writable: true, value }) : obj6[key] = value;
       __spreadValues = (a, b) => {
         for (var prop in b || (b = {}))
           if (__hasOwnProp2.call(b, prop))
@@ -9129,14 +9183,14 @@
             return result;
           }
           // Returns a new array of bytes representing the given string encoded in UTF-8.
-          static toUtf8ByteArray(str4) {
-            str4 = encodeURI(str4);
+          static toUtf8ByteArray(str6) {
+            str6 = encodeURI(str6);
             let result = [];
-            for (let i = 0; i < str4.length; i++) {
-              if (str4.charAt(i) != "%")
-                result.push(str4.charCodeAt(i));
+            for (let i = 0; i < str6.length; i++) {
+              if (str6.charAt(i) != "%")
+                result.push(str6.charCodeAt(i));
               else {
-                result.push(parseInt(str4.substring(i + 1, i + 3), 16));
+                result.push(parseInt(str6.substring(i + 1, i + 3), 16));
                 i += 2;
               }
             }
@@ -10640,8 +10694,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners3 = this.listeners[event$1];
-              listeners3.splice(listeners3.indexOf(handler), 1);
+              const listeners4 = this.listeners[event$1];
+              listeners4.splice(listeners4.indexOf(handler), 1);
             };
           }
           return event.listen(event$1, handler, {
@@ -10670,8 +10724,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners3 = this.listeners[event$1];
-              listeners3.splice(listeners3.indexOf(handler), 1);
+              const listeners4 = this.listeners[event$1];
+              listeners4.splice(listeners4.indexOf(handler), 1);
             };
           }
           return event.once(event$1, handler, {
@@ -13272,7 +13326,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -15548,6 +15601,8 @@
       init_timing();
       init_profile_storage_shim();
       init_i18n();
+      init_content_region();
+      init_calendar_source_signal();
       init_tv_focus_shim();
       init_pip();
       init_plugin_registry();
@@ -15625,6 +15680,1052 @@
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/host.ts
   init_plugin_sdk();
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/parse.ts
+  var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var arr = (v) => Array.isArray(v) ? v : [];
+  var str = (v) => typeof v === "string" && v ? v : null;
+  var int = (v) => {
+    const n = typeof v === "string" ? Number(v) : v;
+    return typeof n === "number" && Number.isInteger(n) ? n : null;
+  };
+  var latest = (...stamps) => stamps.reduce((best, s) => s && (!best || Date.parse(s) > Date.parse(best)) ? s : best, null);
+  function idValue(v) {
+    const inner = obj(v) ? v.id : v;
+    if (typeof inner === "number" && Number.isFinite(inner)) return String(inner);
+    return str(inner);
+  }
+  function idsOf(raw) {
+    const o = obj(raw);
+    if (!o) return { tmdbId: null, imdbId: null };
+    const tmdb = idValue(o.tmdb);
+    const imdb = idValue(o.imdb);
+    return { tmdbId: tmdb && /^\d+$/.test(tmdb) ? tmdb : null, imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null };
+  }
+  function parseActivities(data) {
+    const d = obj(data) ?? {};
+    const section = (name) => obj(d[name]) ?? {};
+    const pick3 = (field, ...names) => latest(...names.map((n) => str(section(n)[field])));
+    return {
+      all: str(d.all),
+      watched: pick3("last_tracking_watched_at", "movies", "shows", "episodes"),
+      // Bevakningslistan = filmernas Planerad + seriernas följlägen (Planerad,
+      // Tittar på, Väntar, Pausad) och Avbruten, som tar bort en följd serie.
+      planning: latest(
+        pick3("last_tracking_planning_at", "movies", "shows"),
+        ...["last_tracking_watching_at", "last_tracking_waiting_at", "last_tracking_hold_at", "last_tracking_paused_at", "last_tracking_dropped_at"].map((f) => pick3(f, "shows"))
+      ),
+      removed: pick3("last_tracking_removed_at", "movies", "shows", "episodes"),
+      playing: pick3("last_playback_at", "movies", "episodes"),
+      journalVisibleUntil: str(d.journal_visible_until)
+    };
+  }
+  var MEDIA_TYPES = /* @__PURE__ */ new Set(["movie", "show", "season", "episode"]);
+  var STATUSES = /* @__PURE__ */ new Set(["added", "updated", "removed"]);
+  function parseJournal(data) {
+    const d = obj(data) ?? {};
+    if (d.error === "JOURNAL_EXPIRED") return { entries: [], visibleUntil: null, expired: true };
+    const entries = [];
+    for (const raw of arr(d.journal)) {
+      const e = obj(raw);
+      const entryId = str(e?.entry_id);
+      const type = str(e?.type);
+      const status2 = str(e?.status);
+      const at = str(e?.action_at);
+      if (!e || !entryId || !type || !MEDIA_TYPES.has(type) || !status2 || !STATUSES.has(status2) || !at) continue;
+      const ids2 = idsOf(e.ids);
+      const isEpisode = type === "episode";
+      entries.push({
+        entryId,
+        category: str(e.category) ?? "",
+        status: status2,
+        type,
+        tmdbId: ids2.tmdbId,
+        imdbId: ids2.imdbId,
+        showWtId: type === "episode" || type === "season" ? int(e.media_id) : null,
+        season: isEpisode ? int(e.season_number) : type === "season" ? int(e.number) : null,
+        episode: isEpisode ? int(e.number) : null,
+        watchedAt: e.watched_at_unknown === true ? null : str(e.watched_at),
+        title: str(e.title) ?? "",
+        at
+      });
+    }
+    return { entries, visibleUntil: str(d.visible_until), expired: false };
+  }
+  function parseHistoryPage(data) {
+    const out = [];
+    for (const raw of arr(data)) {
+      const r = obj(raw);
+      if (!r) continue;
+      const watchedAt = r.watched_at_unknown === true ? null : str(r.watched_at);
+      if (r.type === "movie") {
+        const ids2 = idsOf(r.ids);
+        out.push({ kind: "movie", ...ids2, showWtId: null, season: null, episode: null, watchedAt });
+      } else if (r.type === "episode") {
+        const ids2 = idsOf(r.show_ids);
+        out.push({ kind: "episode", ...ids2, showWtId: int(r.show_id), season: int(r.season_number), episode: int(r.number), watchedAt });
+      }
+    }
+    return out;
+  }
+  function parsePlanningPage(data) {
+    const out = [];
+    for (const raw of arr(data)) {
+      const r = obj(raw);
+      if (!r || r.type !== "movie" && r.type !== "show") continue;
+      out.push({ kind: r.type, wtId: int(r.id), ...idsOf(r.ids), title: str(r.title) ?? "" });
+    }
+    return out;
+  }
+  function toPlaybackRows(movies, episodes) {
+    const out = [];
+    for (const raw of arr(movies)) {
+      const r = obj(raw);
+      const playback = obj(r?.playback);
+      const progress = typeof playback?.progress_percent === "number" ? playback.progress_percent : null;
+      const media = obj(r?.media) ?? r;
+      const { tmdbId } = idsOf(media?.ids);
+      if (!r || progress == null || !tmdbId) continue;
+      out.push({ id: int(r.id), type: "movie", progress, paused_at: str(playback?.tracked_at), movie: { title: str(media?.title), runtime: int(media?.runtime), ids: { tmdb: Number(tmdbId) } } });
+    }
+    for (const raw of arr(episodes)) {
+      const r = obj(raw);
+      const playback = obj(r?.playback);
+      const progress = typeof playback?.progress_percent === "number" ? playback.progress_percent : null;
+      const episode = obj(r?.episode) ?? r;
+      const show = obj(r?.show) ?? obj(episode?.show) ?? obj(r?.media);
+      const { tmdbId } = idsOf(show?.ids);
+      const season = int(episode?.season_number) ?? int(episode?.season);
+      const number = int(episode?.number);
+      if (!r || progress == null || !tmdbId || season == null || number == null) continue;
+      out.push({ id: int(r.id), type: "episode", progress, paused_at: str(playback?.tracked_at), show: { title: str(show?.title), ids: { tmdb: Number(tmdbId) } }, episode: { season, number } });
+    }
+    return out;
+  }
+  function parseAccount(data) {
+    const d = obj(data);
+    const id = d ? int(d.id) : null;
+    const plan = str(d?.plan) ?? str(d?.tier) ?? null;
+    return { username: str(obj(d?.info)?.username) ?? null, accountKey: id != null ? String(id) : null, plan };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/strings.ts
+  var S = {
+    pluginName: { en: "WeTrakr", sv: "WeTrakr", de: "WeTrakr", fr: "WeTrakr", es: "WeTrakr" },
+    description: {
+      en: "Scrobble playback and sync watched titles, your watchlist and Continue watching with WeTrakr.",
+      sv: "Scrobbla uppspelning och synka sedda titlar, bevakningslistan och Forts\xE4tt titta med WeTrakr.",
+      de: "Scrobble die Wiedergabe und synchronisiere gesehene Titel, deine Merkliste und Weiterschauen mit WeTrakr.",
+      fr: "Scrobblez la lecture et synchronisez les titres vus, votre liste et Reprendre avec WeTrakr.",
+      es: "Registra la reproducci\xF3n y sincroniza los t\xEDtulos vistos, tu lista y Seguir viendo con WeTrakr."
+    },
+    connect: { en: "Connect WeTrakr", sv: "Anslut WeTrakr", de: "WeTrakr verbinden", fr: "Connecter WeTrakr", es: "Conectar WeTrakr" },
+    cancel: { en: "Cancel", sv: "Avbryt", de: "Abbrechen", fr: "Annuler", es: "Cancelar" },
+    disconnect: { en: "Disconnect", sv: "Koppla fr\xE5n", de: "Trennen", fr: "D\xE9connecter", es: "Desconectar" },
+    enterCodeAt: {
+      en: "Go to {url} and enter the code {code}",
+      sv: "G\xE5 till {url} och skriv koden {code}",
+      de: "\xD6ffne {url} und gib den Code {code} ein",
+      fr: "Allez sur {url} et saisissez le code {code}",
+      es: "Ve a {url} e introduce el c\xF3digo {code}"
+    },
+    codeExpiresIn: {
+      en: "The code expires in {time}",
+      sv: "Koden g\xE4ller i {time}",
+      de: "Der Code l\xE4uft in {time} ab",
+      fr: "Le code expire dans {time}",
+      es: "El c\xF3digo caduca en {time}"
+    },
+    connectedAs: { en: "Connected as {name}", sv: "Ansluten som {name}", de: "Verbunden als {name}", fr: "Connect\xE9 en tant que {name}", es: "Conectado como {name}" },
+    reconnectNeeded: {
+      en: "WeTrakr needs to be connected again",
+      sv: "WeTrakr beh\xF6ver anslutas igen",
+      de: "WeTrakr muss erneut verbunden werden",
+      fr: "WeTrakr doit \xEAtre reconnect\xE9",
+      es: "Hay que volver a conectar WeTrakr"
+    },
+    syncNow: { en: "Sync now", sv: "Synka nu", de: "Jetzt synchronisieren", fr: "Synchroniser", es: "Sincronizar ahora" },
+    syncing: { en: "Syncing\u2026", sv: "Synkar\u2026", de: "Synchronisiere\u2026", fr: "Synchronisation\u2026", es: "Sincronizando\u2026" },
+    never: { en: "Never synced", sv: "Aldrig synkat", de: "Noch nie synchronisiert", fr: "Jamais synchronis\xE9", es: "Nunca sincronizado" },
+    prefScrobble: {
+      en: "Scrobble what you watch",
+      sv: "Scrobbla det du tittar p\xE5",
+      de: "Scrobble, was du schaust",
+      fr: "Scrobbler ce que vous regardez",
+      es: "Registrar lo que ves"
+    },
+    prefWatched: {
+      en: "Sync watched titles and Continue watching",
+      sv: "Synka sedda titlar och Forts\xE4tt titta",
+      de: "Gesehene Titel und Weiterschauen synchronisieren",
+      fr: "Synchroniser les titres vus et Reprendre",
+      es: "Sincronizar t\xEDtulos vistos y Seguir viendo"
+    },
+    prefWatchlist: {
+      en: "Sync your watchlist",
+      sv: "Synka bevakningslistan",
+      de: "Merkliste synchronisieren",
+      fr: "Synchroniser votre liste",
+      es: "Sincronizar tu lista"
+    },
+    importTitle: {
+      en: "Bring your Trakt history to WeTrakr",
+      sv: "Ta med din Trakt-historik till WeTrakr",
+      de: "Bring deinen Trakt-Verlauf zu WeTrakr",
+      fr: "Importez votre historique Trakt dans WeTrakr",
+      es: "Lleva tu historial de Trakt a WeTrakr"
+    },
+    importBody: {
+      en: "Import your full Trakt history, rewatches and ratings included, on wetrakr.com. Lumovi then fills in anything missing.",
+      sv: "Importera hela din Trakt-historik, med omtittningar och betyg, p\xE5 wetrakr.com. Lumovi fyller sedan i det som saknas.",
+      de: "Importiere deinen gesamten Trakt-Verlauf mit Wiederholungen und Bewertungen auf wetrakr.com. Lumovi erg\xE4nzt danach, was fehlt.",
+      fr: "Importez tout votre historique Trakt, revisionnages et notes compris, sur wetrakr.com. Lumovi compl\xE8te ensuite ce qui manque.",
+      es: "Importa todo tu historial de Trakt, con revisionados y valoraciones, en wetrakr.com. Despu\xE9s Lumovi completa lo que falte."
+    },
+    importOpen: { en: "Open wetrakr.com", sv: "\xD6ppna wetrakr.com", de: "wetrakr.com \xF6ffnen", fr: "Ouvrir wetrakr.com", es: "Abrir wetrakr.com" },
+    importDismiss: { en: "Not now", sv: "Inte nu", de: "Nicht jetzt", fr: "Pas maintenant", es: "Ahora no" },
+    disconnectConfirmBody: {
+      en: "Lumovi stops sending to WeTrakr on this device and removes the login and WeTrakr sync data here. Your history on WeTrakr and in Lumovi stays.",
+      sv: "Lumovi slutar skicka till WeTrakr p\xE5 den h\xE4r enheten och tar bort inloggningen och WeTrakr-synkens data h\xE4r. Din historik p\xE5 WeTrakr och i Lumovi ligger kvar.",
+      de: "Lumovi sendet auf diesem Ger\xE4t nichts mehr an WeTrakr und entfernt hier die Anmeldung und die WeTrakr-Sync-Daten. Dein Verlauf auf WeTrakr und in Lumovi bleibt erhalten.",
+      fr: "Lumovi n\u2019envoie plus rien \xE0 WeTrakr sur cet appareil et y supprime la connexion et les donn\xE9es de synchro WeTrakr. Votre historique sur WeTrakr et dans Lumovi est conserv\xE9.",
+      es: "Lumovi deja de enviar a WeTrakr en este dispositivo y borra aqu\xED el inicio de sesi\xF3n y los datos de sincronizaci\xF3n de WeTrakr. Tu historial en WeTrakr y en Lumovi se conserva."
+    },
+    dataFromWetrakr: { en: "Data from WeTrakr", sv: "Data fr\xE5n WeTrakr", de: "Daten von WeTrakr", fr: "Donn\xE9es de WeTrakr", es: "Datos de WeTrakr" },
+    errorOffline: {
+      en: "Could not reach WeTrakr",
+      sv: "Kunde inte n\xE5 WeTrakr",
+      de: "WeTrakr nicht erreichbar",
+      fr: "Impossible de joindre WeTrakr",
+      es: "No se pudo conectar con WeTrakr"
+    },
+    errorPaused: {
+      en: "WeTrakr asked us to slow down. Trying again at {time}.",
+      sv: "WeTrakr bad oss v\xE4nta. F\xF6rs\xF6ker igen {time}.",
+      de: "WeTrakr bittet um eine Pause. Neuer Versuch um {time}.",
+      fr: "WeTrakr demande de ralentir. Nouvel essai \xE0 {time}.",
+      es: "WeTrakr pidi\xF3 esperar. Se volver\xE1 a intentar a las {time}."
+    },
+    errorDenied: {
+      en: "Access was denied on wetrakr.com",
+      sv: "\xC5tkomsten nekades p\xE5 wetrakr.com",
+      de: "Der Zugriff wurde auf wetrakr.com abgelehnt",
+      fr: "L\u2019acc\xE8s a \xE9t\xE9 refus\xE9 sur wetrakr.com",
+      es: "Se deneg\xF3 el acceso en wetrakr.com"
+    },
+    errorExpired: {
+      en: "The code expired. Start again.",
+      sv: "Koden gick ut. B\xF6rja om.",
+      de: "Der Code ist abgelaufen. Bitte neu starten.",
+      fr: "Le code a expir\xE9. Recommencez.",
+      es: "El c\xF3digo caduc\xF3. Empieza de nuevo."
+    },
+    errorTooManyCodes: {
+      en: "Too many codes in a short time. Try again in 15 minutes.",
+      sv: "F\xF6r m\xE5nga koder p\xE5 kort tid. F\xF6rs\xF6k igen om 15 minuter.",
+      de: "Zu viele Codes in kurzer Zeit. Versuche es in 15 Minuten erneut.",
+      fr: "Trop de codes en peu de temps. R\xE9essayez dans 15 minutes.",
+      es: "Demasiados c\xF3digos en poco tiempo. Int\xE9ntalo de nuevo en 15 minutos."
+    },
+    badKey: {
+      en: "Login no longer valid",
+      sv: "Inloggningen g\xE4ller inte l\xE4ngre",
+      de: "Anmeldung nicht mehr g\xFCltig",
+      fr: "Connexion plus valide",
+      es: "Inicio de sesi\xF3n no v\xE1lido"
+    },
+    badKeyBody: {
+      en: "WeTrakr no longer accepts the login. Sync is paused \u2014 connect again.",
+      sv: "WeTrakr godk\xE4nner inte l\xE4ngre inloggningen. Synken st\xE5r still \u2014 anslut igen.",
+      de: "WeTrakr akzeptiert die Anmeldung nicht mehr. Die Synchronisierung ist pausiert \u2014 verbinde dich erneut.",
+      fr: "WeTrakr n\u2019accepte plus la connexion. La synchro est en pause \u2014 reconnectez-vous.",
+      es: "WeTrakr ya no acepta el inicio de sesi\xF3n. La sincronizaci\xF3n est\xE1 en pausa: vuelve a conectar."
+    },
+    badgeBadKey: {
+      en: "LOGGED OUT",
+      sv: "UTLOGGAD",
+      de: "ABGEMELDET",
+      fr: "D\xC9CONNECT\xC9",
+      es: "SESI\xD3N CERRADA"
+    },
+    badgeConnected: {
+      en: "CONNECTED",
+      sv: "ANSLUTEN",
+      de: "VERBUNDEN",
+      fr: "CONNECT\xC9",
+      es: "CONECTADO"
+    },
+    badgeNotConnected: {
+      en: "NOT CONNECTED",
+      sv: "EJ ANSLUTEN",
+      de: "NICHT VERBUNDEN",
+      fr: "NON CONNECT\xC9",
+      es: "NO CONECTADO"
+    },
+    changesMany: {
+      en: "{n} changes",
+      sv: "{n} \xE4ndringar",
+      de: "{n} \xC4nderungen",
+      fr: "{n} changements",
+      es: "{n} cambios"
+    },
+    changesNone: {
+      en: "no changes",
+      sv: "inga \xE4ndringar",
+      de: "keine \xC4nderungen",
+      fr: "aucun changement",
+      es: "sin cambios"
+    },
+    changesOne: {
+      en: "1 change",
+      sv: "1 \xE4ndring",
+      de: "1 \xC4nderung",
+      fr: "1 changement",
+      es: "1 cambio"
+    },
+    checking: {
+      en: "Checking\u2026",
+      sv: "Kontrollerar\u2026",
+      de: "Wird gepr\xFCft\u2026",
+      fr: "V\xE9rification\u2026",
+      es: "Comprobando\u2026"
+    },
+    connectFirst: {
+      en: "Connect WeTrakr under Accounts to choose what syncs.",
+      sv: "Anslut WeTrakr under Konton f\xF6r att v\xE4lja vad som synkas.",
+      de: "Verbinde WeTrakr unter Konten, um auszuw\xE4hlen, was synchronisiert wird.",
+      fr: "Connectez WeTrakr dans Comptes pour choisir ce qui est synchronis\xE9.",
+      es: "Conecta WeTrakr en Cuentas para elegir qu\xE9 se sincroniza."
+    },
+    connected: {
+      en: "Connected",
+      sv: "Ansluten",
+      de: "Verbunden",
+      fr: "Connect\xE9",
+      es: "Conectado"
+    },
+    connectedBody: {
+      en: "Scrobble, watched titles and watchlist go through your account. Each device connects on its own.",
+      sv: "Scrobble, sedda och watchlist g\xE5r via ditt konto. Varje enhet ansluter f\xF6r sig.",
+      de: "Scrobbeln, Gesehenes und Merkliste laufen \xFCber dein Konto. Jedes Ger\xE4t verbindet sich einzeln.",
+      fr: "Le scrobble, les titres vus et Ma liste passent par votre compte. Chaque appareil se connecte s\xE9par\xE9ment.",
+      es: "El scrobble, los vistos y tu lista pasan por tu cuenta. Cada dispositivo se conecta por separado."
+    },
+    deviceChecking: {
+      en: "Checking who approved\u2026",
+      sv: "Fr\xE5gar WeTrakr vem som godk\xE4nde\u2026",
+      de: "Pr\xFCfe, wer best\xE4tigt hat\u2026",
+      fr: "V\xE9rification de l\u2019autorisation\u2026",
+      es: "Comprobando qui\xE9n ha aprobado\u2026"
+    },
+    deviceCode: {
+      en: "Code",
+      sv: "Kod",
+      de: "Code",
+      fr: "Code",
+      es: "C\xF3digo"
+    },
+    deviceDenied: {
+      en: "The connection was declined",
+      sv: "Anslutningen nekades",
+      de: "Die Verbindung wurde abgelehnt",
+      fr: "La connexion a \xE9t\xE9 refus\xE9e",
+      es: "Se rechaz\xF3 la conexi\xF3n"
+    },
+    deviceError: {
+      en: "Couldn't start the connection",
+      sv: "Kunde inte starta anslutningen",
+      de: "Verbindung konnte nicht gestartet werden",
+      fr: "Impossible de lancer la connexion",
+      es: "No se pudo iniciar la conexi\xF3n"
+    },
+    deviceExpired: {
+      en: "The code has expired",
+      sv: "Koden har g\xE5tt ut",
+      de: "Der Code ist abgelaufen",
+      fr: "Le code a expir\xE9",
+      es: "El c\xF3digo ha caducado"
+    },
+    deviceIntro: {
+      en: "Scan the code with your phone, or go to the address and enter the code. Approve on wetrakr.com.",
+      sv: "Skanna koden med telefonen, eller g\xE5 till adressen och skriv in koden. Godk\xE4nn p\xE5 wetrakr.com.",
+      de: "Scanne den Code mit deinem Handy oder \xF6ffne die Adresse und gib den Code ein. Best\xE4tige auf wetrakr.com.",
+      fr: "Scannez le code avec votre t\xE9l\xE9phone, ou ouvrez l\u2019adresse et saisissez le code. Validez sur wetrakr.com.",
+      es: "Escanea el c\xF3digo con el m\xF3vil, o ve a la direcci\xF3n e introduce el c\xF3digo. Aprueba en wetrakr.com."
+    },
+    deviceNewCode: {
+      en: "Show a new code",
+      sv: "Visa ny kod",
+      de: "Neuen Code anzeigen",
+      fr: "Afficher un nouveau code",
+      es: "Mostrar c\xF3digo nuevo"
+    },
+    deviceScanHint: {
+      en: "Scan, or go to wetrakr.com/activate",
+      sv: "Skanna, eller g\xE5 till wetrakr.com/activate",
+      de: "Scannen oder wetrakr.com/activate \xF6ffnen",
+      fr: "Scannez, ou ouvrez wetrakr.com/activate",
+      es: "Escanea, o ve a wetrakr.com/activate"
+    },
+    deviceWaiting: {
+      en: "Waiting for approval \xB7 closes in {time}",
+      sv: "V\xE4ntar p\xE5 godk\xE4nnande \xB7 st\xE4ngs om {time}",
+      de: "Warte auf Best\xE4tigung \xB7 l\xE4uft ab in {time}",
+      fr: "En attente de validation \xB7 expire dans {time}",
+      es: "Esperando aprobaci\xF3n \xB7 caduca en {time}"
+    },
+    notConnected: {
+      en: "Not connected",
+      sv: "Inte ansluten",
+      de: "Nicht verbunden",
+      fr: "Non connect\xE9",
+      es: "No conectado"
+    },
+    notConnectedBody: {
+      en: "Connect your WeTrakr account to send playback, watched titles and watchlist there.",
+      sv: "Anslut ditt WeTrakr-konto f\xF6r att skicka uppspelning, sedda titlar och watchlist dit.",
+      de: "Verbinde dein WeTrakr-Konto, um Wiedergabe, Gesehenes und Merkliste dorthin zu senden.",
+      fr: "Connectez votre compte WeTrakr pour y envoyer la lecture, les titres vus et Ma liste.",
+      es: "Conecta tu cuenta de WeTrakr para enviar all\xED la reproducci\xF3n, los vistos y tu lista."
+    },
+    offline: {
+      en: "Couldn't reach WeTrakr",
+      sv: "Kunde inte n\xE5 WeTrakr",
+      de: "WeTrakr nicht erreichbar",
+      fr: "WeTrakr est injoignable",
+      es: "No se pudo conectar con WeTrakr"
+    },
+    onboardingConnected: {
+      en: "Connected. Your history and watchlist sync as soon as you finish setup.",
+      sv: "Ansluten. Historik och watchlist synkas direkt n\xE4r du \xE4r klar med guiden.",
+      de: "Verbunden. Dein Verlauf und deine Merkliste werden synchronisiert, sobald du die Einrichtung abgeschlossen hast.",
+      fr: "Connect\xE9. Votre historique et Ma liste se synchronisent d\xE8s que la configuration est termin\xE9e.",
+      es: "Conectado. Tu historial y tu lista se sincronizan en cuanto termines la configuraci\xF3n."
+    },
+    onboardingHint: {
+      en: "Scrobble playback and sync watched titles and your watchlist with WeTrakr \u2014 movies, series and anime.",
+      sv: "Scrobbla uppspelning och synka sedda titlar och watchlist med WeTrakr \u2014 filmer, serier och anime.",
+      de: "Wiedergabe scrobbeln und Gesehenes sowie deine Merkliste mit WeTrakr synchronisieren \u2014 Filme, Serien und Anime.",
+      fr: "Scrobblez la lecture et synchronisez les titres vus et Ma liste avec WeTrakr : films, s\xE9ries et animes.",
+      es: "Registra la reproducci\xF3n y sincroniza los t\xEDtulos vistos y tu lista con WeTrakr: pel\xEDculas, series y anime."
+    },
+    pausedBody: {
+      en: "Lumovi sends nothing to WeTrakr until the pause is over. Scrobble and sync then resume on their own.",
+      sv: "Lumovi skickar inget till WeTrakr f\xF6rr\xE4n pausen \xE4r slut. Scrobble och synk forts\xE4tter sedan av sig sj\xE4lva.",
+      de: "Lumovi sendet nichts an WeTrakr, bis die Pause vorbei ist. Scrobbeln und Synchronisieren laufen danach von selbst weiter.",
+      fr: "Lumovi n\u2019envoie rien \xE0 WeTrakr tant que la pause n\u2019est pas termin\xE9e. Le scrobble et la synchro reprennent ensuite d\u2019eux-m\xEAmes.",
+      es: "Lumovi no env\xEDa nada a WeTrakr hasta que termine la pausa. El scrobble y la sincronizaci\xF3n se reanudan solos."
+    },
+    pausedUntil: {
+      en: "Paused until {time} \u2014 WeTrakr limits how often apps may call it",
+      sv: "Pausat till {time}, WeTrakr begr\xE4nsar antalet anrop",
+      de: "Pausiert bis {time} \u2014 WeTrakr begrenzt die Anzahl der Abrufe",
+      fr: "En pause jusqu\u2019\xE0 {time} \u2014 WeTrakr limite le nombre de requ\xEAtes",
+      es: "En pausa hasta las {time} \u2014 WeTrakr limita el n\xFAmero de llamadas"
+    },
+    scrobble: {
+      en: "Scrobble playback",
+      sv: "Scrobbla uppspelning",
+      de: "Wiedergabe scrobbeln",
+      fr: "Scrobbler la lecture",
+      es: "Registrar reproducci\xF3n (scrobble)"
+    },
+    scrobbleHint: {
+      en: "Start, pause and stop are sent to WeTrakr when you press them. Finishing 80 % marks it watched.",
+      sv: "Start, paus och stopp skickas till WeTrakr n\xE4r du trycker. Slutar du efter 80 % markeras titeln sedd.",
+      de: "Start, Pause und Stopp werden beim Dr\xFCcken an WeTrakr gesendet. Bei 80 % gilt der Titel als gesehen.",
+      fr: "Lecture, pause et arr\xEAt sont envoy\xE9s \xE0 WeTrakr quand vous appuyez. \xC0 80 %, le titre est marqu\xE9 comme vu.",
+      es: "El inicio, la pausa y la parada se env\xEDan a WeTrakr al pulsarlos. Al llegar al 80 % el t\xEDtulo se marca como visto."
+    },
+    scrobbleHintTv: {
+      en: "Start, pause and stop are sent to WeTrakr.",
+      sv: "Start, paus och stopp skickas till WeTrakr.",
+      de: "Start, Pause und Stopp werden an WeTrakr gesendet.",
+      fr: "Lecture, pause et arr\xEAt sont envoy\xE9s \xE0 WeTrakr.",
+      es: "El inicio, la pausa y la parada se env\xEDan a WeTrakr."
+    },
+    syncWatched: {
+      en: "Sync watched",
+      sv: "Synka sedda",
+      de: "Gesehenes synchronisieren",
+      fr: "Synchroniser les vus",
+      es: "Sincronizar vistos"
+    },
+    syncWatchedHint: {
+      en: "Watched movies and episodes are merged both ways. A title is only unmarked on WeTrakr when you unmark it here.",
+      sv: "Sedda filmer och avsnitt sl\xE5s ihop \xE5t b\xE5da h\xE5llen. En titel avmarkeras p\xE5 WeTrakr bara n\xE4r du avmarkerar den h\xE4r.",
+      de: "Gesehene Filme und Folgen werden in beide Richtungen abgeglichen. Ein Titel wird bei WeTrakr nur zur\xFCckgesetzt, wenn du ihn hier zur\xFCcksetzt.",
+      fr: "Les films et \xE9pisodes vus sont fusionn\xE9s dans les deux sens. Un titre n\u2019est d\xE9coch\xE9 sur WeTrakr que si vous le d\xE9cochez ici.",
+      es: "Las pel\xEDculas y episodios vistos se combinan en ambos sentidos. Un t\xEDtulo solo se desmarca en WeTrakr si lo desmarcas aqu\xED."
+    },
+    syncWatchedHintTv: {
+      en: "Watched movies and episodes are merged both ways.",
+      sv: "Sedda filmer och avsnitt sl\xE5s ihop \xE5t b\xE5da h\xE5llen.",
+      de: "Gesehene Filme und Folgen werden in beide Richtungen abgeglichen.",
+      fr: "Les films et \xE9pisodes vus sont fusionn\xE9s dans les deux sens.",
+      es: "Las pel\xEDculas y episodios vistos se combinan en ambos sentidos."
+    },
+    syncingLong: {
+      en: "Syncing with WeTrakr\u2026",
+      sv: "Synkar med WeTrakr\u2026",
+      de: "Synchronisiere mit WeTrakr\u2026",
+      fr: "Synchronisation avec WeTrakr\u2026",
+      es: "Sincronizando con WeTrakr\u2026"
+    },
+    tvAccount: {
+      en: "Account",
+      sv: "Konto",
+      de: "Konto",
+      fr: "Compte",
+      es: "Cuenta"
+    },
+    tvConnectHint: {
+      en: "Shows a code and a QR code. Approve on wetrakr.com.",
+      sv: "Visar en kod och en QR-kod. Godk\xE4nn p\xE5 wetrakr.com.",
+      de: "Zeigt einen Code und einen QR-Code. Best\xE4tige auf wetrakr.com.",
+      fr: "Affiche un code et un QR code. Validez sur wetrakr.com.",
+      es: "Muestra un c\xF3digo y un c\xF3digo QR. Aprueba en wetrakr.com."
+    },
+    tvConnectedHint: {
+      en: "This device is connected. Other devices connect on their own.",
+      sv: "Den h\xE4r enheten \xE4r ansluten. Andra enheter ansluter f\xF6r sig.",
+      de: "Dieses Ger\xE4t ist verbunden. Andere Ger\xE4te verbinden sich einzeln.",
+      fr: "Cet appareil est connect\xE9. Les autres appareils se connectent s\xE9par\xE9ment.",
+      es: "Este dispositivo est\xE1 conectado. Los dem\xE1s se conectan por separado."
+    },
+    whatSyncs: {
+      en: "WHAT SYNCS",
+      sv: "VAD SOM SYNKAS",
+      de: "WAS SYNCHRONISIERT WIRD",
+      fr: "CE QUI EST SYNCHRONIS\xC9",
+      es: "QU\xC9 SE SINCRONIZA"
+    },
+    neverSynced: {
+      en: "Not synced yet",
+      sv: "Inte synkad \xE4n",
+      de: "Noch nicht synchronisiert",
+      fr: "Pas encore synchronis\xE9",
+      es: "A\xFAn sin sincronizar"
+    },
+    lastSync: {
+      en: "Last synced {time} \xB7 {changes}",
+      sv: "Senast synkad {time} \xB7 {changes}",
+      de: "Zuletzt synchronisiert {time} \xB7 {changes}",
+      fr: "Derni\xE8re synchro {time} \xB7 {changes}",
+      es: "\xDAltima sincronizaci\xF3n {time} \xB7 {changes}"
+    },
+    syncAuto: {
+      en: "Syncs on its own every 30 minutes and when you change a toggle.",
+      sv: "Synkar av sig sj\xE4lv var 30:e minut och n\xE4r du \xE4ndrar ett reglage.",
+      de: "Synchronisiert alle 30 Minuten von selbst und wenn du einen Schalter \xE4nderst.",
+      fr: "Se synchronise seul toutes les 30 minutes et quand vous changez un r\xE9glage.",
+      es: "Se sincroniza solo cada 30 minutos y cuando cambias un ajuste."
+    },
+    syncWatchlist: { en: "Sync watchlist", sv: "Synka bevakningslistan", de: "Merkliste synchronisieren", fr: "Synchroniser la liste", es: "Sincronizar la lista" },
+    syncWatchlistHint: {
+      en: 'Followed series and the movie watchlist are "Planned" on WeTrakr, both ways. Removing a title here removes it from Planned there.',
+      sv: 'F\xF6ljda serier och filmlistan \xE4r "Planerade" p\xE5 WeTrakr, \xE5t b\xE5da h\xE5llen. Tar du bort en titel h\xE4r f\xF6rsvinner den ur Planerade d\xE4r.',
+      de: "Gefolgte Serien und die Film-Merkliste sind auf WeTrakr \u201EGeplant\u201C, in beide Richtungen. Entfernst du hier einen Titel, verschwindet er dort aus Geplant.",
+      fr: "Les s\xE9ries suivies et la liste de films sont \xAB Pr\xE9vus \xBB sur WeTrakr, dans les deux sens. Retirer un titre ici le retire de Pr\xE9vus l\xE0-bas.",
+      es: "Las series que sigues y la lista de pel\xEDculas est\xE1n en \xABPlaneado\xBB en WeTrakr, en ambos sentidos. Quitar un t\xEDtulo aqu\xED lo quita de Planeado all\xED."
+    },
+    syncWatchlistHintTv: {
+      en: "Followed series and the movie watchlist are kept the same.",
+      sv: "F\xF6ljda serier och filmlistan h\xE5lls lika.",
+      de: "Gefolgte Serien und die Film-Merkliste bleiben gleich.",
+      fr: "Les s\xE9ries suivies et la liste de films restent identiques.",
+      es: "Las series que sigues y la lista de pel\xEDculas se mantienen iguales."
+    },
+    // ── Steg 2: hemrader (listkällan) ─────────────────────────────────────────
+    listConnectHint: {
+      en: "Connect WeTrakr to show this row",
+      sv: "Anslut WeTrakr f\xF6r att visa raden",
+      de: "Verbinde WeTrakr, um diese Reihe zu sehen",
+      fr: "Connectez WeTrakr pour afficher cette rang\xE9e",
+      es: "Conecta WeTrakr para ver esta fila"
+    },
+    listGroupMine: { en: "My lists", sv: "Mina listor", de: "Meine Listen", fr: "Mes listes", es: "Mis listas" },
+    listGroupStatus: { en: "My status", sv: "Mina l\xE4gen", de: "Mein Status", fr: "Mes statuts", es: "Mis estados" },
+    listGroupNext: { en: "Next episode", sv: "N\xE4sta avsnitt", de: "N\xE4chste Folge", fr: "Prochain \xE9pisode", es: "Pr\xF3ximo episodio" },
+    listGroupDiscover: { en: "Discover", sv: "Uppt\xE4ck", de: "Entdecken", fr: "D\xE9couvrir", es: "Descubrir" },
+    listGroupUpcoming: { en: "Coming up", sv: "Kommande", de: "Demn\xE4chst", fr: "\xC0 venir", es: "Pr\xF3ximamente" },
+    listGroupPopularLists: { en: "Popular lists", sv: "Popul\xE4ra listor", de: "Beliebte Listen", fr: "Listes populaires", es: "Listas populares" },
+    listStatusPlanningMovies: { en: "Planned movies", sv: "Planerade filmer", de: "Geplante Filme", fr: "Films pr\xE9vus", es: "Pel\xEDculas planeadas" },
+    listStatusPlanningShows: { en: "Planned series", sv: "Planerade serier", de: "Geplante Serien", fr: "S\xE9ries pr\xE9vues", es: "Series planeadas" },
+    listStatusWatchingShows: { en: "Watching", sv: "Tittar p\xE5", de: "Schaue ich", fr: "En cours", es: "Viendo" },
+    listStatusWaitingShows: { en: "Waiting for new episodes", sv: "V\xE4ntar p\xE5 nya avsnitt", de: "Warte auf neue Folgen", fr: "En attente de nouveaux \xE9pisodes", es: "Esperando nuevos episodios" },
+    listStatusHoldShows: { en: "Paused series", sv: "Pausade serier", de: "Pausierte Serien", fr: "S\xE9ries en pause", es: "Series en pausa" },
+    listStatusWatchedMovies: { en: "Watched movies", sv: "Sedda filmer", de: "Gesehene Filme", fr: "Films vus", es: "Pel\xEDculas vistas" },
+    listStatusWatchedShows: { en: "Watched series", sv: "Sedda serier", de: "Gesehene Serien", fr: "S\xE9ries vues", es: "Series vistas" },
+    listNext: { en: "Next episode", sv: "N\xE4sta avsnitt", de: "N\xE4chste Folge", fr: "Prochain \xE9pisode", es: "Pr\xF3ximo episodio" },
+    listUpcoming: { en: "Coming digitally", sv: "Kommer digitalt", de: "Bald digital", fr: "Bient\xF4t en num\xE9rique", es: "Pr\xF3ximamente en digital" },
+    listTrendingMovies: { en: "Trending movies", sv: "Trendande filmer", de: "Angesagte Filme", fr: "Films tendance", es: "Pel\xEDculas en tendencia" },
+    listTrendingShows: { en: "Trending series", sv: "Trendande serier", de: "Angesagte Serien", fr: "S\xE9ries tendance", es: "Series en tendencia" },
+    listPopularMovies: { en: "Popular movies", sv: "Popul\xE4ra filmer", de: "Beliebte Filme", fr: "Films populaires", es: "Pel\xEDculas populares" },
+    listPopularShows: { en: "Popular series", sv: "Popul\xE4ra serier", de: "Beliebte Serien", fr: "S\xE9ries populaires", es: "Series populares" },
+    listTopratedMovies: { en: "Top rated movies", sv: "Topplista: filmer", de: "Bestbewertete Filme", fr: "Films les mieux not\xE9s", es: "Pel\xEDculas mejor valoradas" },
+    listTopratedShows: { en: "Top rated series", sv: "Topplista: serier", de: "Bestbewertete Serien", fr: "S\xE9ries les mieux not\xE9es", es: "Series mejor valoradas" },
+    listWatchedMovies: { en: "Most watched movies", sv: "Mest sedda filmer", de: "Meistgesehene Filme", fr: "Films les plus vus", es: "Pel\xEDculas m\xE1s vistas" },
+    listWatchedShows: { en: "Most watched series", sv: "Mest sedda serier", de: "Meistgesehene Serien", fr: "S\xE9ries les plus vues", es: "Series m\xE1s vistas" },
+    listPlanningMovies: { en: "Most planned movies", sv: "Mest planerade filmer", de: "Meistgeplante Filme", fr: "Films les plus pr\xE9vus", es: "Pel\xEDculas m\xE1s planeadas" },
+    listPlanningShows: { en: "Most planned series", sv: "Mest planerade serier", de: "Meistgeplante Serien", fr: "S\xE9ries les plus pr\xE9vues", es: "Series m\xE1s planeadas" },
+    listLastMovies: { en: "Newly added movies", sv: "Senast tillagda filmer", de: "Neu hinzugef\xFCgte Filme", fr: "Films ajout\xE9s r\xE9cemment", es: "Pel\xEDculas a\xF1adidas recientemente" },
+    listLastShows: { en: "Newly added series", sv: "Senast tillagda serier", de: "Neu hinzugef\xFCgte Serien", fr: "S\xE9ries ajout\xE9es r\xE9cemment", es: "Series a\xF1adidas recientemente" },
+    listRecommendedMovies: { en: "Recommended movies for you", sv: "Rekommenderade filmer f\xF6r dig", de: "Empfohlene Filme f\xFCr dich", fr: "Films recommand\xE9s pour vous", es: "Pel\xEDculas recomendadas para ti" },
+    listRecommendedShows: { en: "Recommended series for you", sv: "Rekommenderade serier f\xF6r dig", de: "Empfohlene Serien f\xFCr dich", fr: "S\xE9ries recommand\xE9es pour vous", es: "Series recomendadas para ti" },
+    listSourceLabel: { en: "WeTrakr lists", sv: "WeTrakr-listor", de: "WeTrakr-Listen", fr: "Listes WeTrakr", es: "Listas de WeTrakr" }
+  };
+  function pick2(text2, lang) {
+    const key = (lang ?? "en").slice(0, 2);
+    return text2[key] ?? text2.en;
+  }
+  function fill2(text2, values) {
+    return text2.replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
+  }
+  function fillBoth(text2, values) {
+    return { en: fill2(text2.en, values), sv: fill2(text2.sv, values), de: fill2(text2.de, values), fr: fill2(text2.fr, values), es: fill2(text2.es, values) };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/list-source.ts
+  var LIST_CACHE_PREFIX = "wetrakr_list_";
+  var itemsKey = (id) => `${LIST_CACHE_PREFIX}items_${id}`;
+  var META_KEY = `${LIST_CACHE_PREFIX}meta`;
+  var CATALOG_KEY = `${LIST_CACHE_PREFIX}catalog`;
+  var MINUTE = 6e4;
+  var OWN_TTL = 15 * MINUTE;
+  var CATALOG_TTL = 6 * 60 * MINUTE;
+  var LIMIT = 100;
+  var UPCOMING_DAYS = 30;
+  var UPCOMING_PER_DAY = 4;
+  var BADGE_MAX = 14;
+  var POSTER_BASE = "https://image.tmdb.org/t/p/w342";
+  var PERMANENT = /* @__PURE__ */ new Set([403, 404, 420, 426]);
+  var STATUS_LISTS = [
+    ["planning", "movies", S.listStatusPlanningMovies],
+    ["planning", "shows", S.listStatusPlanningShows],
+    ["watching", "shows", S.listStatusWatchingShows],
+    ["waiting", "shows", S.listStatusWaitingShows],
+    ["hold", "shows", S.listStatusHoldShows],
+    ["watched", "movies", S.listStatusWatchedMovies],
+    ["watched", "shows", S.listStatusWatchedShows]
+  ];
+  var DISCOVER = {
+    trending: { movie: S.listTrendingMovies, show: S.listTrendingShows },
+    popular: { movie: S.listPopularMovies, show: S.listPopularShows },
+    toprated: { movie: S.listTopratedMovies, show: S.listTopratedShows },
+    watched: { movie: S.listWatchedMovies, show: S.listWatchedShows },
+    planning: { movie: S.listPlanningMovies, show: S.listPlanningShows },
+    last: { movie: S.listLastMovies, show: S.listLastShows },
+    recommended: { movie: S.listRecommendedMovies, show: S.listRecommendedShows }
+  };
+  var GROUPS = {
+    mine: { id: "mine", label: S.listGroupMine },
+    status: { id: "status", label: S.listGroupStatus },
+    next: { id: "next", label: S.listGroupNext },
+    discover: { id: "discover", label: S.listGroupDiscover },
+    upcoming: { id: "upcoming", label: S.listGroupUpcoming },
+    popular: { id: "popular-lists", label: S.listGroupPopularLists },
+    connect: { id: "connect", label: S.pluginName }
+  };
+  var LOCALE = { sv: "sv-SE", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES" };
+  var localeOf = (lang) => LOCALE[lang.slice(0, 2)] ?? "en-GB";
+  function parseListId(id) {
+    if (id === "next") return { kind: "next" };
+    if (id === "upcoming") return { kind: "upcoming" };
+    if (id === "connect") return { kind: "connect" };
+    const [kind, a, b] = id.split(":");
+    if (kind === "status") {
+      const hit = STATUS_LISTS.find(([s, t]) => s === a && t === b);
+      return hit ? { kind: "status", status: hit[0], target: hit[1], name: hit[2] } : null;
+    }
+    if (kind === "discover" && a && a in DISCOVER && (b === "movie" || b === "show")) return { kind: "discover", which: a, type: b };
+    if ((kind === "mine" || kind === "list") && a && /^\d+$/.test(a) && b === void 0) return { kind, listId: a };
+    return null;
+  }
+  var obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var arr2 = (v) => Array.isArray(v) ? v : [];
+  var str2 = (v) => typeof v === "string" && v ? v : null;
+  var int2 = (v) => typeof v === "number" && Number.isInteger(v) ? v : null;
+  var clip = (text2) => text2.slice(0, BADGE_MAX);
+  function toItem(raw) {
+    const r = obj2(raw);
+    if (!r) return null;
+    const m = obj2(r.media) ?? obj2(r.movie) ?? obj2(r.show) ?? r;
+    const type = str2(m.type) ?? str2(r.type);
+    if (type !== "movie" && type !== "show") return null;
+    const { tmdbId, imdbId } = idsOf(m.ids);
+    const title = str2(m.title) ?? str2(m.name);
+    if (!tmdbId || !title) return null;
+    const poster = str2(m.poster_path);
+    return {
+      item: { mediaType: type === "movie" ? "movie" : "tv", tmdbId, imdbId, title, posterUrl: poster ? `${POSTER_BASE}${poster}` : null, badge: null },
+      source: { ...m, ...r }
+    };
+  }
+  function ratingBadge(rating, lang) {
+    if (typeof rating !== "number" || !Number.isFinite(rating)) return null;
+    return clip(`\u2605 ${rating.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`);
+  }
+  function dateBadge(ymd2, lang) {
+    const [y, mo, d] = ymd2.split("-").map(Number);
+    const text2 = new Intl.DateTimeFormat(localeOf(lang), { weekday: "short", day: "numeric", month: "short" }).format(new Date(y, mo - 1, d));
+    return clip(text2.replace(/[.,]/g, "").replace(/\s+/g, " ").trim());
+  }
+  var ymdLocal = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  function mapMedia(data, lang, opts = {}) {
+    const out = [];
+    for (const raw of arr2(data)) {
+      const hit = toItem(raw);
+      if (!hit) continue;
+      if (opts.rating) hit.item.badge = ratingBadge(hit.source.rating, lang);
+      out.push(hit.item);
+      if (out.length >= LIMIT) break;
+    }
+    return out;
+  }
+  function mapNext(data) {
+    const out = [];
+    for (const raw of arr2(data)) {
+      const hit = toItem(raw);
+      const next = obj2(hit?.source.next_watching_episode);
+      const season = int2(next?.season_number);
+      const number = int2(next?.number);
+      if (!hit || hit.item.mediaType !== "tv" || season == null || number == null) continue;
+      out.push({ ...hit.item, badge: clip(`S${season} E${number}`), episode: { season, number } });
+    }
+    return out;
+  }
+  function mapUpcoming(data, lang) {
+    const days = obj2(obj2(data)?.days);
+    if (!days) return [];
+    const out = [];
+    for (const day of Object.keys(days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort()) {
+      let taken = 0;
+      for (const raw of arr2(days[day])) {
+        if (taken >= UPCOMING_PER_DAY || out.length >= LIMIT) break;
+        const hit = toItem({ type: "movie", ...obj2(raw) });
+        if (!hit || !hit.item.posterUrl) continue;
+        out.push({ ...hit.item, badge: dateBadge(day, lang) });
+        taken += 1;
+      }
+    }
+    return out;
+  }
+  function parseLists(data) {
+    const out = [];
+    for (const raw of arr2(data)) {
+      const r = obj2(raw);
+      const id = int2(r?.id);
+      const name = str2(r?.name);
+      if (!r || id == null || !name) continue;
+      const owner = str2(r.owner_username) ?? str2(obj2(obj2(r.owner)?.info)?.username);
+      out.push({ id: String(id), name, owner, itemCount: int2(r.items_count) ?? int2(r.total_items), locked: r.locked === true });
+    }
+    return out;
+  }
+  var isVip = (plan) => plan != null && plan !== "free";
+  function createListSource(deps) {
+    const inflight2 = /* @__PURE__ */ new Map();
+    let catalogJob = null;
+    const attribution = (owner) => owner ? `${pick2(S.pluginName, deps.lang())} \xB7 ${owner}` : pick2(S.pluginName, deps.lang());
+    function readMeta() {
+      return deps.readJson(META_KEY) ?? {};
+    }
+    function saveMeta(entries) {
+      if (entries.length === 0) return;
+      deps.writeJson(META_KEY, { ...readMeta(), ...Object.fromEntries(entries) });
+    }
+    function describe(id) {
+      const parsed = parseListId(id);
+      if (!parsed) return null;
+      const l = deps.lang();
+      const base = { id, description: attribution(null), itemCount: null, owner: null, dynamic: true };
+      switch (parsed.kind) {
+        case "connect":
+          return { ...base, name: pick2(S.connect, l), description: pick2(S.listConnectHint, l), group: GROUPS.connect };
+        case "status":
+          return { ...base, name: pick2(parsed.name, l), group: GROUPS.status };
+        case "next":
+          return { ...base, name: pick2(S.listNext, l), group: GROUPS.next };
+        case "upcoming":
+          return { ...base, name: pick2(S.listUpcoming, l), group: GROUPS.upcoming };
+        case "discover":
+          return { ...base, name: pick2(DISCOVER[parsed.which][parsed.type], l), group: GROUPS.discover };
+        case "mine":
+        case "list": {
+          const meta = readMeta()[id];
+          if (!meta) return null;
+          return { ...base, name: meta.name, description: attribution(meta.owner), owner: meta.owner, itemCount: meta.itemCount, dynamic: false, group: meta.group === "mine" ? GROUPS.mine : GROUPS.popular };
+        }
+      }
+    }
+    async function loadCatalog() {
+      const cached2 = deps.readJson(CATALOG_KEY);
+      if (cached2 && deps.now() - cached2.fetchedAt < OWN_TTL) return cached2;
+      catalogJob ?? (catalogJob = (async () => {
+        const scope = deps.scope();
+        const vip = isVip(deps.plan());
+        const get = (path, query) => deps.api.call("GET", path, query ? { query } : {});
+        const [own, liked, followed, trending] = await Promise.all([
+          get("/sync/lists"),
+          get("/sync/lists/liked"),
+          vip ? get("/sync/lists/followed") : Promise.resolve(null),
+          get("/lists/trending", { limit: 20 })
+        ]);
+        if (deps.scope() !== scope) return null;
+        const part = (result, previous) => {
+          if (!result) return [];
+          if (result.ok) return parseLists(result.data);
+          deps.log(`listor: ${result.error}`);
+          return previous ?? [];
+        };
+        const next = {
+          fetchedAt: deps.now(),
+          own: part(own, cached2?.own),
+          liked: part(liked, cached2?.liked),
+          followed: part(followed, cached2?.followed),
+          trending: part(trending, cached2?.trending)
+        };
+        deps.writeJson(CATALOG_KEY, next);
+        return next;
+      })().finally(() => {
+        catalogJob = null;
+      }));
+      return catalogJob;
+    }
+    async function fetchItems(parsed) {
+      const l = deps.lang();
+      const get = (path, query) => deps.api.call("GET", path, { query });
+      switch (parsed.kind) {
+        case "status":
+          return { ...await get(`/sync/tracking/${parsed.status}/${parsed.target}`, { limit: LIMIT, sort_by: parsed.status === "watched" ? "my_last_watched" : "added" }), map: (d) => mapMedia(d, l) };
+        case "next":
+          return { ...await get("/sync/tracking/watching/shows", { extended: "episode_level_1", limit: LIMIT, sort_by: "my_last_watched" }), map: mapNext };
+        case "discover":
+          return { ...await get(`/discover/${parsed.which}`, { filter_type: parsed.type, limit: LIMIT }), map: (d) => mapMedia(d, l, { rating: parsed.which === "toprated" }) };
+        case "upcoming": {
+          const today = new Date(deps.now());
+          const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + UPCOMING_DAYS);
+          const region = await deps.region();
+          return { ...await get("/calendar/movies", { start: ymdLocal(today), end: ymdLocal(end), mode: "discover", release_type: "4", region }), map: (d) => mapUpcoming(d, l), region };
+        }
+        case "mine":
+          return { ...await get(`/sync/lists/${parsed.listId}/items`, { limit: LIMIT }), map: (d) => mapMedia(d, l) };
+        case "list":
+          return { ...await get(`/lists/${parsed.listId}/items/all`, { limit: LIMIT }), map: (d) => mapMedia(d, l) };
+        case "connect":
+          return { ok: true, status: 200, data: [], pagination: null, map: () => [] };
+      }
+    }
+    const ttlOf = (parsed) => parsed.kind === "discover" || parsed.kind === "upcoming" ? CATALOG_TTL : OWN_TTL;
+    function refresh(id, parsed) {
+      const scope = deps.scope();
+      const key = `${scope ?? ""}|${id}`;
+      const running2 = inflight2.get(key);
+      if (running2) return running2;
+      const job = (async () => {
+        const result = await fetchItems(parsed);
+        if (deps.scope() !== scope) return null;
+        if (result.ok) {
+          const items2 = result.map ? result.map(result.data) : [];
+          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: items2, ...result.region ? { region: result.region } : {} });
+          return items2;
+        }
+        deps.log(`lista ${id}: ${result.error}`);
+        if (PERMANENT.has(result.status)) {
+          deps.writeJson(itemsKey(id), { fetchedAt: deps.now(), items: [] });
+          return [];
+        }
+        return null;
+      })().catch((error) => {
+        deps.log(`lista ${id}: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+      }).finally(() => {
+        inflight2.delete(key);
+      });
+      inflight2.set(key, job);
+      return job;
+    }
+    return {
+      async listLists() {
+        if (!deps.hasAuth()) return [describe("connect")];
+        const fixed = [
+          ...STATUS_LISTS.map(([s, t]) => `status:${s}:${t}`),
+          "next",
+          ...Object.keys(DISCOVER).flatMap((k) => [`discover:${k}:movie`, `discover:${k}:show`]),
+          "upcoming"
+        ];
+        const catalog = await loadCatalog().catch(() => null);
+        const vip = isVip(deps.plan());
+        const meta = [];
+        const add = (prefix, rows, group) => {
+          for (const row of rows ?? []) {
+            if (row.locked) continue;
+            meta.push([`${prefix}:${row.id}`, { name: row.name, owner: row.owner, itemCount: row.itemCount, group }]);
+          }
+        };
+        add("mine", catalog?.own, "mine");
+        add("list", catalog?.liked, "mine");
+        if (vip) add("list", catalog?.followed, "mine");
+        add("list", catalog?.trending, "popular");
+        const seen = /* @__PURE__ */ new Set();
+        const unique = meta.filter(([id]) => seen.has(id) ? false : (seen.add(id), true));
+        saveMeta(unique);
+        const mine = unique.filter(([, m]) => m.group === "mine").map(([id]) => id);
+        const popular = unique.filter(([, m]) => m.group === "popular").map(([id]) => id);
+        return [...fixed.slice(0, STATUS_LISTS.length + 1), ...mine, ...fixed.slice(STATUS_LISTS.length + 1), ...popular].map((id) => describe(id)).filter((info) => info != null);
+      },
+      /** Ur cache; för gammal cache visas och hämtas om i bakgrunden. Okänt id eller ingen anslutning: tom rad. */
+      async loadList(id) {
+        if (!deps.hasAuth()) return [];
+        const parsed = parseListId(id);
+        if (!parsed || parsed.kind === "connect") return [];
+        let cached2 = deps.readJson(itemsKey(id));
+        if (cached2 && parsed.kind === "upcoming" && cached2.region !== await deps.region()) cached2 = null;
+        if (cached2) {
+          if (deps.now() - cached2.fetchedAt >= ttlOf(parsed)) void refresh(id, parsed);
+          return cached2.items;
+        }
+        return await refresh(id, parsed) ?? [];
+      },
+      async resolveListRef(input) {
+        if (!deps.hasAuth()) return null;
+        const match = /(?:^|\/\/|\b)(?:www\.)?wetrakr\.com\/(?:[^/?#]+\/)?lists\/(\d+)/i.exec(input.trim());
+        if (!match) return null;
+        const listId = match[1];
+        const result = await deps.api.call("GET", `/lists/${listId}`);
+        if (!result.ok) {
+          deps.log(`l\xE4nk ${listId}: ${result.error}`);
+          return null;
+        }
+        const [row] = parseLists([result.data]);
+        if (!row || row.locked) return null;
+        const id = `list:${listId}`;
+        const known = readMeta()[id];
+        saveMeta([[id, { name: row.name, owner: row.owner, itemCount: row.itemCount, group: known?.group ?? "popular" }]]);
+        return describe(id);
+      },
+      describeList(id) {
+        const info = describe(id);
+        if (!info || deps.hasAuth()) return info;
+        return { ...info, description: pick2(S.listConnectHint, deps.lang()) };
+      }
+    };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/calendar-source.ts
+  var TTL = 15 * 6e4;
+  var MAX_DAYS = 31;
+  var POSTER_BASE2 = "https://image.tmdb.org/t/p/w342";
+  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  var cacheKey = (start, end) => `${LIST_CACHE_PREFIX}cal_${start}_${end}`;
+  var obj3 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var str3 = (v) => typeof v === "string" && v ? v : null;
+  var parseYmd = (ymd2) => {
+    const [y, m, d] = ymd2.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  var ymd = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  function splitWindow(from, to) {
+    const out = [];
+    let start = parseYmd(from);
+    const end = parseYmd(to);
+    while (start <= end) {
+      const stop = new Date(start.getFullYear(), start.getMonth(), start.getDate() + MAX_DAYS - 1);
+      const last2 = stop < end ? stop : end;
+      out.push([ymd(start), ymd(last2)]);
+      start = new Date(last2.getFullYear(), last2.getMonth(), last2.getDate() + 1);
+    }
+    return out;
+  }
+  function parseDays(data) {
+    const days = obj3(obj3(data)?.days);
+    if (!days) return [];
+    const out = [];
+    for (const [day, list] of Object.entries(days)) {
+      if (!DATE.test(day) || !Array.isArray(list)) continue;
+      for (const raw of list) {
+        const r = obj3(raw);
+        if (!r) continue;
+        const tracking = str3(r.tracking_status) ?? str3(obj3(obj3(r.user)?.tracking)?.status);
+        if (tracking === "watched") continue;
+        const { tmdbId } = idsOf(r.ids);
+        const title = str3(r.title);
+        if (!tmdbId || !title) continue;
+        const poster = str3(r.poster_path);
+        const type = r.release_type;
+        out.push({
+          tmdbId,
+          title,
+          posterUrl: poster ? `${POSTER_BASE2}${poster}` : null,
+          releaseDate: day,
+          releaseType: typeof type === "number" || typeof type === "string" ? String(type) : "4"
+        });
+      }
+    }
+    return out.sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.title.localeCompare(b.title));
+  }
+  function createCalendarSource(deps) {
+    const inflight2 = /* @__PURE__ */ new Map();
+    function fetchChunk(start, end, region, scope) {
+      const key = `${scope ?? ""}|${start}|${end}|${region}`;
+      const running2 = inflight2.get(key);
+      if (running2) return running2;
+      const job = (async () => {
+        const result = await deps.api.call("GET", "/calendar/movies", { query: { start, end, mode: "following", release_type: "4", region } });
+        if (deps.scope() !== scope) return null;
+        if (!result.ok) throw new Error(`kalender ${start}\u2013${end}: ${result.error}`);
+        const movies = parseDays(result.data);
+        deps.writeJson(cacheKey(start, end), { fetchedAt: deps.now(), region, movies });
+        return movies;
+      })().finally(() => {
+        inflight2.delete(key);
+      });
+      inflight2.set(key, job);
+      return job;
+    }
+    async function chunk(start, end, region, scope) {
+      if (deps.scope() !== scope) return [];
+      const cached2 = deps.readJson(cacheKey(start, end));
+      if (cached2 && cached2.region === region) {
+        if (deps.now() - cached2.fetchedAt >= TTL) {
+          void fetchChunk(start, end, region, scope).catch((error) => deps.log(error instanceof Error ? error.message : String(error)));
+        }
+        return cached2.movies;
+      }
+      return await fetchChunk(start, end, region, scope) ?? [];
+    }
+    return {
+      async loadMovies(from, to) {
+        if (!deps.hasAuth() || !DATE.test(from) || !DATE.test(to) || from > to) return [];
+        const scope = deps.scope();
+        const region = await deps.region();
+        const parts = await Promise.all(splitWindow(from, to).map(([start, end]) => chunk(start, end, region, scope)));
+        return parts.flat().filter((movie) => movie.releaseDate >= from && movie.releaseDate <= to);
+      }
+    };
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/list-cache.ts
+  var LIST_INDEX_KEY = `${LIST_CACHE_PREFIX}index`;
+  function createListCache(store2) {
+    const index2 = () => store2.readJson(LIST_INDEX_KEY) ?? [];
+    return {
+      readJson(key) {
+        return store2.readJson(key);
+      },
+      writeJson(key, value) {
+        if (!key.startsWith(LIST_CACHE_PREFIX) || key === LIST_INDEX_KEY) throw new Error(`listcachen skriver bara ${LIST_CACHE_PREFIX}*: ${key}`);
+        store2.writeJson(key, value);
+        const known = index2();
+        if (value !== null && !known.includes(key)) store2.writeJson(LIST_INDEX_KEY, [...known, key]);
+      },
+      clear() {
+        for (const key of index2()) store2.writeJson(key, null);
+        store2.writeJson(LIST_INDEX_KEY, null);
+      }
+    };
+  }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/api.ts
   var PROXY = "/api/plugins/wetrakr/call";
@@ -15746,133 +16847,6 @@
       }
     }
     return anyWatched && dated ? { allow_rewatch: false, movies, shows } : { movies, shows };
-  }
-
-  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/parse.ts
-  var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
-  var arr = (v) => Array.isArray(v) ? v : [];
-  var str = (v) => typeof v === "string" && v ? v : null;
-  var int = (v) => {
-    const n = typeof v === "string" ? Number(v) : v;
-    return typeof n === "number" && Number.isInteger(n) ? n : null;
-  };
-  var latest = (...stamps) => stamps.reduce((best, s) => s && (!best || Date.parse(s) > Date.parse(best)) ? s : best, null);
-  function idValue(v) {
-    const inner = obj(v) ? v.id : v;
-    if (typeof inner === "number" && Number.isFinite(inner)) return String(inner);
-    return str(inner);
-  }
-  function idsOf(raw) {
-    const o = obj(raw);
-    if (!o) return { tmdbId: null, imdbId: null };
-    const tmdb = idValue(o.tmdb);
-    const imdb = idValue(o.imdb);
-    return { tmdbId: tmdb && /^\d+$/.test(tmdb) ? tmdb : null, imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null };
-  }
-  function parseActivities(data) {
-    const d = obj(data) ?? {};
-    const section = (name) => obj(d[name]) ?? {};
-    const pick2 = (field, ...names) => latest(...names.map((n) => str(section(n)[field])));
-    return {
-      all: str(d.all),
-      watched: pick2("last_tracking_watched_at", "movies", "shows", "episodes"),
-      // Bevakningslistan = filmernas Planerad + seriernas följlägen (Planerad,
-      // Tittar på, Väntar, Pausad) och Avbruten, som tar bort en följd serie.
-      planning: latest(
-        pick2("last_tracking_planning_at", "movies", "shows"),
-        ...["last_tracking_watching_at", "last_tracking_waiting_at", "last_tracking_hold_at", "last_tracking_paused_at", "last_tracking_dropped_at"].map((f) => pick2(f, "shows"))
-      ),
-      removed: pick2("last_tracking_removed_at", "movies", "shows", "episodes"),
-      playing: pick2("last_playback_at", "movies", "episodes"),
-      journalVisibleUntil: str(d.journal_visible_until)
-    };
-  }
-  var MEDIA_TYPES = /* @__PURE__ */ new Set(["movie", "show", "season", "episode"]);
-  var STATUSES = /* @__PURE__ */ new Set(["added", "updated", "removed"]);
-  function parseJournal(data) {
-    const d = obj(data) ?? {};
-    if (d.error === "JOURNAL_EXPIRED") return { entries: [], visibleUntil: null, expired: true };
-    const entries = [];
-    for (const raw of arr(d.journal)) {
-      const e = obj(raw);
-      const entryId = str(e?.entry_id);
-      const type = str(e?.type);
-      const status2 = str(e?.status);
-      const at = str(e?.action_at);
-      if (!e || !entryId || !type || !MEDIA_TYPES.has(type) || !status2 || !STATUSES.has(status2) || !at) continue;
-      const ids2 = idsOf(e.ids);
-      const isEpisode = type === "episode";
-      entries.push({
-        entryId,
-        category: str(e.category) ?? "",
-        status: status2,
-        type,
-        tmdbId: ids2.tmdbId,
-        imdbId: ids2.imdbId,
-        showWtId: type === "episode" || type === "season" ? int(e.media_id) : null,
-        season: isEpisode ? int(e.season_number) : type === "season" ? int(e.number) : null,
-        episode: isEpisode ? int(e.number) : null,
-        watchedAt: e.watched_at_unknown === true ? null : str(e.watched_at),
-        title: str(e.title) ?? "",
-        at
-      });
-    }
-    return { entries, visibleUntil: str(d.visible_until), expired: false };
-  }
-  function parseHistoryPage(data) {
-    const out = [];
-    for (const raw of arr(data)) {
-      const r = obj(raw);
-      if (!r) continue;
-      const watchedAt = r.watched_at_unknown === true ? null : str(r.watched_at);
-      if (r.type === "movie") {
-        const ids2 = idsOf(r.ids);
-        out.push({ kind: "movie", ...ids2, showWtId: null, season: null, episode: null, watchedAt });
-      } else if (r.type === "episode") {
-        const ids2 = idsOf(r.show_ids);
-        out.push({ kind: "episode", ...ids2, showWtId: int(r.show_id), season: int(r.season_number), episode: int(r.number), watchedAt });
-      }
-    }
-    return out;
-  }
-  function parsePlanningPage(data) {
-    const out = [];
-    for (const raw of arr(data)) {
-      const r = obj(raw);
-      if (!r || r.type !== "movie" && r.type !== "show") continue;
-      out.push({ kind: r.type, wtId: int(r.id), ...idsOf(r.ids), title: str(r.title) ?? "" });
-    }
-    return out;
-  }
-  function toPlaybackRows(movies, episodes) {
-    const out = [];
-    for (const raw of arr(movies)) {
-      const r = obj(raw);
-      const playback = obj(r?.playback);
-      const progress = typeof playback?.progress_percent === "number" ? playback.progress_percent : null;
-      const media = obj(r?.media) ?? r;
-      const { tmdbId } = idsOf(media?.ids);
-      if (!r || progress == null || !tmdbId) continue;
-      out.push({ id: int(r.id), type: "movie", progress, paused_at: str(playback?.tracked_at), movie: { title: str(media?.title), runtime: int(media?.runtime), ids: { tmdb: Number(tmdbId) } } });
-    }
-    for (const raw of arr(episodes)) {
-      const r = obj(raw);
-      const playback = obj(r?.playback);
-      const progress = typeof playback?.progress_percent === "number" ? playback.progress_percent : null;
-      const episode = obj(r?.episode) ?? r;
-      const show = obj(r?.show) ?? obj(episode?.show) ?? obj(r?.media);
-      const { tmdbId } = idsOf(show?.ids);
-      const season = int(episode?.season_number) ?? int(episode?.season);
-      const number = int(episode?.number);
-      if (!r || progress == null || !tmdbId || season == null || number == null) continue;
-      out.push({ id: int(r.id), type: "episode", progress, paused_at: str(playback?.tracked_at), show: { title: str(show?.title), ids: { tmdb: Number(tmdbId) } }, episode: { season, number } });
-    }
-    return out;
-  }
-  function parseAccount(data) {
-    const d = obj(data);
-    const id = d ? int(d.id) : null;
-    return { username: str(obj(d?.info)?.username) ?? null, accountKey: id != null ? String(id) : null };
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/sync-engine.ts
@@ -16422,7 +17396,7 @@
   var DEFAULT_INTERVAL_S = 5;
   var DEFAULT_EXPIRES_S = 300;
   var DEFAULT_TOKEN_LIFETIME_S = 30 * 24 * 60 * 60;
-  var str2 = (v) => typeof v === "string" && v ? v : null;
+  var str4 = (v) => typeof v === "string" && v ? v : null;
   var num = (v, fallback) => typeof v === "number" && Number.isFinite(v) ? v : fallback;
   function createDeviceAuth(deps) {
     const scopeNow = () => deps.scopeId?.() ?? "";
@@ -16432,17 +17406,17 @@
     let refreshing = null;
     let authEpoch = 0;
     let lastRefreshFailAt = -Infinity;
-    const listeners3 = /* @__PURE__ */ new Set();
+    const listeners4 = /* @__PURE__ */ new Set();
     const set = (next) => {
       state2 = next;
-      for (const listener of listeners3) listener();
+      for (const listener of listeners4) listener();
     };
     const tokenFrom = (data, previousRefresh) => {
-      const accessToken = str2(data.access_token);
+      const accessToken = str4(data.access_token);
       if (!accessToken) return null;
       return {
         accessToken,
-        refreshToken: str2(data.refresh_token) ?? previousRefresh ?? "",
+        refreshToken: str4(data.refresh_token) ?? previousRefresh ?? "",
         expiresAt: deps.now() + num(data.expires_in, DEFAULT_TOKEN_LIFETIME_S) * 1e3
       };
     };
@@ -16487,7 +17461,7 @@
         }
         return;
       }
-      const error = str2(reply.data.error);
+      const error = str4(reply.data.error);
       if (error === "expired_token") {
         set({ ...state2, phase: "expired" });
         return;
@@ -16508,15 +17482,15 @@
       set({ phase: "waiting" });
       const reply = await deps.transport.device({ client_id: deps.clientId, scope: deps.scope });
       if (run !== generation) return;
-      const deviceCode = str2(reply.data.device_code);
-      const userCode = str2(reply.data.user_code);
+      const deviceCode = str4(reply.data.device_code);
+      const userCode = str4(reply.data.user_code);
       if (!deviceCode || !userCode) {
-        const error = str2(reply.data.error_description) ?? str2(reply.data.error) ?? `HTTP ${reply.status}`;
+        const error = str4(reply.data.error_description) ?? str4(reply.data.error) ?? `HTTP ${reply.status}`;
         deps.log(`enhetskod: kunde inte starta \u2014 ${error}`);
         set({ phase: "error", error });
         return;
       }
-      const verificationUri = str2(reply.data.verification_uri) ?? deps.fallbackVerificationUri ?? null;
+      const verificationUri = str4(reply.data.verification_uri) ?? deps.fallbackVerificationUri ?? null;
       if (!verificationUri) {
         deps.log("enhetskod: svaret saknar verification_uri");
         set({ phase: "error", error: "verification_uri" });
@@ -16528,7 +17502,7 @@
         phase: "waiting",
         userCode,
         verificationUri,
-        verificationUriComplete: str2(reply.data.verification_uri_complete) ?? `${verificationUri}?user_code=${encodeURIComponent(userCode)}`,
+        verificationUriComplete: str4(reply.data.verification_uri_complete) ?? `${verificationUri}?user_code=${encodeURIComponent(userCode)}`,
         expiresAt
       });
       const scope = scopeNow();
@@ -16543,16 +17517,16 @@
     }
     async function refresh(token) {
       const scope = scopeNow();
-      const epoch = authEpoch;
+      const epoch2 = authEpoch;
       const reply = await deps.transport.token({ grant_type: "refresh_token", refresh_token: token.refreshToken, client_id: deps.clientId });
-      if (epoch !== authEpoch || scopeNow() !== scope) return null;
+      if (epoch2 !== authEpoch || scopeNow() !== scope) return null;
       const next = tokenFrom(reply.data, token.refreshToken);
       if (next) {
         deps.writeToken(next);
         deps.log("token f\xF6rnyad");
         return next.accessToken;
       }
-      if (str2(reply.data.error) === "invalid_grant") {
+      if (str4(reply.data.error) === "invalid_grant") {
         const stored = deps.readToken();
         if (stored && stored.refreshToken !== token.refreshToken) {
           deps.log("token: f\xF6rnyad p\xE5 en annan enhet \u2014 anv\xE4nder den");
@@ -16604,9 +17578,9 @@
       hasToken: () => deps.readToken() != null,
       state: () => state2,
       subscribe(listener) {
-        listeners3.add(listener);
+        listeners4.add(listener);
         return () => {
-          listeners3.delete(listener);
+          listeners4.delete(listener);
         };
       }
     };
@@ -16621,9 +17595,9 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/oauth.ts
-  var obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+  var obj4 = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
   function createWetrakrTransport(api2, clientId, readRefreshToken, freshAccessToken) {
-    const reply = (r) => ({ status: r.status, data: obj2(r.ok ? r.data : r.data) });
+    const reply = (r) => ({ status: r.status, data: obj4(r.ok ? r.data : r.data) });
     return {
       async device() {
         const r = reply(await api2.call("POST", "/oauth/device/code", { body: { client_id: clientId }, anonymous: true, noPause: true }));
@@ -16649,22 +17623,22 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/_shared/tracker-kit/playback.ts
-  var obj3 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  var obj5 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : null;
   var num2 = (v) => {
     const n = typeof v === "string" ? Number(v) : v;
     return typeof n === "number" && Number.isFinite(n) ? n : null;
   };
-  var str3 = (v) => typeof v === "string" && v.trim() ? v : null;
+  var str5 = (v) => typeof v === "string" && v.trim() ? v : null;
   var ids = (v) => {
-    const o = obj3(v);
+    const o = obj5(v);
     if (!o) return null;
-    return { tmdb: num2(o.tmdb) ?? null, imdb: str3(o.imdb) };
+    return { tmdb: num2(o.tmdb) ?? null, imdb: str5(o.imdb) };
   };
   function normalizePlaybackRow(row) {
     const progress = num2(row.progress);
     if (progress == null) return null;
-    const movie = obj3(row.movie);
-    const pausedAt = str3(row.paused_at) ?? str3(row.watched_at) ?? str3(row.progress_at);
+    const movie = obj5(row.movie);
+    const pausedAt = str5(row.paused_at) ?? str5(row.watched_at) ?? str5(row.progress_at);
     if (movie || row.type === "movie") {
       const m = movie ?? row;
       return {
@@ -16672,18 +17646,18 @@
         progress,
         paused_at: pausedAt,
         type: "movie",
-        movie: { title: str3(m.title), year: num2(m.year), runtime: num2(m.runtime), ids: ids(m.ids) }
+        movie: { title: str5(m.title), year: num2(m.year), runtime: num2(m.runtime), ids: ids(m.ids) }
       };
     }
-    const show = obj3(row.show);
+    const show = obj5(row.show);
     if (!show) return null;
-    const episode = obj3(row.episode) ?? {};
+    const episode = obj5(row.episode) ?? {};
     return {
       id: num2(row.id),
       progress,
       paused_at: pausedAt,
       type: "episode",
-      show: { title: str3(show.title), year: num2(show.year), runtime: num2(show.runtime), ids: ids(show.ids) },
+      show: { title: str5(show.title), year: num2(show.year), runtime: num2(show.runtime), ids: ids(show.ids) },
       episode: {
         season: num2(episode.season) ?? num2(row.season),
         number: num2(episode.number) ?? num2(episode.episode) ?? num2(row.episode),
@@ -16817,17 +17791,17 @@
       syncing: false,
       ...initial
     };
-    const listeners3 = /* @__PURE__ */ new Set();
+    const listeners4 = /* @__PURE__ */ new Set();
     return {
       get: () => state2,
       set(patch) {
         state2 = { ...state2, ...patch };
-        for (const listener of listeners3) listener();
+        for (const listener of listeners4) listener();
       },
       subscribe(listener) {
-        listeners3.add(listener);
+        listeners4.add(listener);
         return () => {
-          listeners3.delete(listener);
+          listeners4.delete(listener);
         };
       }
     };
@@ -16861,7 +17835,7 @@
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/host.ts
   var WETRAKR_CLIENT_ID = "594820c83791dbbf0cdb157275570439";
-  var PLUGIN_VERSION = "0.1.0";
+  var PLUGIN_VERSION = "0.2.0";
   var PREFS_EVENT = "lumio-wetrakr-prefs-changed";
   var AUTH_EVENT = "lumio-wetrakr-auth-changed";
   var IMPORT_EVENT = "lumio-wetrakr-import-changed";
@@ -16940,6 +17914,20 @@
     scopeId: () => getActiveProfileId()
   });
   var hasAuth = () => device.hasToken();
+  var PLAN_KEY = "wetrakr_list_plan";
+  var listCache = createListCache({ readJson, writeJson });
+  var listDeps = {
+    api,
+    hasAuth,
+    region: () => getContentRegion(),
+    scope: () => getActiveProfileId(),
+    readJson: (key) => listCache.readJson(key),
+    writeJson: (key, value) => listCache.writeJson(key, value),
+    now: () => Date.now(),
+    log
+  };
+  var listSource = createListSource({ ...listDeps, plan: () => listCache.readJson(PLAN_KEY), lang: () => readStoredLang() });
+  var calendarSource = createCalendarSource(listDeps);
   var scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() });
   var remoteWatchedCount = null;
   var offerImport = () => shouldOfferImport({
@@ -17005,6 +17993,7 @@
     if (getActiveProfileId() !== scope) return;
     if (result.ok) {
       const account = parseAccount(result.data);
+      if (account.plan && account.plan !== listCache.readJson(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan);
       status.set({ connection: "ok", username: account.username, supporter: false, accountKey: account.accountKey });
       void refreshImportOffer();
     } else if (result.status === 401) {
@@ -17046,6 +18035,8 @@
   async function disconnect() {
     await session.disconnecting(() => device.disconnect());
     for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key);
+    listCache.clear();
+    notifyCalendarSourcesChanged();
     remoteWatchedCount = null;
     status.set({ lastSyncAt: null, lastChanges: 0 });
     await checkConnection();
@@ -17073,6 +18064,7 @@
     void checkConnection();
     const offAuthCheck = onAuthChanged(() => {
       void checkConnection();
+      notifyCalendarSourcesChanged();
     });
     const offProfileCheck = onProfileChanged(() => {
       device.cancel();
@@ -17119,441 +18111,6 @@
       stopBridge();
       device.cancel();
     };
-  }
-
-  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/strings.ts
-  var S = {
-    pluginName: { en: "WeTrakr", sv: "WeTrakr", de: "WeTrakr", fr: "WeTrakr", es: "WeTrakr" },
-    description: {
-      en: "Scrobble playback and sync watched titles, your watchlist and Continue watching with WeTrakr.",
-      sv: "Scrobbla uppspelning och synka sedda titlar, bevakningslistan och Forts\xE4tt titta med WeTrakr.",
-      de: "Scrobble die Wiedergabe und synchronisiere gesehene Titel, deine Merkliste und Weiterschauen mit WeTrakr.",
-      fr: "Scrobblez la lecture et synchronisez les titres vus, votre liste et Reprendre avec WeTrakr.",
-      es: "Registra la reproducci\xF3n y sincroniza los t\xEDtulos vistos, tu lista y Seguir viendo con WeTrakr."
-    },
-    connect: { en: "Connect WeTrakr", sv: "Anslut WeTrakr", de: "WeTrakr verbinden", fr: "Connecter WeTrakr", es: "Conectar WeTrakr" },
-    cancel: { en: "Cancel", sv: "Avbryt", de: "Abbrechen", fr: "Annuler", es: "Cancelar" },
-    disconnect: { en: "Disconnect", sv: "Koppla fr\xE5n", de: "Trennen", fr: "D\xE9connecter", es: "Desconectar" },
-    enterCodeAt: {
-      en: "Go to {url} and enter the code {code}",
-      sv: "G\xE5 till {url} och skriv koden {code}",
-      de: "\xD6ffne {url} und gib den Code {code} ein",
-      fr: "Allez sur {url} et saisissez le code {code}",
-      es: "Ve a {url} e introduce el c\xF3digo {code}"
-    },
-    codeExpiresIn: {
-      en: "The code expires in {time}",
-      sv: "Koden g\xE4ller i {time}",
-      de: "Der Code l\xE4uft in {time} ab",
-      fr: "Le code expire dans {time}",
-      es: "El c\xF3digo caduca en {time}"
-    },
-    connectedAs: { en: "Connected as {name}", sv: "Ansluten som {name}", de: "Verbunden als {name}", fr: "Connect\xE9 en tant que {name}", es: "Conectado como {name}" },
-    reconnectNeeded: {
-      en: "WeTrakr needs to be connected again",
-      sv: "WeTrakr beh\xF6ver anslutas igen",
-      de: "WeTrakr muss erneut verbunden werden",
-      fr: "WeTrakr doit \xEAtre reconnect\xE9",
-      es: "Hay que volver a conectar WeTrakr"
-    },
-    syncNow: { en: "Sync now", sv: "Synka nu", de: "Jetzt synchronisieren", fr: "Synchroniser", es: "Sincronizar ahora" },
-    syncing: { en: "Syncing\u2026", sv: "Synkar\u2026", de: "Synchronisiere\u2026", fr: "Synchronisation\u2026", es: "Sincronizando\u2026" },
-    never: { en: "Never synced", sv: "Aldrig synkat", de: "Noch nie synchronisiert", fr: "Jamais synchronis\xE9", es: "Nunca sincronizado" },
-    prefScrobble: {
-      en: "Scrobble what you watch",
-      sv: "Scrobbla det du tittar p\xE5",
-      de: "Scrobble, was du schaust",
-      fr: "Scrobbler ce que vous regardez",
-      es: "Registrar lo que ves"
-    },
-    prefWatched: {
-      en: "Sync watched titles and Continue watching",
-      sv: "Synka sedda titlar och Forts\xE4tt titta",
-      de: "Gesehene Titel und Weiterschauen synchronisieren",
-      fr: "Synchroniser les titres vus et Reprendre",
-      es: "Sincronizar t\xEDtulos vistos y Seguir viendo"
-    },
-    prefWatchlist: {
-      en: "Sync your watchlist",
-      sv: "Synka bevakningslistan",
-      de: "Merkliste synchronisieren",
-      fr: "Synchroniser votre liste",
-      es: "Sincronizar tu lista"
-    },
-    importTitle: {
-      en: "Bring your Trakt history to WeTrakr",
-      sv: "Ta med din Trakt-historik till WeTrakr",
-      de: "Bring deinen Trakt-Verlauf zu WeTrakr",
-      fr: "Importez votre historique Trakt dans WeTrakr",
-      es: "Lleva tu historial de Trakt a WeTrakr"
-    },
-    importBody: {
-      en: "Import your full Trakt history, rewatches and ratings included, on wetrakr.com. Lumovi then fills in anything missing.",
-      sv: "Importera hela din Trakt-historik, med omtittningar och betyg, p\xE5 wetrakr.com. Lumovi fyller sedan i det som saknas.",
-      de: "Importiere deinen gesamten Trakt-Verlauf mit Wiederholungen und Bewertungen auf wetrakr.com. Lumovi erg\xE4nzt danach, was fehlt.",
-      fr: "Importez tout votre historique Trakt, revisionnages et notes compris, sur wetrakr.com. Lumovi compl\xE8te ensuite ce qui manque.",
-      es: "Importa todo tu historial de Trakt, con revisionados y valoraciones, en wetrakr.com. Despu\xE9s Lumovi completa lo que falte."
-    },
-    importOpen: { en: "Open wetrakr.com", sv: "\xD6ppna wetrakr.com", de: "wetrakr.com \xF6ffnen", fr: "Ouvrir wetrakr.com", es: "Abrir wetrakr.com" },
-    importDismiss: { en: "Not now", sv: "Inte nu", de: "Nicht jetzt", fr: "Pas maintenant", es: "Ahora no" },
-    disconnectConfirmBody: {
-      en: "Lumovi stops sending to WeTrakr on this device and removes the login and WeTrakr sync data here. Your history on WeTrakr and in Lumovi stays.",
-      sv: "Lumovi slutar skicka till WeTrakr p\xE5 den h\xE4r enheten och tar bort inloggningen och WeTrakr-synkens data h\xE4r. Din historik p\xE5 WeTrakr och i Lumovi ligger kvar.",
-      de: "Lumovi sendet auf diesem Ger\xE4t nichts mehr an WeTrakr und entfernt hier die Anmeldung und die WeTrakr-Sync-Daten. Dein Verlauf auf WeTrakr und in Lumovi bleibt erhalten.",
-      fr: "Lumovi n\u2019envoie plus rien \xE0 WeTrakr sur cet appareil et y supprime la connexion et les donn\xE9es de synchro WeTrakr. Votre historique sur WeTrakr et dans Lumovi est conserv\xE9.",
-      es: "Lumovi deja de enviar a WeTrakr en este dispositivo y borra aqu\xED el inicio de sesi\xF3n y los datos de sincronizaci\xF3n de WeTrakr. Tu historial en WeTrakr y en Lumovi se conserva."
-    },
-    dataFromWetrakr: { en: "Data from WeTrakr", sv: "Data fr\xE5n WeTrakr", de: "Daten von WeTrakr", fr: "Donn\xE9es de WeTrakr", es: "Datos de WeTrakr" },
-    errorOffline: {
-      en: "Could not reach WeTrakr",
-      sv: "Kunde inte n\xE5 WeTrakr",
-      de: "WeTrakr nicht erreichbar",
-      fr: "Impossible de joindre WeTrakr",
-      es: "No se pudo conectar con WeTrakr"
-    },
-    errorPaused: {
-      en: "WeTrakr asked us to slow down. Trying again at {time}.",
-      sv: "WeTrakr bad oss v\xE4nta. F\xF6rs\xF6ker igen {time}.",
-      de: "WeTrakr bittet um eine Pause. Neuer Versuch um {time}.",
-      fr: "WeTrakr demande de ralentir. Nouvel essai \xE0 {time}.",
-      es: "WeTrakr pidi\xF3 esperar. Se volver\xE1 a intentar a las {time}."
-    },
-    errorDenied: {
-      en: "Access was denied on wetrakr.com",
-      sv: "\xC5tkomsten nekades p\xE5 wetrakr.com",
-      de: "Der Zugriff wurde auf wetrakr.com abgelehnt",
-      fr: "L\u2019acc\xE8s a \xE9t\xE9 refus\xE9 sur wetrakr.com",
-      es: "Se deneg\xF3 el acceso en wetrakr.com"
-    },
-    errorExpired: {
-      en: "The code expired. Start again.",
-      sv: "Koden gick ut. B\xF6rja om.",
-      de: "Der Code ist abgelaufen. Bitte neu starten.",
-      fr: "Le code a expir\xE9. Recommencez.",
-      es: "El c\xF3digo caduc\xF3. Empieza de nuevo."
-    },
-    errorTooManyCodes: {
-      en: "Too many codes in a short time. Try again in 15 minutes.",
-      sv: "F\xF6r m\xE5nga koder p\xE5 kort tid. F\xF6rs\xF6k igen om 15 minuter.",
-      de: "Zu viele Codes in kurzer Zeit. Versuche es in 15 Minuten erneut.",
-      fr: "Trop de codes en peu de temps. R\xE9essayez dans 15 minutes.",
-      es: "Demasiados c\xF3digos en poco tiempo. Int\xE9ntalo de nuevo en 15 minutos."
-    },
-    badKey: {
-      en: "Login no longer valid",
-      sv: "Inloggningen g\xE4ller inte l\xE4ngre",
-      de: "Anmeldung nicht mehr g\xFCltig",
-      fr: "Connexion plus valide",
-      es: "Inicio de sesi\xF3n no v\xE1lido"
-    },
-    badKeyBody: {
-      en: "WeTrakr no longer accepts the login. Sync is paused \u2014 connect again.",
-      sv: "WeTrakr godk\xE4nner inte l\xE4ngre inloggningen. Synken st\xE5r still \u2014 anslut igen.",
-      de: "WeTrakr akzeptiert die Anmeldung nicht mehr. Die Synchronisierung ist pausiert \u2014 verbinde dich erneut.",
-      fr: "WeTrakr n\u2019accepte plus la connexion. La synchro est en pause \u2014 reconnectez-vous.",
-      es: "WeTrakr ya no acepta el inicio de sesi\xF3n. La sincronizaci\xF3n est\xE1 en pausa: vuelve a conectar."
-    },
-    badgeBadKey: {
-      en: "LOGGED OUT",
-      sv: "UTLOGGAD",
-      de: "ABGEMELDET",
-      fr: "D\xC9CONNECT\xC9",
-      es: "SESI\xD3N CERRADA"
-    },
-    badgeConnected: {
-      en: "CONNECTED",
-      sv: "ANSLUTEN",
-      de: "VERBUNDEN",
-      fr: "CONNECT\xC9",
-      es: "CONECTADO"
-    },
-    badgeNotConnected: {
-      en: "NOT CONNECTED",
-      sv: "EJ ANSLUTEN",
-      de: "NICHT VERBUNDEN",
-      fr: "NON CONNECT\xC9",
-      es: "NO CONECTADO"
-    },
-    changesMany: {
-      en: "{n} changes",
-      sv: "{n} \xE4ndringar",
-      de: "{n} \xC4nderungen",
-      fr: "{n} changements",
-      es: "{n} cambios"
-    },
-    changesNone: {
-      en: "no changes",
-      sv: "inga \xE4ndringar",
-      de: "keine \xC4nderungen",
-      fr: "aucun changement",
-      es: "sin cambios"
-    },
-    changesOne: {
-      en: "1 change",
-      sv: "1 \xE4ndring",
-      de: "1 \xC4nderung",
-      fr: "1 changement",
-      es: "1 cambio"
-    },
-    checking: {
-      en: "Checking\u2026",
-      sv: "Kontrollerar\u2026",
-      de: "Wird gepr\xFCft\u2026",
-      fr: "V\xE9rification\u2026",
-      es: "Comprobando\u2026"
-    },
-    connectFirst: {
-      en: "Connect WeTrakr under Accounts to choose what syncs.",
-      sv: "Anslut WeTrakr under Konton f\xF6r att v\xE4lja vad som synkas.",
-      de: "Verbinde WeTrakr unter Konten, um auszuw\xE4hlen, was synchronisiert wird.",
-      fr: "Connectez WeTrakr dans Comptes pour choisir ce qui est synchronis\xE9.",
-      es: "Conecta WeTrakr en Cuentas para elegir qu\xE9 se sincroniza."
-    },
-    connected: {
-      en: "Connected",
-      sv: "Ansluten",
-      de: "Verbunden",
-      fr: "Connect\xE9",
-      es: "Conectado"
-    },
-    connectedBody: {
-      en: "Scrobble, watched titles and watchlist go through your account. Each device connects on its own.",
-      sv: "Scrobble, sedda och watchlist g\xE5r via ditt konto. Varje enhet ansluter f\xF6r sig.",
-      de: "Scrobbeln, Gesehenes und Merkliste laufen \xFCber dein Konto. Jedes Ger\xE4t verbindet sich einzeln.",
-      fr: "Le scrobble, les titres vus et Ma liste passent par votre compte. Chaque appareil se connecte s\xE9par\xE9ment.",
-      es: "El scrobble, los vistos y tu lista pasan por tu cuenta. Cada dispositivo se conecta por separado."
-    },
-    deviceChecking: {
-      en: "Checking who approved\u2026",
-      sv: "Fr\xE5gar WeTrakr vem som godk\xE4nde\u2026",
-      de: "Pr\xFCfe, wer best\xE4tigt hat\u2026",
-      fr: "V\xE9rification de l\u2019autorisation\u2026",
-      es: "Comprobando qui\xE9n ha aprobado\u2026"
-    },
-    deviceCode: {
-      en: "Code",
-      sv: "Kod",
-      de: "Code",
-      fr: "Code",
-      es: "C\xF3digo"
-    },
-    deviceDenied: {
-      en: "The connection was declined",
-      sv: "Anslutningen nekades",
-      de: "Die Verbindung wurde abgelehnt",
-      fr: "La connexion a \xE9t\xE9 refus\xE9e",
-      es: "Se rechaz\xF3 la conexi\xF3n"
-    },
-    deviceError: {
-      en: "Couldn't start the connection",
-      sv: "Kunde inte starta anslutningen",
-      de: "Verbindung konnte nicht gestartet werden",
-      fr: "Impossible de lancer la connexion",
-      es: "No se pudo iniciar la conexi\xF3n"
-    },
-    deviceExpired: {
-      en: "The code has expired",
-      sv: "Koden har g\xE5tt ut",
-      de: "Der Code ist abgelaufen",
-      fr: "Le code a expir\xE9",
-      es: "El c\xF3digo ha caducado"
-    },
-    deviceIntro: {
-      en: "Scan the code with your phone, or go to the address and enter the code. Approve on wetrakr.com.",
-      sv: "Skanna koden med telefonen, eller g\xE5 till adressen och skriv in koden. Godk\xE4nn p\xE5 wetrakr.com.",
-      de: "Scanne den Code mit deinem Handy oder \xF6ffne die Adresse und gib den Code ein. Best\xE4tige auf wetrakr.com.",
-      fr: "Scannez le code avec votre t\xE9l\xE9phone, ou ouvrez l\u2019adresse et saisissez le code. Validez sur wetrakr.com.",
-      es: "Escanea el c\xF3digo con el m\xF3vil, o ve a la direcci\xF3n e introduce el c\xF3digo. Aprueba en wetrakr.com."
-    },
-    deviceNewCode: {
-      en: "Show a new code",
-      sv: "Visa ny kod",
-      de: "Neuen Code anzeigen",
-      fr: "Afficher un nouveau code",
-      es: "Mostrar c\xF3digo nuevo"
-    },
-    deviceScanHint: {
-      en: "Scan, or go to wetrakr.com/activate",
-      sv: "Skanna, eller g\xE5 till wetrakr.com/activate",
-      de: "Scannen oder wetrakr.com/activate \xF6ffnen",
-      fr: "Scannez, ou ouvrez wetrakr.com/activate",
-      es: "Escanea, o ve a wetrakr.com/activate"
-    },
-    deviceWaiting: {
-      en: "Waiting for approval \xB7 closes in {time}",
-      sv: "V\xE4ntar p\xE5 godk\xE4nnande \xB7 st\xE4ngs om {time}",
-      de: "Warte auf Best\xE4tigung \xB7 l\xE4uft ab in {time}",
-      fr: "En attente de validation \xB7 expire dans {time}",
-      es: "Esperando aprobaci\xF3n \xB7 caduca en {time}"
-    },
-    notConnected: {
-      en: "Not connected",
-      sv: "Inte ansluten",
-      de: "Nicht verbunden",
-      fr: "Non connect\xE9",
-      es: "No conectado"
-    },
-    notConnectedBody: {
-      en: "Connect your WeTrakr account to send playback, watched titles and watchlist there.",
-      sv: "Anslut ditt WeTrakr-konto f\xF6r att skicka uppspelning, sedda titlar och watchlist dit.",
-      de: "Verbinde dein WeTrakr-Konto, um Wiedergabe, Gesehenes und Merkliste dorthin zu senden.",
-      fr: "Connectez votre compte WeTrakr pour y envoyer la lecture, les titres vus et Ma liste.",
-      es: "Conecta tu cuenta de WeTrakr para enviar all\xED la reproducci\xF3n, los vistos y tu lista."
-    },
-    offline: {
-      en: "Couldn't reach WeTrakr",
-      sv: "Kunde inte n\xE5 WeTrakr",
-      de: "WeTrakr nicht erreichbar",
-      fr: "WeTrakr est injoignable",
-      es: "No se pudo conectar con WeTrakr"
-    },
-    onboardingConnected: {
-      en: "Connected. Your history and watchlist sync as soon as you finish setup.",
-      sv: "Ansluten. Historik och watchlist synkas direkt n\xE4r du \xE4r klar med guiden.",
-      de: "Verbunden. Dein Verlauf und deine Merkliste werden synchronisiert, sobald du die Einrichtung abgeschlossen hast.",
-      fr: "Connect\xE9. Votre historique et Ma liste se synchronisent d\xE8s que la configuration est termin\xE9e.",
-      es: "Conectado. Tu historial y tu lista se sincronizan en cuanto termines la configuraci\xF3n."
-    },
-    onboardingHint: {
-      en: "Scrobble playback and sync watched titles and your watchlist with WeTrakr \u2014 movies, series and anime.",
-      sv: "Scrobbla uppspelning och synka sedda titlar och watchlist med WeTrakr \u2014 filmer, serier och anime.",
-      de: "Wiedergabe scrobbeln und Gesehenes sowie deine Merkliste mit WeTrakr synchronisieren \u2014 Filme, Serien und Anime.",
-      fr: "Scrobblez la lecture et synchronisez les titres vus et Ma liste avec WeTrakr : films, s\xE9ries et animes.",
-      es: "Registra la reproducci\xF3n y sincroniza los t\xEDtulos vistos y tu lista con WeTrakr: pel\xEDculas, series y anime."
-    },
-    pausedBody: {
-      en: "Lumovi sends nothing to WeTrakr until the pause is over. Scrobble and sync then resume on their own.",
-      sv: "Lumovi skickar inget till WeTrakr f\xF6rr\xE4n pausen \xE4r slut. Scrobble och synk forts\xE4tter sedan av sig sj\xE4lva.",
-      de: "Lumovi sendet nichts an WeTrakr, bis die Pause vorbei ist. Scrobbeln und Synchronisieren laufen danach von selbst weiter.",
-      fr: "Lumovi n\u2019envoie rien \xE0 WeTrakr tant que la pause n\u2019est pas termin\xE9e. Le scrobble et la synchro reprennent ensuite d\u2019eux-m\xEAmes.",
-      es: "Lumovi no env\xEDa nada a WeTrakr hasta que termine la pausa. El scrobble y la sincronizaci\xF3n se reanudan solos."
-    },
-    pausedUntil: {
-      en: "Paused until {time} \u2014 WeTrakr limits how often apps may call it",
-      sv: "Pausat till {time}, WeTrakr begr\xE4nsar antalet anrop",
-      de: "Pausiert bis {time} \u2014 WeTrakr begrenzt die Anzahl der Abrufe",
-      fr: "En pause jusqu\u2019\xE0 {time} \u2014 WeTrakr limite le nombre de requ\xEAtes",
-      es: "En pausa hasta las {time} \u2014 WeTrakr limita el n\xFAmero de llamadas"
-    },
-    scrobble: {
-      en: "Scrobble playback",
-      sv: "Scrobbla uppspelning",
-      de: "Wiedergabe scrobbeln",
-      fr: "Scrobbler la lecture",
-      es: "Registrar reproducci\xF3n (scrobble)"
-    },
-    scrobbleHint: {
-      en: "Start, pause and stop are sent to WeTrakr when you press them. Finishing 80 % marks it watched.",
-      sv: "Start, paus och stopp skickas till WeTrakr n\xE4r du trycker. Slutar du efter 80 % markeras titeln sedd.",
-      de: "Start, Pause und Stopp werden beim Dr\xFCcken an WeTrakr gesendet. Bei 80 % gilt der Titel als gesehen.",
-      fr: "Lecture, pause et arr\xEAt sont envoy\xE9s \xE0 WeTrakr quand vous appuyez. \xC0 80 %, le titre est marqu\xE9 comme vu.",
-      es: "El inicio, la pausa y la parada se env\xEDan a WeTrakr al pulsarlos. Al llegar al 80 % el t\xEDtulo se marca como visto."
-    },
-    scrobbleHintTv: {
-      en: "Start, pause and stop are sent to WeTrakr.",
-      sv: "Start, paus och stopp skickas till WeTrakr.",
-      de: "Start, Pause und Stopp werden an WeTrakr gesendet.",
-      fr: "Lecture, pause et arr\xEAt sont envoy\xE9s \xE0 WeTrakr.",
-      es: "El inicio, la pausa y la parada se env\xEDan a WeTrakr."
-    },
-    syncWatched: {
-      en: "Sync watched",
-      sv: "Synka sedda",
-      de: "Gesehenes synchronisieren",
-      fr: "Synchroniser les vus",
-      es: "Sincronizar vistos"
-    },
-    syncWatchedHint: {
-      en: "Watched movies and episodes are merged both ways. A title is only unmarked on WeTrakr when you unmark it here.",
-      sv: "Sedda filmer och avsnitt sl\xE5s ihop \xE5t b\xE5da h\xE5llen. En titel avmarkeras p\xE5 WeTrakr bara n\xE4r du avmarkerar den h\xE4r.",
-      de: "Gesehene Filme und Folgen werden in beide Richtungen abgeglichen. Ein Titel wird bei WeTrakr nur zur\xFCckgesetzt, wenn du ihn hier zur\xFCcksetzt.",
-      fr: "Les films et \xE9pisodes vus sont fusionn\xE9s dans les deux sens. Un titre n\u2019est d\xE9coch\xE9 sur WeTrakr que si vous le d\xE9cochez ici.",
-      es: "Las pel\xEDculas y episodios vistos se combinan en ambos sentidos. Un t\xEDtulo solo se desmarca en WeTrakr si lo desmarcas aqu\xED."
-    },
-    syncWatchedHintTv: {
-      en: "Watched movies and episodes are merged both ways.",
-      sv: "Sedda filmer och avsnitt sl\xE5s ihop \xE5t b\xE5da h\xE5llen.",
-      de: "Gesehene Filme und Folgen werden in beide Richtungen abgeglichen.",
-      fr: "Les films et \xE9pisodes vus sont fusionn\xE9s dans les deux sens.",
-      es: "Las pel\xEDculas y episodios vistos se combinan en ambos sentidos."
-    },
-    syncingLong: {
-      en: "Syncing with WeTrakr\u2026",
-      sv: "Synkar med WeTrakr\u2026",
-      de: "Synchronisiere mit WeTrakr\u2026",
-      fr: "Synchronisation avec WeTrakr\u2026",
-      es: "Sincronizando con WeTrakr\u2026"
-    },
-    tvAccount: {
-      en: "Account",
-      sv: "Konto",
-      de: "Konto",
-      fr: "Compte",
-      es: "Cuenta"
-    },
-    tvConnectHint: {
-      en: "Shows a code and a QR code. Approve on wetrakr.com.",
-      sv: "Visar en kod och en QR-kod. Godk\xE4nn p\xE5 wetrakr.com.",
-      de: "Zeigt einen Code und einen QR-Code. Best\xE4tige auf wetrakr.com.",
-      fr: "Affiche un code et un QR code. Validez sur wetrakr.com.",
-      es: "Muestra un c\xF3digo y un c\xF3digo QR. Aprueba en wetrakr.com."
-    },
-    tvConnectedHint: {
-      en: "This device is connected. Other devices connect on their own.",
-      sv: "Den h\xE4r enheten \xE4r ansluten. Andra enheter ansluter f\xF6r sig.",
-      de: "Dieses Ger\xE4t ist verbunden. Andere Ger\xE4te verbinden sich einzeln.",
-      fr: "Cet appareil est connect\xE9. Les autres appareils se connectent s\xE9par\xE9ment.",
-      es: "Este dispositivo est\xE1 conectado. Los dem\xE1s se conectan por separado."
-    },
-    whatSyncs: {
-      en: "WHAT SYNCS",
-      sv: "VAD SOM SYNKAS",
-      de: "WAS SYNCHRONISIERT WIRD",
-      fr: "CE QUI EST SYNCHRONIS\xC9",
-      es: "QU\xC9 SE SINCRONIZA"
-    },
-    neverSynced: {
-      en: "Not synced yet",
-      sv: "Inte synkad \xE4n",
-      de: "Noch nicht synchronisiert",
-      fr: "Pas encore synchronis\xE9",
-      es: "A\xFAn sin sincronizar"
-    },
-    lastSync: {
-      en: "Last synced {time} \xB7 {changes}",
-      sv: "Senast synkad {time} \xB7 {changes}",
-      de: "Zuletzt synchronisiert {time} \xB7 {changes}",
-      fr: "Derni\xE8re synchro {time} \xB7 {changes}",
-      es: "\xDAltima sincronizaci\xF3n {time} \xB7 {changes}"
-    },
-    syncAuto: {
-      en: "Syncs on its own every 30 minutes and when you change a toggle.",
-      sv: "Synkar av sig sj\xE4lv var 30:e minut och n\xE4r du \xE4ndrar ett reglage.",
-      de: "Synchronisiert alle 30 Minuten von selbst und wenn du einen Schalter \xE4nderst.",
-      fr: "Se synchronise seul toutes les 30 minutes et quand vous changez un r\xE9glage.",
-      es: "Se sincroniza solo cada 30 minutos y cuando cambias un ajuste."
-    },
-    syncWatchlist: { en: "Sync watchlist", sv: "Synka bevakningslistan", de: "Merkliste synchronisieren", fr: "Synchroniser la liste", es: "Sincronizar la lista" },
-    syncWatchlistHint: {
-      en: 'Followed series and the movie watchlist are "Planned" on WeTrakr, both ways. Removing a title here removes it from Planned there.',
-      sv: 'F\xF6ljda serier och filmlistan \xE4r "Planerade" p\xE5 WeTrakr, \xE5t b\xE5da h\xE5llen. Tar du bort en titel h\xE4r f\xF6rsvinner den ur Planerade d\xE4r.',
-      de: "Gefolgte Serien und die Film-Merkliste sind auf WeTrakr \u201EGeplant\u201C, in beide Richtungen. Entfernst du hier einen Titel, verschwindet er dort aus Geplant.",
-      fr: "Les s\xE9ries suivies et la liste de films sont \xAB Pr\xE9vus \xBB sur WeTrakr, dans les deux sens. Retirer un titre ici le retire de Pr\xE9vus l\xE0-bas.",
-      es: "Las series que sigues y la lista de pel\xEDculas est\xE1n en \xABPlaneado\xBB en WeTrakr, en ambos sentidos. Quitar un t\xEDtulo aqu\xED lo quita de Planeado all\xED."
-    },
-    syncWatchlistHintTv: {
-      en: "Followed series and the movie watchlist are kept the same.",
-      sv: "F\xF6ljda serier och filmlistan h\xE5lls lika.",
-      de: "Gefolgte Serien und die Film-Merkliste bleiben gleich.",
-      fr: "Les s\xE9ries suivies et la liste de films restent identiques.",
-      es: "Las series que sigues y la lista de pel\xEDculas se mantienen iguales."
-    }
-  };
-  function fill2(text2, values) {
-    return text2.replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
-  }
-  function fillBoth(text2, values) {
-    return { en: fill2(text2.en, values), sv: fill2(text2.sv, values), de: fill2(text2.de, values), fr: fill2(text2.fr, values), es: fill2(text2.es, values) };
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/rows.ts
@@ -17934,7 +18491,7 @@
   var WetrakrPlugin = {
     id: "com.lumio.wetrakr",
     name: S.pluginName,
-    version: "0.1.0",
+    version: "0.2.0",
     description: S.description,
     preinstalled: true,
     // Kortet i onboardingens Integrationer-steg — läses ur bunten före installationen.
@@ -17943,6 +18500,8 @@
       ctx.registerAuthCapabilityProvider(authProvider);
       ctx.registerBootstrap({ id: "wetrakr-background", Mount: WetrakrBootstrap });
       ctx.registerTracker?.({ id: "wetrakr", label: S.pluginName, scrobble: scrobbler });
+      ctx.registerListSource?.({ id: "wetrakr", label: S.listSourceLabel, ...listSource });
+      ctx.registerCalendarSource?.({ id: "wetrakr", label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) });
       ctx.registerSettingsSection({
         id: "wetrakr",
         label: S.pluginName,

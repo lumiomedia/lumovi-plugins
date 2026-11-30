@@ -176,8 +176,10 @@ export function toPlaybackRows(movies: unknown, episodes: unknown): Obj[] {
   return out
 }
 
-export function parseAccount(data: unknown): { username: string | null; accountKey: string | null } {
+export function parseAccount(data: unknown): { username: string | null; accountKey: string | null; plan: string | null } {
   const d = obj(data)
   const id = d ? int(d.id) : null
-  return { username: str(obj(d?.info)?.username) ?? null, accountKey: id != null ? String(id) : null }
+  // Planen (free, vip, patron) styr vilka listgrupper som visas: följda listor är VIP.
+  const plan = str(d?.plan) ?? str(d?.tier) ?? null
+  return { username: str(obj(d?.info)?.username) ?? null, accountKey: id != null ? String(id) : null, plan }
 }

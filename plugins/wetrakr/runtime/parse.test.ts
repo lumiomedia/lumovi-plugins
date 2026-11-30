@@ -102,7 +102,14 @@ describe('toPlaybackRows', () => {
 
 describe('parseAccount', () => {
   it('användarnamn och kontonyckel', () => {
-    expect(parseAccount({ id: 44, info: { username: 'walter' } })).toEqual({ username: 'walter', accountKey: '44' })
-    expect(parseAccount(null)).toEqual({ username: null, accountKey: null })
+    expect(parseAccount({ id: 44, info: { username: 'walter' } })).toEqual({ username: 'walter', accountKey: '44', plan: null })
+    expect(parseAccount(null)).toEqual({ username: null, accountKey: null, plan: null })
+  })
+})
+
+describe('parseAccount: plan (VIP-grinden, steg 2)', () => {
+  it('läser kontots plan', () => {
+    expect(parseAccount({ id: 44, plan: 'vip', info: { username: 'walter' } })).toMatchObject({ plan: 'vip' })
+    expect(parseAccount({ id: 44, info: { username: 'walter' } })).toMatchObject({ plan: null })
   })
 })

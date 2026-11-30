@@ -9,7 +9,11 @@ import {
   removeFromMovieWatchlist, removeFromWatchlist, removeScopedStorageItem,
   setScopedStorageItem, waitForStartIdle,
   canImportPlaybackPositions, importPlaybackPositions,
+  getContentRegion, notifyCalendarSourcesChanged, readStoredLang,
 } from '@/lib/plugin-sdk'
+import { createCalendarSource } from './calendar-source'
+import { createListCache } from './list-cache'
+import { createListSource } from './list-source'
 import { createWetrakrApi } from './api'
 import { startBridge } from './bridge'
 import { createDeviceAuth, type OauthToken } from '../../_shared/tracker-kit/device-auth'
@@ -27,7 +31,7 @@ import { createScrobbler } from './tracker'
 
 /** Lumovis appnyckel hos WeTrakr. Publikt id — ingen hemlighet följer med (villkoren förbjuder det). */
 export const WETRAKR_CLIENT_ID = '594820c83791dbbf0cdb157275570439'
-const PLUGIN_VERSION = '0.1.0'
+const PLUGIN_VERSION = '0.2.0'
 const PREFS_EVENT = 'lumio-wetrakr-prefs-changed'
 const AUTH_EVENT = 'lumio-wetrakr-auth-changed'
 const IMPORT_EVENT = 'lumio-wetrakr-import-changed'
@@ -120,6 +124,24 @@ export { device }
 /** Inloggningen på den här enheten (enhetslokal — refresh-token roterar). */
 export const hasAuth = () => device.hasToken()
 
+// ---- Hemrader och kalender (steg 2) ------------------------------------------
+
+/** Kontots plan (free/vip/patron) — följda listor är VIP. Raderas med listcachen. */
+const PLAN_KEY = 'wetrakr_list_plan'
+const listCache = createListCache({ readJson, writeJson })
+const listDeps = {
+  api,
+  hasAuth,
+  region: () => getContentRegion(),
+  scope: () => getActiveProfileId(),
+  readJson: <T,>(key: string) => listCache.readJson<T>(key),
+  writeJson: (key: string, value: unknown) => listCache.writeJson(key, value),
+  now: () => Date.now(),
+  log,
+}
+export const listSource = createListSource({ ...listDeps, plan: () => listCache.readJson<string>(PLAN_KEY), lang: () => readStoredLang() })
+export const calendarSource = createCalendarSource(listDeps)
+
 export const scrobbler = createScrobbler({ api, prefs, log, appVersion: PLUGIN_VERSION, hasAuth: () => device.hasToken() })
 
 // ---- Importkortet -----------------------------------------------------------
@@ -188,6 +210,7 @@ export async function checkConnection(): Promise<void> {
   if (getActiveProfileId() !== scope) return
   if (result.ok) {
     const account = parseAccount(result.data)
+    if (account.plan && account.plan !== listCache.readJson<string>(PLAN_KEY)) listCache.writeJson(PLAN_KEY, account.plan)
     status.set({ connection: 'ok', username: account.username, supporter: false, accountKey: account.accountKey })
     void refreshImportOffer()
   } else if (result.status === 401) {
@@ -236,6 +259,9 @@ async function pullContinueWatching(force: boolean, knownStamp?: string | null):
 export async function disconnect(): Promise<void> {
   await session.disconnecting(() => device.disconnect())
   for (const key of [SNAPSHOT_KEY, FAILURE_KEY, UNMARKED_KEY, LAST_SYNC_KEY, PLAYING_STAMP_KEY, IMPORT_DISMISSED_KEY, SESSION_EXPIRED_KEY]) removeScopedStorageItem(key)
+  // Listornas och kalenderns cache (inkl. planen), och kalendrarna tappar filmerna.
+  listCache.clear()
+  notifyCalendarSourcesChanged()
   remoteWatchedCount = null
   status.set({ lastSyncAt: null, lastChanges: 0 })
   await checkConnection()
@@ -261,7 +287,8 @@ export const onTick = (listener: () => void) => {
 /** Allt som ska leva medan appen är igång — monteras av bootstrap-komponenten. */
 export function startBackground(): () => void {
   void checkConnection()
-  const offAuthCheck = onAuthChanged(() => { void checkConnection() })
+  // Ny inloggning: kalendrarna läser om (deras cache visste inte om kontot).
+  const offAuthCheck = onAuthChanged(() => { void checkConnection(); notifyCalendarSourcesChanged() })
   const offProfileCheck = onProfileChanged(() => {
     device.cancel()
     remoteWatchedCount = null

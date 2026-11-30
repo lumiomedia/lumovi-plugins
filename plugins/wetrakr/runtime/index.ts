@@ -5,7 +5,7 @@ import {
 } from '@/lib/plugin-sdk'
 import {
   device, disconnect, dismissImport, hasAuth, offerImport, onAuthChanged, onImportChanged, onTick, prefs, prefsSnapshot,
-  scrobbler, session, startBackground, status, syncNow,
+  calendarSource, listSource, scrobbler, session, startBackground, status, syncNow,
 } from './host'
 import { IMPORT_URL } from './import-card'
 import { buildTvRows } from './rows'
@@ -46,7 +46,7 @@ function WetrakrBootstrap() {
 export const WetrakrPlugin: LumioPlugin = {
   id: 'com.lumio.wetrakr',
   name: S.pluginName,
-  version: '0.1.0',
+  version: '0.2.0',
   description: S.description,
   preinstalled: true,
   // Kortet i onboardingens Integrationer-steg — läses ur bunten före installationen.
@@ -57,6 +57,9 @@ export const WetrakrPlugin: LumioPlugin = {
     ctx.registerBootstrap({ id: 'wetrakr-background', Mount: WetrakrBootstrap })
     // Valfria: en äldre värd utan krokarna ska ändå kunna ladda pluginet.
     ctx.registerTracker?.({ id: 'wetrakr', label: S.pluginName, scrobble: scrobbler })
+    // Steg 2: hemrader (listkällan) och filmer i kalendern. Valfria krokar.
+    ctx.registerListSource?.({ id: 'wetrakr', label: S.listSourceLabel, ...listSource })
+    ctx.registerCalendarSource?.({ id: 'wetrakr', label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) })
     ctx.registerSettingsSection({
       id: 'wetrakr',
       label: S.pluginName,
