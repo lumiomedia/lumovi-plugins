@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialRatingFocus, isPanelBackKey, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, openerStyle, pillStyle, refocusIndex, stationProps, toggleStyle } from './panel-layout'
+import { initialRatingFocus, isPanelBackKey, openerClass, openerStyle, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle } from './panel-layout'
 
 describe('panelLayout', () => {
   it('TV wins over width', () => {
@@ -106,15 +106,37 @@ describe('column buttons (toggleStyle, pillStyle)', () => {
 describe('refocusIndex', () => {
   // En knapp som försvinner efter tryck (Visa anteckning, Planera samlingen,
   // Spara listor) tar fokus med sig. Fjärren ska stå kvar där den var.
+  const at = (top: number, left = 0, disabled = false) => ({ top, left, disabled })
   it('picks the station closest to where the vanished one was', () => {
-    expect(refocusIndex(300, [100, 280, 360, 500])).toBe(1)
-    expect(refocusIndex(450, [100, 280, 360, 500])).toBe(3)
+    expect(refocusIndex(at(300), [at(100), at(280), at(360), at(500)])).toBe(1)
+    expect(refocusIndex(at(450), [at(100), at(280), at(360), at(500)])).toBe(3)
   })
-  it('prefers the one at or below on a tie (the content that replaced it)', () => {
-    expect(refocusIndex(300, [260, 340])).toBe(1)
+  it('prefers the one at or below on a vertical tie (the content that replaced it)', () => {
+    expect(refocusIndex(at(300), [at(260), at(340)])).toBe(1)
+  })
+  it('in a row (same top) keeps the column: rating 7 stays 7, not 10', () => {
+    const row = [0, 50, 100, 150, 200, 250, 300, 350, 400, 450].map((left) => at(100, left))
+    expect(refocusIndex(at(100, 300), row)).toBe(6)
+    expect(refocusIndex(at(100, 0), row)).toBe(0)
+  })
+  it('skips disabled stations (a write in progress)', () => {
+    expect(refocusIndex(at(100, 0), [at(100, 0, true), at(100, 50)])).toBe(1)
   })
   it('nothing to pick from', () => {
-    expect(refocusIndex(300, [])).toBe(-1)
+    expect(refocusIndex(at(300), [])).toBe(-1)
+  })
+})
+
+describe('overlayAttrs', () => {
+  // Fokusfällan håller pilarna inne, men vänster vid kanten skickar en
+  // kanthändelse — huvudmenyns reservlyssnare öppnar sig då bakom panelen
+  // om inte data-tv-cover säger att en täckande panel är uppe.
+  it('TV: focus trap AND cover, so Left at the edge does not open the side menu', () => {
+    expect(overlayAttrs('tv')).toEqual({ 'data-panel-root': '', 'data-tv-cover': '' })
+  })
+  it('no focus attributes off TV', () => {
+    expect(overlayAttrs('sheet')).toEqual({})
+    expect(overlayAttrs('dialog')).toEqual({})
   })
 })
 
@@ -125,8 +147,13 @@ describe('openerStyle', () => {
     expect(style.flexShrink).toBe(0)
     expect(style.border).toBe('1px solid transparent')
   })
-  it('TV: rem-sized so the scene scale applies', () => {
-    expect(String(openerStyle('tv').height)).toContain('rem')
+  it('TV: size comes from the host row rules (button size setting, home-aligned hero) — never inline', () => {
+    const style = openerStyle('tv')
+    expect(style.height).toBeUndefined()
+    expect(style.padding).toBeUndefined()
+    expect(style.fontSize).toBeUndefined()
+    expect(openerClass('tv').split(' ')).toEqual(expect.arrayContaining(['h-10', 'rounded-full', 'px-4', 'text-sm']))
+    expect(openerClass('phone')).toBe('')
   })
   it('desktop keeps the bordered pill', () => {
     expect(String(openerStyle('desktop').border)).toContain('rgba(255,255,255,.14)')

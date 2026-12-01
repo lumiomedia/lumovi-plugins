@@ -149,29 +149,61 @@ export function pillStyle(layout: PanelLayout, accent = false, compact = false):
 }
 
 /**
- * Vilken station fjärren ska stå på när den fokuserade försvann.
+ * Vilken station fjärren ska stå på när den fokuserade försvann eller
+ * inaktiverades (en skrivning pågår).
  *
- * `lastTop` är den försvunna knappens överkant och `tops` stationernas, i
- * samma koordinater. Närmast vinner; vid lika avstånd den som står på eller
- * under platsen — det är innehållet som ersatte knappen. -1 när inget finns.
+ * `last` är var den stod och `stations` kandidaterna, i samma koordinater.
+ * Lodrätt avstånd först; i en rad (samma överkant — betygen) avgör det
+ * vågräta, så betyg 7 förblir 7. Vid lika lodrätt avstånd vinner den som står
+ * på eller under platsen — innehållet som ersatte knappen. Inaktiverade
+ * stationer går inte att fokusera och hoppas över. -1 när inget finns.
  */
-export function refocusIndex(lastTop: number, tops: readonly number[]): number {
+export function refocusIndex(
+  last: { top: number; left: number },
+  stations: readonly { top: number; left: number; disabled?: boolean }[],
+): number {
   let best = -1
-  let bestDistance = Number.POSITIVE_INFINITY
-  tops.forEach((top, index) => {
-    const distance = Math.abs(top - lastTop)
-    if (distance < bestDistance || (distance === bestDistance && top >= lastTop)) {
-      best = index
-      bestDistance = distance
-    }
+  let bestScore: [number, number, number] = [Infinity, Infinity, Infinity]
+  stations.forEach((station, index) => {
+    if (station.disabled) return
+    const score: [number, number, number] = [
+      Math.abs(station.top - last.top),
+      station.top >= last.top ? 0 : 1,
+      Math.abs(station.left - last.left),
+    ]
+    const better = score[0] !== bestScore[0] ? score[0] < bestScore[0]
+      : score[1] !== bestScore[1] ? score[1] < bestScore[1]
+      : score[2] < bestScore[2]
+    if (better) { best = index; bestScore = score }
   })
   return best
+}
+
+/**
+ * Överläggets attribut. På TV: fokusfällan (`data-panel-root`) håller pilarna
+ * i panelen, och `data-tv-cover` säger åt huvudmenyns reservlyssnare att en
+ * täckande panel är uppe — annars öppnas menyn bakom panelen av vänster vid
+ * kanten (samma flagga som värdens egna modaler sätter).
+ */
+export function overlayAttrs(layout: PanelLayout): Record<string, string> {
+  return layout === 'tv' ? { 'data-panel-root': '', 'data-tv-cover': '' } : {}
+}
+
+/**
+ * Knappens klasser. På TV appens egna (redan genererade) klasser: värdens
+ * regler för raden bredvid Spela — knappstorleksvalet och den hemjusterade
+ * heron — läser `button[class*="rounded-full"][class*="px-"]` och höjden, och
+ * en inline-storlek hade vunnit över dem.
+ */
+export function openerClass(surface: 'desktop' | 'phone' | 'tv'): string {
+  return surface === 'tv' ? 'h-10 rounded-full px-4 text-sm font-semibold' : ''
 }
 
 /** WeTrakr-knappen på detaljsidan, per yta. */
 export function openerStyle(surface: 'desktop' | 'phone' | 'tv'): CSSProperties {
   const base: CSSProperties = { borderRadius: 999, fontWeight: 600, color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }
-  if (surface === 'tv') return { ...base, height: '2.5rem', padding: '0 1.1rem', fontSize: 'var(--st-body)', background: 'rgba(252,252,255,.08)', border: 'none' }
+  // Storleken kommer ur openerClass och värdens radregler.
+  if (surface === 'tv') return { color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap', background: 'rgba(252,252,255,.08)', border: 'none' }
   // Samma bubbla som ikonknapparna bredvid Spela (h-10, genomskinligt vitt, ingen ram).
   if (surface === 'phone') return { ...base, height: 40, flexShrink: 0, padding: '0 16px', fontSize: 'var(--st-small)', background: 'rgba(252,252,255,.08)', border: '1px solid transparent', backdropFilter: 'blur(12px)' }
   return { ...base, padding: '6px 14px', fontSize: 'var(--st-small)', background: 'rgba(15,23,42,.55)', border: '1px solid rgba(255,255,255,.14)' }

@@ -19272,21 +19272,33 @@
       background: accent ? "var(--color-accent)" : "transparent"
     };
   }
-  function refocusIndex(lastTop, tops) {
+  function refocusIndex(last2, stations) {
     let best = -1;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    tops.forEach((top, index2) => {
-      const distance = Math.abs(top - lastTop);
-      if (distance < bestDistance || distance === bestDistance && top >= lastTop) {
+    let bestScore = [Infinity, Infinity, Infinity];
+    stations.forEach((station, index2) => {
+      if (station.disabled) return;
+      const score = [
+        Math.abs(station.top - last2.top),
+        station.top >= last2.top ? 0 : 1,
+        Math.abs(station.left - last2.left)
+      ];
+      const better = score[0] !== bestScore[0] ? score[0] < bestScore[0] : score[1] !== bestScore[1] ? score[1] < bestScore[1] : score[2] < bestScore[2];
+      if (better) {
         best = index2;
-        bestDistance = distance;
+        bestScore = score;
       }
     });
     return best;
   }
+  function overlayAttrs(layout) {
+    return layout === "tv" ? { "data-panel-root": "", "data-tv-cover": "" } : {};
+  }
+  function openerClass(surface) {
+    return surface === "tv" ? "h-10 rounded-full px-4 text-sm font-semibold" : "";
+  }
   function openerStyle(surface) {
     const base = { borderRadius: 999, fontWeight: 600, color: "#fff", cursor: "pointer", whiteSpace: "nowrap" };
-    if (surface === "tv") return { ...base, height: "2.5rem", padding: "0 1.1rem", fontSize: "var(--st-body)", background: "rgba(252,252,255,.08)", border: "none" };
+    if (surface === "tv") return { color: "#fff", cursor: "pointer", whiteSpace: "nowrap", background: "rgba(252,252,255,.08)", border: "none" };
     if (surface === "phone") return { ...base, height: 40, flexShrink: 0, padding: "0 16px", fontSize: "var(--st-small)", background: "rgba(252,252,255,.08)", border: "1px solid transparent", backdropFilter: "blur(12px)" };
     return { ...base, padding: "6px 14px", fontSize: "var(--st-small)", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)" };
   }
@@ -19329,7 +19341,7 @@
         {
           ref: opener,
           type: "button",
-          className,
+          className: [className, openerClass(tv ? "tv" : surface === "phone" ? "phone" : "desktop")].filter(Boolean).join(" "),
           "data-wetrakr-details": "",
           ...tvFocusProps ?? {},
           onClick: () => setOpen(true),
@@ -19376,14 +19388,23 @@
       const init = box.current?.querySelector("[data-init]");
       init?.focus({ preventScroll: true });
     }, [layout, loaded2, authed]);
-    const lastTop = useRef(null);
-    const topIn = (el, root) => el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+    const last2 = useRef(null);
+    const posIn = (el, root) => {
+      const r = el.getBoundingClientRect();
+      const b = root.getBoundingClientRect();
+      return { top: r.top - b.top + root.scrollTop, left: r.left - b.left };
+    };
     useEffect(() => {
       const root = box.current;
-      if (layout !== "tv" || keyboardOpen || !root || lastTop.current == null) return;
+      const was = last2.current;
+      if (layout !== "tv" || keyboardOpen || !root || !was) return;
       if (root.contains(document.activeElement)) return;
+      if (root.contains(was.el) && !was.el.disabled) {
+        was.el.focus({ preventScroll: false });
+        return;
+      }
       const stations = Array.from(root.querySelectorAll("[data-f]"));
-      const index2 = refocusIndex(lastTop.current, stations.map((el) => topIn(el, root)));
+      const index2 = refocusIndex(was, stations.map((el) => ({ ...posIn(el, root), disabled: el.disabled })));
       if (index2 >= 0) stations[index2].focus({ preventScroll: false });
     });
     const { overlay, box: boxStyle } = panelSheetStyle(layout);
@@ -19393,7 +19414,7 @@
       {
         "data-wetrakr-panel": "",
         "data-wetrakr-layout": layout,
-        ...layout === "tv" ? { "data-panel-root": "" } : {},
+        ...overlayAttrs(layout),
         onClick: onClose,
         onWheel: stop,
         onPointerDown: stop,
@@ -19413,7 +19434,7 @@
               "aria-label": `WeTrakr \xB7 ${title}`,
               onClick: (event) => event.stopPropagation(),
               onFocus: (event) => {
-                if (box.current) lastTop.current = topIn(event.target, box.current);
+                if (box.current) last2.current = { el: event.target, ...posIn(event.target, box.current) };
               },
               style: { ...boxStyle, color: TOKENS.text },
               children: [

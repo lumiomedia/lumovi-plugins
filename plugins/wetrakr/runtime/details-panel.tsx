@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { TOKENS, getTvKeyboardPanel, openExternalUrl, resolvePluginText, useLang, type MediaDetailsActionProps } from '@/lib/plugin-sdk'
 import { forgetLists, hasAuth, onAuthChanged, titleApi } from './host'
 import { commentCredit, createPanelController, titleRef, type PanelState } from './panel-controller'
-import { initialRatingFocus, isPanelBackKey, panelKeyReachesFocusEngine, panelLayout, openerStyle, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle, type PanelLayout } from './panel-layout'
+import { initialRatingFocus, isPanelBackKey, openerClass, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, openerStyle, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle, type PanelLayout } from './panel-layout'
 import { fill, S, type Text } from './strings'
 
 /// Detaljsidans WeTrakr-knapp och panel. All logik bor i panel-controller.ts
@@ -58,7 +58,7 @@ export function WetrakrDetailsButton({ item, className, tvFocusProps, surface }:
       <button
         ref={opener}
         type="button"
-        className={className}
+        className={[className, openerClass(tv ? 'tv' : surface === 'phone' ? 'phone' : 'desktop')].filter(Boolean).join(' ')}
         data-wetrakr-details=""
         {...(tvFocusProps ?? {})}
         onClick={() => setOpen(true)}
@@ -120,14 +120,26 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
   // samlingen, Spara listor, tangentbordet som stängs) tar fokus med sig.
   // Efter varje rendering: står fokus inte längre i panelen, flytta det till
   // stationen närmast platsen där det senast stod.
-  const lastTop = useRef<number | null>(null)
-  const topIn = (el: HTMLElement, root: HTMLElement) => el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+  // Samma knapp går först, om den finns kvar och går att fokusera (en
+  // inaktiverad betygsknapp under en skrivning tappar fokus till body och
+  // får tillbaka det när skrivningen är klar).
+  const last = useRef<{ el: HTMLElement; top: number; left: number } | null>(null)
+  const posIn = (el: HTMLElement, root: HTMLElement) => {
+    const r = el.getBoundingClientRect()
+    const b = root.getBoundingClientRect()
+    return { top: r.top - b.top + root.scrollTop, left: r.left - b.left }
+  }
   useEffect(() => {
     const root = box.current
-    if (layout !== 'tv' || keyboardOpen || !root || lastTop.current == null) return
+    const was = last.current
+    if (layout !== 'tv' || keyboardOpen || !root || !was) return
     if (root.contains(document.activeElement)) return
+    if (root.contains(was.el) && !(was.el as HTMLButtonElement).disabled) {
+      was.el.focus({ preventScroll: false })
+      return
+    }
     const stations = Array.from(root.querySelectorAll<HTMLElement>('[data-f]'))
-    const index = refocusIndex(lastTop.current, stations.map((el) => topIn(el, root)))
+    const index = refocusIndex(was, stations.map((el) => ({ ...posIn(el, root), disabled: (el as HTMLButtonElement).disabled })))
     if (index >= 0) stations[index].focus({ preventScroll: false })
   })
 
@@ -138,7 +150,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
     <div
       data-wetrakr-panel=""
       data-wetrakr-layout={layout}
-      {...(layout === 'tv' ? { 'data-panel-root': '' } : {})}
+      {...overlayAttrs(layout)}
       onClick={onClose}
       onWheel={stop}
       onPointerDown={stop}
@@ -153,7 +165,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
         aria-modal="true"
         aria-label={`WeTrakr · ${title}`}
         onClick={(event) => event.stopPropagation()}
-        onFocus={(event) => { if (box.current) lastTop.current = topIn(event.target as HTMLElement, box.current) }}
+        onFocus={(event) => { if (box.current) last.current = { el: event.target as HTMLElement, ...posIn(event.target as HTMLElement, box.current) } }}
         style={{ ...boxStyle, color: TOKENS.text }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
