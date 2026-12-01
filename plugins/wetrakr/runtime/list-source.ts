@@ -64,6 +64,8 @@ const STATUS_LISTS: Array<[Status, Target, Text]> = [
   ['watched', 'movies', S.listStatusWatchedMovies],
   ['watched', 'shows', S.listStatusWatchedShows],
 ]
+/** Lägesraderna med id och namn (profilmodulens "Efter läge"-chips). */
+export const STATUS_LIST_IDS = STATUS_LISTS.map(([status, target, name]) => ({ listId: `status:${status}:${target}`, status, target, name }))
 const DISCOVER: Record<DiscoverKind, Record<DiscoverType, Text>> = {
   trending: { movie: S.listTrendingMovies, show: S.listTrendingShows },
   popular: { movie: S.listPopularMovies, show: S.listPopularShows },
@@ -252,6 +254,9 @@ function mapUpcoming(data: unknown, lang: string): ListItem[] {
 type Meta = { name: string; owner: string | null; itemCount: number | null; group: 'mine' | 'popular' }
 type Catalog = { fetchedAt: number; own: ListRow[]; liked: ListRow[]; followed: ListRow[]; trending: ListRow[] }
 type ListRow = { id: string; name: string; owner: string | null; itemCount: number | null; locked: boolean }
+
+export interface CatalogEntry { listId: string; name: string; itemCount: number | null; owner: string | null }
+export interface CatalogGroups { own: CatalogEntry[]; liked: CatalogEntry[]; followed: CatalogEntry[] }
 
 function parseLists(data: unknown): ListRow[] {
   const out: ListRow[] = []
@@ -519,6 +524,33 @@ export function createListSource(deps: {
         deps.writeJson(itemsKey(id), null)
         for (const key of [...inflight.keys()]) if (key.endsWith(`|${id}`)) inflight.delete(key)
       }
+    },
+
+    /**
+     * Profilmodulens listor: egna, gillade och följda var för sig, med radernas
+     * id (`mine:` / `list:`). Namnen sparas, så en lista som läggs som hemrad
+     * härifrån har sitt namn direkt. Ej ansluten eller ingen katalog: null.
+     */
+    async catalogGroups(): Promise<CatalogGroups | null> {
+      if (!deps.hasAuth()) return null
+      const catalog = await loadCatalog().catch(() => null) ?? deps.readJson<Catalog>(CATALOG_KEY)
+      if (!catalog) return null
+      const vip = isVip(deps.plan())
+      const meta: Array<[string, Meta]> = []
+      const rows = (prefix: 'mine' | 'list', list: ListRow[] | undefined): CatalogEntry[] =>
+        (list ?? []).filter((row) => !row.locked).map((row) => {
+          const listId = `${prefix}:${row.id}`
+          meta.push([listId, { name: row.name, owner: row.owner, itemCount: row.itemCount, group: 'mine' }])
+          return { listId, name: row.name, itemCount: row.itemCount, owner: row.owner }
+        })
+      const groups = { own: rows('mine', catalog.own), liked: rows('list', catalog.liked), followed: vip ? rows('list', catalog.followed) : [] }
+      saveMeta(meta)
+      return groups
+    },
+
+    /** Radens senaste läsning föll (profilmodulen visar då inte en tom sektion som tom). */
+    isFailed(id: string): boolean {
+      return failedIds.has(id)
     },
 
     describeList(id: string): ListInfo | null {

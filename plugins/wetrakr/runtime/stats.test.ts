@@ -32,7 +32,7 @@ const all = {
 describe('siffrorna', () => {
   it('fem anrop blir en sammanfattning; antalen ur tracking-räknarna; timmar = minuter/60 avrundat', async () => {
     const { stats, calls } = setup(all)
-    expect(await stats.load()).toEqual({ hours: 990, movies: 1834, episodes: 1636, ratings: 412, favorites: 38, friends: 2 })
+    expect(await stats.load()).toEqual({ hours: 990, movies: 1834, episodes: 1636, shows: 61, ratings: 412, favorites: 38, friends: 2 })
     expect(calls.sort()).toEqual(Object.keys(all).sort())
   })
 
@@ -54,11 +54,31 @@ describe('siffrorna', () => {
     expect(calls).toHaveLength(10)
   })
 
-  it('tiden saknas eller ej ansluten: null; ett räknarfel ger 0 för den siffran', async () => {
+  it('ej ansluten: null', async () => {
     expect(await setup({}, false).stats.load()).toBeNull()
-    expect(await setup({ ...all, '/account/stats/watched-time': { ok: false, status: 500, error: 'x' } }).stats.load()).toBeNull()
-    const partial = setup({ ...all, '/sync/favorites/counters': { ok: false, status: 500, error: 'x' } })
-    expect(await partial.stats.load()).toMatchObject({ favorites: 0, ratings: 412 })
+  })
+
+  it('en källa som föll ger null för sina siffror, aldrig 0 (profilmodulen visar "—")', async () => {
+    const noTime = await setup({ ...all, '/account/stats/watched-time': { ok: false, status: 500, error: 'x' } }).stats.load()
+    expect(noTime).toMatchObject({ hours: null, movies: 1834 })
+    const noFav = await setup({ ...all, '/sync/favorites/counters': { ok: false, status: 500, error: 'x' } }).stats.load()
+    expect(noFav).toMatchObject({ favorites: null, ratings: 412 })
+    const noCounters = await setup({ ...all, '/sync/tracking/watched/counters': { ok: false, status: 500, error: 'x' } }).stats.load()
+    expect(noCounters).toMatchObject({ movies: null, episodes: null, shows: null, hours: 990 })
+  })
+
+  it('en äldre cache fyller en siffra vars källa föll nu', async () => {
+    const { stats, store, state } = setup({ ...all, '/sync/favorites/counters': { ok: false, status: 500, error: 'x' } })
+    store.set('wetrakr_list_stats_v2', { at: 0, stats: { hours: 1, movies: 1, episodes: 1, shows: 1, ratings: 1, favorites: 30, friends: 1 } })
+    state.now = 10 * 60 * 60_000
+    expect(await stats.load()).toMatchObject({ favorites: 30, ratings: 412 })
+  })
+
+  it('force: läser om trots färsk cache (Försök igen)', async () => {
+    const { stats, calls } = setup(all)
+    await stats.load()
+    await stats.load({ force: true })
+    expect(calls).toHaveLength(10)
   })
 })
 
@@ -70,6 +90,10 @@ describe('sifferraden', () => {
     expect(statsLine(s, 'sv')).toBe('990 h tittat · 1 834 filmer · 1 636 avsnitt · 412 betyg · 38 favoriter · 2 vänner')
     expect(statsLine(s, 'en')).toBe('990 h watched · 1,834 movies · 1,636 episodes · 412 ratings · 38 favorites · 2 friends')
     expect(statsLine({ ...s, friends: 1, favorites: 1, ratings: 1, movies: 1, episodes: 1 }, 'sv')).toBe('990 h tittat · 1 film · 1 avsnitt · 1 betyg · 1 favorit · 1 vän')
+  })
+  it('en siffra som inte lästes hoppas över', () => {
+    const s = { hours: null, movies: 3, episodes: null, ratings: 2, favorites: null, friends: null }
+    expect(statsLine(s, 'sv')).toBe('3 filmer · 2 betyg')
   })
 })
 

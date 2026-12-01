@@ -13,6 +13,7 @@ import { WetrakrOnboardingCard } from './onboarding-card'
 import { DETAILS_ACTION } from './details-action'
 import { WetrakrDetailsButton } from './details-panel'
 import { WetrakrSettingsSection, WetrakrSyncSection } from './settings-section'
+import { WetrakrProfilePreview, WetrakrProfileView } from './profile-module'
 import { S } from './strings'
 
 function getStatus(): AuthCapabilityStatus {
@@ -62,6 +63,26 @@ export const WetrakrPlugin: LumioPlugin = {
     // Steg 2: hemrader (listkällan) och filmer i kalendern. Valfria krokar.
     ctx.registerListSource?.({ id: 'wetrakr', label: S.listSourceLabel, ...listSource })
     ctx.registerCalendarSource?.({ id: 'wetrakr', label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) })
+    // Profilsidan: WeTrakr-modulen (kort först i "Mer om dig" + en egen flik).
+    // Bara när kontot är anslutet. Valfri krok — äldre värdar hoppar över den.
+    ctx.registerProfileModule?.({
+      id: 'wetrakr',
+      name: S.pluginName,
+      line: S.profLine,
+      title: S.profTitle,
+      desc: S.profDesc,
+      note: S.profNote,
+      noteUrl: 'https://wetrakr.com',
+      tab: S.pluginName,
+      first: true,
+      isVisible: () => hasAuth(),
+      subscribe: (listener) => {
+        const offs = [onAuthChanged(listener), onProfileChanged(listener), status.subscribe(listener)]
+        return () => { for (const off of offs) off() }
+      },
+      Preview: WetrakrProfilePreview,
+      View: WetrakrProfileView,
+    })
     // Steg 3: betyg, favorit, listor, anteckning, samling och kommentarer på detaljsidan.
     ctx.registerMediaDetailsAction({ ...DETAILS_ACTION, Button: WetrakrDetailsButton })
     ctx.registerSettingsSection({

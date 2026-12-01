@@ -15,6 +15,7 @@ import { createCalendarSource } from './calendar-source'
 import { createListCache } from './list-cache'
 import { createListSource } from './list-source'
 import { createStats } from './stats'
+import { createProfileData } from './profile-data'
 import { createTitleApi } from './title-api'
 import { createWetrakrApi } from './api'
 import { startBridge } from './bridge'
@@ -145,6 +146,8 @@ const listDeps = {
 export const listSource = createListSource({ ...listDeps, plan: () => listCache.readJson<string>(PLAN_KEY), lang: () => readStoredLang() })
 export const calendarSource = createCalendarSource(listDeps)
 export const stats = createStats(listDeps)
+/** Profilsidans WeTrakr-modul: varje källa för sig. Glöms vid frånkoppling och profilbyte. */
+export const profileData = createProfileData({ hasAuth, now: () => Date.now(), stats, list: listSource, api })
 let writeCounter = 0
 /** Panelen skrev något: raderna med prefixen glöms, och raderna på skärmen läser om. */
 export function forgetLists(prefixes: string[]): void {
@@ -284,6 +287,7 @@ export async function disconnect(): Promise<void> {
   // Listornas och kalenderns cache (inkl. planen), och kalendrarna tappar filmerna.
   listCache.clear()
   titleApi.forget()
+  profileData.reset()
   removeScopedStorageItem('wetrakr_list_account')
   notifyCalendarSourcesChanged()
   remoteWatchedCount = null
@@ -315,6 +319,7 @@ export function startBackground(): () => void {
   const offAuthCheck = onAuthChanged(() => { void checkConnection(); notifyCalendarSourcesChanged() })
   const offProfileCheck = onProfileChanged(() => {
     device.cancel()
+    profileData.reset()
     remoteWatchedCount = null
     status.set({ connection: 'none', username: null, supporter: false, accountKey: null })
     restartBridge()

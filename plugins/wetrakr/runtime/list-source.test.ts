@@ -434,3 +434,37 @@ describe('listkällan: granskning steg 3 (M1)', () => {
     expect((await source.loadList('favorites:movies')).map((i) => i.title)).toEqual(['Ny'])
   })
 })
+
+describe('profilmodulens listor (catalogGroups)', () => {
+  const lists = {
+    '/sync/lists': ok([{ id: 18120, name: 'Höstlistan', items_count: 12, locked: false }, { id: 18121, name: 'Låst', locked: true }]),
+    '/sync/lists/liked': ok([{ id: 17599, name: '1001 Greatest', owner_username: 'walter', items_count: 1001 }]),
+    '/sync/lists/followed': ok([{ id: 555, name: 'Följd', owner_username: 'anna', locked: false }]),
+    '/lists/trending': ok([]),
+  }
+
+  it('egna, gillade och följda var för sig, med radernas id; låsta hoppas över', async () => {
+    const { source } = setup({ plan: 'vip', replies: lists })
+    const groups = await source.catalogGroups()
+    expect(groups).toEqual({
+      own: [{ listId: 'mine:18120', name: 'Höstlistan', itemCount: 12, owner: null }],
+      liked: [{ listId: 'list:17599', name: '1001 Greatest', itemCount: 1001, owner: 'walter' }],
+      followed: [{ listId: 'list:555', name: 'Följd', itemCount: null, owner: 'anna' }],
+    })
+    // Namnet finns sedan för hemraden, utan att väljaren öppnats.
+    expect(source.describeList('mine:18120')?.name).toBe('Höstlistan')
+  })
+
+  it('gratiskonto: inga följda; ej ansluten: null', async () => {
+    expect((await setup({ replies: lists }).source.catalogGroups())?.followed).toEqual([])
+    expect(await setup({ auth: false, replies: lists }).source.catalogGroups()).toBeNull()
+  })
+
+  it('isFailed: en rad vars läsning föll', async () => {
+    const { source } = setup({ replies: { '/sync/favorites/movies': fail(500) } })
+    await source.loadList('favorites:movies')
+    await flush()
+    expect(source.isFailed('favorites:movies')).toBe(true)
+    expect(source.isFailed('favorites:shows')).toBe(false)
+  })
+})
