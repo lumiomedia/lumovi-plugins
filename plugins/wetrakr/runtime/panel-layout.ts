@@ -88,3 +88,91 @@ export function isPanelBackKey({ key, layout, keyboardOpen, inTextField }: {
   if (key === 'Escape') return true
   return key === 'Backspace' && layout === 'tv' && !inTextField
 }
+
+const ENGINE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'])
+
+/**
+ * Får tangenten bubbla ut ur panelen?
+ *
+ * Panelen stoppar tangenttryck så att detaljsidan under inte reagerar. Men på
+ * TV är det appens fokusmotor (en lyssnare på window) som flyttar fokus med
+ * pilarna — stoppas de står fokus still på första knappen. Fällan
+ * (`data-panel-root`) håller ändå pilarna inne i panelen.
+ */
+export function panelKeyReachesFocusEngine(layout: PanelLayout, key: string): boolean {
+  return layout === 'tv' && ENGINE_KEYS.has(key)
+}
+
+/**
+ * Kolumnens knappar fyller bredden på TV och telefon.
+ *
+ * Fokusmotorn minns vänsterkanten där en lodrät färd började och mäter varje
+ * steg mot den (lib/tv-vertical-anchor.ts i appen). Startar färden på betyg 9,
+ * långt till höger, vinner sedan den knapp som når längst åt höger — nedåt
+ * hoppade över "Höstlistan" och "Visa anteckning". Lika breda knappar har
+ * samma tvärled, och nedåt landar alltid på nästa. På telefon är en hel rad
+ * dessutom lättare att träffa. Datorn behåller kompakta knappar.
+ */
+const columnAlign = (layout: PanelLayout) => (layout === 'dialog' ? 'flex-start' : 'stretch')
+
+/** Växlingsknappen (favorit, listor, spoiler). */
+export function toggleStyle(layout: PanelLayout, pressed: boolean, activeColor = 'rgba(255,255,255,.16)'): CSSProperties {
+  return {
+    alignSelf: columnAlign(layout),
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    padding: layout === 'tv' ? '0.5rem 1rem' : layout === 'sheet' ? '10px 14px' : '6px 14px',
+    fontSize: 'var(--st-body)',
+    cursor: 'pointer',
+    color: '#fff',
+    border: '1px solid rgba(255,255,255,.14)',
+    background: pressed ? activeColor : 'rgba(255,255,255,.05)',
+    textAlign: 'left',
+  }
+}
+
+/** Vanlig knapp. `compact`: i panelens rubrikrad (Stäng), aldrig utsträckt. */
+export function pillStyle(layout: PanelLayout, accent = false, compact = false): CSSProperties {
+  return {
+    alignSelf: compact ? 'center' : columnAlign(layout),
+    borderRadius: 999,
+    padding: layout === 'tv' ? '0.55rem 1.1rem' : layout === 'sheet' ? '10px 16px' : '8px 14px',
+    fontSize: 'var(--st-body)',
+    fontWeight: 600,
+    cursor: 'pointer',
+    color: '#fff',
+    border: accent ? 'none' : '1px solid rgba(255,255,255,.18)',
+    background: accent ? 'var(--color-accent)' : 'transparent',
+  }
+}
+
+/**
+ * Vilken station fjärren ska stå på när den fokuserade försvann.
+ *
+ * `lastTop` är den försvunna knappens överkant och `tops` stationernas, i
+ * samma koordinater. Närmast vinner; vid lika avstånd den som står på eller
+ * under platsen — det är innehållet som ersatte knappen. -1 när inget finns.
+ */
+export function refocusIndex(lastTop: number, tops: readonly number[]): number {
+  let best = -1
+  let bestDistance = Number.POSITIVE_INFINITY
+  tops.forEach((top, index) => {
+    const distance = Math.abs(top - lastTop)
+    if (distance < bestDistance || (distance === bestDistance && top >= lastTop)) {
+      best = index
+      bestDistance = distance
+    }
+  })
+  return best
+}
+
+/** WeTrakr-knappen på detaljsidan, per yta. */
+export function openerStyle(surface: 'desktop' | 'phone' | 'tv'): CSSProperties {
+  const base: CSSProperties = { borderRadius: 999, fontWeight: 600, color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }
+  if (surface === 'tv') return { ...base, height: '2.5rem', padding: '0 1.1rem', fontSize: 'var(--st-body)', background: 'rgba(252,252,255,.08)', border: 'none' }
+  // Samma bubbla som ikonknapparna bredvid Spela (h-10, genomskinligt vitt, ingen ram).
+  if (surface === 'phone') return { ...base, height: 40, flexShrink: 0, padding: '0 16px', fontSize: 'var(--st-small)', background: 'rgba(252,252,255,.08)', border: '1px solid transparent', backdropFilter: 'blur(12px)' }
+  return { ...base, padding: '6px 14px', fontSize: 'var(--st-small)', background: 'rgba(15,23,42,.55)', border: '1px solid rgba(255,255,255,.14)' }
+}

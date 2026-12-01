@@ -13326,6 +13326,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -18980,7 +18981,7 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-action.ts
-  var DETAILS_ACTION = { id: "wetrakr-details", label: S.pluginName, tv: true };
+  var DETAILS_ACTION = { id: "wetrakr-details", label: S.pluginName, tv: true, phone: true };
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
   init_react_shim();
@@ -19237,6 +19238,58 @@
     if (key === "Escape") return true;
     return key === "Backspace" && layout === "tv" && !inTextField;
   }
+  var ENGINE_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"]);
+  function panelKeyReachesFocusEngine(layout, key) {
+    return layout === "tv" && ENGINE_KEYS.has(key);
+  }
+  var columnAlign = (layout) => layout === "dialog" ? "flex-start" : "stretch";
+  function toggleStyle(layout, pressed, activeColor = "rgba(255,255,255,.16)") {
+    return {
+      alignSelf: columnAlign(layout),
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 8,
+      borderRadius: 999,
+      padding: layout === "tv" ? "0.5rem 1rem" : layout === "sheet" ? "10px 14px" : "6px 14px",
+      fontSize: "var(--st-body)",
+      cursor: "pointer",
+      color: "#fff",
+      border: "1px solid rgba(255,255,255,.14)",
+      background: pressed ? activeColor : "rgba(255,255,255,.05)",
+      textAlign: "left"
+    };
+  }
+  function pillStyle(layout, accent = false, compact = false) {
+    return {
+      alignSelf: compact ? "center" : columnAlign(layout),
+      borderRadius: 999,
+      padding: layout === "tv" ? "0.55rem 1.1rem" : layout === "sheet" ? "10px 16px" : "8px 14px",
+      fontSize: "var(--st-body)",
+      fontWeight: 600,
+      cursor: "pointer",
+      color: "#fff",
+      border: accent ? "none" : "1px solid rgba(255,255,255,.18)",
+      background: accent ? "var(--color-accent)" : "transparent"
+    };
+  }
+  function refocusIndex(lastTop, tops) {
+    let best = -1;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    tops.forEach((top, index2) => {
+      const distance = Math.abs(top - lastTop);
+      if (distance < bestDistance || distance === bestDistance && top >= lastTop) {
+        best = index2;
+        bestDistance = distance;
+      }
+    });
+    return best;
+  }
+  function openerStyle(surface) {
+    const base = { borderRadius: 999, fontWeight: 600, color: "#fff", cursor: "pointer", whiteSpace: "nowrap" };
+    if (surface === "tv") return { ...base, height: "2.5rem", padding: "0 1.1rem", fontSize: "var(--st-body)", background: "rgba(252,252,255,.08)", border: "none" };
+    if (surface === "phone") return { ...base, height: 40, flexShrink: 0, padding: "0 16px", fontSize: "var(--st-small)", background: "rgba(252,252,255,.08)", border: "1px solid transparent", backdropFilter: "blur(12px)" };
+    return { ...base, padding: "6px 14px", fontSize: "var(--st-small)", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)" };
+  }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
   init_jsx_runtime_shim();
@@ -19258,7 +19311,7 @@
       () => 1024
     );
   }
-  function WetrakrDetailsButton({ item, className, tvFocusProps }) {
+  function WetrakrDetailsButton({ item, className, tvFocusProps, surface }) {
     const { lang } = useLang();
     const ref = useMemo(() => titleRef(item), [item]);
     const [open2, setOpen] = useState(false);
@@ -19269,7 +19322,7 @@
       setOpen(false);
       if (tv) requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
     };
-    const style = tv ? { height: "2.5rem", borderRadius: 999, padding: "0 1.1rem", fontSize: FONT.body, fontWeight: 600, color: "#fff", background: "rgba(252,252,255,.08)", border: "none", cursor: "pointer" } : { borderRadius: 999, padding: "6px 14px", fontSize: FONT.small, fontWeight: 600, color: "#fff", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" };
+    const style = openerStyle(tv ? "tv" : surface === "phone" ? "phone" : "desktop");
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(
         "button",
@@ -19319,10 +19372,20 @@
     }, [onClose, layout, keyboardOpen]);
     const loaded2 = state2.title != null;
     useEffect(() => {
-      if (layout !== "tv" || keyboardOpen) return;
+      if (layout !== "tv") return;
       const init = box.current?.querySelector("[data-init]");
       init?.focus({ preventScroll: true });
-    }, [layout, loaded2, authed, keyboardOpen]);
+    }, [layout, loaded2, authed]);
+    const lastTop = useRef(null);
+    const topIn = (el, root) => el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+    useEffect(() => {
+      const root = box.current;
+      if (layout !== "tv" || keyboardOpen || !root || lastTop.current == null) return;
+      if (root.contains(document.activeElement)) return;
+      const stations = Array.from(root.querySelectorAll("[data-f]"));
+      const index2 = refocusIndex(lastTop.current, stations.map((el) => topIn(el, root)));
+      if (index2 >= 0) stations[index2].focus({ preventScroll: false });
+    });
     const { overlay, box: boxStyle } = panelSheetStyle(layout);
     const Keyboard = layout === "tv" ? getTvKeyboardPanel() : null;
     return /* @__PURE__ */ jsxs(
@@ -19336,7 +19399,9 @@
         onPointerDown: stop,
         onTouchStart: stop,
         onTouchMove: stop,
-        onKeyDown: stop,
+        onKeyDown: (event) => {
+          if (!panelKeyReachesFocusEngine(layout, event.key)) event.stopPropagation();
+        },
         style: overlay,
         children: [
           /* @__PURE__ */ jsxs(
@@ -19347,6 +19412,9 @@
               "aria-modal": "true",
               "aria-label": `WeTrakr \xB7 ${title}`,
               onClick: (event) => event.stopPropagation(),
+              onFocus: (event) => {
+                if (box.current) lastTop.current = topIn(event.target, box.current);
+              },
               style: { ...boxStyle, color: TOKENS.text },
               children: [
                 /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }, children: [
@@ -19354,7 +19422,7 @@
                     /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.label, letterSpacing: ".14em", textTransform: "uppercase", color: TOKENS.textDim }, children: "WeTrakr" }),
                     /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.h3, fontWeight: 600, overflowWrap: "anywhere" }, children: title })
                   ] }),
-                  /* @__PURE__ */ jsx(Pill, { layout, init: !loaded2 || !authed, onClick: onClose, children: tx(S.panelClose) })
+                  /* @__PURE__ */ jsx(Pill, { layout, compact: true, init: !loaded2 || !authed, onClick: onClose, children: tx(S.panelClose) })
                 ] }),
                 !authed ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNotConnected) }) : /* @__PURE__ */ jsx(Body, { state: state2, controller, tx, lang, layout, onEditNote: Keyboard ? () => setKeyboardOpen(true) : null })
               ]
@@ -19498,29 +19566,10 @@
       /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.small, color: TOKENS.textDim }, children: tx(S.dataFromWetrakr) })
     ] });
   }
-  function Pill({ layout, onClick, children, accent = false, init = false }) {
-    return /* @__PURE__ */ jsx(
-      "button",
-      {
-        type: "button",
-        ...stationProps(layout, { init }),
-        onClick,
-        style: {
-          alignSelf: "flex-start",
-          borderRadius: 999,
-          padding: layout === "tv" ? "0.55rem 1.1rem" : layout === "sheet" ? "10px 16px" : "8px 14px",
-          fontSize: FONT.body,
-          fontWeight: 600,
-          cursor: "pointer",
-          color: "#fff",
-          border: accent ? "none" : "1px solid rgba(255,255,255,.18)",
-          background: accent ? TOKENS.accent : "transparent"
-        },
-        children
-      }
-    );
+  function Pill({ layout, onClick, children, accent = false, init = false, compact = false }) {
+    return /* @__PURE__ */ jsx("button", { type: "button", ...stationProps(layout, { init }), onClick, style: pillStyle(layout, accent, compact), children });
   }
-  function Toggle({ layout, pressed, disabled, onClick, children, marker, activeColor = "rgba(255,255,255,.16)", dataAttr }) {
+  function Toggle({ layout, pressed, disabled, onClick, children, marker, activeColor, dataAttr }) {
     return /* @__PURE__ */ jsxs(
       "button",
       {
@@ -19530,19 +19579,7 @@
         "aria-pressed": pressed,
         disabled,
         onClick,
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8,
-          borderRadius: 999,
-          padding: layout === "tv" ? "0.5rem 1rem" : layout === "sheet" ? "10px 14px" : "6px 14px",
-          fontSize: FONT.body,
-          cursor: "pointer",
-          color: "#fff",
-          border: "1px solid rgba(255,255,255,.14)",
-          background: pressed ? activeColor : "rgba(255,255,255,.05)",
-          textAlign: "left"
-        },
+        style: toggleStyle(layout, pressed, activeColor),
         children: [
           /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: marker }),
           /* @__PURE__ */ jsx("span", { style: { overflowWrap: "anywhere" }, children })

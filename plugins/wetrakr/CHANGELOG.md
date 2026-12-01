@@ -2,11 +2,13 @@
 
 ## 0.3.0
 
-- A WeTrakr button on the details page (computer): the community rating and
+- A WeTrakr button on the details page (computer, phone and TV): the community rating and
   yours (tap 1–10, tap again to remove), favorite, which of your lists hold
   the title, a private note, progress in a movie collection with "Plan the
   collection", and comments with their authors (spoilers hidden until tapped;
-  only when WeTrakr has enabled comments for Lumovi).
+  only when WeTrakr has enabled comments for Lumovi). On a phone it opens as a
+  sheet from the bottom; on TV it sits next to Play, works with the remote and
+  notes are written with the TV keyboard.
 - New home rows: friends activity, favorites, your ratings and your library.
 - Your WeTrakr numbers in Settings: hours watched, movies, episodes, ratings,
   favorites and friends.

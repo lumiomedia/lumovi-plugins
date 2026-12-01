@@ -3,8 +3,8 @@ import { DETAILS_ACTION } from './details-action'
 import { S } from './strings'
 
 describe('details action registration', () => {
-  it('opts in to the TV row so the remote can reach the panel', () => {
-    expect(DETAILS_ACTION).toEqual({ id: 'wetrakr-details', label: S.pluginName, tv: true })
+  it('opts in to the TV row and the phone icon row', () => {
+    expect(DETAILS_ACTION).toEqual({ id: 'wetrakr-details', label: S.pluginName, tv: true, phone: true })
   })
 })
 

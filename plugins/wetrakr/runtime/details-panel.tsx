@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { TOKENS, getTvKeyboardPanel, openExternalUrl, resolvePluginText, useLang, type MediaDetailsActionProps } from '@/lib/plugin-sdk'
 import { forgetLists, hasAuth, onAuthChanged, titleApi } from './host'
 import { commentCredit, createPanelController, titleRef, type PanelState } from './panel-controller'
-import { initialRatingFocus, isPanelBackKey, panelLayout, panelSheetStyle, stationProps, type PanelLayout } from './panel-layout'
+import { initialRatingFocus, isPanelBackKey, panelKeyReachesFocusEngine, panelLayout, openerStyle, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle, type PanelLayout } from './panel-layout'
 import { fill, S, type Text } from './strings'
 
 /// Detaljsidans WeTrakr-knapp och panel. All logik bor i panel-controller.ts
@@ -39,7 +39,7 @@ function useViewportWidth(): number {
   )
 }
 
-export function WetrakrDetailsButton({ item, className, tvFocusProps }: MediaDetailsActionProps) {
+export function WetrakrDetailsButton({ item, className, tvFocusProps, surface }: MediaDetailsActionProps) {
   const { lang } = useLang()
   const ref = useMemo(() => titleRef(item as never), [item])
   const [open, setOpen] = useState(false)
@@ -52,9 +52,7 @@ export function WetrakrDetailsButton({ item, className, tvFocusProps }: MediaDet
     // just försvann och nästa pil hoppar till sidans startfokus.
     if (tv) requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }))
   }
-  const style: CSSProperties = tv
-    ? { height: '2.5rem', borderRadius: 999, padding: '0 1.1rem', fontSize: FONT.body, fontWeight: 600, color: '#fff', background: 'rgba(252,252,255,.08)', border: 'none', cursor: 'pointer' }
-    : { borderRadius: 999, padding: '6px 14px', fontSize: FONT.small, fontWeight: 600, color: '#fff', background: 'rgba(15,23,42,.55)', border: '1px solid rgba(255,255,255,.14)', cursor: 'pointer' }
+  const style = openerStyle(tv ? 'tv' : surface === 'phone' ? 'phone' : 'desktop')
   return (
     <>
       <button
@@ -110,11 +108,28 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
 
   // Fjärren: startfokus i panelen (ditt betyg när läget laddat, annars Stäng).
   const loaded = state.title != null
+  // Bara när panelen öppnas och när läget laddat — INTE när tangentbordet
+  // stängs: då ska fokus stå kvar på Skriv anteckning (se återfokuseringen nedan).
   useEffect(() => {
-    if (layout !== 'tv' || keyboardOpen) return
+    if (layout !== 'tv') return
     const init = box.current?.querySelector<HTMLElement>('[data-init]')
     init?.focus({ preventScroll: true })
-  }, [layout, loaded, authed, keyboardOpen])
+  }, [layout, loaded, authed])
+
+  // Fjärren: en knapp som försvinner efter tryck (Visa anteckning, Planera
+  // samlingen, Spara listor, tangentbordet som stängs) tar fokus med sig.
+  // Efter varje rendering: står fokus inte längre i panelen, flytta det till
+  // stationen närmast platsen där det senast stod.
+  const lastTop = useRef<number | null>(null)
+  const topIn = (el: HTMLElement, root: HTMLElement) => el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+  useEffect(() => {
+    const root = box.current
+    if (layout !== 'tv' || keyboardOpen || !root || lastTop.current == null) return
+    if (root.contains(document.activeElement)) return
+    const stations = Array.from(root.querySelectorAll<HTMLElement>('[data-f]'))
+    const index = refocusIndex(lastTop.current, stations.map((el) => topIn(el, root)))
+    if (index >= 0) stations[index].focus({ preventScroll: false })
+  })
 
   const { overlay, box: boxStyle } = panelSheetStyle(layout)
   const Keyboard = layout === 'tv' ? getTvKeyboardPanel() : null
@@ -129,7 +144,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
       onPointerDown={stop}
       onTouchStart={stop}
       onTouchMove={stop}
-      onKeyDown={stop}
+      onKeyDown={(event) => { if (!panelKeyReachesFocusEngine(layout, event.key)) event.stopPropagation() }}
       style={overlay}
     >
       <div
@@ -138,6 +153,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
         aria-modal="true"
         aria-label={`WeTrakr · ${title}`}
         onClick={(event) => event.stopPropagation()}
+        onFocus={(event) => { if (box.current) lastTop.current = topIn(event.target as HTMLElement, box.current) }}
         style={{ ...boxStyle, color: TOKENS.text }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -145,7 +161,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
             <div style={{ fontSize: FONT.label, letterSpacing: '.14em', textTransform: 'uppercase', color: TOKENS.textDim }}>WeTrakr</div>
             <div style={{ fontSize: FONT.h3, fontWeight: 600, overflowWrap: 'anywhere' }}>{title}</div>
           </div>
-          <Pill layout={layout} init={!loaded || !authed} onClick={onClose}>{tx(S.panelClose)}</Pill>
+          <Pill layout={layout} compact init={!loaded || !authed} onClick={onClose}>{tx(S.panelClose)}</Pill>
         </div>
         {!authed
           ? <Muted>{tx(S.panelNotConnected)}</Muted>
@@ -334,30 +350,15 @@ function Body({ state, controller, tx, lang, layout, onEditNote }: {
   )
 }
 
-function Pill({ layout, onClick, children, accent = false, init = false }: { layout: PanelLayout; onClick: () => void; children: ReactNode; accent?: boolean; init?: boolean }) {
+function Pill({ layout, onClick, children, accent = false, init = false, compact = false }: { layout: PanelLayout; onClick: () => void; children: ReactNode; accent?: boolean; init?: boolean; compact?: boolean }) {
   return (
-    <button
-      type="button"
-      {...stationProps(layout, { init })}
-      onClick={onClick}
-      style={{
-        alignSelf: 'flex-start',
-        borderRadius: 999,
-        padding: layout === 'tv' ? '0.55rem 1.1rem' : layout === 'sheet' ? '10px 16px' : '8px 14px',
-        fontSize: FONT.body,
-        fontWeight: 600,
-        cursor: 'pointer',
-        color: '#fff',
-        border: accent ? 'none' : '1px solid rgba(255,255,255,.18)',
-        background: accent ? TOKENS.accent : 'transparent',
-      }}
-    >
+    <button type="button" {...stationProps(layout, { init })} onClick={onClick} style={pillStyle(layout, accent, compact)}>
       {children}
     </button>
   )
 }
 
-function Toggle({ layout, pressed, disabled, onClick, children, marker, activeColor = 'rgba(255,255,255,.16)', dataAttr }: {
+function Toggle({ layout, pressed, disabled, onClick, children, marker, activeColor, dataAttr }: {
   layout: PanelLayout
   pressed: boolean
   disabled?: boolean
@@ -375,19 +376,7 @@ function Toggle({ layout, pressed, disabled, onClick, children, marker, activeCo
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 8,
-        borderRadius: 999,
-        padding: layout === 'tv' ? '0.5rem 1rem' : layout === 'sheet' ? '10px 14px' : '6px 14px',
-        fontSize: FONT.body,
-        cursor: 'pointer',
-        color: '#fff',
-        border: '1px solid rgba(255,255,255,.14)',
-        background: pressed ? activeColor : 'rgba(255,255,255,.05)',
-        textAlign: 'left',
-      }}
+      style={toggleStyle(layout, pressed, activeColor)}
     >
       <span aria-hidden="true">{marker}</span>
       <span style={{ overflowWrap: 'anywhere' }}>{children}</span>

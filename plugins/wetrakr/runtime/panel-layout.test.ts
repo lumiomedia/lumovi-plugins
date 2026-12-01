@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialRatingFocus, isPanelBackKey, panelLayout, panelSheetStyle, stationProps } from './panel-layout'
+import { initialRatingFocus, isPanelBackKey, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, openerStyle, pillStyle, refocusIndex, stationProps, toggleStyle } from './panel-layout'
 
 describe('panelLayout', () => {
   it('TV wins over width', () => {
@@ -65,5 +65,70 @@ describe('isPanelBackKey', () => {
   })
   it('other keys are not Back', () => {
     expect(isPanelBackKey({ ...base, layout: 'tv', key: 'Enter' })).toBe(false)
+  })
+})
+
+describe('panelKeyReachesFocusEngine', () => {
+  it('on TV, arrows and Tab must reach the app focus engine (it moves focus in the panel)', () => {
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']) expect(panelKeyReachesFocusEngine('tv', k), k).toBe(true)
+  })
+  it('other keys, and every key off TV, stay inside the panel', () => {
+    expect(panelKeyReachesFocusEngine('tv', 'a')).toBe(false)
+    expect(panelKeyReachesFocusEngine('dialog', 'ArrowDown')).toBe(false)
+    expect(panelKeyReachesFocusEngine('sheet', 'Tab')).toBe(false)
+  })
+})
+
+describe('column buttons (toggleStyle, pillStyle)', () => {
+  // Fokusmotorn minns vänsterkanten där en lodrät färd började (betyg 9 ligger
+  // långt till höger) och mäter varje steg mot den. Knappar av olika bredd i
+  // kolumnen under vinner då efter hur långt åt höger de når, och nedåt hoppar
+  // över smala knappar. Lika breda knappar ger samma tvärled → nästa i ordning.
+  it('fill the column on TV and phone so Down always lands on the next one', () => {
+    for (const layout of ['tv', 'sheet'] as const) {
+      expect(toggleStyle(layout, false).alignSelf, layout).toBe('stretch')
+      expect(pillStyle(layout).alignSelf, layout).toBe('stretch')
+    }
+  })
+  it('stay compact on desktop', () => {
+    expect(toggleStyle('dialog', false).alignSelf).toBe('flex-start')
+    expect(pillStyle('dialog').alignSelf).toBe('flex-start')
+  })
+  it('toggle shows the pressed state in its background', () => {
+    expect(toggleStyle('tv', true, 'red').background).toBe('red')
+    expect(toggleStyle('tv', false, 'red').background).not.toBe('red')
+  })
+  it('accent pill is filled', () => {
+    expect(pillStyle('tv', true).border).toBe('none')
+  })
+})
+
+describe('refocusIndex', () => {
+  // En knapp som försvinner efter tryck (Visa anteckning, Planera samlingen,
+  // Spara listor) tar fokus med sig. Fjärren ska stå kvar där den var.
+  it('picks the station closest to where the vanished one was', () => {
+    expect(refocusIndex(300, [100, 280, 360, 500])).toBe(1)
+    expect(refocusIndex(450, [100, 280, 360, 500])).toBe(3)
+  })
+  it('prefers the one at or below on a tie (the content that replaced it)', () => {
+    expect(refocusIndex(300, [260, 340])).toBe(1)
+  })
+  it('nothing to pick from', () => {
+    expect(refocusIndex(300, [])).toBe(-1)
+  })
+})
+
+describe('openerStyle', () => {
+  it('phone: a 40 px bubble like the icon buttons next to Play', () => {
+    const style = openerStyle('phone')
+    expect(style.height).toBe(40)
+    expect(style.flexShrink).toBe(0)
+    expect(style.border).toBe('1px solid transparent')
+  })
+  it('TV: rem-sized so the scene scale applies', () => {
+    expect(String(openerStyle('tv').height)).toContain('rem')
+  })
+  it('desktop keeps the bordered pill', () => {
+    expect(String(openerStyle('desktop').border)).toContain('rgba(255,255,255,.14)')
   })
 })
