@@ -188,6 +188,28 @@
       "minAppVersion": "0.1.637"
     },
     {
+      "id": "com.lumio.wetrakr",
+      "slug": "wetrakr",
+      "name": {
+        "en": "WeTrakr",
+        "sv": "WeTrakr"
+      },
+      "version": "0.3.0",
+      "description": {
+        "en": "Scrobble playback and sync watched titles, your watchlist and Continue watching with WeTrakr.",
+        "sv": "Scrobbla uppspelning och synka sedda titlar, bevakningslistan och Fortsätt titta med WeTrakr."
+      },
+      "path": "plugins/wetrakr",
+      "runtimeBundlePath": "dist/runtime.js",
+      "readmePath": "plugins/wetrakr/README.md",
+      "changelogPath": "plugins/wetrakr/CHANGELOG.md",
+      "official": true,
+      "bundled": true,
+      "removable": true,
+      "repoPath": "plugins/wetrakr",
+      "minAppVersion": "0.1.648"
+    },
+    {
       "id": "com.lumio.twitch",
       "slug": "twitch",
       "repoUrl": "https://github.com/lumiomedia/lumovi-plugins",
