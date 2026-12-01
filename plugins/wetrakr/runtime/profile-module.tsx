@@ -135,7 +135,11 @@ export function WetrakrProfileView({ tv, phone, openTitle, addListRow }: Profile
   const f = focusable(tv)
   const ring = tv ? 'focus-card-ring' : undefined
 
-  const addRow = (listId: string, name: string) => {
+  // Ett klick frågar först (Jerry 2026-12-01: "ett val om man vill lägga till på startsidan eller inte").
+  const [pending, setPending] = useState<{ listId: string; name: string } | null>(null)
+  const addRow = (listId: string, name: string) => setPending({ listId, name })
+  const confirmAdd = (listId: string, name: string) => {
+    setPending(null)
     const result = addListRow('wetrakr', listId)
     const text = result === 'full' ? S.profRowFull : result === 'exists' ? S.profRowExists : S.profRowAdded
     showToast(fill(pick(text, lang), { name }))
@@ -292,11 +296,56 @@ export function WetrakrProfileView({ tv, phone, openTitle, addListRow }: Profile
 
       {footer}
 
+      {pending ? (
+        <AddRowDialog name={pending.name} lang={lang} tv={tv} phone={phone}
+          onCancel={() => setPending(null)} onConfirm={() => confirmAdd(pending.listId, pending.name)} />
+      ) : null}
+
       {toast ? (
         <div role="status" style={{ position: 'fixed', left: '50%', bottom: '2rem', transform: 'translateX(-50%)', zIndex: 200, padding: '.625rem 1.125rem', borderRadius: 999, background: PT.bg, border: `1px solid ${PT.cardBorder}`, boxShadow: '0 12px 32px rgba(0,0,0,.45)', color: PT.text, fontSize: '.875rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
           {toast}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Frågan före en hemrad: titel, förklaring, Avbryt (startfokus) och Lägg
+ * till. Telefon: ark nerifrån. Escape/Bakåt avbryter. Profilens former.
+ */
+function AddRowDialog({ name, lang, tv, phone, onCancel, onConfirm }: {
+  name: string; lang: string; tv: boolean; phone: boolean; onCancel: () => void; onConfirm: () => void
+}) {
+  const cancelRef = useRef<HTMLButtonElement | null>(null)
+  const cancelCb = useRef(onCancel)
+  cancelCb.current = onCancel
+  useEffect(() => { cancelRef.current?.focus() }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && !(tv && e.key === 'Backspace')) return
+      e.preventDefault()
+      e.stopPropagation()
+      cancelCb.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [tv])
+  const f = focusable(tv)
+  const box: CSSProperties = phone
+    ? { width: '100%', background: PT.bg, borderTopLeftRadius: '1.375rem', borderTopRightRadius: '1.375rem', borderTop: `1px solid ${PT.cardBorder}`, boxShadow: '0 -12px 40px rgba(0,0,0,.45)', padding: '1.5rem 1rem max(1.5rem, env(safe-area-inset-bottom))' }
+    : { width: 'min(28rem, calc(100% - 2rem))', background: PT.card, border: `1px solid ${PT.cardBorder}`, borderRadius: '1.375rem', boxShadow: '0 20px 60px rgba(0,0,0,.5)', padding: '1.75rem' }
+  return (
+    <div data-panel-root="" onClick={onCancel}
+      style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(22,26,35,.72)', display: 'flex', alignItems: phone ? 'flex-end' : 'center', justifyContent: 'center' }}>
+      <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ ...box, color: PT.text }}>
+        <div style={{ fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{fill(pick(S.profAddRowTitle, lang), { name })}</div>
+        <p style={{ margin: '.5rem 0 0', fontSize: '.9375rem', lineHeight: 1.6, color: PT.muted }}>{pick(S.profAddRowBody, lang)}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '.5rem', marginTop: '1.5rem' }}>
+          <button ref={cancelRef} type="button" {...f} {...(tv ? { 'data-init': '' } : {})} style={chipOff} onClick={onCancel}>{pick(S.cancel, lang)}</button>
+          <button type="button" {...f} style={chipOn} onClick={onConfirm}>{pick(S.profAddRowConfirm, lang)}</button>
+        </div>
+      </div>
     </div>
   )
 }
