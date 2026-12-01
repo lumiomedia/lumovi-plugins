@@ -61,6 +61,8 @@ export const SimklPlugin: LumioPlugin = {
       id: 'simkl',
       label: S.pluginName,
       Section: SimklSettingsSection,
+      // Rubriken ritas i kortet, statusen i hörnet (värden skickar `heading`).
+      headingInside: true,
       rows: () => buildTvRows(
         {
           status: status.get(),

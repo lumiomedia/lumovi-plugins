@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Card, Checkbox, PillBtn, TOKENS } from '@/lib/plugin-sdk'
+import { CardHeading, type SectionHeading } from '../../_shared/card-heading'
 import {
   TraktDeviceCodePanel,
   clearPendingTraktSync,
@@ -30,7 +31,7 @@ const settingsActionButtonClass =
 const settingsDangerActionButtonClass =
   'rounded-full border border-red-400/30 px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] text-red-300 transition hover:border-red-400/40 hover:text-red-300 disabled:opacity-50'
 
-export function TraktSettingsSection() {
+export function TraktSettingsSection({ heading }: { heading?: SectionHeading } = {}) {
   const { t } = useLang()
   const [traktAuth, setTraktAuthState] = useState<TraktAuthState | null>(() => getTraktAuth())
   const [traktImportState, setTraktImportState] = useState<'idle' | 'importing' | 'done' | 'error'>('idle')
@@ -134,11 +135,13 @@ export function TraktSettingsSection() {
     </div>
   )
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {traktAuth ? (
-        <>
-          <Card>
+  const badge = (
+    <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', padding: '3px 7px', borderRadius: 4, whiteSpace: 'nowrap', background: traktAuth ? 'rgba(60,214,163,.14)' : 'rgba(255,255,255,.06)', color: traktAuth ? TOKENS.mint : '#8b8e99' }}>
+      {(traktAuth ? t('ipConnected') : t('pluginDotNotConnected')).toUpperCase()}
+    </span>
+  )
+  const accountBody = traktAuth ? (
+    <>
             <div style={{ fontSize: 14.5, fontWeight: 600, color: TOKENS.text }}>
               {t('traktSignedInAs')} {traktAuth.name || traktAuth.username || t('traktSignedInFallback')}
             </div>
@@ -154,8 +157,9 @@ export function TraktSettingsSection() {
             {limitSummary.hit ? (
               <div style={{ marginTop: 12 }}>{warning(t('traktMirrorIncomplete'), t('traktMirrorIncompleteBody').replace('{count}', String(limitSummary.total)))}</div>
             ) : null}
-          </Card>
-          <Card>
+    </>
+  ) : null
+  const autoBody = (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Checkbox
                 checked={autoRemoveMovies}
@@ -176,11 +180,30 @@ export function TraktSettingsSection() {
                 hint={t('traktAutoUnfollowSeriesHint')}
               />
             </div>
+  )
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {traktAuth ? (
+        heading ? (
+          // Värden har headingInside: ETT kort per tjänst — kontot och
+          // automatiken under en avdelare i samma kort, statusen i hörnet.
+          <Card>
+            <div style={{ marginBottom: 14 }}><CardHeading heading={heading} badge={badge} /></div>
+            {accountBody}
+            <div style={{ height: 1, background: TOKENS.border, margin: '14px 0' }} />
+            {autoBody}
           </Card>
-        </>
+        ) : (
+          <>
+            <Card>{accountBody}</Card>
+            <Card>{autoBody}</Card>
+          </>
+        )
       ) : (
         <Card>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <CardHeading heading={heading} badge={badge} />
             <PillBtn variant="accent" onClick={login.start} disabled={busy} style={{ alignSelf: 'flex-start' }}>
               {busy ? t('traktWaiting') : t('traktConnect')}
             </PillBtn>

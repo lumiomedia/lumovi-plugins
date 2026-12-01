@@ -5,6 +5,7 @@ import {
   Card, PillBtn, QRCodeSVG, Switch, TOKENS, eyebrowStyle, monoFont,
   onProfileChanged, openExternalUrl, resolvePluginText, useLang,
 } from '@/lib/plugin-sdk'
+import { CardHeading, type SectionHeading } from '../../_shared/card-heading'
 import { device, disconnect, dismissImport, hasAuth, offerImport, onTick, prefs, prefsSnapshot, stats, status, syncNow } from './host'
 import { statsLine, type WetrakrStats } from './stats'
 import type { PrefKind } from '../../_shared/tracker-kit/prefs'
@@ -34,7 +35,7 @@ export function useLive(): () => void {
 }
 
 /** Anslutningen, under Spårningstjänster → Konton (designhandoffen). */
-export function WetrakrSettingsSection() {
+export function WetrakrSettingsSection({ heading }: { heading?: SectionHeading } = {}) {
   const { lang } = useLang()
   const tx = (text: Text) => resolvePluginText(text, lang)
   useLive()
@@ -51,10 +52,16 @@ export function WetrakrSettingsSection() {
       : { text: S.badgeConnected, bg: 'rgba(60,214,163,.14)', fg: MINT }
   const body = state.connection === 'bad-key' ? S.badKeyBody : !authed ? S.notConnectedBody : S.connectedBody
 
+  const badgeEl = (
+    <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', padding: '3px 7px', borderRadius: 4, background: badge.bg, color: badge.fg, whiteSpace: 'nowrap' }}>
+      {tx(badge.text)}
+    </span>
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <CardHeading heading={heading} badge={badgeEl} />
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
             <div>
               <div style={{ fontSize: 14.5, fontWeight: 600, color: TOKENS.text }}>{tx(connectionTitle(state, authed))}</div>
@@ -62,9 +69,7 @@ export function WetrakrSettingsSection() {
                 {tx(body)}
               </div>
             </div>
-            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', padding: '3px 7px', borderRadius: 4, background: badge.bg, color: badge.fg, whiteSpace: 'nowrap' }}>
-              {tx(badge.text)}
-            </span>
+            {heading ? null : badgeEl}
           </div>
 
           <DeviceFlow tx={tx} />

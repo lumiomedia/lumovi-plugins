@@ -89,6 +89,8 @@ export const WetrakrPlugin: LumioPlugin = {
       id: 'wetrakr',
       label: S.pluginName,
       Section: WetrakrSettingsSection,
+      // Rubriken ritas i kortet, statusen i hörnet (värden skickar `heading`).
+      headingInside: true,
       rows: () => buildTvRows(
         {
           status: status.get(),

@@ -61,6 +61,8 @@ export const MdblistPlugin: LumioPlugin = {
       id: 'mdblist',
       label: S.pluginName,
       Section: MdblistSettingsSection,
+      // Rubriken ritas i kortet, statusen i hörnet (värden skickar `heading`).
+      headingInside: true,
       rows: () => buildTvRows(
         {
           status: status.get(),

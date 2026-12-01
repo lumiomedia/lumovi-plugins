@@ -22,6 +22,8 @@ export const TraktPlugin: LumioPlugin = {
       id: 'trakt',
       label: { en: 'Trakt', sv: 'Trakt', de: 'Trakt', fr: 'Trakt', es: 'Trakt' },
       Section: TraktSettingsSection,
+      // Rubriken ritas i kortet, statusen i hörnet (värden skickar `heading`).
+      headingInside: true,
     })
   },
 }
