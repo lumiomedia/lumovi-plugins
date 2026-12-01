@@ -28,8 +28,12 @@ export function createStats(deps: {
       const cached = deps.readJson<{ at: number; stats: WetrakrStats }>(KEY)
       if (cached && deps.now() - cached.at < TTL) return cached.stats
       const gen = deps.generation?.() ?? 0
-      const [time, ratings, favorites, friends] = await Promise.all([
+      // Antalen ur tracking-räknarna: watched-time svarar bara med minuter och
+      // timmar (kontrollerat 2026-12-01; referensens exempel visar antal som
+      // inte kommer). Faller räknaren används ev. antal i tidssvaret.
+      const [time, counters, ratings, favorites, friends] = await Promise.all([
         deps.api.call<unknown>('GET', '/account/stats/watched-time'),
+        deps.api.call<unknown>('GET', '/sync/tracking/watched/counters'),
         deps.api.call<unknown>('GET', '/sync/ratings/counters'),
         deps.api.call<unknown>('GET', '/sync/favorites/counters'),
         deps.api.call<unknown>('GET', '/account/friends'),
@@ -39,14 +43,14 @@ export function createStats(deps: {
       const t = obj(time.data)
       const stats: WetrakrStats = {
         hours: Math.round(n(t?.minutes) / 60),
-        movies: n(t?.movies_watched),
-        episodes: n(t?.episodes_watched),
+        movies: counters.ok ? n(obj(counters.data)?.movies) : n(t?.movies_watched),
+        episodes: counters.ok ? n(obj(counters.data)?.episodes) : n(t?.episodes_watched),
         ratings: ratings.ok ? n(obj(ratings.data)?.all) : 0,
         favorites: favorites.ok ? n(obj(favorites.data)?.all) : 0,
         friends: friends.ok && Array.isArray(friends.data) ? friends.data.length : 0,
       }
       // Föll en räknare visas nollan nu, men cachas inte en timme.
-      if (ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY, { at: deps.now(), stats })
+      if (counters.ok && ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY, { at: deps.now(), stats })
       return stats
     },
   }

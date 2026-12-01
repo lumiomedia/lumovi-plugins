@@ -16947,8 +16947,9 @@
         const cached2 = deps.readJson(KEY6);
         if (cached2 && deps.now() - cached2.at < TTL2) return cached2.stats;
         const gen = deps.generation?.() ?? 0;
-        const [time, ratings, favorites, friends] = await Promise.all([
+        const [time, counters, ratings, favorites, friends] = await Promise.all([
           deps.api.call("GET", "/account/stats/watched-time"),
+          deps.api.call("GET", "/sync/tracking/watched/counters"),
           deps.api.call("GET", "/sync/ratings/counters"),
           deps.api.call("GET", "/sync/favorites/counters"),
           deps.api.call("GET", "/account/friends")
@@ -16958,13 +16959,13 @@
         const t = obj4(time.data);
         const stats2 = {
           hours: Math.round(n(t?.minutes) / 60),
-          movies: n(t?.movies_watched),
-          episodes: n(t?.episodes_watched),
+          movies: counters.ok ? n(obj4(counters.data)?.movies) : n(t?.movies_watched),
+          episodes: counters.ok ? n(obj4(counters.data)?.episodes) : n(t?.episodes_watched),
           ratings: ratings.ok ? n(obj4(ratings.data)?.all) : 0,
           favorites: favorites.ok ? n(obj4(favorites.data)?.all) : 0,
           friends: friends.ok && Array.isArray(friends.data) ? friends.data.length : 0
         };
-        if (ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY6, { at: deps.now(), stats: stats2 });
+        if (counters.ok && ratings.ok && favorites.ok && friends.ok) deps.writeJson(KEY6, { at: deps.now(), stats: stats2 });
         return stats2;
       }
     };

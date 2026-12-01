@@ -18,15 +18,19 @@ function setup(replies: Record<string, ApiResult<unknown>>, auth = true) {
   return { stats, calls, store, state }
 }
 
+// Det RIKTIGA svaret (kontrollerat mot ett konto 2026-12-01) har bara minuter
+// och timmar — inga antal, tvärt emot referensens exempel. Antalen kommer ur
+// tracking-räknarna.
 const all = {
-  '/account/stats/watched-time': ok({ minutes: 59412, movies_watched: 1834, episodes_watched: 1636 }),
+  '/account/stats/watched-time': ok({ minutes: 59412, hours: 990.2, movies_minutes: 24010, movies_hours: 400, shows_minutes: 35402, shows_hours: 590 }),
+  '/sync/tracking/watched/counters': ok({ all: 3470, movies: 1834, shows: 61, seasons: 240, episodes: 1636, collections: 37 }),
   '/sync/ratings/counters': ok({ all: 412 }),
   '/sync/favorites/counters': ok({ all: 38 }),
   '/account/friends': ok([{ follower: {} }, { follower: {} }]),
 }
 
 describe('siffrorna', () => {
-  it('fyra anrop blir en sammanfattning; timmar = minuter/60 avrundat', async () => {
+  it('fem anrop blir en sammanfattning; antalen ur tracking-räknarna; timmar = minuter/60 avrundat', async () => {
     const { stats, calls } = setup(all)
     expect(await stats.load()).toEqual({ hours: 990, movies: 1834, episodes: 1636, ratings: 412, favorites: 38, friends: 2 })
     expect(calls.sort()).toEqual(Object.keys(all).sort())
@@ -37,11 +41,11 @@ describe('siffrorna', () => {
     await stats.load()
     state.now += 59 * 60_000
     await stats.load()
-    expect(calls).toHaveLength(4)
+    expect(calls).toHaveLength(5)
     expect([...store.keys()]).toEqual(['wetrakr_list_stats'])
     state.now += 2 * 60_000
     await stats.load()
-    expect(calls).toHaveLength(8)
+    expect(calls).toHaveLength(10)
   })
 
   it('tiden saknas eller ej ansluten: null; ett räknarfel ger 0 för den siffran', async () => {
