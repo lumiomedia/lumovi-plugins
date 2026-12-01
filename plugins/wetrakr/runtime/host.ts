@@ -147,7 +147,16 @@ export const listSource = createListSource({ ...listDeps, plan: () => listCache.
 export const calendarSource = createCalendarSource(listDeps)
 export const stats = createStats(listDeps)
 /** Profilsidans WeTrakr-modul: varje källa för sig. Glöms vid frånkoppling och profilbyte. */
-export const profileData = createProfileData({ hasAuth, now: () => Date.now(), stats, list: listSource, api })
+export const profileData = createProfileData({
+  hasAuth, now: () => Date.now(), stats, list: listSource, api,
+  // Appens titeluppslag (/api/item, cachat på servern) — som hemraderna.
+  posterFor: async (mediaType, tmdbId) => {
+    const res = await fetch(`/api/item?tmdbId=${encodeURIComponent(tmdbId)}&type=${mediaType}`)
+    if (!res.ok) return null
+    const body = (await res.json()) as { item?: { posterUrl?: string | null } }
+    return body.item?.posterUrl ?? null
+  },
+})
 let writeCounter = 0
 /** Panelen skrev något: raderna med prefixen glöms, och raderna på skärmen läser om. */
 export function forgetLists(prefixes: string[]): void {

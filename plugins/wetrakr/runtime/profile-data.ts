@@ -94,7 +94,29 @@ export function createProfileData(deps: {
     catalogGroups(): Promise<CatalogGroups | null>
   }
   api: Pick<WetrakrApi, 'call'>
+  /**
+   * Affischen när WeTrakr inte skickar någon: appens cachade titeluppslag
+   * (samma som hemraderna). null = ingen hittades — platshållaren står kvar.
+   */
+  posterFor?: (mediaType: 'movie' | 'tv', tmdbId: string) => Promise<string | null>
 }) {
+  const posterCache = new Map<string, Promise<string | null>>()
+  async function withPosters<T extends Poster>(items: T[]): Promise<T[]> {
+    const lookup = deps.posterFor
+    if (!lookup) return items
+    return Promise.all(items.map(async (item) => {
+      if (item.posterUrl) return item
+      const key = `${item.mediaType}:${item.tmdbId}`
+      let job = posterCache.get(key)
+      if (!job) {
+        job = lookup(item.mediaType, item.tmdbId).catch(() => null)
+        posterCache.set(key, job)
+      }
+      const url = await job
+      return url ? { ...item, posterUrl: url } : item
+    }))
+  }
+
   let snap: ProfileSnapshot = { totals: LOADING, friends: LOADING, favorites: LOADING, ratings: LOADING, lists: LOADING, statuses: LOADING }
   const loadedAt = new Map<Key, number>()
   const running = new Set<Key>()
@@ -128,7 +150,7 @@ export function createProfileData(deps: {
   async function pair(a: string, b: string): Promise<Part<Poster[]>> {
     const [x, y] = await Promise.all([deps.list.loadList(a), deps.list.loadList(b)])
     if (deps.list.isFailed(a) || deps.list.isFailed(b)) return error
-    return ok(interleave(x, y).map(toPoster))
+    return ok(await withPosters(interleave(x, y).map(toPoster)))
   }
 
   async function totals(force: boolean): Promise<Part<WetrakrStats>> {
@@ -162,7 +184,7 @@ export function createProfileData(deps: {
       void run('lists', async () => { const g = await deps.list.catalogGroups(); return g ? ok(g) : error })
       void run('friends', async () => {
         const r = await deps.api.call<unknown>('GET', '/account/friends/feed', { query: { types_in: 'watched,watching,rating,favorite', limit: 60 } })
-        return r.ok ? ok(parseFriendFeed(r.data)) : error
+        return r.ok ? ok(await withPosters(parseFriendFeed(r.data))) : error
       })
       void run('statuses', statuses)
     },

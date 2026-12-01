@@ -14,6 +14,7 @@ const GROUPS: CatalogGroups = { own: [{ listId: 'mine:1', name: 'Watchlist', ite
 const poster = (tmdbId: string, badge?: string): ListItem => ({ mediaType: 'movie', tmdbId, imdbId: null, title: `T${tmdbId}`, posterUrl: `/p${tmdbId}.jpg`, badge: badge ?? null })
 
 function setup(over: {
+  posterFor?: (mediaType: 'movie' | 'tv', tmdbId: string) => Promise<string | null>
   stats?: WetrakrStats | null
   replies?: Record<string, ApiResult<unknown>>
   lists?: Record<string, ListItem[]>
@@ -35,6 +36,7 @@ function setup(over: {
     api: {
       async call<T>(_m: string, path: string) { calls.push(path); return (over.replies?.[path] ?? ok([])) as ApiResult<T> },
     },
+    posterFor: over.posterFor,
   })
   return { data, calls, loads, forcedCount: () => forced }
 }
@@ -145,5 +147,23 @@ describe('vännernas flöde', () => {
     expect(scoreOf('★ 7,5')).toBe(7.5)
     expect(scoreOf('@anna')).toBeNull()
     expect(scoreOf(null)).toBeNull()
+  })
+})
+
+describe('affischer som WeTrakr inte skickar', () => {
+  it('slås upp via appen; en befintlig affisch rörs inte; ett misslyckat uppslag lämnar platshållaren', async () => {
+    const asked: string[] = []
+    const noPoster = (id: string): ListItem => ({ ...poster(id, '★ 8'), posterUrl: null })
+    const { data } = setup({
+      lists: { 'favorites:movies': [noPoster('1'), poster('2'), noPoster('3')] },
+      posterFor: async (_t, id) => { asked.push(id); return id === '1' ? 'https://img/1.jpg' : null },
+    })
+    data.load({ full: true })
+    await flush(); await flush()
+    const fav = data.snapshot().favorites
+    expect(fav.state).toBe('ok')
+    if (fav.state !== 'ok') return
+    expect(fav.data.map((p) => p.posterUrl)).toEqual(['https://img/1.jpg', '/p2.jpg', null])
+    expect(asked.sort()).toEqual(['1', '3'])
   })
 })
