@@ -31,6 +31,17 @@ import { lt, useLargeText } from './use-large-text'
  */
 export const PHONE_STAGE_BOX: CSSProperties = { aspectRatio: '16 / 9', maxHeight: '45vh' }
 
+/**
+ * Kanalraden OVANFÖR videon (Jerry 2026-12-01, förhandsvisad på telefon):
+ * logga, nr · namn, kvalitetsetikett och hjärta. Fast höjd plus telefonens
+ * toppmarginal — kameran i skärmen och statusfältet täckte annars hjärtat —
+ * så att överlägget (absolut i spelarroten) kan börja exakt under den.
+ */
+const SAFE_TOP_INSET = 'max(0px, var(--android-inset-top, 0px), env(safe-area-inset-top, 0px))'
+export function phoneBarHeight(large: boolean): string {
+  return `calc(${large ? 76 : 60}px + ${SAFE_TOP_INSET})`
+}
+
 /** Rader på var sida om den spelande kanalen i zap-listan (utöver favoriterna). */
 const ZAP_WINDOW = 25
 
@@ -170,6 +181,7 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
 
   const numberName = `${tv.channelNumber ? `${tv.channelNumber} · ` : ''}${channel.name}`
   const minutesLeft = info.now ? tt('minutesLeft', { min: Math.max(0, Math.round((info.now.stop - tv.nowMs) / 60_000)) }) : null
+  const nowTitle = displayTitle(info.now?.title)
   const timeLine = info.now ? `${formatClock(info.now.start, tv.locale)}–${formatClock(info.now.stop, tv.locale)} · ${minutesLeft}` : null
   const nextLine = info.next ? `${tt('nextLabel')} ${displayTitle(info.next.title)} · ${formatClock(info.next.start, tv.locale)}` : null
   const progress = info.now ? progressOf(info.now.start, info.now.stop, tv.nowMs) : 0
@@ -232,6 +244,15 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
     />
   ) : null
   const sourcesLabel = matchSources ? tt('sportSourcesShort', { n: matchSources.sources.length }) : null
+  // Knapparna under videon: ikon + kort etikett, hela namnet som aria-label.
+  const actions: PhoneAction[] = [
+    { key: 'audio', short: tt('phoneActionAudio'), long: tt('audioSubs'), icon: <MIcons.Headphones size={22} />, run: () => setSheet('audio') },
+    { key: 'guide', short: tt('phoneActionGuide'), long: tt('menuGuide'), icon: <MIcons.List size={22} />, run: tv.onOpenGuide },
+    { key: 'info', short: tt('phoneActionInfo'), long: tt('menuChannelDetails'), icon: <MIcons.Info size={22} />, run: tv.onOpenChannelDetails },
+    ...(sourcesLabel ? [{ key: 'sources', short: tt('phoneActionSources'), long: sourcesLabel, icon: <MIcons.Stack size={22} />, run: () => setSheet('sources'), testId: 'phone-sources' }] : []),
+    ...(sportHere ? [{ key: 'matches', short: tt('phoneActionMatches'), long: tt('sportMatches'), icon: <MIcons.Trophy size={22} />, run: () => setSheet('matches'), testId: 'phone-matches' }] : []),
+  ]
+  const barHeight = phoneBarHeight(large.active)
 
   const fade: CSSProperties = { opacity: visible ? 1 : 0, transition: 'opacity 200ms', pointerEvents: visible ? 'auto' : 'none' }
   const muteBtn = (size: number) => (controls ? (
@@ -296,7 +317,19 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
 
   return (
     <>
-      <div data-testid="phone-stage-tap" onPointerDown={onStageTap} style={{ position: 'absolute', top: 0, left: 0, right: 0, ...PHONE_STAGE_BOX, zIndex: 30, color: MT.text, fontFamily: MT.font }}>
+      {/* order -1: raden ritas före scenen i spelarrotens kolumn (scenen är
+          rotens första barn, kromet kommer efter). */}
+      <div data-testid="phone-channel-bar" style={{ order: -1, flexShrink: 0, height: barHeight, boxSizing: 'border-box', padding: `calc(8px + ${SAFE_TOP_INSET}) 16px 8px`, display: 'flex', alignItems: 'center', gap: 10, background: MT.bg, color: MT.text, fontFamily: MT.font }}>
+        <MobileLogo channel={channel} width={52} height={34} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ minWidth: 0, fontSize: lt(14, large), color: MT.muted70, ...ellipsis }}>{numberName}</span>
+          <span data-testid="phone-quality" style={{ flexShrink: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '2px 6px', borderRadius: 6, background: MT.s10, color: MT.muted70 }}>{qualityLabel}</span>
+        </span>
+        <Round size={44} label={favLabel} onPress={tv.onToggleFavourite} background={tv.favourite ? MT.accMix(22) : MT.s10}>
+          <span style={{ display: 'flex', color: tv.favourite ? MT.acc : MT.text }}><MIcons.Heart size={22} filled={tv.favourite} /></span>
+        </Round>
+      </div>
+      <div data-testid="phone-stage-tap" onPointerDown={onStageTap} style={{ position: 'absolute', top: barHeight, left: 0, right: 0, ...PHONE_STAGE_BOX, zIndex: 30, color: MT.text, fontFamily: MT.font }}>
         <div data-testid="phone-overlay" style={{ position: 'absolute', inset: 0, ...fade }}>
           <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Round size={40} label={tt('back')} onPress={onClose}><MIcons.CaretLeft size={22} /></Round>
@@ -319,27 +352,27 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
           </div>
         </div>
       </div>
-      <div data-testid="phone-info" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 16, paddingBottom: `calc(16px + ${MT.SAFE_BOTTOM})`, display: 'flex', flexDirection: 'column', gap: 14, background: MT.bg, color: MT.text, fontFamily: MT.font }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
-          <MobileLogo channel={channel} width={52} height={34} />
-          <span style={{ flex: 1, fontSize: 14, color: MT.muted70, ...ellipsis }}>{numberName}</span>
-          <Round size={44} label={favLabel} onPress={tv.onToggleFavourite} background={tv.favourite ? MT.accMix(22) : MT.s10}>
-            <span style={{ display: 'flex', color: tv.favourite ? MT.acc : MT.text }}><MIcons.Heart size={22} filled={tv.favourite} /></span>
-          </Round>
-        </div>
-        <div data-testid="phone-title" style={{ fontSize: lt(22, large), fontWeight: 600, lineHeight: 1.2, ...clamp2 }}>{displayTitle(info.now?.title) ?? channel.name}</div>
-        {timeLine ? <div style={{ fontSize: 14, color: MT.muted70, ...ellipsis }}>{timeLine}</div> : null}
-        {nextLine ? <div style={{ fontSize: 14, color: MT.muted, ...ellipsis }}>{nextLine}</div> : null}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <GridBtn label={tt('audioSubs')} onPress={() => setSheet('audio')} />
-          <GridBtn label={qualityLabel} />
-          <GridBtn label={tt('menuChannelDetails')} onPress={tv.onOpenChannelDetails} />
-          <GridBtn label={tt('menuGuide')} onPress={tv.onOpenGuide} />
-          {sourcesLabel ? <GridBtn label={sourcesLabel} onPress={() => setSheet('sources')} testId="phone-sources" /> : null}
-          {sportHere ? <GridBtn label={tt('sportMatches')} onPress={() => setSheet('matches')} testId="phone-matches" /> : null}
-        </div>
-        <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{tt('zapList')}</div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {/* Raderna får flexShrink 0: kolumnen rullar, och under en lång zap-lista
+          tryckte flexboxen annars ihop titeln (overflow: hidden via clamp2) till
+          0 px — kvar blev bara luckan runt den (Jerry 2026-12-01, "ihoptryckt"). */}
+      <div data-testid="phone-info" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 16, paddingTop: 12, paddingBottom: `calc(16px + ${MT.SAFE_BOTTOM})`, display: 'flex', flexDirection: 'column', gap: 10, background: MT.bg, color: MT.text, fontFamily: MT.font }}>
+        {large.active ? (
+          // Synläget: ord i stället för ikoner — tydlighet före yta.
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, flexShrink: 0 }}>
+            {actions.map((a) => <GridBtn key={a.key} label={a.long} onPress={a.run} testId={a.testId} />)}
+          </div>
+        ) : (
+          <div data-testid="phone-actions" style={{ display: 'grid', gridTemplateColumns: `repeat(${actions.length}, 1fr)`, gap: 10, flexShrink: 0 }}>
+            {actions.map((a) => <ActionBtn key={a.key} action={a} />)}
+          </div>
+        )}
+        {/* Bara programmets titel: utan programinformation hade raden upprepat
+            kanalnamnet, som redan står i kanalraden ovanför. */}
+        {nowTitle ? <div data-testid="phone-title" style={{ fontSize: lt(22, large), fontWeight: 600, lineHeight: 1.2, flexShrink: 0, ...clamp2 }}>{nowTitle}</div> : null}
+        {timeLine ? <div style={{ fontSize: 14, color: MT.muted70, flexShrink: 0, ...ellipsis }}>{timeLine}</div> : null}
+        {nextLine ? <div style={{ fontSize: 14, color: MT.muted, flexShrink: 0, ...ellipsis }}>{nextLine}</div> : null}
+        <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4, flexShrink: 0 }}>{tt('zapList')}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
           {zap.map((entry) => (
             <MobileChannelRow
               key={channelKey(entry.channel)}
@@ -358,6 +391,18 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
       </div>
       {sheetNode}
     </>
+  )
+}
+
+interface PhoneAction { key: string; short: string; long: string; icon: ReactNode; run: () => void; testId?: string }
+
+/** Knappraden under videon: hela cellen är tryckbar, ikonen i en rundad ruta och kort etikett under. */
+function ActionBtn({ action }: { action: PhoneAction }) {
+  return (
+    <div {...station(action.run, undefined, { 'aria-label': action.long })} data-testid={action.testId} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, cursor: 'pointer', minWidth: 0 }}>
+      <span style={{ width: '100%', height: 48, borderRadius: 14, background: MT.s10, color: MT.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{action.icon}</span>
+      <span style={{ fontSize: 11.5, color: MT.muted70, maxWidth: '100%', ...ellipsis }}>{action.short}</span>
+    </div>
   )
 }
 

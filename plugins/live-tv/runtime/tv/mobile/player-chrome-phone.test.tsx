@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { channelKey } from '../../live-tv-data'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-types'
-import { TvPlayerChromePhone } from './player-chrome-phone'
+import { TvPlayerChromePhone, phoneBarHeight } from './player-chrome-phone'
 
 const now = Date.now()
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -40,10 +40,23 @@ describe('TvPlayerChromePhone · porträtt', () => {
     expect(screen.queryByTestId('phone-landscape')).toBeNull()
     expect(screen.getByTestId('phone-info')).toBeInTheDocument()
     expect(screen.getAllByTestId('mobile-channel-row')).toHaveLength(3)
-    expect(screen.getByText('Channel details')).toBeInTheDocument()
-    expect(screen.getByText('Audio & subs')).toBeInTheDocument()
+    expect(screen.getByLabelText('Channel details')).toBeInTheDocument()
+    expect(screen.getByLabelText('Audio & subs')).toBeInTheDocument()
     expect(screen.getByText('Channels')).toBeInTheDocument()
     expect(screen.getByText('2 · B')).toBeInTheDocument()
+  })
+  it('utan programinformation ingen titelrad — kanalnamnet står redan i kanalraden (Jerry 2026-12-01)', () => {
+    render(
+      <TvPlayerChromePhone channel={channels[0]} tv={tv()} controls={controls()} paused={false} onTogglePause={vi.fn()} onClose={vi.fn()} landscape={false} />,
+    )
+    expect(screen.queryByTestId('phone-title')).toBeNull()
+    expect(screen.getByText('2 · A')).toBeInTheDocument()
+  })
+  it('infokolumnens rader krymper aldrig (titeln trycktes förut ihop till 0 px under en lång zap-lista)', () => {
+    mount()
+    const info = screen.getByTestId('phone-info')
+    expect(info.style.gap).toBe('10px')
+    for (const child of Array.from(info.children) as HTMLElement[]) expect(child.style.flexShrink, child.textContent ?? '').toBe('0')
   })
   it('titeln får två rader (clamp2), inte ellips', () => {
     mount()
@@ -59,28 +72,51 @@ describe('TvPlayerChromePhone · porträtt', () => {
     fireEvent.click(rows[2])
     expect(t.onSwitchChannel).toHaveBeenCalledWith(channels[1])
   })
-  it('knapprutnätet: Auto är aria-disabled, Channel info och Guide ropar skalet', () => {
+  // Designen 2026-12-01 (Jerry, förhandsvisad på telefon): kanalraden ovanför
+  // videon, tre jämnbreda knappar under den, kvaliteten som etikett.
+  it('kanalraden står ovanför videon: logga, nr · namn, kvalitetsetikett och hjärta', () => {
+    const t = tv()
+    mount({ tv: t })
+    const bar = screen.getByTestId('phone-channel-bar')
+    expect(bar).toHaveTextContent('2 · B')
+    expect(bar).toHaveTextContent('HD')
+    expect(bar.style.order).toBe('-1')
+    expect(screen.getByTestId('phone-info')).not.toContainElement(bar)
+    fireEvent.click(within(bar).getByLabelText('Add to favourites'))
+    expect(t.onToggleFavourite).toHaveBeenCalled()
+  })
+  it('raden håller avstånd till statusfält och kamera, och överlägget börjar under den', () => {
+    // happy-dom tappar calc()/env() ur inline-stilar — höjden prövas på funktionen.
+    expect(phoneBarHeight(false)).toBe('calc(60px + max(0px, var(--android-inset-top, 0px), env(safe-area-inset-top, 0px)))')
+    expect(phoneBarHeight(true)).toContain('76px')
+    mount()
+    expect(screen.getByTestId('phone-stage-tap').style.top).toBe(screen.getByTestId('phone-channel-bar').style.height)
+  })
+  it('knappraden: Ljud, Guide och Info fyller raden; Info och Guide ropar skalet', () => {
     const t = tv({ quality: null })
     mount({ tv: t })
-    const auto = screen.getByText('Auto')
-    expect(auto.closest('[aria-disabled]')).not.toBeNull()
-    fireEvent.click(screen.getByText('Channel details'))
+    const actions = screen.getByTestId('phone-actions')
+    expect(actions.style.gridTemplateColumns).toBe('repeat(3, 1fr)')
+    expect(actions).toHaveTextContent('Audio')
+    fireEvent.click(within(actions).getByLabelText('Channel details'))
     expect(t.onOpenChannelDetails).toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Guide (now / next)'))
+    fireEvent.click(within(actions).getByLabelText('Guide (now / next)'))
     expect(t.onOpenGuide).toHaveBeenCalled()
+    // Kvaliteten var aldrig en knapp — nu en etikett i kanalraden.
+    expect(within(screen.getByTestId('phone-channel-bar')).getByText('Auto')).toBeInTheDocument()
   })
   it('Audio & subs öppnar ett ark med bildförhållande och ljud av; Escape stänger arket, inte spelaren', () => {
     const c = controls()
     const onClose = vi.fn()
     mount({ controls: c, onClose })
-    fireEvent.click(screen.getByText('Audio & subs'))
+    fireEvent.click(screen.getByLabelText('Audio & subs'))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('Aspect ratio: Auto')
     expect(dialog).toHaveTextContent('Mute')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Audio & subs'))
+    fireEvent.click(screen.getByLabelText('Audio & subs'))
     fireEvent.click(screen.getByText('Mute'))
     expect(c.onToggleMute).toHaveBeenCalled()
     fireEvent.keyDown(window, { key: 'Escape' })

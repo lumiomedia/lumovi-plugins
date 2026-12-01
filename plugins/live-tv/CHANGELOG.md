@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.2
+
+- Phone player: the channel name and the favourite heart now sit above the video, with room for the status bar and camera cut-out. Audio, Guide and Info are three buttons that fill the row under the video; the picture quality is a small tag next to the channel name. The channel list starts much higher up.
+- The programme title no longer collapses to nothing under a long channel list, and a channel without programme information does not repeat its name as a title.
+- The channel list under the player is tighter, and a channel without programme information no longer shows "No programme information".
+
 ## 0.25.1
 
 - Sport: no kick-off notice for a replay of a match that was shown live on an earlier day. A broadcast without the live marker of a followed match that has already been shown live (within the last five days) now counts as a replay, also when the guide does not say so. Same for automatic recordings.

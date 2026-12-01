@@ -40,4 +40,7 @@ export const MIcons = {
   ListHandle: ({ size = 22 }: IconProps) => svg(size, <><path d="M7 7h10M7 12h10M7 17h10" /></>),
   Plus: ({ size = 22 }: IconProps) => svg(size, <path d="M12 5v14M5 12h14" />),
   X: ({ size = 22 }: IconProps) => svg(size, <path d="M6 6l12 12M18 6 6 18" />),
+  Headphones: ({ size = 22 }: IconProps) => svg(size, <><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><rect x="3" y="14" width="4" height="7" rx="2" /><rect x="17" y="14" width="4" height="7" rx="2" /></>),
+  Info: ({ size = 22 }: IconProps) => svg(size, <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>),
+  Stack: ({ size = 22 }: IconProps) => svg(size, <><path d="m12 4 8 4-8 4-8-4z" /><path d="m4 12 8 4 8-4M4 16l8 4 8-4" /></>),
 }

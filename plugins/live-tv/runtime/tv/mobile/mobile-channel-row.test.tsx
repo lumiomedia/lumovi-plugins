@@ -66,3 +66,17 @@ describe('MobileChannelRow', () => {
     }
   })
 })
+
+describe('zap-varianten (spelarens kanallista, Jerry 2026-12-01)', () => {
+  it('tätare rader och ingen tom programrad när programinformation saknas', () => {
+    render(<MobileChannelRow channel={{ name: 'SVT1', logo: null, group: 'Sweden', url: 'http://x/1', tvgId: null }} number={1} now={{ now: null, next: null, later: null }} nowMs={Date.now()} locale="en-GB" variant="zap" noProgrammeLabel="No programme information" onPress={() => {}} />)
+    const row = screen.getByTestId('mobile-channel-row')
+    expect(row.style.padding).toBe('8px 0px')
+    expect(row.style.minHeight).toBe('48px')
+    expect(row).not.toHaveTextContent('No programme information')
+  })
+  it('guidelistan visar fortfarande texten', () => {
+    render(<MobileChannelRow channel={{ name: 'SVT1', logo: null, group: 'Sweden', url: 'http://x/1', tvgId: null }} number={1} now={{ now: null, next: null, later: null }} nowMs={Date.now()} locale="en-GB" variant="guide" noProgrammeLabel="No programme information" onPress={() => {}} />)
+    expect(screen.getByTestId('mobile-channel-row')).toHaveTextContent('No programme information')
+  })
+})

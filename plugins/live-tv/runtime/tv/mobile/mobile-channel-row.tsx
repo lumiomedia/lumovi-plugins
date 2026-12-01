@@ -43,7 +43,8 @@ const twoLines: CSSProperties = { minWidth: 0, overflow: 'hidden', display: '-we
 export function MobileChannelRow({ channel, number, now, nowMs, locale, pinned = false, locked = false, variant = 'guide', noProgrammeLabel, onPress, onLongPress, init, testId = 'mobile-channel-row' }: MobileChannelRowProps) {
   const { tt } = useTvText()
   const logo = variant === 'zap' ? { w: 48, h: 32 } : { w: 56, h: 38 }
-  const minHeight = variant === 'zap' ? 56 : 68
+  // Zap-listan i spelaren: tätare (Jerry 2026-12-01).
+  const minHeight = variant === 'zap' ? 48 : 68
   const minutes = now.now ? Math.max(0, Math.round((now.now.stop - nowMs) / 60_000)) : 0
   // Synläget: större text, och namn/program får två rader i stället för
   // ellips — med stor text syntes annars bara "US: ES…" (S26 Ultra, 2026-11-28).
@@ -53,7 +54,7 @@ export function MobileChannelRow({ channel, number, now, nowMs, locale, pinned =
     <div
       data-testid={testId}
       {...station(onPress, onLongPress, init ? { 'data-init': '' } : undefined)}
-      style={{ minHeight, padding: '12px 0', display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: 'pointer' }}
+      style={{ minHeight, padding: variant === 'zap' ? '8px 0' : '12px 0', display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: 'pointer' }}
     >
       <span style={{ width: variant === 'zap' ? 22 : 26, flexShrink: 0, textAlign: 'right', fontSize: 14, color: MT.dim, fontVariantNumeric: 'tabular-nums' }}>{number ?? ''}</span>
       <MobileLogo channel={channel} width={logo.w} height={logo.h} />
@@ -82,7 +83,8 @@ export function MobileChannelRow({ channel, number, now, nowMs, locale, pinned =
           </>
         ) : (
           <>
-            <div style={{ fontSize: lt(14, large), color: MT.dim, ...clip }}>{noProgrammeLabel}</div>
+            {/* Zap-listan: en tom programrad säger inget, gruppraden räcker. */}
+            {variant === 'zap' ? null : <div style={{ fontSize: lt(14, large), color: MT.dim, ...clip }}>{noProgrammeLabel}</div>}
             <div style={{ fontSize: lt(13, large), color: MT.faint, ...clip }}>{[channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')}</div>
           </>
         )}
