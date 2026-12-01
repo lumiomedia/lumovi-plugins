@@ -10,6 +10,7 @@ import {
 import { IMPORT_URL } from './import-card'
 import { buildTvRows } from './rows'
 import { WetrakrOnboardingCard } from './onboarding-card'
+import { DETAILS_ACTION } from './details-action'
 import { WetrakrDetailsButton } from './details-panel'
 import { WetrakrSettingsSection, WetrakrSyncSection } from './settings-section'
 import { S } from './strings'
@@ -62,7 +63,7 @@ export const WetrakrPlugin: LumioPlugin = {
     ctx.registerListSource?.({ id: 'wetrakr', label: S.listSourceLabel, ...listSource })
     ctx.registerCalendarSource?.({ id: 'wetrakr', label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) })
     // Steg 3: betyg, favorit, listor, anteckning, samling och kommentarer på detaljsidan.
-    ctx.registerMediaDetailsAction({ id: 'wetrakr-details', label: S.pluginName, Button: WetrakrDetailsButton })
+    ctx.registerMediaDetailsAction({ ...DETAILS_ACTION, Button: WetrakrDetailsButton })
     ctx.registerSettingsSection({
       id: 'wetrakr',
       label: S.pluginName,

@@ -13326,7 +13326,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -15593,6 +15592,10 @@
     if (host) host();
     else notifyPluginRegistryChanged();
   }
+  function getTvKeyboardPanel() {
+    if (typeof window === "undefined") return null;
+    return window.__lumioPluginRuntime?.components?.TvKeyboardPanel ?? null;
+  }
   function waitForStartIdle2() {
     const host = typeof window !== "undefined" ? window.__lumioPluginRuntime?.sdk?.waitForStartIdle : void 0;
     return host ? host() : waitForStartIdle();
@@ -16322,6 +16325,8 @@
     panelNote: { en: "Private note", sv: "Privat anteckning", de: "Private Notiz", fr: "Note priv\xE9e", es: "Nota privada" },
     panelNoteHint: { en: "Only you can read it.", sv: "Bara du kan l\xE4sa den.", de: "Nur du kannst sie lesen.", fr: "Vous seul pouvez la lire.", es: "Solo t\xFA puedes leerla." },
     panelNoteShow: { en: "Show note", sv: "Visa anteckning", de: "Notiz zeigen", fr: "Afficher la note", es: "Ver nota" },
+    panelNoteEdit: { en: "Write note", sv: "Skriv anteckning", de: "Notiz schreiben", fr: "\xC9crire une note", es: "Escribir nota" },
+    panelNoteNone: { en: "No note yet.", sv: "Ingen anteckning \xE4n.", de: "Noch keine Notiz.", fr: "Pas encore de note.", es: "A\xFAn no hay nota." },
     panelNoteSpoiler: { en: "Contains spoilers", sv: "Inneh\xE5ller spoilers", de: "Enth\xE4lt Spoiler", fr: "Contient des spoilers", es: "Contiene spoilers" },
     panelSave: { en: "Save", sv: "Spara", de: "Speichern", fr: "Enregistrer", es: "Guardar" },
     panelRemove: { en: "Remove", sv: "Ta bort", de: "Entfernen", fr: "Supprimer", es: "Eliminar" },
@@ -18974,6 +18979,9 @@
     ] });
   }
 
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-action.ts
+  var DETAILS_ACTION = { id: "wetrakr-details", label: S.pluginName, tv: true };
+
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
   init_react_shim();
   var import_react_dom7 = __toESM(require_react_dom(), 1);
@@ -19170,6 +19178,66 @@
     return words.other(name);
   }
 
+  // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/panel-layout.ts
+  var SHEET_MAX_WIDTH = 640;
+  function panelLayout({ tv, viewportWidth }) {
+    if (tv) return "tv";
+    return viewportWidth < SHEET_MAX_WIDTH ? "sheet" : "dialog";
+  }
+  function stationProps(layout, options = {}) {
+    if (layout !== "tv") return {};
+    return options.init ? { "data-f": "", "data-init": "" } : { "data-f": "" };
+  }
+  function initialRatingFocus(rating) {
+    return rating ?? 1;
+  }
+  function panelSheetStyle(layout) {
+    const overlay = {
+      position: "fixed",
+      inset: 0,
+      zIndex: 2e3,
+      background: "rgba(2,6,23,.6)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: layout === "sheet" ? "flex-end" : "center",
+      padding: layout === "sheet" ? 0 : 16
+    };
+    const base = {
+      overflowY: "auto",
+      background: "#0f1422",
+      border: "1px solid rgba(255,255,255,.08)",
+      display: "flex",
+      flexDirection: "column",
+      gap: 16
+    };
+    if (layout === "sheet") {
+      return {
+        overlay,
+        box: {
+          ...base,
+          width: "100%",
+          maxHeight: "88dvh",
+          borderRadius: "18px 18px 0 0",
+          borderBottom: "none",
+          padding: "18px 18px 0",
+          paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))"
+        }
+      };
+    }
+    if (layout === "tv") {
+      return {
+        overlay,
+        box: { ...base, width: "min(44rem, 100%)", maxHeight: "88vh", borderRadius: 22, padding: "1.75rem", gap: "1.25rem" }
+      };
+    }
+    return { overlay, box: { ...base, width: "min(520px, 100%)", maxHeight: "85vh", borderRadius: 18, padding: 20 } };
+  }
+  function isPanelBackKey({ key, layout, keyboardOpen, inTextField }) {
+    if (keyboardOpen) return false;
+    if (key === "Escape") return true;
+    return key === "Backspace" && layout === "tv" && !inTextField;
+  }
+
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/details-panel.tsx
   init_jsx_runtime_shim();
   var ERRORS = {
@@ -19179,89 +19247,149 @@
     "note-empty": S.panelErrorNoteEmpty,
     load: S.panelErrorLoad
   };
-  function WetrakrDetailsButton({ item, className }) {
+  var FONT = { label: "var(--st-label)", small: "var(--st-small)", body: "var(--st-body)", h3: "var(--st-h3)" };
+  function useViewportWidth() {
+    return useSyncExternalStore(
+      (notify2) => {
+        window.addEventListener("resize", notify2);
+        return () => window.removeEventListener("resize", notify2);
+      },
+      () => window.innerWidth,
+      () => 1024
+    );
+  }
+  function WetrakrDetailsButton({ item, className, tvFocusProps }) {
     const { lang } = useLang();
     const ref = useMemo(() => titleRef(item), [item]);
     const [open2, setOpen] = useState(false);
+    const opener = useRef(null);
+    const tv = tvFocusProps != null;
     if (!ref) return null;
+    const close = () => {
+      setOpen(false);
+      if (tv) requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+    };
+    const style = tv ? { height: "2.5rem", borderRadius: 999, padding: "0 1.1rem", fontSize: FONT.body, fontWeight: 600, color: "#fff", background: "rgba(252,252,255,.08)", border: "none", cursor: "pointer" } : { borderRadius: 999, padding: "6px 14px", fontSize: FONT.small, fontWeight: 600, color: "#fff", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" };
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(
         "button",
         {
+          ref: opener,
           type: "button",
           className,
           "data-wetrakr-details": "",
+          ...tvFocusProps ?? {},
           onClick: () => setOpen(true),
-          style: { borderRadius: 999, padding: "6px 14px", fontSize: 13, fontWeight: 600, color: "#fff", background: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" },
+          style,
           children: resolvePluginText(S.panelOpen, lang)
         }
       ),
-      open2 ? (0, import_react_dom7.createPortal)(/* @__PURE__ */ jsx(Panel, { tmdbId: ref.tmdbId, kind: ref.kind, title: item.title, onClose: () => setOpen(false) }), document.body) : null
+      open2 ? (0, import_react_dom7.createPortal)(/* @__PURE__ */ jsx(Panel, { tmdbId: ref.tmdbId, kind: ref.kind, title: item.title, tv, onClose: close }), document.body) : null
     ] });
   }
   var stop = (event) => event.stopPropagation();
-  function Panel({ tmdbId, kind, title, onClose }) {
+  var isTextField = (target) => {
+    const el = target;
+    return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+  };
+  function Panel({ tmdbId, kind, title, tv, onClose }) {
     const { lang } = useLang();
     const tx = (text2) => resolvePluginText(text2, lang);
+    const layout = panelLayout({ tv, viewportWidth: useViewportWidth() });
     const authed = useSyncExternalStore(onAuthChanged, hasAuth, hasAuth);
     const controller = useMemo(
       () => createPanelController({ api: titleApi, ref: { tmdbId, kind }, forgetLists }),
       [tmdbId, kind]
     );
     const state2 = useSyncExternalStore(controller.subscribe, controller.get, controller.get);
+    const [keyboardOpen, setKeyboardOpen] = useState(false);
+    const box = useRef(null);
     useEffect(() => {
       if (authed) void controller.open();
     }, [controller, authed]);
     useEffect(() => {
       const onKey = (event) => {
-        if (event.key !== "Escape") return;
+        if (!isPanelBackKey({ key: event.key, layout, keyboardOpen, inTextField: isTextField(event.target) })) return;
         event.preventDefault();
         event.stopPropagation();
         onClose();
       };
       window.addEventListener("keydown", onKey, true);
       return () => window.removeEventListener("keydown", onKey, true);
-    }, [onClose]);
-    return /* @__PURE__ */ jsx(
+    }, [onClose, layout, keyboardOpen]);
+    const loaded2 = state2.title != null;
+    useEffect(() => {
+      if (layout !== "tv" || keyboardOpen) return;
+      const init = box.current?.querySelector("[data-init]");
+      init?.focus({ preventScroll: true });
+    }, [layout, loaded2, authed, keyboardOpen]);
+    const { overlay, box: boxStyle } = panelSheetStyle(layout);
+    const Keyboard = layout === "tv" ? getTvKeyboardPanel() : null;
+    return /* @__PURE__ */ jsxs(
       "div",
       {
         "data-wetrakr-panel": "",
+        "data-wetrakr-layout": layout,
+        ...layout === "tv" ? { "data-panel-root": "" } : {},
         onClick: onClose,
         onWheel: stop,
         onPointerDown: stop,
         onTouchStart: stop,
         onTouchMove: stop,
         onKeyDown: stop,
-        style: { position: "fixed", inset: 0, zIndex: 2e3, background: "rgba(2,6,23,.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 },
-        children: /* @__PURE__ */ jsxs(
-          "div",
-          {
-            role: "dialog",
-            "aria-label": `WeTrakr \xB7 ${title}`,
-            onClick: (event) => event.stopPropagation(),
-            style: { width: "min(520px, 100%)", maxHeight: "85vh", overflowY: "auto", borderRadius: 18, background: "#0f1422", border: "1px solid rgba(255,255,255,.08)", padding: 20, display: "flex", flexDirection: "column", gap: 16, color: TOKENS.text },
-            children: [
-              /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }, children: [
-                /* @__PURE__ */ jsxs("div", { children: [
-                  /* @__PURE__ */ jsx("div", { style: { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: TOKENS.textDim }, children: "WeTrakr" }),
-                  /* @__PURE__ */ jsx("div", { style: { fontSize: 17, fontWeight: 600 }, children: title })
+        style: overlay,
+        children: [
+          /* @__PURE__ */ jsxs(
+            "div",
+            {
+              ref: box,
+              role: "dialog",
+              "aria-modal": "true",
+              "aria-label": `WeTrakr \xB7 ${title}`,
+              onClick: (event) => event.stopPropagation(),
+              style: { ...boxStyle, color: TOKENS.text },
+              children: [
+                /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }, children: [
+                  /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
+                    /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.label, letterSpacing: ".14em", textTransform: "uppercase", color: TOKENS.textDim }, children: "WeTrakr" }),
+                    /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.h3, fontWeight: 600, overflowWrap: "anywhere" }, children: title })
+                  ] }),
+                  /* @__PURE__ */ jsx(Pill, { layout, init: !loaded2 || !authed, onClick: onClose, children: tx(S.panelClose) })
                 ] }),
-                /* @__PURE__ */ jsx(PillBtn, { onClick: onClose, children: tx(S.panelClose) })
-              ] }),
-              !authed ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNotConnected) }) : /* @__PURE__ */ jsx(Body, { state: state2, controller, tx, lang })
-            ]
-          }
-        )
+                !authed ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNotConnected) }) : /* @__PURE__ */ jsx(Body, { state: state2, controller, tx, lang, layout, onEditNote: Keyboard ? () => setKeyboardOpen(true) : null })
+              ]
+            }
+          ),
+          Keyboard && keyboardOpen ? (
+            // Barn till överlägget (position: fixed) — tangentbordspanelen är
+            // absolut placerad och täcker då hela skärmen, inte bara rutans
+            // rullade del. Den äger Bakåt och Backspace medan den är öppen.
+            /* @__PURE__ */ jsx("div", { onClick: (event) => event.stopPropagation(), children: /* @__PURE__ */ jsx(
+              Keyboard,
+              {
+                title: tx(S.panelNote),
+                hint: tx(S.panelNoteHint),
+                initial: state2.note.draftText,
+                maxLength: 1e4,
+                onDone: (value) => {
+                  controller.editNote(value);
+                  setKeyboardOpen(false);
+                },
+                onClose: () => setKeyboardOpen(false)
+              }
+            ) })
+          ) : null
+        ]
       }
     );
   }
-  function Body({ state: state2, controller, tx, lang }) {
+  function Body({ state: state2, controller, tx, lang, layout, onEditNote }) {
     if (state2.phase === "loading" || state2.phase === "idle") return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelLoading) });
     if (state2.phase === "missing") return /* @__PURE__ */ jsx(Muted, { children: tx(S.panelMissing) });
     if (state2.phase === "error" || !state2.title) {
       return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }, children: [
         /* @__PURE__ */ jsx(Muted, { children: tx(ERRORS[state2.error ?? "load"] ?? S.panelErrorLoad) }),
-        /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+        /* @__PURE__ */ jsx(Pill, { layout, onClick: () => {
           void controller.open();
         }, children: tx(S.panelRetry) })
       ] });
@@ -19269,9 +19397,12 @@
     const t = state2.title;
     const number = (n2, digits = 0) => n2.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
     const errorText = state2.error ? tx(ERRORS[state2.error] ?? S.panelErrorGeneric) : null;
+    const focusRating = initialRatingFocus(t.mine.rating);
+    const rateSize = layout === "tv" ? "2.75rem" : layout === "sheet" ? 40 : 34;
+    const tvEditing = layout === "tv";
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      errorText ? /* @__PURE__ */ jsx("div", { role: "alert", style: { fontSize: 12.5, color: "#ff8a96" }, children: errorText }) : null,
-      t.community ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelCommunity), children: /* @__PURE__ */ jsxs("div", { style: { fontSize: 15 }, children: [
+      errorText ? /* @__PURE__ */ jsx("div", { role: "alert", style: { fontSize: FONT.small, color: "#ff8a96" }, children: errorText }) : null,
+      t.community ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelCommunity), children: /* @__PURE__ */ jsxs("div", { style: { fontSize: FONT.h3 }, children: [
         "\u2605 ",
         number(t.community.rating, 1),
         " \xB7 ",
@@ -19282,83 +19413,73 @@
           "button",
           {
             type: "button",
+            ...stationProps(layout, { init: value === focusRating }),
             "data-wetrakr-rate": value,
             "aria-pressed": t.mine.rating === value,
             disabled: state2.writing.rating,
             onClick: () => {
               void controller.rate(value);
             },
-            style: { width: 34, height: 34, borderRadius: 999, cursor: "pointer", fontWeight: 600, border: "1px solid rgba(255,255,255,.14)", color: "#fff", background: t.mine.rating != null && value <= t.mine.rating ? "rgba(245,197,24,.85)" : "rgba(255,255,255,.05)" },
+            style: { width: rateSize, height: rateSize, borderRadius: 999, cursor: "pointer", fontSize: FONT.body, fontWeight: 600, border: "1px solid rgba(255,255,255,.14)", color: "#fff", background: t.mine.rating != null && value <= t.mine.rating ? "rgba(245,197,24,.85)" : "rgba(255,255,255,.05)" },
             children: value
           },
           value
         )) }),
         /* @__PURE__ */ jsx(Muted, { children: tx(S.panelRatingHint) })
       ] }),
-      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelFavorite), children: /* @__PURE__ */ jsxs(
-        "button",
-        {
-          type: "button",
-          "data-wetrakr-favorite": "",
-          "aria-pressed": t.mine.favorite,
-          disabled: state2.writing.favorite,
-          onClick: () => {
-            void controller.toggleFavorite();
-          },
-          style: { alignSelf: "flex-start", borderRadius: 999, padding: "6px 14px", cursor: "pointer", color: "#fff", border: "1px solid rgba(255,255,255,.14)", background: t.mine.favorite ? "rgba(255,90,106,.8)" : "rgba(255,255,255,.05)" },
-          children: [
-            t.mine.favorite ? "\u2665" : "\u2661",
-            " ",
-            tx(S.panelFavorite)
-          ]
-        }
-      ) }),
-      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelLists), children: t.lists.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoLists) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-        t.lists.map((list) => /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13.5, cursor: "pointer" }, children: [
-          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: list.included, disabled: state2.busy, onChange: () => controller.toggleList(list.id) }),
-          list.name
-        ] }, list.id)),
-        state2.listsDirty ? /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelFavorite), children: /* @__PURE__ */ jsx(Toggle, { layout, pressed: t.mine.favorite, disabled: state2.writing.favorite, onClick: () => {
+        void controller.toggleFavorite();
+      }, activeColor: "rgba(255,90,106,.8)", marker: t.mine.favorite ? "\u2665" : "\u2661", dataAttr: "data-wetrakr-favorite", children: tx(S.panelFavorite) }) }),
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelLists), children: t.lists.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoLists) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }, children: [
+        t.lists.map((list) => /* @__PURE__ */ jsx(Toggle, { layout, pressed: list.included, disabled: state2.busy, onClick: () => controller.toggleList(list.id), marker: list.included ? "\u2713" : "+", dataAttr: "data-wetrakr-list", children: list.name }, list.id)),
+        state2.listsDirty ? /* @__PURE__ */ jsx(Pill, { layout, accent: true, onClick: () => {
           void controller.saveLists();
         }, children: tx(S.panelSaveLists) }) : null
       ] }) }),
-      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelNote), children: !state2.note.loaded ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+      /* @__PURE__ */ jsx(Section2, { label: tx(S.panelNote), children: !state2.note.loaded ? /* @__PURE__ */ jsx(Pill, { layout, onClick: () => {
         void controller.openNote();
-      }, children: tx(S.panelNoteShow) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-        /* @__PURE__ */ jsx(
+      }, children: tx(S.panelNoteShow) }) : /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }, children: [
+        tvEditing ? (
+          // Fjärren: texten visas, och skrivs med appens TV-tangentbord.
+          // En äldre värd utan tangentbordet visar bara texten.
+          /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.body, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: state2.note.draftText ? TOKENS.text : TOKENS.textMute }, children: state2.note.draftText || tx(S.panelNoteNone) }),
+            onEditNote ? /* @__PURE__ */ jsx(Pill, { layout, onClick: onEditNote, children: tx(S.panelNoteEdit) }) : null
+          ] })
+        ) : /* @__PURE__ */ jsx(
           "textarea",
           {
             value: state2.note.draftText,
             maxLength: 1e4,
+            "aria-label": tx(S.panelNote),
             onChange: (event) => controller.editNote(event.target.value),
             rows: 3,
-            style: { width: "100%", borderRadius: 10, padding: 10, background: "rgba(255,255,255,.05)", color: "#fff", border: "1px solid rgba(255,255,255,.1)", fontSize: 13.5 }
+            style: { width: "100%", boxSizing: "border-box", borderRadius: 10, padding: 10, background: "rgba(255,255,255,.05)", color: "#fff", border: "1px solid rgba(255,255,255,.1)", fontSize: FONT.body }
           }
         ),
-        /* @__PURE__ */ jsxs("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12.5 }, children: [
-          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: state2.note.draftSpoiler, onChange: (event) => controller.setNoteSpoiler(event.target.checked) }),
-          tx(S.panelNoteSpoiler)
-        ] }),
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8 }, children: [
-          /* @__PURE__ */ jsx(PillBtn, { variant: "accent", onClick: () => {
-            void controller.saveNote();
-          }, children: tx(S.panelSave) }),
-          state2.note.text ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
-            void controller.removeNote();
-          }, children: tx(S.panelRemove) }) : null
-        ] }),
+        !tvEditing || onEditNote ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(Toggle, { layout, pressed: state2.note.draftSpoiler, onClick: () => controller.setNoteSpoiler(!state2.note.draftSpoiler), marker: state2.note.draftSpoiler ? "\u2713" : "+", dataAttr: "data-wetrakr-note-spoiler", children: tx(S.panelNoteSpoiler) }),
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+            /* @__PURE__ */ jsx(Pill, { layout, accent: true, onClick: () => {
+              void controller.saveNote();
+            }, children: tx(S.panelSave) }),
+            state2.note.text ? /* @__PURE__ */ jsx(Pill, { layout, onClick: () => {
+              void controller.removeNote();
+            }, children: tx(S.panelRemove) }) : null
+          ] })
+        ] }) : null,
         /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoteHint) })
       ] }) }),
       t.collection ? /* @__PURE__ */ jsxs(Section2, { label: tx(S.panelCollection), children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5 }, children: fill2(tx(S.panelCollectionProgress), { w: t.collection.watched, r: t.collection.released }) }),
-        t.collection.status !== "planning" && t.collection.status !== "watched" ? /* @__PURE__ */ jsx(PillBtn, { onClick: () => {
+        /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.body }, children: fill2(tx(S.panelCollectionProgress), { w: t.collection.watched, r: t.collection.released }) }),
+        t.collection.status !== "planning" && t.collection.status !== "watched" ? /* @__PURE__ */ jsx(Pill, { layout, onClick: () => {
           void controller.planCollection();
         }, children: tx(S.panelPlanCollection) }) : null
       ] }) : null,
       state2.comments?.enabled ? /* @__PURE__ */ jsx(Section2, { label: tx(S.panelComments), children: state2.comments.comments.length === 0 ? /* @__PURE__ */ jsx(Muted, { children: tx(S.panelNoComments) }) : state2.comments.comments.map((comment) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,.035)" }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 12, fontWeight: 600, color: TOKENS.textMute }, children: comment.author }),
-        comment.spoiler && !state2.revealed.has(String(comment.id)) ? /* @__PURE__ */ jsx(SpoilerButton, { label: tx(S.panelSpoiler), onReveal: () => controller.reveal(comment.id) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: 13.5, lineHeight: 1.45, whiteSpace: "pre-wrap" }, children: comment.parts.map((part, index2) => part.spoiler && !state2.revealed.has(`${comment.id}:${index2}`) ? /* @__PURE__ */ jsx(SpoilerButton, { inline: true, label: tx(S.panelSpoiler), onReveal: () => controller.reveal(`${comment.id}:${index2}`) }, index2) : /* @__PURE__ */ jsx("span", { children: part.text }, index2)) }),
-        /* @__PURE__ */ jsxs(
+        /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.small, fontWeight: 600, color: TOKENS.textMute }, children: comment.author }),
+        comment.spoiler && !state2.revealed.has(String(comment.id)) ? /* @__PURE__ */ jsx(SpoilerButton, { layout, label: tx(S.panelSpoiler), onReveal: () => controller.reveal(comment.id) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.body, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: comment.parts.map((part, index2) => part.spoiler && !state2.revealed.has(`${comment.id}:${index2}`) ? /* @__PURE__ */ jsx(SpoilerButton, { layout, inline: true, label: tx(S.panelSpoiler), onReveal: () => controller.reveal(`${comment.id}:${index2}`) }, index2) : /* @__PURE__ */ jsx("span", { children: part.text }, index2)) }),
+        layout === "tv" ? /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.small, color: TOKENS.textDim }, children: commentCredit(comment.source, lang) }) : /* @__PURE__ */ jsxs(
           "a",
           {
             href: comment.url,
@@ -19366,7 +19487,7 @@
               event.preventDefault();
               void openExternalUrl(comment.url);
             },
-            style: { fontSize: 11.5, color: TOKENS.textDim, cursor: "pointer", alignSelf: "flex-start" },
+            style: { fontSize: FONT.small, color: TOKENS.textDim, cursor: "pointer", alignSelf: "flex-start" },
             children: [
               commentCredit(comment.source, lang),
               " \u2197"
@@ -19374,28 +19495,81 @@
           }
         )
       ] }, comment.id)) }) : null,
-      /* @__PURE__ */ jsx("div", { style: { fontSize: 11.5, color: TOKENS.textDim }, children: tx(S.dataFromWetrakr) })
+      /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.small, color: TOKENS.textDim }, children: tx(S.dataFromWetrakr) })
     ] });
   }
-  function SpoilerButton({ label, onReveal, inline = false }) {
+  function Pill({ layout, onClick, children, accent = false, init = false }) {
     return /* @__PURE__ */ jsx(
       "button",
       {
         type: "button",
+        ...stationProps(layout, { init }),
+        onClick,
+        style: {
+          alignSelf: "flex-start",
+          borderRadius: 999,
+          padding: layout === "tv" ? "0.55rem 1.1rem" : layout === "sheet" ? "10px 16px" : "8px 14px",
+          fontSize: FONT.body,
+          fontWeight: 600,
+          cursor: "pointer",
+          color: "#fff",
+          border: accent ? "none" : "1px solid rgba(255,255,255,.18)",
+          background: accent ? TOKENS.accent : "transparent"
+        },
+        children
+      }
+    );
+  }
+  function Toggle({ layout, pressed, disabled, onClick, children, marker, activeColor = "rgba(255,255,255,.16)", dataAttr }) {
+    return /* @__PURE__ */ jsxs(
+      "button",
+      {
+        type: "button",
+        ...stationProps(layout),
+        ...{ [dataAttr]: "" },
+        "aria-pressed": pressed,
+        disabled,
+        onClick,
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          borderRadius: 999,
+          padding: layout === "tv" ? "0.5rem 1rem" : layout === "sheet" ? "10px 14px" : "6px 14px",
+          fontSize: FONT.body,
+          cursor: "pointer",
+          color: "#fff",
+          border: "1px solid rgba(255,255,255,.14)",
+          background: pressed ? activeColor : "rgba(255,255,255,.05)",
+          textAlign: "left"
+        },
+        children: [
+          /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: marker }),
+          /* @__PURE__ */ jsx("span", { style: { overflowWrap: "anywhere" }, children })
+        ]
+      }
+    );
+  }
+  function SpoilerButton({ layout, label, onReveal, inline = false }) {
+    return /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        ...stationProps(layout),
         onClick: onReveal,
-        style: { display: inline ? "inline" : "block", fontSize: 12.5, color: TOKENS.textDim, background: "rgba(255,255,255,.06)", border: "none", borderRadius: 6, cursor: "pointer", padding: "0 6px" },
+        style: { display: inline ? "inline" : "block", fontSize: FONT.small, color: TOKENS.textDim, background: "rgba(255,255,255,.06)", border: "none", borderRadius: 6, cursor: "pointer", padding: "0 6px" },
         children: label
       }
     );
   }
   function Section2({ label, children }) {
     return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-      /* @__PURE__ */ jsx("div", { style: { fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: TOKENS.textDim }, children: label }),
+      /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.label, letterSpacing: ".1em", textTransform: "uppercase", color: TOKENS.textDim }, children: label }),
       children
     ] });
   }
   function Muted({ children }) {
-    return /* @__PURE__ */ jsx("div", { style: { fontSize: 12.5, color: TOKENS.textMute }, children });
+    return /* @__PURE__ */ jsx("div", { style: { fontSize: FONT.small, color: TOKENS.textMute }, children });
   }
 
   // ../../../lumio-official-plugins/.worktrees/wetrakr/plugins/wetrakr/runtime/index.ts
@@ -19443,7 +19617,7 @@
       ctx.registerTracker?.({ id: "wetrakr", label: S.pluginName, scrobble: scrobbler });
       ctx.registerListSource?.({ id: "wetrakr", label: S.listSourceLabel, ...listSource });
       ctx.registerCalendarSource?.({ id: "wetrakr", label: S.pluginName, loadMovies: (from, to) => calendarSource.loadMovies(from, to) });
-      ctx.registerMediaDetailsAction({ id: "wetrakr-details", label: S.pluginName, Button: WetrakrDetailsButton });
+      ctx.registerMediaDetailsAction({ ...DETAILS_ACTION, Button: WetrakrDetailsButton });
       ctx.registerSettingsSection({
         id: "wetrakr",
         label: S.pluginName,

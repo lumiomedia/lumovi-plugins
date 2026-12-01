@@ -499,6 +499,8 @@ export const S = {
   panelNote: { en: 'Private note', sv: 'Privat anteckning', de: 'Private Notiz', fr: 'Note privée', es: 'Nota privada' },
   panelNoteHint: { en: 'Only you can read it.', sv: 'Bara du kan läsa den.', de: 'Nur du kannst sie lesen.', fr: 'Vous seul pouvez la lire.', es: 'Solo tú puedes leerla.' },
   panelNoteShow: { en: 'Show note', sv: 'Visa anteckning', de: 'Notiz zeigen', fr: 'Afficher la note', es: 'Ver nota' },
+  panelNoteEdit: { en: 'Write note', sv: 'Skriv anteckning', de: 'Notiz schreiben', fr: 'Écrire une note', es: 'Escribir nota' },
+  panelNoteNone: { en: 'No note yet.', sv: 'Ingen anteckning än.', de: 'Noch keine Notiz.', fr: 'Pas encore de note.', es: 'Aún no hay nota.' },
   panelNoteSpoiler: { en: 'Contains spoilers', sv: 'Innehåller spoilers', de: 'Enthält Spoiler', fr: 'Contient des spoilers', es: 'Contiene spoilers' },
   panelSave: { en: 'Save', sv: 'Spara', de: 'Speichern', fr: 'Enregistrer', es: 'Guardar' },
   panelRemove: { en: 'Remove', sv: 'Ta bort', de: 'Entfernen', fr: 'Supprimer', es: 'Eliminar' },
