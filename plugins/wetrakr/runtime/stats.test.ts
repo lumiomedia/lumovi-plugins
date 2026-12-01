@@ -36,13 +36,19 @@ describe('siffrorna', () => {
     expect(calls.sort()).toEqual(Object.keys(all).sort())
   })
 
+  it('läser inte en cache från en äldre version (där antalen kunde vara 0)', async () => {
+    const { stats, store } = setup(all)
+    store.set('wetrakr_list_stats', { at: 1_000_000, stats: { hours: 990, movies: 0, episodes: 0, ratings: 0, favorites: 0, friends: 0 } })
+    expect((await stats.load())?.movies).toBe(1834)
+  })
+
   it('cachas en timme under wetrakr_list_', async () => {
     const { stats, calls, store, state } = setup(all)
     await stats.load()
     state.now += 59 * 60_000
     await stats.load()
     expect(calls).toHaveLength(5)
-    expect([...store.keys()]).toEqual(['wetrakr_list_stats'])
+    expect([...store.keys()]).toEqual(['wetrakr_list_stats_v2'])
     state.now += 2 * 60_000
     await stats.load()
     expect(calls).toHaveLength(10)

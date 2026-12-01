@@ -6,7 +6,7 @@ import { LIST_CACHE_PREFIX } from './list-source'
 
 export interface WetrakrStats { hours: number; movies: number; episodes: number; ratings: number; favorites: number; friends: number }
 
-const KEY = `${LIST_CACHE_PREFIX}stats`
+const KEY = `${LIST_CACHE_PREFIX}stats_v2`
 const TTL = 60 * 60_000
 
 type Obj = Record<string, unknown>

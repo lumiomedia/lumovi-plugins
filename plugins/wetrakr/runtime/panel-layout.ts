@@ -29,21 +29,39 @@ export function initialRatingFocus(rating: number | null): number {
   return rating ?? 1
 }
 
-export function panelSheetStyle(layout: PanelLayout): { overlay: CSSProperties; box: CSSProperties } {
+/**
+ * Sidomenyns glas (Jerry 2026-12-01: "glass, som sidomenyn"): appens egna
+ * klasser (tv-menu-chip.css) — samma tokens och samma reserv vid minskad
+ * genomskinlighet, så panelen följer menyn om glaset ändras. Lagret ligger
+ * bakom rutan i en ram som klipper hörnen: rutan rullar, och ett lager inne i
+ * den hade rullat bort med innehållet.
+ */
+export const GLASS_LAYER_CLASS = 'mc-glass-scope mc-drawer-glass'
+
+export function panelSheetStyle(layout: PanelLayout): { overlay: CSSProperties; frame: CSSProperties; box: CSSProperties } {
   const overlay: CSSProperties = {
     position: 'fixed',
     inset: 0,
     zIndex: 2000,
-    background: 'rgba(2,6,23,.6)',
+    background: 'rgba(2,6,23,.45)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: layout === 'sheet' ? 'flex-end' : 'center',
     padding: layout === 'sheet' ? 0 : 16,
   }
-  const base: CSSProperties = {
+  const frameBase: CSSProperties = {
+    position: 'relative',
+    overflow: 'hidden',
+    isolation: 'isolate',
+    display: 'flex',
+    border: '1px solid rgba(255,255,255,.1)',
+    boxShadow: '0 26px 54px rgba(4,5,9,.42)',
+  }
+  const boxBase: CSSProperties = {
+    flex: 1,
+    minHeight: 0,
     overflowY: 'auto',
-    background: '#0f1422',
-    border: '1px solid rgba(255,255,255,.08)',
+    background: 'transparent',
     display: 'flex',
     flexDirection: 'column',
     gap: 16,
@@ -51,24 +69,22 @@ export function panelSheetStyle(layout: PanelLayout): { overlay: CSSProperties; 
   if (layout === 'sheet') {
     return {
       overlay,
-      box: {
-        ...base,
-        width: '100%',
-        maxHeight: '88dvh',
-        borderRadius: '18px 18px 0 0',
-        borderBottom: 'none',
-        padding: '18px 18px 0',
-        paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
-      },
+      frame: { ...frameBase, width: '100%', maxHeight: '88dvh', borderRadius: '18px 18px 0 0', borderBottom: 'none' },
+      box: { ...boxBase, padding: '18px 18px 0', paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))' },
     }
   }
   if (layout === 'tv') {
     return {
       overlay,
-      box: { ...base, width: 'min(44rem, 100%)', maxHeight: '88vh', borderRadius: 22, padding: '1.75rem', gap: '1.25rem' },
+      frame: { ...frameBase, width: 'min(44rem, 100%)', maxHeight: '88vh', borderRadius: 22 },
+      box: { ...boxBase, padding: '1.75rem', gap: '1.25rem' },
     }
   }
-  return { overlay, box: { ...base, width: 'min(520px, 100%)', maxHeight: '85vh', borderRadius: 18, padding: 20 } }
+  return {
+    overlay,
+    frame: { ...frameBase, width: 'min(520px, 100%)', maxHeight: '85vh', borderRadius: 18 },
+    box: { ...boxBase, padding: 20 },
+  }
 }
 
 /**
@@ -195,16 +211,46 @@ export function overlayAttrs(layout: PanelLayout): Record<string, string> {
  * heron — läser `button[class*="rounded-full"][class*="px-"]` och höjden, och
  * en inline-storlek hade vunnit över dem.
  */
-export function openerClass(surface: 'desktop' | 'phone' | 'tv'): string {
-  return surface === 'tv' ? 'h-10 rounded-full px-4 text-sm font-semibold' : ''
-}
-
-/** WeTrakr-knappen på detaljsidan, per yta. */
-export function openerStyle(surface: 'desktop' | 'phone' | 'tv'): CSSProperties {
-  const base: CSSProperties = { borderRadius: 999, fontWeight: 600, color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }
-  // Storleken kommer ur openerClass och värdens radregler.
-  if (surface === 'tv') return { color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap', background: 'rgba(252,252,255,.08)', border: 'none' }
-  // Samma bubbla som ikonknapparna bredvid Spela (h-10, genomskinligt vitt, ingen ram).
-  if (surface === 'phone') return { ...base, height: 40, flexShrink: 0, padding: '0 16px', fontSize: 'var(--st-small)', background: 'rgba(252,252,255,.08)', border: '1px solid transparent', backdropFilter: 'blur(12px)' }
-  return { ...base, padding: '6px 14px', fontSize: 'var(--st-small)', background: 'rgba(15,23,42,.55)', border: '1px solid rgba(255,255,255,.14)' }
+/**
+ * WeTrakr-knappen på detaljsidan, per yta — samma ikonbubbla som knapparna
+ * bredvid Spela (appens HeroIconAction): rund i vila, namnet fälls ut vid
+ * hovring och fokus. Klasserna är exakt appens, så de finns i dess CSS, och
+ * `data-hero-icon-action` ger TV-reglerna (rund, utfälld vid fokus, inställningen
+ * "alltid utfällda"). Telefonen har ingen hovring: bara ikonen, 40 px.
+ */
+export function opener(surface: 'desktop' | 'phone' | 'tv'): {
+  className: string
+  attrs: Record<string, string>
+  style: CSSProperties
+  glyphClass: string
+  labelClass: string | null
+} {
+  const label = 'max-w-0 overflow-hidden whitespace-nowrap font-medium opacity-0 transition-all duration-200 ease-out'
+  const bubble = 'shrink-0 gap-0 overflow-hidden border-0 px-0 backdrop-blur-md bg-[#fcfcff14] text-slate-200 hover:bg-[#fcfcff22] hover:text-white'
+  const base: CSSProperties = { display: 'inline-flex', alignItems: 'center', borderRadius: 999, cursor: 'pointer' }
+  if (surface === 'phone') {
+    return {
+      className: 'shrink-0 border-0 backdrop-blur-md bg-[#fcfcff14] text-white',
+      attrs: {},
+      style: { ...base, width: 40, height: 40, justifyContent: 'center', padding: 0, flexShrink: 0 },
+      glyphClass: 'flex size-10 shrink-0 items-center justify-center',
+      labelClass: null,
+    }
+  }
+  if (surface === 'tv') {
+    return {
+      className: `group h-10 text-[0.85rem] ${bubble}`,
+      attrs: { 'data-hero-icon-action': '' },
+      style: base,
+      glyphClass: 'flex size-10 shrink-0 items-center justify-center',
+      labelClass: label,
+    }
+  }
+  return {
+    className: `group h-8 text-[0.75rem] ${bubble}`,
+    attrs: { 'data-hero-icon-action': '' },
+    style: base,
+    glyphClass: 'flex size-8 shrink-0 items-center justify-center',
+    labelClass: `${label} group-hover:max-w-[9rem] group-hover:pr-4 group-hover:opacity-100 group-focus-visible:max-w-[9rem] group-focus-visible:pr-4 group-focus-visible:opacity-100`,
+  }
 }

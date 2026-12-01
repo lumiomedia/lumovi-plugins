@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialRatingFocus, isPanelBackKey, openerClass, openerStyle, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle } from './panel-layout'
+import { GLASS_LAYER_CLASS, initialRatingFocus, isPanelBackKey, opener, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle } from './panel-layout'
 
 describe('panelLayout', () => {
   it('TV wins over width', () => {
@@ -35,16 +35,28 @@ describe('initialRatingFocus', () => {
 
 describe('panelSheetStyle', () => {
   it('sheet hugs the bottom edge at full width and clears the safe area', () => {
-    const { overlay, box } = panelSheetStyle('sheet')
+    const { overlay, frame, box } = panelSheetStyle('sheet')
     expect(overlay.alignItems).toBe('flex-end')
     expect(overlay.padding).toBe(0)
-    expect(box.width).toBe('100%')
+    expect(frame.width).toBe('100%')
     expect(String(box.paddingBottom)).toContain('safe-area-inset-bottom')
-    expect(box.borderRadius).toBe('18px 18px 0 0')
+    expect(frame.borderRadius).toBe('18px 18px 0 0')
   })
   it('TV panel is wider and uses rem so the scene scale applies', () => {
-    const { box } = panelSheetStyle('tv')
-    expect(String(box.width)).toContain('rem')
+    const { frame } = panelSheetStyle('tv')
+    expect(String(frame.width)).toContain('rem')
+  })
+  it('the glass sits in its own layer behind the scrolling box (side menu glass)', () => {
+    for (const layout of ['sheet', 'dialog', 'tv'] as const) {
+      const { frame, box } = panelSheetStyle(layout)
+      // Ramen klipper glaslagret till sina hörn; rutan rullar ovanpå, genomskinlig.
+      expect(frame.position).toBe('relative')
+      expect(frame.overflow).toBe('hidden')
+      expect(box.background).toBe('transparent')
+      expect(box.overflowY).toBe('auto')
+    }
+    // Sidomenyns tokens och reserv (appens tv-menu-chip.css), inga egna tal.
+    expect(GLASS_LAYER_CLASS.split(' ')).toEqual(['mc-glass-scope', 'mc-drawer-glass'])
   })
 })
 
@@ -140,22 +152,25 @@ describe('overlayAttrs', () => {
   })
 })
 
-describe('openerStyle', () => {
-  it('phone: a 40 px bubble like the icon buttons next to Play', () => {
-    const style = openerStyle('phone')
-    expect(style.height).toBe(40)
-    expect(style.flexShrink).toBe(0)
-    expect(style.border).toBe('1px solid transparent')
+describe('opener', () => {
+  it('desktop: an icon bubble like the ones next to Play — the name folds out on hover and focus', () => {
+    const o = opener('desktop')
+    expect(o.attrs).toEqual({ 'data-hero-icon-action': '' })
+    expect(o.className.split(' ')).toEqual(expect.arrayContaining(['group', 'h-8', 'px-0', 'overflow-hidden']))
+    expect(o.labelClass?.split(' ')).toEqual(expect.arrayContaining(['max-w-0', 'opacity-0', 'group-hover:max-w-[9rem]', 'group-focus-visible:max-w-[9rem]']))
   })
-  it('TV: size comes from the host row rules (button size setting, home-aligned hero) — never inline', () => {
-    const style = openerStyle('tv')
-    expect(style.height).toBeUndefined()
-    expect(style.padding).toBeUndefined()
-    expect(style.fontSize).toBeUndefined()
-    expect(openerClass('tv').split(' ')).toEqual(expect.arrayContaining(['h-10', 'rounded-full', 'px-4', 'text-sm']))
-    expect(openerClass('phone')).toBe('')
+  it('TV: the same bubble at the row height; the host CSS folds the name out on focus', () => {
+    const o = opener('tv')
+    expect(o.attrs).toEqual({ 'data-hero-icon-action': '' })
+    expect(o.className.split(' ')).toEqual(expect.arrayContaining(['group', 'h-10']))
+    expect(o.labelClass).toContain('max-w-0')
+    expect(o.labelClass).not.toContain('group-hover')
   })
-  it('desktop keeps the bordered pill', () => {
-    expect(String(openerStyle('desktop').border)).toContain('rgba(255,255,255,.14)')
+  it('phone: a 40 px round icon with no folding name (no hover on a phone)', () => {
+    const o = opener('phone')
+    expect(o.labelClass).toBeNull()
+    expect(o.style.width).toBe(40)
+    expect(o.style.height).toBe(40)
+    expect(o.style.borderRadius).toBe(999)
   })
 })

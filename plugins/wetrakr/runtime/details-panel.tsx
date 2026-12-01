@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { TOKENS, getTvKeyboardPanel, openExternalUrl, resolvePluginText, useLang, type MediaDetailsActionProps } from '@/lib/plugin-sdk'
 import { forgetLists, hasAuth, onAuthChanged, titleApi } from './host'
 import { commentCredit, createPanelController, titleRef, type PanelState } from './panel-controller'
-import { initialRatingFocus, isPanelBackKey, openerClass, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, openerStyle, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle, type PanelLayout } from './panel-layout'
+import { GLASS_LAYER_CLASS, initialRatingFocus, isPanelBackKey, opener as openerParts, overlayAttrs, panelKeyReachesFocusEngine, panelLayout, panelSheetStyle, pillStyle, refocusIndex, stationProps, toggleStyle, type PanelLayout } from './panel-layout'
 import { fill, S, type Text } from './strings'
 
 /// Detaljsidans WeTrakr-knapp och panel. All logik bor i panel-controller.ts
@@ -52,22 +52,36 @@ export function WetrakrDetailsButton({ item, className, tvFocusProps, surface }:
     // just försvann och nästa pil hoppar till sidans startfokus.
     if (tv) requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }))
   }
-  const style = openerStyle(tv ? 'tv' : surface === 'phone' ? 'phone' : 'desktop')
+  const look = openerParts(tv ? 'tv' : surface === 'phone' ? 'phone' : 'desktop')
+  const label = resolvePluginText(S.panelOpen, lang)
   return (
     <>
       <button
         ref={opener}
         type="button"
-        className={[className, openerClass(tv ? 'tv' : surface === 'phone' ? 'phone' : 'desktop')].filter(Boolean).join(' ')}
+        className={[className, look.className].filter(Boolean).join(' ')}
         data-wetrakr-details=""
+        {...look.attrs}
         {...(tvFocusProps ?? {})}
+        title={label}
+        aria-label={label}
         onClick={() => setOpen(true)}
-        style={style}
+        style={look.style}
       >
-        {resolvePluginText(S.panelOpen, lang)}
+        <span className={look.glyphClass}><WetrakrGlyph /></span>
+        {look.labelClass ? <span data-hero-icon-label="" className={look.labelClass}>{label}</span> : null}
       </button>
       {open ? createPortal(<Panel tmdbId={ref.tmdbId} kind={ref.kind} title={item.title} tv={tv} onClose={close} />, document.body) : null}
     </>
+  )
+}
+
+/** WeTrakr-märket: ett W i samma linjestil som ikonerna bredvid Spela. */
+function WetrakrGlyph() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 6.5 7 18l5-9.5L17 18l4-11.5" />
+    </svg>
   )
 }
 
@@ -143,7 +157,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
     if (index >= 0) stations[index].focus({ preventScroll: false })
   })
 
-  const { overlay, box: boxStyle } = panelSheetStyle(layout)
+  const { overlay, frame, box: boxStyle } = panelSheetStyle(layout)
   const Keyboard = layout === 'tv' ? getTvKeyboardPanel() : null
 
   return (
@@ -159,6 +173,9 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
       onKeyDown={(event) => { if (!panelKeyReachesFocusEngine(layout, event.key)) event.stopPropagation() }}
       style={overlay}
     >
+      <div style={frame} onClick={(event) => event.stopPropagation()}>
+      {/* Sidomenyns glas, i ett eget lager bakom den rullande rutan. */}
+      <div aria-hidden data-wetrakr-glass="" className={GLASS_LAYER_CLASS} style={{ position: 'absolute', inset: 0, zIndex: -1, margin: 0 }} />
       <div
         ref={box}
         role="dialog"
@@ -178,6 +195,7 @@ function Panel({ tmdbId, kind, title, tv, onClose }: { tmdbId: string; kind: 'mo
         {!authed
           ? <Muted>{tx(S.panelNotConnected)}</Muted>
           : <Body state={state} controller={controller} tx={tx} lang={lang} layout={layout} onEditNote={Keyboard ? () => setKeyboardOpen(true) : null} />}
+      </div>
       </div>
       {Keyboard && keyboardOpen ? (
         // Barn till överlägget (position: fixed) — tangentbordspanelen är
