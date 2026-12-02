@@ -383,7 +383,11 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
           flexDirection: 'column',
           // Bottenluften är flik-radens: utan den låg Play bakom raden.
           paddingBottom: MT.SCROLL_PAD_BOTTOM,
+          // Bilden börjar under statusraden, inte bakom klockan (iPhone
+          // 2026-12-02); Androids inset via samma vakt.
+          paddingTop: MT.SAFE_TOP_GUARD,
         }}
+        data-safe-top=""
       >
         {/* Bilden är ett block i FLÖDET med bildens egna proportioner (TMDb:s
             bakgrunder är 16:9), inte en fond som ska täcka ytan. Höjden via
@@ -415,7 +419,9 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
             />
           </div>
         ) : (
-          <div aria-hidden="true" style={{ height: MT.HEADER_H, flexShrink: 0 }} />
+          // Utan bild: rubriken börjar en PAD under Bakåt-pilen (PAD + HIT),
+          // inte över den — då gick pilen inte att trycka på (2026-12-02).
+          <div aria-hidden="true" data-testid="title-top-space" style={{ height: `${MT.PAD * 2 + MT.HIT}px`, flexShrink: 0 }} />
         )}
         {/* Bakåt över bilden: telefonen har ingen ikonrad, och flik-radens
             poster leder till hubbens vyer — inte tillbaka till listan man kom
@@ -427,6 +433,8 @@ export function TvLibraryTitle({ model, nav, params, phone }: TvViewProps) {
           {...station(() => nav.back())}
           style={{
             position: 'absolute',
+            // Över infoblocket (som ritas senare och också är positionerat).
+            zIndex: 2,
             top: `calc(${MT.PAD}px + ${MT.SAFE_TOP_GUARD})`,
             left: MT.PAD,
             width: MT.HIT,
