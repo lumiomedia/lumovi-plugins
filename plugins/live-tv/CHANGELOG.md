@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.0
+
+- Channels: a genre row under the categories — Sport, Movies, Series, News, Kids, Documentaries, Music and Entertainment, showing only the genres on now. A genre filters the chosen category; tapping it again releases it. The genre comes from the guide when it has one, from the match detection for sport, and otherwise from the channel's category in the open iptv-org channel registry (fetched at most once a week). On TV the remote goes categories → genres → rows.
+- Live TV settings: "Genre row" turns the row off.
+- Computer: the category and genre rows scroll sideways with the mouse wheel.
+- Phone: a series or film without a backdrop no longer covers the back arrow, and the backdrop starts below the status bar.
+
 ## 0.25.2
 
 - Phone player: the channel name and the favourite heart now sit above the video, with room for the status bar and camera cut-out. Audio, Guide and Info are three buttons that fill the row under the video; the picture quality is a small tag next to the channel name. The channel list starts much higher up.

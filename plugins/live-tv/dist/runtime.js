@@ -132,7 +132,7 @@
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/supporter.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/supporter.ts
   function load(target2) {
     let pending5;
     try {
@@ -200,7 +200,7 @@
   }
   var api, known, unsubscribe, listeners, emit;
   var init_supporter = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/supporter.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/supporter.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -862,12 +862,20 @@
     } catch {
     }
   }
+  function noteWrite(key) {
+    if (recorders.size === 0 || key.startsWith("__")) return;
+    for (const recorder2 of recorders) {
+      if (recorder2.seen.has(key) || !recorder2.accept(key)) continue;
+      recorder2.seen.set(key, ensureStore().get(key) ?? null);
+    }
+  }
   function getItem(key) {
     if (typeof window === "undefined") return null;
     return ensureStore().get(key) ?? null;
   }
   function setItem(key, value) {
     if (typeof window === "undefined") return false;
+    noteWrite(key);
     ensureStore().set(key, value);
     const nativeDurable = nativeIsDurable();
     const durableNative = nativeInvoke("storage_set_item", { key, value }) && nativeDurable;
@@ -911,6 +919,7 @@
   }
   function removeItem(key) {
     if (typeof window === "undefined") return;
+    noteWrite(key);
     ensureStore().delete(key);
     nativeInvoke("storage_remove_item", { key });
     updateSnapshot(key, null);
@@ -919,7 +928,7 @@
     } catch {
     }
   }
-  var pending, nativeState, nativeProbed, store, warnedFamilies;
+  var pending, nativeState, nativeProbed, store, recorders, warnedFamilies;
   var init_app_storage = __esm({
     "lib/app-storage.ts"() {
       "use client";
@@ -929,6 +938,7 @@
       nativeState = "unknown";
       nativeProbed = false;
       store = null;
+      recorders = /* @__PURE__ */ new Set();
       warnedFamilies = /* @__PURE__ */ new Set();
     }
   });
@@ -1377,9 +1387,11 @@
   // lib/plugin-registry.ts
   var plugin_registry_exports = {};
   __export(plugin_registry_exports, {
+    getAllProfileModules: () => getAllProfileModules,
     getAuthCapabilityProviders: () => getAuthCapabilityProviders,
     getBootstraps: () => getBootstraps,
     getBrowsePages: () => getBrowsePages,
+    getCalendarSources: () => getCalendarSources,
     getEpisodeSidebarProviders: () => getEpisodeSidebarProviders,
     getHeroes: () => getHeroes,
     getHomeOverrides: () => getHomeOverrides,
@@ -1400,6 +1412,7 @@
     getPlayableUrlRewriters: () => getPlayableUrlRewriters,
     getPlaybackCapabilityProviders: () => getPlaybackCapabilityProviders,
     getPluginRegistryRevision: () => getPluginRegistryRevision,
+    getProfileModules: () => getProfileModules,
     getResumeRefreshProviders: () => getResumeRefreshProviders,
     getSettingsSections: () => getSettingsSections,
     getStreamProviders: () => getStreamProviders,
@@ -1490,6 +1503,16 @@
       registerListSource(source) {
         if (listSources.find((entry) => entry.id === source.id)) return;
         listSources.push({ ...source, pluginId });
+        scheduleRegistryNotify();
+      },
+      registerCalendarSource(source) {
+        if (calendarSources.find((entry) => entry.id === source.id)) return;
+        calendarSources.push({ ...source, pluginId });
+        scheduleRegistryNotify();
+      },
+      registerProfileModule(module) {
+        if (profileModules.find((entry) => entry.id === module.id)) return;
+        profileModules.push({ ...module, pluginId });
         scheduleRegistryNotify();
       },
       registerOverviewStatusProvider(provider) {
@@ -1636,6 +1659,22 @@
   function getListSources() {
     return listSources.filter((source) => !source.pluginId || isPluginEnabled(source.pluginId, 0, { installed: true, active: true }));
   }
+  function getCalendarSources() {
+    return calendarSources.filter((source) => !source.pluginId || isPluginEnabled(source.pluginId, 0, { installed: true, active: true }));
+  }
+  function getAllProfileModules() {
+    return profileModules;
+  }
+  function getProfileModules() {
+    return profileModules.filter((module) => {
+      if (module.pluginId && !isPluginEnabled(module.pluginId, 0, { installed: true, active: true })) return false;
+      try {
+        return module.isVisible ? module.isVisible() : true;
+      } catch {
+        return false;
+      }
+    });
+  }
   function getListSource(id) {
     return getListSources().find((source) => source.id === id) ?? null;
   }
@@ -1704,7 +1743,7 @@
   function notifyPluginRegistryChanged() {
     notifyRegistryChanged();
   }
-  var streamProviders, libraryProviders, mediaStreamCatalogProviders, mediaStreamAvailabilityProviders, instantPlayProviders, resumeRefreshProviders, playableUrlRewriters, streamRequestConfigProviders, episodeSidebarProviders, playbackCapabilityProviders, syncIdentityProviders, authCapabilityProviders, overviewStatusProviders, settingsSections, mediaDownloadActions, mediaDetailsActions, homeRows, homeSources, bootstraps, heroes, homeOverrides, libraryFrames, browsePages, mainMenuItems, topbarItems, managedAuthConsumers, trackers, listSources, registeredPluginIds, registryRevision, registryListeners, registryNotifyScheduled, ownedMainMenuItemIds;
+  var streamProviders, libraryProviders, mediaStreamCatalogProviders, mediaStreamAvailabilityProviders, instantPlayProviders, resumeRefreshProviders, playableUrlRewriters, streamRequestConfigProviders, episodeSidebarProviders, playbackCapabilityProviders, syncIdentityProviders, authCapabilityProviders, overviewStatusProviders, settingsSections, mediaDownloadActions, mediaDetailsActions, homeRows, homeSources, bootstraps, heroes, homeOverrides, libraryFrames, browsePages, mainMenuItems, topbarItems, managedAuthConsumers, trackers, listSources, calendarSources, profileModules, registeredPluginIds, registryRevision, registryListeners, registryNotifyScheduled, ownedMainMenuItemIds;
   var init_plugin_registry = __esm({
     "lib/plugin-registry.ts"() {
       "use strict";
@@ -1739,6 +1778,8 @@
       managedAuthConsumers = [];
       trackers = [];
       listSources = [];
+      calendarSources = [];
+      profileModules = [];
       registeredPluginIds = /* @__PURE__ */ new Set();
       registryRevision = 0;
       registryListeners = /* @__PURE__ */ new Set();
@@ -3715,14 +3756,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners25 = /* @__PURE__ */ new Set();
+        const listeners26 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
         let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
         const emit13 = (patch) => {
           state4 = { ...state4, ...patch };
-          for (const l of [...listeners25]) l(state4);
+          for (const l of [...listeners26]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -3795,15 +3836,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners25.add(l);
-            return () => listeners25.delete(l);
+            listeners26.add(l);
+            return () => listeners26.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
             if (reason) emit13({ loadFailed: true });
-            listeners25.clear();
+            listeners26.clear();
           }
         };
       }
@@ -3857,17 +3898,17 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners25 = /* @__PURE__ */ new Set();
+    const listeners26 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit13 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners25]) listener(state4);
+      for (const listener of [...listeners26]) listener(state4);
     };
     const dispatch = (next) => {
       state4 = next;
-      for (const listener of [...listeners25]) listener(next);
+      for (const listener of [...listeners26]) listener(next);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
@@ -3944,15 +3985,15 @@
         }
       },
       onState(listener) {
-        listeners25.add(listener);
+        listeners26.add(listener);
         return () => {
-          listeners25.delete(listener);
+          listeners26.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         if (reason) emit13({ loadFailed: true });
-        listeners25.clear();
+        listeners26.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -4015,11 +4056,11 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners25 = /* @__PURE__ */ new Set();
+    const listeners26 = /* @__PURE__ */ new Set();
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
     const emit13 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners25]) listener(state4);
+      for (const listener of [...listeners26]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
@@ -4059,7 +4100,7 @@
           const next = toSurfaceState(value);
           if (!next) return;
           state4 = next;
-          for (const listener of [...listeners25]) listener(next);
+          for (const listener of [...listeners26]) listener(next);
         });
       }, 250);
     }
@@ -4135,9 +4176,9 @@
         return false;
       },
       onState(listener) {
-        listeners25.add(listener);
+        listeners26.add(listener);
         return () => {
-          listeners25.delete(listener);
+          listeners26.delete(listener);
         };
       },
       async destroy(reason) {
@@ -4145,7 +4186,7 @@
         generation4++;
         stopPolling();
         if (reason) emit13({ loadFailed: true });
-        listeners25.clear();
+        listeners26.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -4417,11 +4458,11 @@
     const sourceUrl = absoluteAppUrl(args.url);
     const { closeAllAuxSurfaces: closeAllAuxSurfaces3 } = await Promise.resolve().then(() => (init_video_surfaces(), video_surfaces_exports));
     await closeAllAuxSurfaces3("primary-open");
-    const cached2 = sourceCacheUrl(sourceUrl, args.requestHeaders);
-    if (cached2) {
+    const cached3 = sourceCacheUrl(sourceUrl, args.requestHeaders);
+    if (cached3) {
       if (args.shouldAbort?.()) return;
       markStreamPhase("mpv-open", { via: "source-cache", fastStart: args.fastStart === true });
-      await (0, import_core2.invoke)("mpv_open", { args: { ...rest, url: cached2 } });
+      await (0, import_core2.invoke)("mpv_open", { args: { ...rest, url: cached3 } });
       markStreamPhase("mpv-open-done");
       return;
     }
@@ -4590,37 +4631,37 @@
     useEffect(() => {
       if (!isTauriEnv || !enabled) return;
       const cleanups = [];
-      void (0, import_event2.listen)("mpv://time-pos", (e) => setTimePos(e.payload)).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://duration", (e) => setDuration(e.payload)).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://paused", (e) => setPaused(e.payload)).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://ended", () => setEnded(true)).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://sid", (e) => setSid(e.payload)).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://sub-text", (e) => setSubText(e.payload ?? "")).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://secondary-sub-text", (e) => setSecondarySubText(e.payload ?? "")).then((u) => cleanups.push(u));
+      void (0, import_event2.listen)("mpv://time-pos", (e) => setTimePos(e.payload)).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://duration", (e) => setDuration(e.payload)).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://paused", (e) => setPaused(e.payload)).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://ended", () => setEnded(true)).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://sid", (e) => setSid(e.payload)).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://sub-text", (e) => setSubText(e.payload ?? "")).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://secondary-sub-text", (e) => setSecondarySubText(e.payload ?? "")).then((u2) => cleanups.push(u2));
       void (0, import_event2.listen)("mpv://file-loaded", () => {
         setCacheRange(null);
         setFileLoaded(true);
         setFileLoadedToken((t) => t + 1);
-      }).then((u) => cleanups.push(u));
+      }).then((u2) => cleanups.push(u2));
       void (0, import_event2.listen)("mpv://playback-restart", () => {
         setPlaybackRestarted(true);
         setPlaybackRestartedToken((t) => t + 1);
-      }).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://paused-for-cache", (e) => setPausedForCache(e.payload)).then((u) => cleanups.push(u));
+      }).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://paused-for-cache", (e) => setPausedForCache(e.payload)).then((u2) => cleanups.push(u2));
       void (0, import_event2.listen)("mpv://cache-state", (e) => {
         const p = e.payload;
         setCacheRange(p && typeof p.start === "number" && typeof p.end === "number" && p.end > p.start ? { start: p.start, end: p.end } : null);
-      }).then((u) => cleanups.push(u));
-      void (0, import_event2.listen)("mpv://core-idle", (e) => setCoreIdle(e.payload)).then((u) => cleanups.push(u));
+      }).then((u2) => cleanups.push(u2));
+      void (0, import_event2.listen)("mpv://core-idle", (e) => setCoreIdle(e.payload)).then((u2) => cleanups.push(u2));
       void (0, import_event2.listen)("mpv://first-frame-rendered", () => {
         void fetch(`/api/debug-log?msg=${encodeURIComponent(`${performance.now().toFixed(0)} first-frame-rendered received`)}`);
         setFirstFrameRendered(true);
-      }).then((u) => cleanups.push(u));
+      }).then((u2) => cleanups.push(u2));
       void (0, import_event2.listen)("mpv://load-failed", (e) => {
         setLoadFailedError(typeof e.payload === "number" ? e.payload : null);
         setLoadFailed(true);
         setLoadFailedToken((t) => t + 1);
-      }).then((u) => cleanups.push(u));
+      }).then((u2) => cleanups.push(u2));
       return () => cleanups.forEach((fn) => fn());
     }, [enabled]);
     const seek = useCallback((time) => {
@@ -5034,6 +5075,8 @@
         recentlyStreamed: "Recently streamed",
         lastWatchedTitle: "Last Watched",
         continueWhereLeftOff: "Continue where you left off",
+        continueNeedsSource: "Add a stream source to keep watching these.",
+        continueAddSource: "Add source",
         showAll: "Show all",
         all: "All",
         close: "Close",
@@ -5531,7 +5574,7 @@
         tvGreetingNight: "Still up",
         settingsPageOverview: "Overview",
         settingsPageAccount: "Account & profiles",
-        settingsPageLibrary: "Library & metadata",
+        settingsPageLibrary: "Integrations",
         settingsPageTracking: "Tracking services",
         settingsPageSources: "Sources & catalogs",
         settingsPageServers: "Server & network",
@@ -6206,7 +6249,8 @@
         settingsTabApiKeys: "API keys",
         settingsTabAddons: "Addons",
         settingsTabSourcesMain: "Sources & addons",
-        settingsTabFolders: "Folders & WebDAV",
+        settingsTabFolders: "WebDAV & folders",
+        settingsTabCatalogsSources: "Catalogs & sources",
         settingsTabPlugins: "Plugins",
         cardTagNew: "New",
         showCardTags: "Show tags on cards",
@@ -6260,6 +6304,16 @@
         settingsTabAppearance: "Appearance",
         settingsTabZapp: "Zapp",
         settingsSearchPlaceholder: "Search settings",
+        settingsPluginHint: "From the {plugin} plugin.",
+        settingsPageHomeDesc: "How Lumovi looks and what the home screen shows.",
+        settingsPageTrackingDesc: "Accounts that sync what you watch and rate. Plugin settings for each service sit on the same page.",
+        settingsPagePluginManageDesc: "Turn plugins on or off, update them and change their settings.",
+        settingsPageSourcesDesc: "Where streams and catalogs come from: Stremio addons, your own folders and plugins.",
+        settingsPageAccountDesc: "Who uses Lumovi on this device. Each profile has its own history, lists and settings.",
+        settingsPagePairedPhonesDesc: "Use your phone as a remote and keyboard for this TV.",
+        settingsPageCustomPagesDesc: "Your own pages in the menu, built from rows you pick.",
+        settingsPageCollectionRowsDesc: "Rows of cards that unfold into their own titles, like Film collections \u2014 but yours.",
+        settingsPageSupporterDesc: "Your supporter status, Patreon link and what supporting unlocks.",
         settingsNyBadge: "NEW",
         ovKickerDone: "DONE",
         ovKickerAction: "ACTION",
@@ -6273,7 +6327,7 @@
         ovTmdbOkDesc: "Saved \u2014 catalogs and title logos load.",
         ovTmdbDefaultDesc: "Built-in key in use \u2014 your own gives a higher quota.",
         ovTmdbMissingDesc: "Missing \u2014 Home loses its catalog rows.",
-        ovOpenLibrary: "Open Library & metadata",
+        ovOpenLibrary: "Open Integrations",
         appLanguageDesc: "Language of the app interface. Stored per profile.",
         settingsPageFilters: "Stream filters",
         sfLevelTitle: "FILTERING LEVEL",
@@ -6295,6 +6349,11 @@
         profileNamePlaceholder: "For example Family or Kids",
         createProfile: "Create profile",
         newProfileHeading: "New profile",
+        profileDiscardNew: "Discard the new profile?",
+        profileDiscardChanges: "Discard your changes?",
+        profileKeepEditing: "Keep editing",
+        profileDiscard: "Discard",
+        profileLeaveUnsaved: "You have unsaved profile changes. Leave without saving?",
         profileSourceLabel: "Start the profile from",
         profileSourceBaseline: "Everything as it is now",
         profilePinLabel: "PIN",
@@ -8266,6 +8325,31 @@
         kpMetricUsableRowsSub: "as custom sources",
         kpStremioEyebrow: "Stremio-compatible add-ons",
         kpCommunityTitle: "Catalogs from the community",
+        saEyebrow: "News servers",
+        saTitle: "Server accounts",
+        saHint: "Accounts on file servers that sources can use. The password stays on this device.",
+        saProtocolNntp: "News server (NNTP)",
+        saEmpty: "No accounts yet.",
+        saAdd: "Add account",
+        saPasteLine: "Paste a server line",
+        saHost: "Server",
+        saPort: "Port",
+        saTls: "SSL",
+        saUsername: "Username",
+        saPassword: "Password",
+        saPasswordKeep: "Leave empty to keep the saved password",
+        saConnections: "Connections",
+        saTest: "Test connection",
+        saTestOk: "Signed in \u2713 \xB7 {n} connections",
+        saTestAuth: "The server rejected the username or password.",
+        saTestRefused: "The server refused the connection (connection limit reached).",
+        saTestNetwork: "Could not reach the server.",
+        saSave: "Save",
+        saCancel: "Cancel",
+        saRemove: "Remove",
+        saOfferTitle: "Save the account {host} in Lumovi?",
+        saOfferHint: "A source sent its own news server login. Save it to use it for every source.",
+        saOfferDismiss: "Not now",
         kpCommunityHint: "Add community addons that expose catalogs. Each catalog becomes selectable as the source of its own home row.",
         kpManifestHint: "Paste the addon manifest URL. Example: \u2026/manifest.json",
         kpLocalFilesEyebrow: "Local files",
@@ -8566,6 +8650,11 @@
         qmSourceCustomPage: "Custom page",
         qmSourcePlugin: "Plugin",
         qmPositionOf: "Position {i} of {n}",
+        qmAddTitle: "Add to the quick menu",
+        qmAddsAtEnd: "Adds it at the end",
+        qmFullRemoveFirst: "The menu is full \xB7 remove an item first",
+        qmAddOne: "Add",
+        qmResetConfirm: "Reset the quick menu?",
         qmHiddenWith: "hidden with {style}",
         qmDone: "Done",
         qmGroupFilters: "Filters",
@@ -9761,6 +9850,58 @@
         migrateErrFormat: "That isn't a Nuvio account backup.",
         migrateErrCodeExpired: "The code expired. Get a new one.",
         migrateNothing: "Nothing to import.",
+        ptTitle: "Profile tools",
+        ptHint: "Save a profile to a file, read one back, empty parts of a profile or copy one profile into another. Each change can be undone for a week.",
+        ptActionBackup: "Save to file",
+        ptActionRestore: "Read from file",
+        ptActionReset: "Empty parts",
+        ptActionClone: "Copy profile",
+        ptProfile: "Profile",
+        ptFrom: "From profile",
+        ptTo: "To profile",
+        ptParts: "Parts",
+        ptSecLibrary: "My list",
+        ptSecWatched: "Watched",
+        ptSecProgress: "Continue watching",
+        ptSecAddons: "Add-ons and sources",
+        ptSecSettings: "Settings",
+        ptSave: "Save",
+        ptSaved: "Saved: {path}",
+        ptSavedUrl: "Fetch it from another device: {url}",
+        ptChooseFile: "Choose file",
+        ptBadFile: "That isn't a Lumovi profile file.",
+        ptFileInfo: "Profile {name}, saved {date}",
+        ptRunRestore: "Read in",
+        ptRunReset: "Empty",
+        ptRunClone: "Copy",
+        ptConfirm: "This replaces {parts} in {profile}. You can undo it for a week.",
+        ptConfirmYes: "Yes, go ahead",
+        ptCancel: "Cancel",
+        ptDone: "Done.",
+        ptFailed: "That didn't work. Nothing was changed.",
+        ptUndoBanner: "The last {what} in {profile} ({date}) can be undone.",
+        ptWhatRestore: "read-in from file",
+        ptWhatReset: "emptying",
+        ptWhatClone: "copy",
+        ptWhatMove: "move from {service}",
+        migratePendingFailed: "The move to this profile didn't run. Open Move from Stremio or Nuvio here and run it again \u2014 nothing was changed.",
+        migrateUndoPartial: "Not everything could be put back (storage is full). Free some space and press Undo again.",
+        migrateTrackerNote: "Tracker add-ons (Trakt, SIMKL, WeTrakr) are unchecked: Lumovi connects to those accounts itself under Settings.",
+        migrateDestination: "Import into profile",
+        migrateSwitchNote: "Lumovi switches to {profile} and finishes the import there.",
+        migrateSwitchFailed: "Couldn't hand the import over to the other profile. Switch to it first and run the move there.",
+        migrateUndo: "Undo the move",
+        migrateUndoConfirmText: "This puts your lists, watched history, Continue watching and add-ons back the way they were before the move ({date}). Changes you have made to them since are undone too.",
+        migrateUndoConfirm: "Undo",
+        migrateUndoKeep: "Keep",
+        migrateUndoBanner: "Your last move from {service} ({date}) can be undone.",
+        migrateMethodsStremio: "Sign in \xB7 Code \xB7 authKey",
+        migrateMethodsNuvio: "Sign in \xB7 Backup file",
+        migrateThisProfile: "{name} (this profile)",
+        migrateSummary: "{total} items into {profile}",
+        migrateOfTotal: "{on} of {total}",
+        migrateTvCode: "Code",
+        migrateTvPhone: "Phone",
         // Offline-nedladdning (lib/offline-downloads)
         offlineDownload: "Download for offline",
         offlineDownloadAnyway: "Download anyway",
@@ -10470,8 +10611,8 @@
     const [mode, setMode] = useState(() => getLibraryMode());
     const key = modeKey(mode);
     const [state4, setState] = useState(() => {
-      const cached2 = key != null ? cachedLibraryIdSetsFor(key) : null;
-      return key != null && cached2 ? { key, sets: cached2 } : null;
+      const cached3 = key != null ? cachedLibraryIdSetsFor(key) : null;
+      return key != null && cached3 ? { key, sets: cached3 } : null;
     });
     useEffect(() => onLibraryModeChanged(() => setMode(getLibraryMode())), []);
     useEffect(() => {
@@ -10807,19 +10948,19 @@
     }
     return { day, seconds: 0, bonusSeconds: 0 };
   }
-  function save(profileId, u) {
-    setItem(storageKey(profileId), JSON.stringify(u));
+  function save(profileId, u2) {
+    setItem(storageKey(profileId), JSON.stringify(u2));
   }
   function grantKidsBonus(profileId, minutes, now2) {
     if (!(minutes > 0)) return;
-    const u = getKidsUsage(profileId, now2);
-    save(profileId, { ...u, bonusSeconds: u.bonusSeconds + minutes * 60 });
+    const u2 = getKidsUsage(profileId, now2);
+    save(profileId, { ...u2, bonusSeconds: u2.bonusSeconds + minutes * 60 });
   }
   function remainingKidsSeconds(profileId, now2) {
     const { dailyMinutes } = getKidsSettings(profileId);
     if (dailyMinutes === null) return null;
-    const u = getKidsUsage(profileId, now2);
-    return Math.max(0, dailyMinutes * 60 + u.bonusSeconds - u.seconds);
+    const u2 = getKidsUsage(profileId, now2);
+    return Math.max(0, dailyMinutes * 60 + u2.bonusSeconds - u2.seconds);
   }
   var KIDS_USAGE_KEY, DAY_START_HOUR, num;
   var init_budget = __esm({
@@ -11023,8 +11164,8 @@
   }
   async function matchCached(title, year, kind, cache14) {
     const key = `${kind}:${normalizeKey(title)}:${year ?? ""}`;
-    const cached2 = cache14[key];
-    if (cached2 && (cached2.hit || Date.now() - cached2.at < MISS_TTL_MS)) return cached2.hit;
+    const cached3 = cache14[key];
+    if (cached3 && (cached3.hit || Date.now() - cached3.at < MISS_TTL_MS)) return cached3.hit;
     const hit = await searchTmdb(title, year, kind).catch(() => void 0);
     if (hit === void 0) return null;
     cache14[key] = { hit, at: Date.now() };
@@ -11242,6 +11383,50 @@
     }
   });
 
+  // lib/content-region.ts
+  function getContentRegion() {
+    if (cached) return Promise.resolve(cached);
+    inflight3 ?? (inflight3 = (async () => {
+      try {
+        const response = await fetch("/api/env-settings");
+        if (!response.ok) return FALLBACK;
+        const body = await response.json();
+        const raw = typeof body?.TMDB_REGION === "string" ? body.TMDB_REGION.trim().toUpperCase() : "";
+        const region = /^[A-Z]{2}$/.test(raw) ? raw : FALLBACK;
+        cached = region;
+        return region;
+      } catch {
+        return FALLBACK;
+      } finally {
+        inflight3 = null;
+      }
+    })());
+    return inflight3;
+  }
+  var FALLBACK, cached, inflight3;
+  var init_content_region = __esm({
+    "lib/content-region.ts"() {
+      "use strict";
+      FALLBACK = "SE";
+      cached = null;
+      inflight3 = null;
+    }
+  });
+
+  // lib/calendar-source-signal.ts
+  function notifyCalendarSourcesChanged() {
+    epoch += 1;
+    for (const listener of [...listeners5]) listener();
+  }
+  var epoch, listeners5;
+  var init_calendar_source_signal = __esm({
+    "lib/calendar-source-signal.ts"() {
+      "use strict";
+      epoch = 0;
+      listeners5 = /* @__PURE__ */ new Set();
+    }
+  });
+
   // lib/key-hold.ts
   function sameKey(entry, event2) {
     if (entry.keyCode > 0 && event2.keyCode !== void 0 && event2.keyCode > 0) return entry.keyCode === event2.keyCode;
@@ -11263,8 +11448,8 @@
   }
   function noteKeyDown(event2, now2 = Date.now()) {
     const identity = nativeOf(event2);
-    const cached2 = answered.get(identity);
-    if (cached2) return cached2;
+    const cached3 = answered.get(identity);
+    if (cached3) return cached3;
     install();
     const keyCode = event2.keyCode ?? 0;
     let entry = held.find((candidate) => sameKey(candidate, event2));
@@ -13091,9 +13276,9 @@
     logTraktSync(
       `watched push: lokalt=${getWatchedEpisodes().length} avsnitt/${getWatchedMovies().length} filmer, trakt=${watchedRemote.episodes.length}/${watchedRemote.movies.length}, pushar ${watchedEpisodes.length}/${watchedMovies.length} (tak ${TRAKT_WATCHED_PUSH_LIMIT} per k\xF6rning)`
     );
-    const pushHistory = async (push) => {
+    const pushHistory = async (push2) => {
       try {
-        return await push();
+        return await push2();
       } catch (error) {
         if (isTraktAccountLimitError(error)) return false;
         throw error;
@@ -13279,8 +13464,8 @@
     const token = getMdblistAccessToken();
     const key = getMdblistApiKey().trim();
     if (!token && !key) return null;
-    const cached2 = mdblistCache.get(imdbId);
-    if (cached2 !== void 0) return cached2;
+    const cached3 = mdblistCache.get(imdbId);
+    if (cached3 !== void 0) return cached3;
     try {
       if (token) {
         const kind = mediaType === "tv" ? "show" : mediaType === "movie" ? "movie" : "any";
@@ -14161,14 +14346,14 @@
             return result2;
           }
           // Returns a new array of bytes representing the given string encoded in UTF-8.
-          static toUtf8ByteArray(str6) {
-            str6 = encodeURI(str6);
+          static toUtf8ByteArray(str7) {
+            str7 = encodeURI(str7);
             let result2 = [];
-            for (let i = 0; i < str6.length; i++) {
-              if (str6.charAt(i) != "%")
-                result2.push(str6.charCodeAt(i));
+            for (let i = 0; i < str7.length; i++) {
+              if (str7.charAt(i) != "%")
+                result2.push(str7.charCodeAt(i));
               else {
-                result2.push(parseInt(str6.substring(i + 1, i + 3), 16));
+                result2.push(parseInt(str7.substring(i + 1, i + 3), 16));
                 i += 2;
               }
             }
@@ -15321,8 +15506,8 @@
     });
   }
   function loadSeries(imdbId, deps2) {
-    const cached2 = seriesMemo.get(imdbId);
-    if (cached2 && deps2.now() - cached2.at < cached2.ttl) return cached2.promise;
+    const cached3 = seriesMemo.get(imdbId);
+    if (cached3 && deps2.now() - cached3.at < cached3.ttl) return cached3.promise;
     const promise = (async () => {
       const tmdbPart = (async () => {
         const found = await deps2.fetchJson(`/api/tmdb/find?imdb=${encodeURIComponent(imdbId)}&type=tv`, FETCH_TIMEOUT_MS);
@@ -15575,11 +15760,11 @@
     return result2.streams.length > 0 && result2.reports.every(isAnswered) ? COMPLETE_MEMO_TTL_MS : MEMO_TTL_MS;
   }
   function freshMemo(target2) {
-    const cached2 = memo3.get(memoKey(target2));
-    return cached2 && Date.now() - cached2.at < cached2.ttl ? cached2.result : null;
+    const cached3 = memo3.get(memoKey(target2));
+    return cached3 && Date.now() - cached3.at < cached3.ttl ? cached3.result : null;
   }
   function resetCoreStreamLookupMemo() {
-    inflight3.clear();
+    inflight4.clear();
     memo3.clear();
   }
   function coreLookupAnsweredEmpty(target2) {
@@ -15615,9 +15800,9 @@
     if (framedLibraryScopeActive()) return { streams: [], reports: [] };
     const key = memoKey(target2);
     const replay = (result2) => replayLookup(result2, options);
-    const cached2 = freshMemo(target2);
-    if (cached2) return replay(cached2);
-    const pending5 = inflight3.get(key);
+    const cached3 = freshMemo(target2);
+    if (cached3) return replay(cached3);
+    const pending5 = inflight4.get(key);
     if (pending5) return pending5.then(replay);
     const run3 = lookupCoreStreamsUncached(target2, options).then((result2) => {
       const answered2 = result2.reports.some(isAnswered);
@@ -15626,8 +15811,8 @@
         memo3.set(key, { at: Date.now(), result: result2, ttl: memoTtl(result2) });
       }
       return result2;
-    }).finally(() => inflight3.delete(key));
-    inflight3.set(key, run3);
+    }).finally(() => inflight4.delete(key));
+    inflight4.set(key, run3);
     return run3;
   }
   async function toAddonNumbering(target2) {
@@ -15658,7 +15843,7 @@
     });
     return { streams: merged, reports };
   }
-  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight3, memo3;
+  var cooldownUntil, COOLDOWN_MS, FRESH_SOURCE_MS, freshSources, RETRY_DELAY_MS, MEMO_TTL_MS, COMPLETE_MEMO_TTL_MS, inflight4, memo3;
   var init_lookup = __esm({
     "lib/core-streams/lookup.ts"() {
       "use client";
@@ -15676,7 +15861,7 @@
       RETRY_DELAY_MS = 700;
       MEMO_TTL_MS = 45e3;
       COMPLETE_MEMO_TTL_MS = FRESH_SOURCE_MS;
-      inflight3 = /* @__PURE__ */ new Map();
+      inflight4 = /* @__PURE__ */ new Map();
       memo3 = /* @__PURE__ */ new Map();
     }
   });
@@ -15844,9 +16029,9 @@
     if (typeof window === "undefined" || !imdbId) return null;
     const cacheKey3 = getCacheKey(imdbId, season, episode);
     const cache14 = readStreamCache();
-    const cached2 = cache14[cacheKey3];
-    if (cached2 && Date.now() - cached2.checkedAt < streamCacheTtl(cached2.hasStream)) {
-      return cached2.hasStream;
+    const cached3 = cache14[cacheKey3];
+    if (cached3 && Date.now() - cached3.checkedAt < streamCacheTtl(cached3.hasStream)) {
+      return cached3.hasStream;
     }
     const retryAt = failedCheckRetryAt.get(cacheKey3);
     if (retryAt && Date.now() < retryAt) return null;
@@ -16048,9 +16233,9 @@
     if (typeof window === "undefined" || !imdbId) return null;
     const cacheKey3 = getCacheKey2(imdbId);
     const cache14 = readStreamCache2();
-    const cached2 = cache14[cacheKey3];
-    if (cached2 && Date.now() - cached2.checkedAt < streamCacheTtl2(cached2.hasStream)) {
-      return cached2.hasStream;
+    const cached3 = cache14[cacheKey3];
+    if (cached3 && Date.now() - cached3.checkedAt < streamCacheTtl2(cached3.hasStream)) {
+      return cached3.hasStream;
     }
     const retryAt = failedCheckRetryAt2.get(cacheKey3);
     if (retryAt && Date.now() < retryAt) return null;
@@ -16752,7 +16937,7 @@
 
   // lib/zapp-runtime.ts
   function requestZappLaunch(request2 = {}) {
-    for (const listener of listeners5) {
+    for (const listener of listeners6) {
       try {
         listener(request2);
       } catch {
@@ -16760,17 +16945,17 @@
     }
   }
   function onZappLaunchRequested(listener) {
-    listeners5.add(listener);
+    listeners6.add(listener);
     return () => {
-      listeners5.delete(listener);
+      listeners6.delete(listener);
     };
   }
-  var listeners5;
+  var listeners6;
   var init_zapp_runtime = __esm({
     "lib/zapp-runtime.ts"() {
       "use strict";
       "use client";
-      listeners5 = /* @__PURE__ */ new Set();
+      listeners6 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -18622,8 +18807,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners25 = this.listeners[event$1];
-              listeners25.splice(listeners25.indexOf(handler), 1);
+              const listeners26 = this.listeners[event$1];
+              listeners26.splice(listeners26.indexOf(handler), 1);
             };
           }
           return event2.listen(event$1, handler, {
@@ -18652,8 +18837,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners25 = this.listeners[event$1];
-              listeners25.splice(listeners25.indexOf(handler), 1);
+              const listeners26 = this.listeners[event$1];
+              listeners26.splice(listeners26.indexOf(handler), 1);
             };
           }
           return event2.once(event$1, handler, {
@@ -20925,7 +21110,7 @@
     }
     tellHost(value);
     if (value) renewTimer = setInterval(() => tellHost(true), RENEW_MS);
-    for (const listener of listeners6) listener();
+    for (const listener of listeners7) listener();
     try {
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { open: value, id: SOURCE_ID } }));
@@ -20936,14 +21121,14 @@
   function isPlayerOpen() {
     return open;
   }
-  var open, SOURCE_ID, OPEN_EVENT, listeners6, PLAYING_ROUTE, RENEW_MS, renewTimer;
+  var open, SOURCE_ID, OPEN_EVENT, listeners7, PLAYING_ROUTE, RENEW_MS, renewTimer;
   var init_player_open = __esm({
     "lib/watch-journal/player-open.ts"() {
       init_react_shim();
       open = false;
       SOURCE_ID = `po-${Math.random().toString(36).slice(2, 10)}`;
       OPEN_EVENT = "lumio-player-open";
-      listeners6 = /* @__PURE__ */ new Set();
+      listeners7 = /* @__PURE__ */ new Set();
       PLAYING_ROUTE = "/api/live-tv/adbreaks/playing";
       RENEW_MS = 4 * 6e4;
       renewTimer = null;
@@ -22197,7 +22382,7 @@
       if (await supports2(fallback2, from, to)) return fallback2;
       return await isAvailable(primary) ? primary : fallback2;
     };
-    const pick3 = (from, to) => {
+    const pick4 = (from, to) => {
       if (from === null) {
         return isAvailable(primary).then((ok) => ok ? primary : fallback2);
       }
@@ -22215,7 +22400,7 @@
         return await isAvailable(primary) || await isAvailable(fallback2);
       },
       async translate(lines2, from, to) {
-        return (await pick3(from, to)).translate(lines2, from, to);
+        return (await pick4(from, to)).translate(lines2, from, to);
       },
       async detect(sample) {
         for (const engine of [primary, fallback2]) {
@@ -22232,11 +22417,11 @@
         return await supports2(primary, from, to) || await supports2(fallback2, from, to);
       },
       async modelReady(from, to) {
-        const engine = await pick3(from, to);
+        const engine = await pick4(from, to);
         return engine.modelReady ? engine.modelReady(from, to) : true;
       },
       async downloadModel(from, to, onProgress) {
-        const engine = await pick3(from, to);
+        const engine = await pick4(from, to);
         if (!engine.downloadModel) return;
         try {
           await engine.downloadModel(from, to, onProgress);
@@ -22250,11 +22435,11 @@
         }
       },
       async downloadSize(from, to) {
-        const engine = await pick3(from, to);
+        const engine = await pick4(from, to);
         return engine.downloadSize ? engine.downloadSize(from, to) : null;
       },
       async engineIdFor(from, to) {
-        return (await pick3(from, to)).id;
+        return (await pick4(from, to)).id;
       },
       async lowMemory() {
         const engine = primary.lowMemory ? primary : fallback2;
@@ -22302,9 +22487,9 @@
     return current2 ?? fallback;
   }
   function onTranslateEngineChanged(listener) {
-    listeners7.add(listener);
+    listeners8.add(listener);
     return () => {
-      listeners7.delete(listener);
+      listeners8.delete(listener);
     };
   }
   function isTranslateEngineAvailable(engine) {
@@ -22315,14 +22500,14 @@
     }
     return pending5;
   }
-  var current2, fallback, routed, listeners7, availability;
+  var current2, fallback, routed, listeners8, availability;
   var init_engine = __esm({
     "lib/subtitle-translate/engine.ts"() {
       init_engine_router();
       current2 = null;
       fallback = null;
       routed = null;
-      listeners7 = /* @__PURE__ */ new Set();
+      listeners8 = /* @__PURE__ */ new Set();
       availability = /* @__PURE__ */ new WeakMap();
     }
   });
@@ -23143,12 +23328,12 @@
       if (cachedError && cachedError.expiresAt > now2) {
         throw new Error(cachedError.message);
       }
-      const cached2 = cache4.get(key);
-      if (cached2 && cached2.expiresAt > now2) {
-        return cached2.data;
+      const cached3 = cache4.get(key);
+      if (cached3 && cached3.expiresAt > now2) {
+        return cached3.data;
       }
     }
-    const existing = inflight4.get(key);
+    const existing = inflight5.get(key);
     if (existing) return withAbortSignal(existing, options.signal);
     const request2 = (async () => {
       const release2 = await acquireRequestSlot(options.priority ?? "normal", requestGroup);
@@ -23193,12 +23378,12 @@
       }
       throw error;
     }).finally(() => {
-      inflight4.delete(key);
+      inflight5.delete(key);
     });
-    inflight4.set(key, request2);
+    inflight5.set(key, request2);
     return withAbortSignal(request2, options.signal);
   }
-  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache4, CACHE_MAX_ENTRIES, errorCache, inflight4, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
+  var DEFAULT_TTL_MS, QUEUE_BYPASS_MS, cache4, CACHE_MAX_ENTRIES, errorCache, inflight5, queue, activeRequests, queueSeq, activeByGroup, tvSurface;
   var init_api_json_cache = __esm({
     "lib/services/api-json-cache.ts"() {
       init_tv_focus_shim();
@@ -23209,7 +23394,7 @@
       cache4 = /* @__PURE__ */ new Map();
       CACHE_MAX_ENTRIES = 400;
       errorCache = /* @__PURE__ */ new Map();
-      inflight4 = /* @__PURE__ */ new Map();
+      inflight5 = /* @__PURE__ */ new Map();
       queue = [];
       activeRequests = 0;
       queueSeq = 0;
@@ -23234,12 +23419,12 @@
     const key = params.toString();
     const now2 = Date.now();
     if (!options.forceRefresh) {
-      const cached2 = cache5.get(key);
-      if (cached2 && cached2.expiresAt > now2) {
-        return cached2.data;
+      const cached3 = cache5.get(key);
+      if (cached3 && cached3.expiresAt > now2) {
+        return cached3.data;
       }
     }
-    const existing = inflight5.get(key);
+    const existing = inflight6.get(key);
     if (existing) return withAbortSignal2(existing, options.signal);
     const request2 = fetchApiJsonCached(`/api/wiki?${key}`, {
       timeoutMs: options.timeoutMs ?? 5200,
@@ -23256,18 +23441,18 @@
       });
       return data;
     }).finally(() => {
-      inflight5.delete(key);
+      inflight6.delete(key);
     });
-    inflight5.set(key, request2);
+    inflight6.set(key, request2);
     return withAbortSignal2(request2, options.signal);
   }
-  var WIKI_TTL_MS, cache5, inflight5;
+  var WIKI_TTL_MS, cache5, inflight6;
   var init_wiki_request_cache = __esm({
     "lib/services/wiki-request-cache.ts"() {
       init_api_json_cache();
       WIKI_TTL_MS = 5 * 6e4;
       cache5 = /* @__PURE__ */ new Map();
-      inflight5 = /* @__PURE__ */ new Map();
+      inflight6 = /* @__PURE__ */ new Map();
     }
   });
 
@@ -23346,7 +23531,7 @@
   function ensureBarcodeMeta(b) {
     if (b.meta !== void 0) return Promise.resolve(b.meta);
     if (b.tmdbId == null) return Promise.resolve(null);
-    const pending5 = inflight6.get(b.id);
+    const pending5 = inflight7.get(b.id);
     if (pending5) return pending5;
     const task = chain.then(async () => {
       const current6 = getBarcode(b.id);
@@ -23355,8 +23540,8 @@
       if (meta) await setBarcodeMeta(b.id, meta);
       await new Promise((resolve) => setTimeout(resolve, GAP_MS));
       return meta;
-    }).finally(() => inflight6.delete(b.id));
-    inflight6.set(b.id, task);
+    }).finally(() => inflight7.delete(b.id));
+    inflight7.set(b.id, task);
     chain = task.catch(() => void 0);
     return task;
   }
@@ -23365,13 +23550,13 @@
     if (b) void ensureBarcodeMeta(b).catch(() => {
     });
   }
-  var GAP_MS, inflight6, chain;
+  var GAP_MS, inflight7, chain;
   var init_barcode_meta = __esm({
     "lib/barcode/barcode-meta.ts"() {
       init_barcode_poster();
       init_barcode_store();
       GAP_MS = 250;
-      inflight6 = /* @__PURE__ */ new Map();
+      inflight7 = /* @__PURE__ */ new Map();
       chain = Promise.resolve();
     }
   });
@@ -23894,13 +24079,13 @@
   function playerTitleChips(input) {
     const text4 = input.releaseText ?? "";
     const chips = [];
-    const push = (kind, parts2) => {
+    const push2 = (kind, parts2) => {
       if (parts2.length > 0) chips.push({ kind, parts: parts2, priority: CHIP_PRIORITY[kind] });
     };
     const resolution = resolutionLabelFromSize(input.engineVideo?.width, input.engineVideo?.height) ?? resolutionLabelFromHeight(streamResolution(text4));
-    if (resolution) push("resolution", [{ text: resolution }]);
+    if (resolution) push2("resolution", [{ text: resolution }]);
     const hdr = hdrFormatLabel(text4, input.engineVideo);
-    if (hdr) push("hdr", [hdr === "Dolby Vision" ? { text: hdr, icon: "dolby" } : { text: hdr }]);
+    if (hdr) push2("hdr", [hdr === "Dolby Vision" ? { text: hdr, icon: "dolby" } : { text: hdr }]);
     const audio = audioFormatParts(text4, input.audioTrack);
     const track = input.audioTrack;
     const languageName2 = track ? track.title && COMMENTARY.test(track.title) ? input.commentaryLabel : audioLanguageLabel(track.language, input.uiLang) : null;
@@ -23912,14 +24097,14 @@
         parts2.push(isDolbyAudio(audio.family) && !audio.atmos ? { text: codecText, icon: "dolby" } : { text: codecText });
       }
       if (audio.atmos) parts2.push({ text: "Atmos", icon: "dolby" });
-      push("audio", parts2);
+      push2("audio", parts2);
     }
     if (input.includeSource !== false) {
       const source = releaseSourceLabel(text4);
-      if (source) push("source", [{ text: source }]);
+      if (source) push2("source", [{ text: source }]);
     }
     const languageText = languageName2 ? [languageName2, layout].filter(Boolean).join(" ") : !(audio.codec || audio.atmos) ? layout : null;
-    if (languageText) push("language", [{ text: languageText, icon: "speaker" }]);
+    if (languageText) push2("language", [{ text: languageText, icon: "speaker" }]);
     return chips;
   }
   function dropLowestPriorityChips(chips, drop) {
@@ -24091,9 +24276,9 @@
     };
   }
   function onPlayerTitleMetaUpdated(listener) {
-    listeners8.add(listener);
+    listeners9.add(listener);
     return () => {
-      listeners8.delete(listener);
+      listeners9.delete(listener);
     };
   }
   function needsItem(entry) {
@@ -24156,7 +24341,7 @@
       if (cancelled) return;
       if (changed2) {
         onUpdate();
-        for (const listener of [...listeners8]) listener();
+        for (const listener of [...listeners9]) listener();
       }
       if (networkError && !isRetry) {
         timer5 = deps2.setTimeout(() => schedule3(true), PLAYER_META_RETRY_DELAY_MS);
@@ -24179,7 +24364,7 @@
       cancelIdle?.();
     };
   }
-  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners8;
+  var registry, MAX_ENTRIES3, imdbToTmdb, PLAYER_META_FETCH_DELAY_MS, PLAYER_META_RETRY_DELAY_MS, defaultDeps2, attempted, listeners9;
   var init_player_title_meta = __esm({
     "lib/player-title-meta.ts"() {
       init_api_json_cache();
@@ -24231,7 +24416,7 @@
         }
       };
       attempted = /* @__PURE__ */ new Set();
-      listeners8 = /* @__PURE__ */ new Set();
+      listeners9 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -24379,20 +24564,20 @@
       const detail = event2.detail;
       if (detail?.action) listener(detail.action);
     };
-    listeners9 += 1;
+    listeners10 += 1;
     window.addEventListener(EVENT13, handler);
     return () => {
-      listeners9 -= 1;
+      listeners10 -= 1;
       window.removeEventListener(EVENT13, handler);
     };
   }
-  var EVENT13, listeners9;
+  var EVENT13, listeners10;
   var init_android_media_keys = __esm({
     "lib/android-media-keys.ts"() {
       "use client";
       init_key_hold();
       EVENT13 = "lumio-media-key";
-      listeners9 = 0;
+      listeners10 = 0;
     }
   });
 
@@ -25166,6 +25351,43 @@
     }
   });
 
+  // components/profile/profile-tokens.ts
+  var PT, ghostChip, faintChip;
+  var init_profile_tokens = __esm({
+    "components/profile/profile-tokens.ts"() {
+      PT = {
+        /* Guidens Slate (Live TV v2-tokens), inte svart: korten syns tydligare mot den (Jerry 2026-11-07). */
+        bg: "#161a23",
+        /* Kort och bubblor som i Live TV (v2-tokens: kortgradient, surface1-fyllning). */
+        card: "linear-gradient(180deg,#2b3142,#242938)",
+        cardBorder: "rgba(255,255,255,.08)",
+        chipBg: "rgba(252,252,255,.06)",
+        chipBorder: "rgba(255,255,255,.08)",
+        cardHover: "rgb(var(--accent-500) / 0.5)",
+        accent400: "rgb(var(--accent-400))",
+        accent500: "rgb(var(--accent-500))",
+        accent600: "rgb(var(--accent-600))",
+        aurora400: "#7c9cff",
+        aurora500: "#5e60ce",
+        text: "#f8fafc",
+        text2: "#cbd5e1",
+        muted: "#94a3b8",
+        faint: "#64748b",
+        outline: "#475569",
+        progress: "linear-gradient(90deg, rgb(var(--accent-600)), rgb(var(--accent-400)))",
+        placeholder: "repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 6px,rgba(255,255,255,.03) 6px 12px)",
+        chipOn: "rgb(var(--accent-500))",
+        /* Text på accentfärgen: vit överallt (Jerry 2026-10-28 TV, 2026-11-07 alla
+           mål: "blå knappar ska ha vit text"). Variabeln finns kvar för TV:s index.css. */
+        chipOnText: "var(--profile-chip-on-text, #fff)",
+        /* Förhandsytan i korten: en mörkning av sidans Slate, inte ett svart hål. */
+        well: "rgba(0,0,0,.22)"
+      };
+      ghostChip = { background: PT.chipBg, color: PT.text, border: `1px solid ${PT.chipBorder}` };
+      faintChip = { background: PT.chipBg, color: PT.text2, border: `1px solid ${PT.chipBorder}` };
+    }
+  });
+
   // lib/stremio/addons-storage.ts
   function readRaw() {
     if (typeof window === "undefined") return [];
@@ -25329,6 +25551,137 @@
     }
   });
 
+  // components/settings/settings-tokens.ts
+  function kickerStyle(role) {
+    return { ...SF.kicker, color: KICKER_COLOR[role] };
+  }
+  var ST, u, strong, normal, SF, KICKER_COLOR, rowCardStyle, rowDisabledStyle, chipBase, ghostChip2, accentChip;
+  var init_settings_tokens = __esm({
+    "components/settings/settings-tokens.ts"() {
+      init_profile_tokens();
+      ST = {
+        ...PT,
+        switchTrackOff: "rgba(255,255,255,.1)",
+        knobOff: "#cbd5e1",
+        knobOn: "#fff",
+        scrim: "rgba(22,26,35,.72)",
+        scrimTv: "rgba(22,26,35,.5)",
+        disabledBorder: "rgba(255,255,255,.06)",
+        hoverRing: "rgba(255,255,255,.18)",
+        shadow: {
+          select: "0 16px 40px rgba(0,0,0,.45)",
+          dialog: "0 20px 60px rgba(0,0,0,.5)",
+          sheet: "0 -12px 40px rgba(0,0,0,.45)"
+        }
+      };
+      u = (n) => `calc(${n} * var(--st-rem, 1rem))`;
+      strong = "var(--ws, 600)";
+      normal = "var(--wn, 400)";
+      SF = {
+        pageTitle: { fontSize: "var(--st-title)", fontWeight: strong, lineHeight: 1.2 },
+        dialogTitle: { fontSize: "var(--st-dlg)", fontWeight: strong, lineHeight: 1.25 },
+        metric: { fontSize: "var(--st-metric)", fontWeight: strong, lineHeight: 1, fontVariantNumeric: "tabular-nums" },
+        rowName: { fontSize: "var(--st-row)", fontWeight: strong, lineHeight: 1.35 },
+        desc: { fontSize: "var(--st-desc)", fontWeight: normal, lineHeight: 1.6 },
+        value: { fontSize: "var(--st-val)", fontWeight: normal, lineHeight: 1.4 },
+        sub: { fontSize: "var(--st-sub)", fontWeight: normal, lineHeight: 1.45 },
+        chip: { fontSize: "var(--st-chip)", fontWeight: strong, lineHeight: 1.2 },
+        kicker: { fontSize: "var(--st-kick)", fontWeight: normal, textTransform: "uppercase", letterSpacing: ".24em", lineHeight: 1.3 }
+      };
+      KICKER_COLOR = { page: PT.accent500, section: PT.text2, nav: PT.faint, metric: PT.muted };
+      rowCardStyle = {
+        background: PT.card,
+        border: `1px solid ${PT.cardBorder}`,
+        borderRadius: u(1),
+        padding: `${u(0.875)} ${u(1.125)}`,
+        color: PT.text
+      };
+      rowDisabledStyle = {
+        background: "transparent",
+        border: `1px solid ${ST.disabledBorder}`,
+        borderRadius: u(1),
+        padding: `${u(0.875)} ${u(1.125)}`,
+        color: PT.muted
+      };
+      chipBase = { ...SF.chip, borderRadius: 999, padding: `${u(0.5)} ${u(1)}`, whiteSpace: "nowrap", cursor: "pointer" };
+      ghostChip2 = { ...chipBase, background: PT.chipBg, color: PT.text2, border: `1px solid ${PT.chipBorder}` };
+      accentChip = { ...chipBase, background: PT.chipOn, color: PT.chipOnText, border: "1px solid transparent" };
+    }
+  });
+
+  // components/settings/redesigned/overlays.tsx
+  function useSettingsNarrow() {
+    const read15 = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(NARROW_QUERY).matches && document.documentElement.dataset.tv !== "1";
+    const [narrow, setNarrow] = useState(read15);
+    useEffect(() => {
+      if (typeof window.matchMedia !== "function") return;
+      const mq = window.matchMedia(NARROW_QUERY);
+      const sync2 = () => setNarrow(read15());
+      sync2();
+      mq.addEventListener?.("change", sync2);
+      return () => mq.removeEventListener?.("change", sync2);
+    }, []);
+    return narrow;
+  }
+  function BottomSheet({ open: open2, onClose, title, children, label }) {
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
+    useEffect(() => {
+      if (!open2) return;
+      const onKey = (e) => {
+        if (e.key !== "Escape" && e.key !== "GoBack" && e.key !== "BrowserBack") return;
+        e.preventDefault();
+        e.stopPropagation();
+        closeRef.current();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [open2]);
+    if (!open2 || typeof document === "undefined") return null;
+    return (0, import_react_dom4.createPortal)(
+      /* @__PURE__ */ jsx("div", { "data-settings-palette": "", className: "fixed inset-0 flex flex-col justify-end", style: { zIndex: 1e4, background: ST.scrim }, onClick: onClose, children: /* @__PURE__ */ jsxs(
+        "div",
+        {
+          "data-settings-sheet": "",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": label,
+          onClick: (e) => e.stopPropagation(),
+          style: {
+            maxHeight: "85%",
+            overflowY: "auto",
+            background: PT.bg,
+            color: PT.text,
+            borderTopLeftRadius: u(1.375),
+            borderTopRightRadius: u(1.375),
+            borderTop: `1px solid ${PT.cardBorder}`,
+            boxShadow: ST.shadow.sheet,
+            padding: `${u(0.625)} ${u(1)} max(${u(1.5)}, env(safe-area-inset-bottom))`
+          },
+          children: [
+            /* @__PURE__ */ jsx("div", { style: { display: "flex", justifyContent: "center", paddingBottom: u(0.75) }, children: /* @__PURE__ */ jsx("span", { style: { width: u(2.25), height: u(0.3125), borderRadius: 999, background: "rgba(255,255,255,.18)" } }) }),
+            title ? /* @__PURE__ */ jsx("div", { style: { ...SF.dialogTitle, marginBottom: u(0.75) }, children: title }) : null,
+            children
+          ]
+        }
+      ) }),
+      document.body
+    );
+  }
+  var import_react_dom4, NARROW_QUERY;
+  var init_overlays = __esm({
+    "components/settings/redesigned/overlays.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      import_react_dom4 = __toESM(require_react_dom());
+      init_profile_tokens();
+      init_settings_tokens();
+      init_jsx_runtime_shim();
+      NARROW_QUERY = "(max-width: 899px)";
+    }
+  });
+
   // components/settings/redesigned/primitives.tsx
   function Icon({
     name,
@@ -25372,7 +25725,7 @@
           alignItems: hint ? "flex-start" : "center",
           gap: 12,
           cursor: disabled ? "default" : "pointer",
-          opacity: disabled ? 0.55 : 1,
+          color: disabled ? PT.muted : void 0,
           userSelect: "none"
         },
         children: [
@@ -25421,34 +25774,40 @@
     onChange,
     disabled
   }) {
+    const track = disabled ? "rgba(255,255,255,.06)" : checked ? PT.accent500 : ST.switchTrackOff;
     return /* @__PURE__ */ jsx(
       "span",
       {
         role: "switch",
         "aria-checked": checked,
-        onClick: () => !disabled && onChange && onChange(!checked),
+        "aria-disabled": disabled || void 0,
+        onClick: (e) => {
+          if (disabled || !onChange) return;
+          e.stopPropagation();
+          onChange(!checked);
+        },
         style: {
           display: "inline-flex",
           alignItems: "center",
-          width: 36,
-          height: 22,
+          width: u(2.5),
+          height: u(1.5),
           borderRadius: 999,
-          background: checked ? TOKENS.accent : TOKENS.surface3,
-          padding: 2,
+          background: track,
+          padding: u(0.1875),
+          boxSizing: "border-box",
           cursor: disabled ? "default" : "pointer",
           transition: "background .15s ease",
-          flexShrink: 0,
-          opacity: disabled ? 0.5 : 1
+          flexShrink: 0
         },
         children: /* @__PURE__ */ jsx(
           "span",
           {
             style: {
-              width: 18,
-              height: 18,
+              width: u(1.125),
+              height: u(1.125),
               borderRadius: 999,
-              background: "#fff",
-              transform: `translateX(${checked ? 14 : 0}px)`,
+              background: disabled ? PT.faint : checked ? ST.knobOn : ST.knobOff,
+              transform: checked ? `translateX(${u(1)})` : "none",
               transition: "transform .15s ease",
               boxShadow: "0 1px 3px rgba(0,0,0,.4)"
             }
@@ -25477,24 +25836,26 @@
     const menuRef = useRef(null);
     const optionRefs = useRef([]);
     const [menuPos, setMenuPos] = useState(null);
+    const narrow = useSettingsNarrow();
     useEffect(() => {
       const onDoc = (e) => {
         if (ref.current?.contains(e.target)) return;
         if (menuRef.current?.contains(e.target)) return;
+        if (e.target?.closest?.("[data-settings-sheet]")) return;
         setOpen(false);
       };
       document.addEventListener("mousedown", onDoc);
       return () => document.removeEventListener("mousedown", onDoc);
     }, []);
     useEffect(() => {
-      if (!open2) {
+      if (!open2 || narrow) {
         setMenuPos(null);
         return;
       }
       const update = () => {
         const rect = ref.current?.getBoundingClientRect();
         if (!rect) return;
-        const gap = 4;
+        const gap = 6;
         const margin = 12;
         const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
         const spaceAbove = rect.top - gap - margin;
@@ -25504,8 +25865,14 @@
           // Bottom-anchor when opening upward so a short list still hugs the
           // trigger instead of floating maxHeight above it.
           ...openUp ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap },
-          left: rect.left,
-          width: rect.width,
+          // Förankrad i radens högerkant — utom när menyn då skulle gå ut över
+          // vänsterkanten: då i triggerns vänsterkant i stället.
+          ...(() => {
+            const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const menuW = Math.max(rect.width, rootPx * (document.documentElement.dataset.tv === "1" ? 15 : 17));
+            return rect.right - menuW < margin ? { left: Math.max(margin, rect.left) } : { right: Math.max(margin, window.innerWidth - rect.right) };
+          })(),
+          minWidth: rect.width,
           maxHeight
         });
       };
@@ -25516,7 +25883,7 @@
         window.removeEventListener("scroll", update, true);
         window.removeEventListener("resize", update);
       };
-    }, [open2, maxMenuHeight]);
+    }, [open2, maxMenuHeight, narrow]);
     const rows = [];
     const normalized = [];
     for (const o of options) {
@@ -25616,13 +25983,13 @@
           style: {
             width: "100%",
             textAlign: "left",
-            padding: compact ? "7px 10px" : "10px 12px",
-            background: TOKENS.surface2,
-            border: `1px solid ${open2 ? TOKENS.accent : TOKENS.borderStrong}`,
-            borderRadius: 8,
-            color: dim ? TOKENS.textDim : TOKENS.text,
-            fontSize: compact ? 13 : 14,
-            fontWeight: 500,
+            padding: compact ? `${u(0.4375)} ${u(0.875)}` : `${u(0.5625)} ${u(1)}`,
+            background: PT.chipBg,
+            border: `1px solid ${open2 ? "rgb(var(--accent-500) / .5)" : PT.chipBorder}`,
+            borderRadius: 999,
+            color: dim ? PT.muted : PT.text2,
+            fontSize: "var(--st-val)",
+            fontWeight: "var(--wn, 400)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -25637,32 +26004,70 @@
               {
                 name: "chevDown",
                 size: 14,
-                color: TOKENS.textDim,
+                color: PT.faint,
                 style: { transform: open2 ? "rotate(180deg)" : "none", transition: "transform .15s" }
               }
             )
           ]
         }
       ),
-      open2 && menuPos ? (0, import_react_dom4.createPortal)(
+      open2 && narrow ? /* @__PURE__ */ jsx(BottomSheet, { open: true, onClose: () => close2(true), label: ariaLabel, children: /* @__PURE__ */ jsx("div", { role: "listbox", style: { background: PT.card, border: `1px solid ${PT.cardBorder}`, borderRadius: u(1), overflow: "hidden" }, children: rows.map((row, ri) => row.kind === "header" ? /* @__PURE__ */ jsx("div", { role: "presentation", style: { ...kickerStyle("metric"), padding: `${u(0.75)} ${u(1)} ${u(0.25)}` }, children: row.header.header }, `h:${ri}`) : /* @__PURE__ */ jsxs(
+        "div",
+        {
+          role: "option",
+          "aria-selected": row.option.value === value,
+          tabIndex: 0,
+          onClick: () => choose(row.option, false),
+          onKeyDown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              choose(row.option, true);
+            }
+          },
+          style: {
+            display: "flex",
+            alignItems: "center",
+            gap: u(0.75),
+            minHeight: u(3.25),
+            padding: `${u(0.75)} ${u(1)}`,
+            borderTop: ri ? `1px solid ${PT.cardBorder}` : 0,
+            cursor: "pointer",
+            ...SF.rowName,
+            fontWeight: row.option.value === value ? "var(--ws, 600)" : "var(--wn, 400)",
+            color: row.option.value === value ? PT.text : PT.text2
+          },
+          children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, overflowWrap: "anywhere" }, children: row.option.label }),
+            row.option.mark ? /* @__PURE__ */ jsx("span", { style: { ...SF.sub, color: PT.muted }, children: row.option.mark }) : null,
+            row.option.value === value ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 16, color: PT.accent500 }) : null
+          ]
+        },
+        String(row.option.value)
+      )) }) }) : null,
+      open2 && !narrow && menuPos ? (0, import_react_dom5.createPortal)(
         /* @__PURE__ */ jsx(
           "div",
           {
             ref: menuRef,
             role: "listbox",
+            "data-settings-palette": "",
             onKeyDown: onMenuKeyDown,
             style: {
               position: "fixed",
               top: menuPos.top,
               bottom: menuPos.bottom,
               left: menuPos.left,
-              width: menuPos.width,
-              background: TOKENS.surface2,
-              border: `1px solid ${TOKENS.borderStrong}`,
-              borderRadius: 10,
-              padding: 4,
+              right: menuPos.right,
+              width: "var(--st-select-w, 17rem)",
+              minWidth: menuPos.minWidth,
+              maxWidth: "calc(100vw - 24px)",
+              background: PT.card,
+              border: `1px solid ${PT.cardBorder}`,
+              borderRadius: u(1),
+              padding: u(0.375),
               zIndex: 1e4,
-              boxShadow: "0 16px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3)",
+              boxShadow: ST.shadow.select,
+              color: PT.text,
               maxHeight: menuPos.maxHeight,
               overflowY: "auto"
             },
@@ -25673,12 +26078,8 @@
                   {
                     role: "presentation",
                     style: {
-                      padding: "10px 12px 4px",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.14em",
-                      textTransform: "uppercase",
-                      color: TOKENS.textMute,
+                      padding: `${u(0.625)} ${u(0.75)} ${u(0.25)}`,
+                      ...kickerStyle("metric"),
                       userSelect: "none"
                     },
                     children: [
@@ -25695,7 +26096,7 @@
               const o = row.option;
               const active5 = o.value === value;
               const hoverOn = (el) => {
-                if (!active5) el.style.background = TOKENS.surface3;
+                if (!active5) el.style.background = PT.chipBg;
               };
               const hoverOff = (el) => {
                 if (!active5) el.style.background = "transparent";
@@ -25712,12 +26113,13 @@
                   "data-st-focus": "",
                   onClick: () => choose(o, false),
                   style: {
-                    padding: "8px 10px",
-                    borderRadius: 6,
+                    padding: `${u(0.625)} ${u(0.75)}`,
+                    borderRadius: u(0.625),
                     cursor: "pointer",
-                    fontSize: TYPE.body,
-                    color: active5 ? TOKENS.text : TOKENS.textDim,
-                    background: active5 ? TOKENS.accentSoft : "transparent",
+                    fontSize: "var(--st-val)",
+                    fontWeight: active5 ? "var(--ws, 600)" : "var(--wn, 400)",
+                    color: active5 ? PT.text : PT.text2,
+                    background: "transparent",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -25730,8 +26132,8 @@
                   children: [
                     /* @__PURE__ */ jsx("span", { children: o.label }),
                     o.mark || active5 ? /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }, children: [
-                      o.mark ? /* @__PURE__ */ jsx("span", { style: { fontSize: 12, color: "var(--st-dim, #8b8e99)", whiteSpace: "nowrap" }, children: o.mark }) : null,
-                      active5 ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 13, color: TOKENS.accent }) : null
+                      o.mark ? /* @__PURE__ */ jsx("span", { style: { fontSize: "var(--st-sub)", color: PT.muted, whiteSpace: "nowrap" }, children: o.mark }) : null,
+                      active5 ? /* @__PURE__ */ jsx(Icon, { name: "check", size: 13, color: PT.accent500 }) : null
                     ] }) : null
                   ]
                 },
@@ -25756,32 +26158,16 @@
     title
   }) {
     const sizes = {
-      sm: { padding: "6px 10px", fontSize: TYPE.small },
-      md: { padding: "9px 14px", fontSize: TYPE.body },
-      lg: { padding: "11px 18px", fontSize: TYPE.body }
+      sm: { padding: `${u(0.375)} ${u(0.75)}` },
+      md: { padding: `${u(0.5)} ${u(1)}` },
+      lg: { padding: `${u(0.625)} ${u(1.25)}` }
     };
+    const disabledChip = { background: "transparent", border: `1px solid ${ST.disabledBorder}`, color: PT.faint };
     const variants = {
-      ghost: {
-        background: "transparent",
-        border: `1px solid ${TOKENS.borderStrong}`,
-        color: TOKENS.text
-      },
-      primary: {
-        background: TOKENS.orange,
-        border: `1px solid ${TOKENS.orange}`,
-        color: "#1A0E07",
-        fontWeight: 600
-      },
-      accent: {
-        background: TOKENS.accentSoft,
-        border: `1px solid ${TOKENS.accent}`,
-        color: "#fff"
-      },
-      danger: {
-        background: "transparent",
-        border: `1px solid rgba(255,90,106,.4)`,
-        color: TOKENS.red
-      }
+      ghost: ghostChip2,
+      primary: accentChip,
+      accent: accentChip,
+      danger: ghostChip2
     };
     return /* @__PURE__ */ jsxs(
       "button",
@@ -25790,17 +26176,16 @@
         onClick,
         disabled,
         title,
+        "data-f": "",
         style: {
-          ...sizes[size],
           ...variants[variant],
-          borderRadius: 8,
+          ...disabled ? disabledChip : null,
+          ...sizes[size],
+          borderRadius: 999,
           cursor: disabled ? "default" : "pointer",
-          opacity: disabled ? 0.5 : 1,
           display: "inline-flex",
           alignItems: "center",
-          gap: 6,
-          fontWeight: variants[variant].fontWeight || 500,
-          letterSpacing: 0.2,
+          gap: u(0.375),
           whiteSpace: "nowrap",
           transition: "transform .08s, filter .12s",
           ...style
@@ -25832,10 +26217,12 @@
       "div",
       {
         style: {
-          background: "var(--st-box)",
-          borderRadius: 10,
-          padding,
-          marginBottom: 10,
+          background: PT.card,
+          border: `1px solid ${PT.cardBorder}`,
+          borderRadius: u(1),
+          padding: typeof padding === "number" ? u(padding / 16) : padding,
+          marginBottom: u(0.5),
+          color: PT.text,
           ...style
         },
         children
@@ -25851,34 +26238,23 @@
   }) {
     const eyebrowRepeats = useRepeatsTvTabHeading(eyebrow) || eyebrowRepeatsTitle(eyebrow, title);
     const titleRepeats = useRepeatsTvTabHeading(title);
-    return /* @__PURE__ */ jsxs("section", { style: { marginBottom: 32 }, children: [
+    return /* @__PURE__ */ jsxs("section", { "data-settings-group": "", style: { marginBottom: u(2.25) }, children: [
       /* @__PURE__ */ jsxs(
         "header",
         {
           style: {
             display: "flex",
-            alignItems: "flex-start",
+            flexWrap: "wrap",
+            alignItems: "flex-end",
             justifyContent: "space-between",
-            marginBottom: 14,
-            gap: 16
+            marginBottom: u(0.875),
+            gap: `${u(0.5)} ${u(1)}`
           },
           children: [
-            /* @__PURE__ */ jsxs("div", { children: [
-              eyebrow && !eyebrowRepeats ? /* @__PURE__ */ jsx("div", { style: { ...eyebrowStyle, marginBottom: 4 }, children: eyebrow }) : null,
-              title && !titleRepeats ? /* @__PURE__ */ jsx(
-                "h3",
-                {
-                  style: {
-                    margin: 0,
-                    fontSize: TYPE.h2,
-                    fontWeight: 600,
-                    letterSpacing: -0.2,
-                    color: TOKENS.text
-                  },
-                  children: title
-                }
-              ) : null,
-              hint ? /* @__PURE__ */ jsx("p", { style: { margin: "4px 0 0", fontSize: TYPE.body, color: TOKENS.textDim, maxWidth: 560 }, children: hint }) : null
+            /* @__PURE__ */ jsxs("div", { style: { flex: "1 1 14rem", minWidth: 0 }, children: [
+              eyebrow && !eyebrowRepeats ? /* @__PURE__ */ jsx("div", { style: kickerStyle("section"), children: eyebrow }) : null,
+              title && !titleRepeats ? eyebrow && !eyebrowRepeats ? /* @__PURE__ */ jsx("h3", { style: { margin: `${u(0.375)} 0 0`, ...SF.rowName, color: PT.text }, children: title }) : /* @__PURE__ */ jsx("h3", { style: { margin: 0, ...kickerStyle("section") }, children: title }) : null,
+              hint ? /* @__PURE__ */ jsx("p", { style: { margin: `${u(0.375)} 0 0`, ...SF.sub, color: PT.muted, maxWidth: "38rem" }, children: hint }) : null
             ] }),
             action
           ]
@@ -25892,74 +26268,58 @@
     value,
     sub
   }) {
-    return (
-      /*
-            MÅTTET FÅR INTE SVÄMMA UT I GRANNKORTET (Jerry 2026-09-21).
-      
-            Värdet ritas i h1 med monofont, och ett långt värde — bibliotekets namn
-            är `tv.kkzbigserver.iptv.uno` — sköt rakt igenom kortet och lade sig
-            ovanpå nästa kolumns siffra. `minWidth: 0` behövs på BÅDA nivåerna:
-            utan det vägrar både rutnätscellen och flexbarnet krympa under sitt
-            innehåll, och `text-overflow` får aldrig något att klippa.
-          */
-      /* @__PURE__ */ jsxs(Card, { padding: 16, children: [
-        /* @__PURE__ */ jsx("div", { style: { ...eyebrowStyle, marginBottom: 8 }, children: label }),
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx(
-            "div",
-            {
-              title: typeof value === "string" || typeof value === "number" ? String(value) : void 0,
-              style: {
-                fontSize: TYPE.h1,
-                fontWeight: 600,
-                letterSpacing: -0.5,
-                fontFamily: monoFont,
-                color: TOKENS.text,
-                minWidth: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap"
-              },
-              children: value
-            }
-          ),
-          sub ? /* @__PURE__ */ jsx("div", { style: { fontSize: TYPE.small, color: TOKENS.textMute, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }, children: sub }) : null
-        ] })
-      ] })
-    );
+    const unknown = value === null || value === void 0 || value === "";
+    return /* @__PURE__ */ jsxs("div", { "data-metric": "", style: { background: PT.card, border: `1px solid ${PT.cardBorder}`, borderRadius: u(1.25), padding: u(1.25), minWidth: 0 }, children: [
+      /* @__PURE__ */ jsx("div", { style: kickerStyle("metric"), children: label }),
+      /* @__PURE__ */ jsx(
+        "div",
+        {
+          title: typeof value === "string" || typeof value === "number" ? String(value) : void 0,
+          style: { ...SF.metric, marginTop: u(0.625), color: unknown ? PT.faint : PT.text, minWidth: 0, overflowWrap: "anywhere" },
+          children: unknown ? "\u2014" : value
+        }
+      ),
+      sub ? /* @__PURE__ */ jsx("div", { style: { ...SF.sub, marginTop: u(0.5), color: PT.text2 }, children: sub }) : null
+    ] });
   }
   function FieldGroup({
     label,
-    children
+    children,
+    note
   }) {
     return /* @__PURE__ */ jsxs("div", { children: [
-      /* @__PURE__ */ jsx("div", { style: { ...eyebrowStyle, marginBottom: 6 }, children: label }),
-      children
+      /* @__PURE__ */ jsx("div", { style: { ...SF.value, color: PT.text2, marginBottom: u(0.375) }, children: label }),
+      children,
+      note ? /* @__PURE__ */ jsx("div", { style: { ...SF.sub, color: PT.muted, marginTop: u(0.375) }, children: note }) : null
     ] });
   }
   function MetricGrid({ children, cols }) {
-    const minWidth = Math.max(150, Math.round(520 / (cols ?? 3)));
+    void cols;
     return /* @__PURE__ */ jsx(
       "div",
       {
+        "data-settings-metric-grid": "",
         style: {
           display: "grid",
-          gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minWidth}px), 1fr))`,
-          gap: 12,
-          marginBottom: 28
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, var(--st-metric-min, 11rem)), 1fr))",
+          gap: u(0.875),
+          marginBottom: u(2.25)
         },
         children
       }
     );
   }
-  var import_react_dom4, TOKENS, TYPE, inputStyle, monoFont, eyebrowStyle, ICON_PATHS;
+  var import_react_dom5, TOKENS, TYPE, inputStyle, monoFont, eyebrowStyle, ICON_PATHS;
   var init_primitives = __esm({
     "components/settings/redesigned/primitives.tsx"() {
       "use client";
       init_react_shim();
       init_tv_tab_heading();
       init_settings_heading();
-      import_react_dom4 = __toESM(require_react_dom());
+      import_react_dom5 = __toESM(require_react_dom());
+      init_profile_tokens();
+      init_settings_tokens();
+      init_overlays();
       init_jsx_runtime_shim();
       TOKENS = {
         bg: "var(--tk-bg)",
@@ -25969,9 +26329,12 @@
         surface3: "var(--tk-surface3)",
         border: "var(--tk-border)",
         borderStrong: "var(--tk-border-strong)",
-        text: "#EAEEF6",
-        textDim: "#9AA5BC",
-        textMute: "#6B7691",
+        // Profilens textramp (handoffen 2026-12-01). Statusfärgerna nedan pensioneras
+        // sida för sida (status bärs av text) — de står kvar tills varje sida gjorts om.
+        text: PT.text,
+        textDim: PT.muted,
+        // muted, inte faint: hjälptext på kortet ska klara kontrastkravet (granskningen).
+        textMute: PT.muted,
         accent: "var(--color-accent)",
         accentSoft: "rgb(var(--accent-500) / 0.22)",
         mint: "#3CD6A3",
@@ -25998,24 +26361,18 @@
       };
       inputStyle = {
         width: "100%",
-        minHeight: 44,
-        padding: "10px 14px",
-        borderRadius: 10,
-        border: `1px solid ${TOKENS.border}`,
-        background: TOKENS.surface0,
-        color: TOKENS.text,
-        fontSize: TYPE.body,
+        minHeight: u(2.75),
+        padding: `${u(0.625)} ${u(1)}`,
+        borderRadius: 999,
+        border: `1px solid ${PT.cardBorder}`,
+        background: PT.well,
+        color: PT.text,
+        fontSize: "var(--st-val)",
         outline: "none",
         boxSizing: "border-box"
       };
       monoFont = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-      eyebrowStyle = {
-        fontSize: TYPE.label,
-        fontWeight: 600,
-        letterSpacing: "0.14em",
-        color: TOKENS.textMute,
-        textTransform: "uppercase"
-      };
+      eyebrowStyle = kickerStyle("section");
       ICON_PATHS = {
         sparkle: /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsx("path", { d: "M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13" }) }),
         database: /* @__PURE__ */ jsxs(Fragment2, { children: [
@@ -26267,7 +26624,7 @@
     const rows = numeric ? NUM_ROWS : KEY_ROWS;
     const columns = numeric ? 5 : 10;
     const clamp5 = (next) => maxLength === void 0 ? next : next.slice(0, maxLength);
-    const push = (char) => {
+    const push2 = (char) => {
       if (maxLength !== void 0 && value.length >= maxLength) return;
       setValue(value + (shift && !numeric ? char.toUpperCase() : char));
       setShift(false);
@@ -26376,14 +26733,14 @@
             Key,
             {
               label: shift && !numeric ? char.toUpperCase() : char,
-              onSelect: () => push(char),
+              onSelect: () => push2(char),
               init: rowIndex === 0 && char === keys2[0]
             },
             char
           )) }, rowIndex)),
           /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: `repeat(${numeric ? 4 : 6}, 1fr)`, gap: "calc(6 * var(--tv-u))", marginTop: "calc(10 * var(--tv-u))" }, children: [
             !numeric ? /* @__PURE__ */ jsx(Key, { label: "\u21E7", onSelect: () => setShift(!shift), active: shift }) : null,
-            !numeric ? /* @__PURE__ */ jsx(Key, { label: "\u2423", onSelect: () => push(" ") }) : null,
+            !numeric ? /* @__PURE__ */ jsx(Key, { label: "\u2423", onSelect: () => push2(" ") }) : null,
             /* @__PURE__ */ jsx(Key, { label: "\u232B", onSelect: () => setValue(value.slice(0, -1)) }),
             /* @__PURE__ */ jsx(
               Key,
@@ -26497,10 +26854,11 @@
       }
     );
   }
-  var import_react_dom5, TV_FONT, TV, ROW_STYLE, KEY_ROWS, NUM_ROWS;
+  var import_react_dom6, TV_FONT, TV, ROW_STYLE, KEY_ROWS, NUM_ROWS;
   var init_tv_settings_rows = __esm({
     "components/tv/tv-settings-rows.tsx"() {
       "use client";
+      init_profile_tokens();
       init_esm();
       init_addon_inbox();
       init_phone_setup();
@@ -26511,14 +26869,14 @@
       init_tv_keyboard_settings();
       init_tv_hint_mode();
       init_i18n();
-      import_react_dom5 = __toESM(require_react_dom());
+      import_react_dom6 = __toESM(require_react_dom());
       init_supporter_gate();
       init_jsx_runtime_shim();
       TV_FONT = "var(--font-sans, sans-serif)";
       TV = {
-        bg: "#161826",
-        surface: "#232532",
-        text: "#e9e9ed",
+        bg: PT.bg,
+        surface: "#242938",
+        text: PT.text,
         accent: "var(--color-accent)",
         accent100: "var(--color-accent-100)",
         accent200: "var(--color-accent-200)",
@@ -26526,18 +26884,20 @@
         accent700: "var(--color-accent-700)",
         accent800: "var(--color-accent-800)",
         accent900: "var(--color-accent-900)",
-        neutral100: "#f3f5fe",
-        neutral300: "#cfd3e5",
-        neutral400: "#b2b6ca",
-        neutral500: "#9397ab",
-        neutral600: "#75798c",
-        neutral700: "#595d6c",
-        neutral800: "#3f424d",
-        neutral900: "#292b31",
-        /** Sidlistans grund: en ton mörkare än innehållet, så kolumnerna skiljs utan linje. */
-        sideBg: "#12131e",
-        /** Segmenthylsans botten — samma ton som sidlistan. */
-        segTrack: "#12131e",
+        neutral100: PT.text,
+        neutral300: PT.text2,
+        neutral400: "#a7b2c4",
+        neutral500: PT.muted,
+        neutral600: PT.faint,
+        neutral700: PT.outline,
+        /** Kant och den ljusare kortytan. */
+        neutral800: "#2b3142",
+        /** Kortens yta (profilkortets nedre ton). */
+        neutral900: "#242938",
+        /** Sidlistans grund: sidans Slate; kolumnerna skiljs med en hårfin linje. */
+        sideBg: PT.bg,
+        /** Segmenthylsans botten: brunnen under korten. */
+        segTrack: PT.well,
         danger: "#e0776a",
         dotDone: "#57c08a",
         dotAction: "#e0b060",
@@ -26552,9 +26912,9 @@
            texten ser trängd ut på tre meters håll. minHeight, inte height — texten
            får ta mer plats om textstorleken skruvas upp. */
         minHeight: tvBox(84),
-        borderRadius: 10,
-        background: TV.neutral900,
-        border: `1px solid ${TV.neutral800}`,
+        borderRadius: 16,
+        background: PT.card,
+        border: `1px solid ${PT.cardBorder}`,
         cursor: "pointer",
         width: "100%",
         textAlign: "left"
@@ -27063,8 +27423,8 @@
     useEffect(() => {
       if (!failed || answer !== null) return;
       return onRtxVideoChanged(() => {
-        const cached2 = peekRtxVideoCapable();
-        if (cached2 !== null) setAnswer(cached2);
+        const cached3 = peekRtxVideoCapable();
+        if (cached3 !== null) setAnswer(cached3);
       });
     }, [failed, answer]);
     if (!enabled || !windows) return "no";
@@ -27686,24 +28046,24 @@
       again = true;
       return;
     }
-    if (listeners10.size === 0) return;
+    if (listeners11.size === 0) return;
     inFlight = true;
     latest = getHapticsHostEnabled() ? await fetchHapticsHostStatus() : null;
     inFlight = false;
-    listeners10.forEach((l) => l(latest));
+    listeners11.forEach((l) => l(latest));
     if (again) {
       again = false;
       void tick();
       return;
     }
-    if (listeners10.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
+    if (listeners11.size > 0 && getHapticsHostEnabled()) timer2 = setTimeout(() => void tick(), POLL_MS);
   }
   function subscribeHapticsHostStatus(listener) {
-    listeners10.add(listener);
+    listeners11.add(listener);
     listener(latest);
     if (!timer2 && !inFlight) void tick();
     return () => {
-      listeners10.delete(listener);
+      listeners11.delete(listener);
     };
   }
   function useHapticsHostStatus() {
@@ -27711,7 +28071,7 @@
     useEffect(() => subscribeHapticsHostStatus(setStatus), []);
     return status;
   }
-  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners10, timer2, latest, inFlight, again;
+  var HAPTICS_HOST_ENABLED_KEY, POLL_MS, unsupportedReason, lastSent, listeners11, timer2, latest, inFlight, again;
   var init_haptics_host = __esm({
     "lib/haptics-host.ts"() {
       "use client";
@@ -27721,7 +28081,7 @@
       POLL_MS = 1e3;
       unsupportedReason = null;
       lastSent = "";
-      listeners10 = /* @__PURE__ */ new Set();
+      listeners11 = /* @__PURE__ */ new Set();
       timer2 = null;
       latest = null;
       inFlight = false;
@@ -28124,9 +28484,9 @@
     if (mediaUrl) searchParams.set("media_url", mediaUrl);
     const url = `/api/subtitles?${searchParams.toString()}`;
     const cacheKey3 = `${stremioType}:${videoId}:${addons.map((a) => a.url).join("|")}:${languages}:${mediaUrl ? "hash" : "nohash"}`;
-    const cached2 = resultCache.get(cacheKey3);
-    if (cached2 && cached2.expiresAt > Date.now()) return cached2.result;
-    const running2 = inflight7.get(cacheKey3);
+    const cached3 = resultCache.get(cacheKey3);
+    if (cached3 && cached3.expiresAt > Date.now()) return cached3.result;
+    const running2 = inflight8.get(cacheKey3);
     if (running2) return running2;
     const parseSubtitles = (payload) => {
       const body = payload;
@@ -28201,12 +28561,12 @@
       });
       return result2;
     })().finally(() => {
-      inflight7.delete(cacheKey3);
+      inflight8.delete(cacheKey3);
     });
-    inflight7.set(cacheKey3, request2);
+    inflight8.set(cacheKey3, request2);
     return request2;
   }
-  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight7, LANG3_TO_22, SubtitleSearchError;
+  var NON_EMPTY_CACHE_TTL_MS, EMPTY_CACHE_TTL_MS, FETCH_TIMEOUT_MS2, MAX_CACHE_ENTRIES, resultCache, inflight8, LANG3_TO_22, SubtitleSearchError;
   var init_os_client = __esm({
     "lib/opensubtitles/os-client.ts"() {
       init_opensubtitles_addon();
@@ -28216,7 +28576,7 @@
       FETCH_TIMEOUT_MS2 = 4800;
       MAX_CACHE_ENTRIES = 600;
       resultCache = /* @__PURE__ */ new Map();
-      inflight7 = /* @__PURE__ */ new Map();
+      inflight8 = /* @__PURE__ */ new Map();
       LANG3_TO_22 = {
         eng: "en",
         swe: "sv",
@@ -28286,16 +28646,16 @@
     const now2 = Date.now();
     const expiresAt = cache7.get(key);
     if (expiresAt && expiresAt > now2) return;
-    const running2 = inflight8.get(key);
+    const running2 = inflight9.get(key);
     if (running2) {
       await withAbort(running2, signal);
       return;
     }
     const request2 = fn().catch(() => {
     }).finally(() => {
-      inflight8.delete(key);
+      inflight9.delete(key);
     });
-    inflight8.set(key, request2);
+    inflight9.set(key, request2);
     await withAbort(request2, signal);
     cache7.set(key, Date.now() + PREFETCH_TTL_MS);
     if (cache7.size > 500) {
@@ -28406,14 +28766,14 @@
     }
     await Promise.allSettled(tasks);
   }
-  var inflight8, cache7, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
+  var inflight9, cache7, PREFETCH_TTL_MS, PREFETCH_RECOMMENDATIONS;
   var init_media_prefetch_cache = __esm({
     "lib/services/media-prefetch-cache.ts"() {
       init_wiki_request_cache();
       init_soundtrack_request_cache();
       init_api_json_cache();
       init_core_addons();
-      inflight8 = /* @__PURE__ */ new Map();
+      inflight9 = /* @__PURE__ */ new Map();
       cache7 = /* @__PURE__ */ new Map();
       PREFETCH_TTL_MS = 5 * 6e4;
       PREFETCH_RECOMMENDATIONS = false;
@@ -30550,8 +30910,8 @@
       writeCached(type, tmdbId, normalizedSeed);
       return normalizedSeed;
     }
-    const cached2 = readCached(type, tmdbId);
-    if (cached2 !== void 0 && cached2 !== null) return cached2;
+    const cached3 = readCached(type, tmdbId);
+    if (cached3 !== void 0 && cached3 !== null) return cached3;
     const key = buildCacheKey(type, tmdbId);
     const running2 = inflightRequests.get(key);
     if (running2) return running2;
@@ -30696,12 +31056,12 @@
   }
   function getSavedSubtitleDelayEntry(mediaKey, season, episode) {
     const store3 = readStore2();
-    const pick3 = (entry) => entry && Number.isFinite(entry.d) ? { delay: entry.d, userSet: entry.u === 1 } : null;
+    const pick4 = (entry) => entry && Number.isFinite(entry.d) ? { delay: entry.d, userSet: entry.u === 1 } : null;
     if (season != null && episode != null) {
-      const exact = pick3(store3[`${mediaKey}:s${season}e${episode}`]);
+      const exact = pick4(store3[`${mediaKey}:s${season}e${episode}`]);
       if (exact) return exact;
     }
-    return pick3(store3[mediaKey]);
+    return pick4(store3[mediaKey]);
   }
   function saveSubtitleDelay(mediaKey, season, episode, delay) {
     const store3 = readStore2();
@@ -30925,14 +31285,14 @@
     }
   }
   function releaseSegment(url) {
-    let u = url;
-    if (u.startsWith("/api/proxy-stream?url=")) {
-      const v = u.slice("/api/proxy-stream?url=".length).split("&")[0];
-      u = safeDecode(v);
+    let u2 = url;
+    if (u2.startsWith("/api/proxy-stream?url=")) {
+      const v = u2.slice("/api/proxy-stream?url=".length).split("&")[0];
+      u2 = safeDecode(v);
     }
-    const wrapped = u.split("/api/source-cache?")[1]?.split("&").find((kv) => kv.startsWith("u="));
-    if (wrapped) u = safeDecode(wrapped.slice(2));
-    const path = u.split(/[?#]/)[0];
+    const wrapped = u2.split("/api/source-cache?")[1]?.split("&").find((kv) => kv.startsWith("u="));
+    if (wrapped) u2 = safeDecode(wrapped.slice(2));
+    const path = u2.split(/[?#]/)[0];
     const seg = safeDecode(path.slice(path.lastIndexOf("/") + 1));
     const lower = seg.trim().toLowerCase();
     const dot2 = lower.lastIndexOf(".");
@@ -31276,10 +31636,10 @@ ${effectiveName(url, id)}`;
         return bindingSavedDelay(l.mediaKey ? getSavedSubtitleDelayEntry(l.mediaKey, l.season ?? null, l.episode ?? null) : null);
       };
       const userBlocked = () => {
-        const u2 = latest2.current.getUserDelayState();
-        return userDelayBlocks({ savedDelay: savedDelay(), currentDelay: u2.currentDelay, hasDrift: u2.hasDrift, inheritedDelay: u2.inheritedDelay });
+        const u3 = latest2.current.getUserDelayState();
+        return userDelayBlocks({ savedDelay: savedDelay(), currentDelay: u3.currentDelay, hasDrift: u3.hasDrift, inheritedDelay: u3.inheritedDelay });
       };
-      const u = a.getUserDelayState();
+      const u2 = a.getUserDelayState();
       const saved = savedDelay();
       const reason = autoSyncSkipReason({
         enabled: getSubtitleAutoSync(),
@@ -31289,9 +31649,9 @@ ${effectiveName(url, id)}`;
         ledgerHit: !!sel2 && ledgerRef.current.has(a.mediaUrl, sel2.id),
         optedOut: !!sel2 && isAutoSyncOptedOut(key, sel2.id),
         savedDelay: saved,
-        inheritedDelay: u.inheritedDelay,
-        currentDelay: u.currentDelay,
-        hasDrift: u.hasDrift,
+        inheritedDelay: u2.inheritedDelay,
+        currentDelay: u2.currentDelay,
+        hasDrift: u2.hasDrift,
         firstFrame: a.firstFrameRendered,
         hasUrl: !!a.mediaUrl
       });
@@ -31299,7 +31659,7 @@ ${effectiveName(url, id)}`;
         const logKey = `${args.selectionToken}|${reason}`;
         if (loggedSkipRef.current !== logKey) {
           loggedSkipRef.current = logKey;
-          const delay = reason === "saved-delay" ? saved : reason === "manual-delay" ? u.currentDelay : null;
+          const delay = reason === "saved-delay" ? saved : reason === "manual-delay" ? u2.currentDelay : null;
           logSubsyncClient(describeSkip(reason, { file: file2, sub: sel2 ? subLabel(sel2.id) : "-", source: sel2?.source ?? "-", delay }));
         }
         if (!waitsForPlayback(reason)) handledTokenRef.current = args.selectionToken;
@@ -31788,17 +32148,17 @@ ${effectiveName(url, id)}`;
     return session;
   }
   function onBingeSessionChanged(listener) {
-    listeners11.add(listener);
+    listeners12.add(listener);
     return () => {
-      listeners11.delete(listener);
+      listeners12.delete(listener);
     };
   }
-  var session, listeners11;
+  var session, listeners12;
   var init_binge_session = __esm({
     "lib/binge-session.ts"() {
       "use client";
       session = null;
-      listeners11 = /* @__PURE__ */ new Set();
+      listeners12 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -32797,8 +33157,8 @@ ${effectiveName(url, id)}`;
   // lib/clip/clip-offer.ts
   function sendableSourceUrl(lanBase, url, headers) {
     if (!lanBase) return null;
-    const cached2 = LOOPBACK_CACHE.exec(url);
-    if (cached2) return `${lanBase.replace(/\/+$/, "")}${cached2[1]}`;
+    const cached3 = LOOPBACK_CACHE.exec(url);
+    if (cached3) return `${lanBase.replace(/\/+$/, "")}${cached3[1]}`;
     if (!/^https?:\/\//i.test(url) || isLiveStreamUrl(url)) return null;
     try {
       const host3 = new URL(url).hostname;
@@ -35358,9 +35718,9 @@ ${cue.text}`).join("\n\n")}
       let unlisten = null;
       void (0, import_event3.listen)("mpv://rtx-video-rejected", () => {
         if (markRtxRejected()) showMomentNotice(t("rtxRejected"));
-      }).then((u) => {
-        if (live2) unlisten = u;
-        else u();
+      }).then((u2) => {
+        if (live2) unlisten = u2;
+        else u2();
       }).catch(() => {
       });
       return () => {
@@ -40680,13 +41040,13 @@ ${cue.text}`).join("\n\n")}
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("plMomentsClear") })
       ] }) : null
     ] });
-    const gearOptions = (options, current6, label, pick3) => options.map((option) => /* @__PURE__ */ jsxs(
+    const gearOptions = (options, current6, label, pick4) => options.map((option) => /* @__PURE__ */ jsxs(
       "button",
       {
         type: "button",
         ...dtStation,
         onClick: () => {
-          pick3(option);
+          pick4(option);
           setGearPage("root");
         },
         className: dtMenuRowClass(option === current6),
@@ -40803,10 +41163,10 @@ ${cue.text}`).join("\n\n")}
       if (!byIndex || byIndex.size === 0) return null;
       let best = null;
       let bestDist = Number.POSITIVE_INFINITY;
-      for (const [n, u] of byIndex) {
+      for (const [n, u2] of byIndex) {
         const dist = Math.abs(n - idx);
         if (dist < bestDist) {
-          best = u;
+          best = u2;
           bestDist = dist;
         }
       }
@@ -44492,7 +44852,7 @@ ${cue.text}`).join("\n\n")}
         ]
       }
     );
-    return portalEl ? (0, import_react_dom6.createPortal)(content, portalEl) : content;
+    return portalEl ? (0, import_react_dom7.createPortal)(content, portalEl) : content;
   }
   function VideoPlayerModal(props) {
     const [kidsProfile] = useState(() => isKidsProfileActive());
@@ -44506,7 +44866,7 @@ ${cue.text}`).join("\n\n")}
       }
     );
   }
-  var import_react_dom6, import_core7, import_window2, import_event3, TRANSLATE_LANG_CODES, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
+  var import_react_dom7, import_core7, import_window2, import_event3, TRANSLATE_LANG_CODES, EMBEDDED_SUBTITLES_ENABLED, PLAYER_UI_TICK_MS, BROWSER_START_TIMEOUT_MS, BROWSER_MAX_FALLBACK_ATTEMPTS, PLAYER_PARENT_TIMEUPDATE_TICK_MS, PROXY_RESTART_MIN_GAP_MS, PHONE_TOP_INSET, PHONE_LEFT_INSET, PHONE_RIGHT_INSET, INTRODB_CACHE, NEEDS_PROXY, NEEDS_PROXY_AUDIO, SCRUB_THUMB_REVALIDATE_MS, isProxyUrl, isHlsUrl2, isServerStreamUrl, TV_SIDE_PANEL_WIDTH, TV_CLIP_PANEL_WIDTH, MPV_TRANSITION_COVER_ATTR;
   var init_video_player_modal = __esm({
     "components/player/video-player-modal.tsx"() {
       "use strict";
@@ -44529,7 +44889,7 @@ ${cue.text}`).join("\n\n")}
       init_series_track_store();
       init_react_shim();
       init_timing();
-      import_react_dom6 = __toESM(require_react_dom());
+      import_react_dom7 = __toESM(require_react_dom());
       init_settings();
       init_ratings_client();
       init_kids_player_gate();
@@ -44870,14 +45230,14 @@ ${cue.text}`).join("\n\n")}
   }
   function loadPersonCredits(personId) {
     if (!/^\d+$/.test(personId)) return Promise.resolve(null);
-    const cached2 = getCachedCredits(personId);
-    if (cached2) return Promise.resolve(cached2);
+    const cached3 = getCachedCredits(personId);
+    if (cached3) return Promise.resolve(cached3);
     const stale = loadFile()[personId];
     const failed = failedAt.get(personId);
     if (failed !== void 0 && Date.now() - failed < FAILURE_BACKOFF_MS) {
       return Promise.resolve(stale ? creditsOf(stale) : null);
     }
-    const running2 = inflight9.get(personId);
+    const running2 = inflight10.get(personId);
     if (running2) return running2;
     const request2 = (async () => {
       try {
@@ -44894,10 +45254,10 @@ ${cue.text}`).join("\n\n")}
         failedAt.set(personId, Date.now());
         return stale ? creditsOf(stale) : null;
       } finally {
-        inflight9.delete(personId);
+        inflight10.delete(personId);
       }
     })();
-    inflight9.set(personId, request2);
+    inflight10.set(personId, request2);
     return request2;
   }
   function readWatchedIndex() {
@@ -44932,9 +45292,9 @@ ${cue.text}`).join("\n\n")}
       if (!active5 || !index2 || isWatchedIndexEmpty(index2) || ids.length === 0) return;
       let cancelled = false;
       for (const id of ids) {
-        const cached2 = getCachedCredits(id);
-        if (cached2) {
-          setCredits((prev) => prev[id] === void 0 ? { ...prev, [id]: cached2 } : prev);
+        const cached3 = getCachedCredits(id);
+        if (cached3) {
+          setCredits((prev) => prev[id] === void 0 ? { ...prev, [id]: cached3 } : prev);
           continue;
         }
         void loadPersonCredits(id).then((list) => {
@@ -44974,7 +45334,7 @@ ${cue.text}`).join("\n\n")}
       return matchWatchedCreditItems(credits, index2);
     }, [credits, index2]);
   }
-  var CACHE_KEY, FAILURE_BACKOFF_MS, SAVE_DEBOUNCE_MS, file, saveTimer, inflight9, failedAt;
+  var CACHE_KEY, FAILURE_BACKOFF_MS, SAVE_DEBOUNCE_MS, file, saveTimer, inflight10, failedAt;
   var init_cast_recognition = __esm({
     "lib/cast-recognition.ts"() {
       "use client";
@@ -44990,7 +45350,7 @@ ${cue.text}`).join("\n\n")}
       SAVE_DEBOUNCE_MS = 400;
       file = null;
       saveTimer = null;
-      inflight9 = /* @__PURE__ */ new Map();
+      inflight10 = /* @__PURE__ */ new Map();
       failedAt = /* @__PURE__ */ new Map();
     }
   });
@@ -46047,8 +46407,8 @@ ${cue.text}`).join("\n\n")}
          */
         emit(eventName, arg) {
           if (eventName in this.eventListeners) {
-            const listeners25 = this.eventListeners[eventName];
-            for (const listener of listeners25)
+            const listeners26 = this.eventListeners[eventName];
+            for (const listener of listeners26)
               listener(arg);
             return true;
           }
@@ -46353,6 +46713,7 @@ ${cue.text}`).join("\n\n")}
     getActiveProfile: () => getActiveProfile,
     getActiveProfileId: () => getActiveProfileId,
     getAutoPlayNextEpisode: () => getAutoPlayNextEpisode,
+    getContentRegion: () => getContentRegion2,
     getControlsHideAfterSeconds: () => getControlsHideAfterSeconds,
     getHideWatchedMoviesHome: () => getHideWatchedMoviesHome,
     getHls: () => getHls,
@@ -46421,10 +46782,11 @@ ${cue.text}`).join("\n\n")}
     nativeSetBounds: () => nativeSetBounds,
     nativeSetVideoGeometry: () => nativeSetVideoGeometry,
     notifyAuthCapabilitiesChanged: () => notifyAuthCapabilitiesChanged,
+    notifyCalendarSourcesChanged: () => notifyCalendarSourcesChanged2,
     notifyCouchPlayer: () => notifyCouchPlayer,
     notifyCouchSurface: () => notifyCouchSurface,
     notifyPipPlaying: () => notifyPipPlaying,
-    notifyPluginRegistryChanged: () => notifyPluginRegistryChanged,
+    notifyPluginRegistryChanged: () => notifyPluginRegistryChanged2,
     onAppearanceChanged: () => onAppearanceChanged,
     onAuthCapabilitiesChanged: () => onAuthCapabilitiesChanged,
     onHomeBackgroundChanged: () => onHomeBackgroundChanged,
@@ -46533,9 +46895,23 @@ ${cue.text}`).join("\n\n")}
     writePluginJson: () => writePluginJson,
     writePluginStorageItem: () => writePluginStorageItem
   });
+  function getContentRegion2() {
+    const host3 = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.getContentRegion;
+    return host3 ? host3() : getContentRegion();
+  }
+  function notifyCalendarSourcesChanged2() {
+    const host3 = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.notifyCalendarSourcesChanged;
+    if (host3) host3();
+    else notifyCalendarSourcesChanged();
+  }
   function requestBrowseBack() {
     if (typeof window === "undefined") return;
     window.dispatchEvent(new CustomEvent(BROWSE_BACK_EVENT));
+  }
+  function notifyPluginRegistryChanged2() {
+    const host3 = typeof window === "undefined" ? void 0 : window.__lumioPluginRuntime?.sdk?.notifyPluginRegistryChanged;
+    if (host3) host3();
+    else notifyPluginRegistryChanged();
   }
   function getKidsRemainingSeconds() {
     const id = getActiveProfileId();
@@ -46945,6 +47321,8 @@ ${cue.text}`).join("\n\n")}
       init_tv_scene();
       init_scan();
       init_tv_scene_box();
+      init_content_region();
+      init_calendar_source_signal();
       init_settings();
       init_tv_focus_shim();
       init_tv_hold();
@@ -47007,7 +47385,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/player-open.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/player-open.ts
   function isLiveTvPlayerOpen() {
     try {
       return document.querySelector(SELECTOR) !== null;
@@ -47026,13 +47404,13 @@ ${cue.text}`).join("\n\n")}
   }
   var SELECTOR;
   var init_player_open2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/player-open.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/player-open.ts"() {
       "use strict";
       SELECTOR = '[data-lumio-player-open="1"]';
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-category-filter.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-category-filter.ts
   function readMap() {
     const parsed2 = readPluginJson(LIVE_TV_PLUGIN_ID, FILTER_KEY2, {});
     if (!parsed2 || typeof parsed2 !== "object" || Array.isArray(parsed2)) return {};
@@ -47136,7 +47514,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_PLUGIN_ID, FILTER_KEY2, MIGRATED_KEY, VOD_MERGE_PREFIX;
   var init_vod_category_filter = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-category-filter.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-category-filter.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -47148,7 +47526,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-shift.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-shift.ts
   function getEpgShiftMinutes() {
     const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, KEY22, null);
     return typeof raw === "number" ? clamp2(raw) : 0;
@@ -47170,7 +47548,7 @@ ${cue.text}`).join("\n\n")}
   }
   var KEY22, EPG_SHIFT_LIMIT_MIN, EPG_SHIFT_STEP_MIN, clamp2, epgShiftMs;
   var init_epg_shift = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-shift.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-shift.ts"() {
       "use strict";
       init_plugin_sdk();
       init_live_tv_data();
@@ -47186,7 +47564,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/profile-sources.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/profile-sources.ts
   function setProfileListsReader(reader) {
     listsReader = reader;
   }
@@ -47207,14 +47585,14 @@ ${cue.text}`).join("\n\n")}
   }
   var listsReader;
   var init_profile_sources = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/profile-sources.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/profile-sources.ts"() {
       "use strict";
       init_plugin_sdk();
       listsReader = null;
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/index-client.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/index-client.ts
   function emitIndexChanged() {
     window.dispatchEvent(new CustomEvent(INDEX_CHANGED_EVENT));
   }
@@ -47407,7 +47785,7 @@ ${cue.text}`).join("\n\n")}
   }
   var INDEX_CHANGED_EVENT, QUERY_PAGE_LIMIT, LOOKUP_CHUNK_SIZE, EPG_SCHEDULE_CHUNK_SIZE, BATCH_CHUNK_SIZE;
   var init_index_client = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/index-client.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/index-client.ts"() {
       "use strict";
       "use client";
       init_epg_shift();
@@ -47420,7 +47798,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-client.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-client.ts
   function onVodChanged(cb) {
     const handler = () => cb();
     window.addEventListener(VOD_CHANGED_EVENT, handler);
@@ -47517,7 +47895,7 @@ ${cue.text}`).join("\n\n")}
   }
   var VOD_CHANGED_EVENT;
   var init_vod_client = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-client.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-client.ts"() {
       "use strict";
       "use client";
       init_profile_sources();
@@ -47525,7 +47903,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-library-map.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-library-map.ts
   function vodLibrarySourceId(vodSource) {
     return `${VOD_LIBRARY_PROVIDER_ID}:${vodSource}`;
   }
@@ -47598,14 +47976,14 @@ ${cue.text}`).join("\n\n")}
   }
   var VOD_LIBRARY_PROVIDER_ID;
   var init_vod_library_map = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-library-map.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-library-map.ts"() {
       "use strict";
       "use client";
       VOD_LIBRARY_PROVIDER_ID = "xtream-vod";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/group-order.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/group-order.ts
   function sanitizeGroupOrder(raw) {
     return GROUP_ORDERS.includes(raw) ? raw : DEFAULT_GROUP_ORDER;
   }
@@ -47665,7 +48043,7 @@ ${cue.text}`).join("\n\n")}
   }
   var GROUP_ORDERS, DEFAULT_GROUP_ORDER, collator, rawOrderBySource;
   var init_group_order = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/group-order.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/group-order.ts"() {
       "use strict";
       GROUP_ORDERS = ["playlist", "name", "count"];
       DEFAULT_GROUP_ORDER = "playlist";
@@ -47674,7 +48052,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/list-curation.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/list-curation.ts
   function splitGroups2(group) {
     return group.split(";").map((s) => s.trim()).filter(Boolean);
   }
@@ -47772,13 +48150,13 @@ ${cue.text}`).join("\n\n")}
     return null;
   }
   var init_list_curation = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/list-curation.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/list-curation.ts"() {
       "use strict";
       init_group_order();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-format.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-format.ts
   function sanitizeLiveFormat(raw) {
     return raw === "ts" || raw === "hls" ? raw : "auto";
   }
@@ -47824,7 +48202,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_FORMATS, XTREAM_LIVE_RE, hlsFailedUrls, isHlsPlayUrl;
   var init_live_format = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-format.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-format.ts"() {
       "use strict";
       LIVE_FORMATS = ["auto", "ts", "hls"];
       XTREAM_LIVE_RE = /^(https?:\/\/[^/?#]+)\/live\/([^/?#]+)\/([^/?#]+)\/(\d+)\.(ts|m3u8)((?:[?#].*)?)$/i;
@@ -47833,7 +48211,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-data.ts
   function sanitizeArchive(raw) {
     if (!raw || typeof raw !== "object") return void 0;
     const a = raw;
@@ -48161,8 +48539,8 @@ ${cue.text}`).join("\n\n")}
   }
   function deriveListName(sourceUrl) {
     try {
-      const u = new URL(sourceUrl);
-      return u.hostname || sourceUrl;
+      const u2 = new URL(sourceUrl);
+      return u2.hostname || sourceUrl;
     } catch {
       return sourceUrl;
     }
@@ -48500,9 +48878,9 @@ ${cue.text}`).join("\n\n")}
   }
   async function fetchXtreamAccount(login, opts) {
     const key = xtreamAccountKey(login);
-    const cached2 = xtreamAccountCache.get(key);
-    if (!opts?.force && cached2 && cached2.password === login.password && Date.now() - cached2.at < XTREAM_ACCOUNT_TTL_MS) {
-      return cached2.account;
+    const cached3 = xtreamAccountCache.get(key);
+    if (!opts?.force && cached3 && cached3.password === login.password && Date.now() - cached3.at < XTREAM_ACCOUNT_TTL_MS) {
+      return cached3.account;
     }
     const account = await fetchXtreamAccountUncached(login);
     xtreamAccountCache.set(key, { at: Date.now(), password: login.password, account });
@@ -48562,7 +48940,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_PLUGIN_ID2, LIVE_TV_GLOBAL_EPG_ID, EPG_REFRESHED_EVENT, M3U_URLS_KEY, M3U_DRAFT_URLS_KEY, LIVE_TV_LISTS_KEY, LIVE_TV_PINS_KEY, LIVE_TV_CHANNELS_PREFIX, LIVE_TV_LOGO_BUCKET, logoSrcCache, LOGO_SRC_CACHE_MAX, STALKER_BRIDGE_HOST, STALKER_BRIDGE_BASE, MAX_CUSTOM_LIST_CHANNELS, XTREAM_LOGINS_KEY, XTREAM_URL_PREFIX, LIST_REFRESH_AFTER_MS, LIST_REFRESH_DELAY_MS, staleRefreshScheduled, importMissingSourcesInFlight, XTREAM_ACCOUNT_TTL_MS, xtreamAccountCache, HIDE_HERO_KEY;
   var init_live_tv_data = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-data.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-data.ts"() {
       "use strict";
       "use client";
       init_player_open2();
@@ -48601,7 +48979,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/use-large-text.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/use-large-text.ts
   function read13() {
     if (typeof document === "undefined") return OFF2;
     const root = document.documentElement;
@@ -48628,14 +49006,14 @@ ${cue.text}`).join("\n\n")}
   }
   var OFF2;
   var init_use_large_text2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/use-large-text.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/use-large-text.ts"() {
       "use strict";
       init_react_shim();
       OFF2 = { active: false, textScale: 1 };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/lang.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/lang.ts
   function textLang(lang) {
     return lang === "sv" || lang === "de" || lang === "fr" || lang === "es" ? lang : "en";
   }
@@ -48647,13 +49025,13 @@ ${cue.text}`).join("\n\n")}
   }
   var LOCALES;
   var init_lang = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/lang.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/lang.ts"() {
       "use strict";
       LOCALES = { en: "en-GB", sv: "sv-SE", de: "de-DE", fr: "fr-FR", es: "es-ES" };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-resolver.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-resolver.ts
   function remember(key, value) {
     memo4.set(key, value);
     while (memo4.size > MAX_ENTRIES6) {
@@ -48685,7 +49063,7 @@ ${cue.text}`).join("\n\n")}
   }
   var MAX_ENTRIES6, memo4;
   var init_channel_resolver = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-resolver.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-resolver.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -48694,7 +49072,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/reminders.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/reminders.ts
   function reminderId(channel, programme) {
     return `${channelKey(channel)}@${programme.start}`;
   }
@@ -48845,7 +49223,7 @@ ${cue.text}`).join("\n\n")}
   }
   var REMINDERS_KEY, REMINDER_LEAD_MS, REMINDER_GRACE_MS, parsed, dropParsed, shownHere;
   var init_reminders = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/reminders.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/reminders.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -48862,7 +49240,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/display-title.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/display-title.ts
   function displayTitle(title) {
     if (!title) return title;
     if (!MARKERS.test(title)) {
@@ -48877,13 +49255,13 @@ ${cue.text}`).join("\n\n")}
   }
   var MARKERS;
   var init_display_title = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/display-title.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/display-title.ts"() {
       "use strict";
       MARKERS = /[ᴬ-ᵪᶛ-ᶿⁱⁿʰ-ʸˠ-ˤ]+/g;
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recording-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recording-plan.ts
   function base(channel) {
     return { channelName: channel.name, channelKey: channelKey(channel), playUrl: channel.url, logo: channel.logo ?? void 0 };
   }
@@ -48912,7 +49290,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RECORD_START_EARLY_OPTIONS, RECORD_END_LATE_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_NO_EPG_MS, MIN;
   var init_recording_plan = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recording-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recording-plan.ts"() {
       "use strict";
       init_live_tv_data();
       init_display_title();
@@ -48924,7 +49302,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recordings.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recordings.ts
   function recordingStreamUrl(id) {
     return `${RECORD_API}/stream/${encodeURIComponent(id)}.ts`;
   }
@@ -48997,24 +49375,24 @@ ${cue.text}`).join("\n\n")}
     emit7();
   }
   function refreshRecordings(opts) {
-    if (inflight10) {
-      if (!opts?.afterWrite) return inflight10;
-      const again2 = inflight10.then(() => refreshRecordings());
+    if (inflight11) {
+      if (!opts?.afterWrite) return inflight11;
+      const again2 = inflight11.then(() => refreshRecordings());
       return again2;
     }
-    inflight10 = listRecordings().then((list) => {
+    inflight11 = listRecordings().then((list) => {
       cache8 = list;
       return list;
     }).catch(() => cache8).finally(() => {
-      inflight10 = null;
+      inflight11 = null;
       emit7();
     });
-    return inflight10;
+    return inflight11;
   }
   function onRecordingsChanged(listener) {
-    listeners12.add(listener);
+    listeners13.add(listener);
     return () => {
-      listeners12.delete(listener);
+      listeners13.delete(listener);
     };
   }
   function hasPendingRecordings(list) {
@@ -49052,9 +49430,9 @@ ${cue.text}`).join("\n\n")}
     if (n >= GB) return `${(n / GB).toLocaleString(locale, { maximumFractionDigits: 1 })} GB`;
     return `${Math.round(n / MB).toLocaleString(locale)} MB`;
   }
-  var RECORD_API, RECORDINGS_POLL_ACTIVE_MS, RECORDINGS_POLL_IDLE_MS, RecordRequestError, jsonInit, cache8, inflight10, listeners12, emit7;
+  var RECORD_API, RECORDINGS_POLL_ACTIVE_MS, RECORDINGS_POLL_IDLE_MS, RecordRequestError, jsonInit, cache8, inflight11, listeners13, emit7;
   var init_recordings = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recordings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recordings.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49071,15 +49449,15 @@ ${cue.text}`).join("\n\n")}
       };
       jsonInit = (method, body) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       cache8 = null;
-      inflight10 = null;
-      listeners12 = /* @__PURE__ */ new Set();
+      inflight11 = null;
+      listeners13 = /* @__PURE__ */ new Set();
       emit7 = () => {
-        for (const l of [...listeners12]) l();
+        for (const l of [...listeners13]) l();
       };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/start-view.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/start-view.ts
   function sanitizeStartView(raw) {
     return START_VIEWS.includes(raw) ? raw : DEFAULT_START_VIEW;
   }
@@ -49112,14 +49490,14 @@ ${cue.text}`).join("\n\n")}
   }
   var START_VIEWS, DEFAULT_START_VIEW;
   var init_start_view = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/start-view.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/start-view.ts"() {
       "use strict";
       START_VIEWS = ["home", "hub", "guide", "sport", "library", "favs"];
       DEFAULT_START_VIEW = "home";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/v2-settings.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/v2-settings.ts
   function pick2(list, raw, fallback2 = list[0]) {
     return list.includes(raw) ? raw : fallback2;
   }
@@ -49140,7 +49518,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HUB_LAYOUTS, GUIDE_CATEGORY_LAYOUTS, LIVE_BACKGROUNDS, DEFAULT_HUB_LAYOUT, sanitizeHubLayout, sanitizeGuideCategoryLayout, sanitizeLiveBackground, nextHubLayout, nextGuideCategoryLayout, nextLiveBackground, LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES;
   var init_v2_settings = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/v2-settings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/v2-settings.ts"() {
       "use strict";
       HUB_LAYOUTS = ["classic", "experience"];
       GUIDE_CATEGORY_LAYOUTS = ["column", "chips"];
@@ -49157,7 +49535,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-rows.ts
   function sanitizeHubRows(raw) {
     const out = [];
     const seen2 = /* @__PURE__ */ new Set();
@@ -49201,7 +49579,7 @@ ${cue.text}`).join("\n\n")}
   }
   var BUILTIN_HUB_ROWS, LIST_PREFIX, listRowId, listIdOf, isBuiltinHubRow;
   var init_hub_rows = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-rows.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-rows.ts"() {
       "use strict";
       BUILTIN_HUB_ROWS = ["onNow", "sport", "continue", "yours", "added", "soon", "explore"];
       LIST_PREFIX = "list:";
@@ -49211,7 +49589,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/remote-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/remote-keys.ts
   function isReservedRemoteKey(key) {
     return RESERVED.has(key) || /^[0-9]$/.test(key);
   }
@@ -49288,7 +49666,7 @@ ${cue.text}`).join("\n\n")}
   }
   var REMOTE_ACTIONS, DPAD_REMOTE_KEYS, MEDIA_REMOTE_KEYS, PRESET_REMOTE_KEYS, DEFAULT_SHORT, DEFAULT_REMOTE_BINDINGS, RESERVED, isAction, MAX_LEARNED;
   var init_remote_keys = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/remote-keys.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/remote-keys.ts"() {
       "use strict";
       REMOTE_ACTIONS = [
         "none",
@@ -49369,7 +49747,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-buffer.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-buffer.ts
   function sanitizeLiveBuffer(raw) {
     return raw === "stable" || raw === "max" ? raw : DEFAULT_LIVE_BUFFER;
   }
@@ -49414,7 +49792,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_BUFFERS, DEFAULT_LIVE_BUFFER, FINITE_XTREAM_PATH, FINITE_FILE_EXT;
   var init_live_buffer = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-buffer.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-buffer.ts"() {
       "use strict";
       LIVE_BUFFERS = ["fast", "stable", "max"];
       DEFAULT_LIVE_BUFFER = "fast";
@@ -49423,7 +49801,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings-store.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings-store.ts
   function nextTimeshiftMinutes(current6) {
     return TIMESHIFT_MINUTE_OPTIONS[(TIMESHIFT_MINUTE_OPTIONS.indexOf(current6) + 1) % TIMESHIFT_MINUTE_OPTIONS.length];
   }
@@ -49455,6 +49833,7 @@ ${cue.text}`).join("\n\n")}
       guideCategoryLayout: sanitizeGuideCategoryLayout(r.guideCategoryLayout),
       guidePinHintSeen: r.guidePinHintSeen === true,
       heroTint: typeof r.heroTint === "boolean" ? r.heroTint : DEFAULTS3.heroTint,
+      hubGenres: typeof r.hubGenres === "boolean" ? r.hubGenres : DEFAULTS3.hubGenres,
       liveBackground: sanitizeLiveBackground(r.liveBackground),
       liveBgColor: sanitizeHexColor(r.liveBgColor),
       liveSurfaceColor: sanitizeHexColor(r.liveSurfaceColor),
@@ -49519,7 +49898,7 @@ ${cue.text}`).join("\n\n")}
   }
   var TIMESHIFT_MINUTE_OPTIONS, TV_SETTINGS_KEY, GUIDE_MODE_KEY, ACTIVE_PLAYLIST_KEY, BANNER_HIDE_OPTIONS, FALLBACK_AFTER_OPTIONS, TIMELINE_ZOOMS, DEFAULTS3, GUIDE_MODES;
   var init_tv_settings_store = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings-store.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings-store.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49561,6 +49940,7 @@ ${cue.text}`).join("\n\n")}
         guidePinHintSeen: false,
         // Av som standard: Jerry vill inte ha en tonad gradient bakom Live TV (2026-10-30).
         heroTint: false,
+        hubGenres: true,
         liveBackground: "slate",
         liveBgColor: null,
         liveSurfaceColor: null,
@@ -49579,7 +49959,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/auto-record.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/auto-record.ts
   function autoRecordHereDefault(env) {
     return env.desktop || env.android && env.androidTv;
   }
@@ -49666,7 +50046,7 @@ ${cue.text}`).join("\n\n")}
   }
   var defaultDeps3, HERE_KEY, AUTO_RECORD_DELETE_GRACE_MS, markerKey, programKey, SKIPS_KEY, lastWanted;
   var init_auto_record = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/auto-record.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/auto-record.ts"() {
       "use strict";
       "use client";
       init_recording_plan();
@@ -49691,7 +50071,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recently-added.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recently-added.ts
   function streamAddress(url) {
     const clean = url.split(/[?#]/, 1)[0] ?? "";
     const match = ID_RE.exec(clean);
@@ -49785,7 +50165,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RECENTLY_ADDED_COUNT, NEW_FOR_MS, RECENTLY_ADDED_MARKS_KEY, MIN_FAMILY, MAX_BATCHES, BATCH_KEEP_MS, ID_RE;
   var init_recently_added = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recently-added.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recently-added.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49801,7 +50181,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stalker-logins.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stalker-logins.ts
   function normalizeMac(raw) {
     const hex2 = raw.trim().replace(/[\s:.-]/g, "").toUpperCase();
     if (!/^[0-9A-F]{12}$/.test(hex2)) return null;
@@ -49953,7 +50333,7 @@ ${cue.text}`).join("\n\n")}
   }
   var STALKER_BRIDGE_BASE2, STALKER_LOGINS_KEY, MAG_PREFIX, TEST_TIMEOUT_MS;
   var init_stalker_logins = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stalker-logins.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stalker-logins.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -49965,7 +50345,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/playlist-title.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/playlist-title.ts
   function hostOf2(url) {
     try {
       return new URL(url).host || url;
@@ -49989,26 +50369,26 @@ ${cue.text}`).join("\n\n")}
     return `${host3} (${sameHost.findIndex((other) => other.id === list.id) + 1})`;
   }
   var init_playlist_title = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/playlist-title.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/playlist-title.ts"() {
       "use strict";
       init_live_tv_data();
       init_stalker_logins();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/store-id.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/store-id.ts
   function epgStoreId(listId) {
     return listId === null ? null : LIVE_TV_GLOBAL_EPG_ID;
   }
   var init_store_id = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/store-id.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/store-id.ts"() {
       "use strict";
       "use client";
       init_live_tv_data();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/now-snapshot.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/now-snapshot.ts
   function snapshotKey(listId, source) {
     return `${epgStoreId(listId)}|${source ?? ""}|${getEpgShiftMinutes()}`;
   }
@@ -50033,10 +50413,10 @@ ${cue.text}`).join("\n\n")}
     }
     return out;
   }
-  async function refreshStaleKeys(listId, cached2, keys2) {
+  async function refreshStaleKeys(listId, cached3, keys2) {
     const data = await epgNowForKeys({ listId: epgStoreId(listId), keys: keys2 });
-    const items2 = { ...cached2.items };
-    let count = cached2.count;
+    const items2 = { ...cached3.items };
+    let count = cached3.count;
     for (const key of keys2) {
       const fresh = data.items[key];
       if (fresh) {
@@ -50046,16 +50426,16 @@ ${cue.text}`).join("\n\n")}
         count -= 1;
       }
     }
-    return { at: data.at, fetchedAt: data.fetchedAt, items: items2, count, loadedAt: cached2.loadedAt, sources: cached2.sources };
+    return { at: data.at, fetchedAt: data.fetchedAt, items: items2, count, loadedAt: cached3.loadedAt, sources: cached3.sources };
   }
   function getCachedNowSnapshot(listId, source) {
     return snapshots.get(snapshotKey(listId, source)) ?? null;
   }
   async function fetchNowSnapshot(listId, source, opts) {
     const key = snapshotKey(listId, source);
-    const cached2 = snapshots.get(key);
-    if (!opts?.force && cached2 && Date.now() - cached2.loadedAt < TTL_MS) return cached2;
-    const existing = inflight11.get(key);
+    const cached3 = snapshots.get(key);
+    if (!opts?.force && cached3 && Date.now() - cached3.loadedAt < TTL_MS) return cached3;
+    const existing = inflight12.get(key);
     if (existing) return existing;
     const full = () => epgNow({ listId: epgStoreId(listId), source: source ?? void 0 }).then((data) => ({
       at: data.at,
@@ -50066,9 +50446,9 @@ ${cue.text}`).join("\n\n")}
       loadedAt: Date.now()
     }));
     const nowMs = Date.now();
-    const incremental = !opts?.force && !incrementalUnsupported && cached2 && nowMs - cached2.loadedAt < NOW_SNAPSHOT_MAX_AGE_MS;
-    const stale = incremental ? staleNowKeys(cached2, nowMs) : null;
-    const load3 = cached2 && stale && stale.length <= MAX_INCREMENTAL_KEYS ? stale.length === 0 ? Promise.resolve(cached2) : refreshStaleKeys(listId, cached2, stale).catch(() => {
+    const incremental = !opts?.force && !incrementalUnsupported && cached3 && nowMs - cached3.loadedAt < NOW_SNAPSHOT_MAX_AGE_MS;
+    const stale = incremental ? staleNowKeys(cached3, nowMs) : null;
+    const load3 = cached3 && stale && stale.length <= MAX_INCREMENTAL_KEYS ? stale.length === 0 ? Promise.resolve(cached3) : refreshStaleKeys(listId, cached3, stale).catch(() => {
       incrementalUnsupported = true;
       return full();
     }) : full();
@@ -50080,27 +50460,27 @@ ${cue.text}`).join("\n\n")}
       publish2({ snapshot: snapshots.get(key) ?? null, failed: true });
       throw err;
     }).finally(() => {
-      inflight11.delete(key);
+      inflight12.delete(key);
     });
-    inflight11.set(key, request2);
+    inflight12.set(key, request2);
     return request2;
   }
   function publish2(next) {
     active3 = next;
-    for (const listener of [...listeners14]) listener();
+    for (const listener of [...listeners15]) listener();
   }
   function getActiveNowSnapshot() {
     return active3;
   }
   function subscribeNowSnapshot(listener) {
-    listeners14.add(listener);
+    listeners15.add(listener);
     return () => {
-      listeners14.delete(listener);
+      listeners15.delete(listener);
     };
   }
-  var TTL_MS, snapshots, inflight11, NOW_SNAPSHOT_MAX_AGE_MS, MAX_INCREMENTAL_KEYS, incrementalUnsupported, active3, listeners14;
+  var TTL_MS, snapshots, inflight12, NOW_SNAPSHOT_MAX_AGE_MS, MAX_INCREMENTAL_KEYS, incrementalUnsupported, active3, listeners15;
   var init_now_snapshot = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/now-snapshot.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/now-snapshot.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -50108,16 +50488,16 @@ ${cue.text}`).join("\n\n")}
       init_store_id();
       TTL_MS = 6e4;
       snapshots = /* @__PURE__ */ new Map();
-      inflight11 = /* @__PURE__ */ new Map();
+      inflight12 = /* @__PURE__ */ new Map();
       NOW_SNAPSHOT_MAX_AGE_MS = 10 * 60 * 1e3;
       MAX_INCREMENTAL_KEYS = 4e3;
       incrementalUnsupported = false;
       active3 = { snapshot: null, failed: false };
-      listeners14 = /* @__PURE__ */ new Set();
+      listeners15 = /* @__PURE__ */ new Set();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/storage-v2-migration.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/storage-v2-migration.ts
   function computeGroups2(channels) {
     const counts3 = /* @__PURE__ */ new Map();
     for (const channel of channels) {
@@ -50175,7 +50555,7 @@ ${cue.text}`).join("\n\n")}
   }
   var STORAGE_V2_MIGRATED_KEY;
   var init_storage_v2_migration = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/storage-v2-migration.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/storage-v2-migration.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -50185,7 +50565,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-history.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-history.ts
   function sanitize4(raw) {
     if (!Array.isArray(raw)) return [];
     const out = [];
@@ -50232,7 +50612,7 @@ ${cue.text}`).join("\n\n")}
   }
   var CHANNEL_HISTORY_KEY, CHANNEL_HISTORY_LIMIT;
   var init_channel_history = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-history.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-history.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -50242,7 +50622,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-overrides.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-overrides.ts
   function sanitize5(raw) {
     if (!raw || typeof raw !== "object") return EMPTY5;
     const r = raw;
@@ -50299,7 +50679,7 @@ ${cue.text}`).join("\n\n")}
   }
   var CHANNEL_OVERRIDES_KEY, EMPTY5, sourceName;
   var init_channel_overrides = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-overrides.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-overrides.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -50311,7 +50691,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-locks.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-locks.ts
   function bridge2() {
     return plugin_sdk_exports;
   }
@@ -50365,7 +50745,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LOCKED_CHANNELS_KEY, unlockedThisSession;
   var init_channel_locks = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/channel-locks.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/channel-locks.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -50377,7 +50757,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-model.ts
   function isPlayableChannel(channel) {
     if (!channel.url) return false;
     const trimmedName = channel.name.trim();
@@ -50529,8 +50909,8 @@ ${cue.text}`).join("\n\n")}
     ensureLogoFallbackSwitchSubscription();
     ensureCurationSubscription();
     const cacheKey3 = channelsCacheKey(source);
-    const cached2 = getPluginMemoryCache(LIVE_TV_PLUGIN_ID2, cacheKey3);
-    if (cached2) return Promise.resolve(cached2);
+    const cached3 = getPluginMemoryCache(LIVE_TV_PLUGIN_ID2, cacheKey3);
+    if (cached3) return Promise.resolve(cached3);
     const existing = channelLoads.get(cacheKey3);
     if (existing) return existing;
     const controller2 = typeof AbortController === "function" ? new AbortController() : null;
@@ -50585,9 +50965,9 @@ ${cue.text}`).join("\n\n")}
     const [extras, setExtras] = useState({});
     useEffect(() => {
       let live2 = true;
-      const cached2 = getPluginMemoryCache(LIVE_TV_PLUGIN_ID2, channelsCacheKey(activeSource));
-      if (cached2) {
-        setLoaded(cached2);
+      const cached3 = getPluginMemoryCache(LIVE_TV_PLUGIN_ID2, channelsCacheKey(activeSource));
+      if (cached3) {
+        setLoaded(cached3);
         setChannelsLoading(false);
       } else {
         setChannelsLoading(true);
@@ -50719,13 +51099,13 @@ ${cue.text}`).join("\n\n")}
       const previous = epgTriggerRef.current;
       const tickOnly = previous.tick !== epgTick && previous.token === reloadToken && previous.source === activeSource && previous.urls === epgUrlsId;
       epgTriggerRef.current = { tick: epgTick, token: reloadToken, source: activeSource, urls: epgUrlsId };
-      const cached2 = getCachedNowSnapshot(listId, activeSource);
-      if (cached2) setSnapshot(cached2);
-      if (tickOnly && cached2 && (epgUrls.length === 0 || !nowSnapshotNeedsRefetch(cached2, Date.now()))) {
+      const cached3 = getCachedNowSnapshot(listId, activeSource);
+      if (cached3) setSnapshot(cached3);
+      if (tickOnly && cached3 && (epgUrls.length === 0 || !nowSnapshotNeedsRefetch(cached3, Date.now()))) {
         setEpgLoading(false);
         return;
       }
-      setEpgLoading(!cached2);
+      setEpgLoading(!cached3);
       void (async () => {
         try {
           await ensureBootstrap();
@@ -50838,7 +51218,7 @@ ${cue.text}`).join("\n\n")}
   }
   var EMPTY6, PLACEHOLDER_NAME_RE, EPG_TTL_MS, bootstrapPromise, appTooOldFlag, epgRefreshRequested, channelLoads, channelAborts, generationListeners, indexSubscription, logoFallbackStateBySource, logoFallbackSwitchSubscription, curationSubscription, curationBySource;
   var init_live_tv_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-model.ts"() {
       "use strict";
       "use client";
       init_recently_added();
@@ -50875,7 +51255,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-model.ts
   function matchTitle(m) {
     return m.home && m.away ? `${m.home} - ${m.away}` : m.event ?? m.league;
   }
@@ -50889,7 +51269,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_KINDS, SPORT_CHIPS, CREST_SKIP;
   var init_sport_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-model.ts"() {
       "use strict";
       SPORT_KINDS = ["football", "hockey", "basketball", "handball", "motorsport", "tennis", "other"];
       SPORT_CHIPS = ["football", "hockey", "basketball", "handball", "motorsport", "tennis", "other"];
@@ -50897,7 +51277,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-store.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-store.ts
   function cardOpacity(cards, tv) {
     const own = tv ? cards.tvOpacity : cards.opacity;
     return typeof own === "number" ? own : tv ? CARD_OPACITY_DEFAULT.tv : CARD_OPACITY_DEFAULT.desktop;
@@ -51162,7 +51542,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_SETTINGS_KEY, SPORT_FOLLOWS_KEY, SPORT_OVERRIDES_KEY, SPORT_KEYS_KEY, BUNDLED_IMAGES, BACKDROP_MODES, BACKDROP_SPORTS, ownImageDefaults, BACKDROPS_REV, CARD_OPACITY_DEFAULT, CARDS_REV, isMode, pct2, DEFAULT_CARDS, ALL_PROVIDERS, DEFAULT_SETTINGS, isProvider, KEY_RE, LEGACY_PROVIDERS, followAlert, followOriginId, SPORT_ALERT_SKIP_KEY, SKIP_KEEP_MS;
   var init_sport_store = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-store.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-store.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -51208,7 +51588,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-day-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-day-model.ts
   function statusAt(m, now2) {
     if (m.rerun) return now2 < m.start ? "upcoming" : "finished";
     if (m.phase === "postponed") return "upcoming";
@@ -51434,7 +51814,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HOUR, MIN2, WINDOW_HOURS, WINDOW, LEAD, MERGE_GAP_MS, LEAGUE_COLORS;
   var init_sport_day_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-day-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-day-model.ts"() {
       "use strict";
       init_live_tv_model();
       init_sport_model();
@@ -51467,7 +51847,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/goal-alerts.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/goal-alerts.ts
   function matchForGoal(e, merged) {
     const direct = merged.find((m) => m.fixture?.provider === e.provider && m.fixture.id === e.fixtureId);
     if (direct || !e.aliases?.length) return direct ?? null;
@@ -51501,7 +51881,7 @@ ${cue.text}`).join("\n\n")}
   }
   var playing, playingListeners;
   var init_goal_alerts = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/goal-alerts.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/goal-alerts.ts"() {
       "use strict";
       init_sport_day_model();
       playing = null;
@@ -51509,7 +51889,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-strings.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-strings.ts
   function tvText(lang, key, vars) {
     const table = TABLES2[textLang(lang)];
     let out = table[key] ?? EN2[key];
@@ -51525,7 +51905,7 @@ ${cue.text}`).join("\n\n")}
   }
   var EN2, SV2, DE2, FR2, ES2, TABLES2;
   var init_tv_strings = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-strings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-strings.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -51761,6 +52141,8 @@ ${cue.text}`).join("\n\n")}
         guideCategoriesChips: "Chips",
         settingHeroTint: "Colour from image",
         settingHeroTintHint: "Tints the background with a muted colour from the programme image or channel logo.",
+        settingHubGenres: "Genre row",
+        settingHubGenresHint: "A row of genres (Sport, Movies, News \u2026) under the categories in Channels.",
         settingLiveBackground: "Background",
         bgSlate: "Slate",
         bgGraphite: "Graphite",
@@ -51773,6 +52155,14 @@ ${cue.text}`).join("\n\n")}
         modeTabla: "Timeline",
         modeChannelList: "Channel list",
         xpOnNowSub: "Favourites first",
+        xpGenreSport: "Sport",
+        xpGenreMovie: "Movies",
+        xpGenreSeries: "Series",
+        xpGenreNews: "News",
+        xpGenreKids: "Kids",
+        xpGenreDocumentary: "Documentaries",
+        xpGenreMusic: "Music",
+        xpGenreEntertainment: "Entertainment",
         xpLiveSport: "Live sport",
         xpLiveSportSub: "Matches on your channels right now",
         xpYours: "Your channels",
@@ -52797,6 +53187,8 @@ ${cue.text}`).join("\n\n")}
         guideCategoriesChips: "Chips",
         settingHeroTint: "F\xE4rgton fr\xE5n bild",
         settingHeroTintHint: "Tonar bakgrunden med en d\xE4mpad f\xE4rg ur programbilden eller kanalens logga.",
+        settingHubGenres: "Genrerad",
+        settingHubGenresHint: "En rad med genrer (Sport, Film, Nyheter \u2026) under kategorierna i Kanaler.",
         settingLiveBackground: "Bakgrund",
         bgSlate: "Skiffer",
         bgGraphite: "Grafit",
@@ -52809,6 +53201,14 @@ ${cue.text}`).join("\n\n")}
         modeTabla: "Tabl\xE5",
         modeChannelList: "Kanallista",
         xpOnNowSub: "Favoriter f\xF6rst",
+        xpGenreSport: "Sport",
+        xpGenreMovie: "Film",
+        xpGenreSeries: "Serier",
+        xpGenreNews: "Nyheter",
+        xpGenreKids: "Barn",
+        xpGenreDocumentary: "Dokument\xE4rer",
+        xpGenreMusic: "Musik",
+        xpGenreEntertainment: "Underh\xE5llning",
         xpLiveSport: "Livesport",
         xpLiveSportSub: "Matcher p\xE5 dina kanaler just nu",
         xpYours: "Dina kanaler",
@@ -53813,6 +54213,8 @@ ${cue.text}`).join("\n\n")}
         guideCategoriesChips: "Chips",
         settingHeroTint: "Farbe aus Bild",
         settingHeroTintHint: "T\xF6nt den Hintergrund mit einer ged\xE4mpften Farbe aus dem Sendungsbild oder Senderlogo.",
+        settingHubGenres: "Genre-Zeile",
+        settingHubGenresHint: "Eine Zeile mit Genres (Sport, Filme, Nachrichten \u2026) unter den Kategorien in Sender.",
         settingLiveBackground: "Hintergrund",
         bgSlate: "Schiefer",
         bgGraphite: "Graphit",
@@ -53825,6 +54227,14 @@ ${cue.text}`).join("\n\n")}
         modeTabla: "Zeitleiste",
         modeChannelList: "Senderliste",
         xpOnNowSub: "Favoriten zuerst",
+        xpGenreSport: "Sport",
+        xpGenreMovie: "Filme",
+        xpGenreSeries: "Serien",
+        xpGenreNews: "Nachrichten",
+        xpGenreKids: "Kinder",
+        xpGenreDocumentary: "Dokus",
+        xpGenreMusic: "Musik",
+        xpGenreEntertainment: "Unterhaltung",
         xpLiveSport: "Live-Sport",
         xpLiveSportSub: "Spiele auf deinen Sendern gerade jetzt",
         xpYours: "Deine Sender",
@@ -54825,6 +55235,8 @@ ${cue.text}`).join("\n\n")}
         guideCategoriesChips: "Puces",
         settingHeroTint: "Couleur de l'image",
         settingHeroTintHint: "Teinte le fond d'une couleur douce tir\xE9e de l'image du programme ou du logo de la cha\xEEne.",
+        settingHubGenres: "Ligne des genres",
+        settingHubGenresHint: "Une ligne de genres (Sport, Films, Infos \u2026) sous les cat\xE9gories dans Cha\xEEnes.",
         settingLiveBackground: "Arri\xE8re-plan",
         bgSlate: "Ardoise",
         bgGraphite: "Graphite",
@@ -54837,6 +55249,14 @@ ${cue.text}`).join("\n\n")}
         modeTabla: "Grille horaire",
         modeChannelList: "Liste des cha\xEEnes",
         xpOnNowSub: "Favoris d\u2019abord",
+        xpGenreSport: "Sport",
+        xpGenreMovie: "Films",
+        xpGenreSeries: "S\xE9ries",
+        xpGenreNews: "Infos",
+        xpGenreKids: "Enfants",
+        xpGenreDocumentary: "Documentaires",
+        xpGenreMusic: "Musique",
+        xpGenreEntertainment: "Divertissement",
         xpLiveSport: "Sport en direct",
         xpLiveSportSub: "Matchs sur vos cha\xEEnes en ce moment",
         xpYours: "Vos cha\xEEnes",
@@ -55837,6 +56257,8 @@ ${cue.text}`).join("\n\n")}
         guideCategoriesChips: "Chips",
         settingHeroTint: "Color de la imagen",
         settingHeroTintHint: "Ti\xF1e el fondo con un color suave de la imagen del programa o del logo del canal.",
+        settingHubGenres: "Fila de g\xE9neros",
+        settingHubGenresHint: "Una fila de g\xE9neros (Deportes, Pel\xEDculas, Noticias \u2026) bajo las categor\xEDas en Canales.",
         settingLiveBackground: "Fondo",
         bgSlate: "Pizarra",
         bgGraphite: "Grafito",
@@ -55849,6 +56271,14 @@ ${cue.text}`).join("\n\n")}
         modeTabla: "Parrilla",
         modeChannelList: "Lista de canales",
         xpOnNowSub: "Favoritos primero",
+        xpGenreSport: "Deportes",
+        xpGenreMovie: "Pel\xEDculas",
+        xpGenreSeries: "Series",
+        xpGenreNews: "Noticias",
+        xpGenreKids: "Infantil",
+        xpGenreDocumentary: "Documentales",
+        xpGenreMusic: "M\xFAsica",
+        xpGenreEntertainment: "Entretenimiento",
         xpLiveSport: "Deporte en directo",
         xpLiveSportSub: "Partidos en tus canales ahora mismo",
         xpYours: "Tus canales",
@@ -56650,7 +57080,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hls-playlist-proxy.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hls-playlist-proxy.ts
   function detectHlsPlaylistProxy() {
     if (available !== null) return Promise.resolve(available);
     if (probe) return probe;
@@ -56678,7 +57108,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HLS_PLAYLIST_PROXY_FEATURE, HLS_PLAYLIST_PROXY_PATH, available, probe;
   var init_hls_playlist_proxy = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hls-playlist-proxy.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hls-playlist-proxy.ts"() {
       "use strict";
       init_live_format();
       HLS_PLAYLIST_PROXY_FEATURE = "hlsPlaylistProxy";
@@ -56688,7 +57118,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-format-resolve.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-format-resolve.ts
   function decode(part) {
     try {
       return decodeURIComponent(part);
@@ -56796,7 +57226,7 @@ ${cue.text}`).join("\n\n")}
   }
   var askedLogins, hlsBrokenAccounts, accountStreamEndedAt;
   var init_live_format_resolve = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-format-resolve.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-format-resolve.ts"() {
       "use strict";
       init_live_tv_data();
       init_hls_playlist_proxy();
@@ -56807,7 +57237,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-logo-image.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-logo-image.tsx
   function drainLogoQueue() {
     while (activeLogoLoads < MAX_CONCURRENT_LOGO_LOADS && pendingLogoLoads.length > 0) {
       const next = pendingLogoLoads.shift();
@@ -56906,7 +57336,7 @@ ${cue.text}`).join("\n\n")}
   }
   var loadedLogoSrcs, pendingLogoLoads, activeLogoLoads, MAX_CONCURRENT_LOGO_LOADS;
   var init_live_tv_logo_image = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-logo-image.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-logo-image.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -56919,7 +57349,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/intl-cache.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/intl-cache.ts
   function cachedDateTimeFormat(locale, options) {
     const key = `${Array.isArray(locale) ? locale.join(",") : locale ?? ""}|${JSON.stringify(options)}`;
     let formatter = formatters.get(key);
@@ -56939,7 +57369,7 @@ ${cue.text}`).join("\n\n")}
   }
   var formatters, CLOCK, clocks;
   var init_intl_cache = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/intl-cache.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/intl-cache.ts"() {
       "use strict";
       formatters = /* @__PURE__ */ new Map();
       CLOCK = { hour: "2-digit", minute: "2-digit" };
@@ -56947,7 +57377,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-ui.tsx
   function initialsOf(name) {
     const words2 = name.trim().split(/\s+/).filter(Boolean);
     const letters = words2.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "");
@@ -57164,7 +57594,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LT, surfaceCard;
   var init_live_tv_ui = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-ui.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-ui.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57205,7 +57635,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useInSceneBox.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useInSceneBox.ts
   function useInSceneBox(ref) {
     const [inBox, setInBox] = useState(false);
     useEffect(() => {
@@ -57228,14 +57658,14 @@ ${cue.text}`).join("\n\n")}
     return inBox;
   }
   var init_useInSceneBox = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useInSceneBox.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useInSceneBox.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
   function useNarrowSurface(ref) {
     const [narrow, setNarrow] = useState(false);
     useEffect(() => {
@@ -57258,14 +57688,14 @@ ${cue.text}`).join("\n\n")}
     return narrow;
   }
   var init_useNarrowSurface = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useNarrowSurface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useNarrowSurface.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts
   function useSceneBoxScale() {
     const [scale, setScale] = useState(null);
     useEffect(() => {
@@ -57291,7 +57721,7 @@ ${cue.text}`).join("\n\n")}
     return scale;
   }
   var init_useSceneBoxScale = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -57299,7 +57729,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-ui.tsx
   function dp(n) {
     return n;
   }
@@ -57548,7 +57978,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SCENE_TOP_INSET, TV2, cardStyle, USE_PLAYER_FRAMES, sw, svg, Icons;
   var init_tv_ui = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-ui.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-ui.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57683,7 +58113,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-keyboard.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-keyboard.tsx
   function TvKeyboard({ value, onChange, onDone, initFocus }) {
     const { tt } = useTvText();
     const [symbols, setSymbols] = useState(false);
@@ -57709,7 +58139,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LETTERS, SYMBOLS;
   var init_tv_keyboard = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-keyboard.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-keyboard.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57721,7 +58151,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-text-entry.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-text-entry.tsx
   function isComposing(event2) {
     return event2.nativeEvent.isComposing === true || event2.keyCode === 229;
   }
@@ -57859,7 +58289,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
   var init_tv_text_entry = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-text-entry.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-text-entry.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57871,7 +58301,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-shell.tsx
   function encodeChannelParams(channel) {
     return {
       url: channel.url,
@@ -57883,17 +58313,17 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_BROWSE_PAGE_ID, LIVE_TV_SPORT_PAGE_ID;
   var init_live_tv_shell = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-shell.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-shell.tsx"() {
       "use strict";
       LIVE_TV_BROWSE_PAGE_ID = "live-tv-browse";
       LIVE_TV_SPORT_PAGE_ID = "live-tv-sport";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts
   var MT, ellipsis2, clamp22, sectionLabel;
   var init_mobile_tokens = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts"() {
       "use strict";
       MT = {
         // Live TV:s färgval (Jerry 2026-10-31: "TV:ns färgschema är mycket bättre"):
@@ -57976,7 +58406,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx
   function MobileSheet({ title, subtitle, art, body, list, items: items2, onClose, pushLayer, testId, header, footer, activeKey }) {
     const { tt } = useTvText();
     const onCloseRef = useRef(onClose);
@@ -58053,7 +58483,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
   var init_mobile_sheet = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx"() {
       "use strict";
       init_react_shim();
       init_tv_ui();
@@ -58063,10 +58493,10 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx
   var svg2, MIcons;
   var init_mobile_icons = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx"() {
       "use strict";
       init_react_shim();
       init_jsx_runtime_shim();
@@ -58158,19 +58588,19 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx
   function MobileToggle({ on }) {
     return /* @__PURE__ */ jsx("span", { "data-on": on ? "1" : "0", style: { width: 44, height: 26, borderRadius: 999, background: on ? MT.acc : MT.s16, position: "relative", display: "inline-block", flexShrink: 0 }, children: /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: "#fff", transition: "left 120ms" } }) });
   }
   var init_mobile_toggle = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx"() {
       "use strict";
       init_mobile_tokens();
       init_jsx_runtime_shim();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/api-sports.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/api-sports.ts
   function venueImageUrl(id) {
     const n = num2(id);
     return n != null && n > 0 ? `${API_SPORTS_MEDIA}/football/venues/${n}.png` : null;
@@ -58285,7 +58715,7 @@ ${cue.text}`).join("\n\n")}
   }
   var API_SPORTS_REGISTER_URL, COVERED, FOOTBALL_STATUS, GAMES_STATUS, PERIOD_OFFSET, arr, resp, num2, API_SPORTS_MEDIA, str, enc, parseFixture, fixtures, lineupEntry, apiSports;
   var init_api_sports = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/api-sports.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/api-sports.ts"() {
       "use strict";
       API_SPORTS_REGISTER_URL = "https://dashboard.api-football.com/register";
       COVERED = /* @__PURE__ */ new Set(["football", "hockey", "basketball", "handball"]);
@@ -58427,7 +58857,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/thesportsdb.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/thesportsdb.ts
   function utc(ts, date, time) {
     const raw = str2(ts);
     if (raw) return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`);
@@ -58482,7 +58912,7 @@ ${cue.text}`).join("\n\n")}
   }
   var THESPORTSDB_PRICING_URL, SPORTS, arr2, num3, str2, enc2, side, theSportsDb;
   var init_thesportsdb = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/thesportsdb.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/thesportsdb.ts"() {
       "use strict";
       THESPORTSDB_PRICING_URL = "https://www.thesportsdb.com/pricing";
       SPORTS = {
@@ -58577,7 +59007,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sportapi.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sportapi.ts
   function sportApiMinute(v) {
     if (typeof v === "number" && Number.isFinite(v)) return { minute: v, extra: null };
     const m = /^\s*(\d+)(?:\s*\+\s*(\d+))?/.exec(String(v ?? ""));
@@ -58669,7 +59099,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORTAPI_REGISTER_URL, ESPN_CREST, arr3, num4, str3, enc3, foldTeamKey, STATUS, side2, STAT_LABELS, listOf, okBody, sportApi;
   var init_sportapi = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sportapi.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sportapi.ts"() {
       "use strict";
       SPORTAPI_REGISTER_URL = "https://sportapi.ai/pricing";
       ESPN_CREST = "https://a.espncdn.com/i/teamlogos/soccer/500";
@@ -58781,7 +59211,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/day-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/day-plan.ts
   function planKey(c) {
     return c.kind === "day" ? `day|${c.sport}|${c.date}` : `standings|${c.sport}|${c.leagueId}|${c.season}`;
   }
@@ -58836,13 +59266,13 @@ ${cue.text}`).join("\n\n")}
     return { today, yesterday: shift(-1), tomorrow: shift(1), dayEndMs };
   }
   var init_day_plan = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/day-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/day-plan.ts"() {
       "use strict";
       init_intl_cache();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/espn.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/espn.ts
   function espnRecent(sport, slug, date, tz2) {
     if (!pathOf(sport, slug)) return { requests: [], parse: () => [] };
     const end = localDay(date, tz2).start;
@@ -59028,7 +59458,7 @@ ${cue.text}`).join("\n\n")}
   }
   var ESPN_LEAGUES, ESPN_SLUG_BY_LEAGUE, ymdLocal, LIVE_FALLBACK, SPORT_PATH, SLUG_PATH, pathOf, arr4, num5, str4, ymd2, leaguesToday, focus, boards, scoreboard, STAT, covered, espn;
   var init_espn = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/espn.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/espn.ts"() {
       "use strict";
       init_day_plan();
       ESPN_LEAGUES = {
@@ -59162,7 +59592,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/providers.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/providers.ts
   function providerFor(id) {
     return id === "thesportsdb" ? theSportsDb : id === "sportapi" ? sportApi : id === "espn" ? espn : apiSports;
   }
@@ -59183,7 +59613,7 @@ ${cue.text}`).join("\n\n")}
   }
   var PROVIDER_IDS, KEYLESS_IDS, ALL_IDS, PROVIDER_LABEL, isKeyless;
   var init_providers = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/providers.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/providers.ts"() {
       "use strict";
       init_api_sports();
       init_thesportsdb();
@@ -59197,7 +59627,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-fetch.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-fetch.ts
   function sportFetchUrl(provider, req, mode) {
     const params = new URLSearchParams({ provider, sport: req.sport, path: req.path, ttl: String(req.ttlS), mode });
     if (req.finalAfter != null) params.set("finalAfter", String(req.finalAfter));
@@ -59239,7 +59669,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_KEY_HEADER, FAILED;
   var init_sport_fetch = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-fetch.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-fetch.ts"() {
       "use strict";
       "use client";
       SPORT_KEY_HEADER = "x-lumio-sport-key";
@@ -59247,7 +59677,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-direct.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-direct.ts
   function remember2(key, data, at, final) {
     cache9.delete(key);
     cache9.set(key, { data, at, final });
@@ -59266,7 +59696,7 @@ ${cue.text}`).join("\n\n")}
     const hit = cache9.get(url);
     if (args.mode === "cache-only") return hit ? result(hit.data, true, isFresh(hit, args.req, now2()), hit.at, null) : result(null, true, false, null, null);
     if (hit && isFresh(hit, args.req, now2())) return result(hit.data, true, true, hit.at, null);
-    const running2 = inflight13.get(url);
+    const running2 = inflight14.get(url);
     if (running2) return running2;
     let release2 = () => {
     };
@@ -59291,16 +59721,16 @@ ${cue.text}`).join("\n\n")}
       } catch {
         return result(hit?.data ?? null, !!hit, false, hit?.at ?? null, "network");
       } finally {
-        inflight13.delete(url);
+        inflight14.delete(url);
       }
     })();
-    inflight13.set(url, run3);
+    inflight14.set(url, run3);
     release2();
     return run3;
   }
-  var BASES, MAX_ENTRIES7, cache9, inflight13, result;
+  var BASES, MAX_ENTRIES7, cache9, inflight14, result;
   var init_sport_direct = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-direct.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-direct.ts"() {
       "use strict";
       "use client";
       BASES = {
@@ -59308,12 +59738,12 @@ ${cue.text}`).join("\n\n")}
       };
       MAX_ENTRIES7 = 120;
       cache9 = /* @__PURE__ */ new Map();
-      inflight13 = /* @__PURE__ */ new Map();
-      result = (data, cached2, fresh, fetchedAt, error) => ({ data, cached: cached2, fresh, fetchedAt, quota: null, error });
+      inflight14 = /* @__PURE__ */ new Map();
+      result = (data, cached3, fresh, fetchedAt, error) => ({ data, cached: cached3, fresh, fetchedAt, quota: null, error });
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/budget.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/budget.ts
   function pooled(items2, limit, run3) {
     let active5 = 0;
     const queue3 = [];
@@ -59335,7 +59765,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RETRY_MS2, KEYLESS_PARALLEL, DAY_MS, unknownQuota, Budget;
   var init_budget2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/budget.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/budget.ts"() {
       "use strict";
       "use client";
       init_sport_fetch();
@@ -59493,7 +59923,7 @@ ${cue.text}`).join("\n\n")}
           const mode = affordable ? "cache-first" : "cache-only";
           if (affordable && kind !== "validate") this.spendLocal(bucket, n);
           let failure = affordable ? null : this.blocked(bucket) ? "paused" : "over-budget";
-          let cached2 = true;
+          let cached3 = true;
           let fetchedAt = null;
           const bodies = [];
           const keyless = !!this.provider.keyless;
@@ -59504,7 +59934,7 @@ ${cue.text}`).join("\n\n")}
             if (keyless) {
               if (res.error) errors++;
               if (res.error && errors === call2.requests.length && !failure) failure = res.error === "rate-limited" ? "paused" : "network";
-              if (!res.cached) cached2 = false;
+              if (!res.cached) cached3 = false;
               if (res.fetchedAt != null) fetchedAt = fetchedAt == null ? res.fetchedAt : Math.min(fetchedAt, res.fetchedAt);
               bodies.push(res.data);
               continue;
@@ -59520,7 +59950,7 @@ ${cue.text}`).join("\n\n")}
               return none("invalid-key");
             }
             if (res.error && !failure) failure = res.error === "network" || res.error === "upstream" || res.error === "not-allowed" ? "network" : "paused";
-            if (!res.cached) cached2 = false;
+            if (!res.cached) cached3 = false;
             if (res.fetchedAt != null) fetchedAt = fetchedAt == null ? res.fetchedAt : Math.min(fetchedAt, res.fetchedAt);
             bodies.push(res.data);
           }
@@ -59535,7 +59965,7 @@ ${cue.text}`).join("\n\n")}
           if (failure || data == null) {
             return { ok: false, reason: failure ?? "network", data, fetchedAt, until: this.quota(bucket).blockedUntil };
           }
-          return { ok: true, data, cached: cached2, fetchedAt };
+          return { ok: true, data, cached: cached3, fetchedAt };
         }
         day(sport, date, opts) {
           return this.run("day", sport, this.provider.day(sport, date, opts));
@@ -59595,7 +60025,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-flow.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-flow.ts
   function cleanKey(raw) {
     const key = raw.replace(/\s+/g, "");
     return /^[A-Za-z0-9_-]{3,128}$/.test(key) ? key : null;
@@ -59630,7 +60060,7 @@ ${cue.text}`).join("\n\n")}
     removeProviderKey(provider ?? getSportSettings().provider);
   }
   var init_key_flow = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-flow.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-flow.ts"() {
       "use strict";
       "use client";
       init_budget2();
@@ -59639,7 +60069,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-handoff.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-handoff.ts
   async function startKeyHandoff() {
     try {
       const res = await fetch(BASE2, { method: "POST" });
@@ -59711,7 +60141,7 @@ ${cue.text}`).join("\n\n")}
   }
   var BASE2, POLL_MS3;
   var init_key_handoff = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-handoff.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-handoff.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -59720,7 +60150,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/router.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/router.ts
   function lacksLiveData(f, now2) {
     return (f.status === "live" || f.status === "ht") && f.score == null && f.minute == null && now2 - f.kickoff >= NO_LIVE_GRACE_MS;
   }
@@ -59744,7 +60174,7 @@ ${cue.text}`).join("\n\n")}
   }
   var keylessSources, FALL_THROUGH, NO_LIVE_GRACE_MS, SportRouter, current3, budgets;
   var init_router = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/router.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/router.ts"() {
       "use strict";
       "use client";
       init_budget2();
@@ -59961,10 +60391,10 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/surface.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/surface.ts
   var sportBg, SPORT_CARD_BG, SPORT_PANEL_BG, sportSurface2, sportCardStyle, SPORT_DRAWER_PADDING, sportDrawerStyle, SPORT_SOLID_BG, sportStackedStyle, focusAttr, ACC2, TINT2, ON, F, ROW_DECL, SPORT_FOCUS_CSS;
   var init_surface = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/surface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/surface.ts"() {
       "use strict";
       init_tv_ui();
       sportBg = (fallback2) => `var(--sport-card-bg, ${fallback2})`;
@@ -60016,7 +60446,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-card.tsx
   function KeyCard({ variant, onDone, pushLayer, provider: fixed2, current: current6, onRemove }) {
     const { tt } = useTvText();
     const tv = useTvMode();
@@ -60112,7 +60542,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SPORT_NAMES, SIGNUP;
   var init_key_card = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-card.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-card.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60140,7 +60570,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/rate-line.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/rate-line.ts
   function svOrdinal(n) {
     const last2 = n % 10;
     const lastTwo = n % 100;
@@ -60182,17 +60612,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { text: `${head}${left}${via}`, showPaidLink: s.provider === "api-sports" && !s.paid };
   }
   var init_rate_line = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/rate-line.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/rate-line.ts"() {
       "use strict";
       init_providers();
       init_lang();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/event-index.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/event-index.ts
   var WINDOW_MS, fold, aliasKey, EventIndex;
   var init_event_index = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/event-index.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/event-index.ts"() {
       "use strict";
       init_sport_store();
       WINDOW_MS = 15 * 6e4;
@@ -60252,7 +60682,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/live-poller.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/live-poller.ts
   function emitDemand() {
     for (const cb of [...demandListeners]) cb();
   }
@@ -60368,7 +60798,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       },
       stop() {
         running2 = false;
-        for (const u of unsubs2) u();
+        for (const u2 of unsubs2) u2();
         unsubs2 = [];
         if (timer5 != null) {
           clearTimer(timer5);
@@ -60382,7 +60812,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var demand, demandListeners, defaultVisible, defaultOnVisibility;
   var init_live_poller = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/live-poller.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/live-poller.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60398,7 +60828,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/goal-events.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/goal-events.ts
   function diffGoals(prev, next, now2, keyOf2 = (f) => f.id) {
     const out = [];
     for (const f of next) {
@@ -60425,23 +60855,23 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
   function emitGoals(events) {
-    for (const e of events) for (const cb of [...listeners17]) cb(e);
+    for (const e of events) for (const cb of [...listeners18]) cb(e);
   }
   function onGoal(cb) {
-    listeners17.add(cb);
+    listeners18.add(cb);
     return () => {
-      listeners17.delete(cb);
+      listeners18.delete(cb);
     };
   }
-  var listeners17;
+  var listeners18;
   var init_goal_events = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/goal-events.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/goal-events.ts"() {
       "use strict";
-      listeners17 = /* @__PURE__ */ new Set();
+      listeners18 = /* @__PURE__ */ new Set();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-epg.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-epg.ts
   function localDayKey(ms2) {
     const d = new Date(ms2);
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -60530,7 +60960,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var pad2, SportEndpointMissing, TTL_MS2, cache10;
   var init_sport_epg = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-epg.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-epg.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60548,7 +60978,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/merge.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/merge.ts
   function fixtureMatchKey(f) {
     return `fx:${f.provider}:${f.id}`;
   }
@@ -60682,7 +61112,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TWO_HOURS, REPLAY_GAP, REPLAY_LOOKBACK, STATUS2, phaseOf, fixtureKeys, TeamIndex, fitsTeams;
   var init_merge = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/merge.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/merge.ts"() {
       "use strict";
       init_sport_day_model();
       init_sport_store();
@@ -60715,7 +61145,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-link.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-link.ts
   async function linkFixtures(args) {
     if (args.fixtures.length === 0) return {};
     try {
@@ -60740,7 +61170,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
   var init_sport_link = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-link.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-link.ts"() {
       "use strict";
       "use client";
       init_live_tv_data();
@@ -60751,7 +61181,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/detail-fill.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/detail-fill.ts
   function sameTeam(a, b) {
     const x = words(a);
     const y = words(b);
@@ -60790,7 +61220,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var fold2, AFFIX, words, KICKOFF_SLACK_MS, flipStat, flipLineup, lacksDetail;
   var init_detail_fill = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/detail-fill.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/detail-fill.ts"() {
       "use strict";
       fold2 = (name) => name.replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       AFFIX = /* @__PURE__ */ new Set(["fc", "cf", "afc", "sc", "ac", "ssc", "fk", "sk", "if", "ik", "bk", "ff", "cd", "ud", "sv", "vfb", "vfl", "tsg", "rc", "as", "us", "club", "de"]);
@@ -60802,7 +61232,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/evening-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/evening-plan.ts
   function getEveningPlan(now2 = Date.now()) {
     const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, EVENING_PLAN_KEY, null);
     return Array.isArray(raw) ? raw.filter((e) => e && typeof e.start === "number" && e.start + KEEP_MS > now2) : [];
@@ -60844,7 +61274,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var EVENING_PLAN_KEY, KEEP_MS, SLACK_MS, write12;
   var init_evening_plan = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/evening-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/evening-plan.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60858,7 +61288,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/spoiler.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/spoiler.ts
   function spoilerKey(m) {
     if (m.rerun) {
       const f = m.replayOf?.fixture;
@@ -60921,9 +61351,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return !(phoneId && key && phoneReveals.get(key)?.has(phoneId));
   }
   function onSpoilerChanged(cb) {
-    listeners18.add(cb);
+    listeners19.add(cb);
     return () => {
-      listeners18.delete(cb);
+      listeners19.delete(cb);
     };
   }
   function useSpoilerVersion() {
@@ -60941,9 +61371,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, []);
     return v;
   }
-  var SPOILER_KEEP_MS, REVEAL_TV_MS, SPOILER_TV_KEY, protectedUntil, phoneReveals, listeners18, emit9;
+  var SPOILER_KEEP_MS, REVEAL_TV_MS, SPOILER_TV_KEY, protectedUntil, phoneReveals, listeners19, emit9;
   var init_spoiler = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/spoiler.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/spoiler.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -60954,14 +61384,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       SPOILER_TV_KEY = "sport_spoiler_tv_v1";
       protectedUntil = /* @__PURE__ */ new Map();
       phoneReveals = /* @__PURE__ */ new Map();
-      listeners18 = /* @__PURE__ */ new Set();
+      listeners19 = /* @__PURE__ */ new Set();
       emit9 = () => {
-        for (const cb of [...listeners18]) cb();
+        for (const cb of [...listeners19]) cb();
       };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/results-controller.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/results-controller.ts
   function currentResults() {
     const router = currentRouter();
     if (!router) {
@@ -61061,7 +61491,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TEN_MIN, TWO_HOURS2, LIVE_DETAIL_MS, FILL_REFRESH_MS, STANDINGS_MISS_MS, HISTORY_DAYS, ResultsController, current4, NO_KEY;
   var init_results_controller = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/results-controller.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/results-controller.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -61347,16 +61777,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           const calls = planDay({ today: d.today, yesterday: d.yesterday, tomorrow: d.tomorrow, sports: input.sports, leagues: input.leagues, done: this.done }, this.router);
           for (const call2 of calls) {
             if (call2.kind !== "day" || call2.date !== d.today || this.fixtures(call2.sport, d.today).length > 0) continue;
-            const cached2 = await this.router.peek(call2.sport, (p) => p.day(call2.sport, d.today, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(d.today) }));
-            if (cached2) this.applyFixtures(call2.sport, d.today, cached2.data, "cache", 0);
+            const cached3 = await this.router.peek(call2.sport, (p) => p.day(call2.sport, d.today, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(d.today) }));
+            if (cached3) this.applyFixtures(call2.sport, d.today, cached3.data, "cache", 0);
           }
           for (const sport of new Set(calls.filter((c) => c.kind === "day").map((c) => c.sport))) {
             for (const date of HISTORY_DAYS.map((n) => shiftDate(d.today, -n))) {
               const key = this.dayKey(sport, date);
               if (this.historyPeeked.has(key) || this.days.has(key)) continue;
               this.historyPeeked.add(key);
-              const cached2 = await this.router.peek(sport, (p) => p.day(sport, date, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(date) }));
-              if (cached2) this.applyFixtures(sport, date, cached2.data, "cache", 0);
+              const cached3 = await this.router.peek(sport, (p) => p.day(sport, date, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(date) }));
+              if (cached3) this.applyFixtures(sport, date, cached3.data, "cache", 0);
             }
           }
           const remaining2 = [...calls];
@@ -61507,8 +61937,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         /** `provider` saknas = ligans källa ur dagens fixturer (vyerna har bara ligans id). */
         async loadStandings(sport, leagueId, season, provider) {
           const call2 = { kind: "standings", sport, leagueId, season, ...provider ? { provider } : {} };
-          const cached2 = this.tables.get(planKey(call2));
-          if (cached2 && this.done.has(planKey(call2))) return cached2;
+          const cached3 = this.tables.get(planKey(call2));
+          if (cached3 && this.done.has(planKey(call2))) return cached3;
           await this.runPlanned(call2, this.dates().today, this.dates().dayEndMs);
           return this.tables.get(planKey(call2)) ?? null;
         }
@@ -61600,7 +62030,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-ctx.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-ctx.ts
   function buildSportCtx(input) {
     const { model, nav, tt, overrides, reminders } = input;
     const plan = input.plan ?? [];
@@ -61715,7 +62145,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var KIND_KEYS, NOOP;
   var init_sport_ctx = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-ctx.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-ctx.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -61741,7 +62171,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift-device.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift-device.ts
   function getTimeshiftOnDevice() {
     return readPluginJson(LIVE_TV_PLUGIN_ID2, TIMESHIFT_DEVICE_KEY, false) === true;
   }
@@ -61755,7 +62185,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TIMESHIFT_DEVICE_KEY;
   var init_timeshift_device = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift-device.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift-device.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -61764,7 +62194,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/schedule-cache.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/schedule-cache.ts
   function queueBatch(listId, keys2, from, to) {
     const id = `${epgStoreId(listId)}|${from}|${to}`;
     let batch = batches.get(id);
@@ -61788,12 +62218,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             evict(storedAt);
             return items2;
           });
-          for (const key of wanted) inflight14.set(entryKey2(listId, key, from, to), request2);
+          for (const key of wanted) inflight15.set(entryKey2(listId, key, from, to), request2);
           request2.catch(() => {
           }).finally(() => {
             for (const key of wanted) {
-              if (inflight14.get(entryKey2(listId, key, from, to)) === request2) {
-                inflight14.delete(entryKey2(listId, key, from, to));
+              if (inflight15.get(entryKey2(listId, key, from, to)) === request2) {
+                inflight15.delete(entryKey2(listId, key, from, to));
               }
             }
           });
@@ -61850,7 +62280,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const waiting = /* @__PURE__ */ new Set();
     const queue3 = [];
     for (const key of missing) {
-      const pending5 = inflight14.get(entryKey2(listId, key, from, to));
+      const pending5 = inflight15.get(entryKey2(listId, key, from, to));
       if (pending5) waiting.add(pending5);
       else queue3.push(key);
     }
@@ -61873,9 +62303,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const anchor = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
     return { from: anchor - Math.max(0, hoursBack) * HOUR_MS, to: anchor + Math.max(1, hoursAhead) * HOUR_MS };
   }
-  var TTL_MS3, MAX_ENTRIES8, cache11, batches, inflight14, HOUR_MS;
+  var TTL_MS3, MAX_ENTRIES8, cache11, batches, inflight15, HOUR_MS;
   var init_schedule_cache = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/schedule-cache.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/schedule-cache.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -61885,12 +62315,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       MAX_ENTRIES8 = 600;
       cache11 = /* @__PURE__ */ new Map();
       batches = /* @__PURE__ */ new Map();
-      inflight14 = /* @__PURE__ */ new Map();
+      inflight15 = /* @__PURE__ */ new Map();
       HOUR_MS = 36e5;
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/lookup.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/lookup.ts
   function findCurrentIndex(programmes, now2) {
     let lo = 0;
     let hi = programmes.length - 1;
@@ -61919,13 +62349,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var EMPTY7;
   var init_lookup2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/lookup.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/lookup.ts"() {
       "use strict";
       EMPTY7 = { now: null, next: null, later: null };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useSchedules.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useSchedules.ts
   function useSchedules(channels, from, to, listId = LIVE_TV_GLOBAL_EPG_ID) {
     const keys2 = useMemo(() => [...new Set(channels.map((channel) => channelKey(channel)))], [channels]);
     const keysId = keys2.join(",");
@@ -61936,12 +62366,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return;
       }
       let live2 = true;
-      const cached2 = getCachedSchedules(listId, keys2, from, to);
-      if (cached2.missing.length === 0) {
-        setState({ schedules: cached2.schedules, loading: false });
+      const cached3 = getCachedSchedules(listId, keys2, from, to);
+      if (cached3.missing.length === 0) {
+        setState({ schedules: cached3.schedules, loading: false });
         return;
       }
-      setState({ schedules: cached2.schedules, loading: true });
+      setState({ schedules: cached3.schedules, loading: true });
       fetchSchedules(listId, keys2, from, to).then((schedules) => {
         if (live2) setState({ schedules, loading: false });
       }).catch(() => {
@@ -61955,7 +62385,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var EMPTY9;
   var init_useSchedules = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useSchedules.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useSchedules.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -61965,7 +62395,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift.ts
   function timeshiftModel(a) {
     const { range, timePos, slackS = LIVE_EDGE_SLACK_S } = a;
     if (!range || !(range.end > range.start)) return { available: false, behindMs: 0, fraction: 1, atLive: true };
@@ -62006,7 +62436,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var LIVE_EDGE_SLACK_S, LIVE_EDGE_SLACK_S_HLS, TIMESHIFT_API;
   var init_timeshift = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift.ts"() {
       "use strict";
       init_tv_settings_store();
       LIVE_EDGE_SLACK_S = 3;
@@ -62015,7 +62445,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift-session.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift-session.ts
   async function createTimeshiftSession(url, minutes) {
     try {
       const res = await fetch(TIMESHIFT_SESSION_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, minutes }) });
@@ -62070,7 +62500,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TIMESHIFT_SESSION_API, HEARTBEAT_MS, HEARTBEAT_WARMUP_MS, HEARTBEAT_WARMUP_MAX_MS;
   var init_timeshift_session = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/timeshift-session.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/timeshift-session.ts"() {
       "use strict";
       TIMESHIFT_SESSION_API = "/api/live-tv/timeshift/session";
       HEARTBEAT_MS = 15e3;
@@ -62079,7 +62509,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/kids.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/kids.ts
   function kidsLiveTvState() {
     if (typeof isKidsProfileActive !== "function" || !isKidsProfileActive()) return "ok";
     if (typeof getKidsSettings === "function" && !getKidsSettings().liveTv) return "off";
@@ -62125,7 +62555,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var KIDS_PLAYER_OPEN_EVENT2, KIDS_TIME_UP_EVENT2, RECHECK_TIME_UP_MS, seq2;
   var init_kids = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/kids.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/kids.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -62136,7 +62566,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/kids-gate.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/kids-gate.tsx
   function KidsLiveTvNotice({ state: state4, onClose, overlay }) {
     const { tt } = useTvText();
     const buttonRef = useRef(null);
@@ -62180,7 +62610,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         ]
       }
     );
-    return overlay && typeof document !== "undefined" ? (0, import_react_dom8.createPortal)(node, document.body) : node;
+    return overlay && typeof document !== "undefined" ? (0, import_react_dom9.createPortal)(node, document.body) : node;
   }
   function KidsLiveTvPageGate({ children }) {
     const state4 = useKidsLiveTvState();
@@ -62193,20 +62623,20 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (state4 !== "ok") return /* @__PURE__ */ jsx(KidsLiveTvNotice, { state: state4, onClose, overlay: true });
     return /* @__PURE__ */ jsx(Fragment2, { children });
   }
-  var import_react_dom8;
+  var import_react_dom9;
   var init_kids_gate = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/kids-gate.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/kids-gate.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
-      import_react_dom8 = __toESM(require_react_dom(), 1);
+      import_react_dom9 = __toESM(require_react_dom(), 1);
       init_kids();
       init_tv_strings();
       init_jsx_runtime_shim();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/couch-channel-player.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/couch-channel-player.ts
   function channelSnapshot(a) {
     return {
       kind: "channel",
@@ -62238,12 +62668,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
   var init_couch_channel_player = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/couch-channel-player.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/couch-channel-player.ts"() {
       "use strict";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hls-recovery.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hls-recovery.ts
   function nextRecoveryStep(failures) {
     if (failures >= HLS_REOPEN_BACKOFF_MS.length) return { kind: "fallback-ts" };
     return { kind: "reopen", delayMs: HLS_REOPEN_BACKOFF_MS[Math.max(0, failures)], attempt: Math.max(0, failures) + 1 };
@@ -62264,7 +62694,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HLS_STALL_MS, HLS_REOPEN_BACKOFF_MS, HLS_RECOVERY_RESET_MS, RECENT_ACCOUNT_SESSION_MS, HLS_DEMUXER_LAVF_O, HLS_DEMUXER_LAVF_O_PROXIED;
   var init_hls_recovery = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hls-recovery.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hls-recovery.ts"() {
       "use strict";
       HLS_STALL_MS = 8e3;
       HLS_REOPEN_BACKOFF_MS = [3e3, 6e3, 12e3];
@@ -62275,7 +62705,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts
   function useHtmlVideoPlayer(enabled, videoRef) {
     const [timePos, setTimePos] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -62424,13 +62854,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
   var init_useHtmlVideoPlayer = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts"() {
       "use strict";
       init_react_shim();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useOrientation.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useOrientation.ts
   function read14() {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "portrait";
     return window.matchMedia(QUERY).matches ? "landscape" : "portrait";
@@ -62449,14 +62879,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var QUERY;
   var init_useOrientation = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useOrientation.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useOrientation.ts"() {
       "use strict";
       init_react_shim();
       QUERY = "(orientation: landscape)";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useWakeLock.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useWakeLock.ts
   function wakeLockOf() {
     if (typeof navigator === "undefined") return null;
     const candidate = navigator.wakeLock;
@@ -62505,13 +62935,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [active5]);
   }
   var init_useWakeLock = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useWakeLock.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useWakeLock.ts"() {
       "use strict";
       init_react_shim();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-playback-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-playback-fallback.ts
   function hostProxyUrl(origin, url) {
     return `${origin}/api/m3u?stream=${encodeURIComponent(url)}`;
   }
@@ -62522,13 +62952,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HOST_PROXY_MIME;
   var init_live_tv_playback_fallback = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-playback-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-playback-fallback.ts"() {
       "use strict";
       HOST_PROXY_MIME = "application/x-mpegURL";
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
   function MobileLogo({ channel, width, height, radius = 8, frame = true }) {
     const [frameFailed, setFrameFailed] = useState(false);
     const [logoFailed, setLogoFailed] = useState(false);
@@ -62548,7 +62978,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: 13, fontWeight: 600, color: MT.dim, letterSpacing: "0.04em" }, children: initialsOf(channel.name) }) });
   }
   var init_mobile_logo = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -62561,7 +62991,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
   function MobileChannelRow({ channel, number, now: now2, nowMs, locale, pinned = false, locked = false, variant = "guide", noProgrammeLabel, onPress, onLongPress, init, testId = "mobile-channel-row" }) {
     const { tt } = useTvText();
     const logo = variant === "zap" ? { w: 48, h: 32 } : { w: 56, h: 38 };
@@ -62608,7 +63038,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var twoLines;
   var init_mobile_channel_row = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
       "use strict";
       init_live_tv_ui();
       init_live_tv_model();
@@ -62624,7 +63054,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/score-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/score-model.ts
   function scoreHidden(m, now2 = Date.now()) {
     if (!spoilerProtected(m, now2)) return false;
     return hiddenOnTv(m, now2, getSportSettings());
@@ -62677,7 +63107,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return f.crest ?? null;
   }
   var init_score_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/score-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/score-model.ts"() {
       "use strict";
       init_sport_store();
       init_spoiler();
@@ -62685,7 +63115,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-icons.tsx
   function SportIcon({ kind, size }) {
     switch (kind) {
       case "football":
@@ -62706,7 +63136,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var sw2, svg3, SportIcons;
   var init_sport_icons = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-icons.tsx"() {
       "use strict";
       init_react_shim();
       init_tv_ui();
@@ -62783,7 +63213,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-score.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-score.tsx
   function MatchScore({ match, size = "card", px }) {
     const blink = useGoalBlink(match);
     useSpoilerVersion();
@@ -62834,7 +63264,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SCORE_SIZE, BLINK_MS;
   var init_sport_score = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-score.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-score.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62853,15 +63283,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-icons.tsx
   var init_sport_icons2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-icons.tsx"() {
       "use strict";
       init_sport_icons();
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/crest.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/crest.tsx
   function Crest({ name, colorKey, size = dp(56), src }) {
     const [broken, setBroken] = useState(false);
     const url = src && !broken ? getPluginHttpAssetUrl("/api/m3u-logo", src) : null;
@@ -62871,7 +63301,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("span", { "data-crest": "", "aria-hidden": "true", style: { width: size, height: size, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: crestColor(colorKey), color: "#fff", fontSize: Math.round(size * 0.32), fontWeight: 700, boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.18)" }, children: crestText(name) });
   }
   var init_crest = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/crest.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/crest.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62883,7 +63313,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-parts.tsx
   function LeagueDot({ leagueKey, size = dp(12) }) {
     return /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: size, height: size, borderRadius: dp(3), background: leagueColor(leagueKey), flexShrink: 0 } });
   }
@@ -62962,7 +63392,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var ellipsis3, overline, sectionTitle, primaryBtn, secondaryBtn, GRID_MIN_CARD;
   var init_sport_parts = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63001,7 +63431,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-sport.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-sport.tsx
   function multiviewFor(keys2) {
     const picked = keys2.slice(0, MAX_PICK);
     const layout = picked.length <= 2 ? 2 : picked.length === 3 ? 3 : 4;
@@ -63069,11 +63499,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const lists = matchesForPlayer(sport.matches, channelKey(channel), nowMs);
     const items2 = [...lists.onChannel, ...lists.live].slice(0, variant === "ticker" ? 6 : 5);
     if (items2.length === 0) return null;
-    const pick3 = (m) => () => {
+    const pick4 = (m) => () => {
       if (!lists.onChannel.includes(m)) sport.onSwitchMatch(m);
     };
     if (variant === "column") {
-      return /* @__PURE__ */ jsx("div", { "data-testid": "player-sport-ticker", "data-variant": "column", style: { position: "absolute", top: ps(96), right: ps(20), width: ps(300), display: "flex", flexDirection: "column", gap: ps(6), pointerEvents: "none", zIndex: 31 }, children: items2.map((m) => /* @__PURE__ */ jsxs("div", { "data-testid": "pst-item", ...station(pick3(m)), style: { display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(8)}px ${ps(12)}px`, borderRadius: ps(10), background: "rgba(20,21,25,0.86)", border: `1px solid ${TV2.lineCard}`, fontSize: ps(14), fontWeight: 600, pointerEvents: "auto", cursor: "pointer" }, children: [
+      return /* @__PURE__ */ jsx("div", { "data-testid": "player-sport-ticker", "data-variant": "column", style: { position: "absolute", top: ps(96), right: ps(20), width: ps(300), display: "flex", flexDirection: "column", gap: ps(6), pointerEvents: "none", zIndex: 31 }, children: items2.map((m) => /* @__PURE__ */ jsxs("div", { "data-testid": "pst-item", ...station(pick4(m)), style: { display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(8)}px ${ps(12)}px`, borderRadius: ps(10), background: "rgba(20,21,25,0.86)", border: `1px solid ${TV2.lineCard}`, fontSize: ps(14), fontWeight: 600, pointerEvents: "auto", cursor: "pointer" }, children: [
         /* @__PURE__ */ jsxs("span", { style: { ...ellipsis3, flex: 1 }, children: [
           shortLabel(m),
           scoreText(m) ? ` ${scoreText(m)}` : ""
@@ -63083,7 +63513,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
     return /* @__PURE__ */ jsxs("div", { "data-testid": "player-sport-ticker", "data-variant": "ticker", style: { display: "flex", alignItems: "center", gap: ps(8), marginBottom: ps(8), overflow: "hidden" }, children: [
       /* @__PURE__ */ jsx("span", { style: { fontSize: ps(11), fontWeight: 700, letterSpacing: "0.14em", color: TV2.dim }, children: tt("live") }),
-      items2.map((m) => /* @__PURE__ */ jsxs("span", { "data-testid": "pst-item", ...station(pick3(m)), style: { padding: `${ps(4)}px ${ps(10)}px`, borderRadius: ps(8), border: `1px solid ${TV2.lineCard}`, background: "rgba(0,0,0,0.5)", fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "auto", cursor: "pointer" }, children: [
+      items2.map((m) => /* @__PURE__ */ jsxs("span", { "data-testid": "pst-item", ...station(pick4(m)), style: { padding: `${ps(4)}px ${ps(10)}px`, borderRadius: ps(8), border: `1px solid ${TV2.lineCard}`, background: "rgba(0,0,0,0.5)", fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "auto", cursor: "pointer" }, children: [
         shortLabel(m),
         scoreText(m) ? ` ${scoreText(m)}` : ""
       ] }, m.id))
@@ -63192,7 +63622,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var MAX_PICK, NO_MATCHES, PLAYER_SPORT_DELAY_MS, shortLabel;
   var init_player_sport = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-sport.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-sport.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63217,7 +63647,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/results-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/results-model.ts
   function groupResults(matches, filter, follows = []) {
     const eligible = matches.filter((m) => m.coverage === "full" && m.fixture?.leagueId);
     const isFollowed = (m) => followState(m, follows).any;
@@ -63244,7 +63674,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var isLive, isMine, FORM_COLOR;
   var init_results_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/results-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/results-model.ts"() {
       "use strict";
       init_sport_day_model();
       isLive = (m) => m.status === "live";
@@ -63253,7 +63683,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/league-jump.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/league-jump.ts
   function foldText(s) {
     return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   }
@@ -63313,7 +63743,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var YOUR_LEAGUES_MAX, TOP_LEAGUES_MAX, OPEN_COUNTRIES, HOME_COUNTRIES, isHomeCountry, byCount;
   var init_league_jump = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/league-jump.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/league-jump.ts"() {
       "use strict";
       init_merge();
       init_sport_day_model();
@@ -63326,7 +63756,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
   function sectionTarget(key, current6 = "sport") {
     return key === current6 ? null : key;
   }
@@ -63370,7 +63800,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var PHONE_SECTIONS, watchable;
   var init_phone_sport_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
       "use strict";
       init_sport_day_model();
       init_results_model();
@@ -63386,7 +63816,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
   function usePhonePlatform() {
     return phonePlatform(typeof navigator === "undefined" ? "" : navigator.userAgent || "", isAndroidTauriEnv);
   }
@@ -63450,7 +63880,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SHEET_BG, sheetTitle, overline2;
   var init_phone_sport_sheet = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63465,7 +63895,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
   function Row2({ entry, on, showCountry, sportLabel: sportLabel2, onPick }) {
     const sub = [showCountry ? entry.country : null, sportLabel2].filter(Boolean).join(" \xB7 ");
     return /* @__PURE__ */ jsxs(SheetRow, { testId: `phone-league-row-${entry.key}`, on, height: 50, onPress: onPick, children: [
@@ -63483,7 +63913,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [toggled, setToggled] = useState({});
     const searching = foldText(query) !== "";
     const hits = searching ? searchLeagues(entries2, query) : [];
-    const pick3 = (key) => {
+    const pick4 = (key) => {
       onClose();
       onPick(key);
     };
@@ -63491,12 +63921,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const total = entries2.reduce((n, e) => n + e.count, 0);
     return /* @__PURE__ */ jsxs(PhoneSportSheet, { testId: "phone-league-sheet", label: tt("sportAllLeagues"), onClose, pushLayer, children: [
       /* @__PURE__ */ jsx("span", { style: sheetTitle, children: tt("sportAllLeagues") }),
-      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-all", on: scope === "all", height: 50, onPress: () => pick3("all"), children: [
+      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-all", on: scope === "all", height: 50, onPress: () => pick4("all"), children: [
         /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: "rgba(243,244,248,0.5)" } }),
         /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportAllLeagues") }),
         /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: total })
       ] }),
-      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-followed", on: scope === "followed", height: 50, onPress: () => pick3("followed"), children: [
+      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-followed", on: scope === "followed", height: 50, onPress: () => pick4("followed"), children: [
         /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: MT.acc } }),
         /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportTabFollows") }),
         /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: followedCount })
@@ -63514,7 +63944,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           style: { height: MT.HIT, flexShrink: 0, borderRadius: 12, border: `1px solid ${MT.line14}`, background: "rgba(0,0,0,0.25)", color: MT.text, padding: "0 14px", fontSize: 16, marginTop: 4 }
         }
       ),
-      searching ? hits.length === 0 ? /* @__PURE__ */ jsx("div", { style: { padding: 8, fontSize: 15, color: MT.muted }, children: tt("sportLeagueNoHits") }) : hits.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: true, sportLabel: sportOf2(e), onPick: () => pick3(e.key) }, e.key)) : countryGroups(entries2).map((g) => {
+      searching ? hits.length === 0 ? /* @__PURE__ */ jsx("div", { style: { padding: 8, fontSize: 15, color: MT.muted }, children: tt("sportLeagueNoHits") }) : hits.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: true, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : countryGroups(entries2).map((g) => {
         const id = g.country ? foldText(g.country) : "";
         const open2 = toggled[id] ?? !g.collapsed;
         return /* @__PURE__ */ jsxs("section", { "data-testid": `phone-league-country-${g.country ?? "other"}`, style: { display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }, children: [
@@ -63524,14 +63954,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             /* @__PURE__ */ jsx("span", { style: { color: MT.dim, letterSpacing: 0, fontWeight: 400, textTransform: "none" }, children: tt("sportLeagueMatches", { n: g.total }) }),
             /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: open2 ? "\u25BE" : "\u25B8" })
           ] }),
-          open2 ? g.entries.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: false, sportLabel: sportOf2(e), onPick: () => pick3(e.key) }, e.key)) : null
+          open2 ? g.entries.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: false, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : null
         ] }, id || "__other");
       })
     ] });
   }
   var dot;
   var init_sport_league_sheet_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63545,7 +63975,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
   function PhoneTeamCrest({ name, colorKey, src, size }) {
     return /* @__PURE__ */ jsx(Crest, { name, colorKey: colorKey ?? name, src, size });
   }
@@ -63622,7 +64052,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var P, cardStyle2, svg4, PIcons;
   var init_phone_sport_parts = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63705,7 +64135,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
   function PhoneCrest({ name, src, size = 22 }) {
     return /* @__PURE__ */ jsx(Crest, { name, colorKey: name, src, size });
   }
@@ -63756,9 +64186,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return;
       }
       let cancelled = false;
-      const cached2 = controller2.standings(picked.sport, picked.leagueId, picked.season);
-      setInline({ key: picked.key, rows: cached2 });
-      if (!cached2) void controller2.loadStandings(picked.sport, picked.leagueId, picked.season).then((rows) => {
+      const cached3 = controller2.standings(picked.sport, picked.leagueId, picked.season);
+      setInline({ key: picked.key, rows: cached3 });
+      if (!cached3) void controller2.loadStandings(picked.sport, picked.leagueId, picked.season).then((rows) => {
         if (!cancelled) setInline({ key: picked.key, rows: rows ?? [] });
       });
       return () => {
@@ -63771,9 +64201,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const labels = new Map(entries2.map((e) => [e.key, e.label]));
     const scopeLabel = scope === "all" ? tt("sportAllLeagues") : scope === "followed" ? tt("sportResultsFollowed", { n: followedCount }) : labels.get(scope) ?? tt("sportAllLeagues");
     const openTable = async (g) => {
-      const cached2 = controller2.standings(g.sport, g.leagueId, g.season);
-      setTable({ group: g, rows: cached2 });
-      if (cached2) return;
+      const cached3 = controller2.standings(g.sport, g.leagueId, g.season);
+      setTable({ group: g, rows: cached3 });
+      if (cached3) return;
       const rows = await controller2.loadStandings(g.sport, g.leagueId, g.season);
       setTable((t) => t && t.group.key === g.key ? { group: g, rows: rows ?? [] } : t);
     };
@@ -63874,7 +64304,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   var init_sport_results_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63898,7 +64328,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
   function PhoneMatchList({ sport, currentKey, nowMs, locale, picked, onTogglePick, onDone }) {
     const { tt } = useTvText();
     const groups = playerMatchGroups(sport.matches, currentKey, nowMs);
@@ -63936,7 +64366,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] }, g.start ?? "now")) });
   }
   var init_player_matches_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
       "use strict";
       "use client";
       init_live_tv_ui();
@@ -63952,7 +64382,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/use-channel-recording.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/use-channel-recording.ts
   function recordingErrorFrom(e) {
     if (isSupporterRequired(e)) return { kind: "supporter" };
     if (e instanceof RecordRequestError && e.status === 507) {
@@ -64006,7 +64436,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var RECORD_ERROR_MS;
   var init_use_channel_recording = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/use-channel-recording.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/use-channel-recording.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64020,7 +64450,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/recording-error-note.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/recording-error-note.tsx
   function RecordingErrorNote({ error, ps, tt, onOpenSupporter }) {
     if (error.kind === "supporter") return /* @__PURE__ */ jsx(PlusLockedNote, { ps, tt, onOpenSupporter });
     const text4 = error.kind === "noSpace" ? tt("recNoSpace", { free: formatBytes(error.freeBytes, "en"), keep: formatBytes(error.keepFreeBytes, "en") }) : tt("recStartFailed");
@@ -64034,7 +64464,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   var init_recording_error_note = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/recording-error-note.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/recording-error-note.tsx"() {
       "use strict";
       "use client";
       init_recordings();
@@ -64043,7 +64473,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
   function phoneBarHeight(large) {
     return `calc(${large ? 76 : 60}px + ${SAFE_TOP_INSET})`;
   }
@@ -64054,9 +64484,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function Pill2({ label, onPress, disabled = false, testId }) {
     const large = useLargeText2();
-    const shared = { height: large.active ? "auto" : 44, minHeight: large.active ? 56 : 44, padding: large.active ? "8px 18px" : "0 16px", borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: lt(14, large), fontWeight: 600, whiteSpace: large.active ? "normal" : "nowrap", boxSizing: "border-box", flexShrink: 0 };
-    if (disabled || !onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared, color: MT.muted }, children: label });
-    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared, color: MT.text, cursor: "pointer" }, children: label });
+    const shared2 = { height: large.active ? "auto" : 44, minHeight: large.active ? 56 : 44, padding: large.active ? "8px 18px" : "0 16px", borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: lt(14, large), fontWeight: 600, whiteSpace: large.active ? "normal" : "nowrap", boxSizing: "border-box", flexShrink: 0 };
+    if (disabled || !onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared2, color: MT.muted }, children: label });
+    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared2, color: MT.text, cursor: "pointer" }, children: label });
   }
   function LiveTag2({ label }) {
     return /* @__PURE__ */ jsx("span", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", padding: "3px 7px", borderRadius: 7, background: MT.liveSoft, color: MT.liveText, flexShrink: 0 }, children: label });
@@ -64303,13 +64733,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   function GridBtn({ label, onPress, testId }) {
-    const shared = { minHeight: 46, padding: "0 12px", borderRadius: 12, background: MT.s08, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600, boxSizing: "border-box" };
-    if (!onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared, color: MT.muted }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
-    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared, color: MT.text, cursor: "pointer", gridColumn: testId === "phone-sources" ? "1 / -1" : void 0 }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
+    const shared2 = { minHeight: 46, padding: "0 12px", borderRadius: 12, background: MT.s08, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600, boxSizing: "border-box" };
+    if (!onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared2, color: MT.muted }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
+    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared2, color: MT.text, cursor: "pointer", gridColumn: testId === "phone-sources" ? "1 / -1" : void 0 }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
   }
   var PHONE_STAGE_BOX, SAFE_TOP_INSET, ZAP_WINDOW, noLayer2, SAFE_SIDE_L, SAFE_SIDE_R;
   var init_player_chrome_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64341,7 +64771,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/presence.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/presence.ts
   function sync() {
     const want = seen.size > 0;
     if (want && !release) release = acquirePollDemand("couch");
@@ -64349,7 +64779,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       release();
       release = null;
     }
-    for (const cb of [...listeners20]) cb();
+    for (const cb of [...listeners21]) cb();
   }
   function markPresence(phoneId, on, now2) {
     if (on) seen.set(phoneId, now2);
@@ -64365,19 +64795,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (changed2) sync();
   }
   function onPresenceChanged(cb) {
-    listeners20.add(cb);
+    listeners21.add(cb);
     return () => {
-      listeners20.delete(cb);
+      listeners21.delete(cb);
     };
   }
-  var PRESENCE_TTL_MS, seen, listeners20, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
+  var PRESENCE_TTL_MS, seen, listeners21, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
   var init_presence = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/presence.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/presence.ts"() {
       "use strict";
       init_live_poller();
       PRESENCE_TTL_MS = 6e4;
       seen = /* @__PURE__ */ new Map();
-      listeners20 = /* @__PURE__ */ new Set();
+      listeners21 = /* @__PURE__ */ new Set();
       release = null;
       hasCouchPresence = () => seen.size > 0;
       TIP_PRESENCE_PREFIX = "tip:";
@@ -64385,7 +64815,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
   function useHidden(match) {
     useSpoilerVersion();
     return scoreHidden(match);
@@ -64447,7 +64877,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var ellipsis4;
   var init_player_replay_badge = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64467,7 +64897,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
   function playerScale(isTv) {
     return (n) => isTv ? Math.round(n * 1.4) : n;
   }
@@ -64839,7 +65269,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var FAV_WINDOW, DAY_MS2, VOLUME_STEP, stroke, CtlIcon, PlayIcon, PauseIcon, FullscreenIcon, ExitFullscreenIcon, GuideIcon, SpeakerOn, SpeakerOff, AspectIcon, CloseIcon;
   var init_player_chrome_parts = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64885,7 +65315,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/use-remote-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/use-remote-keys.ts
   function dispatchRemoteAction(action) {
     const event2 = new CustomEvent(REMOTE_ACTION_EVENT, { detail: { action }, cancelable: true });
     window.dispatchEvent(event2);
@@ -64963,7 +65393,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var REMOTE_ACTION_EVENT, REMOTE_MEDIA_EVENT;
   var init_use_remote_keys = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/use-remote-keys.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/use-remote-keys.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64974,7 +65404,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
   function TvPlayerChrome(props) {
     if (props.tv.phone) {
       const { phoneLandscape, ...rest } = props;
@@ -65244,7 +65674,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
   var init_tv_player_chrome = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65265,7 +65695,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx
   function PlayerGoalOverlay({ channelKey: channelKey2, onJump }) {
     const { tt } = useTvText();
     const controller2 = useResultsController();
@@ -65300,7 +65730,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SHOW_MS;
   var init_player_goal_overlay = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65318,7 +65748,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stream-fallback-prompt.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stream-fallback-prompt.tsx
   function StreamFallbackPrompt({ target: target2, seconds: seconds2 = FALLBACK_COUNTDOWN_S, onSwitch, onStay }) {
     const { tt } = useTvText();
     const auto = seconds2 > 0;
@@ -65356,7 +65786,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var FALLBACK_COUNTDOWN_S;
   var init_stream_fallback_prompt = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stream-fallback-prompt.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stream-fallback-prompt.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65367,7 +65797,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/rows-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/rows-model.ts
   function unique(matches) {
     const seen2 = /* @__PURE__ */ new Set();
     return matches.filter((m) => {
@@ -65452,7 +65882,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HOUR2, WEEK_MS, ofSport, watchable2, byStart;
   var init_rows_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/rows-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/rows-model.ts"() {
       "use strict";
       init_live_tv_shell();
       init_score_model();
@@ -65467,9 +65897,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts
   function emit10() {
-    for (const cb of [...listeners21]) cb();
+    for (const cb of [...listeners22]) cb();
   }
   function bindController() {
     const next = currentResults();
@@ -65480,7 +65910,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       links.clear();
       peeked.clear();
     }
-    unsubs = unsubs.filter((u) => u !== unbindController);
+    unsubs = unsubs.filter((u2) => u2 !== unbindController);
     unbindController = controller ? controller.subscribe(recompute) : () => {
     };
     unsubs.push(unbindController);
@@ -65524,7 +65954,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       added = true;
     }
     if (!added) return;
-    const notify4 = notifyPluginRegistryChanged;
+    const notify4 = notifyPluginRegistryChanged2;
     if (typeof notify4 === "function") notify4();
   }
   function ensureLinks(day, ids, fixtures2) {
@@ -65550,8 +65980,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const key = `${sport}|${date}`;
         if (peeked.has(key) || c.fixtures(sport, date).length > 0) continue;
         peeked.add(key);
-        const cached2 = await c.router.peek(sport, (p) => p.day(sport, date, { today: d.today, tz: tz2, dayEndMs: d.dayEndMs(date) })).catch(() => null);
-        if (cached2 && controller === c) c.applyFixtures(sport, date, cached2.data, "cache", 0);
+        const cached3 = await c.router.peek(sport, (p) => p.day(sport, date, { today: d.today, tz: tz2, dayEndMs: d.dayEndMs(date) })).catch(() => null);
+        if (cached3 && controller === c) c.applyFixtures(sport, date, cached3.data, "cache", 0);
       }
     }
   }
@@ -65591,7 +66021,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function stop() {
     generation3 += 1;
-    for (const u of unsubs) u();
+    for (const u2 of unsubs) u2();
     unsubs = [];
     unbindController = () => {
     };
@@ -65600,14 +66030,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     timer4 = null;
   }
   function subscribe3(cb, week) {
-    listeners21.add(cb);
+    listeners22.add(cb);
     if (week) weekWanted += 1;
-    if (listeners21.size === 1) start2();
+    if (listeners22.size === 1) start2();
     else if (week && weekWanted === 1) void refresh();
     return () => {
-      listeners21.delete(cb);
+      listeners22.delete(cb);
       if (week) weekWanted -= 1;
-      if (listeners21.size === 0) stop();
+      if (listeners22.size === 0) stop();
     };
   }
   function useSportRows(opts = {}) {
@@ -65621,9 +66051,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
     return [...seenLeagues].map(([key, name]) => ({ key, name }));
   }
-  var REFRESH_MS, WEEK_DAYS, listeners21, weekWanted, snapshot, epg, links, linking, peeked, controller, cacheOwner, unsubs, timer4, generation3, seenLeagues, unbindController, subscribeDay, subscribeWeek, getSnapshot, leaguesPrimedAt;
+  var REFRESH_MS, WEEK_DAYS, listeners22, weekWanted, snapshot, epg, links, linking, peeked, controller, cacheOwner, unsubs, timer4, generation3, seenLeagues, unbindController, subscribeDay, subscribeWeek, getSnapshot, leaguesPrimedAt;
   var init_rows_feed = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65640,7 +66070,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_sport_store();
       REFRESH_MS = 6e4;
       WEEK_DAYS = [2, 3, 4, 5, 6];
-      listeners21 = /* @__PURE__ */ new Set();
+      listeners22 = /* @__PURE__ */ new Set();
       weekWanted = 0;
       snapshot = { matches: [], ready: false };
       epg = /* @__PURE__ */ new Map();
@@ -65662,26 +66092,33 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/name-match.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/name-match.ts
   function foldDiacritics(text4) {
     return text4.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/đ/g, "d").replace(/ł/g, "l");
   }
   function normalizeChannelName(name) {
     return foldDiacritics(name.toLowerCase()).replace(COUNTRY_TAG_RE, " ").replace(COUNTRY_BARE_RE, " ").replace(QUALITY_RE, " ").replace(REGION_HINTS_RE, " ").replace(NON_ALNUM_RE, "").trim();
   }
-  var COUNTRY_TAG_RE, COUNTRY_BARE_RE, QUALITY_RE, REGION_HINTS_RE, NON_ALNUM_RE;
+  function normalizeTvgId(id) {
+    const source = id.toLowerCase().replace(BRACKET_PREFIX_RE, "").replace(TVG_ID_SEPARATOR_RE, " ").replace(TVG_ID_QUALITY_SUFFIX_RE, "$1");
+    return normalizeChannelName(source);
+  }
+  var COUNTRY_TAG_RE, BRACKET_PREFIX_RE, COUNTRY_BARE_RE, QUALITY_RE, REGION_HINTS_RE, NON_ALNUM_RE, TVG_ID_SEPARATOR_RE, TVG_ID_QUALITY_SUFFIX_RE;
   var init_name_match2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/name-match.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/name-match.ts"() {
       "use strict";
       COUNTRY_TAG_RE = /\[[a-z]{2,4}\]/g;
+      BRACKET_PREFIX_RE = /^\[[^\]]+\][._\s-]*/g;
       COUNTRY_BARE_RE = /\b(se|uk|us|dk|no|fi|de|fr|es|it|pl|nl|hr|gr|tr|ie|ca|au|nz)\b/g;
       QUALITY_RE = /\b(hd|sd|fhd|uhd|4k|raw|original|backup|alt|alternative|opt|opt\d)\b/g;
       REGION_HINTS_RE = /\b(skane|skåne|stockholm|göteborg|goteborg|malmö|malmo|öst|ost|väst|vast|nord|syd|riks|rikstv|sverige|sweden)\b/g;
       NON_ALNUM_RE = /[^a-z0-9]/g;
+      TVG_ID_SEPARATOR_RE = /[._/@()[\]-]+/g;
+      TVG_ID_QUALITY_SUFFIX_RE = /\b([a-z0-9]+?)(?:fhd|uhd|hd|sd|4k)\b/g;
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stream-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stream-fallback.ts
   function stallStep(s, e) {
     if (e.type === "start") return { state: { startedAt: e.at, stallSince: null, stalls: [], fired: false }, trigger: false };
     const inGrace = (at) => at - s.startedAt < GRACE_MS;
@@ -65724,7 +66161,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var GRACE_MS, LONG_STALL_MS, STALL_WINDOW_MS, STALLS_TO_TRIGGER, initialStall, RANK, rankOf;
   var init_stream_fallback = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stream-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stream-fallback.ts"() {
       "use strict";
       init_name_match2();
       init_channel_overrides();
@@ -65740,7 +66177,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/use-stream-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/use-stream-fallback.ts
   function sportSourcesFor(key, matches, now2) {
     const m = matches.find((x) => x.start <= now2 && now2 < x.stop && x.sources.some((s) => s.channelKey === key));
     return m ? rankedSources(m, getOverrides()).map(sourceChannel) : [];
@@ -65791,7 +66228,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TICK_MS2;
   var init_use_stream_fallback = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/use-stream-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/use-stream-fallback.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65807,13 +66244,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/surface-cutouts.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/surface-cutouts.ts
   function same(a, b) {
     return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius;
   }
   function publish3() {
     snapshot2 = [...cutouts.values()];
-    for (const listener of [...listeners22]) listener();
+    for (const listener of [...listeners23]) listener();
   }
   function registerSurfaceCutout(key, cutout) {
     const previous = cutouts.get(key);
@@ -65829,9 +66266,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return snapshot2;
   }
   function subscribeSurfaceCutouts(listener) {
-    listeners22.add(listener);
+    listeners23.add(listener);
     return () => {
-      listeners22.delete(listener);
+      listeners23.delete(listener);
     };
   }
   function useSurfaceCutouts() {
@@ -65865,19 +66302,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function round(value) {
     return Math.round(value * 100) / 100;
   }
-  var cutouts, listeners22, snapshot2;
+  var cutouts, listeners23, snapshot2;
   var init_surface_cutouts = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
       "use strict";
       "use client";
       init_react_shim();
       cutouts = /* @__PURE__ */ new Map();
-      listeners22 = /* @__PURE__ */ new Set();
+      listeners23 = /* @__PURE__ */ new Set();
       snapshot2 = [];
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/video-surface.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/video-surface.ts
   function videoSurfaceCapabilities() {
     if (typeof host.createVideoSurface === "function" && typeof host.getVideoSurfaceCapabilities === "function") {
       const caps = host.getVideoSurfaceCapabilities();
@@ -66203,7 +66640,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var host, owner, ownerClose, hostSurfaces, waiters2, POSITIONED, NO_FRAME_RETRY_MS;
   var init_video_surface = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/video-surface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/video-surface.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -66227,7 +66664,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-player.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-player.tsx
   var live_tv_player_exports = {};
   __export(live_tv_player_exports, {
     LiveTvPlayer: () => LiveTvPlayer,
@@ -67335,11 +67772,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         ]
       }
     );
-    return portalEl ? (0, import_react_dom9.createPortal)(content, portalEl) : content;
+    return portalEl ? (0, import_react_dom10.createPortal)(content, portalEl) : content;
   }
-  var import_react_dom9, usePipAvailableSafe, MPV_STARTUP_TIMEOUT_MS, MPV_FIRST_ATTEMPT_TIMEOUT_MS;
+  var import_react_dom10, usePipAvailableSafe, MPV_STARTUP_TIMEOUT_MS, MPV_FIRST_ATTEMPT_TIMEOUT_MS;
   var init_live_tv_player = __esm({
-    "../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-player.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-player.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -67349,7 +67786,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_timeshift_session();
       init_timeshift_device();
       init_tv_strings();
-      import_react_dom9 = __toESM(require_react_dom(), 1);
+      import_react_dom10 = __toESM(require_react_dom(), 1);
       init_plugin_sdk();
       init_kids_gate();
       init_channel_history();
@@ -67381,7 +67818,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/index.ts
   var runtime_exports = {};
   __export(runtime_exports, {
     LiveTvBrowsePage: () => LiveTvBrowsePage,
@@ -67392,16 +67829,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_plugin_sdk();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-watches-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-watches-settings.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/settings-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/settings-ui.tsx
   init_react_shim();
-  var import_react_dom7 = __toESM(require_react_dom(), 1);
+  var import_react_dom8 = __toESM(require_react_dom(), 1);
   init_plugin_sdk();
   init_use_large_text2();
   init_jsx_runtime_shim();
@@ -67910,7 +68347,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         ]
       }
     );
-    return typeof document === "undefined" ? node : (0, import_react_dom7.createPortal)(node, document.body);
+    return typeof document === "undefined" ? node : (0, import_react_dom8.createPortal)(node, document.body);
   }
   function LtConfirm({ title, body, confirmLabel, cancelLabel, onCancel, onConfirm, testId }) {
     return /* @__PURE__ */ jsx(LtDialog, { title, body, width: 400, onClose: onCancel, testId, children: /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 22 }, children: [
@@ -67946,7 +68383,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] }) : null, [text4]);
     return /* @__PURE__ */ jsxs(ToastContext.Provider, { value: toast, children: [
       children,
-      node && typeof document !== "undefined" ? (0, import_react_dom7.createPortal)(node, document.body) : node
+      node && typeof document !== "undefined" ? (0, import_react_dom8.createPortal)(node, document.body) : node
     ] });
   }
   function useToast() {
@@ -67963,7 +68400,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return value.toLocaleString(locale);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hub-strings.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hub-strings.ts
   init_plugin_sdk();
   init_lang();
   var EN = {
@@ -69349,7 +69786,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-watches.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-watches.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_index_client();
@@ -69511,7 +69948,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const latest2 = getEpgWatches();
     const stillThere = new Set(latest2.map((w) => w.id));
     const next = updated.filter((w) => stillThere.has(w.id));
-    const added = latest2.filter((w) => !updated.some((u) => u.id === w.id));
+    const added = latest2.filter((w) => !updated.some((u2) => u2.id === w.id));
     const merged = [...next, ...added];
     if (JSON.stringify(merged) !== JSON.stringify(latest2)) write10(merged);
     return discovered;
@@ -69563,7 +70000,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-watches-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-watches-settings.tsx
   init_supporter();
   init_jsx_runtime_shim();
   function useEpgWatches() {
@@ -69641,7 +70078,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/display-metrics.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/display-metrics.ts
   function readDisplayMetrics() {
     if (typeof window === "undefined") return null;
     const visual = window.visualViewport;
@@ -69689,16 +70126,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return Math.abs(m.layoutWidth - m.visualWidth) > 1 || Math.abs(m.layoutHeight - m.visualHeight) > 1;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/list-import-flags.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/list-import-flags.ts
   init_live_tv_data();
   function recordListImportOutcome(listId, error) {
     replaceLiveTvLists(getLiveTvLists().map((list) => list.id === listId ? { ...list, needsReimport: Boolean(error), lastImportError: error } : list));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/m3u-fetch-progress.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/m3u-fetch-progress.ts
   var IDLE = {
     status: "idle",
     current: 0,
@@ -69709,17 +70146,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     jobProgress: null
   };
   var progress = IDLE;
-  var listeners13 = /* @__PURE__ */ new Set();
+  var listeners14 = /* @__PURE__ */ new Set();
   function publish(next) {
     progress = next;
-    for (const listener of [...listeners13]) listener();
+    for (const listener of [...listeners14]) listener();
   }
   function getM3uFetchProgress() {
     return progress;
   }
   function subscribeM3uFetch(listener) {
-    listeners13.add(listener);
-    return () => listeners13.delete(listener);
+    listeners14.add(listener);
+    return () => listeners14.delete(listener);
   }
   function reportM3uFetchJobProgress(received, total) {
     if (progress.status !== "fetching") return;
@@ -69763,10 +70200,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return true;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-sources-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-sources-section.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useEpgStatus.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useEpgStatus.ts
   init_react_shim();
   init_live_tv_data();
   init_index_client();
@@ -69825,7 +70262,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { status, urls, refreshing, refresh: refresh2, reload };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg-sources-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg-sources-section.tsx
   init_jsx_runtime_shim();
   function formatRelative(ms2, locale) {
     if (!ms2) return null;
@@ -69917,23 +70354,23 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_react_shim();
   init_supporter();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/toast-center.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/toast-center.tsx
   init_react_shim();
   init_plugin_sdk();
   init_goal_alerts();
   init_display_title();
   init_jsx_runtime_shim();
   var toasts = [];
-  var listeners15 = /* @__PURE__ */ new Set();
+  var listeners16 = /* @__PURE__ */ new Set();
   var emit8 = () => {
-    for (const l of [...listeners15]) l();
+    for (const l of [...listeners16]) l();
   };
   var seq = 0;
   function pushToast(t) {
@@ -69953,9 +70390,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function useToasts() {
     return useSyncExternalStore((cb) => {
-      listeners15.add(cb);
+      listeners16.add(cb);
       return () => {
-        listeners15.delete(cb);
+        listeners16.delete(cb);
       };
     }, () => toasts, () => toasts);
   }
@@ -70146,7 +70583,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/plus-lock.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/plus-lock.ts
   init_supporter();
   init_tv_strings();
   function plusLockedTitleKey(feature) {
@@ -70168,7 +70605,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_playlist_title();
   init_live_tv_data();
   init_index_client();
@@ -70177,12 +70614,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_channel_locks();
   init_live_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useVodLibrary.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useVodLibrary.ts
   init_react_shim();
   init_vod_client();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/kids-vod.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/kids-vod.ts
   init_react_shim();
   init_plugin_sdk();
   function bridgeFn(name) {
@@ -70216,14 +70653,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var DENIED_RETRY_MS = 5 * 6e4;
   var verdicts = /* @__PURE__ */ new Map();
-  var inflight12 = /* @__PURE__ */ new Map();
-  var listeners16 = /* @__PURE__ */ new Set();
+  var inflight13 = /* @__PURE__ */ new Map();
+  var listeners17 = /* @__PURE__ */ new Set();
   var version3 = 0;
   var generation = 0;
   var unsubscribeSettings = null;
   function notify2() {
     version3 += 1;
-    for (const fn of [...listeners16]) fn();
+    for (const fn of [...listeners17]) fn();
   }
   function watchSettings() {
     if (unsubscribeSettings) return;
@@ -70233,7 +70670,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       unsubscribeSettings = on(() => {
         generation += 1;
         verdicts.clear();
-        inflight12.clear();
+        inflight13.clear();
         notify2();
       });
     } catch {
@@ -70269,7 +70706,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     for (const item of items2) {
       const key = vodKidsKey(item);
       if (key == null || keys2.includes(key)) continue;
-      const running2 = inflight12.get(key);
+      const running2 = inflight13.get(key);
       if (running2) {
         waits.push(running2);
         continue;
@@ -70290,10 +70727,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           notify2();
         } catch {
         } finally {
-          if (generation === asked) for (const key of keys2) inflight12.delete(key);
+          if (generation === asked) for (const key of keys2) inflight13.delete(key);
         }
       })();
-      for (const key of keys2) inflight12.set(key, job);
+      for (const key of keys2) inflight13.set(key, job);
       waits.push(job);
     }
     await Promise.all(waits);
@@ -70308,16 +70745,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     useEffect(() => {
       watchSettings();
       const fn = () => setV(version3);
-      listeners16.add(fn);
+      listeners17.add(fn);
       fn();
       return () => {
-        listeners16.delete(fn);
+        listeners17.delete(fn);
       };
     }, []);
     return v;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useVodLibrary.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useVodLibrary.ts
   init_vod_category_filter();
   var PAGE_SIZE = 120;
   var IMPORT_POLL_MS = 2e3;
@@ -70524,7 +70961,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { items: visible, total: Math.max(visible.length, total - kidsHidden), known: known2, loading: loading2, loadingMore, error, hasMore, loadMore };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-data.ts
   init_plugin_sdk();
   init_live_tv_data();
   var VOD_MODE_DEFAULT = "link";
@@ -70611,12 +71048,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return true;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
   init_react_shim();
   init_plugin_sdk();
   init_vod_client();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-library-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-library-rows.ts
   init_live_tv_data();
   init_vod_library_map();
   function vodLibraryRows(sources, library) {
@@ -70640,7 +71077,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return scanning || row.importing;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-library-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-library-provider.ts
   init_vod_client();
   init_vod_category_filter();
   init_live_tv_data();
@@ -70753,7 +71190,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
   function useVodLibrarySources() {
     const [sources, setSources] = useState([]);
     const [library, setLibrary] = useState(null);
@@ -70801,13 +71238,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { rows, scanning, progress: progress2, error, build, disabled };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv-settings-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv-settings-ui.tsx
   init_react_shim();
   init_tv_ui();
   init_jsx_runtime_shim();
@@ -70832,17 +71269,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   };
   var tvFont2 = (px) => `calc(${px}px * var(--ui-scale, 1) * var(--tv-font-scale, 1))`;
   var tvBox2 = (px) => `calc(${px}px * var(--ui-scale, 1))`;
-  var ST = { label: "var(--st-label)", small: "var(--st-small)" };
+  var ST2 = { label: "var(--st-label)", small: "var(--st-small)" };
   var TV_FONT2 = "var(--font-sans, sans-serif)";
   var TV_PANEL_W = 960;
   function TvFocusStyle2() {
     return /* @__PURE__ */ jsx("style", { children: "[data-lt-tv-row]:focus{outline:none;background:var(--color-accent-900)!important}[data-lt-tv-btn]:focus{outline:none;background:var(--color-accent-800)!important;color:var(--color-accent-100)!important}" });
   }
   function TvEyebrow({ children, size = "page" }) {
-    return /* @__PURE__ */ jsx("div", { "data-tv-size": size, style: { flex: "none", font: `500 ${ST.label}/1 ${TV_FONT2}`, letterSpacing: ".2em", textTransform: "uppercase", color: TVS.n600, padding: "12px 0 2px" }, children });
+    return /* @__PURE__ */ jsx("div", { "data-tv-size": size, style: { flex: "none", font: `500 ${ST2.label}/1 ${TV_FONT2}`, letterSpacing: ".2em", textTransform: "uppercase", color: TVS.n600, padding: "12px 0 2px" }, children });
   }
   function TvNote({ children, size = "page", tone = "muted" }) {
-    return /* @__PURE__ */ jsx("div", { "data-tv-size": size, style: { flex: "none", font: `400 ${ST.small}/1.5 ${TV_FONT2}`, color: tone === "danger" ? TVS.danger : TVS.n500, padding: 2, maxWidth: "78ch", overflowWrap: "anywhere" }, children });
+    return /* @__PURE__ */ jsx("div", { "data-tv-size": size, style: { flex: "none", font: `400 ${ST2.small}/1.5 ${TV_FONT2}`, color: tone === "danger" ? TVS.danger : TVS.n500, padding: 2, maxWidth: "78ch", overflowWrap: "anywhere" }, children });
   }
   function Switch3({ on, size }) {
     void size;
@@ -70973,12 +71410,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       /* @__PURE__ */ jsx("div", { "aria-hidden": true, onClick: onBack, style: { position: "absolute", inset: 0, background: TVS.scrim } }),
       /* @__PURE__ */ jsxs("div", { "data-tv-panel-sheet": "", style: { position: "absolute", top: 0, right: 0, bottom: 0, ...left !== null ? { left } : { width: TV_PANEL_W, maxWidth: "100%" }, background: TVS.bg, boxShadow: "0 0 60px rgba(0,0,0,.5)", display: "flex", flexDirection: "column", padding: `${belowTitleBar(24)} 26px 20px` }, children: [
         /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }, children: [
-          crumb ? /* @__PURE__ */ jsxs("div", { onClick: onBack, style: { display: "flex", alignItems: "center", gap: 6, font: `500 ${ST.small}/1 ${TV_FONT2}`, color: TVS.n500, cursor: "pointer", paddingBottom: 2 }, children: [
+          crumb ? /* @__PURE__ */ jsxs("div", { onClick: onBack, style: { display: "flex", alignItems: "center", gap: 6, font: `500 ${ST2.small}/1 ${TV_FONT2}`, color: TVS.n500, cursor: "pointer", paddingBottom: 2 }, children: [
             /* @__PURE__ */ jsx("span", { "aria-hidden": true, style: { fontSize: 14, lineHeight: 1 }, children: "\u2190" }),
             crumb
           ] }) : null,
           /* @__PURE__ */ jsx("div", { "data-tv-title": "", style: { font: `500 ${tvFont2(32)}/1.15 ${TV_FONT2}`, letterSpacing: "-.02em", overflowWrap: "anywhere" }, children: title }),
-          hint ? /* @__PURE__ */ jsx("div", { style: { marginTop: 4, font: `400 ${ST.small}/1.45 ${TV_FONT2}`, color: TVS.n500, overflowWrap: "anywhere" }, children: hint }) : null
+          hint ? /* @__PURE__ */ jsx("div", { style: { marginTop: 4, font: `400 ${ST2.small}/1.45 ${TV_FONT2}`, color: TVS.n500, overflowWrap: "anywhere" }, children: hint }) : null
         ] }),
         /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }, children })
       ] })
@@ -70994,19 +71431,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_tv_strings();
   init_vod_client();
   init_vod_category_filter();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-category-apply.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-category-apply.ts
   init_plugin_sdk();
   init_vod_category_filter();
   init_vod_client();
   init_live_tv_data();
   init_vod_library_map();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-home.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-home.ts
   init_plugin_sdk();
   init_live_tv_shell();
   init_vod_library_map();
@@ -71046,7 +71483,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     lastRedirect = now2;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-category-apply.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-category-apply.ts
   var WAIT_LIMIT_MS = 15 * 6e4;
   var WAIT_STEP_MS = 2e3;
   var sleep3 = (ms2) => new Promise((resolve) => {
@@ -71106,7 +71543,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/picker-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/picker-panel.tsx
   init_tv_strings();
   init_react_shim();
   init_tv_ui();
@@ -71188,7 +71625,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("span", { "data-testid": `picker-check-${label}`, style: { ...box, color: TV2.acc, fontSize: dp(24) }, children: "\u2713" });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_tv_ui();
   init_jsx_runtime_shim();
   function useVodCategoryDraft(source) {
@@ -71603,18 +72040,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return has;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-list-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-list-picker.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
   init_react_shim();
   init_live_tv_model();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-view-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-view-shared.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -71665,7 +72102,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/group-chips.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/group-chips.ts
   var MAX_GROUP_CHIPS = 12;
   var MORE_GROUPS = "__more_groups";
   var FAVS = "__favs";
@@ -71695,7 +72132,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return counts3;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
   init_jsx_runtime_shim();
   function useDebouncedChannel(channel, ms2 = 300) {
     const [value, setValue] = useState(channel);
@@ -71741,14 +72178,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     nownext: { width: gp(48), height: gp(30) }
   };
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-group-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-group-picker.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/group-sheet-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/group-sheet-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -71800,7 +72237,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-group-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-group-picker.tsx
   init_jsx_runtime_shim();
   var GROUP_PANEL_STEP = 40;
   var PREFETCH_ROWS = 5;
@@ -71898,7 +72335,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { open: () => setOpen(true), node };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-list-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-list-picker.tsx
   init_jsx_runtime_shim();
   function TvListPicker({ model, nav, title, selected, onToggle, onClose }) {
     const { tt } = useTvText();
@@ -72017,7 +72454,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-curation-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-curation-picker.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -72187,10 +72624,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/help-content.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/help-content.ts
   var en2 = [
     { id: "menu", title: "The channel menu", steps: [
       "Hold OK on a channel or programme to open its menu. On a computer, right-click or use the \u2026 button; on a phone, press and hold.",
@@ -72285,14 +72722,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return lang === "sv" ? sv : en2;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_epg_shift();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/phone-add-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/phone-add-panel.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/phone-form.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/phone-form.ts
   init_stalker_logins();
   init_react_shim();
   var BASE = "/api/phone-form";
@@ -72396,7 +72833,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/phone-add-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/phone-add-panel.tsx
   init_tv_ui();
   init_jsx_runtime_shim();
   function playlistPhoneSpec(tt, lang) {
@@ -72460,7 +72897,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_stalker_logins();
   init_plugin_sdk();
   init_tv_ui();
@@ -73210,7 +73647,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               phone,
               label: fromPlaylist ? `${url}  \xB7  ${tt("epgFromPlaylist")}` : url,
               right: fromPlaylist ? tt("epgAutoOff") : tt("remove"),
-              onOk: () => fromPlaylist ? updateLiveTvListEpg(listId, { autoEpgDisabled: true }) : updateLiveTvListEpg(listId, { epgUrls: list.epgUrls.filter((u) => u !== url) })
+              onOk: () => fromPlaylist ? updateLiveTvListEpg(listId, { autoEpgDisabled: true }) : updateLiveTvListEpg(listId, { epgUrls: list.epgUrls.filter((u2) => u2 !== url) })
             },
             `${listId}:${url}`
           );
@@ -73384,14 +73821,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_mobile_tokens();
   init_tv_ui();
   init_tv_strings();
   init_key_card();
   init_key_flow();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/key-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/key-model.ts
   init_key_flow();
   init_providers();
   init_sport_model();
@@ -73458,7 +73895,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return tt("sportKeyLeftPerSport", { list });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_providers();
   init_rate_line();
   init_results_controller();
@@ -73642,10 +74079,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_supporter();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/plus-lock-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/plus-lock-panel.tsx
   init_supporter();
   init_tv_strings();
   init_tv_ui();
@@ -73671,7 +74108,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_mobile_tokens();
@@ -73681,26 +74118,26 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_sport_ctx();
   init_sport_epg();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/backdrop.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/backdrop.ts
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/rail-tint.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/rail-tint.ts
   init_react_shim();
   var current5 = null;
-  var listeners19 = /* @__PURE__ */ new Set();
+  var listeners20 = /* @__PURE__ */ new Set();
   function setRailTint(tone) {
     if (tone === current5 || tone && current5 && tone.every((v, i) => v === current5[i])) return;
     current5 = tone;
-    for (const l of listeners19) l();
+    for (const l of listeners20) l();
   }
   function useRailTint() {
     const [tone, setTone] = useState(current5);
     useEffect(() => {
       const l = () => setTone(current5);
-      listeners19.add(l);
+      listeners20.add(l);
       l();
       return () => {
-        listeners19.delete(l);
+        listeners20.delete(l);
       };
     }, []);
     return tone;
@@ -73716,7 +74153,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return `linear-gradient(180deg, ${rgba2(t, 0.92)} 0%, ${rgba2(t, 0.8)} 55%, ${rgba2([12, 14, 18], 0.9)} 100%)`;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/backdrop.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/backdrop.ts
   init_plugin_sdk();
   init_router();
   init_sport_store();
@@ -73860,9 +74297,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [uploads, setUploads] = useState(() => uploadsCache ?? {});
     useEffect(() => {
       let alive = true;
-      const load3 = () => void fetchBackdropUploads().then((u) => {
-        uploadsCache = u;
-        if (alive) setUploads(u);
+      const load3 = () => void fetchBackdropUploads().then((u2) => {
+        uploadsCache = u2;
+        if (alive) setUploads(u2);
       });
       if (!uploadsCache) load3();
       window.addEventListener(UPLOADS_EVENT, load3);
@@ -74034,7 +74471,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { choice, onBroken, surface };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/backdrop-handoff.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/backdrop-handoff.ts
   init_react_shim();
   var BASE3 = "/api/live-tv/sport/backdrop-handoff";
   var POLL_MS4 = 2e3;
@@ -74100,7 +74537,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { url, expired, received, restart };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
   init_sport_store();
   init_jsx_runtime_shim();
   var SCOPES = ["all", ...BACKDROP_SPORTS];
@@ -74129,11 +74566,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       void uploadBackdrop(slotRef.current, file2).then((r) => setStatus(r.ok ? null : tt("sportBackdropUploadFailed")));
     };
     const input = /* @__PURE__ */ jsx("input", { ref: inputRef, "data-testid": "sport-backdrop-file", type: "file", accept: ACCEPT, onChange: onFile, style: { display: "none" } });
-    const pick3 = useCallback((slot) => {
+    const pick4 = useCallback((slot) => {
       slotRef.current = slot;
       inputRef.current?.click();
     }, []);
-    return { input, pick: pick3, status };
+    return { input, pick: pick4, status };
   }
   function useBackdropModel() {
     const { tt } = useTvText();
@@ -74242,7 +74679,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const { s, rows, choicesFor, apply } = useBackdropModel();
     const uploader = useUploader();
     const [open2, setOpen] = useState(null);
-    const pick3 = (scope, key) => {
+    const pick4 = (scope, key) => {
       setOpen(null);
       if (apply(scope, key).wantsImage) uploader.pick(scope);
     };
@@ -74271,7 +74708,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontWeight: r.scope === "all" ? 500 : 400 }, children: r.label }),
             /* @__PURE__ */ jsx("span", { style: { color: UI.muted }, children: r.modeLabel })
           ] }),
-          open2 === r.scope ? /* @__PURE__ */ jsx(ChooserPanel, { choices: choicesFor(r.scope), onPick: (k) => pick3(r.scope, k) }) : null
+          open2 === r.scope ? /* @__PURE__ */ jsx(ChooserPanel, { choices: choicesFor(r.scope), onPick: (k) => pick4(r.scope, k) }) : null
         ] }, r.scope)),
         uploader.status ? /* @__PURE__ */ jsx(LtNote, { style: { paddingBottom: 10, fontSize: 13 }, children: uploader.status }) : null,
         /* @__PURE__ */ jsx(LtNote, { style: { paddingBottom: 12, fontSize: 13 }, children: tt("sportBackdropLocalNote") })
@@ -74335,7 +74772,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const viaPhone = tvMode && !phone;
     const handoff = useBackdropHandoff(viaPhone && qrSlot != null, qrSlot ?? "all");
     const GlassMenu = getTvGlassMenu();
-    const pick3 = (scope, key) => {
+    const pick4 = (scope, key) => {
       setOpen(null);
       const { wantsImage } = apply(scope, key);
       if (viaPhone) {
@@ -74345,7 +74782,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         } else setQrSlot(null);
       } else if (wantsImage) uploader.pick(scope);
     };
-    const actions = (scope) => choicesFor(scope).map((c) => ({ key: c.key, label: c.active ? `${c.label} \u2713` : c.label, run: () => pick3(scope, c.key) }));
+    const actions = (scope) => choicesFor(scope).map((c) => ({ key: c.key, label: c.active ? `${c.label} \u2713` : c.label, run: () => pick4(scope, c.key) }));
     const onRow = (scope) => {
       if (phone) {
         setSheet(scope);
@@ -74386,7 +74823,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 onOk: () => onRow(r.scope)
               }
             ),
-            open2 === r.scope ? /* @__PURE__ */ jsx(ChooserPanel, { choices: choicesFor(r.scope), onPick: (k) => pick3(r.scope, k) }) : null
+            open2 === r.scope ? /* @__PURE__ */ jsx(ChooserPanel, { choices: choicesFor(r.scope), onPick: (k) => pick4(r.scope, k) }) : null
           ] }, r.scope)),
           uploader.status ? /* @__PURE__ */ jsx("div", { role: "status", style: note, children: uploader.status }) : null,
           /* @__PURE__ */ jsx("div", { "data-testid": "sport-backdrop-note", style: note, children: tt("sportBackdropLocalNote") })
@@ -74435,7 +74872,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-spoiler-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-spoiler-settings.tsx
   init_mobile_toggle();
   init_mobile_tokens();
   init_tv_ui();
@@ -74456,7 +74893,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("div", { "data-testid": "sport-spoiler-settings", children: /* @__PURE__ */ jsx(LtRows, { children: /* @__PURE__ */ jsx(LtToggleRow, { testId: "sport-spoiler-toggle", label: tt("sportSpoilerSetting"), desc: tt("sportSpoilerSettingHint"), checked: on, onChange: (v) => setSportSettings({ spoilerReplays: v }) }) }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/xtream-login-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/xtream-login-section.tsx
   init_react_shim();
   init_live_tv_data();
   init_jsx_runtime_shim();
@@ -74624,7 +75061,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/stalker-login-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/stalker-login-section.tsx
   init_react_shim();
   init_stalker_logins();
   init_jsx_runtime_shim();
@@ -74818,10 +75255,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_stalker_logins();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-library-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-library-card.tsx
   init_tv_strings();
   init_react_shim();
   init_jsx_runtime_shim();
@@ -74869,7 +75306,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/category-curation-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/category-curation-panel.tsx
   init_react_shim();
   init_index_client();
   init_group_order();
@@ -74877,10 +75314,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_list_curation();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/playlist-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/playlist-card.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/server-categories.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/server-categories.tsx
   init_react_shim();
   init_live_tv_data();
   init_jsx_runtime_shim();
@@ -74898,9 +75335,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [categories, setCategories] = useState(() => categoriesCache.get(key) ?? null);
     useEffect(() => {
       let live2 = true;
-      const cached2 = categoriesCache.get(key);
-      if (cached2) {
-        setCategories(cached2);
+      const cached3 = categoriesCache.get(key);
+      if (cached3) {
+        setCategories(cached3);
         return;
       }
       fetchXtreamCategories(login).then((fetched) => {
@@ -74985,7 +75422,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/playlist-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/playlist-card.tsx
   init_index_client();
   init_live_tv_data();
   init_live_format();
@@ -75180,7 +75617,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/category-curation-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/category-curation-panel.tsx
   init_tv_strings();
   init_jsx_runtime_shim();
   function cloneCuration(curation) {
@@ -75357,7 +75794,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv-settings-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv-settings-views.tsx
   init_react_shim();
   init_supporter();
   init_plugin_sdk();
@@ -75368,7 +75805,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_tv_settings_store();
   init_live_buffer();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-surface.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-surface.ts
   init_plugin_sdk();
   function liveBufferSupported() {
     return isDesktopTauri2() || isAndroidTauriEnv === true;
@@ -75386,7 +75823,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return "tl";
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recording-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recording-settings.tsx
   init_plugin_sdk();
   init_plugin_sdk();
   init_tv_ui();
@@ -75588,7 +76025,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv-settings-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv-settings-views.tsx
   init_start_view();
   init_index_client();
   init_group_order();
@@ -76094,13 +76531,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_tv_settings_store();
   init_live_buffer();
   init_start_view();
   init_v2_settings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/v2-tokens.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/v2-tokens.ts
   init_tv_ui();
   var V2 = {
     rail: "#222734",
@@ -76172,11 +76609,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var FOCUS_INSET = `inset 0 0 0 2px ${TV2.acc}, 0 0 24px ${TV2.accMix(35)}`;
   var FOCUS_BTN = `0 0 0 3px ${TV2.acc}, 0 0 26px ${TV2.accMix(42)}`;
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_group_order();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-rows-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-rows-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -76280,11 +76717,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_jsx_runtime_shim();
   var HOME_OVERRIDE_PLUGIN_ID = "com.lumio.live-tv";
   function splitUrls(text4) {
-    return text4.split(/[\s,]+/).map((u) => u.trim()).filter(Boolean);
+    return text4.split(/[\s,]+/).map((u2) => u2.trim()).filter(Boolean);
   }
   function useLiveTvSettings() {
     const { t } = useLang();
@@ -76524,6 +76961,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           }
         ),
         /* @__PURE__ */ jsx(LtToggleRow, { first: false, testId: "lt-hero-tint", label: tt("settingHeroTint"), desc: tt("settingHeroTintHint"), checked: tvSettings.heroTint, onChange: (heroTint) => setTvSettings({ heroTint }) }),
+        /* @__PURE__ */ jsx(LtToggleRow, { first: false, testId: "lt-hub-genres", label: tt("settingHubGenres"), desc: tt("settingHubGenresHint"), checked: tvSettings.hubGenres, onChange: (hubGenres) => setTvSettings({ hubGenres }) }),
         /* @__PURE__ */ jsx(
           LtChoiceRow,
           {
@@ -76657,11 +77095,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-grid.tsx
   init_react_shim();
   init_playlist_title();
   init_plugin_sdk();
@@ -76670,15 +77108,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_live_tv_model();
   init_live_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/now-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/now-badge.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
   init_react_shim();
   init_schedule_cache();
   init_lookup2();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/epg/auto-roll.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/auto-roll.ts
   function scheduleNextBoundary(data, onBoundary) {
     const target2 = data.now?.stop ?? data.next?.start ?? null;
     if (target2 === null) return () => {
@@ -76688,7 +77126,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return () => clearTimeout(timer5);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
   init_live_tv_data();
   var EMPTY8 = { now: null, next: null, later: null };
   function useEpgNowNextLater(channel, listId, urls, enabled = true) {
@@ -76721,7 +77159,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return data;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/now-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/now-badge.tsx
   init_react_shim();
   init_display_title();
   init_jsx_runtime_shim();
@@ -76755,7 +77193,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/results-pagination.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/results-pagination.tsx
   init_plugin_sdk();
   init_jsx_runtime_shim();
   function ResultsPagination2({ currentPage, totalPages, onPageChange }) {
@@ -76785,14 +77223,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-grid.tsx
   init_live_tv_data();
   init_index_client();
   init_live_tv_shell();
   init_tv_settings_store();
   init_group_order();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-player-props.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-player-props.ts
   init_live_tv_data();
   init_live_tv_model();
   function buildTvPlayerProps(args) {
@@ -76821,7 +77259,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-multiview-store.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-multiview-store.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -76905,14 +77343,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-grid.tsx
   init_useSchedules();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/view-helpers.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/view-helpers.ts
   init_react_shim();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/catch-up.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/catch-up.ts
   init_live_tv_data();
   function channelSupportsCatchUp(channel) {
     const a = channel.archive;
@@ -76952,7 +77390,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return all.sort((left, right) => right.programme.start - left.programme.start).slice(0, limit);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/view-helpers.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/view-helpers.ts
   init_index_client();
   init_list_curation();
   init_live_tv_model();
@@ -76979,8 +77417,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       let live2 = true;
       const seeded = {};
       for (const source of wanted) {
-        const cached2 = getCachedChannels(source);
-        if (cached2) seeded[source] = cached2;
+        const cached3 = getCachedChannels(source);
+        if (cached3) seeded[source] = cached3;
       }
       const missing = wanted.filter((source) => !seeded[source]);
       setState({ bySource: seeded, loading: missing.length > 0, error: null });
@@ -77058,10 +77496,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const totalByListId = { ...totals };
         for (const list of indexed) {
           try {
-            const cached2 = getCachedChannels(list.source);
-            if (cached2) {
-              byListId[list.id] = cached2.slice(offset, offset + limit);
-              totalByListId[list.id] = cached2.length;
+            const cached3 = getCachedChannels(list.source);
+            if (cached3) {
+              byListId[list.id] = cached3.slice(offset, offset + limit);
+              totalByListId[list.id] = cached3.length;
             } else {
               await ensureLiveTvBootstrap();
               if (!live2) return;
@@ -77106,7 +77544,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-grid.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var rememberedChannelLogoSrcs = /* @__PURE__ */ new Map();
@@ -78620,13 +79058,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_live_tv_logo_image();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/now-next-later-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/now-next-later-row.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useEpgLoadStatus.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useEpgLoadStatus.ts
   init_react_shim();
   init_now_snapshot();
   function useEpgLoadStatus(listId, urls) {
@@ -78643,7 +79081,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return "loading";
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/now-next-later-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/now-next-later-row.tsx
   init_intl_cache();
   init_display_title();
   init_jsx_runtime_shim();
@@ -78707,7 +79145,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_live_tv_data();
   init_live_tv_model();
   init_live_tv_shell();
@@ -78926,16 +79364,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/index.ts
   init_kids_gate();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_shell();
   init_reminders();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-alerts.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-alerts.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_reminders();
@@ -79083,10 +79521,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_display_title();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/recordings-notify.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/recordings-notify.ts
   init_recordings();
   var RECORDING_WATCH_ACTIVE_MS = 3e4;
   var RECORDING_WATCH_IDLE_MS = 5 * 6e4;
@@ -79132,7 +79570,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_timeshift();
   init_recordings();
   init_tv_settings_store();
@@ -79223,19 +79661,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx(ToastCenter, {});
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_reminders();
   init_live_tv_shell();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/context.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/context.ts
   init_react_shim();
   var counts = /* @__PURE__ */ new Map();
-  var listeners23 = /* @__PURE__ */ new Set();
+  var listeners24 = /* @__PURE__ */ new Set();
   var emit11 = () => {
-    for (const cb of [...listeners23]) cb();
+    for (const cb of [...listeners24]) cb();
   };
   function acquireCouchMark(kind) {
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
@@ -79255,17 +79693,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var couchMarks = () => ({ sportPage: counts.has("sport-page"), multiview: counts.has("multiview") });
   function onCouchMarksChanged(cb) {
-    listeners23.add(cb);
+    listeners24.add(cb);
     return () => {
-      listeners23.delete(cb);
+      listeners24.delete(cb);
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/goals.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/goals.ts
   init_goal_alerts();
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/snapshot.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/snapshot.ts
   init_sport_day_model();
   init_score_model();
   var NOW_MAX = 40;
@@ -79376,15 +79814,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/goals.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/goals.ts
   init_spoiler();
   var GOAL_TTL_MS = 12e4;
   var GOAL_TOAST_MS = 8e3;
   var GOALS_MAX = 5;
   var entries = [];
-  var listeners24 = /* @__PURE__ */ new Set();
+  var listeners25 = /* @__PURE__ */ new Set();
   var emit12 = () => {
-    for (const cb of [...listeners24]) cb();
+    for (const cb of [...listeners25]) cb();
   };
   function addGoal(g, now2) {
     if (entries.some((e) => e.goal.goalId === g.goalId)) return;
@@ -79405,9 +79843,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return entries.map((e) => e.goal);
   }
   function onGoalsChanged(cb) {
-    listeners24.add(cb);
+    listeners25.add(cb);
     return () => {
-      listeners24.delete(cb);
+      listeners25.delete(cb);
     };
   }
   function goalFromEvent(e, match, overrides) {
@@ -79438,7 +79876,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return goalAlertWanted(match, ctx.settings, ctx.follows, now2);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_goal_events();
   init_goal_alerts();
   init_results_controller();
@@ -79501,7 +79939,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -79511,7 +79949,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_sport_epg();
   init_sport_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/follow-search.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/follow-search.ts
   init_router();
   init_merge();
   var MIN_PROVIDER_QUERY = 3;
@@ -79556,12 +79994,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return res.filter((x) => x.kind === "team").map(({ kind: _k, sport: _s, ...t }) => t);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_sport_day_model();
   init_sport_ctx();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/follows.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/follows.ts
   init_merge();
   init_score_model();
   init_sport_day_model();
@@ -79652,7 +80090,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/commands.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/commands.ts
   init_live_tv_shell();
   init_sport_day_model();
   init_sport_model();
@@ -79660,7 +80098,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_presence();
   init_spoiler();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/tip.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/tip.ts
   init_sport_day_model();
   init_sport_epg();
   init_spoiler();
@@ -79668,9 +80106,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var LEAGUE_MAX = 80;
   var SPORT_MAX = 20;
   var URL_MAX = 1e3;
-  function safeUrl(u) {
-    if (!u || u.length > URL_MAX) return null;
-    return /^(https?:\/\/|\/)/.test(u) ? u : null;
+  function safeUrl(u2) {
+    if (!u2 || u2.length > URL_MAX) return null;
+    return /^(https?:\/\/|\/)/.test(u2) ? u2 : null;
   }
   function tipTeam(name, crest) {
     const n = name.trim().slice(0, NAME_MAX);
@@ -79721,7 +80159,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { status, spoilerTv };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/commands.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/commands.ts
   var isSport = (s) => SPORT_KINDS.includes(s);
   function playSource(d, s) {
     d.open({ pageId: LIVE_TV_SPORT_PAGE_ID, params: { view: "sport", autoplay: "1", ...encodeChannelParams(sourceChannel(s)) } });
@@ -79846,8 +80284,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         ...counts2(e) ? { score: [home, away] } : {}
       };
     }).reverse();
-    const subMinute = (pick3, name) => {
-      const e = fd.events.find((x) => x.type === "sub" && pick3(x) === name);
+    const subMinute = (pick4, name) => {
+      const e = fd.events.find((x) => x.type === "sub" && pick4(x) === name);
       return e ? minuteText(e) : null;
     };
     const entry = (p) => ({
@@ -79896,7 +80334,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_presence();
   init_spoiler();
   init_jsx_runtime_shim();
@@ -80074,7 +80512,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }, SWEEP_MS);
       return () => {
         off();
-        subs.forEach((u) => u());
+        subs.forEach((u2) => u2());
         clearInterval(goalSweep);
         offMerged?.();
         if (timer5) clearTimeout(timer5);
@@ -80090,10 +80528,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return enabled && (present || watching) ? /* @__PURE__ */ jsx(SportCouchFeeder, { onChange: notify4, merge: present }) : null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-type-scale.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-type-scale.ts
   var TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=tab-] { font-size:24px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f]:has(> span[style*="width: 28px"][style*="999px"]) { font-size:23px!important }
@@ -80204,13 +80642,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=library-card][data-fcur="1"] > div:first-child::after { content:"";position:absolute;inset:-4px;border:3px solid rgb(var(--accent-500));border-radius:15px;box-shadow:0 0 28px rgb(var(--accent-500) / .45);pointer-events:none;z-index:6 }
 `;
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_plugin_sdk();
   init_live_tv_data();
   init_live_tv_model();
   init_live_tv_shell();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/channel-detail.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/channel-detail.ts
   init_react_shim();
   init_live_tv_data();
   init_channel_locks();
@@ -80333,12 +80771,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_live_tv_ui();
   init_channel_locks();
   init_useNarrowSurface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/usePhoneSurface.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/usePhoneSurface.ts
   init_react_shim();
   init_plugin_sdk();
   function usePhoneSurface(ref) {
@@ -80363,7 +80801,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return phone;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useSwipeBack.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useSwipeBack.ts
   init_react_shim();
   init_plugin_sdk();
   var SWIPE_BACK_EDGE_PX = 32;
@@ -80415,11 +80853,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [onBack, enabled, tvMode]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_tv_strings();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-rail.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-rail.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_settings_store();
@@ -80563,7 +81001,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return overlay ? /* @__PURE__ */ jsx("div", { "data-tv-rail-slot": "", style: { width: 0, flexShrink: 0, position: "relative", zIndex: 45 }, children: nav }) : nav;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-hold-affordance.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-hold-affordance.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_strings();
@@ -80692,10 +81130,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-zap.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-zap.ts
   function resolveZap(digits, favourites, channels) {
     const n = Number.parseInt(digits, 10);
     if (!Number.isFinite(n) || n <= 0) return null;
@@ -80739,7 +81177,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_use_remote_keys();
   init_tv_text_entry();
   init_channel_overrides();
@@ -80749,12 +81187,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_supporter();
   init_player_sport();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-data.ts
   init_react_shim();
   init_live_tv_model();
   init_useSchedules();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-spotlight.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-spotlight.ts
   init_live_tv_data();
   function shuffleWithSeed(items2, seed) {
     let a = seed >>> 0 || 1;
@@ -80802,7 +81240,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-data.ts
   var ALL_STEP = 40;
   var REPLAY_DAYS = 3;
   function useHubData(model, spotlightCount) {
@@ -80829,7 +81267,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { favourites, recent, spotlight, replays, filtered, shown, group, setGroup, visible, setVisible, epgStatus: epgStatus2 };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-classic.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-classic.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -80837,7 +81275,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/programme-actions.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/programme-actions.ts
   init_live_tv_data();
   init_live_tv_ui();
   init_reminders();
@@ -80946,7 +81384,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     nav.channelMenu(channel, element, extra);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/programme-art.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/programme-art.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -81038,7 +81476,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (!cache13) cache13 = { ...readPluginJson(LIVE_TV_PLUGIN_ID2, STORE_KEY3, {}) };
     return cache13;
   }
-  function cached(key) {
+  function cached2(key) {
     const hit = store2()[key];
     return hit && Date.now() - hit.at < TTL_MS4 ? hit : void 0;
   }
@@ -81105,7 +81543,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function lookUpArt(title, opts = {}) {
     const key = artCacheKey(title, opts.language);
-    const hit = cached(key);
+    const hit = cached2(key);
     if (hit) return Promise.resolve(hit.url);
     let job = jobs.get(key);
     if (!job) {
@@ -81137,7 +81575,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const language = epgLanguageFor(channel);
     const [found, setFound] = useState(() => {
       if (!wanted || title === null) return null;
-      const hit = cached(artCacheKey(title, language));
+      const hit = cached2(artCacheKey(title, language));
       return hit ? { title, url: hit.url } : null;
     });
     useEffect(() => {
@@ -81154,7 +81592,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { url: found.url };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tint.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tint.ts
   var NEUTRAL_TINT = "#2b3142";
   var hex = (n) => n.toString(16).padStart(2, "0");
   function useTint(imageUrl, enabled) {
@@ -81163,7 +81601,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return `#${hex(tone[0])}${hex(tone[1])}${hex(tone[2])}`;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/v2-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/v2-ui.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_logo_image();
@@ -81229,7 +81667,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
 ` });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-shared.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -81324,7 +81762,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-classic.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-classic.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var SPOTLIGHT_COUNT = 3;
@@ -81385,7 +81823,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         ] }),
         /* @__PURE__ */ jsx(HubGreeting, { nowMs: model.nowMs, clock: clock3 })
       ] }),
-      spotlight.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "hub-spotlight", "data-row": "", style: { display: "grid", gridTemplateColumns: `repeat(${SPOTLIGHT_COUNT}, minmax(0, 1fr))`, gap: dp(20), flexShrink: 0 }, children: spotlight.map((pick3, index2) => /* @__PURE__ */ jsx(SpotlightCard, { pick: pick3, init: index2 === 0, model, onOk: () => nav.play({ channel: pick3.channel }), onHold: liveHold(pick3.channel), noProgrammeLabel }, channelKey(pick3.channel))) }) : null,
+      spotlight.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "hub-spotlight", "data-row": "", style: { display: "grid", gridTemplateColumns: `repeat(${SPOTLIGHT_COUNT}, minmax(0, 1fr))`, gap: dp(20), flexShrink: 0 }, children: spotlight.map((pick4, index2) => /* @__PURE__ */ jsx(SpotlightCard, { pick: pick4, init: index2 === 0, model, onOk: () => nav.play({ channel: pick4.channel }), onHold: liveHold(pick4.channel), noProgrammeLabel }, channelKey(pick4.channel))) }) : null,
       favourites.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "hub-favourites", style: { display: "flex", flexDirection: "column", gap: dp(14), flexShrink: 0 }, children: [
         /* @__PURE__ */ jsx(SectionHead2, { title: tt("favourites"), sub: isTv ? tt("favouritesHubSub", { count: favourites.length }) : tt("channelsCount", { count: favourites.length }) }),
         /* @__PURE__ */ jsx("div", { "data-row": "", style: { display: "flex", gap: dp(14), overflowX: "auto", scrollbarWidth: "none", padding: dp(4) }, children: favourites.map((channel) => {
@@ -81440,7 +81878,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: dp(14) }, children: [
             /* @__PURE__ */ jsx("span", { style: { fontSize: dp(26), fontWeight: 600, flexShrink: 0 }, children: tt("allChannels") }),
             /* @__PURE__ */ jsx("span", { style: { fontSize: dp(17), color: "rgba(243,244,248,0.55)", flexShrink: 0 }, children: tt("allChannelsSub", { playlist: model.activePlaylistName ?? tt("allPlaylists"), count: filtered.length }) }),
-            /* @__PURE__ */ jsx("div", { "data-row": "", "data-testid": "all-channels-filter-row", style: { marginLeft: "auto", display: "flex", gap: dp(8), overflowX: "auto", scrollbarWidth: "none", maxWidth: "55%", padding: dp(4) }, children: chipItems.map((chip) => /* @__PURE__ */ jsx(Chip, { active: group === chip.key, ...station(() => onChip(chip.key), void 0, { "data-testid": `chip-${chip.id}`, "data-v2f": "btn" }), style: chipStyle(group === chip.key), children: chip.label }, chip.id)) })
+            /* @__PURE__ */ jsx("div", { "data-row": "", "data-testid": "all-channels-filter-row", style: { marginLeft: "auto", display: "flex", gap: dp(8), overflowX: "auto", scrollbarWidth: "none", maxWidth: "55%", padding: dp(4) }, children: chipItems.map((chip) => /* @__PURE__ */ jsx(Chip, { active: group === chip.key, ...station(() => onChip(chip.key), void 0, { "data-testid": `chip-${chip.id}`, "data-v2f": "btn" }), style: chipStyle2(group === chip.key), children: chip.label }, chip.id)) })
           ] })
         ) : (
           // Skrivbord (Jerrys återkoppling 2026-09-14): rubriken är bara
@@ -81457,15 +81895,15 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       groupPicker.node
     ] });
   }
-  function chipStyle(active5) {
+  function chipStyle2(active5) {
     return { height: dp(42), minHeight: dp(42), fontSize: dp(16), padding: `0 ${dp(18)}px`, background: active5 ? "rgba(252,252,255,0.18)" : "rgba(252,252,255,0.06)", color: active5 ? V2.text : V2.text2, border: `1px solid ${active5 ? "rgba(255,255,255,0.24)" : "transparent"}` };
   }
   function reasonKey(reason) {
     return reason === "favouriteLive" ? "spotlightFavouriteLive" : reason === "favourite" ? "spotlightFavourite" : reason === "recent" ? "spotlightRecent" : "spotlightOnNow";
   }
-  function SpotlightCard({ pick: pick3, init, model, onOk, onHold, noProgrammeLabel }) {
+  function SpotlightCard({ pick: pick4, init, model, onOk, onHold, noProgrammeLabel }) {
     const { tt, locale } = useTvText();
-    const { channel } = pick3;
+    const { channel } = pick4;
     const now2 = model.nowFor(channel).now;
     const number = model.channelNumber(channel);
     const { url } = useProgrammeArt(channel, now2, { lookup: true });
@@ -81478,7 +81916,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             number ? `${number} \xB7 ` : "",
             channel.name
           ] }),
-          /* @__PURE__ */ jsx("span", { style: { marginLeft: "auto", flexShrink: 0, fontSize: dp(13), padding: `${dp(4)}px ${dp(10)}px`, borderRadius: dp(6), background: "rgba(252,252,255,0.12)", color: "rgba(243,244,248,0.85)", whiteSpace: "nowrap" }, children: tt(reasonKey(pick3.reason)) })
+          /* @__PURE__ */ jsx("span", { style: { marginLeft: "auto", flexShrink: 0, fontSize: dp(13), padding: `${dp(4)}px ${dp(10)}px`, borderRadius: dp(6), background: "rgba(252,252,255,0.12)", color: "rgba(243,244,248,0.85)", whiteSpace: "nowrap" }, children: tt(reasonKey(pick4.reason)) })
         ] }),
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(24), fontWeight: 600, ...ellipsis6 }, children: now2 ? now2.title : noProgrammeLabel }),
         now2 ? /* @__PURE__ */ jsxs(Fragment2, { children: [
@@ -81503,16 +81941,21 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-experience.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
   init_reminders();
+
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/types.ts
+  var EPG_GENRES = ["sport", "movie", "series", "news", "kids", "documentary", "music", "entertainment"];
+
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -81521,7 +81964,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-pin.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-pin.tsx
   init_tv_ui();
   init_tv_strings();
   init_jsx_runtime_shim();
@@ -81621,7 +82064,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var GUIDE_ROW_H = 76;
@@ -81845,8 +82288,174 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-experience-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience-data.ts
   init_react_shim();
+
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/epg/channel-genres.ts
+  init_name_match2();
+  var IPTV_ORG_CHANNELS_URL = "https://iptv-org.github.io/api/channels.json";
+  var GENRE_INDEX_STORAGE_KEY = "lumio-live-tv-genre-index-v1";
+  var MAX_AGE_MS = 7 * 864e5;
+  var CATEGORY_GENRE = {
+    sports: "sport",
+    news: "news",
+    weather: "news",
+    business: "news",
+    legislative: "news",
+    kids: "kids",
+    animation: "kids",
+    family: "kids",
+    movies: "movie",
+    classic: "movie",
+    series: "series",
+    documentary: "documentary",
+    education: "documentary",
+    science: "documentary",
+    culture: "documentary",
+    outdoor: "documentary",
+    travel: "documentary",
+    auto: "documentary",
+    music: "music",
+    entertainment: "entertainment",
+    comedy: "entertainment",
+    lifestyle: "entertainment",
+    cooking: "entertainment"
+  };
+  function categoriesToGenre(categories) {
+    for (const c of categories ?? []) {
+      const genre = CATEGORY_GENRE[c];
+      if (genre) return genre;
+    }
+    return null;
+  }
+  var str5 = (v) => typeof v === "string" ? v : "";
+  var strings2 = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  function splitId2(raw) {
+    const dot2 = raw.lastIndexOf(".");
+    const base2 = dot2 > 0 ? raw.slice(0, dot2) : raw;
+    const suffix = dot2 > 0 ? raw.slice(dot2 + 1).toLowerCase() : "";
+    return [normalizeTvgId(base2), /^[a-z]{2}$/.test(suffix) ? suffix : null];
+  }
+  function push(map, stem, c) {
+    if (!stem) return;
+    const list = map.get(stem);
+    if (list) list.push(c);
+    else map.set(stem, [c]);
+  }
+  function prune(map) {
+    for (const [stem, list] of map) if (list.every((c) => c.genre === null)) map.delete(stem);
+  }
+  function buildGenreIndex(rows) {
+    const byId = /* @__PURE__ */ new Map();
+    const byName = /* @__PURE__ */ new Map();
+    for (const row of rows) {
+      const id = str5(row.id);
+      if (!id) continue;
+      const genre = categoriesToGenre(strings2(row.categories));
+      const country = str5(row.country).toLowerCase() || null;
+      const [idStem, idCountry] = splitId2(id);
+      push(byId, idStem, { country: idCountry ?? country, genre });
+      const names = new Set([str5(row.name), ...strings2(row.alt_names)].map(normalizeChannelName).filter(Boolean));
+      for (const stem of names) push(byName, stem, { country, genre });
+    }
+    prune(byId);
+    prune(byName);
+    return { byId, byName };
+  }
+  function agreed(list) {
+    const genres = new Set(list.map((c) => c.genre));
+    if (genres.size !== 1) return null;
+    return [...genres][0] ?? null;
+  }
+  function pick3(list, country) {
+    if (!list || list.length === 0) return null;
+    const all = agreed(list);
+    if (all) return all;
+    if (!country) return null;
+    const local = list.filter((c) => c.country === country);
+    return local.length > 0 ? agreed(local) : null;
+  }
+  function matchChannelGenre(index2, channel) {
+    let country = null;
+    if (channel.tvgId) {
+      const [stem, idCountry] = splitId2(channel.tvgId);
+      country = idCountry;
+      const fromId = pick3(index2.byId.get(stem), idCountry);
+      if (fromId) return fromId;
+    }
+    return pick3(index2.byName.get(normalizeChannelName(channel.name)), country);
+  }
+  var CODE = (g) => g === null ? "-" : String(EPG_GENRES.indexOf(g));
+  function packGenreIndex(index2) {
+    const lines2 = [];
+    for (const [kind, map] of [["i", index2.byId], ["n", index2.byName]]) {
+      for (const [stem, list] of map) for (const c of list) lines2.push(`${kind}|${stem}|${c.country ?? ""}|${CODE(c.genre)}`);
+    }
+    return lines2.join("\n");
+  }
+  function unpackGenreIndex(text4) {
+    const byId = /* @__PURE__ */ new Map();
+    const byName = /* @__PURE__ */ new Map();
+    for (const line2 of text4.split("\n")) {
+      const [kind, stem, country, code] = line2.split("|");
+      if (kind !== "i" && kind !== "n" || !stem || code === void 0) return null;
+      const genre = code === "-" ? null : EPG_GENRES[Number(code)] ?? null;
+      if (code !== "-" && genre === null) return null;
+      push(kind === "i" ? byId : byName, stem, { country: country || null, genre });
+    }
+    return { byId, byName };
+  }
+  function defaultStorage2() {
+    try {
+      return typeof localStorage !== "undefined" && typeof localStorage.getItem === "function" ? localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+  function readSaved(storage) {
+    try {
+      const raw = storage?.getItem(GENRE_INDEX_STORAGE_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      return typeof saved?.at === "number" && typeof saved.packed === "string" ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+  function writeSaved(storage, saved) {
+    try {
+      storage?.setItem(GENRE_INDEX_STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+    }
+  }
+  async function loadGenreIndex(deps2 = {}) {
+    const now2 = (deps2.now ?? Date.now)();
+    const storage = deps2.storage === void 0 ? defaultStorage2() : deps2.storage;
+    const saved = readSaved(storage);
+    const fresh = saved && now2 - saved.at < MAX_AGE_MS ? unpackGenreIndex(saved.packed) : null;
+    if (fresh) return fresh;
+    try {
+      const res = await (deps2.fetchImpl ?? fetch)(IPTV_ORG_CHANNELS_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      if (!Array.isArray(rows)) throw new Error("unexpected registry shape");
+      const index2 = buildGenreIndex(rows);
+      writeSaved(storage, { at: now2, packed: packGenreIndex(index2) });
+      return index2;
+    } catch {
+      return saved ? unpackGenreIndex(saved.packed) : null;
+    }
+  }
+  var shared = null;
+  function sharedGenreIndex() {
+    shared ?? (shared = loadGenreIndex().then((index2) => {
+      if (!index2) shared = null;
+      return index2;
+    }));
+    return shared;
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience-data.ts
   init_supporter();
   init_live_tv_data();
   init_live_tv_model();
@@ -81870,6 +82479,30 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var SOON_CHANNELS = 20;
   var EXPLORE_MAX = 24;
   var REPLAY_DAYS2 = 3;
+  function genreNow(input, channel) {
+    const now2 = input.nowFor(channel).now;
+    return now2?.genre ?? (now2?.sport ? "sport" : null) ?? input.channelGenre?.(channel) ?? null;
+  }
+  function chipScope(chip, favourites) {
+    if (chip === null || chip === XP_ALL) return () => true;
+    if (chip === FAVS_GROUP) {
+      const favKeys = new Set(favourites.map(channelKey));
+      return (c) => favKeys.has(channelKey(c));
+    }
+    return (c) => c.group === chip;
+  }
+  function genresOnNow(input) {
+    const inScope = chipScope(input.chip, input.favourites);
+    const found = /* @__PURE__ */ new Set();
+    for (const channel of input.channels) {
+      const genre = genreNow(input, channel);
+      if (genre && !found.has(genre) && inScope(channel)) {
+        found.add(genre);
+        if (found.size === EPG_GENRES.length) break;
+      }
+    }
+    return EPG_GENRES.filter((g) => found.has(g));
+  }
   var liveItem = (prefix, channel, nowFor) => ({ kind: "live", key: `${prefix}:${channelKey(channel)}`, channel, programme: nowFor(channel).now });
   var replayItem = (r) => ({ kind: "replay", key: `replay:${channelKey(r.channel)}:${r.programme.start}`, channel: r.channel, programme: r.programme, catchUp: r });
   var continueItem = (channel, nowFor) => ({ kind: "continue", key: `continue:${channelKey(channel)}`, channel, programme: nowFor(channel).now });
@@ -81910,10 +82543,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
     return out;
   }
-  function buildExperienceRows(input) {
-    const { channels, favourites, recent, nowFor, replays, chip } = input;
+  function buildExperienceRows(rawInput) {
+    const input = rawInput.genre && rawInput.chip === null ? { ...rawInput, chip: XP_ALL } : rawInput;
+    const { channels, favourites, recent, nowFor, replays, chip, genre } = input;
     const favKeys = new Set(favourites.map(channelKey));
-    const inChip = (c) => chip === null || chip === XP_ALL ? true : chip === FAVS_GROUP ? favKeys.has(channelKey(c)) : c.group === chip;
+    const inScope = chipScope(chip, favourites);
+    const inChip = genre ? (c) => inScope(c) && genreNow(input, c) === genre : inScope;
     const continueItems = chip === null ? [...recent.map((c) => continueItem(c, nowFor)), ...replays.map(replayItem)].slice(0, CONTINUE_MAX) : [];
     const inContinue = new Set(continueItems.filter((i) => i.kind === "continue").map((i) => channelKey(i.channel)));
     const onNow = chip === null ? takeLive([favourites, channels], (c) => !inContinue.has(channelKey(c)), ON_NOW_MAX, nowFor, favKeys).map((c) => liveItem("now", c, nowFor)) : takeLive([recent, favourites, channels], inChip, ON_NOW_MAX, nowFor, favKeys).map((c) => liveItem("now", c, nowFor));
@@ -81994,7 +82629,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   function categoryRows(input, onNow) {
     const { channels, favourites, nowFor, chip } = input;
     const limit = Math.max(XP_GRID_STEP, input.limit ?? XP_GRID_STEP);
-    const all = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip);
+    const scoped = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip);
+    const all = input.genre ? scoped.filter((c) => genreNow(input, c) === input.genre) : scoped;
     const items2 = all.slice(0, limit).map((c) => liveItem("grid", c, nowFor));
     if (all.length > limit) items2.push({ kind: "more", key: "grid:more", count: all.length - limit });
     const rows = [{ id: "onNow", items: onNow }];
@@ -82004,7 +82640,36 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return rows;
   }
   var HALF_HOUR = 30 * 6e4;
-  function useExperienceRows(model, chip, limit = XP_GRID_STEP) {
+  var GENRE_INDEX_DELAY_MS = 1500;
+  function useChannelGenre(enabled = true) {
+    const [index2, setIndex] = useState(null);
+    useEffect(() => {
+      if (!enabled) return;
+      let live2 = true;
+      const t = setTimeout(() => {
+        void sharedGenreIndex().then((loaded2) => {
+          if (live2 && loaded2) setIndex(loaded2);
+        });
+      }, GENRE_INDEX_DELAY_MS);
+      return () => {
+        live2 = false;
+        clearTimeout(t);
+      };
+    }, [enabled]);
+    return useMemo(() => {
+      if (!index2) return void 0;
+      const memo6 = /* @__PURE__ */ new WeakMap();
+      return (channel) => {
+        let genre = memo6.get(channel);
+        if (genre === void 0) {
+          genre = matchChannelGenre(index2, channel);
+          memo6.set(channel, genre);
+        }
+        return genre;
+      };
+    }, [index2]);
+  }
+  function useExperienceRows(model, chip, limit = XP_GRID_STEP, genre = null) {
     const favourites = model.favouriteChannels;
     const recent = useMemo(() => model.history.map((h) => model.byUrl.get(h.url)).filter((c) => Boolean(c)), [model.history, model.byUrl]);
     const replayChannels = useMemo(() => pickReplayChannels(favourites, recent), [favourites, recent]);
@@ -82021,11 +82686,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const sport = sportLocked ? void 0 : sportDay?.matches;
     const byKey = model.byKey;
     const channelFor = useMemo(() => (key) => byKey.get(key), [byKey]);
-    const { hubRows } = useTvSettings();
+    const { hubRows, hubGenres } = useTvSettings();
     const marks2 = useRecentlyAddedMarks();
     const added = useMemo(() => chip === null ? recentlyAdded(model.channels, marks2) : [], [chip, model.channels, marks2]);
     const lists = useMemo(() => model.lists.filter((l) => l.kind === "custom").map((l) => ({ id: l.id, name: l.label || l.name, channels: (l.channels ?? []).map((c) => byKey.get(channelKey(c)) ?? model.byUrl.get(c.url) ?? c) })), [model.lists, byKey, model.byUrl]);
-    return useMemo(() => buildExperienceRows({
+    const channelGenre = useChannelGenre(hubGenres);
+    const genres = useMemo(() => hubGenres ? genresOnNow({ channels: model.channels, favourites, nowFor: model.nowFor, chip, channelGenre }) : [], [hubGenres, model.channels, favourites, model.nowFor, chip, channelGenre]);
+    const built = useMemo(() => buildExperienceRows({
       channels: model.channels,
       favourites,
       recent,
@@ -82041,23 +82708,28 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       channelFor,
       hubRows,
       lists,
-      added
-    }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts3, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added]);
+      added,
+      genre: hubGenres ? genre : null,
+      channelGenre
+    }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts3, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre, channelGenre, hubGenres]);
+    return useMemo(() => ({ ...built, genres }), [built, genres]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-experience-nav.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience-nav.ts
   function xpInitial(rows) {
-    return { zone: "hero", heroBtn: 0, chipIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) };
+    return { zone: "hero", heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) };
   }
   var clamp3 = (n, max) => Math.max(0, Math.min(max, n));
   function xpNormalise(s, d) {
     const cols = d.rowLens.map((len, i) => clamp3(s.cols[i] ?? 0, Math.max(0, len - 1)));
     const row = clamp3(s.row, Math.max(0, d.rowLens.length - 1));
-    const zone = s.zone === "rows" && d.rowLens.length === 0 ? d.chips > 0 ? "chips" : "hero" : s.zone;
-    return { zone, heroBtn: clamp3(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp3(s.chipIdx, Math.max(0, d.chips - 1)), row, cols };
+    const genres = d.genres ?? 0;
+    const above = genres > 0 ? "genres" : d.chips > 0 ? "chips" : "hero";
+    const zone = s.zone === "rows" && d.rowLens.length === 0 ? above : s.zone === "genres" && genres === 0 ? d.chips > 0 ? "chips" : "hero" : s.zone;
+    return { zone, heroBtn: clamp3(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp3(s.chipIdx, Math.max(0, d.chips - 1)), genreIdx: clamp3(s.genreIdx ?? 0, Math.max(0, genres - 1)), row, cols };
   }
   function same2(a, b) {
-    return a.zone === b.zone && a.heroBtn === b.heroBtn && a.chipIdx === b.chipIdx && a.row === b.row && a.cols.length === b.cols.length && a.cols.every((c, i) => c === b.cols[i]);
+    return a.zone === b.zone && a.heroBtn === b.heroBtn && a.chipIdx === b.chipIdx && a.genreIdx === b.genreIdx && a.row === b.row && a.cols.length === b.cols.length && a.cols.every((c, i) => c === b.cols[i]);
   }
   function xpNavReduce(s, key, dims) {
     const n = xpNormalise(s, dims);
@@ -82075,12 +82747,19 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (key === "down") return d.chips > 0 ? { ...s, zone: "chips" } : hasRows ? { ...s, zone: "rows", row: 0 } : s;
       return s;
     }
+    const genres = d.genres ?? 0;
     if (s.zone === "chips") {
       if (key === "left" || key === "right") return { ...s, chipIdx: clamp3(s.chipIdx + (key === "right" ? 1 : -1), Math.max(0, d.chips - 1)) };
       if (key === "up") return { ...s, zone: "hero" };
+      if (genres > 0) return { ...s, zone: "genres" };
       return hasRows ? { ...s, zone: "rows", row: 0 } : s;
     }
-    if (key === "up") return s.row === 0 ? { ...s, zone: d.chips > 0 ? "chips" : "hero" } : toRow(s, s.row - 1, d);
+    if (s.zone === "genres") {
+      if (key === "left" || key === "right") return { ...s, genreIdx: clamp3(s.genreIdx + (key === "right" ? 1 : -1), Math.max(0, genres - 1)) };
+      if (key === "up") return { ...s, zone: d.chips > 0 ? "chips" : "hero" };
+      return hasRows ? { ...s, zone: "rows", row: 0 } : s;
+    }
+    if (key === "up") return s.row === 0 ? { ...s, zone: genres > 0 ? "genres" : d.chips > 0 ? "chips" : "hero" } : toRow(s, s.row - 1, d);
     if (key === "down") return toRow(s, clamp3(s.row + 1, d.rowLens.length - 1), d);
     const cols = s.cols.slice();
     cols[s.row] = clamp3((cols[s.row] ?? 0) + (key === "right" ? 1 : -1), Math.max(0, (d.rowLens[s.row] ?? 1) - 1));
@@ -82095,7 +82774,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { ...s, row, cols };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/cutout-layer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/cutout-layer.tsx
   init_react_shim();
   init_surface_cutouts();
   init_jsx_runtime_shim();
@@ -82138,7 +82817,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/live-preview-art.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/live-preview-art.tsx
   init_react_shim();
   init_tv_ui();
   init_video_surface();
@@ -82188,7 +82867,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/hub-experience.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_display_title();
   init_recently_added();
   init_jsx_runtime_shim();
@@ -82217,6 +82896,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ROW[id];
   }
   var ROWS_TOP_TV = 620;
+  var GENRE_ROW_TOP = { tv: 514 + 62, desk: 514 + 58 };
+  var GENRE_SHIFT = { tv: 58, desk: 54 };
   var HERO_TEXT_LIFT = 48;
   function rowTail(id, tv) {
     return tv && id !== "grid" ? TV_ROW_SPACING : ROW[id].extra;
@@ -82252,14 +82933,22 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const chipValue = (key) => key ?? XP_ALL;
     const selectedChipIdx = chip === null ? -1 : chipItems.findIndex((c) => chipValue(c.key) === chip);
     const counts3 = useMemo(() => groupCounts(model.channels), [model.channels]);
-    const { featured, rows } = useExperienceRows(model, chip, limit);
+    const [genre, setGenre] = useState(null);
+    const { featured, rows, genres } = useExperienceRows(model, chip, limit, genre);
+    const genreItems = genres.length === 0 && !settings.hubGenres ? [] : EPG_GENRES.filter((g) => g === genre || genres.includes(g));
+    const effChip = chip ?? (genre ? XP_ALL : null);
     const heroBtns = featured ? featured.channel ? 3 : 2 : 0;
     const gridFrom = rows.findIndex((r) => r.id === "grid");
-    const dims = { heroBtns, chips: chipItems.length, rowLens: rows.map((r) => r.items.length), gridFrom: gridFrom >= 0 ? gridFrom : void 0, backToChips: chip !== null };
+    const dims = { heroBtns, chips: chipItems.length, genres: genreItems.length, rowLens: rows.map((r) => r.items.length), gridFrom: gridFrom >= 0 ? gridFrom : void 0, backToChips: chip !== null };
     const [rawNav, setNav] = useState(() => xpInitial(rows.length));
     const s = xpNormalise(rawNav, dims);
     const selectChip = (next) => {
       setChip(next);
+      setLimit(XP_GRID_STEP);
+      setNav((p) => ({ ...p, row: 0, cols: [] }));
+    };
+    const selectGenre = (next) => {
+      setGenre(next);
       setLimit(XP_GRID_STEP);
       setNav((p) => ({ ...p, row: 0, cols: [] }));
     };
@@ -82297,12 +82986,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const live2 = useRef({ s, dims, chip, selectedChipIdx });
     live2.current = { s, dims, chip, selectedChipIdx };
     const focusAt = (st) => {
-      const id = st.zone === "hero" ? `hero-${st.heroBtn}` : st.zone === "chips" ? `chip-${st.chipIdx}` : `r${st.row}-${st.cols[st.row] ?? 0}`;
+      const id = st.zone === "hero" ? `hero-${st.heroBtn}` : st.zone === "chips" ? `chip-${st.chipIdx}` : st.zone === "genres" ? `genre-${st.genreIdx}` : `r${st.row}-${st.cols[st.row] ?? 0}`;
       const el = rootRef.current?.querySelector(`[data-xp="${id}"]`);
       if (!el) return;
       el.focus({ preventScroll: true });
       if (native && st.zone === "rows") el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-      if (native && st.zone === "chips") {
+      if (native && (st.zone === "chips" || st.zone === "genres")) {
         const row = el.parentElement?.parentElement;
         if (row) {
           if (el.offsetLeft < row.scrollLeft) row.scrollLeft = el.offsetLeft - dp(8);
@@ -82446,7 +83135,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       tops.push(acc);
       acc += rowHeight(row, ri);
     });
-    const chipLabel = chipItems.find((c) => chipValue(c.key) === chip)?.label ?? null;
+    const genreLabel = genre ? tt(GENRE_LABEL[genre]) : null;
+    const chipLabel = [chipItems.find((c) => chipValue(c.key) === chip)?.label ?? (genre && chip === null ? tt("allChannels") : null), genreLabel].filter(Boolean).join(" \xB7 ") || null;
     const featuredBtn = (i, onOk, extra, style, children) => /* @__PURE__ */ jsx(
       "div",
       {
@@ -82514,22 +83204,77 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               featured.channel ? featuredBtn(2, () => model.togglePin(featured.channel), { "aria-label": tt("xpFavourite"), ...favourite ? { "data-favourite": "1" } : {} }, { width: dp(56), background: "rgba(252,252,255,0.14)", border: "1px solid rgba(255,255,255,0.14)", boxSizing: "border-box", color: favourite && !isTv ? TV2.acc : V2.text }, /* @__PURE__ */ jsx(Icons.Heart, { size: dp(22), filled: true })) : null
             ] }) : null
           ] }),
-          /* @__PURE__ */ jsx("div", { "data-testid": "xp-chips", style: { position: "absolute", left: dp(50), right: isTv ? 0 : dp(50), top: dp(514), zIndex: 3, overflow: "hidden", padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6) }, children: /* @__PURE__ */ jsx("div", { ref: chipTrackRef, "data-testid": "xp-chips-track", "data-first-chip": native ? void 0 : String(s.chipIdx), style: { position: "relative", display: "flex", gap: dp(10), ...native ? null : { transition: `transform .35s ${EASE}` } }, children: chipItems.map((c, i) => {
-            const on = chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip;
-            const focused = s.zone === "chips" && s.chipIdx === i;
-            const onOk = () => c.key === MORE_GROUPS ? groupPicker.open() : selectChip(on ? null : chipValue(c.key));
-            return /* @__PURE__ */ jsx(
-              "div",
-              {
-                ...station(onOk, void 0, { "data-xp": `chip-${i}`, "data-v2f": "xp", "data-testid": `xp-chip-${c.id}`, ...on ? { "data-selected": "1" } : {} }),
-                onFocus: () => setNav((p) => ({ ...p, zone: "chips", chipIdx: i })),
-                style: { height: dp(isTv ? 50 : 46), minHeight: dp(isTv ? 50 : 46), padding: `0 ${dp(isTv ? 22 : 20)}px`, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: dp(isTv ? 21 : 17), whiteSpace: "nowrap", cursor: "pointer", background: on ? V2.text : "rgba(252,252,255,0.10)", color: on ? V2.onLight : V2.text, fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? "inset 0 0 0 1px rgba(255,255,255,0.12)", transform: active5 && focused ? "scale(1.06)" : "none", transition: "transform .2s, box-shadow .2s" },
-                children: c.label
+          /* @__PURE__ */ jsx(
+            "div",
+            {
+              "data-testid": "xp-chips",
+              className: native ? "lumio-hide-scrollbar" : void 0,
+              onWheel: native ? (event2) => {
+                if (Math.abs(event2.deltaY) <= Math.abs(event2.deltaX)) return;
+                event2.currentTarget.scrollLeft += event2.deltaY;
+              } : void 0,
+              style: {
+                position: "absolute",
+                left: dp(50),
+                right: isTv ? 0 : dp(50),
+                top: dp(514),
+                zIndex: 3,
+                ...native ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" } : { overflow: "hidden" },
+                padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6)
               },
-              c.id
-            );
-          }) }) }),
-          /* @__PURE__ */ jsx("div", { "data-testid": "xp-rows-viewport", style: { position: "absolute", left: 0, right: 0, top: dp(isTv ? ROWS_TOP_TV : 596), bottom: 0, overflowX: "hidden", overflowY: native ? "auto" : "hidden", zIndex: 2 }, children: /* @__PURE__ */ jsxs("div", { "data-testid": "xp-rows-track", style: native ? { position: "relative", paddingBottom: dp(40) } : { position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(-${dp(tops[s.row] ?? 0)}px)`, transition: `transform .45s ${EASE}` }, children: [
+              children: /* @__PURE__ */ jsx("div", { ref: chipTrackRef, "data-testid": "xp-chips-track", "data-first-chip": native ? void 0 : String(s.chipIdx), style: { position: "relative", display: "flex", gap: dp(10), ...native ? null : { transition: `transform .35s ${EASE}` } }, children: chipItems.map((c, i) => {
+                const on = chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip;
+                const focused = s.zone === "chips" && s.chipIdx === i;
+                const onOk = () => c.key === MORE_GROUPS ? groupPicker.open() : selectChip(on ? null : chipValue(c.key));
+                return /* @__PURE__ */ jsx(
+                  "div",
+                  {
+                    ...station(onOk, void 0, { "data-xp": `chip-${i}`, "data-v2f": "xp", "data-testid": `xp-chip-${c.id}`, ...on ? { "data-selected": "1" } : {} }),
+                    onFocus: () => setNav((p) => ({ ...p, zone: "chips", chipIdx: i })),
+                    style: { height: dp(isTv ? 50 : 46), minHeight: dp(isTv ? 50 : 46), padding: `0 ${dp(isTv ? 22 : 20)}px`, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: dp(isTv ? 21 : 17), whiteSpace: "nowrap", cursor: "pointer", background: on ? V2.text : "rgba(252,252,255,0.10)", color: on ? V2.onLight : V2.text, fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? "inset 0 0 0 1px rgba(255,255,255,0.12)", transform: active5 && focused ? "scale(1.06)" : "none", transition: "transform .2s, box-shadow .2s" },
+                    children: c.label
+                  },
+                  c.id
+                );
+              }) })
+            }
+          ),
+          genreItems.length > 0 ? /* @__PURE__ */ jsx(
+            "div",
+            {
+              "data-testid": "xp-genres",
+              className: native ? "lumio-hide-scrollbar" : void 0,
+              onWheel: native ? (event2) => {
+                if (Math.abs(event2.deltaY) <= Math.abs(event2.deltaX)) return;
+                event2.currentTarget.scrollLeft += event2.deltaY;
+              } : void 0,
+              style: {
+                position: "absolute",
+                left: dp(50),
+                right: isTv ? 0 : dp(50),
+                top: dp(isTv ? GENRE_ROW_TOP.tv : GENRE_ROW_TOP.desk),
+                zIndex: 3,
+                ...native ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" } : { overflow: "hidden" },
+                padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6)
+              },
+              children: /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: dp(10) }, children: genreItems.map((g, i) => {
+                const on = g === genre;
+                const focused = s.zone === "genres" && s.genreIdx === i;
+                return /* @__PURE__ */ jsx(
+                  "div",
+                  {
+                    role: "button",
+                    ...station(() => selectGenre(on ? null : g), void 0, { "data-xp": `genre-${i}`, "data-v2f": "xp", "data-testid": `xp-genre-${g}`, ...on ? { "data-selected": "1" } : {} }),
+                    onFocus: () => setNav((p) => ({ ...p, zone: "genres", genreIdx: i })),
+                    style: { height: dp(isTv ? 44 : 40), minHeight: dp(isTv ? 44 : 40), padding: `0 ${dp(isTv ? 20 : 18)}px`, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: dp(isTv ? 19 : 15), whiteSpace: "nowrap", cursor: "pointer", background: on ? V2.text : "transparent", color: on ? V2.onLight : "rgba(243,244,248,0.82)", fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? "inset 0 0 0 1px rgba(255,255,255,0.16)", transform: active5 && focused ? "scale(1.06)" : "none", transition: "transform .2s, box-shadow .2s" },
+                    children: tt(GENRE_LABEL[g])
+                  },
+                  g
+                );
+              }) })
+            }
+          ) : null,
+          /* @__PURE__ */ jsx("div", { "data-testid": "xp-rows-viewport", style: { position: "absolute", left: 0, right: 0, top: dp((isTv ? ROWS_TOP_TV : 596) + (genreItems.length > 0 ? isTv ? GENRE_SHIFT.tv : GENRE_SHIFT.desk : 0)), bottom: 0, overflowX: "hidden", overflowY: native ? "auto" : "hidden", zIndex: 2 }, children: /* @__PURE__ */ jsxs("div", { "data-testid": "xp-rows-track", style: native ? { position: "relative", paddingBottom: dp(40) } : { position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(-${dp(tops[s.row] ?? 0)}px)`, transition: `transform .45s ${EASE}` }, children: [
             rows.map((row, ri) => {
               if (row.id === "grid") return null;
               const m = rowDims(row.id, isTv);
@@ -82537,7 +83282,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               const onRow = ri === s.row;
               const inRows = s.zone === "rows";
               const opacity = native ? 1 : ri < s.row ? 0 : onRow ? inRows ? 1 : 0.8 : 0.55;
-              const head = rowHead(row.id, chip, chipLabel, isTv, tt);
+              const head = rowHead(row.id, effChip, chipLabel, isTv, tt);
               const { title, sub } = row.title ? { title: row.title, sub: head.sub } : head;
               return /* @__PURE__ */ jsxs("section", { "data-testid": `xp-row-${row.key ?? row.id}`, style: { height: dp(ROW_HEAD + m.h + rowTail(row.id, isTv)), opacity, transition: "opacity .35s" }, children: [
                 /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: dp(14), padding: `0 ${dp(56)}px`, height: dp(50) }, children: [
@@ -82584,7 +83329,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               const first = ri === gridFrom;
               return /* @__PURE__ */ jsxs("section", { "data-testid": "xp-row-grid", style: { height: native ? void 0 : dp(rowHeight(row, ri)), paddingBottom: native ? dp(14) : void 0, opacity, transition: "opacity .35s" }, children: [
                 first ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: dp(14), padding: `0 ${dp(56)}px`, height: dp(50), marginBottom: dp(14) }, children: [
-                  /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : "rgba(243,244,248,0.7)" }, children: chip === XP_ALL ? tt("allChannels") : chipLabel ?? "" }),
+                  /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : "rgba(243,244,248,0.7)" }, children: chip === XP_ALL && !genre ? tt("allChannels") : chipLabel ?? "" }),
                   /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 20 : 17), color: "rgba(243,244,248,0.55)" }, children: tt("channelsCount", { count: row.total ?? 0 }) })
                 ] }) : null,
                 /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${XP_GRID_COLUMNS}, minmax(0, 1fr))`, gap: dp(14), padding: `0 ${dp(56)}px` }, children: row.items.map((item, ii) => {
@@ -82635,6 +83380,16 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       /* @__PURE__ */ jsx("span", { style: { fontSize: dp(15), color: "rgba(243,244,248,0.65)" }, children: tt("channelsCount", { count: remaining2 }) })
     ] });
   }
+  var GENRE_LABEL = {
+    sport: "xpGenreSport",
+    movie: "xpGenreMovie",
+    series: "xpGenreSeries",
+    news: "xpGenreNews",
+    kids: "xpGenreKids",
+    documentary: "xpGenreDocumentary",
+    music: "xpGenreMusic",
+    entertainment: "xpGenreEntertainment"
+  };
   function rowHead(id, chip, chipLabel, isTv, tt) {
     if (id === "continue") return { title: tt("continueWatching"), sub: tt("continueSub") };
     if (id === "onNow") return { title: tt("spotlightOnNow"), sub: chip ? chipLabel : tt("xpOnNowSub") };
@@ -82790,7 +83545,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -82801,7 +83556,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_tokens();
   init_mobile_icons();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-header.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-header.tsx
   init_use_large_text2();
   init_tv_ui();
   init_tv_strings();
@@ -82863,11 +83618,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_mobile_sheet();
   init_mobile_logo();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-chips.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-chips.tsx
   init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
@@ -82918,7 +83673,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_display_title();
   init_recently_added();
   init_tv_settings_store();
@@ -82991,7 +83746,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         sheet
       ] });
     }
-    const pick3 = spotlight[0];
+    const pick4 = spotlight[0];
     const recentCards = recent.filter((c) => !replays.some((r) => channelKey(r.channel) === channelKey(c))).slice(0, RECENT_MAX);
     return /* @__PURE__ */ jsxs("div", { "data-scroll": "", style: { flex: 1, overflowY: "auto", padding: `0 ${MT.PAD}px`, paddingBottom: MT.SCROLL_PAD_BOTTOM, display: "flex", flexDirection: "column", gap: 14 }, children: [
       header,
@@ -83000,17 +83755,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx("span", { style: { display: "inline-flex", color: "rgba(243,244,248,0.55)", flexShrink: 0 }, children: /* @__PURE__ */ jsx(MIcons.MagnifyingGlass, { size: 18 }) }),
         /* @__PURE__ */ jsx("span", { style: { fontSize: 15, color: "rgba(243,244,248,0.55)", ...ellipsis2, flex: 1 }, children: tt("searchPlaceholder") })
       ] }),
-      pick3 ? (() => {
-        const info = model.nowFor(pick3.channel);
-        const number = model.channelNumber(pick3.channel);
-        return /* @__PURE__ */ jsxs("div", { "data-testid": "hub-spotlight", ...cardStation(pick3.channel, { "data-init": "" }), style: { ...card, borderRadius: 18 }, children: [
-          /* @__PURE__ */ jsxs(ChannelArt, { channel: pick3.channel, height: 186, radius: 0, children: [
+      pick4 ? (() => {
+        const info = model.nowFor(pick4.channel);
+        const number = model.channelNumber(pick4.channel);
+        return /* @__PURE__ */ jsxs("div", { "data-testid": "hub-spotlight", ...cardStation(pick4.channel, { "data-init": "" }), style: { ...card, borderRadius: 18 }, children: [
+          /* @__PURE__ */ jsxs(ChannelArt, { channel: pick4.channel, height: 186, radius: 0, children: [
             /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 42%, rgba(0,0,0,0.78))" } }),
             info.now ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, left: 10 }, children: /* @__PURE__ */ jsx(LiveTag3, { children: tt("live") }) }) : null,
-            /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, right: 10 }, children: /* @__PURE__ */ jsx(ReasonTag, { children: reasonLabel(pick3.reason) }) }),
+            /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, right: 10 }, children: /* @__PURE__ */ jsx(ReasonTag, { children: reasonLabel(pick4.reason) }) }),
             /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 12, right: 12, bottom: 10, fontSize: 13, color: "rgba(243,244,248,0.8)", ...ellipsis2 }, children: [
               number ? `${number} \xB7 ` : "",
-              pick3.channel.name
+              pick4.channel.name
             ] })
           ] }),
           /* @__PURE__ */ jsxs("div", { style: { padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }, children: [
@@ -83083,7 +83838,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           const info = model.nowFor(channel);
           const number = model.channelNumber(channel);
           const pinned = model.pinnedSet.has(channelKey(channel));
-          return /* @__PURE__ */ jsxs("div", { ...cardStation(channel, !pick3 && index2 === 0 ? { "data-init": "" } : void 0), style: { ...card, borderRadius: 14, minWidth: 0 }, children: [
+          return /* @__PURE__ */ jsxs("div", { ...cardStation(channel, !pick4 && index2 === 0 ? { "data-init": "" } : void 0), style: { ...card, borderRadius: 14, minWidth: 0 }, children: [
             /* @__PURE__ */ jsxs(ChannelArt, { channel, aspect: "16 / 10", radius: 12, children: [
               /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 6, left: 8, fontSize: 12, color: "rgba(243,244,248,0.6)" }, children: number ?? "" }),
               pinned ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 6, right: 8, color: MT.acc, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 14, filled: true }) }) : null,
@@ -83103,7 +83858,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-hub.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-hub.tsx
   init_jsx_runtime_shim();
   function TvHub(props) {
     if (props.phone) return /* @__PURE__ */ jsx(TvHubPhone, { ...props });
@@ -83111,7 +83866,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx(HubClassic, { ...props });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83121,7 +83876,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_plugin_sdk();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-schedule-window.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-schedule-window.ts
   var MINUTE = 6e4;
   var WINDOW_MS2 = 2 * 60 * MINUTE;
   function scheduleWindow(nowMs) {
@@ -83146,12 +83901,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return Math.min(100, Math.max(0, (nowMs - win.start) / WINDOW_MS2 * 100));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-preview.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-preview.tsx
   init_react_shim();
   init_tv_ui();
   init_video_surface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/surface-diagnostics.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/surface-diagnostics.ts
   init_surface_cutouts();
   function opaqueAt(x, y) {
     if (typeof document === "undefined" || typeof document.elementsFromPoint !== "function") return "ok\xE4nt";
@@ -83192,7 +83947,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-preview.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-preview.tsx
   init_jsx_runtime_shim();
   function TvPreview({ channel, enabled, live: live2, width, height, label, onOk, extra }) {
     const ref = useRef(null);
@@ -83234,7 +83989,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83243,7 +83998,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/list-tree.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/list-tree.ts
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83289,7 +84044,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { rows, channelsLoading };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
@@ -83298,14 +84053,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_icons();
   init_mobile_channel_row();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
   init_tv_strings();
   init_mobile_tokens();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-segment.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-segment.tsx
   init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
@@ -83339,7 +84094,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
   init_mobile_channel_row();
   init_jsx_runtime_shim();
   function phoneGuideMode(stored) {
@@ -83412,7 +84167,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_jsx_runtime_shim();
   var GROUPS_PREVIEW = 6;
   var ROW_STEP2 = 40;
@@ -83545,7 +84300,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_GROUPS = 12;
@@ -83696,7 +84451,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83706,7 +84461,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/grid-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/grid-rows.ts
   init_react_shim();
   init_live_tv_data();
   init_useSchedules();
@@ -83744,7 +84499,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { rows, withoutEpg, hasMore, schedulesLoading };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83752,7 +84507,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/epg-grid-geometry.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/epg-grid-geometry.ts
   init_live_tv_model();
   init_display_title();
   var HOUR_PX = 240;
@@ -83827,7 +84582,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var GRID_WINDOW_MS = 3 * 36e5;
   var PCT_PER_MIN_GRID = 100 / 180;
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
   init_use_large_text2();
   init_mobile_tokens();
   init_mobile_logo();
@@ -83960,7 +84715,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_ROWS2 = 80;
@@ -84214,17 +84969,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_useSchedules();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-shell.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
   init_tv_strings();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-timeline-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-timeline-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84511,7 +85266,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-list-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-list-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -84741,7 +85496,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-hero.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-hero.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84885,7 +85640,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-categories.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-categories.tsx
   init_tv_ui();
   init_tv_strings();
   init_jsx_runtime_shim();
@@ -84931,14 +85686,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-keys.ts
   function guideKeyAction(key) {
     if (key === "n" || key === "N") return "now";
     if (key === "t" || key === "T") return "toggle-tl";
     return null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/guide-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/guide-shell.tsx
   init_jsx_runtime_shim();
   function TvGuideShell({ model, nav, params }) {
     const { tt } = useTvText();
@@ -85190,7 +85945,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var ROW_STEP4 = 40;
@@ -85497,7 +86252,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-favourites.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-favourites.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -85505,7 +86260,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -85515,7 +86270,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_icons();
   init_mobile_logo();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/use-drag-reorder.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/use-drag-reorder.ts
   init_react_shim();
   function reorder(items2, from, to) {
     const next = items2.slice();
@@ -85576,7 +86331,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { dragging, offsetY, handleProps };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var ROW_HEIGHT = 74;
@@ -85673,7 +86428,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-favourites.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-favourites.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function escapeKey(key) {
@@ -85754,7 +86509,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-channel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-channel.tsx
   init_react_shim();
   init_live_tv_model();
   init_live_tv_ui();
@@ -85763,7 +86518,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_reminders();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/channel-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/channel-phone.tsx
   init_react_shim();
   init_live_tv_model();
   init_live_tv_ui();
@@ -85943,7 +86698,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-channel.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-channel.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function TvChannel(props) {
@@ -86074,7 +86829,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-search.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -86082,7 +86837,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_live_tv_ui();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/voice.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/voice.ts
   init_react_shim();
   var host2 = () => typeof window !== "undefined" ? window.__lumioPluginRuntime?.sdk : void 0;
   function voiceAvailable2() {
@@ -86107,11 +86862,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ok;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-search.tsx
   init_tv_strings();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-search-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-search-logic.ts
   function norm(s) {
     return s.trim().toLowerCase();
   }
@@ -86145,7 +86900,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return out;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useProgrammeSearch.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useProgrammeSearch.ts
   init_react_shim();
   init_index_client();
   init_channel_resolver();
@@ -86198,7 +86953,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return state4;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/search-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/search-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -86345,7 +87100,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-search.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function TvSearch(props) {
@@ -86527,7 +87282,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -86535,7 +87290,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_useNarrowSurface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/multiview-slots.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/multiview-slots.ts
   function narrowVisibleIndices(state4) {
     const count = state4.tiles.length;
     const audioIdx = state4.audioIndex;
@@ -86544,10 +87299,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return [audioIdx, second];
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_video_surface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-channel-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-channel-picker.tsx
   init_react_shim();
   init_live_tv_data();
   init_plugin_sdk();
@@ -86620,7 +87375,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/multiview-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/multiview-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
@@ -86791,7 +87546,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var GRID = {
@@ -86957,7 +87712,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-library.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-library.tsx
   init_react_shim();
   init_plugin_sdk();
   init_useNarrowSurface();
@@ -87521,13 +88276,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-library-title.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-library-title.tsx
   init_react_shim();
   init_plugin_sdk();
   init_vod_client();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-title.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-title.ts
   var CAST_LIMIT = 20;
   function asNumber2(value) {
     const n = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
@@ -87585,7 +88340,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-library-title.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-library-title.tsx
   init_useNarrowSurface();
   init_tv_ui();
   init_mobile_tokens();
@@ -87876,8 +88631,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             display: "flex",
             flexDirection: "column",
             // Bottenluften är flik-radens: utan den låg Play bakom raden.
-            paddingBottom: MT.SCROLL_PAD_BOTTOM
+            paddingBottom: MT.SCROLL_PAD_BOTTOM,
+            // Bilden börjar under statusraden, inte bakom klockan (iPhone
+            // 2026-12-02); Androids inset via samma vakt.
+            paddingTop: MT.SAFE_TOP_GUARD
           },
+          "data-safe-top": "",
           children: [
             backdropUrl ? /* @__PURE__ */ jsx(
               "div",
@@ -87908,7 +88667,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                   }
                 )
               }
-            ) : /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { height: MT.HEADER_H, flexShrink: 0 } }),
+            ) : (
+              // Utan bild: rubriken börjar en PAD under Bakåt-pilen (PAD + HIT),
+              // inte över den — då gick pilen inte att trycka på (2026-12-02).
+              /* @__PURE__ */ jsx("div", { "aria-hidden": "true", "data-testid": "title-top-space", style: { height: `${MT.PAD * 2 + MT.HIT}px`, flexShrink: 0 } })
+            ),
             /* @__PURE__ */ jsx(
               "div",
               {
@@ -87918,6 +88681,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                 ...station(() => nav.back()),
                 style: {
                   position: "absolute",
+                  // Över infoblocket (som ritas senare och också är positionerat).
+                  zIndex: 2,
                   top: `calc(${MT.PAD}px + ${MT.SAFE_TOP_GUARD})`,
                   left: MT.PAD,
                   width: MT.HIT,
@@ -88049,7 +88814,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-library-cast.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-library-cast.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -88084,12 +88849,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx("div", { "data-testid": "tv-library-cast", style: { flex: 1, minHeight: 0, position: "relative" }, children: /* @__PURE__ */ jsx(Page, { tmdbId, mediaType, initialTitle: params.title ?? "", onClose: back }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/row-nav.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/row-nav.ts
   init_react_shim();
   var AUTO = "row";
   var seq3 = 0;
@@ -88170,12 +88935,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, [ref, enabled]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_tv_strings();
   init_live_buffer();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/remote-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/remote-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -88336,7 +89101,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/channel-overrides-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/channel-overrides-settings.tsx
   init_channel_overrides();
   init_tv_ui();
   init_mobile_tokens();
@@ -88367,10 +89132,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_group_order();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/settings-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/settings-phone.tsx
   init_tv_ui();
   init_tv_strings();
   init_tv_settings_store();
@@ -88486,7 +89251,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_supporter();
   init_start_view();
   init_v2_settings();
@@ -88603,6 +89368,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx(Row, { testId: "setting-hubLayout", label: tt("settingHubLayout"), right: tt(hubLayoutLabelKey(settings.hubLayout)), onOk: () => setTvSettings({ hubLayout: nextHubLayout(settings.hubLayout) }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-guideCategoryLayout", label: tt("settingGuideCategories"), right: tt(guideCategoryLayoutLabelKey(settings.guideCategoryLayout)), onOk: () => setTvSettings({ guideCategoryLayout: nextGuideCategoryLayout(settings.guideCategoryLayout) }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-heroTint", label: tt("settingHeroTint"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.heroTint }), onOk: () => setTvSettings({ heroTint: !settings.heroTint }) }),
+        /* @__PURE__ */ jsx(Row, { testId: "setting-hubGenres", label: tt("settingHubGenres"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.hubGenres }), onOk: () => setTvSettings({ hubGenres: !settings.hubGenres }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-liveBackground", label: tt("settingLiveBackground"), right: tt(liveBackgroundLabelKey(settings.liveBackground)), onOk: () => setTvSettings({ liveBackground: nextLiveBackground(settings.liveBackground) }) }),
         /* @__PURE__ */ jsx(ColourRow, { settingKey: "liveBgColor", label: tt("settingLiveBgColor"), value: settings.liveBgColor, fallback: v2Bg(settings.liveBackground), swatches: LIVE_BG_SWATCHES, tt }),
         /* @__PURE__ */ jsx(ColourRow, { settingKey: "liveSurfaceColor", label: tt("settingLiveSurfaceColor"), value: settings.liveSurfaceColor, fallback: LIVE_SURFACE_DEFAULT, swatches: LIVE_SURFACE_SWATCHES, tt })
@@ -88656,7 +89422,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_evening_plan();
   init_react_shim();
   init_plugin_sdk();
@@ -88666,10 +89432,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info-model.ts
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/event-timeline.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/event-timeline.ts
   function markerKind(e) {
     if (e.type === "goal") return "goal";
     if (e.type === "penalty") return "penalty";
@@ -88677,7 +89443,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return null;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info-model.ts
   function dayHeaderCounts(matches, now2) {
     return {
       total: matches.length,
@@ -88747,7 +89513,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-backdrop.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-backdrop.tsx
   init_jsx_runtime_shim();
   function SportBackdropLayer({ choice, phone, onBroken }) {
     if (choice.kind === "none") return null;
@@ -88768,13 +89534,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_sport_ctx();
   init_results_controller();
   init_live_poller();
   init_sport_score();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -88784,7 +89550,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_league_jump();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-league-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-league-drawer.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -88852,12 +89618,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           prompt.node
         ] }),
         rows: (close2) => {
-          const pick3 = (key) => {
+          const pick4 = (key) => {
             close2();
             onPick(key);
           };
           if (empty) return /* @__PURE__ */ jsx("div", { style: { padding: dp(12), fontSize: dp(17), color: TV2.dim }, children: searching ? tt("sportLeagueNoHits") : tt("sportResultsEmpty") });
-          if (searching) return hits.map((e, i) => /* @__PURE__ */ jsx(LeagueRow, { entry: e, showCountry: true, showSport, onPick: () => pick3(e.key), init: i === 0 }, e.key));
+          if (searching) return hits.map((e, i) => /* @__PURE__ */ jsx(LeagueRow, { entry: e, showCountry: true, showSport, onPick: () => pick4(e.key), init: i === 0 }, e.key));
           let first = true;
           return groups.map((g) => {
             const id = g.country ? foldText(g.country) : "";
@@ -88865,7 +89631,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             const rows = open2 ? g.entries.map((e) => {
               const init = first;
               first = false;
-              return /* @__PURE__ */ jsx(LeagueRow, { entry: e, showCountry: false, showSport, onPick: () => pick3(e.key), init }, e.key);
+              return /* @__PURE__ */ jsx(LeagueRow, { entry: e, showCountry: false, showSport, onPick: () => pick4(e.key), init }, e.key);
             }) : null;
             return /* @__PURE__ */ jsxs("section", { "data-testid": `league-country-${g.country ?? "other"}`, style: { display: "flex", flexDirection: "column", marginBottom: dp(8) }, children: [
               /* @__PURE__ */ jsxs("div", { ...station(() => setToggled((t) => ({ ...t, [id]: !open2 }))), "aria-expanded": open2 ? "true" : "false", style: { ...rowStyle2, minHeight: dp(48), color: TV2.muted, fontSize: dp(15), letterSpacing: "0.1em", textTransform: "uppercase" }, children: [
@@ -88918,12 +89684,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_results_model();
   init_surface();
   init_sport_icons2();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/match-info-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/match-info-parts.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -88948,12 +89714,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return useMemo(() => scaleFor(false, on), [on]);
   }
   var ellipsis11 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
-  var overlineStyle = (u) => ({ fontSize: u(15), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: u.dim });
-  var rowCard = (u) => ({ background: sportBg(TV2.s07), border: `1px solid ${TV2.lineCard}`, borderRadius: u(14), boxSizing: "border-box" });
-  function Overline({ u, children, center }) {
-    return /* @__PURE__ */ jsx("div", { style: { ...overlineStyle(u), textAlign: center ? "center" : void 0 }, children });
+  var overlineStyle = (u2) => ({ fontSize: u2(15), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: u2.dim });
+  var rowCard = (u2) => ({ background: sportBg(TV2.s07), border: `1px solid ${TV2.lineCard}`, borderRadius: u2(14), boxSizing: "border-box" });
+  function Overline({ u: u2, children, center }) {
+    return /* @__PURE__ */ jsx("div", { style: { ...overlineStyle(u2), textAlign: center ? "center" : void 0 }, children });
   }
-  function IconBtn({ u, testId, on, label, onPress, children }) {
+  function IconBtn({ u: u2, testId, on, label, onPress, children }) {
     return /* @__PURE__ */ jsx(
       "div",
       {
@@ -88962,25 +89728,25 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         "aria-pressed": on === void 0 ? void 0 : on ? "true" : "false",
         "aria-label": label,
         title: label,
-        style: { width: u(48), height: u(48), flexShrink: 0, borderRadius: u(12), display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", background: on ? TV2.accMix(18) : TV2.s08, color: on ? TV2.acc : TV2.muted, border: `1px solid ${on ? TV2.accMix(60) : TV2.lineCard}`, boxSizing: "border-box" },
+        style: { width: u2(48), height: u2(48), flexShrink: 0, borderRadius: u2(12), display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", background: on ? TV2.accMix(18) : TV2.s08, color: on ? TV2.acc : TV2.muted, border: `1px solid ${on ? TV2.accMix(60) : TV2.lineCard}`, boxSizing: "border-box" },
         children
       }
     );
   }
-  function StatusPill({ u, match, ctx }) {
-    if (match.rerun) return /* @__PURE__ */ jsx(ReplayPill, { u, ctx, testId: "mc-status" });
+  function StatusPill({ u: u2, match, ctx }) {
+    if (match.rerun) return /* @__PURE__ */ jsx(ReplayPill, { u: u2, ctx, testId: "mc-status" });
     const st = statusAt(match, ctx.now);
     const live2 = st === "live";
     const text4 = live2 ? ctx.tt("sportLiveShort") : timeLine(match, ctx);
-    return /* @__PURE__ */ jsxs("span", { "data-testid": "mc-status", "data-live": live2 ? "1" : "0", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: u(6), height: u(30), padding: `0 ${u(12)}px`, borderRadius: u(8), fontSize: u(15), fontWeight: 700, letterSpacing: "0.06em", background: live2 ? TV2.live : TV2.s12, color: TV2.text }, children: [
-      live2 ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: u(7), height: u(7), borderRadius: 999, background: TV2.text } }) : null,
+    return /* @__PURE__ */ jsxs("span", { "data-testid": "mc-status", "data-live": live2 ? "1" : "0", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: u2(6), height: u2(30), padding: `0 ${u2(12)}px`, borderRadius: u2(8), fontSize: u2(15), fontWeight: 700, letterSpacing: "0.06em", background: live2 ? TV2.live : TV2.s12, color: TV2.text }, children: [
+      live2 ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: u2(7), height: u2(7), borderRadius: 999, background: TV2.text } }) : null,
       text4
     ] });
   }
-  function ReplayPill({ u, ctx, testId = "replay-pill" }) {
-    return /* @__PURE__ */ jsx("span", { "data-testid": testId, "data-live": "0", "data-replay": "1", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", height: u(30), padding: `0 ${u(12)}px`, borderRadius: u(8), fontSize: u(15), fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" }, children: ctx.tt("sportReplay") });
+  function ReplayPill({ u: u2, ctx, testId = "replay-pill" }) {
+    return /* @__PURE__ */ jsx("span", { "data-testid": testId, "data-live": "0", "data-replay": "1", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", height: u2(30), padding: `0 ${u2(12)}px`, borderRadius: u2(8), fontSize: u2(15), fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" }, children: ctx.tt("sportReplay") });
   }
-  function FollowPill({ u, testId, on, name, ctx, onToggle }) {
+  function FollowPill({ u: u2, testId, on, name, ctx, onToggle }) {
     const label = on ? ctx.tt("sportFollowingName", { name }) : ctx.tt("sportFollowName", { name });
     return /* @__PURE__ */ jsxs(
       "div",
@@ -88990,34 +89756,34 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         "aria-pressed": on ? "true" : "false",
         "aria-label": label,
         title: label,
-        style: { display: "inline-flex", alignItems: "center", gap: u(6), height: u(36), padding: `0 ${u(14)}px`, borderRadius: 999, cursor: "pointer", fontSize: u(15), fontWeight: 700, background: on ? TV2.accMix(20) : TV2.s10, color: on ? TV2.accText : TV2.text, border: `1px solid ${on ? TV2.accMix(50) : TV2.lineCard}`, boxSizing: "border-box" },
+        style: { display: "inline-flex", alignItems: "center", gap: u2(6), height: u2(36), padding: `0 ${u2(14)}px`, borderRadius: 999, cursor: "pointer", fontSize: u2(15), fontWeight: 700, background: on ? TV2.accMix(20) : TV2.s10, color: on ? TV2.accText : TV2.text, border: `1px solid ${on ? TV2.accMix(50) : TV2.lineCard}`, boxSizing: "border-box" },
         children: [
-          /* @__PURE__ */ jsx("span", { style: { color: "#fff", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(16), filled: on }) }),
+          /* @__PURE__ */ jsx("span", { style: { color: "#fff", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(16), filled: on }) }),
           on ? ctx.tt("sportFollowing") : ctx.tt("sportFollow")
         ]
       }
     );
   }
-  function TeamsHeader({ u, match, ctx, compact = false, onOpenTeam }) {
+  function TeamsHeader({ u: u2, match, ctx, compact = false, onOpenTeam }) {
     const st = statusAt(match, ctx.now);
     const fs = followState(match, ctx.follows);
-    const crest = compact ? u(64) : u(84);
+    const crest = compact ? u2(64) : u2(84);
     const status = match.rerun ? playedOnText(match, ctx.tt, ctx.locale) ?? ctx.tt("sportReplay") : heroStatusLine(match, ctx.tt) ?? timeLine(match, ctx);
     useSpoilerVersion();
     const hidden3 = scoreHidden(match) && (!match.rerun || !!match.replayOf);
     const score = match.rerun ? revealedReplayScore(match) : showsScore(match) ? match.score ?? null : null;
     if (!match.home || !match.away) {
-      return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-head", style: { display: "flex", flexDirection: "column", gap: u(6) }, children: [
-        /* @__PURE__ */ jsx("div", { "data-testid": "mc-title", style: { fontSize: u(30), fontWeight: 700, lineHeight: 1.15 }, children: matchTitle(match) }),
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), fontWeight: 600, color: st === "live" ? TV2.live : TV2.muted }, children: status }),
-        hidden3 ? /* @__PURE__ */ jsx(HiddenResult, { u, match, ctx, align: "flex-start" }) : null
+      return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-head", style: { display: "flex", flexDirection: "column", gap: u2(6) }, children: [
+        /* @__PURE__ */ jsx("div", { "data-testid": "mc-title", style: { fontSize: u2(30), fontWeight: 700, lineHeight: 1.15 }, children: matchTitle(match) }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), fontWeight: 600, color: st === "live" ? TV2.live : TV2.muted }, children: status }),
+        hidden3 ? /* @__PURE__ */ jsx(HiddenResult, { u: u2, match, ctx, align: "flex-start" }) : null
       ] });
     }
     const team3 = (side3) => {
       const name = side3 === "home" ? match.home : match.away;
       const key = side3 === "home" ? match.homeKey : match.awayKey;
       const src = side3 === "home" ? match.homeCrest : match.awayCrest;
-      return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: u(8), minWidth: 0 }, children: [
+      return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: u2(8), minWidth: 0 }, children: [
         /* @__PURE__ */ jsx(Crest, { name, colorKey: key ?? name, size: crest, src }),
         onOpenTeam ? /* @__PURE__ */ jsxs(
           "div",
@@ -89026,22 +89792,22 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             ...station(() => onOpenTeam(side3)),
             "aria-label": ctx.tt("sportTeamOpen", { name }),
             title: ctx.tt("sportTeamOpen", { name }),
-            style: { display: "inline-flex", alignItems: "center", gap: u(4), maxWidth: "100%", fontSize: u(21), fontWeight: 700, cursor: "pointer", borderRadius: u(8), padding: `0 ${u(4)}px` },
+            style: { display: "inline-flex", alignItems: "center", gap: u2(4), maxWidth: "100%", fontSize: u2(21), fontWeight: 700, cursor: "pointer", borderRadius: u2(8), padding: `0 ${u2(4)}px` },
             children: [
               /* @__PURE__ */ jsx("span", { style: ellipsis11, children: name }),
-              /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u(16) }) })
+              /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u2(16) }) })
             ]
           }
-        ) : /* @__PURE__ */ jsx("div", { style: { fontSize: u(21), fontWeight: 700, textAlign: "center", maxWidth: "100%", ...ellipsis11 }, children: name }),
-        key ? /* @__PURE__ */ jsx(FollowPill, { u, testId: `mc-follow-${side3}`, on: fs[side3], name, ctx, onToggle: () => toggleFollow({ sport: match.kind, kind: "team", key, name, ...src ? { crest: src } : {} }) }) : null
+        ) : /* @__PURE__ */ jsx("div", { style: { fontSize: u2(21), fontWeight: 700, textAlign: "center", maxWidth: "100%", ...ellipsis11 }, children: name }),
+        key ? /* @__PURE__ */ jsx(FollowPill, { u: u2, testId: `mc-follow-${side3}`, on: fs[side3], name, ctx, onToggle: () => toggleFollow({ sport: match.kind, kind: "team", key, name, ...src ? { crest: src } : {} }) }) : null
       ] });
     };
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-head", "aria-label": matchTitle(match), style: { display: "grid", gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)", alignItems: "start", gap: u(12) }, children: [
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-head", "aria-label": matchTitle(match), style: { display: "grid", gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)", alignItems: "start", gap: u2(12) }, children: [
       team3("home"),
-      /* @__PURE__ */ jsxs("div", { "data-testid": "mc-scoreline", style: { display: "flex", flexDirection: "column", alignItems: "center", gap: u(6), paddingTop: u(compact ? 6 : 14) }, children: [
-        hidden3 ? /* @__PURE__ */ jsx(HiddenResult, { u, match, ctx, align: "center" }) : null,
-        score ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-score", style: { fontSize: compact ? u(52) : u(64), fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }, children: `${score.home} : ${score.away}` }) : null,
-        /* @__PURE__ */ jsx("span", { "data-testid": "mc-status-line", style: { fontSize: u(17), fontWeight: 600, fontVariantNumeric: "tabular-nums", color: st === "live" ? TV2.live : TV2.muted, whiteSpace: "nowrap" }, children: status })
+      /* @__PURE__ */ jsxs("div", { "data-testid": "mc-scoreline", style: { display: "flex", flexDirection: "column", alignItems: "center", gap: u2(6), paddingTop: u2(compact ? 6 : 14) }, children: [
+        hidden3 ? /* @__PURE__ */ jsx(HiddenResult, { u: u2, match, ctx, align: "center" }) : null,
+        score ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-score", style: { fontSize: compact ? u2(52) : u2(64), fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }, children: `${score.home} : ${score.away}` }) : null,
+        /* @__PURE__ */ jsx("span", { "data-testid": "mc-status-line", style: { fontSize: u2(17), fontWeight: 600, fontVariantNumeric: "tabular-nums", color: st === "live" ? TV2.live : TV2.muted, whiteSpace: "nowrap" }, children: status })
       ] }),
       team3("away")
     ] });
@@ -89052,7 +89818,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const after = all.find((x) => x !== el && !el.contains(x) && (el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
     return after ?? all.find((x) => x !== el && x.hasAttribute("data-init")) ?? all.find((x) => x !== el) ?? null;
   }
-  function HiddenResult({ u, match, ctx, align }) {
+  function HiddenResult({ u: u2, match, ctx, align }) {
     const ref = useRef(null);
     const reveal = () => {
       const key = spoilerKey(match);
@@ -89061,9 +89827,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (el && el.ownerDocument.activeElement === el) nextStationAfter(el)?.focus();
       revealTv(key, Date.now());
     };
-    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: align, gap: u(10) }, children: [
-      /* @__PURE__ */ jsxs("span", { "data-testid": "mc-score-hidden", style: { display: "inline-flex", alignItems: "center", gap: u(8), fontSize: u(20), fontWeight: 700, color: TV2.muted, whiteSpace: "nowrap" }, children: [
-        /* @__PURE__ */ jsx(SportIcons.Lock, { size: u(18) }),
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: align, gap: u2(10) }, children: [
+      /* @__PURE__ */ jsxs("span", { "data-testid": "mc-score-hidden", style: { display: "inline-flex", alignItems: "center", gap: u2(8), fontSize: u2(20), fontWeight: 700, color: TV2.muted, whiteSpace: "nowrap" }, children: [
+        /* @__PURE__ */ jsx(SportIcons.Lock, { size: u2(18) }),
         ctx.tt("sportResultHidden")
       ] }),
       /* @__PURE__ */ jsx(
@@ -89073,29 +89839,29 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           "data-testid": "mc-reveal",
           ...station(reveal),
           "aria-label": ctx.tt("sportShowResult"),
-          style: { display: "inline-flex", alignItems: "center", height: u(44), padding: `0 ${u(18)}px`, borderRadius: 999, cursor: "pointer", fontSize: u(16), fontWeight: 700, background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box", whiteSpace: "nowrap" },
+          style: { display: "inline-flex", alignItems: "center", height: u2(44), padding: `0 ${u2(18)}px`, borderRadius: 999, cursor: "pointer", fontSize: u2(16), fontWeight: 700, background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box", whiteSpace: "nowrap" },
           children: ctx.tt("sportShowResult")
         }
       )
     ] });
   }
-  function DrillRow({ u, testId, icon, label, value, onOpen, init }) {
-    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, ...station(onOpen, void 0, init ? { "data-init": "" } : void 0), style: { ...rowCard(u), minHeight: u(72), display: "flex", alignItems: "center", gap: u(14), padding: `0 ${u(20)}px`, cursor: "pointer" }, children: [
+  function DrillRow({ u: u2, testId, icon, label, value, onOpen, init }) {
+    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, ...station(onOpen, void 0, init ? { "data-init": "" } : void 0), style: { ...rowCard(u2), minHeight: u2(72), display: "flex", alignItems: "center", gap: u2(14), padding: `0 ${u2(20)}px`, cursor: "pointer" }, children: [
       /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex", flexShrink: 0 }, children: icon }),
-      /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u(19), fontWeight: 700, ...ellipsis11 }, children: label }),
-      value ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(16), color: TV2.muted, flexShrink: 0 }, children: value }) : null,
-      /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u(20) }) })
+      /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u2(19), fontWeight: 700, ...ellipsis11 }, children: label }),
+      value ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(16), color: TV2.muted, flexShrink: 0 }, children: value }) : null,
+      /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u2(20) }) })
     ] });
   }
-  function PlayerAvatar({ u, name, photo, size }) {
-    const s = size ?? u(44);
+  function PlayerAvatar({ u: u2, name, photo, size }) {
+    const s = size ?? u2(44);
     const url = photo ? getPluginHttpAssetUrl("/api/m3u-logo", photo) : null;
     return /* @__PURE__ */ jsx("span", { "data-avatar": "", "aria-hidden": "true", style: { width: s, height: s, borderRadius: 999, flexShrink: 0, overflow: "hidden", display: "inline-flex", alignItems: "center", justifyContent: "center", background: crestColor(name), color: "#fff", fontSize: Math.round(s * 0.32), fontWeight: 700, boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.18)" }, children: url ? /* @__PURE__ */ jsx("img", { src: url, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" }, onError: (e) => {
       e.currentTarget.style.display = "none";
     } }) : playerInitials(name) });
   }
-  function BackBar({ u, title, onBack, label }) {
-    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(12) }, children: [
+  function BackBar({ u: u2, title, onBack, label }) {
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u2(12) }, children: [
       /* @__PURE__ */ jsx(
         "div",
         {
@@ -89103,15 +89869,15 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           ...station(onBack, void 0, { "data-init": "" }),
           "aria-label": label,
           title: label,
-          style: { width: u(48), height: u(48), flexShrink: 0, borderRadius: u(12), display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", background: TV2.s08, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" },
-          children: /* @__PURE__ */ jsx(SportIcons.Back, { size: u(22) })
+          style: { width: u2(48), height: u2(48), flexShrink: 0, borderRadius: u2(12), display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", background: TV2.s08, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" },
+          children: /* @__PURE__ */ jsx(SportIcons.Back, { size: u2(22) })
         }
       ),
-      /* @__PURE__ */ jsx("span", { "data-testid": "mc-page-title", style: { flex: 1, minWidth: 0, fontSize: u(22), fontWeight: 700, ...ellipsis11 }, children: title })
+      /* @__PURE__ */ jsx("span", { "data-testid": "mc-page-title", style: { flex: 1, minWidth: 0, fontSize: u2(22), fontWeight: 700, ...ellipsis11 }, children: title })
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/page-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/page-parts.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_sport_epg();
@@ -89135,23 +89901,23 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     if (day === tomorrow) return ctx.tt("sportTomorrowAt", { time });
     return `${date} ${time}`;
   }
-  function FormLetter({ u, kind, letter, size = 28 }) {
-    return /* @__PURE__ */ jsx("span", { "data-testid": "form-letter", "data-result": kind, style: { width: u(size), height: u(size), flexShrink: 0, borderRadius: u(7), background: FORM_COLOR[kind], color: "#0e0f13", fontSize: u(Math.round(size * 0.6)), fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: letter });
+  function FormLetter({ u: u2, kind, letter, size = 28 }) {
+    return /* @__PURE__ */ jsx("span", { "data-testid": "form-letter", "data-result": kind, style: { width: u2(size), height: u2(size), flexShrink: 0, borderRadius: u2(7), background: FORM_COLOR[kind], color: "#0e0f13", fontSize: u2(Math.round(size * 0.6)), fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: letter });
   }
   var FORM_SIZE = 22;
   var FORM_GAP = 4;
   var FORM_LEAD = 24;
-  function StandingsRows({ u, rows, mark, ctx, onOpen, testId, form, highlight, rowAttrs, rowText = 17, crest = 26 }) {
-    const formW = 5 * u(FORM_SIZE) + 4 * u(FORM_GAP);
-    const cols = form ? `${u(34)}px minmax(0,1fr) ${u(52)}px ${u(60)}px ${u(60)}px ${formW + u(FORM_LEAD)}px` : `${u(34)}px minmax(0,1fr) ${u(40)}px ${u(48)}px ${u(48)}px`;
-    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { ...rowCard(u), padding: `${u(6)}px ${u(10)}px`, display: "flex", flexDirection: "column" }, children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": `${testId}-head`, style: { display: "grid", gridTemplateColumns: cols, gap: u(8), padding: `${u(6)}px ${u(8)}px`, fontSize: u(14), fontWeight: 700, color: u.dim }, children: [
+  function StandingsRows({ u: u2, rows, mark, ctx, onOpen, testId, form, highlight, rowAttrs, rowText = 17, crest = 26 }) {
+    const formW = 5 * u2(FORM_SIZE) + 4 * u2(FORM_GAP);
+    const cols = form ? `${u2(34)}px minmax(0,1fr) ${u2(52)}px ${u2(60)}px ${u2(60)}px ${formW + u2(FORM_LEAD)}px` : `${u2(34)}px minmax(0,1fr) ${u2(40)}px ${u2(48)}px ${u2(48)}px`;
+    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { ...rowCard(u2), padding: `${u2(6)}px ${u2(10)}px`, display: "flex", flexDirection: "column" }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": `${testId}-head`, style: { display: "grid", gridTemplateColumns: cols, gap: u2(8), padding: `${u2(6)}px ${u2(8)}px`, fontSize: u2(14), fontWeight: 700, color: u2.dim }, children: [
         /* @__PURE__ */ jsx("span", { children: "#" }),
         /* @__PURE__ */ jsx("span", { children: ctx.tt("sportColTeam") }),
         /* @__PURE__ */ jsx("span", { style: { textAlign: "right" }, children: ctx.tt("sportColPlayed") }),
         /* @__PURE__ */ jsx("span", { style: { textAlign: "right" }, children: "+/-" }),
         /* @__PURE__ */ jsx("span", { style: { textAlign: "right" }, children: ctx.tt("sportColPoints") }),
-        form ? /* @__PURE__ */ jsx("span", { style: { paddingLeft: u(FORM_LEAD) }, children: ctx.tt("sportColForm") }) : null
+        form ? /* @__PURE__ */ jsx("span", { style: { paddingLeft: u2(FORM_LEAD) }, children: ctx.tt("sportColForm") }) : null
       ] }),
       rows.map((r, i) => {
         const on = i === mark || !!highlight?.(r);
@@ -89162,17 +89928,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             "data-mark": on ? "1" : "0",
             ...station(onOpen ? () => onOpen(r) : NOOP2, void 0, { ...focusAttr("table-row"), ...rowAttrs?.(i, rows.length) }),
             "aria-label": onOpen ? ctx.tt("sportTeamOpen", { name: r.team.name }) : void 0,
-            style: { display: "grid", gridTemplateColumns: cols, gap: u(8), alignItems: "center", minHeight: u(48), padding: `0 ${u(8)}px`, borderRadius: u(10), fontSize: u(rowText), cursor: onOpen ? "pointer" : "default", background: on ? TV2.accMix(20) : "transparent", color: on ? TV2.accText : TV2.text, fontWeight: on ? 700 : 500 },
+            style: { display: "grid", gridTemplateColumns: cols, gap: u2(8), alignItems: "center", minHeight: u2(48), padding: `0 ${u2(8)}px`, borderRadius: u2(10), fontSize: u2(rowText), cursor: onOpen ? "pointer" : "default", background: on ? TV2.accMix(20) : "transparent", color: on ? TV2.accText : TV2.text, fontWeight: on ? 700 : 500 },
             children: [
               /* @__PURE__ */ jsx("span", { style: { fontVariantNumeric: "tabular-nums", color: on ? TV2.accText : TV2.muted }, children: r.rank }),
-              /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u(10), minWidth: 0 }, children: [
-                /* @__PURE__ */ jsx(Crest, { name: r.team.name, colorKey: r.team.id || r.team.name, src: r.team.crest, size: u(crest) }),
+              /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u2(10), minWidth: 0 }, children: [
+                /* @__PURE__ */ jsx(Crest, { name: r.team.name, colorKey: r.team.id || r.team.name, src: r.team.crest, size: u2(crest) }),
                 /* @__PURE__ */ jsx("span", { style: ellipsis11, children: r.team.name })
               ] }),
               /* @__PURE__ */ jsx("span", { style: { textAlign: "right", fontVariantNumeric: "tabular-nums", color: TV2.muted }, children: r.played }),
               /* @__PURE__ */ jsx("span", { style: { textAlign: "right", fontVariantNumeric: "tabular-nums", color: TV2.muted }, children: r.goalDiff == null ? "" : r.goalDiff > 0 ? `+${r.goalDiff}` : r.goalDiff }),
               /* @__PURE__ */ jsx("span", { style: { textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 800 }, children: r.points }),
-              form ? /* @__PURE__ */ jsx("span", { "data-testid": "standings-form", style: { display: "flex", gap: u(FORM_GAP), paddingLeft: u(FORM_LEAD) }, children: formLetters(r.form, ctx.tt).slice(-5).map((f, k) => /* @__PURE__ */ jsx(FormLetter, { u, kind: f.kind, letter: f.letter, size: FORM_SIZE }, k)) }) : null
+              form ? /* @__PURE__ */ jsx("span", { "data-testid": "standings-form", style: { display: "flex", gap: u2(FORM_GAP), paddingLeft: u2(FORM_LEAD) }, children: formLetters(r.form, ctx.tt).slice(-5).map((f, k) => /* @__PURE__ */ jsx(FormLetter, { u: u2, kind: f.kind, letter: f.letter, size: FORM_SIZE }, k)) }) : null
             ]
           },
           `${r.group ?? ""}-${r.rank}-${r.team.id || r.team.name}`
@@ -89180,30 +89946,30 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       })
     ] });
   }
-  function FixtureRow({ u, f, ctx, title, sub, reminded, onPress, testId }) {
+  function FixtureRow({ u: u2, f, ctx, title, sub, reminded, onPress, testId }) {
     useSpoilerVersion();
     const hidden3 = !!f.score && f.status !== "scheduled" && fixtureScoreHidden(f);
     const score = f.score && f.status !== "scheduled" && !hidden3 ? `${f.score.home}\u2013${f.score.away}` : null;
     const live2 = f.status === "live" || f.status === "ht";
-    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, ...station(onPress ?? NOOP2), style: { ...rowCard(u), minHeight: u(68), display: "flex", alignItems: "center", gap: u(14), padding: `${u(10)}px ${u(16)}px`, cursor: onPress ? "pointer" : "default" }, children: [
-      /* @__PURE__ */ jsx("span", { style: { width: u(156), flexShrink: 0, whiteSpace: "nowrap", fontSize: u(15), fontWeight: 700, color: live2 ? TV2.live : TV2.muted, fontVariantNumeric: "tabular-nums" }, children: live2 ? ctx.tt("sportLiveShort") : fixtureWhen(f, ctx) }),
+    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, ...station(onPress ?? NOOP2), style: { ...rowCard(u2), minHeight: u2(68), display: "flex", alignItems: "center", gap: u2(14), padding: `${u2(10)}px ${u2(16)}px`, cursor: onPress ? "pointer" : "default" }, children: [
+      /* @__PURE__ */ jsx("span", { style: { width: u2(156), flexShrink: 0, whiteSpace: "nowrap", fontSize: u2(15), fontWeight: 700, color: live2 ? TV2.live : TV2.muted, fontVariantNumeric: "tabular-nums" }, children: live2 ? ctx.tt("sportLiveShort") : fixtureWhen(f, ctx) }),
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(18), fontWeight: 700, ...ellipsis11 }, children: title }),
-        sub ? /* @__PURE__ */ jsx("div", { style: { fontSize: u(15), color: TV2.muted, ...ellipsis11 }, children: sub }) : null
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(18), fontWeight: 700, ...ellipsis11 }, children: title }),
+        sub ? /* @__PURE__ */ jsx("div", { style: { fontSize: u2(15), color: TV2.muted, ...ellipsis11 }, children: sub }) : null
       ] }),
-      hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "page-fixture-score-hidden", "aria-label": ctx.tt("sportResultHidden"), style: { display: "inline-flex", alignItems: "center", gap: u(6), fontSize: u(20), fontWeight: 800, color: TV2.muted, flexShrink: 0 }, children: [
-        /* @__PURE__ */ jsx(SportIcons.Lock, { size: u(16) }),
+      hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "page-fixture-score-hidden", "aria-label": ctx.tt("sportResultHidden"), style: { display: "inline-flex", alignItems: "center", gap: u2(6), fontSize: u2(20), fontWeight: 800, color: TV2.muted, flexShrink: 0 }, children: [
+        /* @__PURE__ */ jsx(SportIcons.Lock, { size: u2(16) }),
         "\u2013"
       ] }) : null,
-      score ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(20), fontWeight: 800, fontVariantNumeric: "tabular-nums", flexShrink: 0 }, children: score }) : null,
-      reminded != null ? /* @__PURE__ */ jsx("span", { "data-testid": "page-fixture-bell", "data-on": reminded ? "1" : "0", style: { display: "inline-flex", flexShrink: 0, color: reminded ? TV2.acc : u.dim }, children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u(20) }) }) : null
+      score ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(20), fontWeight: 800, fontVariantNumeric: "tabular-nums", flexShrink: 0 }, children: score }) : null,
+      reminded != null ? /* @__PURE__ */ jsx("span", { "data-testid": "page-fixture-bell", "data-on": reminded ? "1" : "0", style: { display: "inline-flex", flexShrink: 0, color: reminded ? TV2.acc : u2.dim }, children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u2(20) }) }) : null
     ] });
   }
-  function PageNote({ u, text: text4, testId }) {
-    return /* @__PURE__ */ jsx("div", { "data-testid": testId, ...station(NOOP2), style: { fontSize: u(17), color: u.dim, padding: `${u(4)}px 0` }, children: text4 });
+  function PageNote({ u: u2, text: text4, testId }) {
+    return /* @__PURE__ */ jsx("div", { "data-testid": testId, ...station(NOOP2), style: { fontSize: u2(17), color: u2.dim, padding: `${u2(4)}px 0` }, children: text4 });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-model.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-model.ts
   init_lang();
   init_merge();
   init_sport_store();
@@ -89416,7 +90182,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return [...g].map((c) => String.fromCodePoint(127462 + c.charCodeAt(0) - 65)).join("");
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_sport_store();
   init_merge();
   init_results_model();
@@ -89428,19 +90194,19 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var TV_U = scaleFor(false, true);
   var DESK_K = 7 / 6;
   var DESK_U = Object.assign((n) => Math.round(dp(n) * DESK_K), { tv: false, dim: TV2.dim });
-  function TvStandings({ g, rows, tt, follows, onOpen, rowAttrs, u = TV_U, rowText, crest }) {
+  function TvStandings({ g, rows, tt, follows, onOpen, rowAttrs, u: u2 = TV_U, rowText, crest }) {
     return /* @__PURE__ */ jsx("div", { "data-testid": `results-standings-${g.key}`, style: { width: "100%" }, children: rows === "loading" || rows.length === 0 ? /* @__PURE__ */ jsx(
       "div",
       {
         "data-testid": rows === "loading" ? "sport-standings-loading" : "sport-standings-empty",
         ...station(NOOP2, void 0, rowAttrs(0, 1)),
-        style: { ...sportCardStyle, padding: `${u(14)}px ${u(18)}px`, fontSize: u(17), color: TV2.muted },
+        style: { ...sportCardStyle, padding: `${u2(14)}px ${u2(18)}px`, fontSize: u2(17), color: TV2.muted },
         children: rows === "loading" ? tt("sportLoading") : tt("sportTableEmpty")
       }
     ) : /* @__PURE__ */ jsx(
       StandingsRows,
       {
-        u,
+        u: u2,
         ctx: { tt },
         testId: "sport-standings",
         rows,
@@ -89526,8 +90292,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [league, setLeague] = useState(null);
     const [tables, setTables] = useState({});
     const [drawer, setDrawer] = useState(false);
-    const u = useListScale(tv);
-    const sz = tv ? { head: u(20), name: u(17), crest: u(22), status: u(14), statusW: u(64), score: u(20), rowH: u(48), rowText: void 0, tableCrest: void 0 } : { head: dp(26), name: dp(24), crest: dp(30), status: dp(15), statusW: dp(96), score: dp(26), rowH: dp(62), rowText: 19, tableCrest: 24 };
+    const u2 = useListScale(tv);
+    const sz = tv ? { head: u2(20), name: u2(17), crest: u2(22), status: u2(14), statusW: u2(64), score: u2(20), rowH: u2(48), rowText: void 0, tableCrest: void 0 } : { head: dp(26), name: dp(24), crest: dp(30), status: dp(15), statusW: dp(96), score: dp(26), rowH: dp(62), rowText: 19, tableCrest: 24 };
     const forSport = useMemo(() => sport === "all" ? matches : matches.filter((m) => m.kind === sport), [matches, sport]);
     const { groups, liveCount, mineCount, followedCount } = useMemo(() => groupResults(forSport, filter, follows), [forSport, filter, follows]);
     const shown = useMemo(() => onlyLeague(groups, league), [groups, league]);
@@ -89540,8 +90306,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (!picked || !controller2) return;
       let cancelled = false;
       setTables((t) => t[picked.key] ? t : { ...t, [picked.key]: "loading" });
-      const cached2 = controller2.standings(picked.sport, picked.leagueId, picked.season);
-      const load3 = cached2 ? Promise.resolve(cached2) : controller2.loadStandings(picked.sport, picked.leagueId, picked.season);
+      const cached3 = controller2.standings(picked.sport, picked.leagueId, picked.season);
+      const load3 = cached3 ? Promise.resolve(cached3) : controller2.loadStandings(picked.sport, picked.leagueId, picked.season);
       void load3.then((rows) => {
         if (!cancelled) setTables((t) => t[picked.key] === "loading" ? { ...t, [picked.key]: rows ?? [] } : t);
       });
@@ -89596,14 +90362,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             /* @__PURE__ */ jsx("div", { "data-testid": `results-head-${g.key}`, style: { fontSize: sz.head, fontWeight: 600 }, children: g.round != null ? `${labels.get(g.key) ?? g.league} \xB7 ${tt("sportRound", { n: g.round })}` : labels.get(g.key) ?? g.league }),
             /* @__PURE__ */ jsx(TableButton, { testId: `results-table-${g.key}`, open: !!tables[g.key], onPress: () => toggleTable(g), tt, attrs: gnav.table })
           ] }),
-          g.matches.map((m, mi) => /* @__PURE__ */ jsxs("div", { "data-testid": `results-row-${m.id}`, ...station(() => onOpenMatch(m), void 0, gnav.row(mi)), style: { display: "grid", gridTemplateColumns: `${sz.statusW}px 1fr auto 1fr`, alignItems: "center", gap: u(10), minHeight: sz.rowH, boxSizing: "border-box", fontSize: sz.name, padding: `${u(10)}px ${u(12)}px`, ...sportCardStyle, borderRadius: u(10), cursor: "pointer" }, children: [
+          g.matches.map((m, mi) => /* @__PURE__ */ jsxs("div", { "data-testid": `results-row-${m.id}`, ...station(() => onOpenMatch(m), void 0, gnav.row(mi)), style: { display: "grid", gridTemplateColumns: `${sz.statusW}px 1fr auto 1fr`, alignItems: "center", gap: u2(10), minHeight: sz.rowH, boxSizing: "border-box", fontSize: sz.name, padding: `${u2(10)}px ${u2(12)}px`, ...sportCardStyle, borderRadius: u2(10), cursor: "pointer" }, children: [
             /* @__PURE__ */ jsx("span", { "data-testid": "results-status", style: { fontSize: sz.status, color: m.status === "live" ? TV2.live : TV2.dim }, children: matchStatusLabel(m, tt) ?? "" }),
-            /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u(8), justifyContent: "flex-end" }, children: [
+            /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u2(8), justifyContent: "flex-end" }, children: [
               m.home,
               /* @__PURE__ */ jsx(Crest, { name: m.home ?? "", colorKey: m.homeKey ?? "", src: m.homeCrest, size: sz.crest })
             ] }),
             /* @__PURE__ */ jsx(MatchScore, { match: m, size: "row", px: sz.score }),
-            /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u(8) }, children: [
+            /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: u2(8) }, children: [
               /* @__PURE__ */ jsx(Crest, { name: m.away ?? "", colorKey: m.awayKey ?? "", src: m.awayCrest, size: sz.crest }),
               m.away
             ] })
@@ -89615,11 +90381,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_sport_parts();
   init_sport_icons();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -89632,7 +90398,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_icons2();
   init_surface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-replays.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-replays.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_sport_model();
@@ -89643,44 +90409,44 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_icons2();
   init_surface();
   init_jsx_runtime_shim();
-  function ReplayTag2({ ctx, u = dp }) {
-    return /* @__PURE__ */ jsx("span", { "data-testid": "replay-tag", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", height: u(28), padding: `0 ${u(10)}px`, borderRadius: u(7), fontSize: u(14), fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" }, children: ctx.tt("sportReplay") });
+  function ReplayTag2({ ctx, u: u2 = dp }) {
+    return /* @__PURE__ */ jsx("span", { "data-testid": "replay-tag", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", height: u2(28), padding: `0 ${u2(10)}px`, borderRadius: u2(7), fontSize: u2(14), fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", background: TV2.s12, border: `1px solid ${TV2.lineCard}`, color: TV2.text, boxSizing: "border-box" }, children: ctx.tt("sportReplay") });
   }
   function SportReplays({ ctx, matches }) {
-    const u = useListScale();
+    const u2 = useListScale();
     useSpoilerVersion();
     if (matches.length === 0) return null;
-    return /* @__PURE__ */ jsxs("section", { "data-testid": "sport-replays", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u(14) }, children: [
+    return /* @__PURE__ */ jsxs("section", { "data-testid": "sport-replays", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u2(14) }, children: [
         /* @__PURE__ */ jsx("span", { style: sectionTitle, children: ctx.tt("sportReplays") }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(16), color: TV2.dim }, children: ctx.tt("sportReplaysSub") })
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(16), color: TV2.dim }, children: ctx.tt("sportReplaysSub") })
       ] }),
       matches.map((m) => {
         const best = rankedSources(m, ctx.overrides)[0] ?? null;
         const score = replayScoreText(m);
         const hidden3 = !!m.replayOf?.score && scoreHidden(m);
-        return /* @__PURE__ */ jsxs("div", { "data-testid": "sport-replay-row", "data-match-id": m.id, style: { ...sportCardStyle, display: "flex", alignItems: "center", gap: u(16), minHeight: u(48), boxSizing: "border-box", padding: `${u(12)}px ${u(16)}px`, borderLeft: `${u(6)}px solid ${leagueColor(m.leagueKey || m.kind)}` }, children: [
-          /* @__PURE__ */ jsx(ReplayTag2, { ctx, u }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: u(20), fontWeight: 700, width: u(76), flexShrink: 0, color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: formatClock2(m.start, ctx.locale) }),
+        return /* @__PURE__ */ jsxs("div", { "data-testid": "sport-replay-row", "data-match-id": m.id, style: { ...sportCardStyle, display: "flex", alignItems: "center", gap: u2(16), minHeight: u2(48), boxSizing: "border-box", padding: `${u2(12)}px ${u2(16)}px`, borderLeft: `${u2(6)}px solid ${leagueColor(m.leagueKey || m.kind)}` }, children: [
+          /* @__PURE__ */ jsx(ReplayTag2, { ctx, u: u2 }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: u2(20), fontWeight: 700, width: u2(76), flexShrink: 0, color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: formatClock2(m.start, ctx.locale) }),
           /* @__PURE__ */ jsxs("div", { ...station(() => ctx.openMatch(m), () => ctx.watch(m)), style: { flex: 1, minWidth: 0, cursor: "pointer" }, children: [
-            /* @__PURE__ */ jsx("div", { style: { fontSize: u(20), fontWeight: 600, ...ellipsis3 }, children: matchTitle(m) }),
-            /* @__PURE__ */ jsx("div", { "data-testid": "sport-replay-meta", style: { fontSize: u(15), color: TV2.muted, ...ellipsis3 }, children: [playedOnText(m, ctx.tt, ctx.locale), m.league || ctx.kindLabel(m.kind), best?.name].filter(Boolean).join(" \xB7 ") })
+            /* @__PURE__ */ jsx("div", { style: { fontSize: u2(20), fontWeight: 600, ...ellipsis3 }, children: matchTitle(m) }),
+            /* @__PURE__ */ jsx("div", { "data-testid": "sport-replay-meta", style: { fontSize: u2(15), color: TV2.muted, ...ellipsis3 }, children: [playedOnText(m, ctx.tt, ctx.locale), m.league || ctx.kindLabel(m.kind), best?.name].filter(Boolean).join(" \xB7 ") })
           ] }),
-          hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "sport-replay-score-hidden", "aria-label": ctx.tt("sportResultHidden"), style: { display: "inline-flex", alignItems: "center", gap: u(6), fontSize: u(20), fontWeight: 700, color: TV2.muted, flexShrink: 0 }, children: [
-            /* @__PURE__ */ jsx(SportIcons.Lock, { size: u(16) }),
+          hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "sport-replay-score-hidden", "aria-label": ctx.tt("sportResultHidden"), style: { display: "inline-flex", alignItems: "center", gap: u2(6), fontSize: u2(20), fontWeight: 700, color: TV2.muted, flexShrink: 0 }, children: [
+            /* @__PURE__ */ jsx(SportIcons.Lock, { size: u2(16) }),
             "\u2013"
           ] }) : null,
-          score ? /* @__PURE__ */ jsx("span", { "data-testid": "sport-replay-score", style: { fontSize: u(20), fontWeight: 700, fontVariantNumeric: "tabular-nums", color: TV2.muted, flexShrink: 0 }, children: score }) : null,
-          best ? /* @__PURE__ */ jsx("div", { "data-testid": "sport-replay-play", ...station(() => ctx.watch(m)), "aria-label": ctx.tt("sportWatch"), style: { width: u(52), height: u(52), minHeight: u(52), borderRadius: 999, background: TV2.s14, color: TV2.text, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Play, { size: u(20) }) }) : null
+          score ? /* @__PURE__ */ jsx("span", { "data-testid": "sport-replay-score", style: { fontSize: u2(20), fontWeight: 700, fontVariantNumeric: "tabular-nums", color: TV2.muted, flexShrink: 0 }, children: score }) : null,
+          best ? /* @__PURE__ */ jsx("div", { "data-testid": "sport-replay-play", ...station(() => ctx.watch(m)), "aria-label": ctx.tt("sportWatch"), style: { width: u2(52), height: u2(52), minHeight: u2(52), borderRadius: 999, background: TV2.s14, color: TV2.text, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Play, { size: u2(20) }) }) : null
         ] }, m.id);
       })
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/page-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/page-tabs.tsx
   init_react_shim();
   init_tv_ui();
   init_surface();
@@ -89695,9 +90461,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
     return [tab, set];
   }
-  function PageTabs({ u, scope, tabs, value, onChange }) {
+  function PageTabs({ u: u2, scope, tabs, value, onChange }) {
     if (tabs.length < 2) return null;
-    return /* @__PURE__ */ jsx("div", { "data-testid": "page-tabs", "data-row": "", role: "tablist", style: { display: "flex", alignItems: "flex-end", gap: u(u.tv ? 12 : 28), borderBottom: `1px solid ${TV2.s12}`, flexShrink: 0, overflowX: u.tv ? "visible" : "auto", paddingTop: u(4) }, children: tabs.map((t) => {
+    return /* @__PURE__ */ jsx("div", { "data-testid": "page-tabs", "data-row": "", role: "tablist", style: { display: "flex", alignItems: "flex-end", gap: u2(u2.tv ? 12 : 28), borderBottom: `1px solid ${TV2.s12}`, flexShrink: 0, overflowX: u2.tv ? "visible" : "auto", paddingTop: u2(4) }, children: tabs.map((t) => {
       const on = t.key === value;
       return /* @__PURE__ */ jsx(
         "div",
@@ -89706,8 +90472,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           ...station(() => onChange(t.key), void 0, { ...focusAttr("tab"), "data-f-down": `${scope} [data-tab-body] [data-f]`, ...on ? { "data-tab-active": "" } : null }),
           role: "tab",
           "aria-selected": on ? "true" : "false",
-          onFocus: u.tv && !on ? () => onChange(t.key) : void 0,
-          style: { padding: `${u(6)}px ${u(u.tv ? 12 : 4)}px ${u(10)}px`, fontSize: u(20), fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, color: on ? TV2.text : TV2.muted, borderBottom: `${u(4)}px solid ${on ? TV2.acc : "transparent"}`, marginBottom: -1 },
+          onFocus: u2.tv && !on ? () => onChange(t.key) : void 0,
+          style: { padding: `${u2(6)}px ${u2(u2.tv ? 12 : 4)}px ${u2(10)}px`, fontSize: u2(20), fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, color: on ? TV2.text : TV2.muted, borderBottom: `${u2(4)}px solid ${on ? TV2.acc : "transparent"}`, marginBottom: -1 },
           children: t.label
         },
         t.key
@@ -89735,7 +90501,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx("div", { ref, "data-tab-body": "", style: { display: "flex", flexDirection: "column", gap }, children });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_jsx_runtime_shim();
   function SportMatchday({ ctx, matches, dayFrom, replays = [] }) {
     const tv = useTvMode();
@@ -90012,7 +90778,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -90021,7 +90787,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_day_model();
   init_sport_ctx();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/follow-crest.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/follow-crest.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -90046,7 +90812,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, [matches]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
   init_score_model();
   init_sport_parts();
   init_sport_score();
@@ -90063,7 +90829,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const dayMatches = days[0]?.matches ?? [];
     const allMatches = useMemo(() => days.flatMap((d) => d?.matches ?? []), [days]);
     useBackfillFollowCrests(allMatches);
-    const u = useListScale();
+    const u2 = useListScale();
     const available2 = [...live2.length > 0 ? ["now"] : [], ...later.length > 0 ? ["plan"] : [], ...finished.length > 0 ? ["finished"] : []];
     const [tab, setTab] = usePageTab("feed", available2.length ? available2 : ["now"]);
     const tabbed = available2.length > 1;
@@ -90095,27 +90861,27 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           /* @__PURE__ */ jsx("div", { "data-testid": "feed-play", ...station(() => ctx.watch(m), void 0, focusAttr("on-accent")), "aria-label": ctx.tt("sportWatch"), style: { width: dp(56), height: dp(56), minHeight: dp(56), borderRadius: 999, background: TV2.acc, color: TV2.onAcc, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Play, { size: dp(22) }) })
         ] }, m.id))
       ] }) : null,
-      later.length > 0 && shows("plan") ? /* @__PURE__ */ jsxs("section", { "data-testid": "feed-plan", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
+      later.length > 0 && shows("plan") ? /* @__PURE__ */ jsxs("section", { "data-testid": "feed-plan", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
         tabbed ? null : /* @__PURE__ */ jsx("span", { style: sectionTitle, children: ctx.tt("sportEveningPlan") }),
-        /* @__PURE__ */ jsxs("div", { "data-testid": "feed-plan-body", style: { display: "flex", gap: u(20), alignItems: "flex-start" }, children: [
-          /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: u(10) }, children: later.map((m) => {
+        /* @__PURE__ */ jsxs("div", { "data-testid": "feed-plan-body", style: { display: "flex", gap: u2(20), alignItems: "flex-start" }, children: [
+          /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: u2(10) }, children: later.map((m) => {
             const reminded = ctx.isReminded(m);
             const best = m.sources[0];
-            return /* @__PURE__ */ jsxs("div", { "data-testid": "feed-plan-row", "data-focus-row": "", style: { ...sportCardStyle, display: "flex", alignItems: "center", gap: u(16), padding: `${u(12)}px ${u(16)}px` }, children: [
-              /* @__PURE__ */ jsx("div", { "data-testid": "feed-plan-check", ...station(() => ctx.toggleRemind(m)), role: "checkbox", "aria-checked": reminded ? "true" : "false", "aria-label": ctx.tt("sportRemindMe"), style: { width: u(34), height: u(34), minHeight: u(34), borderRadius: u(8), border: `2px solid ${reminded ? TV2.acc : TV2.lineStrong}`, background: reminded ? TV2.acc : "transparent", color: TV2.onAcc, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: u(20), cursor: "pointer", flexShrink: 0 }, children: reminded ? "\u2713" : "" }),
-              /* @__PURE__ */ jsx("span", { style: { fontSize: u(22), fontWeight: 700, width: u(84), flexShrink: 0 }, children: formatClock2(m.start, ctx.locale) }),
+            return /* @__PURE__ */ jsxs("div", { "data-testid": "feed-plan-row", "data-focus-row": "", style: { ...sportCardStyle, display: "flex", alignItems: "center", gap: u2(16), padding: `${u2(12)}px ${u2(16)}px` }, children: [
+              /* @__PURE__ */ jsx("div", { "data-testid": "feed-plan-check", ...station(() => ctx.toggleRemind(m)), role: "checkbox", "aria-checked": reminded ? "true" : "false", "aria-label": ctx.tt("sportRemindMe"), style: { width: u2(34), height: u2(34), minHeight: u2(34), borderRadius: u2(8), border: `2px solid ${reminded ? TV2.acc : TV2.lineStrong}`, background: reminded ? TV2.acc : "transparent", color: TV2.onAcc, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: u2(20), cursor: "pointer", flexShrink: 0 }, children: reminded ? "\u2713" : "" }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: u2(22), fontWeight: 700, width: u2(84), flexShrink: 0 }, children: formatClock2(m.start, ctx.locale) }),
               /* @__PURE__ */ jsxs("div", { ...station(() => ctx.openMatch(m), void 0, focusAttr("none")), style: { flex: 1, minWidth: 0, cursor: "pointer" }, children: [
-                /* @__PURE__ */ jsx("div", { style: { fontSize: u(20), fontWeight: 600, ...ellipsis3 }, children: matchTitle(m) }),
-                /* @__PURE__ */ jsx("div", { style: { fontSize: u(15), color: TV2.muted, ...ellipsis3 }, children: [m.league || ctx.kindLabel(m.kind), best?.name ?? ctx.tt("sportResultOnly")].join(" \xB7 ") })
+                /* @__PURE__ */ jsx("div", { style: { fontSize: u2(20), fontWeight: 600, ...ellipsis3 }, children: matchTitle(m) }),
+                /* @__PURE__ */ jsx("div", { style: { fontSize: u2(15), color: TV2.muted, ...ellipsis3 }, children: [m.league || ctx.kindLabel(m.kind), best?.name ?? ctx.tt("sportResultOnly")].join(" \xB7 ") })
               ] }),
-              followState(m, ctx.follows).any ? /* @__PURE__ */ jsx("span", { "data-testid": "feed-plan-fav", style: { color: TV2.acc, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(22), filled: true }) }) : null
+              followState(m, ctx.follows).any ? /* @__PURE__ */ jsx("span", { "data-testid": "feed-plan-fav", style: { color: TV2.acc, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(22), filled: true }) }) : null
             ] }, m.id);
           }) }),
-          /* @__PURE__ */ jsxs("div", { "data-testid": "sport-evening", style: { ...sportCardStyle, width: u(420), flexShrink: 0, padding: u(20), display: "flex", flexDirection: "column", gap: u(10) }, children: [
+          /* @__PURE__ */ jsxs("div", { "data-testid": "sport-evening", style: { ...sportCardStyle, width: u2(420), flexShrink: 0, padding: u2(20), display: "flex", flexDirection: "column", gap: u2(10) }, children: [
             /* @__PURE__ */ jsx("span", { style: overline, children: ctx.tt("sportYourEvening") }),
-            /* @__PURE__ */ jsx("span", { style: { fontSize: u(20), fontWeight: 600 }, children: ctx.tt("sportEveningCount", { n: planned.length }) }),
-            /* @__PURE__ */ jsx("span", { style: { fontSize: u(15), color: TV2.muted }, children: `${ctx.tt("sportKickoffAlert")}: ${alertLabel(ctx)}` }),
-            planned.map((m) => /* @__PURE__ */ jsxs("div", { "data-testid": "evening-row", style: { display: "flex", alignItems: "center", gap: u(10), fontSize: u(16) }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: u2(20), fontWeight: 600 }, children: ctx.tt("sportEveningCount", { n: planned.length }) }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: u2(15), color: TV2.muted }, children: `${ctx.tt("sportKickoffAlert")}: ${alertLabel(ctx)}` }),
+            planned.map((m) => /* @__PURE__ */ jsxs("div", { "data-testid": "evening-row", style: { display: "flex", alignItems: "center", gap: u2(10), fontSize: u2(16) }, children: [
               /* @__PURE__ */ jsx("span", { style: { fontWeight: 700 }, children: formatClock2(m.start, ctx.locale) }),
               /* @__PURE__ */ jsx("span", { style: { ...ellipsis3, flex: 1 }, children: matchTitle(m) }),
               clash.has(m.id) ? /* @__PURE__ */ jsxs("span", { "data-testid": "evening-clash", title: ctx.tt("sportClash"), style: { color: "#fbbf24" }, children: [
@@ -90126,11 +90892,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           ] })
         ] })
       ] }) : null,
-      finished.length > 0 && shows("finished") ? /* @__PURE__ */ jsxs("section", { "data-testid": "feed-finished", style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
+      finished.length > 0 && shows("finished") ? /* @__PURE__ */ jsxs("section", { "data-testid": "feed-finished", style: { display: "flex", flexDirection: "column", gap: u2(12) }, children: [
         tabbed ? null : /* @__PURE__ */ jsx("span", { style: sectionTitle, children: ctx.tt("sportFinished") }),
-        /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: u(12) }, children: finished.map((m) => /* @__PURE__ */ jsxs("div", { ...station(() => ctx.openMatch(m), void 0, focusAttr("card")), style: { ...sportCardStyle, padding: `${u(12)}px ${u(16)}px`, display: "flex", alignItems: "center", gap: u(10), fontSize: u(17), cursor: "pointer" }, children: [
+        /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: u2(12) }, children: finished.map((m) => /* @__PURE__ */ jsxs("div", { ...station(() => ctx.openMatch(m), void 0, focusAttr("card")), style: { ...sportCardStyle, padding: `${u2(12)}px ${u2(16)}px`, display: "flex", alignItems: "center", gap: u2(10), fontSize: u2(17), cursor: "pointer" }, children: [
           /* @__PURE__ */ jsx("span", { style: { ...ellipsis3, flex: 1 }, children: matchTitle(m) }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: u(14), color: TV2.dim }, children: scoreText(m) ?? ctx.tt("sportEnded") })
+          /* @__PURE__ */ jsx("span", { style: { fontSize: u2(14), color: TV2.dim }, children: scoreText(m) ?? ctx.tt("sportEnded") })
         ] }, m.id)) })
       ] }) : null
     ] });
@@ -90174,7 +90940,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -90185,7 +90951,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_sport_ctx();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/follow-record.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/follow-record.ts
   init_supporter();
   init_sport_store();
   function toggleFollowRecord(ctx, follow, name = follow.name) {
@@ -90198,7 +90964,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ctx.nav.toast(ctx.tt(on ? "sportRecordOn" : "sportRecordOff", { name }));
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
   init_score_model();
   init_sport_parts();
   init_sport_icons2();
@@ -90265,27 +91031,27 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   }
   function FollowRow({ ctx, follow, days }) {
     const following = isFollowing(ctx.follows, follow);
-    const u = useListScale();
+    const u2 = useListScale();
     const next = nextMatchFor(follow, days, ctx.now);
     const info = followNext(ctx, follow, next);
     const crest = crestForFollow(follow, days.flatMap((d) => d?.matches ?? []));
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "follow-row", "data-focus-row": "", "data-following": following ? "1" : "0", style: { ...sportCardStyle, minHeight: u(88), display: "flex", alignItems: "center", gap: u(16), padding: `${u(10)}px ${u(12)}px ${u(10)}px ${u(16)}px`, opacity: following ? 1 : 0.55, boxSizing: "border-box" }, children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "follow-open", ...station(() => openFollowPage(ctx, follow, days.flatMap((d) => d?.matches ?? [])), void 0, focusAttr("none")), "aria-label": ctx.tt("sportTeamOpen", { name: follow.name }), style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: u(16), cursor: "pointer", borderRadius: u(10) }, children: [
-        /* @__PURE__ */ jsx(Crest, { name: follow.name, colorKey: follow.key, size: u(56), src: crest }),
-        /* @__PURE__ */ jsxs("div", { style: { width: u(210), flexShrink: 0, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(21), fontWeight: 600, ...ellipsis3 }, children: follow.name }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(14), color: TV2.dim, ...ellipsis3 }, children: ctx.kindLabel(follow.sport) })
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "follow-row", "data-focus-row": "", "data-following": following ? "1" : "0", style: { ...sportCardStyle, minHeight: u2(88), display: "flex", alignItems: "center", gap: u2(16), padding: `${u2(10)}px ${u2(12)}px ${u2(10)}px ${u2(16)}px`, opacity: following ? 1 : 0.55, boxSizing: "border-box" }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "follow-open", ...station(() => openFollowPage(ctx, follow, days.flatMap((d) => d?.matches ?? [])), void 0, focusAttr("none")), "aria-label": ctx.tt("sportTeamOpen", { name: follow.name }), style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: u2(16), cursor: "pointer", borderRadius: u2(10) }, children: [
+        /* @__PURE__ */ jsx(Crest, { name: follow.name, colorKey: follow.key, size: u2(56), src: crest }),
+        /* @__PURE__ */ jsxs("div", { style: { width: u2(210), flexShrink: 0, minWidth: 0 }, children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(21), fontWeight: 600, ...ellipsis3 }, children: follow.name }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(14), color: TV2.dim, ...ellipsis3 }, children: ctx.kindLabel(follow.sport) })
         ] }),
         /* @__PURE__ */ jsx("div", { "data-testid": "follow-next", "data-live": info?.live ? "1" : "0", style: { flex: 1, minWidth: 0 }, children: info ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(20), fontWeight: 700, fontVariantNumeric: "tabular-nums", color: info.live ? TV2.liveText : TV2.text, ...ellipsis3 }, children: info.when }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(16), color: TV2.muted, ...ellipsis3 }, children: info.what })
-        ] }) : /* @__PURE__ */ jsx("div", { style: { fontSize: u(16), color: TV2.dim, ...ellipsis3 }, children: ctx.tt("sportNoUpcoming") }) })
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(20), fontWeight: 700, fontVariantNumeric: "tabular-nums", color: info.live ? TV2.liveText : TV2.text, ...ellipsis3 }, children: info.when }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(16), color: TV2.muted, ...ellipsis3 }, children: info.what })
+        ] }) : /* @__PURE__ */ jsx("div", { style: { fontSize: u2(16), color: TV2.dim, ...ellipsis3 }, children: ctx.tt("sportNoUpcoming") }) })
       ] }),
       following ? (
         // Spela in lagets/ligans matcher (auto-record.ts, Plus).
-        /* @__PURE__ */ jsx("div", { "data-testid": "follow-record", ...station(() => toggleFollowRecord(ctx, follow)), "aria-pressed": follow.record ? "true" : "false", "aria-label": ctx.tt("sportRecordFor", { name: follow.name }), style: { width: u(56), height: u(56), minHeight: u(56), borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: follow.record ? "rgba(229,72,77,0.22)" : TV2.s12, color: follow.record ? "#ff6b6f" : TV2.text, cursor: "pointer" }, children: /* @__PURE__ */ jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: u(22), height: u(22), children: /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "6.5", fill: "currentColor" }) }) })
+        /* @__PURE__ */ jsx("div", { "data-testid": "follow-record", ...station(() => toggleFollowRecord(ctx, follow)), "aria-pressed": follow.record ? "true" : "false", "aria-label": ctx.tt("sportRecordFor", { name: follow.name }), style: { width: u2(56), height: u2(56), minHeight: u2(56), borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: follow.record ? "rgba(229,72,77,0.22)" : TV2.s12, color: follow.record ? "#ff6b6f" : TV2.text, cursor: "pointer" }, children: /* @__PURE__ */ jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: u2(22), height: u2(22), children: /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "6.5", fill: "currentColor" }) }) })
       ) : null,
-      /* @__PURE__ */ jsx("div", { "data-testid": "follow-heart", ...station(() => toggleFollow(follow)), "aria-pressed": following ? "true" : "false", "aria-label": following ? ctx.tt("sportFollowingName", { name: follow.name }) : ctx.tt("sportFollowName", { name: follow.name }), style: { width: u(56), height: u(56), minHeight: u(56), borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: following ? TV2.accMix(22) : TV2.s12, color: following ? TV2.acc : TV2.text, cursor: "pointer" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(24), filled: following }) })
+      /* @__PURE__ */ jsx("div", { "data-testid": "follow-heart", ...station(() => toggleFollow(follow)), "aria-pressed": following ? "true" : "false", "aria-label": following ? ctx.tt("sportFollowingName", { name: follow.name }) : ctx.tt("sportFollowName", { name: follow.name }), style: { width: u2(56), height: u2(56), minHeight: u2(56), borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: following ? TV2.accMix(22) : TV2.s12, color: following ? TV2.acc : TV2.text, cursor: "pointer" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(24), filled: following }) })
     ] });
   }
   function HeartMark({ on }) {
@@ -90384,7 +91150,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
   init_plugin_sdk();
   init_react_shim();
   init_live_tv_data();
@@ -90396,7 +91162,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_surface();
   init_phone_sport_sheet();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/match-info-text.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/match-info-text.ts
   init_sport_store();
   var FOUR_HOURS = 4 * 36e5;
   function eventLabel(e, tt) {
@@ -90433,7 +91199,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     setSportSettings({ goalAlertMatches: current6 });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/use-fixture-detail.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/use-fixture-detail.ts
   init_react_shim();
   init_results_controller();
   init_live_poller();
@@ -90469,7 +91235,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { detail, state: detail || done ? "ready" : "loading" };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/match-info-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/match-info-pages.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
@@ -90480,137 +91246,137 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var NOOP3 = () => {
   };
   var sideName = (match, side3) => side3 === "home" ? match.home ?? "" : side3 === "away" ? match.away ?? "" : "";
-  function EventIcon({ u, row }) {
-    if (row.marker === "yellow" || row.marker === "red") return /* @__PURE__ */ jsx("span", { style: { color: row.marker === "red" ? "#ef4444" : "#facc15", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Card, { size: u(20) }) });
-    return /* @__PURE__ */ jsx("span", { style: { color: TV2.text, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Ball, { size: u(22) }) });
+  function EventIcon({ u: u2, row }) {
+    if (row.marker === "yellow" || row.marker === "red") return /* @__PURE__ */ jsx("span", { style: { color: row.marker === "red" ? "#ef4444" : "#facc15", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Card, { size: u2(20) }) });
+    return /* @__PURE__ */ jsx("span", { style: { color: TV2.text, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Ball, { size: u2(22) }) });
   }
-  function EventCard({ u, row, match, ctx }) {
+  function EventCard({ u: u2, row, match, ctx }) {
     const end = row.align === "end";
     const detail = [eventLabel(row.event, ctx.tt), row.assist ? ctx.tt("sportAssist", { name: row.assist }) : null, sideName(match, row.event.side) || null].filter(Boolean).join(" \xB7 ");
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-event", "data-align": row.align, ...station(NOOP3), style: { ...rowCard(u), display: "flex", flexDirection: end ? "row-reverse" : "row", alignItems: "center", gap: u(16), padding: `${u(14)}px ${u(22)}px`, textAlign: end ? "right" : "left" }, children: [
-      /* @__PURE__ */ jsx("span", { style: { width: u(44), flexShrink: 0, fontSize: u(19), fontWeight: 700, color: TV2.accText, fontVariantNumeric: "tabular-nums", textAlign: end ? "right" : "left" }, children: row.minute }),
-      /* @__PURE__ */ jsx(EventIcon, { u, row }),
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-event", "data-align": row.align, ...station(NOOP3), style: { ...rowCard(u2), display: "flex", flexDirection: end ? "row-reverse" : "row", alignItems: "center", gap: u2(16), padding: `${u2(14)}px ${u2(22)}px`, textAlign: end ? "right" : "left" }, children: [
+      /* @__PURE__ */ jsx("span", { style: { width: u2(44), flexShrink: 0, fontSize: u2(19), fontWeight: 700, color: TV2.accText, fontVariantNumeric: "tabular-nums", textAlign: end ? "right" : "left" }, children: row.minute }),
+      /* @__PURE__ */ jsx(EventIcon, { u: u2, row }),
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(19), fontWeight: 700, ...ellipsis11 }, children: row.player ?? eventLabel(row.event, ctx.tt) }),
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(15), color: TV2.muted, ...ellipsis11 }, children: detail })
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(19), fontWeight: 700, ...ellipsis11 }, children: row.player ?? eventLabel(row.event, ctx.tt) }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(15), color: TV2.muted, ...ellipsis11 }, children: detail })
       ] })
     ] });
   }
-  function EventsPage({ u, match, ctx, detail, hidden: hidden3 = false }) {
+  function EventsPage({ u: u2, match, ctx, detail, hidden: hidden3 = false }) {
     const { lang, locale } = useTvText();
     const controller2 = useResultsController();
     const rows = detail ? eventRows(detail.events) : [];
     const bars = detail ? statBars(detail.stats) : [];
     const rate = controller2 ? rateLine(controller2.status(match.kind), ctx.tt, { lang, locale }) : null;
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportEvents") }),
-      rows.length === 0 ? /* @__PURE__ */ jsx("div", { "data-testid": hidden3 ? "mc-events-hidden" : "mc-no-events", style: { fontSize: u(17), color: u.dim }, children: hidden3 ? ctx.tt("sportEventsHidden") : detail ? ctx.tt("sportNoEvents") : ctx.tt("sportDetailLoading") }) : null,
-      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: u(10) }, children: rows.map((r) => /* @__PURE__ */ jsx(EventCard, { u, row: r, match, ctx }, r.index)) }),
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportEvents") }),
+      rows.length === 0 ? /* @__PURE__ */ jsx("div", { "data-testid": hidden3 ? "mc-events-hidden" : "mc-no-events", style: { fontSize: u2(17), color: u2.dim }, children: hidden3 ? ctx.tt("sportEventsHidden") : detail ? ctx.tt("sportNoEvents") : ctx.tt("sportDetailLoading") }) : null,
+      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: rows.map((r) => /* @__PURE__ */ jsx(EventCard, { u: u2, row: r, match, ctx }, r.index)) }),
       bars.length > 0 ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportStats") }),
-        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: u(14) }, children: bars.map((b) => /* @__PURE__ */ jsxs("div", { "data-testid": "mc-stat", ...station(NOOP3), style: { display: "flex", flexDirection: "column", gap: u(6) }, children: [
-          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u(10), fontSize: u(17) }, children: [
+        /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportStats") }),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: u2(14) }, children: bars.map((b) => /* @__PURE__ */ jsxs("div", { "data-testid": "mc-stat", ...station(NOOP3), style: { display: "flex", flexDirection: "column", gap: u2(6) }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u2(10), fontSize: u2(17) }, children: [
             /* @__PURE__ */ jsx("span", { style: { fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: b.home }),
             /* @__PURE__ */ jsx("span", { style: { flex: 1, textAlign: "center", color: TV2.muted }, children: statLabel(b.label, ctx.tt) }),
             /* @__PURE__ */ jsx("span", { style: { fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: b.away })
           ] }),
-          /* @__PURE__ */ jsxs("div", { "aria-hidden": "true", style: { display: "flex", gap: u(6), height: u(6) }, children: [
-            /* @__PURE__ */ jsx("span", { "data-bar": "home", style: { flex: `${b.homeShare} 1 0`, borderRadius: u(3), background: TV2.acc } }),
-            /* @__PURE__ */ jsx("span", { "data-bar": "away", style: { flex: `${1 - b.homeShare} 1 0`, borderRadius: u(3), background: "rgba(243,244,248,0.45)" } })
+          /* @__PURE__ */ jsxs("div", { "aria-hidden": "true", style: { display: "flex", gap: u2(6), height: u2(6) }, children: [
+            /* @__PURE__ */ jsx("span", { "data-bar": "home", style: { flex: `${b.homeShare} 1 0`, borderRadius: u2(3), background: TV2.acc } }),
+            /* @__PURE__ */ jsx("span", { "data-bar": "away", style: { flex: `${1 - b.homeShare} 1 0`, borderRadius: u2(3), background: "rgba(243,244,248,0.45)" } })
           ] })
         ] }, b.label)) })
       ] }) : null,
-      rate ? /* @__PURE__ */ jsx("div", { "data-testid": "sport-rate-line", style: { fontSize: u(14), color: u.dim }, children: rate.text }) : null
+      rate ? /* @__PURE__ */ jsx("div", { "data-testid": "sport-rate-line", style: { fontSize: u2(14), color: u2.dim }, children: rate.text }) : null
     ] });
   }
-  function PlayerCard({ u, side: side3, player, onPick }) {
+  function PlayerCard({ u: u2, side: side3, player, onPick }) {
     const end = side3 === "away";
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-player", "data-side": side3, ...station(onPick), style: { ...rowCard(u), display: "flex", flexDirection: end ? "row-reverse" : "row", alignItems: "center", gap: u(12), padding: `${u(12)}px ${u(14)}px`, cursor: "pointer", textAlign: end ? "right" : "left", minWidth: 0 }, children: [
-      /* @__PURE__ */ jsx(PlayerAvatar, { u, name: player.name }),
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-player", "data-side": side3, ...station(onPick), style: { ...rowCard(u2), display: "flex", flexDirection: end ? "row-reverse" : "row", alignItems: "center", gap: u2(12), padding: `${u2(12)}px ${u2(14)}px`, cursor: "pointer", textAlign: end ? "right" : "left", minWidth: 0 }, children: [
+      /* @__PURE__ */ jsx(PlayerAvatar, { u: u2, name: player.name }),
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(18), fontWeight: 700, ...ellipsis11 }, children: player.name }),
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(15), color: TV2.muted }, children: player.number ?? "" })
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(18), fontWeight: 700, ...ellipsis11 }, children: player.name }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(15), color: TV2.muted }, children: player.number ?? "" })
       ] })
     ] });
   }
-  function PairGrid({ u, home, away, onPick, sub }) {
+  function PairGrid({ u: u2, home, away, onPick, sub }) {
     const n = Math.max(home.length, away.length);
     const cells = [];
     for (let i = 0; i < n; i += 1) {
       const h = home[i];
       const a = away[i];
-      cells.push(h ? /* @__PURE__ */ jsx(PlayerCard, { u, side: "home", player: h, onPick: () => onPick({ side: "home", player: h, sub }) }, `h${i}`) : /* @__PURE__ */ jsx("span", {}, `h${i}`));
-      cells.push(a ? /* @__PURE__ */ jsx(PlayerCard, { u, side: "away", player: a, onPick: () => onPick({ side: "away", player: a, sub }) }, `a${i}`) : /* @__PURE__ */ jsx("span", {}, `a${i}`));
+      cells.push(h ? /* @__PURE__ */ jsx(PlayerCard, { u: u2, side: "home", player: h, onPick: () => onPick({ side: "home", player: h, sub }) }, `h${i}`) : /* @__PURE__ */ jsx("span", {}, `h${i}`));
+      cells.push(a ? /* @__PURE__ */ jsx(PlayerCard, { u: u2, side: "away", player: a, onPick: () => onPick({ side: "away", player: a, sub }) }, `a${i}`) : /* @__PURE__ */ jsx("span", {}, `a${i}`));
     }
-    return /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: u(10) }, children: cells });
+    return /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: u2(10) }, children: cells });
   }
-  function LineupsPage({ u, ctx, detail, onPick }) {
+  function LineupsPage({ u: u2, ctx, detail, onPick }) {
     const groups = detail ? lineupGroups(detail.lineups) : [];
     const subs = (side3) => detail?.lineups.find((l) => l.side === side3)?.subs ?? [];
     const hasSubs = subs("home").length > 0 || subs("away").length > 0;
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportPickPlayer") }),
-      groups.map((g) => /* @__PURE__ */ jsxs("section", { "data-testid": `mc-lineup-${g.group}`, style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-        /* @__PURE__ */ jsx(Overline, { u, center: true, children: positionLabel(g.group, ctx.tt) }),
-        /* @__PURE__ */ jsx(PairGrid, { u, home: g.home, away: g.away, onPick, sub: false })
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportPickPlayer") }),
+      groups.map((g) => /* @__PURE__ */ jsxs("section", { "data-testid": `mc-lineup-${g.group}`, style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+        /* @__PURE__ */ jsx(Overline, { u: u2, center: true, children: positionLabel(g.group, ctx.tt) }),
+        /* @__PURE__ */ jsx(PairGrid, { u: u2, home: g.home, away: g.away, onPick, sub: false })
       ] }, g.group)),
-      hasSubs ? /* @__PURE__ */ jsxs("section", { "data-testid": "mc-lineup-subs", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-        /* @__PURE__ */ jsx(Overline, { u, center: true, children: ctx.tt("sportSubs") }),
-        /* @__PURE__ */ jsx(PairGrid, { u, home: subs("home"), away: subs("away"), onPick, sub: true })
+      hasSubs ? /* @__PURE__ */ jsxs("section", { "data-testid": "mc-lineup-subs", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+        /* @__PURE__ */ jsx(Overline, { u: u2, center: true, children: ctx.tt("sportSubs") }),
+        /* @__PURE__ */ jsx(PairGrid, { u: u2, home: subs("home"), away: subs("away"), onPick, sub: true })
       ] }) : null
     ] });
   }
-  function FactRow({ u, label, value }) {
-    return /* @__PURE__ */ jsxs("div", { ...station(NOOP3), style: { ...rowCard(u), display: "flex", alignItems: "center", gap: u(12), minHeight: u(60), padding: `0 ${u(20)}px` }, children: [
-      /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: u(17), color: TV2.muted }, children: label }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: u(18), fontWeight: 700 }, children: value })
+  function FactRow({ u: u2, label, value }) {
+    return /* @__PURE__ */ jsxs("div", { ...station(NOOP3), style: { ...rowCard(u2), display: "flex", alignItems: "center", gap: u2(12), minHeight: u2(60), padding: `0 ${u2(20)}px` }, children: [
+      /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: u2(17), color: TV2.muted }, children: label }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: u2(18), fontWeight: 700 }, children: value })
     ] });
   }
-  function PlayerPage({ u, match, ctx, detail, picked }) {
+  function PlayerPage({ u: u2, match, ctx, detail, picked }) {
     const p = picked.player;
     const facts = playerMatchFacts(p.name, detail?.events ?? []);
     const group = positionGroup(p.pos);
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-player-profile", style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(18) }, children: [
-        /* @__PURE__ */ jsx(PlayerAvatar, { u, name: p.name, photo: p.photo, size: u(96) }),
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-player-profile", style: { display: "flex", flexDirection: "column", gap: u2(12) }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u2(18) }, children: [
+        /* @__PURE__ */ jsx(PlayerAvatar, { u: u2, name: p.name, photo: p.photo, size: u2(96) }),
         /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(28), fontWeight: 700, ...ellipsis11 }, children: p.name }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), color: TV2.muted }, children: [p.number != null ? `#${p.number}` : null, sideName(match, picked.side)].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(28), fontWeight: 700, ...ellipsis11 }, children: p.name }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), color: TV2.muted }, children: [p.number != null ? `#${p.number}` : null, sideName(match, picked.side)].filter(Boolean).join(" \xB7 ") })
         ] })
       ] }),
-      p.number != null ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerNumber"), value: p.number }) : null,
-      /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerPosition"), value: picked.sub ? `${positionLabel(group, ctx.tt)} \xB7 ${ctx.tt("sportPlayerSub")}` : positionLabel(group, ctx.tt) }),
-      /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerTeam"), value: sideName(match, picked.side) }),
+      p.number != null ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerNumber"), value: p.number }) : null,
+      /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerPosition"), value: picked.sub ? `${positionLabel(group, ctx.tt)} \xB7 ${ctx.tt("sportPlayerSub")}` : positionLabel(group, ctx.tt) }),
+      /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerTeam"), value: sideName(match, picked.side) }),
       facts.goals + facts.assists + facts.yellow + facts.red > 0 ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportPlayerThisMatch") }),
-        facts.goals > 0 ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerGoals"), value: facts.goals }) : null,
-        facts.assists > 0 ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerAssists"), value: facts.assists }) : null,
-        facts.yellow > 0 ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerYellow"), value: facts.yellow }) : null,
-        facts.red > 0 ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportPlayerRed"), value: facts.red }) : null
+        /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportPlayerThisMatch") }),
+        facts.goals > 0 ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerGoals"), value: facts.goals }) : null,
+        facts.assists > 0 ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerAssists"), value: facts.assists }) : null,
+        facts.yellow > 0 ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerYellow"), value: facts.yellow }) : null,
+        facts.red > 0 ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportPlayerRed"), value: facts.red }) : null
       ] }) : null
     ] });
   }
-  function VenuePage({ u, ctx, name, city, image }) {
+  function VenuePage({ u: u2, ctx, name, city, image }) {
     const url = image ? getPluginHttpAssetUrl("/api/m3u-logo", image) : null;
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-venue", style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-venue", style: { display: "flex", flexDirection: "column", gap: u2(12) }, children: [
       url ? /* @__PURE__ */ jsx("img", { "data-testid": "mc-venue-image", src: url, alt: "", onError: (e) => {
         e.currentTarget.style.display = "none";
-      }, style: { width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: u(14) } }) : null,
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(12) }, children: [
-        /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Pin, { size: u(26) }) }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(26), fontWeight: 700 }, children: name })
+      }, style: { width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: u2(14) } }) : null,
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u2(12) }, children: [
+        /* @__PURE__ */ jsx("span", { style: { color: TV2.muted, display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Pin, { size: u2(26) }) }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(26), fontWeight: 700 }, children: name })
       ] }),
-      city ? /* @__PURE__ */ jsx(FactRow, { u, label: ctx.tt("sportVenueCity"), value: city }) : null,
-      !city && !url ? /* @__PURE__ */ jsx("div", { ...station(NOOP3), style: { fontSize: u(16), color: u.dim }, children: ctx.tt("sportVenueOnly") }) : null
+      city ? /* @__PURE__ */ jsx(FactRow, { u: u2, label: ctx.tt("sportVenueCity"), value: city }) : null,
+      !city && !url ? /* @__PURE__ */ jsx("div", { ...station(NOOP3), style: { fontSize: u2(16), color: u2.dim }, children: ctx.tt("sportVenueOnly") }) : null
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
   init_jsx_runtime_shim();
   var parentOf = (p) => p.kind === "player" ? { kind: "lineups" } : null;
   var SLIDE_CSS = "@keyframes lumio-sport-mi-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }";
   function MatchInfoDrawer({ ctx, match, onClose, phone = false }) {
-    const u = scaleFor(phone, useTvMode());
+    const u2 = scaleFor(phone, useTvMode());
     const platform = usePhonePlatform();
     const rootRef = useRef(null);
     const openerRef = useRef(null);
@@ -90659,64 +91425,64 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const goalAlertOn = !!ctx.settings.goalAlertMatches?.[match.id];
     const summary = detail ? eventSummary(detail.events) : null;
     const leagueTarget = leagueTargetFromMatch(match);
-    const bell = covered2 && st === "live" ? /* @__PURE__ */ jsx(IconBtn, { u, testId: "mc-goal-alert", on: goalAlertOn, label: ctx.tt("sportGoalAlert"), onPress: () => toggleGoalAlert(match), children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u(20) }) }) : ranked.length > 0 && st !== "finished" ? /* @__PURE__ */ jsx(IconBtn, { u, testId: "mc-remind", on: ctx.isReminded(match), label: ctx.isReminded(match) ? ctx.tt("sportReminded") : ctx.tt("sportRemindMe"), onPress: () => ctx.toggleRemind(match), children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u(20) }) }) : null;
+    const bell = covered2 && st === "live" ? /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "mc-goal-alert", on: goalAlertOn, label: ctx.tt("sportGoalAlert"), onPress: () => toggleGoalAlert(match), children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u2(20) }) }) : ranked.length > 0 && st !== "finished" ? /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "mc-remind", on: ctx.isReminded(match), label: ctx.isReminded(match) ? ctx.tt("sportReminded") : ctx.tt("sportRemindMe"), onPress: () => ctx.toggleRemind(match), children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u2(20) }) }) : null;
     const main = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "mc-top", style: { display: "flex", alignItems: "center", gap: u(12) }, children: [
-        /* @__PURE__ */ jsx(StatusPill, { u, match, ctx }),
-        leagueTarget.ref ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-context", ...station(() => ctx.openLeague(leagueTarget)), "aria-label": ctx.tt("sportLeagueOpen", { name: match.league }), style: { flex: 1, minWidth: 0, fontSize: u(17), color: TV2.muted, cursor: "pointer", borderRadius: u(8), ...ellipsis11 }, children: context }) : /* @__PURE__ */ jsx("span", { "data-testid": "mc-context", style: { flex: 1, minWidth: 0, fontSize: u(17), color: TV2.muted, ...ellipsis11 }, children: context }),
-        match.leagueKey ? /* @__PURE__ */ jsx(IconBtn, { u, testId: "mc-follow-league", on: fs.league, label: fs.league ? ctx.tt("sportFollowingName", { name: match.league }) : ctx.tt("sportFollowName", { name: match.league }), onPress: () => toggleFollow({ sport: match.kind, kind: "league", key: match.leagueKey, name: match.league }), children: /* @__PURE__ */ jsx("span", { style: { color: "#fff", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(20), filled: fs.league }) }) }) : null,
+      /* @__PURE__ */ jsxs("div", { "data-testid": "mc-top", style: { display: "flex", alignItems: "center", gap: u2(12) }, children: [
+        /* @__PURE__ */ jsx(StatusPill, { u: u2, match, ctx }),
+        leagueTarget.ref ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-context", ...station(() => ctx.openLeague(leagueTarget)), "aria-label": ctx.tt("sportLeagueOpen", { name: match.league }), style: { flex: 1, minWidth: 0, fontSize: u2(17), color: TV2.muted, cursor: "pointer", borderRadius: u2(8), ...ellipsis11 }, children: context }) : /* @__PURE__ */ jsx("span", { "data-testid": "mc-context", style: { flex: 1, minWidth: 0, fontSize: u2(17), color: TV2.muted, ...ellipsis11 }, children: context }),
+        match.leagueKey ? /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "mc-follow-league", on: fs.league, label: fs.league ? ctx.tt("sportFollowingName", { name: match.league }) : ctx.tt("sportFollowName", { name: match.league }), onPress: () => toggleFollow({ sport: match.kind, kind: "league", key: match.leagueKey, name: match.league }), children: /* @__PURE__ */ jsx("span", { style: { color: "#fff", display: "inline-flex" }, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(20), filled: fs.league }) }) }) : null,
         bell,
-        phone ? null : /* @__PURE__ */ jsx(IconBtn, { u, testId: "mc-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u(20) }) })
+        phone ? null : /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "mc-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u2(20) }) })
       ] }),
-      /* @__PURE__ */ jsx(TeamsHeader, { u, match, ctx, onOpenTeam: (side3) => {
+      /* @__PURE__ */ jsx(TeamsHeader, { u: u2, match, ctx, onOpenTeam: (side3) => {
         const t = teamTargetFromMatch(match, side3);
         if (t) ctx.openTeam(t);
       } }),
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportWatchMatch") }),
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportWatchMatch") }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
         ranked.map((s, i) => {
           const on = i === index2;
-          return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-source", "data-selected": on ? "1" : "0", ...station(() => setSelected(i), void 0, i === 0 ? { "data-init": "" } : void 0), style: { ...rowCard(u), display: "flex", alignItems: "center", gap: u(16), padding: `${u(12)}px ${u(18)}px`, cursor: "pointer", background: on ? TV2.acc : rowCard(u).background, color: TV2.text, border: `1px solid ${on ? TV2.acc : TV2.lineCard}` }, children: [
-            /* @__PURE__ */ jsx(ChannelArt, { channel: sourceChannel(s), style: { width: u(64), height: u(42), flexShrink: 0 }, radius: u(8) }),
+          return /* @__PURE__ */ jsxs("div", { "data-testid": "mc-source", "data-selected": on ? "1" : "0", ...station(() => setSelected(i), void 0, i === 0 ? { "data-init": "" } : void 0), style: { ...rowCard(u2), display: "flex", alignItems: "center", gap: u2(16), padding: `${u2(12)}px ${u2(18)}px`, cursor: "pointer", background: on ? TV2.acc : rowCard(u2).background, color: TV2.text, border: `1px solid ${on ? TV2.acc : TV2.lineCard}` }, children: [
+            /* @__PURE__ */ jsx(ChannelArt, { channel: sourceChannel(s), style: { width: u2(64), height: u2(42), flexShrink: 0 }, radius: u2(8) }),
             /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: u(19), fontWeight: 700, ...ellipsis11 }, children: s.name }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: u(15), opacity: 0.7, ...ellipsis11 }, children: ctx.playlistName(s.sourceId) })
+              /* @__PURE__ */ jsx("div", { style: { fontSize: u2(19), fontWeight: 700, ...ellipsis11 }, children: s.name }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: u2(15), opacity: 0.7, ...ellipsis11 }, children: ctx.playlistName(s.sourceId) })
             ] }),
-            override && i === 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(14), fontWeight: 600 }, children: ctx.tt("sportYourChoice") }) : null,
-            s.quality ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(16), fontWeight: 800, minWidth: u(44), textAlign: "center" }, children: s.quality }) : null,
-            i === 0 && ranked.length > 1 ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-best", style: { fontSize: u(14), fontWeight: 800, letterSpacing: "0.08em", color: on ? "#c2410c" : TV2.accText }, children: ctx.tt("sportBest") }) : null
+            override && i === 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(14), fontWeight: 600 }, children: ctx.tt("sportYourChoice") }) : null,
+            s.quality ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(16), fontWeight: 800, minWidth: u2(44), textAlign: "center" }, children: s.quality }) : null,
+            i === 0 && ranked.length > 1 ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-best", style: { fontSize: u2(14), fontWeight: 800, letterSpacing: "0.08em", color: on ? "#c2410c" : TV2.accText }, children: ctx.tt("sportBest") }) : null
           ] }, s.channelKey);
         }),
-        /* @__PURE__ */ jsxs("div", { "data-testid": "mc-pick-channel", ...station(() => setPicking(true), void 0, ranked.length === 0 ? { "data-init": "" } : void 0), title: ctx.tt("sportPickChannelSub"), style: { minHeight: u(64), display: "flex", alignItems: "center", gap: u(12), padding: `0 ${u(18)}px`, borderRadius: u(14), border: `1px dashed ${TV2.lineStrong}`, color: TV2.text, cursor: "pointer", fontSize: u(17), fontWeight: 600, boxSizing: "border-box" }, children: [
-          /* @__PURE__ */ jsx(SportIcons.Plus, { size: u(20) }),
+        /* @__PURE__ */ jsxs("div", { "data-testid": "mc-pick-channel", ...station(() => setPicking(true), void 0, ranked.length === 0 ? { "data-init": "" } : void 0), title: ctx.tt("sportPickChannelSub"), style: { minHeight: u2(64), display: "flex", alignItems: "center", gap: u2(12), padding: `0 ${u2(18)}px`, borderRadius: u2(14), border: `1px dashed ${TV2.lineStrong}`, color: TV2.text, cursor: "pointer", fontSize: u2(17), fontWeight: 600, boxSizing: "border-box" }, children: [
+          /* @__PURE__ */ jsx(SportIcons.Plus, { size: u2(20) }),
           ctx.tt("sportOtherChannel")
         ] }),
-        override ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-clear-override", ...station(() => setOverride(match.id, null)), style: { alignSelf: "flex-start", fontSize: u(16), color: TV2.accText, cursor: "pointer", padding: `${u(6)}px ${u(4)}px` }, children: ctx.tt("sportUseAutomatic") }) : null
+        override ? /* @__PURE__ */ jsx("span", { "data-testid": "mc-clear-override", ...station(() => setOverride(match.id, null)), style: { alignSelf: "flex-start", fontSize: u2(16), color: TV2.accText, cursor: "pointer", padding: `${u2(6)}px ${u2(4)}px` }, children: ctx.tt("sportUseAutomatic") }) : null
       ] }),
       chosen ? /* @__PURE__ */ jsxs("div", { "data-testid": "mc-watch", ...station(() => {
         ctx.watch(match, chosen);
         onClose();
-      }, void 0, focusAttr("on-accent")), style: { height: u(64), borderRadius: u(14), background: TV2.acc, color: TV2.onAcc, display: "flex", alignItems: "center", justifyContent: "center", gap: u(10), fontSize: u(20), fontWeight: 700, cursor: "pointer" }, children: [
-        /* @__PURE__ */ jsx(SportIcons.Play, { size: u(20) }),
+      }, void 0, focusAttr("on-accent")), style: { height: u2(64), borderRadius: u2(14), background: TV2.acc, color: TV2.onAcc, display: "flex", alignItems: "center", justifyContent: "center", gap: u2(10), fontSize: u2(20), fontWeight: 700, cursor: "pointer" }, children: [
+        /* @__PURE__ */ jsx(SportIcons.Play, { size: u2(20) }),
         chosen.quality ? ctx.tt("sportWatchQuality", { quality: chosen.quality }) : ctx.tt("sportWatch")
       ] }) : null,
-      state4 !== "none" || venueName ? /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTheMatch") }) : null,
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-        state4 !== "none" ? /* @__PURE__ */ jsx(DrillRow, { u, testId: "mc-row-events", icon: /* @__PURE__ */ jsx(SportIcons.Stats, { size: u(22) }), label: ctx.tt("sportEventsStats"), value: state4 === "hidden" ? ctx.tt("sportResultHidden") : summary ? ctx.tt("sportEventsSummary", summary) : "\u2026", onOpen: () => setPage({ kind: "events" }) }) : null,
-        detail && detail.lineups.length > 0 ? /* @__PURE__ */ jsx(DrillRow, { u, testId: "mc-row-lineups", icon: /* @__PURE__ */ jsx(SportIcons.People, { size: u(22) }), label: ctx.tt("sportLineups"), value: ctx.tt("sportStartingXI"), onOpen: () => setPage({ kind: "lineups" }) }) : null,
-        venueName ? /* @__PURE__ */ jsx(DrillRow, { u, testId: "mc-row-venue", icon: /* @__PURE__ */ jsx(SportIcons.Pin, { size: u(22) }), label: venueName, onOpen: () => setPage({ kind: "venue" }) }) : null
+      state4 !== "none" || venueName ? /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTheMatch") }) : null,
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+        state4 !== "none" ? /* @__PURE__ */ jsx(DrillRow, { u: u2, testId: "mc-row-events", icon: /* @__PURE__ */ jsx(SportIcons.Stats, { size: u2(22) }), label: ctx.tt("sportEventsStats"), value: state4 === "hidden" ? ctx.tt("sportResultHidden") : summary ? ctx.tt("sportEventsSummary", summary) : "\u2026", onOpen: () => setPage({ kind: "events" }) }) : null,
+        detail && detail.lineups.length > 0 ? /* @__PURE__ */ jsx(DrillRow, { u: u2, testId: "mc-row-lineups", icon: /* @__PURE__ */ jsx(SportIcons.People, { size: u2(22) }), label: ctx.tt("sportLineups"), value: ctx.tt("sportStartingXI"), onOpen: () => setPage({ kind: "lineups" }) }) : null,
+        venueName ? /* @__PURE__ */ jsx(DrillRow, { u: u2, testId: "mc-row-venue", icon: /* @__PURE__ */ jsx(SportIcons.Pin, { size: u2(22) }), label: venueName, onOpen: () => setPage({ kind: "venue" }) }) : null
       ] })
     ] });
     const sub = (p) => {
       const back = () => setPage(parentOf(p));
       const title = p.kind === "events" ? ctx.tt("sportEventsStats") : p.kind === "lineups" ? ctx.tt("sportLineups") : p.kind === "venue" ? venueName ?? "" : p.picked.player.name;
       return /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsx(BackBar, { u, title, onBack: back, label: ctx.tt("sportBack") }),
-        p.kind === "events" || p.kind === "lineups" ? /* @__PURE__ */ jsx(TeamsHeader, { u, match, ctx, compact: true }) : null,
-        p.kind === "events" ? /* @__PURE__ */ jsx(EventsPage, { u, match, ctx, detail, hidden: state4 === "hidden" }) : null,
-        p.kind === "lineups" ? /* @__PURE__ */ jsx(LineupsPage, { u, ctx, detail, onPick: (picked) => setPage({ kind: "player", picked }) }) : null,
-        p.kind === "player" ? /* @__PURE__ */ jsx(PlayerPage, { u, match, ctx, detail, picked: p.picked }) : null,
-        p.kind === "venue" ? /* @__PURE__ */ jsx(VenuePage, { u, ctx, name: venueName ?? "", city: detail?.fixture.venueCity ?? null, image: match.venueImage ?? detail?.fixture.venueImage ?? null }) : null
+        /* @__PURE__ */ jsx(BackBar, { u: u2, title, onBack: back, label: ctx.tt("sportBack") }),
+        p.kind === "events" || p.kind === "lineups" ? /* @__PURE__ */ jsx(TeamsHeader, { u: u2, match, ctx, compact: true }) : null,
+        p.kind === "events" ? /* @__PURE__ */ jsx(EventsPage, { u: u2, match, ctx, detail, hidden: state4 === "hidden" }) : null,
+        p.kind === "lineups" ? /* @__PURE__ */ jsx(LineupsPage, { u: u2, ctx, detail, onPick: (picked) => setPage({ kind: "player", picked }) }) : null,
+        p.kind === "player" ? /* @__PURE__ */ jsx(PlayerPage, { u: u2, match, ctx, detail, picked: p.picked }) : null,
+        p.kind === "venue" ? /* @__PURE__ */ jsx(VenuePage, { u: u2, ctx, name: venueName ?? "", city: detail?.fixture.venueCity ?? null, image: match.venueImage ?? detail?.fixture.venueImage ?? null }) : null
       ] });
     };
     const surface = phone ? {
@@ -90733,7 +91499,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       borderTop: "1px solid rgba(255,255,255,0.16)",
       borderRadius: platform === "ios" ? "14px 14px 0 0" : "28px 28px 0 0",
       padding: "0 16px calc(max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)) + 24px)"
-    } : { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${u(760)}px, 100%)`, zIndex: 60, ...sportDrawerStyle, overflowY: "auto" };
+    } : { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${u2(760)}px, 100%)`, zIndex: 60, ...sportDrawerStyle, overflowY: "auto" };
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("style", { children: SLIDE_CSS }),
       /* @__PURE__ */ jsx("div", { "data-live-tv-layer": "", "aria-hidden": "true", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 59, background: TV2.scrim } }),
@@ -90752,7 +91518,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           style: surface,
           children: [
             phone ? /* @__PURE__ */ jsx("div", { "data-testid": "mc-grabber", ...station(onClose), "aria-hidden": "true", style: { position: "sticky", top: 0, zIndex: 1, height: 22, margin: "0 -16px 4px", display: "grid", placeItems: "center", background: SHEET_BG, cursor: "pointer" }, children: /* @__PURE__ */ jsx("span", { style: { width: platform === "ios" ? 36 : 32, height: 5, borderRadius: 3, background: "rgba(243,244,248,0.35)" } }) }) : null,
-            /* @__PURE__ */ jsx("div", { "data-testid": "mc-level", style: { display: "flex", flexDirection: "column", gap: u(18), animation: page ? "lumio-sport-mi-in 220ms ease-out" : void 0 }, children: page ? sub(page) : main }, pageKey ?? "main")
+            /* @__PURE__ */ jsx("div", { "data-testid": "mc-level", style: { display: "flex", flexDirection: "column", gap: u2(18), animation: page ? "lumio-sport-mi-in 220ms ease-out" : void 0 }, children: page ? sub(page) : main }, pageKey ?? "main")
           ]
         }
       ),
@@ -90774,13 +91540,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-match-center.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-match-center.tsx
   init_jsx_runtime_shim();
   function SportMatchCenter({ ctx, match, onClose }) {
     return /* @__PURE__ */ jsx(MatchInfoDrawer, { ctx, match, onClose });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_evening_plan();
   init_react_shim();
   init_tv_ui();
@@ -90791,16 +91557,16 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_day_model();
   init_sport_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/league-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/league-page.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_sport_store();
   init_sport_icons();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/sport-page-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/sport-page-drawer.tsx
   init_react_shim();
   init_tv_ui();
   init_surface();
@@ -90922,18 +91688,18 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
   init_react_shim();
   init_results_controller();
   init_sport_epg();
   init_sport_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-data.ts
   init_day_plan();
   init_merge();
   init_sport_store();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-providers.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-providers.ts
   init_api_sports();
   init_sportapi();
   init_thesportsdb();
@@ -90945,7 +91711,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var TROPHIES_TTL_S = 7 * 86400;
   var arr5 = (v) => Array.isArray(v) ? v : [];
   var num7 = (v) => typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
-  var str5 = (v) => typeof v === "string" && v.trim() ? v : null;
+  var str6 = (v) => typeof v === "string" && v.trim() ? v : null;
   var enc4 = encodeURIComponent;
   var LIST_OPTS = { today: "1970-01-01", tz: "UTC", dayEndMs: 0 };
   var apiSportsList = (sport, body) => apiSports.day(sport, LIST_OPTS.today, LIST_OPTS).parse([body]);
@@ -90953,8 +91719,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   function sportApiList(rows, finished) {
     const out = [];
     for (const raw of arr5(rows)) {
-      const dateOnly = !str5(raw?.kickoff_utc) && !str5(raw?.datetime);
-      const shaped = { ...raw, status: raw?.status ?? (finished ? "FT" : "Scheduled"), ...dateOnly && str5(raw?.date) ? { datetime: `${raw.date} 12:00:00` } : {} };
+      const dateOnly = !str6(raw?.kickoff_utc) && !str6(raw?.datetime);
+      const shaped = { ...raw, status: raw?.status ?? (finished ? "FT" : "Scheduled"), ...dateOnly && str6(raw?.date) ? { datetime: `${raw.date} 12:00:00` } : {} };
       const [f] = sportApi.day("football", LIST_OPTS.today, LIST_OPTS).parse([{ data: [shaped] }]);
       if (f) out.push(dateOnly ? { ...f, dateOnly: true } : f);
     }
@@ -90968,10 +91734,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     for (const x of injuries) {
       if ((num7(x?.fixture?.timestamp) ?? 0) !== latest2) continue;
       const id = String(x?.player?.id ?? "");
-      const reason = str5(x?.player?.reason) ?? str5(x?.player?.type);
+      const reason = str6(x?.player?.reason) ?? str6(x?.player?.type);
       if (id && reason) hurt.set(id, reason);
     }
-    return uniqueByName(players2.map((p) => ({ name: String(p?.name ?? ""), number: num7(p?.number), pos: str5(p?.position), photo: str5(p?.photo), injury: hurt.get(String(p?.id ?? "")) ?? null, age: num7(p?.age) })));
+    return uniqueByName(players2.map((p) => ({ name: String(p?.name ?? ""), number: num7(p?.number), pos: str6(p?.position), photo: str6(p?.photo), injury: hurt.get(String(p?.id ?? "")) ?? null, age: num7(p?.age) })));
   }
   function uniqueByName(list) {
     const seen2 = /* @__PURE__ */ new Set();
@@ -91038,7 +91804,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             fixtures: [...sportApiList(all.filter(done), true), ...sportApiList(all.filter((m) => !done(m)), false)],
             leagueId: body?.team?.league_id != null ? String(body.team.league_id) : null,
             crest: sportApiCrest(body?.team?.logo_file),
-            info: body?.team ? { country: str5(body.team.country), geo: str5(body.team.geo), city: str5(body.team.city), coach: str5(body.team.coach_name), stadium: str5(body.team.stadium_name), founded: num7(body.team.founded_year) } : null
+            info: body?.team ? { country: str6(body.team.country), geo: str6(body.team.geo), city: str6(body.team.city), coach: str6(body.team.coach_name), stadium: str6(body.team.stadium_name), founded: num7(body.team.founded_year) } : null
           };
         }
       };
@@ -91047,7 +91813,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (sport !== "football") return null;
       return {
         requests: [{ sport, path: `/teams/${enc4(teamId)}/squad`, ttlS: SQUAD_TTL_S }],
-        parse: (bodies) => uniqueByName(arr5(bodies[0]?.squad).map((p) => ({ name: String(p?.full_name ?? p?.name ?? ""), number: num7(p?.jersey_number), pos: str5(p?.position), photo: null, injury: null, nationality: str5(p?.nationality), born: str5(p?.date_of_birth), height: num7(p?.height) != null ? `${num7(p?.height)} cm` : null })))
+        parse: (bodies) => uniqueByName(arr5(bodies[0]?.squad).map((p) => ({ name: String(p?.full_name ?? p?.name ?? ""), number: num7(p?.jersey_number), pos: str6(p?.position), photo: null, injury: null, nationality: str6(p?.nationality), born: str6(p?.date_of_birth), height: num7(p?.height) != null ? `${num7(p?.height)} cm` : null })))
       };
     },
     lookup(sport, slug) {
@@ -91056,7 +91822,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         requests: [{ sport, path: `/teams/slug/${slug}`, ttlS: LOOKUP_TTL_S }],
         parse: (bodies) => {
           const t = bodies[0]?.team;
-          return t?.id != null && str5(t?.name) ? { id: String(t.id), name: String(t.name) } : null;
+          return t?.id != null && str6(t?.name) ? { id: String(t.id), name: String(t.name) } : null;
         }
       };
     },
@@ -91065,7 +91831,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       return {
         requests: [{ sport, path: `/teams/${enc4(teamId)}/trophies`, ttlS: TROPHIES_TTL_S }],
         // Bara vunna (placering 1); finaler heter "1994 UEFA Cup Winners' Cup Final" — året står i namnet också.
-        parse: (bodies) => arr5(bodies[0]?.trophies).filter((t) => num7(t?.position) === 1 && str5(t?.name)).map((t) => ({ name: String(t.short_name ?? t.name), year: num7(t?.year) }))
+        parse: (bodies) => arr5(bodies[0]?.trophies).filter((t) => num7(t?.position) === 1 && str6(t?.name)).map((t) => ({ name: String(t.short_name ?? t.name), year: num7(t?.year) }))
       };
     },
     leagueFixtures(sport, leagueId) {
@@ -91101,7 +91867,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     squad(sport, teamId) {
       return {
         requests: [{ sport, path: `/v1/lookup_all_players.php?id=${enc4(teamId)}`, ttlS: SQUAD_TTL_S }],
-        parse: (bodies) => arr5(bodies[0]?.player).filter((p) => !STAFF.test(String(p?.strPosition ?? ""))).map((p) => ({ name: String(p?.strPlayer ?? ""), number: num7(p?.strNumber), pos: str5(p?.strPosition), photo: str5(p?.strCutout) ?? str5(p?.strThumb), injury: null, nationality: str5(p?.strNationality), born: str5(p?.dateBorn), height: str5(p?.strHeight) })).filter((p) => p.name)
+        parse: (bodies) => arr5(bodies[0]?.player).filter((p) => !STAFF.test(String(p?.strPosition ?? ""))).map((p) => ({ name: String(p?.strPlayer ?? ""), number: num7(p?.strNumber), pos: str6(p?.strPosition), photo: str6(p?.strCutout) ?? str6(p?.strThumb), injury: null, nationality: str6(p?.strNationality), born: str6(p?.dateBorn), height: str6(p?.strHeight) })).filter((p) => p.name)
       };
     },
     leagueFixtures(sport, leagueId) {
@@ -91126,7 +91892,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return id === "sportapi" ? sportApiCalls : id === "thesportsdb" ? tsdbCalls : id === "espn" ? espnCalls : apiSportsCalls;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-data.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-data.ts
   var NEAR_MS = 120 * 864e5;
   var MEMO_MS = 5 * 6e4;
   var memo5 = /* @__PURE__ */ new Map();
@@ -91364,7 +92130,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return data;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
   var tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   function useTeamPageData(target2) {
     const controller2 = useResultsController();
@@ -91444,10 +92210,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return useMemo(() => [...known2, ...loaded2.filter((m) => !known2.some((k) => k.id === m.id))], [known2, loaded2]);
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/league-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/league-page.tsx
   init_jsx_runtime_shim();
   function LeaguePage({ ctx, target: target2, depth, phone, onClose }) {
-    const u = scaleFor(phone, useTvMode());
+    const u2 = scaleFor(phone, useTvMode());
     const data = useLeaguePageData(target2);
     const me = { sport: target2.sport, kind: "league", key: target2.key };
     const following = isFollowing(ctx.follows, me);
@@ -91456,53 +92222,53 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const nothing = data.state === "ready" && !data.standings && !round3 && !data.scorers;
     const available2 = [...data.standings ? ["table"] : [], ...round3 && round3.fixtures.length > 0 ? ["round"] : [], ...data.scorers?.length ? ["scorers"] : []];
     const [tab, setTab] = usePageTab("league", available2.length ? available2 : ["table"]);
-    const headPart = /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsxs("div", { "data-testid": "lp-head", style: { display: "flex", alignItems: "center", gap: u(16) }, children: [
-      /* @__PURE__ */ jsx("span", { style: { width: u(64), height: u(64), borderRadius: u(16), flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: TV2.s10, color: TV2.text }, children: /* @__PURE__ */ jsx(SportIcon, { kind: target2.sport, size: u(34) }) }),
+    const headPart = /* @__PURE__ */ jsx(Fragment2, { children: /* @__PURE__ */ jsxs("div", { "data-testid": "lp-head", style: { display: "flex", alignItems: "center", gap: u2(16) }, children: [
+      /* @__PURE__ */ jsx("span", { style: { width: u2(64), height: u2(64), borderRadius: u2(16), flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: TV2.s10, color: TV2.text }, children: /* @__PURE__ */ jsx(SportIcon, { kind: target2.sport, size: u2(34) }) }),
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { "data-testid": "lp-name", style: { fontSize: u(30), fontWeight: 700, lineHeight: 1.15, ...ellipsis11 }, children: target2.name }),
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), color: TV2.muted, ...ellipsis11 }, children: ctx.kindLabel(target2.sport) })
+        /* @__PURE__ */ jsx("div", { "data-testid": "lp-name", style: { fontSize: u2(30), fontWeight: 700, lineHeight: 1.15, ...ellipsis11 }, children: target2.name }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), color: TV2.muted, ...ellipsis11 }, children: ctx.kindLabel(target2.sport) })
       ] }),
-      /* @__PURE__ */ jsx(IconBtn, { u, testId: "lp-heart", on: following, label: following ? ctx.tt("sportFollowingName", { name: target2.name }) : ctx.tt("sportFollowName", { name: target2.name }), onPress: () => toggleFollow({ ...me, name: target2.name }), children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(20), filled: following }) }),
-      phone ? null : /* @__PURE__ */ jsx(IconBtn, { u, testId: "lp-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u(20) }) })
+      /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "lp-heart", on: following, label: following ? ctx.tt("sportFollowingName", { name: target2.name }) : ctx.tt("sportFollowName", { name: target2.name }), onPress: () => toggleFollow({ ...me, name: target2.name }), children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(20), filled: following }) }),
+      phone ? null : /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "lp-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u2(20) }) })
     ] }) });
-    const tablePart = /* @__PURE__ */ jsx(Fragment2, { children: data.standings && ref ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-table", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportLeagueTable") }),
-      /* @__PURE__ */ jsx(StandingsRows, { u, ctx, testId: "lp-standings", rows: data.standings, mark: -1, onOpen: (r) => ctx.openTeam(teamTargetFromRow(target2.sport, r, ref)) })
+    const tablePart = /* @__PURE__ */ jsx(Fragment2, { children: data.standings && ref ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-table", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportLeagueTable") }),
+      /* @__PURE__ */ jsx(StandingsRows, { u: u2, ctx, testId: "lp-standings", rows: data.standings, mark: -1, onOpen: (r) => ctx.openTeam(teamTargetFromRow(target2.sport, r, ref)) })
     ] }) : null });
-    const roundPart = /* @__PURE__ */ jsx(Fragment2, { children: round3 && round3.fixtures.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-round", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: round3.round != null ? ctx.tt("sportRound", { n: round3.round }) : ctx.tt("sportLeagueThisWeek") }),
-      round3.fixtures.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u, f, ctx, testId: "lp-fixture", title: `${f.home.name} \u2013 ${f.away.name}`, sub: "" }, f.id))
+    const roundPart = /* @__PURE__ */ jsx(Fragment2, { children: round3 && round3.fixtures.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-round", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: round3.round != null ? ctx.tt("sportRound", { n: round3.round }) : ctx.tt("sportLeagueThisWeek") }),
+      round3.fixtures.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u: u2, f, ctx, testId: "lp-fixture", title: `${f.home.name} \u2013 ${f.away.name}`, sub: "" }, f.id))
     ] }) : null });
-    const scorersPart = /* @__PURE__ */ jsx(Fragment2, { children: data.scorers && data.scorers.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-scorers", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportLeagueScorers") }),
-      data.scorers.map((s) => /* @__PURE__ */ jsxs("div", { "data-testid": "lp-scorer", ...station(NOOP2), style: { ...rowCard(u), minHeight: u(56), display: "flex", alignItems: "center", gap: u(14), padding: `0 ${u(16)}px` }, children: [
-        /* @__PURE__ */ jsx("span", { style: { width: u(28), fontSize: u(16), color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: s.rank }),
+    const scorersPart = /* @__PURE__ */ jsx(Fragment2, { children: data.scorers && data.scorers.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "lp-scorers", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportLeagueScorers") }),
+      data.scorers.map((s) => /* @__PURE__ */ jsxs("div", { "data-testid": "lp-scorer", ...station(NOOP2), style: { ...rowCard(u2), minHeight: u2(56), display: "flex", alignItems: "center", gap: u2(14), padding: `0 ${u2(16)}px` }, children: [
+        /* @__PURE__ */ jsx("span", { style: { width: u2(28), fontSize: u2(16), color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: s.rank }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(18), fontWeight: 700, ...ellipsis11 }, children: s.name }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(14), color: u.dim, ...ellipsis11 }, children: s.team })
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(18), fontWeight: 700, ...ellipsis11 }, children: s.name }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(14), color: u2.dim, ...ellipsis11 }, children: s.team })
         ] }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(17), fontWeight: 800 }, children: ctx.tt("sportLeagueGoals", { n: s.goals }) })
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(17), fontWeight: 800 }, children: ctx.tt("sportLeagueGoals", { n: s.goals }) })
       ] }, `${s.rank}-${s.name}`))
     ] }) : null });
     const notesPart = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      data.state === "loading" && !data.standings ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-loading", text: ctx.tt("sportLeagueLoading") }) : null,
-      data.state === "no-key" ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-no-key", text: ctx.tt("sportTeamNoKey") }) : null,
-      data.state === "ready" && ref && !data.standings && !nothing ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-no-table", text: ctx.tt("sportTableEmpty") }) : null,
-      nothing ? /* @__PURE__ */ jsx(PageNote, { u, testId: "lp-no-data", text: ref ? ctx.tt("sportTableEmpty") : ctx.tt("sportLeagueNoData") }) : null
+      data.state === "loading" && !data.standings ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "lp-loading", text: ctx.tt("sportLeagueLoading") }) : null,
+      data.state === "no-key" ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "lp-no-key", text: ctx.tt("sportTeamNoKey") }) : null,
+      data.state === "ready" && ref && !data.standings && !nothing ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "lp-no-table", text: ctx.tt("sportTableEmpty") }) : null,
+      nothing ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "lp-no-data", text: ref ? ctx.tt("sportTableEmpty") : ctx.tt("sportLeagueNoData") }) : null
     ] });
     const tabLabel = { table: ctx.tt("sportLeagueTable"), round: round3?.round != null ? ctx.tt("sportRound", { n: round3.round }) : ctx.tt("sportLeagueThisWeek"), scorers: ctx.tt("sportLeagueScorers") };
     const scope = `[data-page-depth="${depth}"]`;
-    const head = /* @__PURE__ */ jsxs("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
+    const head = /* @__PURE__ */ jsxs("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u2(12) }, children: [
       headPart,
-      /* @__PURE__ */ jsx(PageTabs, { u, scope, tabs: available2.map((k) => ({ key: k, label: tabLabel[k] })), value: tab, onChange: setTab })
+      /* @__PURE__ */ jsx(PageTabs, { u: u2, scope, tabs: available2.map((k) => ({ key: k, label: tabLabel[k] })), value: tab, onChange: setTab })
     ] });
-    return /* @__PURE__ */ jsx(SportPageDrawer, { nav: ctx.nav, depth, phone, full: u.tv, testId: "league-page", label: target2.name, onClose, head, children: /* @__PURE__ */ jsx("div", { "data-page-depth": depth, style: { display: "contents" }, children: /* @__PURE__ */ jsxs(TabBody, { scope, gap: u(20), children: [
+    return /* @__PURE__ */ jsx(SportPageDrawer, { nav: ctx.nav, depth, phone, full: u2.tv, testId: "league-page", label: target2.name, onClose, head, children: /* @__PURE__ */ jsx("div", { "data-page-depth": depth, style: { display: "contents" }, children: /* @__PURE__ */ jsxs(TabBody, { scope, gap: u2(20), children: [
       tab === "table" ? tablePart : tab === "round" ? roundPart : scorersPart,
       notesPart
     ] }) }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/team-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/team-page.tsx
   init_plugin_sdk();
   init_react_shim();
   init_tv_ui();
@@ -91519,7 +92285,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_icons();
   init_surface();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/player-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/player-drawer.tsx
   init_tv_ui();
   init_sport_icons();
   init_jsx_runtime_shim();
@@ -91534,7 +92300,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     if (d.getMonth() + 1 < Number(m[2]) || d.getMonth() + 1 === Number(m[2]) && d.getDate() < Number(m[3])) age -= 1;
     return age;
   }
-  function PlayerDrawer({ u, ctx, player, teamName, depth, phone, onClose }) {
+  function PlayerDrawer({ u: u2, ctx, player, teamName, depth, phone, onClose }) {
     const age = playerAge(player, ctx.now);
     const group = positionGroup(player.pos);
     const nat = player.nationality ? /^[A-Z]{2}$/.test(player.nationality) ? `${flagEmoji(player.nationality)} ${player.nationality}` : player.nationality : null;
@@ -91547,24 +92313,24 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       ...player.height ? [[ctx.tt("sportPlayerHeight"), player.height]] : [],
       ...player.injury ? [[ctx.tt("sportTeamInjured"), player.injury]] : []
     ];
-    const head = /* @__PURE__ */ jsxs("div", { "data-testid": "pl-head", style: { display: "flex", alignItems: "center", gap: u(18) }, children: [
-      /* @__PURE__ */ jsx(PlayerAvatar, { u, name: player.name, photo: player.photo, size: u(96) }),
+    const head = /* @__PURE__ */ jsxs("div", { "data-testid": "pl-head", style: { display: "flex", alignItems: "center", gap: u2(18) }, children: [
+      /* @__PURE__ */ jsx(PlayerAvatar, { u: u2, name: player.name, photo: player.photo, size: u2(96) }),
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { "data-testid": "pl-name", style: { fontSize: u(28), fontWeight: 700, ...ellipsis11 }, children: player.name }),
-        /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), color: TV2.muted, ...ellipsis11 }, children: [player.number != null ? `#${player.number}` : null, teamName].filter(Boolean).join(" \xB7 ") })
+        /* @__PURE__ */ jsx("div", { "data-testid": "pl-name", style: { fontSize: u2(28), fontWeight: 700, ...ellipsis11 }, children: player.name }),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), color: TV2.muted, ...ellipsis11 }, children: [player.number != null ? `#${player.number}` : null, teamName].filter(Boolean).join(" \xB7 ") })
       ] }),
-      phone ? null : /* @__PURE__ */ jsx(IconBtn, { u, testId: "pl-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u(20) }) })
+      phone ? null : /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "pl-close", label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u2(20) }) })
     ] });
-    return /* @__PURE__ */ jsx(SportPageDrawer, { nav: ctx.nav, depth, phone, testId: "player-drawer", label: player.name, onClose, head, children: /* @__PURE__ */ jsx("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u(10) }, children: facts.map(([label, value]) => /* @__PURE__ */ jsxs("div", { "data-testid": "pl-fact", ...station(NOOP2), style: { ...rowCard(u), display: "flex", alignItems: "center", gap: u(12), minHeight: u(60), padding: `0 ${u(20)}px` }, children: [
-      /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: u(17), color: TV2.muted }, children: label }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: u(18), fontWeight: 700, color: label === ctx.tt("sportTeamInjured") ? "#f87171" : TV2.text }, children: value })
+    return /* @__PURE__ */ jsx(SportPageDrawer, { nav: ctx.nav, depth, phone, testId: "player-drawer", label: player.name, onClose, head, children: /* @__PURE__ */ jsx("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: facts.map(([label, value]) => /* @__PURE__ */ jsxs("div", { "data-testid": "pl-fact", ...station(NOOP2), style: { ...rowCard(u2), display: "flex", alignItems: "center", gap: u2(12), minHeight: u2(60), padding: `0 ${u2(20)}px` }, children: [
+      /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: u2(17), color: TV2.muted }, children: label }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: u2(18), fontWeight: 700, color: label === ctx.tt("sportTeamInjured") ? "#f87171" : TV2.text }, children: value })
     ] }, label)) }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/team-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/team-page.tsx
   init_jsx_runtime_shim();
   function TeamPage({ ctx, target: target2, matches, depth, phone, onClose }) {
-    const u = scaleFor(phone, useTvMode());
+    const u2 = scaleFor(phone, useTvMode());
     const lang = ctx.locale.slice(0, 2);
     const data = useTeamPageData(target2);
     const [fullTable, setFullTable] = useState(false);
@@ -91633,69 +92399,69 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const sel2 = (id) => `${scope} [data-testid="${id}"]`;
     const nothing = data.state === "ready" && data.fixtures.length === 0 && !data.standings && !data.squad;
     const headPart = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "tp-head", style: { display: "flex", alignItems: "center", gap: u(16) }, children: [
-        /* @__PURE__ */ jsx(Crest, { name: target2.name, colorKey: target2.key, src: target2.crest ?? data.crest, size: u(76) }),
+      /* @__PURE__ */ jsxs("div", { "data-testid": "tp-head", style: { display: "flex", alignItems: "center", gap: u2(16) }, children: [
+        /* @__PURE__ */ jsx(Crest, { name: target2.name, colorKey: target2.key, src: target2.crest ?? data.crest, size: u2(76) }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { "data-testid": "tp-name", style: { fontSize: u(30), fontWeight: 700, lineHeight: 1.15, ...ellipsis11 }, children: target2.name }),
+          /* @__PURE__ */ jsx("div", { "data-testid": "tp-name", style: { fontSize: u2(30), fontWeight: 700, lineHeight: 1.15, ...ellipsis11 }, children: target2.name }),
           openLeague ? /* @__PURE__ */ jsxs(
             "div",
             {
               "data-testid": headerIds.league,
               ...station(openLeague, void 0, { "data-f-right": sel2(headerIds.heart) }),
               "aria-label": ctx.tt("sportLeagueOpen", { name: leagueName2 }),
-              style: { display: "block", maxWidth: "100%", fontSize: u(17), color: TV2.muted, cursor: "pointer", borderRadius: u(8), padding: `${u(2)}px ${u(4)}px`, margin: `0 -${u(4)}px`, ...phone || u.tv ? null : ellipsis11 },
+              style: { display: "block", maxWidth: "100%", fontSize: u2(17), color: TV2.muted, cursor: "pointer", borderRadius: u2(8), padding: `${u2(2)}px ${u2(4)}px`, margin: `0 -${u2(4)}px`, ...phone || u2.tv ? null : ellipsis11 },
               children: [
                 /* @__PURE__ */ jsx("span", { "data-testid": "tp-position", children: positionText }),
-                /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { display: "inline-block", verticalAlign: "middle", marginLeft: u(6) }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u(16) }) })
+                /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { display: "inline-block", verticalAlign: "middle", marginLeft: u2(6) }, children: /* @__PURE__ */ jsx(SportIcons.Chevron, { size: u2(16) }) })
               ]
             }
-          ) : /* @__PURE__ */ jsx("div", { "data-testid": "tp-position", style: { fontSize: u(17), color: TV2.muted, ...phone || u.tv ? null : ellipsis11 }, children: positionText })
+          ) : /* @__PURE__ */ jsx("div", { "data-testid": "tp-position", style: { fontSize: u2(17), color: TV2.muted, ...phone || u2.tv ? null : ellipsis11 }, children: positionText })
         ] }),
-        /* @__PURE__ */ jsx(IconBtn, { u, testId: headerIds.heart, on: following, label: following ? ctx.tt("sportFollowingName", { name: target2.name }) : ctx.tt("sportFollowName", { name: target2.name }), onPress: toggle, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u(20), filled: following }) }),
-        follow ? /* @__PURE__ */ jsx(IconBtn, { u, testId: headerIds.bell, on: alert !== "off", label: `${ctx.tt("sportTeamAlert", { name: target2.name })}: ${alertText(alert)}`, onPress: cycleAlert, children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u(20) }) }) : null,
-        follow ? /* @__PURE__ */ jsx(IconBtn, { u, testId: "tp-record", on: follow.record === true, label: ctx.tt("sportRecordFor", { name: target2.name }), onPress: () => toggleFollowRecord(ctx, follow, target2.name), children: /* @__PURE__ */ jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: u(20), height: u(20), children: /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "6.5", fill: "currentColor" }) }) }) : null,
-        phone ? null : /* @__PURE__ */ jsx(IconBtn, { u, testId: headerIds.close, label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u(20) }) })
+        /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: headerIds.heart, on: following, label: following ? ctx.tt("sportFollowingName", { name: target2.name }) : ctx.tt("sportFollowName", { name: target2.name }), onPress: toggle, children: /* @__PURE__ */ jsx(SportIcons.Heart, { size: u2(20), filled: following }) }),
+        follow ? /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: headerIds.bell, on: alert !== "off", label: `${ctx.tt("sportTeamAlert", { name: target2.name })}: ${alertText(alert)}`, onPress: cycleAlert, children: /* @__PURE__ */ jsx(SportIcons.Bell, { size: u2(20) }) }) : null,
+        follow ? /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: "tp-record", on: follow.record === true, label: ctx.tt("sportRecordFor", { name: target2.name }), onPress: () => toggleFollowRecord(ctx, follow, target2.name), children: /* @__PURE__ */ jsx("svg", { "aria-hidden": "true", viewBox: "0 0 24 24", width: u2(20), height: u2(20), children: /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "6.5", fill: "currentColor" }) }) }) : null,
+        phone ? null : /* @__PURE__ */ jsx(IconBtn, { u: u2, testId: headerIds.close, label: ctx.tt("sportClose"), onPress: onClose, children: /* @__PURE__ */ jsx(SportIcons.Close, { size: u2(20) }) })
       ] }),
-      follow && alert !== "off" ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-alert-rule", style: { fontSize: u(15), color: u.dim, marginTop: -u(8) }, children: `${ctx.tt("sportKickoffAlert")}: ${alertText(alert)}` }) : null
+      follow && alert !== "off" ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-alert-rule", style: { fontSize: u2(15), color: u2.dim, marginTop: -u2(8) }, children: `${ctx.tt("sportKickoffAlert")}: ${alertText(alert)}` }) : null
     ] });
-    const infoPart = /* @__PURE__ */ jsx(Fragment2, { children: data.info && (data.info.country || data.info.city || data.info.coach || data.info.stadium || data.info.founded) ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-info", ...station(NOOP2), style: { ...rowCard(u), display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr) minmax(0,1fr)" : `repeat(auto-fit, minmax(${u(150)}px, 1fr))`, gap: `${u(10)}px ${u(16)}px`, padding: `${u(12)}px ${u(16)}px` }, children: [
+    const infoPart = /* @__PURE__ */ jsx(Fragment2, { children: data.info && (data.info.country || data.info.city || data.info.coach || data.info.stadium || data.info.founded) ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-info", ...station(NOOP2), style: { ...rowCard(u2), display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr) minmax(0,1fr)" : `repeat(auto-fit, minmax(${u2(150)}px, 1fr))`, gap: `${u2(10)}px ${u2(16)}px`, padding: `${u2(12)}px ${u2(16)}px` }, children: [
       data.info.country ? [null, `${flagEmoji(data.info.geo)} ${data.info.country}`.trim()] : null,
       data.info.city ? [ctx.tt("sportTeamCity"), data.info.city] : null,
       data.info.coach ? [ctx.tt("sportTeamCoach"), data.info.coach] : null,
       data.info.stadium ? [ctx.tt("sportTeamStadium"), data.info.stadium] : null,
       data.info.founded ? [ctx.tt("sportTeamFounded"), String(data.info.founded)] : null
     ].filter(Boolean).map(([label, value]) => /* @__PURE__ */ jsxs("div", { "data-testid": "tp-fact", style: { minWidth: 0 }, children: [
-      label ? /* @__PURE__ */ jsx("div", { style: { fontSize: u(13), fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: u.dim }, children: label }) : null,
-      /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), fontWeight: 600, ...ellipsis11 }, children: value })
+      label ? /* @__PURE__ */ jsx("div", { style: { fontSize: u2(13), fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: u2.dim }, children: label }) : null,
+      /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), fontWeight: 600, ...ellipsis11 }, children: value })
     ] }, `${label}-${value}`)) }) : null });
-    const nowNextPart = /* @__PURE__ */ jsx(Fragment2, { children: liveEpg || liveFx ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-now", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamNow") }),
-      /* @__PURE__ */ jsx(NowCard, { u, ctx, match: liveEpg, fixture: liveFx, title: liveEpg ? matchTitle(liveEpg) : `${liveFx.home.name} \u2013 ${liveFx.away.name}`, onWatch: liveEpg && rankedSources(liveEpg, ctx.overrides).length > 0 ? () => watch(liveEpg) : null })
-    ] }) : next || nextEpg ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-next", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamNext") }),
-      /* @__PURE__ */ jsx(NextCard, { u, ctx, fixture: next, match: nextEpg, title: next ? vs(next) : matchTitle(nextEpg), competition: next?.league.name ?? nextEpg?.league ?? "" })
+    const nowNextPart = /* @__PURE__ */ jsx(Fragment2, { children: liveEpg || liveFx ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-now", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamNow") }),
+      /* @__PURE__ */ jsx(NowCard, { u: u2, ctx, match: liveEpg, fixture: liveFx, title: liveEpg ? matchTitle(liveEpg) : `${liveFx.home.name} \u2013 ${liveFx.away.name}`, onWatch: liveEpg && rankedSources(liveEpg, ctx.overrides).length > 0 ? () => watch(liveEpg) : null })
+    ] }) : next || nextEpg ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-next", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamNext") }),
+      /* @__PURE__ */ jsx(NextCard, { u: u2, ctx, fixture: next, match: nextEpg, title: next ? vs(next) : matchTitle(nextEpg), competition: next?.league.name ?? nextEpg?.league ?? "" })
     ] }) : null });
-    const formPart = /* @__PURE__ */ jsx(Fragment2, { children: form.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-form", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(12) }, children: [
-        /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamForm") }),
-        /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { display: "inline-flex", gap: u(4) }, children: [...form].reverse().map((f, i) => /* @__PURE__ */ jsx(FormLetter, { u, kind: f.result, letter: letters.get(f.result) ?? f.result, size: 22 }, i)) })
+    const formPart = /* @__PURE__ */ jsx(Fragment2, { children: form.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-form", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u2(12) }, children: [
+        /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamForm") }),
+        /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { display: "inline-flex", gap: u2(4) }, children: [...form].reverse().map((f, i) => /* @__PURE__ */ jsx(FormLetter, { u: u2, kind: f.result, letter: letters.get(f.result) ?? f.result, size: 22 }, i)) })
       ] }),
-      form.map((f) => /* @__PURE__ */ jsxs("div", { "data-testid": "tp-form-row", "data-result": f.result, ...station(NOOP2), style: { ...rowCard(u), minHeight: u(60), display: "flex", alignItems: "center", gap: u(14), padding: `${u(8)}px ${u(16)}px` }, children: [
-        /* @__PURE__ */ jsx(FormLetter, { u, kind: f.result, letter: letters.get(f.result) ?? f.result }),
-        /* @__PURE__ */ jsx(Crest, { name: f.opponent, colorKey: f.opponent, src: f.opponentCrest, size: u(30) }),
+      form.map((f) => /* @__PURE__ */ jsxs("div", { "data-testid": "tp-form-row", "data-result": f.result, ...station(NOOP2), style: { ...rowCard(u2), minHeight: u2(60), display: "flex", alignItems: "center", gap: u2(14), padding: `${u2(8)}px ${u2(16)}px` }, children: [
+        /* @__PURE__ */ jsx(FormLetter, { u: u2, kind: f.result, letter: letters.get(f.result) ?? f.result }),
+        /* @__PURE__ */ jsx(Crest, { name: f.opponent, colorKey: f.opponent, src: f.opponentCrest, size: u2(30) }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(18), fontWeight: 700, ...ellipsis11 }, children: f.opponent }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(14), color: u.dim, ...ellipsis11 }, children: [f.home ? ctx.tt("sportTeamHome") : ctx.tt("sportTeamAway"), f.fixture.league.name, fixtureWhen({ kickoff: f.fixture.kickoff, dateOnly: true }, ctx)].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(18), fontWeight: 700, ...ellipsis11 }, children: f.opponent }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(14), color: u2.dim, ...ellipsis11 }, children: [f.home ? ctx.tt("sportTeamHome") : ctx.tt("sportTeamAway"), f.fixture.league.name, fixtureWhen({ kickoff: f.fixture.kickoff, dateOnly: true }, ctx)].filter(Boolean).join(" \xB7 ") })
         ] }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(20), fontWeight: 800, fontVariantNumeric: "tabular-nums" }, children: f.score })
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(20), fontWeight: 800, fontVariantNumeric: "tabular-nums" }, children: f.score })
       ] }, f.fixture.id))
     ] }) : null });
-    const tablePart = /* @__PURE__ */ jsx(Fragment2, { children: slice.rows.length > 0 && league ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-table", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: leagueName2 ? `${ctx.tt("sportTeamTable")} \xB7 ${leagueName2}` : ctx.tt("sportTeamTable") }),
+    const tablePart = /* @__PURE__ */ jsx(Fragment2, { children: slice.rows.length > 0 && league ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-table", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: leagueName2 ? `${ctx.tt("sportTeamTable")} \xB7 ${leagueName2}` : ctx.tt("sportTeamTable") }),
       /* @__PURE__ */ jsx(
         StandingsRows,
         {
-          u,
+          u: u2,
           ctx,
           testId: "tp-standings",
           rows: fullTable ? slice.group : slice.rows,
@@ -91705,7 +92471,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           }
         }
       ),
-      slice.group.length > slice.rows.length ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-table-toggle", ...station(toggleTable), "aria-expanded": fullTable ? "true" : "false", style: { alignSelf: "flex-start", fontSize: u(16), fontWeight: 600, color: TV2.accText, cursor: "pointer", padding: `${u(6)}px ${u(4)}px` }, children: fullTable ? ctx.tt("sportTeamShortTable") : ctx.tt("sportTeamFullTable") }) : null
+      slice.group.length > slice.rows.length ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-table-toggle", ...station(toggleTable), "aria-expanded": fullTable ? "true" : "false", style: { alignSelf: "flex-start", fontSize: u2(16), fontWeight: 600, color: TV2.accText, cursor: "pointer", padding: `${u2(6)}px ${u2(4)}px` }, children: fullTable ? ctx.tt("sportTeamShortTable") : ctx.tt("sportTeamFullTable") }) : null
     ] }) : null });
     const matchesPart = /* @__PURE__ */ jsx(Fragment2, { children: (() => {
       const inComp = (f) => !competition || f.league.name === competition;
@@ -91717,40 +92483,40 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const shownComing = allMatches ? coming : coming.slice(0, LIMIT);
       const shownDone = allMatches ? done : done.slice(0, LIMIT);
       const hidden3 = coming.length + done.length - shownComing.length - shownDone.length;
-      return /* @__PURE__ */ jsxs("section", { "data-testid": "tp-matches", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-        /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamMatches") }),
-        comps.length > 1 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-comp-chips", "data-row": "", style: { display: "flex", gap: u(8), flexWrap: phone ? "nowrap" : "wrap", overflowX: phone ? "auto" : void 0 }, children: [null, ...comps].map((c) => /* @__PURE__ */ jsx(Chip, { "data-testid": `tp-comp-${c ?? "all"}`, active: competition === c, "aria-pressed": competition === c ? "true" : "false", ...station(() => setCompetition(c)), style: { height: u(44), minHeight: u(44), fontSize: u(16), padding: `0 ${u(16)}px`, flexShrink: 0 }, children: c ?? ctx.tt("sportAllShort") }, c ?? "__all")) }) : null,
-        shownComing.length > 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(15), fontWeight: 600, color: TV2.muted }, children: ctx.tt("sportTeamUpcoming") }) : null,
+      return /* @__PURE__ */ jsxs("section", { "data-testid": "tp-matches", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+        /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamMatches") }),
+        comps.length > 1 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-comp-chips", "data-row": "", style: { display: "flex", gap: u2(8), flexWrap: phone ? "nowrap" : "wrap", overflowX: phone ? "auto" : void 0 }, children: [null, ...comps].map((c) => /* @__PURE__ */ jsx(Chip, { "data-testid": `tp-comp-${c ?? "all"}`, active: competition === c, "aria-pressed": competition === c ? "true" : "false", ...station(() => setCompetition(c)), style: { height: u2(44), minHeight: u2(44), fontSize: u2(16), padding: `0 ${u2(16)}px`, flexShrink: 0 }, children: c ?? ctx.tt("sportAllShort") }, c ?? "__all")) }) : null,
+        shownComing.length > 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(15), fontWeight: 600, color: TV2.muted }, children: ctx.tt("sportTeamUpcoming") }) : null,
         shownComing.map((f) => {
           const m = epgMatchFor(f, epg2);
           const has = !!m && rankedSources(m, ctx.overrides).length > 0;
           const channel = has ? sourceLine(m, ctx) : ctx.tt("sportTeamNotOnChannels");
           const shown = f.dateOnly && m ? { ...f, kickoff: m.start, dateOnly: false } : f;
-          return /* @__PURE__ */ jsx(FixtureRow, { u, f: shown, ctx, testId: "tp-upcoming-row", title: vs(f), sub: [f.league.name, channel].filter(Boolean).join(" \xB7 "), reminded: has ? ctx.isReminded(m) : null, onPress: has ? () => ctx.toggleRemind(m) : void 0 }, f.id);
+          return /* @__PURE__ */ jsx(FixtureRow, { u: u2, f: shown, ctx, testId: "tp-upcoming-row", title: vs(f), sub: [f.league.name, channel].filter(Boolean).join(" \xB7 "), reminded: has ? ctx.isReminded(m) : null, onPress: has ? () => ctx.toggleRemind(m) : void 0 }, f.id);
         }),
-        shownDone.length > 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u(15), fontWeight: 600, color: TV2.muted }, children: ctx.tt("sportTeamPlayed") }) : null,
-        shownDone.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u, f: { ...f, dateOnly: true }, ctx, testId: "tp-played-row", title: `${f.home.name} \u2013 ${f.away.name}`, sub: f.league.name }, f.id)),
-        hidden3 > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-matches-all", ...station(() => setAllMatches(true)), style: { alignSelf: "flex-start", fontSize: u(16), fontWeight: 600, color: TV2.accText, cursor: "pointer", padding: `${u(6)}px ${u(4)}px` }, children: ctx.tt("sportTeamShowAll", { n: coming.length + done.length }) }) : null
+        shownDone.length > 0 ? /* @__PURE__ */ jsx("span", { style: { fontSize: u2(15), fontWeight: 600, color: TV2.muted }, children: ctx.tt("sportTeamPlayed") }) : null,
+        shownDone.map((f) => /* @__PURE__ */ jsx(FixtureRow, { u: u2, f: { ...f, dateOnly: true }, ctx, testId: "tp-played-row", title: `${f.home.name} \u2013 ${f.away.name}`, sub: f.league.name }, f.id)),
+        hidden3 > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-matches-all", ...station(() => setAllMatches(true)), style: { alignSelf: "flex-start", fontSize: u2(16), fontWeight: 600, color: TV2.accText, cursor: "pointer", padding: `${u2(6)}px ${u2(4)}px` }, children: ctx.tt("sportTeamShowAll", { n: coming.length + done.length }) }) : null
       ] });
     })() });
-    const squadPart = /* @__PURE__ */ jsx(Fragment2, { children: data.squad && data.squad.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-squad", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamSquad") }),
-      squadGroups(data.squad).map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": `tp-squad-${g.group}`, style: { display: "flex", flexDirection: "column", gap: u(8) }, children: [
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(15), fontWeight: 600, color: TV2.muted }, children: positionLabel(g.group, ctx.tt) }),
-        /* @__PURE__ */ jsx("div", { "data-grid": "", style: { display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : u.tv ? "repeat(3, minmax(0,1fr))" : "minmax(0,1fr) minmax(0,1fr)", gap: u(8) }, children: g.players.map((p) => /* @__PURE__ */ jsxs(
+    const squadPart = /* @__PURE__ */ jsx(Fragment2, { children: data.squad && data.squad.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-squad", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamSquad") }),
+      squadGroups(data.squad).map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": `tp-squad-${g.group}`, style: { display: "flex", flexDirection: "column", gap: u2(8) }, children: [
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(15), fontWeight: 600, color: TV2.muted }, children: positionLabel(g.group, ctx.tt) }),
+        /* @__PURE__ */ jsx("div", { "data-grid": "", style: { display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : u2.tv ? "repeat(3, minmax(0,1fr))" : "minmax(0,1fr) minmax(0,1fr)", gap: u2(8) }, children: g.players.map((p) => /* @__PURE__ */ jsxs(
           "div",
           {
             "data-testid": "tp-player",
             "data-injured": p.injury ? "1" : "0",
             "data-details": hasPlayerDetails(p) ? "1" : "0",
             ...hasPlayerDetails(p) ? { ...station(() => setPlayer(p)), "aria-label": ctx.tt("sportPlayerOpen", { name: p.name }) } : {},
-            style: { ...rowCard(u), display: "flex", alignItems: "center", gap: u(12), padding: `${u(8)}px ${u(12)}px`, minWidth: 0, cursor: hasPlayerDetails(p) ? "pointer" : "default" },
+            style: { ...rowCard(u2), display: "flex", alignItems: "center", gap: u2(12), padding: `${u2(8)}px ${u2(12)}px`, minWidth: 0, cursor: hasPlayerDetails(p) ? "pointer" : "default" },
             children: [
-              /* @__PURE__ */ jsx(PlayerAvatar, { u, name: p.name, photo: p.photo }),
-              /* @__PURE__ */ jsx("span", { style: { width: u(30), flexShrink: 0, fontSize: u(17), fontWeight: 800, color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: p.number ?? "" }),
+              /* @__PURE__ */ jsx(PlayerAvatar, { u: u2, name: p.name, photo: p.photo }),
+              /* @__PURE__ */ jsx("span", { style: { width: u2(30), flexShrink: 0, fontSize: u2(17), fontWeight: 800, color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: p.number ?? "" }),
               /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-                /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), fontWeight: 700, ...ellipsis11 }, children: p.name }),
-                p.injury ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-injury", style: { fontSize: u(14), color: "#f87171", ...ellipsis11 }, children: `${ctx.tt("sportTeamInjured")} \xB7 ${p.injury}` }) : null
+                /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), fontWeight: 700, ...ellipsis11 }, children: p.name }),
+                p.injury ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-injury", style: { fontSize: u2(14), color: "#f87171", ...ellipsis11 }, children: `${ctx.tt("sportTeamInjured")} \xB7 ${p.injury}` }) : null
               ] })
             ]
           },
@@ -91758,86 +92524,86 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         )) })
       ] }, g.group))
     ] }) : null });
-    const trophiesPart = /* @__PURE__ */ jsx(Fragment2, { children: data.trophies && data.trophies.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-trophies", style: { display: "flex", flexDirection: "column", gap: u(10) }, children: [
-      /* @__PURE__ */ jsx(Overline, { u, children: ctx.tt("sportTeamTrophies") }),
-      trophyGroups(data.trophies).map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": "tp-trophy", ...station(NOOP2), style: { ...rowCard(u), minHeight: u(56), display: "flex", alignItems: "center", gap: u(14), padding: `${u(8)}px ${u(16)}px` }, children: [
-        /* @__PURE__ */ jsx("span", { style: { fontSize: u(20), fontWeight: 800, color: TV2.accText, minWidth: u(44), fontVariantNumeric: "tabular-nums" }, children: `\xD7${g.count}` }),
+    const trophiesPart = /* @__PURE__ */ jsx(Fragment2, { children: data.trophies && data.trophies.length > 0 ? /* @__PURE__ */ jsxs("section", { "data-testid": "tp-trophies", style: { display: "flex", flexDirection: "column", gap: u2(10) }, children: [
+      /* @__PURE__ */ jsx(Overline, { u: u2, children: ctx.tt("sportTeamTrophies") }),
+      trophyGroups(data.trophies).map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": "tp-trophy", ...station(NOOP2), style: { ...rowCard(u2), minHeight: u2(56), display: "flex", alignItems: "center", gap: u2(14), padding: `${u2(8)}px ${u2(16)}px` }, children: [
+        /* @__PURE__ */ jsx("span", { style: { fontSize: u2(20), fontWeight: 800, color: TV2.accText, minWidth: u2(44), fontVariantNumeric: "tabular-nums" }, children: `\xD7${g.count}` }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: u(17), fontWeight: 700, ...ellipsis11 }, children: g.name }),
-          g.years.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-trophy-years", style: { fontSize: u(14), color: u.dim }, children: g.years.length > 8 ? `${g.years.slice(0, 8).join(", ")} +${g.years.length - 8}` : g.years.join(", ") }) : null
+          /* @__PURE__ */ jsx("div", { style: { fontSize: u2(17), fontWeight: 700, ...ellipsis11 }, children: g.name }),
+          g.years.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "tp-trophy-years", style: { fontSize: u2(14), color: u2.dim }, children: g.years.length > 8 ? `${g.years.slice(0, 8).join(", ")} +${g.years.length - 8}` : g.years.join(", ") }) : null
         ] })
       ] }, g.name))
     ] }) : null });
     const notesPart = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      data.state === "loading" && data.fixtures.length === 0 ? /* @__PURE__ */ jsx(PageNote, { u, testId: "tp-loading", text: ctx.tt("sportTeamLoading") }) : null,
-      data.state === "no-key" ? /* @__PURE__ */ jsx(PageNote, { u, testId: "tp-no-key", text: ctx.tt("sportTeamNoKey") }) : null,
-      nothing ? /* @__PURE__ */ jsx(PageNote, { u, testId: "tp-no-data", text: ctx.tt("sportTeamNoData") }) : null
+      data.state === "loading" && data.fixtures.length === 0 ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "tp-loading", text: ctx.tt("sportTeamLoading") }) : null,
+      data.state === "no-key" ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "tp-no-key", text: ctx.tt("sportTeamNoKey") }) : null,
+      nothing ? /* @__PURE__ */ jsx(PageNote, { u: u2, testId: "tp-no-data", text: ctx.tt("sportTeamNoData") }) : null
     ] });
     const tabLabel = { overview: ctx.tt("sportTabForYou"), matches: ctx.tt("sportTeamMatches"), squad: ctx.tt("sportTeamSquad"), trophies: ctx.tt("sportTeamTrophies") };
-    const tabsNode = /* @__PURE__ */ jsx(PageTabs, { u, scope, tabs: available2.map((k) => ({ key: k, label: tabLabel[k] })), value: tab, onChange: setTab });
-    const overview = u.tv ? /* @__PURE__ */ jsxs("div", { "data-testid": "tp-columns", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.1fr)", gap: u(32), alignItems: "start" }, children: [
-      /* @__PURE__ */ jsxs("div", { "data-col": "left", style: { display: "flex", flexDirection: "column", gap: u(20), minWidth: 0 }, children: [
+    const tabsNode = /* @__PURE__ */ jsx(PageTabs, { u: u2, scope, tabs: available2.map((k) => ({ key: k, label: tabLabel[k] })), value: tab, onChange: setTab });
+    const overview = u2.tv ? /* @__PURE__ */ jsxs("div", { "data-testid": "tp-columns", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.1fr)", gap: u2(32), alignItems: "start" }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-col": "left", style: { display: "flex", flexDirection: "column", gap: u2(20), minWidth: 0 }, children: [
         infoPart,
         nowNextPart,
         formPart
       ] }),
-      /* @__PURE__ */ jsx("div", { "data-col": "right", style: { display: "flex", flexDirection: "column", gap: u(20), minWidth: 0 }, children: tablePart })
+      /* @__PURE__ */ jsx("div", { "data-col": "right", style: { display: "flex", flexDirection: "column", gap: u2(20), minWidth: 0 }, children: tablePart })
     ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
       infoPart,
       nowNextPart,
       formPart,
       tablePart
     ] });
-    const body = /* @__PURE__ */ jsxs(TabBody, { scope, gap: u(20), children: [
+    const body = /* @__PURE__ */ jsxs(TabBody, { scope, gap: u2(20), children: [
       tab === "overview" ? overview : tab === "matches" ? matchesPart : tab === "squad" ? squadPart : trophiesPart,
       notesPart
     ] });
-    const head = /* @__PURE__ */ jsxs("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u(12) }, children: [
+    const head = /* @__PURE__ */ jsxs("div", { "data-page-depth": depth, style: { display: "flex", flexDirection: "column", gap: u2(12) }, children: [
       headPart,
       tabsNode
     ] });
-    return /* @__PURE__ */ jsxs(SportPageDrawer, { nav: ctx.nav, depth, phone, full: u.tv, testId: "team-page", label: target2.name, onClose, head, children: [
+    return /* @__PURE__ */ jsxs(SportPageDrawer, { nav: ctx.nav, depth, phone, full: u2.tv, testId: "team-page", label: target2.name, onClose, head, children: [
       /* @__PURE__ */ jsx("div", { "data-page-depth": depth, style: { display: "contents" }, children: body }),
-      player ? /* @__PURE__ */ jsx(PlayerDrawer, { u, ctx, player, teamName: target2.name, depth: depth + 1, phone, onClose: () => setPlayer(null) }) : null
+      player ? /* @__PURE__ */ jsx(PlayerDrawer, { u: u2, ctx, player, teamName: target2.name, depth: depth + 1, phone, onClose: () => setPlayer(null) }) : null
     ] });
   }
-  function NowCard({ u, ctx, match, fixture, title, onWatch }) {
+  function NowCard({ u: u2, ctx, match, fixture, title, onWatch }) {
     const score = match ? showsScore(match) && match.score ? `${match.score.home}\u2013${match.score.away}` : null : fixture?.score && !fixtureScoreHidden(fixture) ? `${fixture.score.home}\u2013${fixture.score.away}` : null;
     const minute = match?.minute ?? fixture?.minute ?? null;
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "tp-now-card", style: { ...rowCard(u), display: "flex", flexDirection: "column", gap: u(12), padding: `${u(14)}px ${u(18)}px`, border: `1px solid ${TV2.live}` }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u(14) }, children: [
-        /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u(6), height: u(28), padding: `0 ${u(10)}px`, borderRadius: u(8), background: TV2.live, fontSize: u(14), fontWeight: 800, letterSpacing: "0.06em" }, children: [
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "tp-now-card", style: { ...rowCard(u2), display: "flex", flexDirection: "column", gap: u2(12), padding: `${u2(14)}px ${u2(18)}px`, border: `1px solid ${TV2.live}` }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: u2(14) }, children: [
+        /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: u2(6), height: u2(28), padding: `0 ${u2(10)}px`, borderRadius: u2(8), background: TV2.live, fontSize: u2(14), fontWeight: 800, letterSpacing: "0.06em" }, children: [
           ctx.tt("sportLiveShort"),
           minute != null ? ` ${minute}'` : ""
         ] }),
-        /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u(20), fontWeight: 700, ...ellipsis11 }, children: title }),
-        score ? /* @__PURE__ */ jsx("span", { "data-testid": "tp-now-score", style: { fontSize: u(30), fontWeight: 800, fontVariantNumeric: "tabular-nums" }, children: score }) : null
+        /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u2(20), fontWeight: 700, ...ellipsis11 }, children: title }),
+        score ? /* @__PURE__ */ jsx("span", { "data-testid": "tp-now-score", style: { fontSize: u2(30), fontWeight: 800, fontVariantNumeric: "tabular-nums" }, children: score }) : null
       ] }),
-      onWatch && match ? /* @__PURE__ */ jsxs("div", { "data-testid": "tp-watch", ...station(onWatch, void 0, { "data-init": "", ...focusAttr("on-accent") }), style: { height: u(60), borderRadius: u(14), background: TV2.acc, color: TV2.onAcc, display: "flex", alignItems: "center", justifyContent: "center", gap: u(10), fontSize: u(19), fontWeight: 700, cursor: "pointer" }, children: [
-        /* @__PURE__ */ jsx(SportIcons.Play, { size: u(20) }),
+      onWatch && match ? /* @__PURE__ */ jsxs("div", { "data-testid": "tp-watch", ...station(onWatch, void 0, { "data-init": "", ...focusAttr("on-accent") }), style: { height: u2(60), borderRadius: u2(14), background: TV2.acc, color: TV2.onAcc, display: "flex", alignItems: "center", justifyContent: "center", gap: u2(10), fontSize: u2(19), fontWeight: 700, cursor: "pointer" }, children: [
+        /* @__PURE__ */ jsx(SportIcons.Play, { size: u2(20) }),
         `${ctx.tt("sportWatch")} \xB7 ${sourceLine(match, ctx)}`
       ] }) : null
     ] });
   }
-  function NextCard({ u, ctx, fixture, match, title, competition }) {
+  function NextCard({ u: u2, ctx, fixture, match, title, competition }) {
     const has = !!match && rankedSources(match, ctx.overrides).length > 0;
     const reminded = has ? ctx.isReminded(match) : false;
     const when = fixture ? fixtureWhen(fixture, ctx) : match ? fixtureWhen({ kickoff: match.start }, ctx) : "";
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "tp-next-card", style: { ...rowCard(u), display: "flex", flexDirection: "column", gap: u(12), padding: `${u(14)}px ${u(18)}px` }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u(12) }, children: [
-        /* @__PURE__ */ jsx("span", { "data-testid": "tp-next-when", style: { fontSize: u(20), fontWeight: 800, color: TV2.accText, fontVariantNumeric: "tabular-nums", flexShrink: 0 }, children: when }),
-        /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u(20), fontWeight: 700, ...ellipsis11 }, children: title })
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "tp-next-card", style: { ...rowCard(u2), display: "flex", flexDirection: "column", gap: u2(12), padding: `${u2(14)}px ${u2(18)}px` }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: u2(12) }, children: [
+        /* @__PURE__ */ jsx("span", { "data-testid": "tp-next-when", style: { fontSize: u2(20), fontWeight: 800, color: TV2.accText, fontVariantNumeric: "tabular-nums", flexShrink: 0 }, children: when }),
+        /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: u2(20), fontWeight: 700, ...ellipsis11 }, children: title })
       ] }),
-      /* @__PURE__ */ jsx("div", { style: { fontSize: u(16), color: TV2.muted, ...ellipsis11 }, children: [competition, has ? sourceLine(match, ctx) : ctx.tt("sportTeamNotOnChannels")].filter(Boolean).join(" \xB7 ") }),
+      /* @__PURE__ */ jsx("div", { style: { fontSize: u2(16), color: TV2.muted, ...ellipsis11 }, children: [competition, has ? sourceLine(match, ctx) : ctx.tt("sportTeamNotOnChannels")].filter(Boolean).join(" \xB7 ") }),
       has ? /* @__PURE__ */ jsxs(
         "div",
         {
           "data-testid": "tp-remind",
           ...station(() => ctx.toggleRemind(match), void 0, { "data-init": "" }),
           "aria-pressed": reminded ? "true" : "false",
-          style: { height: u(56), borderRadius: u(14), display: "flex", alignItems: "center", justifyContent: "center", gap: u(10), fontSize: u(18), fontWeight: 700, cursor: "pointer", background: reminded ? TV2.accMix(20) : TV2.s10, color: reminded ? TV2.accText : TV2.text, border: `1px solid ${reminded ? TV2.accMix(50) : TV2.lineCard}` },
+          style: { height: u2(56), borderRadius: u2(14), display: "flex", alignItems: "center", justifyContent: "center", gap: u2(10), fontSize: u2(18), fontWeight: 700, cursor: "pointer", background: reminded ? TV2.accMix(20) : TV2.s10, color: reminded ? TV2.accText : TV2.text, border: `1px solid ${reminded ? TV2.accMix(50) : TV2.lineCard}` },
           children: [
-            /* @__PURE__ */ jsx(SportIcons.Bell, { size: u(20) }),
+            /* @__PURE__ */ jsx(SportIcons.Bell, { size: u2(20) }),
             reminded ? ctx.tt("sportReminded") : ctx.tt("sportRemindMe")
           ]
         }
@@ -91845,14 +92611,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
   init_jsx_runtime_shim();
   var MAX_DEPTH = 6;
   function useSportPages() {
     const [pages, setPages] = useState([]);
-    const push = useCallback((p) => setPages((list) => [...list, p].slice(-MAX_DEPTH)), []);
-    const openTeam = useCallback((target2) => push({ kind: "team", target: target2 }), [push]);
-    const openLeague = useCallback((target2) => push({ kind: "league", target: target2 }), [push]);
+    const push2 = useCallback((p) => setPages((list) => [...list, p].slice(-MAX_DEPTH)), []);
+    const openTeam = useCallback((target2) => push2({ kind: "team", target: target2 }), [push2]);
+    const openLeague = useCallback((target2) => push2({ kind: "league", target: target2 }), [push2]);
     const pop = useCallback(() => setPages((list) => list.slice(0, -1)), []);
     return { pages, openTeam, openLeague, pop };
   }
@@ -91863,14 +92629,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_results_controller();
   init_live_poller();
   init_sport_ctx();
   init_sport_icons();
   init_sport_results_phone();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-follow-search-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-follow-search-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -91920,7 +92686,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-overview-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-overview-phone.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -92247,7 +93013,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-follows-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-follows-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_mobile_tokens();
@@ -92376,7 +93142,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_phone_sport_model();
   init_phone_sport_sheet();
   init_phone_sport_parts();
@@ -92540,7 +93306,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_surface();
   init_intl_cache();
   init_jsx_runtime_shim();
@@ -92709,7 +93475,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-recordings.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-recordings.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_tv_strings();
@@ -92932,12 +93698,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-autoscan.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-autoscan.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_vod_client();
@@ -93023,7 +93789,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
   init_mobile_tokens();
   init_jsx_runtime_shim();
   var PREPARING_POLL_MS = 3e3;
@@ -93079,7 +93845,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-views.tsx
   var TV_VIEWS = {
     hub: TvHub,
     guide: TvGuide,
@@ -93096,10 +93862,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     preparing: TvVodPreparing
   };
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_start_view();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/mobile/mobile-tab-bar.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/mobile/mobile-tab-bar.tsx
   init_tv_ui();
   init_tv_strings();
   init_mobile_tokens();
@@ -93186,11 +93952,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_vod_category_filter();
   init_mobile_sheet();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/shell-toast.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/shell-toast.ts
   init_tv_ui();
   init_mobile_tokens();
   function shellToastStyle(opts) {
@@ -93241,7 +94007,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_jsx_runtime_shim();
   function SurfaceBackdrop({ cutouts: cutouts2, background }) {
     const ref = useRef(null);
@@ -93882,7 +94648,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/sport-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/sport-page.tsx
   init_react_shim();
   init_live_tv_shell();
   var SPORT_PAGE_ID = LIVE_TV_SPORT_PAGE_ID;
@@ -93890,7 +94656,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return createElement(LiveTvTvShell, { ...props, sportOnly: true });
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/register.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/register.ts
   init_react_shim();
   init_tv_strings();
   init_sport_ctx();
@@ -93899,7 +94665,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_rows_feed();
   init_rows_model();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
   init_react_shim();
   init_tv_strings();
   init_crest();
@@ -93910,7 +94676,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_rows_feed();
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/rows-mirror.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/rows-mirror.ts
   init_live_tv_ui();
   init_sport_ctx();
   init_sport_epg();
@@ -93961,7 +94727,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { kicker, title, metaLine: metaLine2, overview, backdropUrl: sportHeroBackdrop(m, d) };
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
   init_rows_model();
   init_jsx_runtime_shim();
   var TEXT2 = "#f8fafc";
@@ -94113,7 +94879,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/sport/home-rows/register.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/sport/home-rows/register.ts
   var LANGS = ["en", "sv", "de", "fr", "es"];
   var both = (key, vars) => Object.fromEntries(LANGS.map((l) => [l, tvText(l, key, vars)]));
   var sportOption = {
@@ -94159,7 +94925,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/vod-streams.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/vod-streams.ts
   init_live_tv_data();
   init_vod_client();
   function xtreamSources() {
@@ -94217,7 +94983,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ext && ext.length <= 4 ? `Xtream \xB7 ${ext}` : "Xtream";
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/hooks/useChannelSchedule.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/hooks/useChannelSchedule.ts
   init_react_shim();
   init_schedule_cache();
   init_lookup2();
@@ -94259,7 +95025,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return programmes;
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/tv/live-tv-library-frame.tsx
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/tv/live-tv-library-frame.tsx
   init_react_shim();
   init_plugin_sdk();
   init_mobile_tokens();
@@ -94470,7 +95236,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins/.worktrees/livetv-phone-spacing/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/tmp-main/plugins/live-tv/runtime/index.ts
   init_hls_playlist_proxy();
   init_vod_category_filter();
   init_vod_client();
@@ -94571,7 +95337,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       }
       if (typeof window !== "undefined") {
         onLiveTvHideHeroChanged(() => {
-          const notify4 = notifyPluginRegistryChanged;
+          const notify4 = notifyPluginRegistryChanged2;
           if (typeof notify4 === "function") notify4();
         });
       }
