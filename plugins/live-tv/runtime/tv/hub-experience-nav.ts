@@ -1,7 +1,8 @@
 /**
  * ZONNAVIGERINGEN I KANALER, LAYOUT UPPLEVELSE (handoff v2 "Hem navigation").
  *
- * Zonerna uppifrån: heronas knappar → kategorichippen → raderna. Ren reducer
+ * Zonerna uppifrån: heronas knappar → kategorichippen → genrechippen
+ * (när tablån har genrer, 2026-12-02) → raderna. Ren reducer
  * utan DOM — komponenten flyttar fokus till stationen som tillståndet pekar
  * på. Ett oförändrat tillstånd (samma objekt) betyder "inget att göra här":
  * då får komponenten släppa tangenten vidare (◂ mot rälsen, ▲ mot topraden).
@@ -13,13 +14,13 @@
  * chippen (där nästa Bakåt avväljer chipen, se komponenten) i stället för heron.
  */
 
-export type XpZone = 'hero' | 'chips' | 'rows'
-export interface XpNavState { zone: XpZone; heroBtn: number; chipIdx: number; row: number; cols: number[] }
+export type XpZone = 'hero' | 'chips' | 'genres' | 'rows'
+export interface XpNavState { zone: XpZone; heroBtn: number; chipIdx: number; genreIdx: number; row: number; cols: number[] }
 export type XpKey = 'up' | 'down' | 'left' | 'right' | 'back'
-export interface XpDims { heroBtns: number; chips: number; rowLens: number[]; gridFrom?: number; backToChips?: boolean }
+export interface XpDims { heroBtns: number; chips: number; /** Genreraden under chippen (0 = ingen rad). */ genres?: number; rowLens: number[]; gridFrom?: number; backToChips?: boolean }
 
 export function xpInitial(rows: number): XpNavState {
-  return { zone: 'hero', heroBtn: 0, chipIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) }
+  return { zone: 'hero', heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) }
 }
 
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n))
@@ -28,12 +29,16 @@ const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n))
 export function xpNormalise(s: XpNavState, d: XpDims): XpNavState {
   const cols = d.rowLens.map((len, i) => clamp(s.cols[i] ?? 0, Math.max(0, len - 1)))
   const row = clamp(s.row, Math.max(0, d.rowLens.length - 1))
-  const zone: XpZone = s.zone === 'rows' && d.rowLens.length === 0 ? (d.chips > 0 ? 'chips' : 'hero') : s.zone
-  return { zone, heroBtn: clamp(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp(s.chipIdx, Math.max(0, d.chips - 1)), row, cols }
+  const genres = d.genres ?? 0
+  const above: XpZone = genres > 0 ? 'genres' : d.chips > 0 ? 'chips' : 'hero'
+  const zone: XpZone = s.zone === 'rows' && d.rowLens.length === 0 ? above
+    : s.zone === 'genres' && genres === 0 ? (d.chips > 0 ? 'chips' : 'hero')
+    : s.zone
+  return { zone, heroBtn: clamp(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp(s.chipIdx, Math.max(0, d.chips - 1)), genreIdx: clamp(s.genreIdx ?? 0, Math.max(0, genres - 1)), row, cols }
 }
 
 function same(a: XpNavState, b: XpNavState): boolean {
-  return a.zone === b.zone && a.heroBtn === b.heroBtn && a.chipIdx === b.chipIdx && a.row === b.row && a.cols.length === b.cols.length && a.cols.every((c, i) => c === b.cols[i])
+  return a.zone === b.zone && a.heroBtn === b.heroBtn && a.chipIdx === b.chipIdx && a.genreIdx === b.genreIdx && a.row === b.row && a.cols.length === b.cols.length && a.cols.every((c, i) => c === b.cols[i])
 }
 
 export function xpNavReduce(s: XpNavState, key: XpKey, dims: XpDims): XpNavState {
@@ -53,12 +58,19 @@ function step(s: XpNavState, key: XpKey, d: XpDims): XpNavState {
     if (key === 'down') return d.chips > 0 ? { ...s, zone: 'chips' } : hasRows ? { ...s, zone: 'rows', row: 0 } : s
     return s
   }
+  const genres = d.genres ?? 0
   if (s.zone === 'chips') {
     if (key === 'left' || key === 'right') return { ...s, chipIdx: clamp(s.chipIdx + (key === 'right' ? 1 : -1), Math.max(0, d.chips - 1)) }
     if (key === 'up') return { ...s, zone: 'hero' }
+    if (genres > 0) return { ...s, zone: 'genres' }
     return hasRows ? { ...s, zone: 'rows', row: 0 } : s
   }
-  if (key === 'up') return s.row === 0 ? { ...s, zone: d.chips > 0 ? 'chips' : 'hero' } : toRow(s, s.row - 1, d)
+  if (s.zone === 'genres') {
+    if (key === 'left' || key === 'right') return { ...s, genreIdx: clamp(s.genreIdx + (key === 'right' ? 1 : -1), Math.max(0, genres - 1)) }
+    if (key === 'up') return { ...s, zone: d.chips > 0 ? 'chips' : 'hero' }
+    return hasRows ? { ...s, zone: 'rows', row: 0 } : s
+  }
+  if (key === 'up') return s.row === 0 ? { ...s, zone: genres > 0 ? 'genres' : d.chips > 0 ? 'chips' : 'hero' } : toRow(s, s.row - 1, d)
   if (key === 'down') return toRow(s, clamp(s.row + 1, d.rowLens.length - 1), d)
   const cols = s.cols.slice()
   cols[s.row] = clamp((cols[s.row] ?? 0) + (key === 'right' ? 1 : -1), Math.max(0, (d.rowLens[s.row] ?? 1) - 1))

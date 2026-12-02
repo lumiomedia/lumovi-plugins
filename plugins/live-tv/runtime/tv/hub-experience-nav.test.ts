@@ -6,7 +6,7 @@ const run = (s: XpNavState, ...keys: Parameters<typeof xpNavReduce>[1][]) => key
 
 describe('xpNavReduce (Upplevelse, zonerna hero → chips → rader)', () => {
   it('startar på heron, första knappen', () => {
-    expect(xpInitial(3)).toEqual({ zone: 'hero', heroBtn: 0, chipIdx: 0, row: 0, cols: [0, 0, 0] })
+    expect(xpInitial(3)).toEqual({ zone: 'hero', heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 0, cols: [0, 0, 0] })
   })
 
   it('▼ hero → chips → rad 0; ▲ från rad 0 → chips; ▲ från chips → hero; ▲ på heron gör inget', () => {
@@ -58,7 +58,7 @@ describe('xpNavReduce (Upplevelse, zonerna hero → chips → rader)', () => {
   })
 
   it('krympande rader klampar raden och kolumnen (chipfilter tömde en rad)', () => {
-    const s: XpNavState = { zone: 'rows', heroBtn: 0, chipIdx: 0, row: 2, cols: [0, 9, 1] }
+    const s: XpNavState = { zone: 'rows', heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 2, cols: [0, 9, 1] }
     const out = xpNavReduce(s, 'left', { heroBtns: 3, chips: 5, rowLens: [4, 3] })
     expect(out).toMatchObject({ row: 1, cols: [0, 1] })
   })
@@ -95,5 +95,34 @@ describe('xpNavReduce, kategoriläget (Sänds nu + rutnät om 6)', () => {
   it('Bakåt från raderna i kategoriläget går till chippen, inte heron', () => {
     expect(xpNavReduce(go(onNow, 'down'), 'back', grid).zone).toBe('chips')
     expect(xpNavReduce(go(xpInitial(4), 'down'), 'back', grid).zone).toBe('hero')
+  })
+})
+
+/* Genrechippen (2026-12-02): en egen zon mellan kategorierna och raderna. */
+describe('xpNavReduce med genreraden', () => {
+  const g = { heroBtns: 3, chips: 5, genres: 3, rowLens: [4, 10, 2] }
+  const go = (s: XpNavState, ...keys: Parameters<typeof xpNavReduce>[1][]) => keys.reduce((acc, k) => xpNavReduce(acc, k, g), s)
+
+  it('▼ chips → genrer → rad 0; ▲ tillbaka samma väg', () => {
+    const s0 = xpInitial(3)
+    expect(go(s0, 'down', 'down').zone).toBe('genres')
+    expect(go(s0, 'down', 'down', 'down')).toMatchObject({ zone: 'rows', row: 0 })
+    expect(go(s0, 'down', 'down', 'down', 'up').zone).toBe('genres')
+    expect(go(s0, 'down', 'down', 'up').zone).toBe('chips')
+  })
+
+  it('◂▸ klampas i genreraden', () => {
+    const s0 = xpInitial(3)
+    expect(go(s0, 'down', 'down', 'right', 'right', 'right', 'right').genreIdx).toBe(2)
+    expect(go(s0, 'down', 'down', 'left').genreIdx).toBe(0)
+  })
+
+  it('utan genrer finns zonen inte (▼ från chips går till raderna)', () => {
+    expect(xpNavReduce(xpNavReduce(xpInitial(3), 'down', { ...g, genres: 0 }), 'down', { ...g, genres: 0 }).zone).toBe('rows')
+  })
+
+  it('genrerna försvinner (ny kategori): zonen faller till chippen', () => {
+    const at = go(xpInitial(3), 'down', 'down')
+    expect(xpNavReduce(at, 'right', { ...g, genres: 0 }).zone).toBe('chips')
   })
 })

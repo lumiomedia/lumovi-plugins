@@ -392,6 +392,7 @@ function DesktopPage() {
             onChange={(guideCategoryLayout) => setTvSettings({ guideCategoryLayout })}
           />
           <LtToggleRow first={false} testId="lt-hero-tint" label={tt('settingHeroTint')} desc={tt('settingHeroTintHint')} checked={tvSettings.heroTint} onChange={(heroTint) => setTvSettings({ heroTint })} />
+          <LtToggleRow first={false} testId="lt-hub-genres" label={tt('settingHubGenres')} desc={tt('settingHubGenresHint')} checked={tvSettings.hubGenres} onChange={(hubGenres) => setTvSettings({ hubGenres })} />
           <LtChoiceRow
             testId="lt-live-background"
             label={tt('settingLiveBackground')}

@@ -4,7 +4,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPr
 import { channelKey, getLiveTvLogoSrc, type M3uChannel } from '../live-tv-data'
 import { formatClock, progressOf } from '../live-tv-ui'
 import { isReminded } from '../reminders'
-import type { NowNextLater } from '../epg/types'
+import { EPG_GENRES, type EpgGenre, type NowNextLater } from '../epg/types'
 import { useTvMode } from '@/lib/plugin-sdk'
 import type { TvViewProps } from './tv-shell'
 import { Icons, TV, dp, station, useTvClockNode } from './tv-ui'
@@ -79,6 +79,12 @@ function rowDims(id: XpRowId, tv: boolean): (typeof ROW)[XpRowId] {
 }
 /** TV: radernas visningsyta börjar 44 px under chipraden (skrivbordet: 596). */
 const ROWS_TOP_TV = 620
+/**
+ * Genreraden (2026-12-02) står direkt under kategorichippen: chipradens höjd
+ * (chip + inpass) ner, och raderna flyttas ner lika mycket som genreraden tar.
+ */
+const GENRE_ROW_TOP = { tv: 514 + 62, desk: 514 + 58 }
+const GENRE_SHIFT = { tv: 58, desk: 54 }
 /** TV: i raderna (knapparna dolda) står herons text så här högt över knapparnas nederkant. */
 const HERO_TEXT_LIFT = 48
 /** Luften under radens kort: TV jämnt 72, skrivbordet handoffens `extra` (rutnätet behåller sin). */
@@ -133,16 +139,27 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
   const chipValue = (key: string | null) => key ?? XP_ALL
   const selectedChipIdx = chip === null ? -1 : chipItems.findIndex((c) => chipValue(c.key) === chip)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
-  const { featured, rows } = useExperienceRows(model, chip, limit)
+  // Genrechippen: en vald genre filtrerar kategorin på det som sänds nu.
+  const [genre, setGenre] = useState<EpgGenre | null>(null)
+  const { featured, rows, genres } = useExperienceRows(model, chip, limit, genre)
+  // Den valda genren står kvar (för att kunna släppas) även om den tog slut.
+  // Avstängd i inställningarna: `genres` är tom och en kvarglömd vald genre ritas inte heller.
+  const genreItems = genres.length === 0 && !settings.hubGenres ? [] : EPG_GENRES.filter((g) => g === genre || genres.includes(g))
+  const effChip = chip ?? (genre ? XP_ALL : null)
 
   const heroBtns = featured ? (featured.channel ? 3 : 2) : 0
   const gridFrom = rows.findIndex((r) => r.id === 'grid')
-  const dims = { heroBtns, chips: chipItems.length, rowLens: rows.map((r) => r.items.length), gridFrom: gridFrom >= 0 ? gridFrom : undefined, backToChips: chip !== null }
+  const dims = { heroBtns, chips: chipItems.length, genres: genreItems.length, rowLens: rows.map((r) => r.items.length), gridFrom: gridFrom >= 0 ? gridFrom : undefined, backToChips: chip !== null }
   const [rawNav, setNav] = useState<XpNavState>(() => xpInitial(rows.length))
   const s = xpNormalise(rawNav, dims)
   // Ny chip = nya rader: börja om i rad 0 (kolumnerna hörde till de gamla raderna).
   const selectChip = (next: string | null) => {
     setChip(next)
+    setLimit(XP_GRID_STEP)
+    setNav((p) => ({ ...p, row: 0, cols: [] }))
+  }
+  const selectGenre = (next: EpgGenre | null) => {
+    setGenre(next)
     setLimit(XP_GRID_STEP)
     setNav((p) => ({ ...p, row: 0, cols: [] }))
   }
@@ -197,7 +214,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
   const live = useRef({ s, dims, chip, selectedChipIdx })
   live.current = { s, dims, chip, selectedChipIdx }
   const focusAt = (st: XpNavState) => {
-    const id = st.zone === 'hero' ? `hero-${st.heroBtn}` : st.zone === 'chips' ? `chip-${st.chipIdx}` : `r${st.row}-${st.cols[st.row] ?? 0}`
+    const id = st.zone === 'hero' ? `hero-${st.heroBtn}` : st.zone === 'chips' ? `chip-${st.chipIdx}` : st.zone === 'genres' ? `genre-${st.genreIdx}` : `r${st.row}-${st.cols[st.row] ?? 0}`
     const el = rootRef.current?.querySelector<HTMLElement>(`[data-xp="${id}"]`)
     if (!el) return
     el.focus({ preventScroll: true })
@@ -205,7 +222,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
     if (native && st.zone === 'rows') el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     // Chipraden rullar inte av sig själv (overflow hidden + preventScroll).
     // TV: chipremsan sveper själv (fokuserad chip först, se effekten nedan).
-    if (native && st.zone === 'chips') {
+    if (native && (st.zone === 'chips' || st.zone === 'genres')) {
       const row = el.parentElement?.parentElement
       if (row) {
         if (el.offsetLeft < row.scrollLeft) row.scrollLeft = el.offsetLeft - dp(8)
@@ -355,7 +372,8 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
   const tops: number[] = []
   let acc = 0
   rows.forEach((row, ri) => { tops.push(acc); acc += rowHeight(row, ri) })
-  const chipLabel = chipItems.find((c) => chipValue(c.key) === chip)?.label ?? null
+  const genreLabel = genre ? tt(GENRE_LABEL[genre]) : null
+  const chipLabel = [chipItems.find((c) => chipValue(c.key) === chip)?.label ?? (genre && chip === null ? tt('allChannels') : null), genreLabel].filter(Boolean).join(' · ') || null
 
   const featuredBtn = (i: number, onOk: () => void, extra: Record<string, string>, style: CSSProperties, children: ReactNode) => (
     <div
@@ -443,7 +461,21 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
       </div>
 
       {/* TV: 12 px vänsterluft så den förstorade första chipens ring inte klipps; remsan går ut till skärmens högerkant som raderna. */}
-      <div data-testid="xp-chips" style={{ position: 'absolute', left: dp(50), right: isTv ? 0 : dp(50), top: dp(514), zIndex: 3, overflow: 'hidden', padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6) }}>
+      {/* Datorn: raden rullar i sidled med pekplattan, och mushjulets lodräta
+          rörelse flyttar den (Jerry 2026-12-02: "går ej att scrolla med musen"). */}
+      <div
+        data-testid="xp-chips"
+        className={native ? 'lumio-hide-scrollbar' : undefined}
+        onWheel={native ? (event) => {
+          if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+          event.currentTarget.scrollLeft += event.deltaY
+        } : undefined}
+        style={{
+          position: 'absolute', left: dp(50), right: isTv ? 0 : dp(50), top: dp(514), zIndex: 3,
+          ...(native ? { overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' } : { overflow: 'hidden' }),
+          padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6),
+        }}
+      >
         {/* TV: remsan sveper så att den fokuserade chipen alltid står FÖRST (som raderna); transformen sätts i effekten ovan. */}
         <div ref={chipTrackRef} data-testid="xp-chips-track" data-first-chip={native ? undefined : String(s.chipIdx)} style={{ position: 'relative', display: 'flex', gap: dp(10), ...(native ? null : { transition: `transform .35s ${EASE}` }) }}>
         {chipItems.map((c, i) => {
@@ -463,7 +495,39 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
         </div>
       </div>
 
-      <div data-testid="xp-rows-viewport" style={{ position: 'absolute', left: 0, right: 0, top: dp(isTv ? ROWS_TOP_TV : 596), bottom: 0, overflowX: 'hidden', overflowY: native ? 'auto' : 'hidden', zIndex: 2 }}>
+      {genreItems.length > 0 ? (
+        <div
+          data-testid="xp-genres"
+          className={native ? 'lumio-hide-scrollbar' : undefined}
+          onWheel={native ? (event) => {
+            if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+            event.currentTarget.scrollLeft += event.deltaY
+          } : undefined}
+          style={{
+            position: 'absolute', left: dp(50), right: isTv ? 0 : dp(50), top: dp(isTv ? GENRE_ROW_TOP.tv : GENRE_ROW_TOP.desk), zIndex: 3,
+            ...(native ? { overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' } : { overflow: 'hidden' }),
+            padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6),
+          }}
+        >
+          <div style={{ display: 'flex', gap: dp(10) }}>
+            {genreItems.map((g, i) => {
+              const on = g === genre
+              const focused = s.zone === 'genres' && s.genreIdx === i
+              return (
+                <div
+                  key={g}
+                  role="button"
+                  {...station(() => selectGenre(on ? null : g), undefined, { 'data-xp': `genre-${i}`, 'data-v2f': 'xp', 'data-testid': `xp-genre-${g}`, ...(on ? { 'data-selected': '1' } : {}) })}
+                  onFocus={() => setNav((p) => ({ ...p, zone: 'genres', genreIdx: i }))}
+                  style={{ height: dp(isTv ? 44 : 40), minHeight: dp(isTv ? 44 : 40), padding: `0 ${dp(isTv ? 20 : 18)}px`, borderRadius: 999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', fontSize: dp(isTv ? 19 : 15), whiteSpace: 'nowrap', cursor: 'pointer', background: on ? V2.text : 'transparent', color: on ? V2.onLight : 'rgba(243,244,248,0.82)', fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? 'inset 0 0 0 1px rgba(255,255,255,0.16)', transform: active && focused ? 'scale(1.06)' : 'none', transition: 'transform .2s, box-shadow .2s' }}
+                >{tt(GENRE_LABEL[g])}</div>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div data-testid="xp-rows-viewport" style={{ position: 'absolute', left: 0, right: 0, top: dp((isTv ? ROWS_TOP_TV : 596) + (genreItems.length > 0 ? (isTv ? GENRE_SHIFT.tv : GENRE_SHIFT.desk) : 0)), bottom: 0, overflowX: 'hidden', overflowY: native ? 'auto' : 'hidden', zIndex: 2 }}>
         <div data-testid="xp-rows-track" style={native ? { position: 'relative', paddingBottom: dp(40) } : { position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(-${dp(tops[s.row] ?? 0)}px)`, transition: `transform .45s ${EASE}` }}>
           {rows.map((row, ri) => {
             if (row.id === 'grid') return null
@@ -473,7 +537,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
             const inRows = s.zone === 'rows'
             const opacity = native ? 1 : ri < s.row ? 0 : onRow ? (inRows ? 1 : 0.8) : 0.55
             // En egen listrad ritas som Dina kanaler men har listans namn som rubrik.
-            const head = rowHead(row.id, chip, chipLabel, isTv, tt)
+            const head = rowHead(row.id, effChip, chipLabel, isTv, tt)
             const { title, sub } = row.title ? { title: row.title, sub: head.sub } : head
             return (
               <section key={row.key ?? row.id} data-testid={`xp-row-${row.key ?? row.id}`} style={{ height: dp(ROW_HEAD + m.h + rowTail(row.id, isTv)), opacity, transition: 'opacity .35s' }}>
@@ -532,7 +596,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
                   <section key={`grid-${ri}`} data-testid="xp-row-grid" style={{ height: native ? undefined : dp(rowHeight(row, ri)), paddingBottom: native ? dp(14) : undefined, opacity, transition: 'opacity .35s' }}>
                     {first ? (
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: dp(14), padding: `0 ${dp(56)}px`, height: dp(50), marginBottom: dp(14) }}>
-                        <span style={{ fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : 'rgba(243,244,248,0.7)' }}>{chip === XP_ALL ? tt('allChannels') : chipLabel ?? ''}</span>
+                        <span style={{ fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : 'rgba(243,244,248,0.7)' }}>{chip === XP_ALL && !genre ? tt('allChannels') : chipLabel ?? ''}</span>
                         <span style={{ fontSize: dp(isTv ? 20 : 17), color: 'rgba(243,244,248,0.55)' }}>{tt('channelsCount', { count: row.total ?? 0 })}</span>
                       </div>
                     ) : null}
@@ -612,6 +676,12 @@ function MoreCard({ remaining, props, style }: { remaining: number; props: Recor
 }
 
 /** Radrubrik + underrad. Fjärrhjälpen ("OK = påminn mig", "nummer = zappa") bara i TV-läge. */
+/** Genrekod → etikettnyckel (tv-strings). */
+const GENRE_LABEL: Record<EpgGenre, TvStringKey> = {
+  sport: 'xpGenreSport', movie: 'xpGenreMovie', series: 'xpGenreSeries', news: 'xpGenreNews',
+  kids: 'xpGenreKids', documentary: 'xpGenreDocumentary', music: 'xpGenreMusic', entertainment: 'xpGenreEntertainment',
+}
+
 function rowHead(id: XpRowId, chip: string | null, chipLabel: string | null, isTv: boolean, tt: TT): { title: string; sub: string | null } {
   if (id === 'continue') return { title: tt('continueWatching'), sub: tt('continueSub') }
   if (id === 'onNow') return { title: tt('spotlightOnNow'), sub: chip ? chipLabel : tt('xpOnNowSub') }
