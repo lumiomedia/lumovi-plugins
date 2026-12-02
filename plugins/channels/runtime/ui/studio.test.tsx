@@ -214,4 +214,25 @@ describe('Kanalstudion', () => {
     expect(state.saved[0]).not.toHaveProperty('titles')
     expect(container.querySelector('[data-studio-field="fieldGenre"]')!.hasAttribute('data-dimmed')).toBe(false)
   })
+
+  it('profilens utseende: Slate-grund, valda chips i accent med pillerform, ingen orange eller röd knapp', async () => {
+    const existing: ChannelDef = { ...createChannel({ ...emptyDraft(), name: 'Gammal' }, [], 1, () => 0.4), id: 'k9', number: 9 }
+    const { container } = render(<Harness studio="k9" channels={[existing]} onDone={() => {}} />)
+    await flush()
+    const root = container.querySelector<HTMLElement>('[data-channels-studio]')!
+    expect(root.style.background).toMatch(/#161a23|rgb\(22, 26, 35\)/)
+    const on = container.querySelector<HTMLElement>('[data-source="library"]')!
+    expect(on.getAttribute('aria-pressed')).toBe('true')
+    expect(on.style.borderRadius).toBe('999px')
+    // happy-dom kastar rgb(var(--accent-500)) — valt läge syns på kanten (genomskinlig) och på att grunden inte är chipets.
+    expect(on.style.borderColor).toBe('transparent')
+    const off = container.querySelector<HTMLElement>('[data-source="vod"]')!
+    expect(off.style.background).toContain('252, 252, 255')
+    const html = container.innerHTML
+    expect(html).not.toMatch(/255, ?90, ?106|ff5a6a|ff8b5a|255, ?139, ?90/i)
+    const save = container.querySelector<HTMLElement>('[data-studio-save]')!
+    expect(save.style.borderColor).toBe('transparent')
+    expect(save.style.borderRadius).toBe('999px')
+  })
 })
+

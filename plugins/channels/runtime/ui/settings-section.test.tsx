@@ -62,7 +62,7 @@ describe('inställningssektionen', () => {
   it('kontributionens rader läser aktuella kanaler och öppnar studion', () => {
     const rows = channelsSettingsSection.rows!()
     ;((rows[1] as { rows: Array<{ run(): void }> }).rows[0]!).run()
-    expect(state.opened).toEqual([{ pageId: 'channels', params: { studio: 'k1' } }])
+    expect(state.opened).toEqual([{ pageId: 'channels', params: { studio: 'k1', from: 'settings' } }])
   })
 
   it('skrivbordet: lista, Redigera, Ny kanal och tvåstegs borttagning', () => {
@@ -71,7 +71,7 @@ describe('inställningssektionen', () => {
     expect(container.textContent).toContain('≈ 3 titlar')
     fireEvent.click(screen.getAllByText('Redigera')[1]!)
     fireEvent.click(screen.getByText('+ Ny kanal'))
-    expect(state.opened).toEqual([{ pageId: 'channels', params: { studio: 'k2' } }, { pageId: 'channels', params: { studio: 'new' } }])
+    expect(state.opened).toEqual([{ pageId: 'channels', params: { studio: 'k2', from: 'settings' } }, { pageId: 'channels', params: { studio: 'new', from: 'settings' } }])
     fireEvent.click(screen.getAllByText('Ta bort')[0]!)
     expect(state.deleted).toEqual([])
     fireEvent.click(screen.getByText('Bekräfta'))

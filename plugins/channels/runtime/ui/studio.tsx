@@ -23,7 +23,7 @@ import { effectiveName, genreLabel, genreName, genreOptions, missingTitles, orde
 import { TitlePicker } from './title-picker'
 import { canonGenre, canonGenres } from '../data/genres'
 import { formatClock } from './guide-layout'
-import { belowMenuPill, C, FONT, fontSize } from './tokens'
+import { belowMenuPill, C, FONT, P, fontSize } from './tokens'
 import { dim, dimS, TV_CONTENT_LEFT, TV_CONTENT_RIGHT, refocusLater, tvHeroButton, tvu } from './tv'
 import type { TextKey, useText } from './use-text'
 
@@ -236,9 +236,9 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
   // ── Rendering ─────────────────────────────────────────────────────────────
   const KeyboardPanel = isTv ? getTvKeyboardPanel() : null
   const labelStyle: CSSProperties = {
-    fontSize: fs(11), fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: TOKENS.textMute, margin: `0 0 ${dimS(8, isTv)}`, lineHeight: 1.3,
+    fontSize: fs(11), fontWeight: 400, letterSpacing: '0.24em', textTransform: 'uppercase', color: P.text2, margin: `0 0 ${dimS(8, isTv)}`, lineHeight: 1.3,
   }
-  const errorStyle: CSSProperties = { margin: `${dimS(6, isTv)} 0 0`, fontSize: fs(12.5), color: TOKENS.red }
+  const errorStyle: CSSProperties = { margin: `${dimS(6, isTv)} 0 0`, fontSize: fs(12.5), color: P.text2 }
   const twoCols = !isMobile
 
   // Med utvalda titlar gäller inte genre/era/längd/typ: fälten tonas ner (men går att ändra).
@@ -269,7 +269,7 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
       data-init=""
       data-studio-name=""
       onClick={() => setKbOpen(true)}
-      style={{ ...inputStyle, fontSize: fs(14), textAlign: 'left', cursor: 'pointer', color: draft.name ? TOKENS.text : TOKENS.textMute, ...(isTv ? { minHeight: tvu(48), padding: `0 ${tvu(16)}`, maxWidth: tvu(640), boxSizing: 'border-box' } : {}) }}
+      style={{ ...inputStyle, fontSize: fs(14), textAlign: 'left', cursor: 'pointer', color: draft.name ? P.text : P.muted, ...(isTv ? { minHeight: tvu(48), padding: `0 ${tvu(16)}`, maxWidth: tvu(640), boxSizing: 'border-box' } : {}) }}
     >
       {draft.name || namePlaceholder}
     </button>
@@ -282,7 +282,7 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
       maxLength={60}
       placeholder={namePlaceholder}
       onChange={(e) => patch({ name: e.target.value })}
-      style={{ ...inputStyle, fontSize: fs(14), borderColor: showError('name') ? TOKENS.red : undefined }}
+      style={{ ...inputStyle, fontSize: fs(14), borderColor: showError('name') ? P.accent : undefined }}
     />
   )
 
@@ -334,8 +334,8 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
       </div>
       <Card style={{ display: 'flex', alignItems: 'center', gap: dim(16, isTv), marginBottom: 0, ...(isTv ? { padding: `${tvu(14)} ${tvu(18)}`, maxWidth: tvu(900) } : {}) }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: fs(14), fontWeight: 600, color: TOKENS.text }}>{t('showOnHome')}</div>
-          <div style={{ fontSize: fs(12.5), color: TOKENS.textDim, marginTop: dim(2, isTv) }}>{t('showOnHomeHint')}</div>
+          <div style={{ fontSize: fs(14), fontWeight: 600, color: P.text }}>{t('showOnHome')}</div>
+          <div style={{ fontSize: fs(12.5), color: P.muted, marginTop: dim(2, isTv) }}>{t('showOnHomeHint')}</div>
         </div>
         <button
           type="button"
@@ -358,31 +358,31 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div
           style={{
-            minWidth: isTv ? '2.75rem' : 44, height: isTv ? '2.25rem' : 36, padding: '0 8px', borderRadius: 8, display: 'flex', alignItems: 'center',
-            justifyContent: 'center', border: `1px solid ${TOKENS.borderStrong}`, background: TOKENS.surface2, fontFamily: FONT.mono,
-            fontSize: fs(13), fontWeight: 600, color: TOKENS.text,
+            minWidth: isTv ? '2.75rem' : 44, height: isTv ? '2.25rem' : 36, padding: '0 8px', borderRadius: 999, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', border: `1px solid ${P.chipBorder}`, background: P.chipBg, fontFamily: FONT.mono,
+            fontSize: fs(13), fontWeight: 600, color: P.text,
           }}
         >
           {number}
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: fs(16), fontWeight: 600, color: TOKENS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: fs(16), fontWeight: 600, color: P.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {effectiveName(draft) || t('previewUnnamed')}
           </div>
-          <div data-studio-summary="" style={{ fontFamily: FONT.mono, fontSize: fs(12), color: TOKENS.textDim, marginTop: 2 }}>
+          <div data-studio-summary="" style={{ fontFamily: FONT.mono, fontSize: fs(12), color: P.muted, marginTop: 2 }}>
             {loading ? t('previewLoading') : t('previewSummary', { n: preview.count, h: preview.totalHours, window: t(preview.windowLabel) })}
           </div>
         </div>
       </div>
       {validation.warnings.includes('few-titles') ? (
-        <p data-studio-warning="" style={{ margin: '12px 0 0', fontSize: fs(12.5), color: TOKENS.warn, lineHeight: 1.4 }}>{t('warnFewTitles')}</p>
+        <p data-studio-warning="" style={{ margin: '12px 0 0', fontSize: fs(12.5), color: P.text2, lineHeight: 1.4 }}>{t('warnFewTitles')}</p>
       ) : null}
       <p style={{ ...labelStyle, margin: '18px 0 8px' }}>{t('previewTonight')}</p>
-      <div style={{ border: `1px solid ${TOKENS.border}`, borderRadius: 10, overflow: 'hidden', background: TOKENS.surface1 }}>
+      <div style={{ border: `1px solid ${P.cardBorder}`, borderRadius: 16, overflow: 'hidden', background: P.card }}>
         {loading ? (
-          <p style={{ margin: 0, padding: '14px 16px', fontSize: fs(13), color: TOKENS.textDim }}>{t('previewLoading')}</p>
+          <p style={{ margin: 0, padding: '14px 16px', fontSize: fs(13), color: P.muted }}>{t('previewLoading')}</p>
         ) : preview.tonight.length === 0 ? (
-          <p style={{ margin: 0, padding: '14px 16px', fontSize: fs(13), color: TOKENS.textDim }}>{t('previewEmpty')}</p>
+          <p style={{ margin: 0, padding: '14px 16px', fontSize: fs(13), color: P.muted }}>{t('previewEmpty')}</p>
         ) : (
           preview.tonight.map((row, i) => (
             <div
@@ -390,17 +390,17 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
               data-studio-row=""
               style={{
                 display: 'flex', alignItems: 'center', gap: 14, padding: '10px 16px',
-                borderTop: i === 0 ? 'none' : `1px solid ${TOKENS.border}`,
+                borderTop: i === 0 ? 'none' : `1px solid ${P.cardBorder}`,
                 background: row.isNow ? C.accentAlpha(0.08) : 'transparent',
               }}
             >
-              <span style={{ fontFamily: FONT.mono, fontSize: fs(12), color: TOKENS.textDim, flexShrink: 0 }}>{formatClock(row.start)}</span>
+              <span style={{ fontFamily: FONT.mono, fontSize: fs(12), color: P.muted, flexShrink: 0 }}>{formatClock(row.start)}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: fs(13.5), fontWeight: 600, color: TOKENS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</div>
-                <div style={{ fontSize: fs(11.5), color: TOKENS.textMute, marginTop: 2 }}>{row.meta}</div>
+                <div style={{ fontSize: fs(13.5), fontWeight: 600, color: P.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</div>
+                <div style={{ fontSize: fs(11.5), color: P.muted, marginTop: 2 }}>{row.meta}</div>
               </div>
               {row.isNow ? (
-                <span style={{ flexShrink: 0, padding: '2px 8px', borderRadius: 999, background: TOKENS.orange, color: 'hsl(22 56% 7%)', fontSize: fs(10.5), fontWeight: 700, letterSpacing: '0.06em' }}>
+                <span style={{ flexShrink: 0, padding: '2px 8px', borderRadius: 999, background: P.accent, color: P.onAccent, fontSize: fs(10.5), fontWeight: 700, letterSpacing: '0.06em' }}>
                   {t('previewNow')}
                 </span>
               ) : null}
@@ -408,7 +408,7 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
           ))
         )}
       </div>
-      <p style={{ margin: '12px 0 0', fontSize: fs(11.5), lineHeight: 1.5, color: TOKENS.textMute }}>{t('previewNote')}</p>
+      <p style={{ margin: '12px 0 0', fontSize: fs(11.5), lineHeight: 1.5, color: P.muted }}>{t('previewNote')}</p>
     </aside>
   )
 
@@ -429,16 +429,16 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
     <div
       data-channels-studio=""
       style={{
-        background: C.base, minHeight: '100%', color: TOKENS.text, fontFamily: FONT.ui,
+        background: P.bg, minHeight: '100%', color: P.text, fontFamily: FONT.ui,
         // Under appens menypill; högra hörnet lämnas åt appens klocka.
         padding: isTv
           ? `${belowMenuPill(true, false)} ${tvu(TV_CONTENT_RIGHT)} ${tvu(40)} ${tvu(TV_CONTENT_LEFT)}`
           : `${belowMenuPill(isTv, isMobile)} ${isMobile ? '16px 32px' : '32px 40px'}`,
       }}
     >
-      <p style={{ ...labelStyle, margin: 0 }}>{t('studioEyebrow')}</p>
-      <h1 style={{ margin: `${dimS(4, isTv)} 0 0`, fontSize: fs(24), lineHeight: 1.2, fontWeight: 700, color: TOKENS.text }}>{t(editing ? 'studioEdit' : 'studioNew')}</h1>
-      <div style={{ height: 1, background: TOKENS.border, margin: `${dimS(20, isTv)} 0` }} />
+      <p style={{ ...labelStyle, margin: 0, color: P.accent }}>{t('studioEyebrow')}</p>
+      <h1 style={{ margin: `${dimS(4, isTv)} 0 0`, fontSize: fs(24), lineHeight: 1.2, fontWeight: 600, color: P.text }}>{t(editing ? 'studioEdit' : 'studioNew')}</h1>
+      <div style={{ height: 1, background: P.cardBorder, margin: `${dimS(20, isTv)} 0` }} />
       <div
         style={{
           display: 'grid', gap: isMobile ? 28 : dim(32, isTv), alignItems: 'start',
@@ -469,7 +469,7 @@ export function ChannelStudio({ studio, channels, isTv, isMobile, t, onDone }: {
   )
 }
 
-/** Chip enligt handoffen: radie 8, 6×12, 13px/500; vald = accentton + accentkant. */
+/** Chip i profilens form: piller; vald = accentfylld med vit text (appens handoff 2026-12-01). */
 function Chip({ selected, count, isTv, onClick, children, ...rest }: {
   selected: boolean
   count?: number | string
@@ -487,17 +487,18 @@ function Chip({ selected, count, isTv, onClick, children, ...rest }: {
       onClick={onClick}
       {...rest}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 8, cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999, cursor: 'pointer',
         padding: isTv ? `${tvu(8)} ${tvu(14)}` : '6px 12px', fontSize: fontSize(13, isTv), lineHeight: 1.25, fontWeight: 500, fontFamily: 'inherit',
         // TV: en jämn chiphöjd (appens minsta knapphöjd gäller annars bara vissa).
         ...(isTv ? { minHeight: tvu(40), boxSizing: 'border-box' as const } : {}),
-        border: `1px solid ${selected ? TOKENS.accent : TOKENS.borderStrong}`,
-        background: selected ? TOKENS.accentSoft : TOKENS.surface1,
-        color: selected ? TOKENS.text : TOKENS.textDim,
+        border: `1px solid ${selected ? 'transparent' : P.chipBorder}`,
+        background: selected ? P.accent : P.chipBg,
+        color: selected ? P.onAccent : P.text2,
+        fontWeight: 600,
       }}
     >
       {children}
-      {count != null ? <span style={{ fontFamily: FONT.mono, fontSize: fontSize(11, isTv), color: TOKENS.textMute }}>{count}</span> : null}
+      {count != null ? <span style={{ fontFamily: FONT.mono, fontSize: fontSize(11, isTv), color: selected ? 'rgba(255,255,255,.8)' : P.muted, fontWeight: 500 }}>{count}</span> : null}
     </button>
   )
 }
@@ -515,9 +516,11 @@ function FocusPill({ isTv, variant, data, onClick, children }: {
   children: ReactNode
 }) {
   const look: Record<typeof variant, CSSProperties> = {
-    ghost: { background: 'transparent', border: `1px solid ${TOKENS.borderStrong}`, color: TOKENS.text, fontWeight: 500 },
-    primary: { background: TOKENS.orange, border: `1px solid ${TOKENS.orange}`, color: 'hsl(22 58% 6%)', fontWeight: 600 },
-    danger: { background: 'transparent', border: '1px solid rgba(255,90,106,0.4)', color: TOKENS.red, fontWeight: 500 },
+    // Profilens chips: accent bara för huvudhandlingen; ingen röd farostil
+    // (Ta bort frågar redan en gång till — verbet bär tyngden).
+    ghost: { background: P.chipBg, border: `1px solid ${P.chipBorder}`, color: P.text2, fontWeight: 600 },
+    primary: { background: P.accent, border: '1px solid transparent', color: P.onAccent, fontWeight: 600 },
+    danger: { background: P.chipBg, border: `1px solid ${P.chipBorder}`, color: P.text2, fontWeight: 600 },
   }
   return (
     <button
@@ -526,7 +529,7 @@ function FocusPill({ isTv, variant, data, onClick, children }: {
       {...{ [`data-${data}`]: '' }}
       onClick={onClick}
       style={{
-        ...look[variant], padding: '11px 18px', borderRadius: isTv ? tvu(8) : 8, cursor: 'pointer',
+        ...look[variant], padding: '11px 18px', borderRadius: 999, cursor: 'pointer',
         fontSize: fontSize(14, isTv), fontFamily: 'inherit', letterSpacing: 0.2, whiteSpace: 'nowrap', boxSizing: 'border-box',
         ...(isTv ? tvHeroButton() : {}),
       }}

@@ -423,6 +423,12 @@ export function ChannelsPage({ params }: BrowsePageProps) {
           onDone={(id) => {
             setStudio(null)
             if (id) setSelectedId(id)
+            // Öppnad från inställningarna: tillbaka dit, inte kvar på kanalsidan
+            // (Jerry 2026-12-02). Händelse på window — värden stänger sidan och
+            // öppnar inställningarna på kanalernas sektion.
+            if (p.from === 'settings') {
+              window.dispatchEvent(new CustomEvent('lumio-open-settings', { detail: { section: 'plugin:channels' } }))
+            }
           }}
         />
       </div>

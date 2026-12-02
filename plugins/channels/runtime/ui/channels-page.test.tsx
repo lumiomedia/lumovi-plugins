@@ -221,6 +221,32 @@ describe('Kanaler-sidan', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Terminator')
   })
 
+  it('studio öppnad från inställningarna: Avbryt går tillbaka dit, inte till kanalsidan', () => {
+    const asked: Array<string | undefined> = []
+    const listen = (e: Event) => asked.push((e as CustomEvent<{ section?: string }>).detail?.section)
+    window.addEventListener('lumio-open-settings', listen)
+    try {
+      page({ studio: 'new', from: 'settings' })
+      fireEvent.click(screen.getByTestId('studio'))
+      expect(asked).toEqual(['plugin:channels'])
+    } finally {
+      window.removeEventListener('lumio-open-settings', listen)
+    }
+  })
+
+  it('studio öppnad på kanalsidan: stängs utan att öppna inställningarna', () => {
+    const asked: unknown[] = []
+    const listen = (e: Event) => asked.push(e)
+    window.addEventListener('lumio-open-settings', listen)
+    try {
+      page({ studio: 'k1' })
+      fireEvent.click(screen.getByTestId('studio'))
+      expect(asked).toEqual([])
+    } finally {
+      window.removeEventListener('lumio-open-settings', listen)
+    }
+  })
+
   it('TV: fokus väljer rad, OK spelar, ◀▶ rullar tidsaxeln men inte före nu', () => {
     state.tv = true
     const { container } = page()

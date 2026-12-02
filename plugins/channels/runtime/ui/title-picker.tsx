@@ -18,7 +18,7 @@ import { channelTitleKey, type ChannelTitle, type TitleSuggestion } from '../mod
 import { itemMatchesTitle, type PoolItem } from '../data/pool'
 import { searchTmdbTitles } from '../host'
 import { createTitleSearch, localTitleSuggestions, mergeSuggestions, toChannelTitle, type SearchState, type SourcePools } from './studio-logic'
-import { FONT, fontSize } from './tokens'
+import { FONT, P, fontSize } from './tokens'
 import { dim, dimS, refocusLater, tvu } from './tv'
 import type { useText } from './use-text'
 
@@ -105,8 +105,8 @@ export function TitlePicker({ selected, onChange, pools, extra, isTv, t, labelSt
     <span
       aria-hidden="true"
       style={{
-        width: dim(w, isTv), height: dim(h, isTv), flexShrink: 0, borderRadius: 4, background: url ? `center / cover no-repeat url("${url}")` : TOKENS.surface2,
-        border: `1px solid ${TOKENS.border}`,
+        width: dim(w, isTv), height: dim(h, isTv), flexShrink: 0, borderRadius: 4, background: url ? `center / cover no-repeat url("${url}")` : P.chipBg,
+        border: `1px solid ${P.cardBorder}`,
       }}
     />
   )
@@ -134,15 +134,15 @@ export function TitlePicker({ selected, onChange, pools, extra, isTv, t, labelSt
                 aria-label={t('titleRemove', { title: name })}
                 onClick={() => remove(key)}
                 style={{
-                  display: 'inline-flex', alignItems: 'center', gap: dim(8, isTv), borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
+                  display: 'inline-flex', alignItems: 'center', gap: dim(8, isTv), borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
                   padding: isTv ? `${tvu(4)} ${tvu(12)} ${tvu(4)} ${tvu(4)}` : '3px 10px 3px 3px', fontSize: fs(13), fontWeight: 500, lineHeight: 1.25,
-                  border: `1px solid ${TOKENS.accent}`, background: TOKENS.accentSoft, color: TOKENS.text,
+                  border: '1px solid transparent', background: P.accent, color: P.onAccent,
                   ...(isTv ? { minHeight: tvu(40), boxSizing: 'border-box' as const } : {}),
                 }}
               >
                 {thumb(posterFor(title), 20, 30)}
                 <span>{name}</span>
-                <span aria-hidden="true" style={{ color: TOKENS.textMute, fontSize: fs(14) }}>×</span>
+                <span aria-hidden="true" style={{ color: 'rgba(255,255,255,.8)', fontSize: fs(14) }}>×</span>
               </button>
             )
           })}
@@ -154,7 +154,7 @@ export function TitlePicker({ selected, onChange, pools, extra, isTv, t, labelSt
           data-f=""
           data-studio-titles=""
           onClick={() => setKbOpen(true)}
-          style={{ ...fieldStyle, textAlign: 'left', cursor: 'pointer', color: query ? TOKENS.text : TOKENS.textMute }}
+          style={{ ...fieldStyle, textAlign: 'left', cursor: 'pointer', color: query ? P.text : P.muted }}
         >
           {query || t('fieldTitlesPlaceholder')}
         </button>
@@ -178,7 +178,7 @@ export function TitlePicker({ selected, onChange, pools, extra, isTv, t, labelSt
           role="listbox"
           onKeyDown={onListKey}
           style={{
-            marginTop: dimS(8, isTv), border: `1px solid ${TOKENS.border}`, borderRadius: 10, overflow: 'hidden', background: TOKENS.surface1,
+            marginTop: dimS(8, isTv), border: `1px solid ${P.cardBorder}`, borderRadius: 16, overflow: 'hidden', background: P.card,
             ...(isTv ? { maxWidth: tvu(640) } : {}),
           }}
         >
@@ -196,23 +196,23 @@ export function TitlePicker({ selected, onChange, pools, extra, isTv, t, labelSt
                 onClick={() => add(s)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: dim(12, isTv), width: '100%', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-                  padding: isTv ? `${tvu(8)} ${tvu(14)}` : '7px 12px', background: 'transparent', color: TOKENS.text, border: 'none',
-                  borderTop: i === 0 ? 'none' : `1px solid ${TOKENS.border}`,
+                  padding: isTv ? `${tvu(8)} ${tvu(14)}` : '7px 12px', background: 'transparent', color: P.text, border: 'none',
+                  borderTop: i === 0 ? 'none' : `1px solid ${P.cardBorder}`,
                 }}
               >
                 {thumb(s.posterUrl, 28, 42)}
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: fs(13.5), fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
-                  <span style={{ display: 'block', fontSize: fs(11.5), color: TOKENS.textMute, marginTop: 2, fontFamily: FONT.ui }}>{meta}</span>
+                  <span style={{ display: 'block', fontSize: fs(11.5), color: P.muted, marginTop: 2, fontFamily: FONT.ui }}>{meta}</span>
                 </span>
               </button>
             )
           })}
         </div>
       ) : null}
-      {status ? <p data-titles-status="" style={{ margin: `${dimS(6, isTv)} 0 0`, fontSize: fs(12), color: TOKENS.textDim }}>{status}</p> : null}
+      {status ? <p data-titles-status="" style={{ margin: `${dimS(6, isTv)} 0 0`, fontSize: fs(12), color: P.muted }}>{status}</p> : null}
       {selected.length > 0 ? (
-        <p data-titles-hint="" style={{ margin: `${dimS(8, isTv)} 0 0`, fontSize: fs(12.5), color: TOKENS.textDim, lineHeight: 1.4 }}>{t('titlesHint')}</p>
+        <p data-titles-hint="" style={{ margin: `${dimS(8, isTv)} 0 0`, fontSize: fs(12.5), color: P.muted, lineHeight: 1.4 }}>{t('titlesHint')}</p>
       ) : null}
       {kbOpen && KeyboardPanel ? (
         <div style={{ position: 'fixed', inset: 0, zIndex: 80 }}>

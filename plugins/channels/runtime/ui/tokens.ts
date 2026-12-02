@@ -55,6 +55,27 @@ export const C = {
 } as const
 
 /**
+ * Profilens/inställningarnas formspråk (appens handoff 2026-12-01) för
+ * kanalstudion, som är ett formulär och ska se ut som inställningarna:
+ * Slate-grund, kort med gradient, chips som piller, accent för valt.
+ * Bara hex/rgba/linear-gradient — WebView 83 klarar dem.
+ */
+export const P = {
+  bg: '#161a23',
+  card: 'linear-gradient(180deg,#2b3142,#242938)',
+  cardBorder: 'rgba(255,255,255,.08)',
+  chipBg: 'rgba(252,252,255,.06)',
+  chipBorder: 'rgba(255,255,255,.08)',
+  well: 'rgba(0,0,0,.22)',
+  text: '#f8fafc',
+  text2: '#cbd5e1',
+  muted: '#94a3b8',
+  faint: '#64748b',
+  accent: 'rgb(var(--accent-500, 244 132 95))',
+  onAccent: '#fff',
+} as const
+
+/**
  * Appens glasyta: fyllnad, hårfin kant och blur. TV-läget får ingen blur
  * (appen stänger av den där; svaga TV-GPU:er ritar om den varje bildruta).
  * `blur: 0` för ytor som ligger på svart grund där inget syns bakom.
