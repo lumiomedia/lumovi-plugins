@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useFeatureLocked } from '../supporter'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { catchUpAcross, type CatchUpItem } from '../catch-up'
-import type { EpgProgramme, NowNextLater } from '../epg/types'
+import { EPG_GENRES, type EpgGenre, type EpgProgramme, type NowNextLater } from '../epg/types'
 import { pickReplayChannels } from '../view-helpers'
 import { startOfLocalDay, type LiveTvModel } from '../live-tv-model'
 import { useSchedules } from '../hooks/useSchedules'
@@ -114,6 +114,35 @@ export interface XpInput {
   added?: readonly RecentlyAddedItem[]
   /** Användarens egna listor (kanalerna redan uppslagna i modellen). */
   lists?: readonly { id: string; name: string; channels: readonly M3uChannel[] }[]
+  /**
+   * Vald genre (genrechippen, 2026-12-02): bara kanaler vars pågående program
+   * har genren. Utan kategori blir det kategoriläget över alla kanaler.
+   */
+  genre?: EpgGenre | null
+}
+
+/** Kategorins kanaler (chippens regel) — utan genrefiltret. */
+function chipScope(chip: string | null, favourites: readonly M3uChannel[]): (c: M3uChannel) => boolean {
+  if (chip === null || chip === XP_ALL) return () => true
+  if (chip === FAVS_GROUP) {
+    const favKeys = new Set(favourites.map(channelKey))
+    return (c) => favKeys.has(channelKey(c))
+  }
+  return (c) => c.group === chip
+}
+
+/** Genrerna som sänds nu inom den valda kategorin, i `EPG_GENRES`-ordning. */
+export function genresOnNow(input: Pick<XpInput, 'channels' | 'favourites' | 'nowFor' | 'chip'>): EpgGenre[] {
+  const inScope = chipScope(input.chip, input.favourites)
+  const found = new Set<EpgGenre>()
+  for (const channel of input.channels) {
+    const genre = input.nowFor(channel).now?.genre
+    if (genre && !found.has(genre) && inScope(channel)) {
+      found.add(genre)
+      if (found.size === EPG_GENRES.length) break
+    }
+  }
+  return EPG_GENRES.filter((g) => found.has(g))
 }
 
 const liveItem = (prefix: string, channel: M3uChannel, nowFor: XpInput['nowFor']): XpItem =>
@@ -171,10 +200,13 @@ function takeLive(sources: readonly (readonly M3uChannel[])[], keep: (c: M3uChan
   return out
 }
 
-export function buildExperienceRows(input: XpInput): { featured: XpItem | null; rows: XpRow[] } {
-  const { channels, favourites, recent, nowFor, replays, chip } = input
+export function buildExperienceRows(rawInput: XpInput): { featured: XpItem | null; rows: XpRow[] } {
+  // En genre utan kategori = kategoriläget över alla kanaler.
+  const input: XpInput = rawInput.genre && rawInput.chip === null ? { ...rawInput, chip: XP_ALL } : rawInput
+  const { channels, favourites, recent, nowFor, replays, chip, genre } = input
   const favKeys = new Set(favourites.map(channelKey))
-  const inChip = (c: M3uChannel) => (chip === null || chip === XP_ALL ? true : chip === FAVS_GROUP ? favKeys.has(channelKey(c)) : c.group === chip)
+  const inScope = chipScope(chip, favourites)
+  const inChip = genre ? (c: M3uChannel) => inScope(c) && nowFor(c).now?.genre === genre : inScope
 
   // Hemläget: Fortsätt titta tar de senast sedda, så Sänds nu hoppar över dem.
   const continueItems = chip === null ? [...recent.map((c) => continueItem(c, nowFor)), ...replays.map(replayItem)].slice(0, CONTINUE_MAX) : []
@@ -290,7 +322,8 @@ function liveSportItems(input: XpInput): XpItem[] {
 function categoryRows(input: XpInput, onNow: XpItem[]): XpRow[] {
   const { channels, favourites, nowFor, chip } = input
   const limit = Math.max(XP_GRID_STEP, input.limit ?? XP_GRID_STEP)
-  const all = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip)
+  const scoped = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip)
+  const all = input.genre ? scoped.filter((c) => nowFor(c).now?.genre === input.genre) : scoped
   const items: XpItem[] = all.slice(0, limit).map((c) => liveItem('grid', c, nowFor))
   if (all.length > limit) items.push({ kind: 'more', key: 'grid:more', count: all.length - limit })
   const rows: XpRow[] = [{ id: 'onNow', items: onNow }]
@@ -303,7 +336,7 @@ function categoryRows(input: XpInput, onNow: XpItem[]): XpRow[] {
 /** Halvtimmesjusterat fönster så att minuttick inte ger ett nytt tablåanrop. */
 const HALF_HOUR = 30 * 60_000
 
-export function useExperienceRows(model: LiveTvModel, chip: string | null, limit: number = XP_GRID_STEP): { featured: XpItem | null; rows: XpRow[] } {
+export function useExperienceRows(model: LiveTvModel, chip: string | null, limit: number = XP_GRID_STEP, genre: EpgGenre | null = null): { featured: XpItem | null; rows: XpRow[]; genres: EpgGenre[] } {
   const favourites = model.favouriteChannels
   const recent = useMemo(() => model.history.map((h) => model.byUrl.get(h.url)).filter((c): c is M3uChannel => Boolean(c)), [model.history, model.byUrl])
 
@@ -335,7 +368,10 @@ export function useExperienceRows(model: LiveTvModel, chip: string | null, limit
   const lists = useMemo(() => model.lists
     .filter((l) => l.kind === 'custom')
     .map((l) => ({ id: l.id, name: l.label || l.name, channels: (l.channels ?? []).map((c) => byKey.get(channelKey(c)) ?? model.byUrl.get(c.url) ?? c) })), [model.lists, byKey, model.byUrl])
-  return useMemo(() => buildExperienceRows({
-    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists, added,
-  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added])
+  // Genrerna i kategorin räknas om när tablåns minutsnapshot eller kategorin byts.
+  const genres = useMemo(() => genresOnNow({ channels: model.channels, favourites, nowFor: model.nowFor, chip }), [model.channels, favourites, model.nowFor, chip])
+  const built = useMemo(() => buildExperienceRows({
+    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre,
+  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre])
+  return useMemo(() => ({ ...built, genres }), [built, genres])
 }

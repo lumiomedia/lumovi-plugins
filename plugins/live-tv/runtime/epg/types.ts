@@ -5,7 +5,13 @@ export interface EpgProgramme {
   icon?: string
   start: number
   stop: number
+  /** Genren ur tablåns `<category>` (appen 0.1.649+, `live_tv_genre.rs`); saknas annars. */
+  genre?: EpgGenre
 }
+
+/** Appens fasta genrekoder (`live_tv_genre::Genre`), i chippradens ordning. */
+export const EPG_GENRES = ['sport', 'movie', 'series', 'news', 'kids', 'documentary', 'music', 'entertainment'] as const
+export type EpgGenre = (typeof EPG_GENRES)[number]
 
 export interface EpgSourceChannel {
   id: string

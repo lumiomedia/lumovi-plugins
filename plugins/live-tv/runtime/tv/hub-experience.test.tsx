@@ -74,6 +74,51 @@ describe('HubExperience', () => {
     expect(chips.scrollLeft).toBe(120)
   })
 
+  /* Jerry 2026-12-02: genrechips som en egen rad under kategorierna. */
+  describe('genreraden', () => {
+    const genreCache: EpgCacheEntry = {
+      ...cache,
+      index: {
+        'a.tv': [{ title: 'Now A', start: now - 10 * 60_000, stop: now + 20 * 60_000, genre: 'sport' }],
+        'b.tv': [{ title: 'Now B', start: now - 5 * 60_000, stop: now + 40 * 60_000, genre: 'news' }],
+      },
+    }
+    it('utan genrer i tablån: ingen rad, raderna där de alltid stått', async () => {
+      __setTvModeForTests(false)
+      await mount()
+      expect(screen.queryByTestId('xp-genres')).toBeNull()
+      expect(screen.getByTestId('xp-rows-viewport').style.top).toBe('596px')
+    })
+    it('datorn: genrerna som sänds nu; en genre filtrerar, samma igen släpper', async () => {
+      __setTvModeForTests(false)
+      seedLiveTvIndex({ cache: genreCache })
+      await mount()
+      const row = screen.getByTestId('xp-genres')
+      expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Sport', 'News'])
+      expect(screen.getByTestId('xp-rows-viewport').style.top).not.toBe('596px')
+      fireEvent.click(screen.getByTestId('xp-genre-sport'))
+      expect(screen.getByTestId('xp-genre-sport').getAttribute('data-selected')).toBe('1')
+      const onNow = within(screen.getByTestId('xp-row-onNow')).getAllByTestId('xp-card')
+      expect(onNow.map((c) => c.textContent).join(' ')).toContain('Now A')
+      expect(onNow.map((c) => c.textContent).join(' ')).not.toContain('Now B')
+      fireEvent.click(screen.getByTestId('xp-genre-sport'))
+      expect(screen.getByTestId('xp-genre-sport').hasAttribute('data-selected')).toBe(false)
+    })
+    it('TV: ▼ från kategorierna går till genreraden, ▼ igen till raderna', async () => {
+      seedLiveTvIndex({ cache: genreCache })
+      await mount()
+      focusInit()
+      press('ArrowDown')
+      expect(document.activeElement?.getAttribute('data-xp')).toBe('chip-0')
+      press('ArrowDown')
+      expect(document.activeElement?.getAttribute('data-xp')).toBe('genre-0')
+      press('ArrowRight')
+      expect(document.activeElement?.getAttribute('data-xp')).toBe('genre-1')
+      press('ArrowDown')
+      expect(document.activeElement?.getAttribute('data-xp')).toMatch(/^r0-/)
+    })
+  })
+
   it('TV: chipraden rullar inte själv (remsan sveper med fokus)', async () => {
     await mount()
     expect(screen.getByTestId('xp-chips').style.overflow).toBe('hidden')

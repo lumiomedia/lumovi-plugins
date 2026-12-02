@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XP_ALL, buildExperienceRows, type XpInput } from './hub-experience-data'
+import { XP_ALL, buildExperienceRows, genresOnNow, type XpInput } from './hub-experience-data'
 import { FAVS_GROUP } from './tv-guide-shared'
 import type { M3uChannel } from '../live-tv-data'
 import type { EpgProgramme } from '../epg/types'
@@ -253,5 +253,35 @@ describe('Nyligen tillagda', () => {
   it('utan nya kanaler ingen rad, och ingen rad i kategoriläget', () => {
     expect(ids(buildExperienceRows(base()))).not.toContain('added')
     expect(ids(buildExperienceRows(base({ chip: 'Sport', added: [{ channel: S1, addedAt: null }] })))).not.toContain('added')
+  })
+})
+
+/* Genrechippen (Jerry 2026-12-02): en egen rad under kategorierna. */
+describe('genrer', () => {
+  const G = (genre: EpgProgramme['genre']) => (title: string): EpgProgramme => ({ title, start: now - 600_000, stop: now + 600_000, genre })
+  const byGenre: Record<string, EpgProgramme | null> = { S1: G('sport')('Match'), S2: G('sport')('Studio'), N1: G('news')('Rapport'), K1: null }
+  const gNowFor = (c: M3uChannel) => ({ now: byGenre[c.name] ?? null, next: null, later: null })
+
+  it('genresOnNow: bara genrer som sänds nu, i fast ordning, inom kategorin', () => {
+    expect(genresOnNow(base({ nowFor: gNowFor }))).toEqual(['sport', 'news'])
+    expect(genresOnNow(base({ nowFor: gNowFor, chip: 'News' }))).toEqual(['news'])
+    expect(genresOnNow(base({ nowFor: gNowFor, chip: FAVS_GROUP }))).toEqual(['news'])
+    // Utan genrer i tablån (äldre app, källa utan <category>): ingen rad.
+    expect(genresOnNow(base())).toEqual([])
+  })
+
+  it('en vald genre utan kategori: kategoriläget över alla kanaler, bara det som sänds i genren', () => {
+    const out = buildExperienceRows(base({ nowFor: gNowFor, genre: 'sport' }))
+    expect(row(out, 'onNow').items.map((i) => i.channel!.name)).toEqual(['S2', 'S1'])
+    const grid = out.rows.filter((r) => r.id === 'grid').flatMap((r) => r.items)
+    expect(grid.map((i) => i.channel!.name)).toEqual(['S1', 'S2'])
+    expect(ids(out)).not.toContain('continue')
+  })
+
+  it('kategori + genre: båda filtren', () => {
+    const out = buildExperienceRows(base({ nowFor: gNowFor, chip: 'Sport', genre: 'news' }))
+    expect(out.rows.flatMap((r) => r.items)).toEqual([])
+    const out2 = buildExperienceRows(base({ nowFor: gNowFor, chip: XP_ALL, genre: 'news' }))
+    expect(row(out2, 'onNow').items.map((i) => i.channel!.name)).toEqual(['N1'])
   })
 })
