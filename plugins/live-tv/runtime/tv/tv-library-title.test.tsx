@@ -179,6 +179,26 @@ describe('TvLibraryTitle på telefon', () => {
     expect(screen.getByTestId('title-back')).toBeTruthy()
     expect(screen.getByTestId('mobile-tab-bar')).toBeTruthy()
   })
+
+  /* Jerry 2026-12-02: en VOD-serie utan bakgrundsbild — rubriken låg över
+     Bakåt-pilen, som inte gick att trycka på. */
+  it('utan bakgrundsbild: Bakåt ligger överst och rubriken börjar under den', async () => {
+    mountPhone(SERIES, { wiki: { ...WIKI, backdropUrl: null } })
+    await waitFor(() => expect(screen.getByTestId('title-back')).toBeTruthy())
+    expect(screen.queryByTestId('title-backdrop')).toBeNull()
+    expect(screen.getByTestId('title-back').style.zIndex).toBe('2')
+    // Pilen: PAD + HIT; rubriken en PAD under den.
+    expect(screen.getByTestId('title-top-space').style.height).toBe(`${MT.PAD * 2 + MT.HIT}px`)
+  })
+
+  /* Jerry 2026-12-02: på iPhone låg bilden under statusraden (klockan). */
+  it('bilden börjar under statusraden', async () => {
+    mountPhone(MOVIE)
+    await waitFor(() => expect(screen.getByTestId('title-backdrop')).toBeTruthy())
+    const view = screen.getByTestId('tv-library-title')
+    expect(view.getAttribute('data-safe-top')).toBe('')
+    expect(view).toHaveStyle({ paddingTop: MT.SAFE_TOP_GUARD })
+  })
 })
 
 describe('TvLibraryTitle', () => {
