@@ -104,6 +104,14 @@ describe('HubExperience', () => {
       fireEvent.click(screen.getByTestId('xp-genre-sport'))
       expect(screen.getByTestId('xp-genre-sport').hasAttribute('data-selected')).toBe(false)
     })
+    it('inställningen av: ingen genrerad, raderna där de alltid stått', async () => {
+      __setTvModeForTests(false)
+      setTvSettings({ hubGenres: false })
+      seedLiveTvIndex({ cache: genreCache })
+      await mount()
+      expect(screen.queryByTestId('xp-genres')).toBeNull()
+      expect(screen.getByTestId('xp-rows-viewport').style.top).toBe('596px')
+    })
     it('TV: ▼ från kategorierna går till genreraden, ▼ igen till raderna', async () => {
       seedLiveTvIndex({ cache: genreCache })
       await mount()

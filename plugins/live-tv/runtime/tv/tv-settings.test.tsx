@@ -165,6 +165,14 @@ describe('TvSettingsView', () => {
     fireEvent.click(screen.getByTestId('setting-liveBackground'))
     expect(getTvSettings().liveBackground).toBe('graphite')
   })
+  it('Utseende: genreraden i Kanaler går att stänga av (Jerry 2026-12-02), på som standard', () => {
+    mount()
+    const row = screen.getByTestId('setting-hubGenres')
+    expect(row).toHaveAttribute('data-f')
+    expect(getTvSettings().hubGenres).toBe(true)
+    fireEvent.click(row)
+    expect(getTvSettings().hubGenres).toBe(false)
+  })
   it('Utseende: egna färger via palett — raden öppnar paletten, OK på en ruta skriver, Återställ nollar', () => {
     mount()
     for (const [key, list] of [['liveBgColor', LIVE_BG_SWATCHES], ['liveSurfaceColor', LIVE_SURFACE_SWATCHES]] as const) {

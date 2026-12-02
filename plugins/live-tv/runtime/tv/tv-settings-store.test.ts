@@ -30,6 +30,7 @@ describe('tv-settings-store', () => {
       guideCategoryLayout: 'column',
       guidePinHintSeen: false,
       heroTint: false,
+      hubGenres: true,
       liveBackground: 'slate',
       liveBgColor: null,
       liveSurfaceColor: null,

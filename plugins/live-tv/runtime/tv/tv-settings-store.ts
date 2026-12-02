@@ -83,6 +83,8 @@ export interface TvSettings {
   guidePinHintSeen: boolean
   /** Färgton från bild i guidens hero och Upplevelses bakgrund. */
   heroTint: boolean
+  /** Genreraden under kategorierna i Kanaler (Upplevelse), 2026-12-02. På som standard. */
+  hubGenres: boolean
   /** Bakgrundstonen i Kanaler och guiden (Skiffer/Grafit/Natt). `TV.bg` rörs inte. */
   liveBackground: LiveBackground
   /** Egen bakgrundsfärg (`#rrggbb`) som går före `liveBackground`; `null` = förvalet gäller. */
@@ -133,6 +135,7 @@ const DEFAULTS: TvSettings = {
   guidePinHintSeen: false,
   // Av som standard: Jerry vill inte ha en tonad gradient bakom Live TV (2026-10-30).
   heroTint: false,
+  hubGenres: true,
   liveBackground: 'slate',
   liveBgColor: null,
   liveSurfaceColor: null,
@@ -173,6 +176,7 @@ function sanitize(raw: unknown): TvSettings {
     guideCategoryLayout: sanitizeGuideCategoryLayout(r.guideCategoryLayout),
     guidePinHintSeen: r.guidePinHintSeen === true,
     heroTint: typeof r.heroTint === 'boolean' ? r.heroTint : DEFAULTS.heroTint,
+    hubGenres: typeof r.hubGenres === 'boolean' ? r.hubGenres : DEFAULTS.hubGenres,
     liveBackground: sanitizeLiveBackground(r.liveBackground),
     liveBgColor: sanitizeHexColor(r.liveBgColor),
     liveSurfaceColor: sanitizeHexColor(r.liveSurfaceColor),

@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { matchChannelGenre, sharedGenreIndex, type GenreIndex } from '../epg/channel-genres'
 import { useFeatureLocked } from '../supporter'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { catchUpAcross, type CatchUpItem } from '../catch-up'
@@ -119,6 +120,17 @@ export interface XpInput {
    * har genren. Utan kategori blir det kategoriläget över alla kanaler.
    */
   genre?: EpgGenre | null
+  /** Kanalens genre ur iptv-orgs register (`epg/channel-genres.ts`), när den finns. */
+  channelGenre?: (channel: M3uChannel) => EpgGenre | null
+}
+
+/**
+ * Kanalens genre JUST NU: tablåns egen genre, annars appens sportmärkning av
+ * programmet, annars kanalens genre ur registret (temakanaler).
+ */
+export function genreNow(input: Pick<XpInput, 'nowFor' | 'channelGenre'>, channel: M3uChannel): EpgGenre | null {
+  const now = input.nowFor(channel).now
+  return now?.genre ?? (now?.sport ? 'sport' : null) ?? input.channelGenre?.(channel) ?? null
 }
 
 /** Kategorins kanaler (chippens regel) — utan genrefiltret. */
@@ -132,11 +144,11 @@ function chipScope(chip: string | null, favourites: readonly M3uChannel[]): (c: 
 }
 
 /** Genrerna som sänds nu inom den valda kategorin, i `EPG_GENRES`-ordning. */
-export function genresOnNow(input: Pick<XpInput, 'channels' | 'favourites' | 'nowFor' | 'chip'>): EpgGenre[] {
+export function genresOnNow(input: Pick<XpInput, 'channels' | 'favourites' | 'nowFor' | 'chip' | 'channelGenre'>): EpgGenre[] {
   const inScope = chipScope(input.chip, input.favourites)
   const found = new Set<EpgGenre>()
   for (const channel of input.channels) {
-    const genre = input.nowFor(channel).now?.genre
+    const genre = genreNow(input, channel)
     if (genre && !found.has(genre) && inScope(channel)) {
       found.add(genre)
       if (found.size === EPG_GENRES.length) break
@@ -206,7 +218,7 @@ export function buildExperienceRows(rawInput: XpInput): { featured: XpItem | nul
   const { channels, favourites, recent, nowFor, replays, chip, genre } = input
   const favKeys = new Set(favourites.map(channelKey))
   const inScope = chipScope(chip, favourites)
-  const inChip = genre ? (c: M3uChannel) => inScope(c) && nowFor(c).now?.genre === genre : inScope
+  const inChip = genre ? (c: M3uChannel) => inScope(c) && genreNow(input, c) === genre : inScope
 
   // Hemläget: Fortsätt titta tar de senast sedda, så Sänds nu hoppar över dem.
   const continueItems = chip === null ? [...recent.map((c) => continueItem(c, nowFor)), ...replays.map(replayItem)].slice(0, CONTINUE_MAX) : []
@@ -323,7 +335,7 @@ function categoryRows(input: XpInput, onNow: XpItem[]): XpRow[] {
   const { channels, favourites, nowFor, chip } = input
   const limit = Math.max(XP_GRID_STEP, input.limit ?? XP_GRID_STEP)
   const scoped = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip)
-  const all = input.genre ? scoped.filter((c) => nowFor(c).now?.genre === input.genre) : scoped
+  const all = input.genre ? scoped.filter((c) => genreNow(input, c) === input.genre) : scoped
   const items: XpItem[] = all.slice(0, limit).map((c) => liveItem('grid', c, nowFor))
   if (all.length > limit) items.push({ kind: 'more', key: 'grid:more', count: all.length - limit })
   const rows: XpRow[] = [{ id: 'onNow', items: onNow }]
@@ -335,6 +347,36 @@ function categoryRows(input: XpInput, onNow: XpItem[]): XpRow[] {
 
 /** Halvtimmesjusterat fönster så att minuttick inte ger ett nytt tablåanrop. */
 const HALF_HOUR = 30 * 60_000
+
+/** Hubben ritas först; registret (1 MB) hämtas strax efter, en gång per appstart. */
+const GENRE_INDEX_DELAY_MS = 1500
+
+/** Kanalens genre ur iptv-orgs register; `undefined` tills registret är laddat. */
+export function useChannelGenre(enabled = true): ((channel: M3uChannel) => EpgGenre | null) | undefined {
+  const [index, setIndex] = useState<GenreIndex | null>(null)
+  useEffect(() => {
+    // Raden avstängd: registret hämtas inte alls.
+    if (!enabled) return
+    let live = true
+    const t = setTimeout(() => {
+      void sharedGenreIndex().then((loaded) => { if (live && loaded) setIndex(loaded) })
+    }, GENRE_INDEX_DELAY_MS)
+    return () => { live = false; clearTimeout(t) }
+  }, [enabled])
+  return useMemo(() => {
+    if (!index) return undefined
+    // Samma kanalobjekt frågas om varje minut (tablåns snapshot): svaret minns.
+    const memo = new WeakMap<M3uChannel, EpgGenre | null>()
+    return (channel: M3uChannel) => {
+      let genre = memo.get(channel)
+      if (genre === undefined) {
+        genre = matchChannelGenre(index, channel)
+        memo.set(channel, genre)
+      }
+      return genre
+    }
+  }, [index])
+}
 
 export function useExperienceRows(model: LiveTvModel, chip: string | null, limit: number = XP_GRID_STEP, genre: EpgGenre | null = null): { featured: XpItem | null; rows: XpRow[]; genres: EpgGenre[] } {
   const favourites = model.favouriteChannels
@@ -361,7 +403,7 @@ export function useExperienceRows(model: LiveTvModel, chip: string | null, limit
   const byKey = model.byKey
   const channelFor = useMemo(() => (key: string) => byKey.get(key), [byKey])
   // Egna listor som hemrader: listans sparade kanaler slås upp i modellen (aktuell ström/logga).
-  const { hubRows } = useTvSettings()
+  const { hubRows, hubGenres } = useTvSettings()
   // Nyligen tillagda: bara i hemläget; urvalet räknas om när kanalerna byts.
   const marks = useRecentlyAddedMarks()
   const added = useMemo(() => (chip === null ? recentlyAdded(model.channels, marks) : []), [chip, model.channels, marks])
@@ -369,9 +411,11 @@ export function useExperienceRows(model: LiveTvModel, chip: string | null, limit
     .filter((l) => l.kind === 'custom')
     .map((l) => ({ id: l.id, name: l.label || l.name, channels: (l.channels ?? []).map((c) => byKey.get(channelKey(c)) ?? model.byUrl.get(c.url) ?? c) })), [model.lists, byKey, model.byUrl])
   // Genrerna i kategorin räknas om när tablåns minutsnapshot eller kategorin byts.
-  const genres = useMemo(() => genresOnNow({ channels: model.channels, favourites, nowFor: model.nowFor, chip }), [model.channels, favourites, model.nowFor, chip])
+  const channelGenre = useChannelGenre(hubGenres)
+  // Avstängd rad (inställningen): inga genrer, så raden ritas inte och ingen genre filtrerar.
+  const genres = useMemo(() => (hubGenres ? genresOnNow({ channels: model.channels, favourites, nowFor: model.nowFor, chip, channelGenre }) : []), [hubGenres, model.channels, favourites, model.nowFor, chip, channelGenre])
   const built = useMemo(() => buildExperienceRows({
-    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre,
-  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre])
+    channels: model.channels, favourites, recent, nowFor: model.nowFor, replays, soon, groups: model.groups, counts, chip, nowMs: model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre: hubGenres ? genre : null, channelGenre,
+  }), [model.channels, favourites, recent, model.nowFor, replays, soon, model.groups, counts, chip, model.nowMs, limit, sport, channelFor, hubRows, lists, added, genre, channelGenre, hubGenres])
   return useMemo(() => ({ ...built, genres }), [built, genres])
 }

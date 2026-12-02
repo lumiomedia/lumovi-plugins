@@ -285,3 +285,24 @@ describe('genrer', () => {
     expect(row(out2, 'onNow').items.map((i) => i.channel!.name)).toEqual(['N1'])
   })
 })
+
+describe('genrer utan genre i tablån (iptv-org och sportmärkningen)', () => {
+  const plain = (title: string): EpgProgramme => ({ title, start: now - 600_000, stop: now + 600_000 })
+  const nowFor2 = (c: M3uChannel) => ({ now: c === S2 ? { ...plain('Match'), sport: {} } : c === K1 ? null : plain(`Now ${c.name}`), next: null, later: null })
+  const channelGenre = (c: M3uChannel) => (c === N1 ? 'news' as const : c === K1 ? 'kids' as const : null)
+
+  it('kanalens genre och sportmärkningen räknas; kanal utan tablå räknas på kanalens genre', () => {
+    expect(genresOnNow(base({ nowFor: nowFor2, channelGenre }))).toEqual(['sport', 'news', 'kids'])
+  })
+  it('filtret använder samma regel', () => {
+    const out = buildExperienceRows(base({ nowFor: nowFor2, channelGenre, genre: 'kids' }))
+    const grid = out.rows.filter((r) => r.id === 'grid').flatMap((r) => r.items)
+    expect(grid.map((i) => i.channel!.name)).toEqual(['K1'])
+    const sport = buildExperienceRows(base({ nowFor: nowFor2, channelGenre, genre: 'sport' }))
+    expect(sport.rows.filter((r) => r.id === 'grid').flatMap((r) => r.items).map((i) => i.channel!.name)).toEqual(['S2'])
+  })
+  it('tablåns genre går före kanalens', () => {
+    const nf = (c: M3uChannel) => ({ now: c === N1 ? { ...plain('Film'), genre: 'movie' as const } : null, next: null, later: null })
+    expect(genresOnNow(base({ nowFor: nf, channelGenre }))).toEqual(['movie', 'kids'])
+  })
+})

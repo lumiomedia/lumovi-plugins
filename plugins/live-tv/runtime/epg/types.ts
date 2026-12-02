@@ -7,6 +7,8 @@ export interface EpgProgramme {
   stop: number
   /** Genren ur tablåns `<category>` (appen 0.1.649+, `live_tv_genre.rs`); saknas annars. */
   genre?: EpgGenre
+  /** Appens sportmärkning (`live_tv_sport::SportInfo`) — här räcker att den finns. */
+  sport?: unknown
 }
 
 /** Appens fasta genrekoder (`live_tv_genre::Genre`), i chippradens ordning. */

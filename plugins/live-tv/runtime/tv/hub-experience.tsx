@@ -143,7 +143,8 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
   const [genre, setGenre] = useState<EpgGenre | null>(null)
   const { featured, rows, genres } = useExperienceRows(model, chip, limit, genre)
   // Den valda genren står kvar (för att kunna släppas) även om den tog slut.
-  const genreItems = EPG_GENRES.filter((g) => g === genre || genres.includes(g))
+  // Avstängd i inställningarna: `genres` är tom och en kvarglömd vald genre ritas inte heller.
+  const genreItems = genres.length === 0 && !settings.hubGenres ? [] : EPG_GENRES.filter((g) => g === genre || genres.includes(g))
   const effChip = chip ?? (genre ? XP_ALL : null)
 
   const heroBtns = featured ? (featured.channel ? 3 : 2) : 0

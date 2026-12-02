@@ -168,6 +168,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-hubLayout" label={tt('settingHubLayout')} right={tt(hubLayoutLabelKey(settings.hubLayout))} onOk={() => setTvSettings({ hubLayout: nextHubLayout(settings.hubLayout) })} />
         <Row testId="setting-guideCategoryLayout" label={tt('settingGuideCategories')} right={tt(guideCategoryLayoutLabelKey(settings.guideCategoryLayout))} onOk={() => setTvSettings({ guideCategoryLayout: nextGuideCategoryLayout(settings.guideCategoryLayout) })} />
         <Row testId="setting-heroTint" label={tt('settingHeroTint')} right={<Toggle on={settings.heroTint} />} onOk={() => setTvSettings({ heroTint: !settings.heroTint })} />
+        <Row testId="setting-hubGenres" label={tt('settingHubGenres')} right={<Toggle on={settings.hubGenres} />} onOk={() => setTvSettings({ hubGenres: !settings.hubGenres })} />
         <Row testId="setting-liveBackground" label={tt('settingLiveBackground')} right={tt(liveBackgroundLabelKey(settings.liveBackground))} onOk={() => setTvSettings({ liveBackground: nextLiveBackground(settings.liveBackground) })} />
         <ColourRow settingKey="liveBgColor" label={tt('settingLiveBgColor')} value={settings.liveBgColor} fallback={v2Bg(settings.liveBackground)} swatches={LIVE_BG_SWATCHES} tt={tt} />
         <ColourRow settingKey="liveSurfaceColor" label={tt('settingLiveSurfaceColor')} value={settings.liveSurfaceColor} fallback={LIVE_SURFACE_DEFAULT} swatches={LIVE_SURFACE_SWATCHES} tt={tt} />
