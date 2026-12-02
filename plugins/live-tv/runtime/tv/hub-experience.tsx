@@ -443,7 +443,21 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
       </div>
 
       {/* TV: 12 px vänsterluft så den förstorade första chipens ring inte klipps; remsan går ut till skärmens högerkant som raderna. */}
-      <div data-testid="xp-chips" style={{ position: 'absolute', left: dp(50), right: isTv ? 0 : dp(50), top: dp(514), zIndex: 3, overflow: 'hidden', padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6) }}>
+      {/* Datorn: raden rullar i sidled med pekplattan, och mushjulets lodräta
+          rörelse flyttar den (Jerry 2026-12-02: "går ej att scrolla med musen"). */}
+      <div
+        data-testid="xp-chips"
+        className={native ? 'lumio-hide-scrollbar' : undefined}
+        onWheel={native ? (event) => {
+          if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+          event.currentTarget.scrollLeft += event.deltaY
+        } : undefined}
+        style={{
+          position: 'absolute', left: dp(50), right: isTv ? 0 : dp(50), top: dp(514), zIndex: 3,
+          ...(native ? { overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' } : { overflow: 'hidden' }),
+          padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6),
+        }}
+      >
         {/* TV: remsan sveper så att den fokuserade chipen alltid står FÖRST (som raderna); transformen sätts i effekten ovan. */}
         <div ref={chipTrackRef} data-testid="xp-chips-track" data-first-chip={native ? undefined : String(s.chipIdx)} style={{ position: 'relative', display: 'flex', gap: dp(10), ...(native ? null : { transition: `transform .35s ${EASE}` }) }}>
         {chipItems.map((c, i) => {

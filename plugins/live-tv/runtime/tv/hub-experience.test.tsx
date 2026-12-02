@@ -58,6 +58,26 @@ const press = (key: string) => act(() => { fireEvent.keyDown(document.activeElem
 const focusInit = () => act(() => { document.querySelector<HTMLElement>('[data-init]')!.focus() })
 
 describe('HubExperience', () => {
+
+  /* Jerry 2026-12-02: chipraden "går ej att scrolla med musen" på datorn. */
+  it('datorn: chipraden rullar i sidled, och mushjulet (lodrätt) flyttar den', async () => {
+    __setTvModeForTests(false)
+    await mount()
+    const chips = screen.getByTestId('xp-chips')
+    expect(chips.style.overflowX).toBe('auto')
+    expect(chips.style.overflowY).toBe('hidden')
+    chips.scrollLeft = 0
+    fireEvent.wheel(chips, { deltaY: 120, deltaX: 0 })
+    expect(chips.scrollLeft).toBe(120)
+    // Pekplattans sidledssvep sköter webbläsaren själv: rörs inte.
+    fireEvent.wheel(chips, { deltaY: 2, deltaX: 40 })
+    expect(chips.scrollLeft).toBe(120)
+  })
+
+  it('TV: chipraden rullar inte själv (remsan sveper med fokus)', async () => {
+    await mount()
+    expect(screen.getByTestId('xp-chips').style.overflow).toBe('hidden')
+  })
   it('väljs av inställningen; initial fokus = heronas primärknapp, exakt en [data-init]', async () => {
     await mount()
     expect(screen.getByTestId('hub-experience')).toBeInTheDocument()
