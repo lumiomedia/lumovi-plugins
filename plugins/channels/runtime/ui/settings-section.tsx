@@ -24,7 +24,7 @@ const fill = (text: Text, vars: Record<string, string | number>): Text => {
 }
 
 export function openStudio(target: 'new' | string): void {
-  requestOpenBrowsePage({ pageId: CHANNELS_PAGE_ID, params: { studio: target } })
+  requestOpenBrowsePage({ pageId: CHANNELS_PAGE_ID, params: { studio: target, from: 'settings' } })
 }
 
 export interface ChannelRowActions {
