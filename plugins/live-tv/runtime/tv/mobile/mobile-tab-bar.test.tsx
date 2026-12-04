@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MobileTabBar, tabForView } from './mobile-tab-bar'
+import { MT } from './mobile-tokens'
 
 afterEach(cleanup)
 
@@ -51,5 +52,14 @@ describe('MobileTabBar', () => {
       delete document.documentElement.dataset.largeText
       document.documentElement.style.removeProperty('--lt-text')
     }
+  })
+
+  // Android-webviewen ger env(safe-area-inset-bottom) = 0 även med ett
+  // navigeringsfält (Galaxy S21+, Android 15: 0 px mot värdens 48 px) — flik-
+  // raden, arken och spelarens infokolumn hamnade under systemknapparna.
+  // (happy-dom tappar calc/env i stilar, därför prövas token direkt.)
+  it('bottenmarginalen tar värdens --android-inset-bottom, inte bara env()', () => {
+    expect(MT.SAFE_BOTTOM).toContain('var(--android-inset-bottom')
+    expect(MT.SAFE_BOTTOM).toContain('env(safe-area-inset-bottom')
   })
 })
