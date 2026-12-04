@@ -67,6 +67,19 @@ describe('Guiden · Nu på telefon', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent('C')
   })
+  it('vald kategori står kvar när vyn monteras om (lägesbyte Nu → Tablå → Nu)', async () => {
+    mountPhone({ view: 'guide' })
+    fireEvent.click(await screen.findByTestId('chip-News'))
+    fireEvent.click(screen.getByTestId('segment-grid'))
+    expect(await screen.findByTestId('grid-phone')).toBeInTheDocument()
+    expect(screen.getByTestId('chip-News')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('segment-now'))
+    expect(await screen.findByTestId('guide-phone')).toBeInTheDocument()
+    expect(screen.getByTestId('chip-News')).toHaveAttribute('aria-pressed', 'true')
+    const rows = screen.getAllByTestId('guide-row')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('C')
+  })
   it('tomt läge: centrerad tomtext', async () => {
     const empty = { id: 'l1', name: 'Tom', channels: [], createdAt: '', urlTvg: null, epgUrls: [], autoEpgDisabled: false, fetchedAt: null }
     mountPhone({ view: 'guide' }, { lists: [empty], pins: [] })

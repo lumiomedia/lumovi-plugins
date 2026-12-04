@@ -873,6 +873,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         // blinkar inte bort under bytet.
         onSwitchChannel: (channel) => play({ channel }),
         sport: playerSport,
+        // Ur guiden håller spelarens kanallista sig inom vald kategori.
+        category: view === 'guide' ? settings.guideCategory : null,
       })
     : undefined
 

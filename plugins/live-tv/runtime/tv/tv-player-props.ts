@@ -2,6 +2,7 @@ import { channelKey, type M3uChannel } from '../live-tv-data'
 import { qualityFromName, type LiveTvModel } from '../live-tv-model'
 import type { TvSettings } from './tv-settings-store'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from './tv-player-types'
+import { FAVS_GROUP, filterByGroup, resolveGuideCategory } from './tv-guide-shared'
 
 /**
  * TV-kromets props, byggda ur modellen.
@@ -33,6 +34,12 @@ export function buildTvPlayerProps(args: {
   onAddToMultiview: (channel: M3uChannel) => void
   onSwitchChannel: (channel: M3uChannel) => void
   sport?: PlayerSportProps
+  /**
+   * Guidens lagrade kategori när spelaren öppnades ur guiden. Står kanalen i
+   * den blir kategorins kanaler spelarens grannar (kanallistan, kanal upp/ner);
+   * annars, och utan kategori, hela listan.
+   */
+  category?: string | null
 }): LiveTvPlayerTvProps {
   const { model, settings, channel, locale, gateOpen, phone } = args
   return {
@@ -40,7 +47,7 @@ export function buildTvPlayerProps(args: {
     quality: qualityFromName(channel.name),
     favourite: model.pinnedSet.has(channelKey(channel)),
     bannerHideMs: settings.bannerHideMs,
-    neighbours: model.channels,
+    neighbours: guideNeighbours(model, channel, args.category ?? null),
     pinnedKeys: [...model.pinnedSet],
     nowFor: model.nowFor,
     nowMs: model.nowMs,
@@ -57,4 +64,17 @@ export function buildTvPlayerProps(args: {
     onSwitchChannel: args.onSwitchChannel,
     sport: args.sport,
   }
+}
+
+/**
+ * Spelarens grannar: den valda guidekategorins kanaler om den spelande kanalen
+ * hör dit, annars hela listan (kanal öppnad ur sök, hubben eller en annan
+ * kategori). Gruppen jämförs i stället för kanalnyckeln — en catch-up-ström
+ * byter adressen men inte gruppen.
+ */
+function guideNeighbours(model: LiveTvModel, channel: M3uChannel, stored: string | null): M3uChannel[] {
+  const category = resolveGuideCategory(model, stored)
+  if (category === null) return model.channels
+  const inside = category === FAVS_GROUP ? model.favouriteChannels.some((c) => c.name === channel.name && c.group === channel.group) : channel.group === category
+  return inside ? filterByGroup(model, category) : model.channels
 }

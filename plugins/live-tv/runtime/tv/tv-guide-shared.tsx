@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react'
 import type { M3uChannel } from '../live-tv-data'
 import type { LiveTvModel } from '../live-tv-model'
 import { qualityFromName } from '../live-tv-model'
@@ -8,6 +8,7 @@ import { ChannelArt, Icons, TV, dp } from './tv-ui'
 import type { TvStringKey } from './tv-strings'
 import { gp } from './guide-view-shared'
 import { buildGroupChips, type GroupChipItem } from './group-chips'
+import { getTvSettings, setTvSettings, useTvSettings } from './tv-settings-store'
 
 export function useDebouncedChannel(channel: M3uChannel | null, ms = 300): M3uChannel | null {
   const [value, setValue] = useState(channel)
@@ -34,6 +35,41 @@ export function useGuideGroups(model: LiveTvModel, tt: (key: TvStringKey, vars?:
     hasFavourites: model.favouriteChannels.length > 0,
     labels: { all: tt('allGroups'), favourites: tt('favourites'), more: (count) => tt('moreGroups', { count }) },
   }), [model.favouriteChannels.length, model.groups, selected, tt])
+}
+
+/**
+ * Den lagrade guidekategorin (`guideCategory`) prövad mot modellen: en grupp
+ * som inte längre finns — eller Favoriter utan favoriter — blir Alla (`null`)
+ * i stället för en tom vy. Samma regel som TV-guidens (`guide-shell.tsx`).
+ */
+export function resolveGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'>, stored: string | null): string | null {
+  if (stored === null) return null
+  if (stored === FAVS_GROUP) return model.favouriteChannels.length > 0 ? stored : null
+  return model.groups.includes(stored) ? stored : null
+}
+
+/**
+ * Telefonguidens kategori, LAGRAD som TV-guidens. Den låg tidigare i vyns egen
+ * state och nollades till Alla varje gång vyn monterades om — lägesbyte
+ * Nu/Tablå, och när spelaren stängdes efter att telefonen vridits till
+ * liggande (ytan slutar då räknas som telefon och guiden byter komponent).
+ * Discord-rapport 2026-12-04. Lagringen gör också kategorin känd för skalet,
+ * så att spelarens kanallista kan hålla sig inom den (`buildTvPlayerProps`).
+ *
+ * `groupParam` (hubbens kategorikort, djuplänkar) skriver kategorin EN gång
+ * vid inträde — `'all'` = Alla — innan första ritningen, så att vyn inte
+ * blinkar förbi den gamla kategorin.
+ */
+export function useGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'>, groupParam?: string): [string | null, (key: string | null) => void] {
+  useState(() => {
+    if (!groupParam) return
+    const next = groupParam === 'all' ? null : groupParam
+    if (next !== getTvSettings().guideCategory) setTvSettings({ guideCategory: next })
+  })
+  const stored = useTvSettings().guideCategory
+  const category = useMemo(() => resolveGuideCategory(model, stored), [model.groups, model.favouriteChannels.length, stored]) // eslint-disable-line react-hooks/exhaustive-deps
+  const setCategory = useCallback((key: string | null) => { setTvSettings({ guideCategory: key }) }, [])
+  return [category, setCategory]
 }
 
 /** Tar bara de två fälten så att vyer kan memoisera på dem (modellobjektet byter identitet varje minut). */

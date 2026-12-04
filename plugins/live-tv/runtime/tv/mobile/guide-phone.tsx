@@ -6,7 +6,7 @@ import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
 import type { GuideMode } from '../tv-settings-store'
-import { FAVS_GROUP, MORE_GROUPS, filterByGroup, useGuideGroups } from '../tv-guide-shared'
+import { MORE_GROUPS, filterByGroup, useGuideCategory, useGuideGroups } from '../tv-guide-shared'
 import { groupCounts } from '../group-chips'
 import { useGroupPicker } from '../tv-group-picker'
 import { MT } from './mobile-tokens'
@@ -57,14 +57,9 @@ const ROW_STEP = 40
  */
 export function TvGuideNowPhone({ model, nav, params, mode, onModeChange }: TvViewProps & { mode: PhoneGuideMode; onModeChange: (mode: PhoneGuideMode) => void }) {
   const { tt, locale } = useTvText()
-  // params.group valideras mot de faktiska grupperna precis som på TV:n —
-  // en okänd kategori faller tillbaka till "Alla", inte till en tom vy.
-  const [group, setGroup] = useState<string | null>(() => {
-    const raw = params.group
-    if (!raw || raw === 'all') return null
-    if (raw === FAVS_GROUP) return FAVS_GROUP
-    return model.groups.includes(raw) ? raw : null
-  })
+  // Lagrad kategori, delad med Tablå och TV-guiden; params.group skriver den
+  // en gång vid inträde. En okänd kategori faller tillbaka till "Alla".
+  const [group, setGroup] = useGuideCategory(model, params.group)
   const groups = useGuideGroups(model, tt, group)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
   const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts, value: group, onPick: setGroup })

@@ -3,6 +3,7 @@ import { channelKey, type M3uChannel } from '../live-tv-data'
 import type { LiveTvModel } from '../live-tv-model'
 import type { TvSettings } from './tv-settings-store'
 import { buildTvPlayerProps } from './tv-player-props'
+import { FAVS_GROUP } from './tv-guide-shared'
 
 const ch = (name: string): M3uChannel => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
 const channels = [ch('A UHD'), ch('B'), ch('C')]
@@ -95,5 +96,28 @@ describe('buildTvPlayerProps', () => {
     expect(onOpenGuide).toHaveBeenCalledTimes(1)
     expect(onOpenMultiview).toHaveBeenCalledTimes(1)
     expect(onOpenChannelDetails).toHaveBeenCalledTimes(1)
+  })
+
+  describe('kanallistan följer guidens kategori', () => {
+    const es1: M3uChannel = { name: 'A&E (ES)', logo: null, group: 'Spanish', url: 'http://x/ae', tvgId: null }
+    const es2: M3uChannel = { name: 'TVE', logo: null, group: 'Spanish', url: 'http://x/tve', tvgId: null }
+    const fr: M3uChannel = { name: 'TF1', logo: null, group: 'French', url: 'http://x/tf1', tvgId: null }
+    const all = [fr, es1, es2]
+    const m = model({ channels: all, groups: ['French', 'Spanish'], favouriteChannels: [fr] } as Partial<LiveTvModel>)
+
+    it('kanal i vald kategori: bara kategorins kanaler', () => {
+      expect(build({ model: m, channel: es1, category: 'Spanish' }).neighbours).toEqual([es1, es2])
+    })
+    it('kanal utanför kategorin: hela listan', () => {
+      expect(build({ model: m, channel: fr, category: 'Spanish' }).neighbours).toBe(all)
+    })
+    it('Favoriter: favoritkanalerna', () => {
+      expect(build({ model: m, channel: fr, category: FAVS_GROUP }).neighbours).toEqual([fr])
+    })
+    it('okänd kategori eller ingen: hela listan', () => {
+      expect(build({ model: m, channel: es1, category: 'Gone' }).neighbours).toBe(all)
+      expect(build({ model: m, channel: es1, category: null }).neighbours).toBe(all)
+      expect(build({ model: m, channel: es1 }).neighbours).toBe(all)
+    })
   })
 })

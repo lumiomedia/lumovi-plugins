@@ -8,7 +8,7 @@ import { formatClock } from '../../live-tv-ui'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
-import { MORE_GROUPS, useGuideGroups } from '../tv-guide-shared'
+import { MORE_GROUPS, useGuideCategory, useGuideGroups } from '../tv-guide-shared'
 import { groupCounts } from '../group-chips'
 import { useGroupPicker } from '../tv-group-picker'
 import { useGridRows } from '../grid-rows'
@@ -53,7 +53,8 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
   const extraH = large.active ? 28 : 0
   const rowH = PHONE_ROW_H_PX + extraH
   const blockH = BLOCK_H + extraH
-  const [group, setGroup] = useState<string | null>(null)
+  // Lagrad kategori, delad med Nu och TV-guiden (se `useGuideCategory`).
+  const [group, setGroup] = useGuideCategory(model)
   const groups = useGuideGroups(model, tt, group)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
   const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts, value: group, onPick: setGroup })
