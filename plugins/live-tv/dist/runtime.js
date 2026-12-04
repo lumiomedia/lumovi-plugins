@@ -22876,6 +22876,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -94091,6 +94092,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const raw = params?.view;
     return raw && SPORT_ONLY_VIEWS.includes(raw) ? raw : "sport";
   }
+  function shellBottomInset(phone) {
+    return phone ? void 0 : "max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px))";
+  }
   function LiveTvTvShell({ params, onNavigate, sportOnly = false }) {
     const { tt, locale } = useTvText();
     const model = useLiveTvModel();
@@ -94587,7 +94591,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         ...phone ? { "data-lt-phone": "1" } : {},
         ...desktopSurface ? { "data-live-tv-desktop": "1" } : {},
         "data-bg": shellBg,
-        style: { ...liveColorVars(settings), display: "flex", position: "relative", height: "100%", minHeight: 0, background: hasCutouts ? "transparent" : shellBg, color: TV2.text, fontFamily: TV2.font, fontSize: phone ? 15 : dp(22), lineHeight: phone ? 1.4 : 1.3, ...hasCutouts ? { zIndex: 0 } : null },
+        style: { ...liveColorVars(settings), display: "flex", position: "relative", height: "100%", minHeight: 0, boxSizing: "border-box", paddingBottom: shellBottomInset(phone), background: hasCutouts ? "transparent" : shellBg, color: TV2.text, fontFamily: TV2.font, fontSize: phone ? 15 : dp(22), lineHeight: phone ? 1.4 : 1.3, ...hasCutouts ? { zIndex: 0 } : null },
         children: [
           hasCutouts ? /* @__PURE__ */ jsx(SurfaceBackdrop, { cutouts: cutouts2, background: shellBg }) : null,
           /* @__PURE__ */ jsx(TvFocusStyle, {}),

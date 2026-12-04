@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.4
+
+- Tablets and DeX: Live TV no longer runs under Android's taskbar, so the strip with Watch now at the bottom of the guide is fully visible.
+
 ## 0.26.3
 
 - Phone: the tab bar, the bottom sheets and the info under the player no longer sit under Android's navigation buttons (three-button navigation on Android 15).
