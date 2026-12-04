@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.1
+
+- Phone guide: the chosen category stays chosen. It went back to All when the view was rebuilt — switching between Now and Timeline, or closing the player after watching in landscape.
+- Player: opened from the guide, the channel list under the video and channel up/down stay within the chosen category. Opened from search or the hub, it is the whole list as before.
+
 ## 0.26.0
 
 - Channels: a genre row under the categories — Sport, Movies, Series, News, Kids, Documentaries, Music and Entertainment, showing only the genres on now. A genre filters the chosen category; tapping it again releases it. The genre comes from the guide when it has one, from the match detection for sport, and otherwise from the channel's category in the open iptv-org channel registry (fetched at most once a week). On TV the remote goes categories → genres → rows.
