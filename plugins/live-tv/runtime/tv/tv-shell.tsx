@@ -225,6 +225,17 @@ export interface LiveTvTvShellProps extends BrowsePageProps {
   sportOnly?: boolean
 }
 
+/**
+ * Skalets bottenmarginal mot Androids systemfält på BREDA ytor (surfplatta,
+ * DeX, fönster). Telefonen tar den själv i flikraden och innehållets luft.
+ * Utan den gick skalet ända ner under aktivitetsfältet på en Galaxy Tab i
+ * DeX: guidens remsa med "Watch now" låg halvt under (Discord 2026-12-04).
+ * På Android TV och datorn är båda värdena 0 — ingenting flyttas.
+ */
+export function shellBottomInset(phone: boolean): string | undefined {
+  return phone ? undefined : 'max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px))'
+}
+
 export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvTvShellProps) {
   const { tt, locale } = useTvText()
   const model = useLiveTvModel()
@@ -901,7 +912,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       // stället för glöden, se `TvFocusStyle`) — bara i skrivbordsappen.
       {...(desktopSurface ? { 'data-live-tv-desktop': '1' } : {})}
       data-bg={shellBg}
-      style={{ ...(liveColorVars(settings) as CSSProperties), display: 'flex', position: 'relative', height: '100%', minHeight: 0, background: hasCutouts ? 'transparent' : shellBg, color: TV.text, fontFamily: TV.font, fontSize: phone ? 15 : dp(22), lineHeight: phone ? 1.4 : 1.3, ...(hasCutouts ? { zIndex: 0 } : null) }}
+      style={{ ...(liveColorVars(settings) as CSSProperties), display: 'flex', position: 'relative', height: '100%', minHeight: 0, boxSizing: 'border-box', paddingBottom: shellBottomInset(phone), background: hasCutouts ? 'transparent' : shellBg, color: TV.text, fontFamily: TV.font, fontSize: phone ? 15 : dp(22), lineHeight: phone ? 1.4 : 1.3, ...(hasCutouts ? { zIndex: 0 } : null) }}
     >
       {hasCutouts ? <SurfaceBackdrop cutouts={cutouts} background={shellBg} /> : null}
       <TvFocusStyle />
