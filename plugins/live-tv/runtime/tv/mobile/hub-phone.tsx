@@ -270,7 +270,7 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
             const number = model.channelNumber(channel)
             const pinned = model.pinnedSet.has(channelKey(channel))
             return (
-              <div key={channelKey(channel)} {...cardStation(channel, !pick && index === 0 ? { 'data-init': '' } : undefined)} style={{ ...card, borderRadius: 14, minWidth: 0 }}>
+              <div key={channelKey(channel)} {...station(() => nav.play({ channel, group }), (el) => nav.channelMenu(channel, el), !pick && index === 0 ? { 'data-init': '' } : undefined)} style={{ ...card, borderRadius: 14, minWidth: 0 }}>
                 <ChannelArt channel={channel} aspect="16 / 10" radius={12}>
                   <span style={{ position: 'absolute', top: 6, left: 8, fontSize: 12, color: 'rgba(243,244,248,0.6)' }}>{number ?? ''}</span>
                   {pinned ? <span style={{ position: 'absolute', top: 6, right: 8, color: MT.acc, display: 'inline-flex' }}><MIcons.Heart size={14} filled /></span> : null}

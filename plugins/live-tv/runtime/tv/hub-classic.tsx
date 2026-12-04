@@ -200,7 +200,7 @@ export function HubClassic({ model, nav, settings }: TvViewProps): JSX.Element {
         )}
         <div data-testid="all-channels" style={{ display: 'grid', gridTemplateColumns: `repeat(${ALL_CHANNELS_COLUMNS}, minmax(0, 1fr))`, gap: dp(14) }}>
           {shown.map((channel, index) => (
-            <ChannelGridCard key={channelKey(channel)} channel={channel} model={model} {...station(() => nav.play({ channel }), liveHold(channel), { 'data-v2f': 'inset', ...(spotlight.length === 0 && index === 0 ? { 'data-init': '' } : {}) })} />
+            <ChannelGridCard key={channelKey(channel)} channel={channel} model={model} {...station(() => nav.play({ channel, group }), liveHold(channel), { 'data-v2f': 'inset', ...(spotlight.length === 0 && index === 0 ? { 'data-init': '' } : {}) })} />
           ))}
         </div>
         {filtered.length > visible ? (

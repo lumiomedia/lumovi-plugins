@@ -871,10 +871,12 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         // `play` — inte `setActive` — så att en LÅST kanal möter PIN-grinden.
         // `play` lämnar `active` orörd tills grinden är klar, så spelaren
         // blinkar inte bort under bytet.
-        onSwitchChannel: (channel) => play({ channel }),
+        // Kategorin följer med kanalbytet, så att listan inte släpper den.
+        onSwitchChannel: (channel) => play({ channel, group: active?.group }),
         sport: playerSport,
-        // Ur guiden håller spelarens kanallista sig inom vald kategori.
-        category: view === 'guide' ? settings.guideCategory : null,
+        // Kategorin uppspelningen startades ur (Channels-fliken); annars,
+        // ur guiden, guidens lagrade kategori.
+        category: active?.group !== undefined ? active.group : view === 'guide' ? settings.guideCategory : null,
       })
     : undefined
 

@@ -31,4 +31,10 @@ export interface PlayRequest {
   /** Catch-up: spela en annan URL än kanalens liveström. */
   url?: string
   label?: string
+  /**
+   * Kategorin kanalen startades ur (Channels-flikens chips). Spelarens
+   * kanallista och kanal upp/ner håller sig då inom den. Utelämnad: guidens
+   * lagrade kategori när spelaren öppnas ur guiden, annars hela listan.
+   */
+  group?: string | null
 }
