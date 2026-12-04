@@ -58366,7 +58366,13 @@ ${cue.text}`).join("\n\n")}
         HEADER_H: 52,
         HEADER_LEFT: 60,
         TAB_BAR: 52,
-        SAFE_BOTTOM: "env(safe-area-inset-bottom, 18px)",
+        /**
+         * Bottenmarginalen mot systemets navigeringsfält. env() ensam ger 0 i
+         * Android-webviewen även när fältet finns (Galaxy S21+, Android 15: env 0 px,
+         * värdens --android-inset-bottom 48 px) — flik-raden, bottenarken och
+         * spelarens infokolumn låg då under systemknapparna (Jerry 2026-12-04).
+         */
+        SAFE_BOTTOM: "max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px))",
         SAFE_TOP: "env(safe-area-inset-top, 0px)",
         /**
          * TOPPMARGINALEN MOT SYSTEMRADEN.

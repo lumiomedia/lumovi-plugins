@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.3
+
+- Phone: the tab bar, the bottom sheets and the info under the player no longer sit under Android's navigation buttons (three-button navigation on Android 15).
+
 ## 0.26.2
 
 - Player: a channel started from a category on the Channels tab gets that category's channels in the list under the video and on channel up/down, as from the guide. Switching channel in the player keeps the category.
