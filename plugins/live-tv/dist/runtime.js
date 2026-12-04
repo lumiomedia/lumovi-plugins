@@ -81914,7 +81914,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             /* @__PURE__ */ jsx("div", { "data-row": "", "data-testid": "all-channels-filter-row", style: { display: "flex", gap: dp(8), overflowX: "auto", width: "100%" }, children: chipItems.map((chip) => /* @__PURE__ */ jsx(Chip, { active: group === chip.key, glass: true, ...station(() => onChip(chip.key), void 0, { "data-testid": `chip-${chip.id}`, "data-v2f": "btn" }), style: { height: dp(42), minHeight: dp(42), fontSize: dp(16), padding: `0 ${dp(18)}px` }, children: chip.label }, chip.id)) })
           ] })
         ),
-        /* @__PURE__ */ jsx("div", { "data-testid": "all-channels", style: { display: "grid", gridTemplateColumns: `repeat(${ALL_CHANNELS_COLUMNS}, minmax(0, 1fr))`, gap: dp(14) }, children: shown.map((channel, index2) => /* @__PURE__ */ jsx(ChannelGridCard, { channel, model, ...station(() => nav.play({ channel }), liveHold(channel), { "data-v2f": "inset", ...spotlight.length === 0 && index2 === 0 ? { "data-init": "" } : {} }) }, channelKey(channel))) }),
+        /* @__PURE__ */ jsx("div", { "data-testid": "all-channels", style: { display: "grid", gridTemplateColumns: `repeat(${ALL_CHANNELS_COLUMNS}, minmax(0, 1fr))`, gap: dp(14) }, children: shown.map((channel, index2) => /* @__PURE__ */ jsx(ChannelGridCard, { channel, model, ...station(() => nav.play({ channel, group }), liveHold(channel), { "data-v2f": "inset", ...spotlight.length === 0 && index2 === 0 ? { "data-init": "" } : {} }) }, channelKey(channel))) }),
         filtered.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ALL_STEP), void 0, { "data-v2f": "btn" }), style: { alignSelf: "center", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: V2.surface3, display: "inline-flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
@@ -83863,7 +83863,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           const info = model.nowFor(channel);
           const number = model.channelNumber(channel);
           const pinned = model.pinnedSet.has(channelKey(channel));
-          return /* @__PURE__ */ jsxs("div", { ...cardStation(channel, !pick4 && index2 === 0 ? { "data-init": "" } : void 0), style: { ...card, borderRadius: 14, minWidth: 0 }, children: [
+          return /* @__PURE__ */ jsxs("div", { ...station(() => nav.play({ channel, group }), (el) => nav.channelMenu(channel, el), !pick4 && index2 === 0 ? { "data-init": "" } : void 0), style: { ...card, borderRadius: 14, minWidth: 0 }, children: [
             /* @__PURE__ */ jsxs(ChannelArt, { channel, aspect: "16 / 10", radius: 12, children: [
               /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 6, left: 8, fontSize: 12, color: "rgba(243,244,248,0.6)" }, children: number ?? "" }),
               pinned ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 6, right: 8, color: MT.acc, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 14, filled: true }) }) : null,
@@ -94566,10 +94566,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       // `play` — inte `setActive` — så att en LÅST kanal möter PIN-grinden.
       // `play` lämnar `active` orörd tills grinden är klar, så spelaren
       // blinkar inte bort under bytet.
-      onSwitchChannel: (channel) => play({ channel }),
+      // Kategorin följer med kanalbytet, så att listan inte släpper den.
+      onSwitchChannel: (channel) => play({ channel, group: active5?.group }),
       sport: playerSport,
-      // Ur guiden håller spelarens kanallista sig inom vald kategori.
-      category: view === "guide" ? settings.guideCategory : null
+      // Kategorin uppspelningen startades ur (Channels-fliken); annars,
+      // ur guiden, guidens lagrade kategori.
+      category: active5?.group !== void 0 ? active5.group : view === "guide" ? settings.guideCategory : null
     }) : void 0;
     return /* @__PURE__ */ jsxs(
       "div",

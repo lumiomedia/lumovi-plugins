@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.2
+
+- Player: a channel started from a category on the Channels tab gets that category's channels in the list under the video and on channel up/down, as from the guide. Switching channel in the player keeps the category.
+
 ## 0.26.1
 
 - Phone guide: the chosen category stays chosen. It went back to All when the view was rebuilt — switching between Now and Timeline, or closing the player after watching in landscape.
