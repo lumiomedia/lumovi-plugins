@@ -15,9 +15,19 @@ const status = (s: VodHomeStatus) => { vi.mocked(vodHomeStatus).mockResolvedValu
 beforeEach(() => { __resetForTests(); __setTvModeForTests(false); vi.clearAllMocks(); vi.useFakeTimers() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-const mount = () => render(<TvVodPreparing model={model} nav={nav()} params={{}} settings={getTvSettings()} phone={false} />)
+const mount = (phone = false) => render(<TvVodPreparing model={model} nav={nav()} params={{}} settings={getTvSettings()} phone={phone} />)
 
 describe('TvVodPreparing', () => {
+  // Jerry 2026-12-07 (S21): rubriken låg under systemraden och värdens meny.
+  // Telefonen får samma sidhuvud som övriga vyer, som räknar in insetten.
+  it('telefon: rubriken ligger i sidhuvudet som håller sig under systemraden', async () => {
+    status({ state: 'importing', indexed: null, total: null })
+    mount(true)
+    await act(async () => { await Promise.resolve() })
+    const header = screen.getByTestId('vod-preparing-header')
+    expect(header).toHaveTextContent('Preparing films & series')
+    expect(header.style.minHeight).toContain('--android-inset-top')
+  })
   it('visar hur långt genomgången kommit som stapel och tal', async () => {
     status({ state: 'indexing', indexed: 400, total: 8148 })
     mount()

@@ -6,6 +6,7 @@ import { Progress, TV, dp, station } from './tv-ui'
 import { useTvText, type TvStringKey } from './tv-strings'
 import { VOD_READY_EVENT, maybeAutoScanVod, vodHomeStatus, type VodHomeState, type VodHomeStatus } from '../vod-autoscan'
 import { MT } from './mobile/mobile-tokens'
+import { MobileHeader } from './mobile/mobile-header'
 
 /*
   FÖRBEREDER FILM OCH SERIER — sidan Hem öppnar medan biblioteket byggs.
@@ -52,8 +53,13 @@ export function TvVodPreparing({ nav, phone }: TvViewProps) {
   const muted = phone ? MT.dim : TV.muted
 
   return (
-    <div data-scroll="" data-testid="tv-vod-preparing" style={{ flex: 1, overflowY: 'auto', padding: phone ? '24px 16px' : `${dp(34)}px ${dp(48)}px ${dp(40)}px`, display: 'flex', flexDirection: 'column', gap: px(22) }}>
-      <div style={{ fontSize: px(34), fontWeight: 600 }}>{tt('vodPreparingTitle')}</div>
+    <div data-scroll="" data-testid="tv-vod-preparing" style={{ flex: 1, overflowY: 'auto', padding: phone ? `0 ${MT.PAD}px 24px` : `${dp(34)}px ${dp(48)}px ${dp(40)}px`, display: 'flex', flexDirection: 'column', gap: px(22) }}>
+      {/* Telefonen får samma sidhuvud som övriga vyer: det räknar in
+          systemradens inset, och rubriken låg annars under den och värdens
+          meny (Jerry 2026-12-07, S21). */}
+      {phone
+        ? <div style={{ margin: `0 -${MT.PAD}px` }}><MobileHeader title={tt('vodPreparingTitle')} testId="vod-preparing-header" /></div>
+        : <div style={{ fontSize: px(34), fontWeight: 600 }}>{tt('vodPreparingTitle')}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: px(14), maxWidth: px(760) }}>
         {showBar ? (
           <>
