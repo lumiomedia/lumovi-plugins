@@ -73,6 +73,20 @@ describe('Guiden · Tablå (Timeline) på telefon', () => {
     expect(screen.getByText('Now A')).toBeInTheDocument()
   })
 
+  // Jerry 2026-12-07 (S21): ett program som började före den synliga delen
+  // hade sin titel bakom kanalkolumnen — man fick scrolla tillbaka för att se
+  // vad som gick. Etiketten är sticky precis till höger om kolumnen, och
+  // blocket klipper med `clip` (inte `hidden`, som hade blivit en egen scrollyta
+  // och stängt av sticky).
+  it('blockets titel håller sig synlig till höger om kanalkolumnen', async () => {
+    await mountGrid()
+    const block = screen.getByText('Now A').closest('[data-testid="grid-block"]') as HTMLElement
+    expect(block.style.overflow).toBe('clip')
+    const label = block.querySelector('[data-testid="grid-block-label"]') as HTMLElement
+    expect(label).toHaveTextContent('Now A')
+    expect(label).toHaveStyle({ position: 'sticky', left: `${PHONE_CHANNEL_COL_PX + 10}px`, width: 'max-content' })
+  })
+
   it('pågående block är accentfärgat, kommande neutralt', async () => {
     await mountGrid()
     const live = screen.getByText('Now A').closest('[data-testid="grid-block"]')

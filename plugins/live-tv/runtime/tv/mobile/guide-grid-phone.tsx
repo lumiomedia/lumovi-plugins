@@ -163,14 +163,19 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
                               position: 'absolute', top: BLOCK_TOP, left: box.left, width: Math.max(box.width - 4, 4), height: blockH,
                               boxSizing: 'border-box', borderRadius: 10, padding: box.shape === 'marker' ? 0 : '8px 10px',
                               background: live ? `linear-gradient(${MT.accMix(30)}, ${MT.accMix(30)}), ${MT.card}` : MT.card, border: `1px solid ${live ? MT.accMix(55) : 'transparent'}`,
-                              overflow: 'hidden', cursor: 'pointer',
+                              // `clip`, inte `hidden`: hidden gör blocket till en egen
+                              // scrollyta och stänger av den sticky etiketten nedan.
+                              overflow: 'clip', cursor: 'pointer',
                             }}
                           >
                             {box.shape !== 'marker' ? (
-                              <>
+                              // Sticky till höger om kanalkolumnen: ett program som
+                              // började före det synliga visar ändå sin titel
+                              // (Jerry 2026-12-07, S21 — man fick scrolla tillbaka).
+                              <div data-testid="grid-block-label" style={{ position: 'sticky', left: colPx + 10, width: 'max-content', maxWidth: '100%' }}>
                                 <div style={{ fontSize: lt(12, large), fontWeight: 600, lineHeight: large.active ? 1.25 : '16px', ...(large.active ? clamp2 : ellipsis) }}>{displayTitle(programme.title)}</div>
                                 {box.shape === 'full' ? <div style={{ fontSize: 11, lineHeight: '14px', color: MT.dim, ...ellipsis }}>{formatClock(programme.start, locale)}</div> : null}
-                              </>
+                              </div>
                             ) : null}
                           </div>
                         )
