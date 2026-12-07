@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.5
+
+- Timeline: the guide shows up as soon as it has finished importing, instead of staying empty for a few minutes after the first setup.
+- Timeline: programme names stay visible next to the channel column, also for a programme that started before the visible part.
+- Phone: the "Preparing films & series" page no longer sits under the status bar.
+
 ## 0.26.4
 
 - Tablets and DeX: Live TV no longer runs under Android's taskbar, so the strip with Watch now at the bottom of the guide is fully visible.

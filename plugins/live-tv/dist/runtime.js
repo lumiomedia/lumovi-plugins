@@ -132,7 +132,7 @@
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/supporter.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/supporter.ts
   function load(target2) {
     let pending5;
     try {
@@ -200,7 +200,7 @@
   }
   var api, known, unsubscribe, listeners, emit;
   var init_supporter = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/supporter.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/supporter.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -1281,7 +1281,9 @@
         /** Filmens ljud i hörlurar via en kopplad telefon (spärren gäller värdens konto). */
         headphonesAudio: "plus",
         /** Undertexter översatta till ditt språk på enheten (lib/subtitle-translate). */
-        subtitleTranslation: "plus"
+        subtitleTranslation: "plus",
+        /** Håll nästa avsnitt nedladdade för offline (lib/offline-downloads/rolling-*). Enstaka nedladdningar är gratis. */
+        rollingDownloads: "plus"
       };
       TIER_RANK = { supporter: 1, plus: 2 };
       SUPPORTER_FEATURE_LABEL_KEYS = {
@@ -1314,7 +1316,8 @@
         liveTvRecording: "supporterFeatLiveTvRecording",
         adSkip: "supporterFeatAdSkip",
         headphonesAudio: "supporterFeatHeadphonesAudio",
-        subtitleTranslation: "supporterFeatSubtitleTranslation"
+        subtitleTranslation: "supporterFeatSubtitleTranslation",
+        rollingDownloads: "supporterFeatRollingDownloads"
       };
     }
   });
@@ -3266,6 +3269,38 @@
   });
 
   // lib/tauri-native-player.ts
+  var tauri_native_player_exports = {};
+  __export(tauri_native_player_exports, {
+    closeNativePlayer: () => closeNativePlayer,
+    deviceCanPlayStream: () => deviceCanPlayStream,
+    getDeviceCapabilities: () => getDeviceCapabilities,
+    isAndroidTauriEnv: () => isAndroidTauriEnv,
+    looksLikeAssSubtitle: () => looksLikeAssSubtitle,
+    looksLikeDolbyVision: () => looksLikeDolbyVision,
+    looksLikeLosslessAudio: () => looksLikeLosslessAudio,
+    nativeGetAudioOutput: () => nativeGetAudioOutput,
+    nativeSetAudioDelay: () => nativeSetAudioDelay,
+    nativeSetBounds: () => nativeSetBounds,
+    nativeSetNightMode: () => nativeSetNightMode,
+    nativeSetVideoGeometry: () => nativeSetVideoGeometry,
+    nativeSetVideoTuning: () => nativeSetVideoTuning,
+    np: () => np,
+    openInExternalAndroidPlayer: () => openInExternalAndroidPlayer,
+    openNativePlayer: () => openNativePlayer,
+    prefetchNativeStream: () => prefetchNativeStream,
+    reopenNativeDirectAfterCacheFailure: () => reopenNativeDirectAfterCacheFailure,
+    setAndroidExternalDisplayVideoOnly: () => setAndroidExternalDisplayVideoOnly,
+    setAndroidImmersive: () => setAndroidImmersive,
+    setAndroidOrientation: () => setAndroidOrientation,
+    setAndroidScreenBrightness: () => setAndroidScreenBrightness,
+    setNativeExternalAss: () => setNativeExternalAss,
+    setNativeFineTime: () => setNativeFineTime,
+    setNativeMatchResolution: () => setNativeMatchResolution,
+    setNativeTimeGate: () => setNativeTimeGate,
+    startAndroidInsetSync: () => startAndroidInsetSync,
+    switchNativeSource: () => switchNativeSource,
+    useNativePlayer: () => useNativePlayer
+  });
   function sameNativeTracks(a, b) {
     if (a.length !== b.length) return false;
     return a.every((track, index2) => {
@@ -3291,6 +3326,13 @@
       if (timer5 !== void 0) window.clearTimeout(timer5);
     }
   }
+  function prefetchNativeStream(url, headers) {
+    if (!isAndroidTauriEnv || !androidStreamsDirect()) return;
+    if (!/^https?:\/\//i.test(url)) return;
+    const target2 = knownFinalUrl(url) ?? url;
+    const extra = headers && Object.keys(headers).length > 0 ? { headers } : {};
+    void np({ cmd: "prefetch", url: target2, ...extra }, 1500);
+  }
   async function getDeviceCapabilities() {
     if (!isAndroidTauriEnv) return null;
     if (deviceCapsCache) return deviceCapsCache;
@@ -3308,6 +3350,10 @@
       });
     }
     return deviceCapsPromise;
+  }
+  function looksLikeDolbyVision(name) {
+    const separated = /(?:^|[.\s_\-\[(])(dv|dovi)(?:$|[.\s_\-\])])/i;
+    return separated.test(name) || /dolby[.\s_-]?vision/i.test(name);
   }
   function looksLikeLosslessAudio(name) {
     return /(true[.\s_-]?hd|atmos|dts[.\s_-]?hd|dts[.\s_-]?x|\bdtsma\b)/i.test(name);
@@ -3442,6 +3488,26 @@
       panscan: opts.panscan ?? 0,
       zoom: opts.videoZoom ?? 0
     });
+  }
+  function startAndroidInsetSync() {
+    if (!isAndroidTauriEnv || typeof window === "undefined") return;
+    const apply = async () => {
+      try {
+        const insets = await np({ cmd: "getInsets" });
+        if (!insets) return;
+        document.documentElement.style.setProperty("--android-inset-top", `${insets.top ?? 0}px`);
+        document.documentElement.style.setProperty("--android-inset-bottom", `${insets.bottom ?? 0}px`);
+      } catch {
+      }
+    };
+    void apply();
+    if (!resizeApplyBound) {
+      resizeApplyBound = true;
+      window.addEventListener("resize", () => void apply());
+    }
+  }
+  function openInExternalAndroidPlayer(url, title) {
+    void np({ cmd: "openExternal", url, ...title ? { title } : {} });
   }
   function nativeSetBounds(rect) {
     const scale = cssToDevicePx();
@@ -3675,7 +3741,7 @@
       stats
     };
   }
-  var isAndroidTauriEnv, deviceCapsCache, deviceCapsPromise, directAfterCacheFailure, HEAVY_UNKNOWN_BITRATE_BPS, lastNativeOpen, lastSentVideoTuning, fineTimeWanted, timeGate, STATUS_POLL_MS, STATUS_TIMEOUT_MS;
+  var isAndroidTauriEnv, deviceCapsCache, deviceCapsPromise, directAfterCacheFailure, HEAVY_UNKNOWN_BITRATE_BPS, lastNativeOpen, lastSentVideoTuning, resizeApplyBound, fineTimeWanted, timeGate, STATUS_POLL_MS, STATUS_TIMEOUT_MS;
   var init_tauri_native_player = __esm({
     "lib/tauri-native-player.ts"() {
       "use strict";
@@ -3695,6 +3761,7 @@
       HEAVY_UNKNOWN_BITRATE_BPS = 6e7;
       lastNativeOpen = null;
       lastSentVideoTuning = null;
+      resizeApplyBound = false;
       fineTimeWanted = true;
       timeGate = null;
       STATUS_POLL_MS = 250;
@@ -4403,6 +4470,41 @@
   });
 
   // lib/tauri-mpv.ts
+  var tauri_mpv_exports = {};
+  __export(tauri_mpv_exports, {
+    absoluteAppUrl: () => absoluteAppUrl,
+    closeMpvPlayer: () => closeMpvPlayer,
+    getMpvAudioTracks: () => getMpvAudioTracks,
+    getMpvSid: () => getMpvSid,
+    getMpvSubtitleTracks: () => getMpvSubtitleTracks,
+    getWindowFullscreen: () => getWindowFullscreen,
+    getWindowNativeFullscreen: () => getWindowNativeFullscreen,
+    isDesktopTauriEnv: () => isDesktopTauriEnv,
+    isLiveStreamUrl: () => isLiveStreamUrl,
+    isTauriEnv: () => isTauriEnv,
+    mpvApplySubtitleStyle: () => mpvApplySubtitleStyle,
+    mpvCaptureFrame: () => mpvCaptureFrame,
+    mpvCommand: () => mpvCommand,
+    mpvDvGpuNextActive: () => mpvDvGpuNextActive,
+    mpvGetAudioFilterChain: () => mpvGetAudioFilterChain,
+    mpvRenderIsGpu: () => mpvRenderIsGpu,
+    mpvSampleColor: () => mpvSampleColor,
+    mpvSetBounds: () => mpvSetBounds,
+    mpvSetPropertyStrings: () => mpvSetPropertyStrings,
+    openMpvPlayer: () => openMpvPlayer,
+    releaseSourceCache: () => releaseSourceCache,
+    setMpvAspect: () => setMpvAspect,
+    setMpvAudioTrack: () => setMpvAudioTrack,
+    setMpvPause: () => setMpvPause,
+    setMpvSubtitleTrack: () => setMpvSubtitleTrack,
+    setMpvVideoGeometry: () => setMpvVideoGeometry,
+    setWindowFullscreen: () => setWindowFullscreen,
+    setWindowNativeFullscreen: () => setWindowNativeFullscreen,
+    sourceCacheUrl: () => sourceCacheUrl,
+    toggleWindowFullscreen: () => toggleWindowFullscreen,
+    useMpvPlayer: () => useMpvPlayer,
+    warmSourceCache: () => warmSourceCache
+  });
   function detectTauriEnv() {
     if (typeof window === "undefined") return false;
     const maybeTauriWindow = window;
@@ -4763,6 +4865,15 @@
   });
 
   // lib/platform-os.ts
+  var platform_os_exports = {};
+  __export(platform_os_exports, {
+    applyDesktopOsFlag: () => applyDesktopOsFlag,
+    detectDesktopOs: () => detectDesktopOs,
+    isDesktopTauri: () => isDesktopTauri,
+    isMacDesktop: () => isMacDesktop,
+    isWindowsDesktop: () => isWindowsDesktop,
+    phoneViewportQuery: () => phoneViewportQuery
+  });
   function hasTauriIpc2() {
     if (typeof window === "undefined") return false;
     const w = window;
@@ -4784,6 +4895,15 @@
     if (isWindowsDesktop()) return "windows";
     if (isMacDesktop()) return "macos";
     return null;
+  }
+  function phoneViewportQuery() {
+    return isWindowsDesktop() ? "(max-width: 639px)" : "(max-width: 639px), (pointer: coarse)";
+  }
+  function applyDesktopOsFlag() {
+    if (typeof document === "undefined") return;
+    const os = detectDesktopOs();
+    if (os) document.documentElement.dataset.os = os;
+    else delete document.documentElement.dataset.os;
   }
   var init_platform_os = __esm({
     "lib/platform-os.ts"() {
@@ -5708,6 +5828,17 @@
         plTime: "Time display",
         plSpacer: "Spacer (left/right split)",
         plSegmentBadges: "Intro/outro badges",
+        plTitleChips: "Format badges (quality, audio, language)",
+        colorKeysTab: "Remote colour buttons",
+        colorKeysHint: "What the button does during playback. Live TV has its own button mapping.",
+        colorKeyRed: "Red button",
+        colorKeyGreen: "Green button",
+        colorKeyYellow: "Yellow button",
+        colorKeyBlue: "Blue button",
+        colorKeysReset: "Reset colour buttons",
+        colorKeyNoIntro: "No intro here",
+        colorKeyOneAudioTrack: "Only one audio track",
+        colorKeyNoNextEpisode: "No next episode",
         plEndsAt: "Ends {time}",
         plGearTitle: "Settings",
         plGearSkipIntros: "Skip intros & recaps",
@@ -5807,6 +5938,27 @@
         audioDelayHint: "Adjust lip sync. A positive value plays audio later.",
         btAudioAutoOffset: "Compensate for Bluetooth latency",
         btAudioAutoOffsetDesc: "Wireless audio arrives 100\u2013300 ms late depending on codec. Added to your own delay when the output is wireless.",
+        headphoneProfilesTitle: "Audio profiles per headphone",
+        headphoneProfilesDesc: "When saved headphones connect during playback, Lumovi switches to their audio choices, and back when they disconnect.",
+        headphoneProfilesEmptyTitle: "No headphones yet",
+        headphoneProfilesEmpty: "Connect headphones to save your current audio choices for them.",
+        headphoneProfilesSave: "Save current",
+        headphoneProfilesUpdate: "Update",
+        headphoneProfilesSaveFor: "Save current audio choices for {device}",
+        headphoneProfilesUpdateFor: "Update \u2014 save current audio choices for {device}",
+        headphoneProfilesRemove: "Remove",
+        headphoneProfilesRemoveFor: "Remove profile for {device}",
+        headphoneProfilesNone: "No profile",
+        headphoneProfilesConnected: "Connected",
+        headphoneProfilesKindBluetooth: "Bluetooth",
+        headphoneProfilesKindWired: "Wired",
+        headphoneProfilesKindUsb: "USB",
+        headphoneProfilesWiredName: "Wired headphones",
+        headphoneProfilesUsbName: "USB headset",
+        headphoneProfilesStandardSound: "Standard sound",
+        headphoneProfilesRestored: "Audio choices restored",
+        callPausedNotice: "Paused for a phone call",
+        callDuckedNotice: "Volume lowered for a phone call",
         plFullscreen: "Fullscreen",
         plPip: "Picture-in-picture",
         plPipMobileOnly: "Phone only",
@@ -6075,6 +6227,12 @@
         tvMenuPlacementTitle: "Menu placement",
         tvClockHiddenTitle: "Hide the clock",
         tvClockHiddenHint: "The greeting, time and date in the top right corner. Hidden here; nothing else changes.",
+        tvScreensaverEyebrow: "Screensaver",
+        tvScreensaverTitle: "Use screensaver",
+        tvScreensaverHint: "A slow slideshow of backdrops from your own titles when the TV has been left alone. Never while a video is playing; a paused video counts as idle. Outside playback, Android's own screensaver takes over at the system's timeout.",
+        tvScreensaverDelayTitle: "Start after",
+        tvScreensaverDelayHint: "Minutes without a button press.",
+        tvScreensaverMinutes: "{n} min",
         tvMenuChipHiddenTitle: "Hide the Menu pill",
         tvMenuChipHiddenHint: "The menu stays and still opens with \u25C2 or \u25B4 from the content.",
         tvMenuPlacementHint: "Where the menu sits. The content is the same either way.",
@@ -7157,6 +7315,23 @@
         collectionMetaFilms: "{count} films",
         collectionHeroHint: "Collection \u2014 press OK to see its titles.",
         collectionHeroBackdrop: "Background on TV",
+        collectionOrder: "Collection order",
+        collectionOpenTitles: "Titles when opened",
+        collectionOpenGridColumns: "Per row on desktop",
+        collectionOpenTitles_row: "Side-scrolling row",
+        collectionOpenTitles_grid: "Grid",
+        collectionOpenTitles_gridPhone: "Grid (two per row)",
+        collectionOpenCover: "Cover when opened",
+        collectionOpenCover_none: "No cover",
+        collectionOpenCover_beside: "Above the row, text on the image",
+        collectionOpenCover_inRow: "In the row, text above",
+        collectionOpenPhoneShow: "On phones, show",
+        collectionOpenPhoneShow_both: "Hero and cover",
+        collectionOpenPhoneShow_hero: "Hero only",
+        collectionOpenPhoneShow_cover: "Cover only",
+        collectionOpenCoverPhone: "Cover on phones",
+        collectionOpenCoverPhone_over: "Text on the image",
+        collectionOpenCoverPhone_below: "Text below the hero or image",
         collectionHeroBackdropHint: "Animated covers are often low resolution \u2014 the titles give a sharp background.",
         collectionHeroBackdrop_titles: "From the titles",
         collectionHeroBackdrop_cover: "The cover",
@@ -7239,6 +7414,8 @@
         launcherModeHint: "The device starts in Lumovi and your other apps sit in a row at the bottom of the home page. Android asks which home screen to use.",
         launcherModeNotChosen: "Lumovi is not the chosen home screen yet. Turn this off and on again to choose it.",
         launcherModeBlocked: "This device doesn't let another app be the home screen (Google TV keeps its own). The apps row on the start page still works.",
+        watchNextHomeTitle: "Watch Next row on the TV home screen",
+        watchNextHomeHint: "Shows Continue watching for the active profile in the TV's own home screen row. Off removes Lumovi's cards from it.",
         launcherAppsRow: "Apps",
         exitAppAction: "Quit Lumovi",
         exitAppTitle: "Quit Lumovi?",
@@ -7575,6 +7752,48 @@
         dailyPosterNotAllowed: "This phone doesn\u2019t let apps change the wallpaper (manufacturer or work policy).",
         dailyPosterNotificationTitle: "Poster of the day",
         dailyPosterChannelName: "Poster of the day",
+        episodeAlertsTitle: "New episodes",
+        episodeAlertsHint: "A notification on this phone when shows you follow or have been watching get new episodes.",
+        episodeAlertsToggleTitle: "Notify me about new episodes",
+        episodeAlertsToggleDesc: "Once a day, for shows you follow and shows you watched in the last six months. Episodes you\u2019ve already seen are skipped.",
+        episodeAlertsOn: "On",
+        episodeAlertsOff: "Off",
+        episodeAlertsTimeTitle: "Time",
+        episodeAlertsTimeDesc: "When the daily check runs. Android may delay it a little to save battery.",
+        episodeAlertsMutedTitle: "Muted shows",
+        episodeAlertsMutedDesc: "Tap a show to get notifications for it again.",
+        episodeAlertsMutedEmpty: "No muted shows. Use \u201CNot this series\u201D in a notification to mute one.",
+        episodeAlertsUnmuteLabel: "Turn notifications back on for {title}",
+        episodeAlertsNoPermission: "Notifications are turned off for this app. Allow them, or turn them on in the phone\u2019s settings.",
+        episodeAlertsAllow: "Allow notifications",
+        episodeAlertsCheckNowTitle: "Check now",
+        episodeAlertsCheckNowDesc: "Look for new episodes right away instead of waiting for the daily check.",
+        episodeAlertsCheckNow: "Check now",
+        episodeAlertsCheckQueued: "Checking \u2014 a notification appears if there\u2019s something new.",
+        episodeAlertsNotifySingle: "New episode: {series}",
+        episodeAlertsNotifyMany: "{n} new episodes",
+        episodeAlertsChannelName: "New episodes",
+        episodeAlertsActionPlay: "Play",
+        episodeAlertsActionShow: "Show series",
+        episodeAlertsActionMute: "Not this series",
+        episodeAlertsListTitle: "New episodes",
+        episodeAlertsListPlayLabel: "Play {episode}",
+        seriesNewsToggleTitle: "Renewed or canceled",
+        seriesNewsToggleDesc: "Tell me when a show I follow gets a new season, is canceled or ends.",
+        seriesNewsSettingsHint: "A notice in the app when shows you follow or have been watching get a new season, are canceled or end.",
+        seriesNewsKickerRenewed: "New season ordered",
+        seriesNewsKickerCanceled: "Canceled",
+        seriesNewsKickerEnded: "Ended",
+        seriesNewsSeason: "Season {season}",
+        seriesNewsSeasonDate: "Season {season} \xB7 arrives {date}",
+        seriesNewsRenewed: "{series}: season {season} is ordered",
+        seriesNewsRenewedDate: "{series}: season {season} is ordered \u2013 arrives {date}",
+        seriesNewsCanceled: "{series} has been canceled",
+        seriesNewsEnded: "{series} has ended",
+        seriesNewsMany: "{n} series updates",
+        seriesNewsListTitle: "Series news",
+        seriesNewsOpenList: "Show",
+        seriesNewsShowLabel: "Show {series}",
         hapticsTitle: "Feel the bass",
         hapticsHint: "Your phone vibrates with the film\u2019s bass hits.",
         hapticsHostToggleTitle: "Allow Feel the bass from a phone",
@@ -7665,6 +7884,7 @@
         syncWebdavErrorPath: "The server could not find that address. Check the path \u2014 the folder has to exist already.",
         syncWebdavConnect: "Connect",
         syncWebdavConnecting: "Connecting\u2026",
+        syncWebdavConnectingFirst: "The first sync can take a minute.",
         syncWebdavConnected: "Connected to {url}",
         syncWebdavDisconnect: "Disconnect",
         syncWebdavSyncNow: "Sync now",
@@ -7953,6 +8173,8 @@
         onboardingSyncReceivedFrom: "Settings received from {device}",
         onboardingSyncReceivedGeneric: "Settings received",
         onboardingSyncReceivedDesc: "Sources, keys, layout and lists are in place. Device-specific settings like TV mode and autoplay limits stay as they are. Plugins are pre-ticked in the next step.",
+        onboardingReconnectOnDevice: "Signed in on {device}. Sign in here too \u2014 each device keeps its own sign-in.",
+        onboardingReconnectGeneric: "Signed in on your other device. Sign in here too \u2014 each device keeps its own sign-in.",
         onboardingSyncFoot: "All of this is also under Settings \u2192 Profiles.",
         onboardingSyncBadgeReceived: "Received",
         onboardingSyncBadgeConnected: "Connected",
@@ -8007,6 +8229,7 @@
         onboardingTmdbCardDesc: "The key is free and takes a couple of minutes to create. Without it, posters and descriptions are missing.",
         onboardingRecommended: "Recommended",
         onboardingTmdbCreate: "Create a free key",
+        onboardingTmdbRequired: "Add a TMDB key to continue. Without it, the home screen stays empty.",
         onboardingReplace: "Replace",
         onboardingKeyAdd: "Add",
         onboardingKeyAdded: "Added \u2713",
@@ -9960,7 +10183,44 @@
         rtxHdr: "RTX HDR",
         rtxHdrDesc: 'Turns SDR video into HDR. Needs HDR turned on in Windows display settings, an HDR display, and "RTX Video" turned on in the NVIDIA app. HDR videos are left as they are.',
         rtxConflictNote: "While RTX is on, hardware decoding is used and Anime4K and the Max profile's scalers are paused.",
-        rtxRejected: "RTX Video isn't available here \u2014 playing without it."
+        rtxRejected: "RTX Video isn't available here \u2014 playing without it.",
+        // Rullande nedladdningar (lib/offline-downloads/rolling-*)
+        supporterFeatRollingDownloads: "Keep next episodes downloaded",
+        rollingTitle: "Rolling downloads",
+        rollingToggle: "Keep next episodes downloaded",
+        rollingToggleDesc: "The next {n} unwatched episodes are downloaded on Wi-Fi, and the ones you have watched are deleted.",
+        rollingCountLabel: "Episodes to keep",
+        rollingCountAria: "Keep {n} episodes",
+        rollingOffTitle: "Stop downloading new episodes of {title}?",
+        rollingOffBody: "The episodes that were downloaded automatically can stay on the phone or be deleted now.",
+        rollingOffKeep: "Keep the episodes",
+        rollingOffDelete: "Delete them",
+        rollingSectionHint: "The next episodes of these series are downloaded automatically while the app is open.",
+        rollingNone: 'Open a series and turn on "Keep next episodes downloaded" to have new episodes ready offline.',
+        rollingAllowCellular: "Also on mobile data",
+        rollingAllowCellularDesc: "Otherwise episodes are only downloaded on Wi-Fi.",
+        rollingDeleteWatched: "Delete watched episodes",
+        rollingDeleteWatchedDesc: "Only episodes downloaded automatically. Your own downloads are never deleted.",
+        rollingHave: "{have} of {want} downloaded",
+        rollingStatusReady: "Up to date",
+        rollingStatusAllAired: "All aired episodes are downloaded",
+        rollingStatusDownloading: "Downloading {episode}",
+        rollingStatusWaiting: "Waiting for its turn",
+        rollingStatusWaitingNetwork: "Waiting for Wi-Fi",
+        rollingStatusLocked: "The series lock holds the next episode",
+        rollingStatusChecking: "Checking\u2026",
+        rollingTurnOff: "Turn off",
+        rollingTurnOffAria: "Stop downloading new episodes of {title}",
+        rollingBadge: "Automatic",
+        rollingSettingsDesc: "Downloads the next unwatched episodes of the series you pick, so they are ready offline. Runs while the app is open.",
+        rollingSettingsToggleDesc: "Off by default. Pick the series below once it is on.",
+        rollingShowOnSeriesPage: "Show on the series page",
+        rollingShowOnSeriesPageDesc: "Adds the switch to every series page, so you can turn it on there too.",
+        rollingNoneSettings: "No series yet. Add one from the series you are watching below.",
+        rollingAddTitle: "Series you are watching",
+        rollingAddEmpty: "Start watching a series and it shows up here.",
+        rollingAdd: "Add",
+        rollingAddAria: "Keep the next episodes of {title} downloaded"
       };
     }
   });
@@ -10252,6 +10512,7 @@
         "cropZoom",
         "audioOutput",
         "segmentBadges",
+        "titleChips",
         "mute",
         "volume",
         "wiki",
@@ -15619,6 +15880,7 @@
   var lookup_exports = {};
   __export(lookup_exports, {
     coreLookupAnsweredEmpty: () => coreLookupAnsweredEmpty,
+    freshSourceAt: () => freshSourceAt,
     isFreshSource: () => isFreshSource,
     lookupCoreStreams: () => lookupCoreStreams,
     lookupSource: () => lookupSource,
@@ -15664,8 +15926,11 @@
     }
   }
   function isFreshSource(url, now2 = Date.now()) {
+    return freshSourceAt(url, now2) !== null;
+  }
+  function freshSourceAt(url, now2 = Date.now()) {
     const at = freshSources.get(url);
-    return at !== void 0 && now2 - at < FRESH_SOURCE_MS;
+    return at !== void 0 && now2 - at < FRESH_SOURCE_MS ? at : null;
   }
   async function fetchViaApi(addon, target2, timeoutMs, signal) {
     const params = new URLSearchParams({ imdbId: target2.imdbId, type: target2.type });
@@ -21529,6 +21794,29 @@
     }
   });
 
+  // lib/sync/webdav-client.ts
+  var init_webdav_client = __esm({
+    "lib/sync/webdav-client.ts"() {
+      "use client";
+    }
+  });
+
+  // lib/profile-photo/photo-sync.ts
+  function onProfilePhotosSynced(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(SYNCED_EVENT, listener);
+    return () => window.removeEventListener(SYNCED_EVENT, listener);
+  }
+  var SYNCED_EVENT;
+  var init_photo_sync = __esm({
+    "lib/profile-photo/photo-sync.ts"() {
+      "use client";
+      init_webdav_client();
+      SYNCED_EVENT = "lumio-profile-photos-synced";
+    }
+  });
+
   // lib/supporter/use-supporter.ts
   function useFeatureLocked2(feature) {
     const status = useSyncExternalStore(subscribeSupporterStatus, getSupporterStatusSnapshot, getSupporterStatusSnapshot);
@@ -21646,6 +21934,7 @@
     const resolved = resolveAvatar(profile.avatar);
     const avatarSrc = resolved && !(resolved.gated && packsLocked) ? resolved.url : null;
     const [failedUrls, setFailedUrls] = useState(() => /* @__PURE__ */ new Set());
+    useEffect(() => onProfilePhotosSynced(() => setFailedUrls(/* @__PURE__ */ new Set())), []);
     const markFailed = (url) => setFailedUrls((current6) => new Set(current6).add(url));
     const showPhoto = photoUrl !== null && !failedUrls.has(photoUrl);
     const showAvatar = !showPhoto && avatarSrc !== null && !failedUrls.has(avatarSrc);
@@ -21673,6 +21962,7 @@
       init_catalog();
       init_resolve();
       init_api2();
+      init_photo_sync();
       init_use_supporter();
       init_i18n();
       init_ring();
@@ -21686,10 +21976,14 @@
   function setGoodnightArmed(on) {
     armed = on;
   }
-  var armed, GOODNIGHT_SCREEN_MS, GOODNIGHT_DARKEN_MS;
+  function setEpisodeEndSleepArmed(on) {
+    episodeEndArmed = on;
+  }
+  var armed, episodeEndArmed, GOODNIGHT_SCREEN_MS, GOODNIGHT_DARKEN_MS;
   var init_goodnight = __esm({
     "lib/goodnight.ts"() {
       armed = false;
+      episodeEndArmed = false;
       GOODNIGHT_SCREEN_MS = 6e4;
       GOODNIGHT_DARKEN_MS = 15e3;
     }
@@ -21751,6 +22045,78 @@
       DISARMED = { mode: "off", armedAtMs: null };
       SLEEP_FADE_MS = 12e4;
       SLEEP_DIM_MAX = 0.85;
+    }
+  });
+
+  // lib/remote-color-keys.ts
+  function colorKeyFromEvent(key) {
+    return KEY_NAMES[key] ?? null;
+  }
+  function getColorKeyMap() {
+    const map = { ...DEFAULT_COLOR_KEY_MAP };
+    if (typeof window === "undefined") return map;
+    try {
+      const raw = getScopedStorageItem(STORAGE_KEY5);
+      if (!raw) return map;
+      const parsed2 = JSON.parse(raw);
+      for (const key of COLOR_KEYS) {
+        const value = parsed2[key];
+        if (typeof value === "string" && COLOR_KEY_ACTIONS.includes(value)) {
+          map[key] = value;
+        }
+      }
+    } catch {
+    }
+    return map;
+  }
+  function shouldHandleColorKey(input) {
+    return input.colorKey != null && !input.defaultPrevented;
+  }
+  function introSkipTarget(input) {
+    for (const end of [input.introEnd, input.adEnd, input.learnedEnd]) {
+      if (end != null && end > 0) return end;
+    }
+    return null;
+  }
+  function nextSleepMode(current6) {
+    const index2 = SLEEP_TIMER_OPTIONS.indexOf(current6);
+    return SLEEP_TIMER_OPTIONS[(index2 + 1) % SLEEP_TIMER_OPTIONS.length];
+  }
+  function nextInCycle(items2, currentIndex, offAfterLast) {
+    if (items2.length === 0) return null;
+    const next = currentIndex + 1;
+    if (next >= items2.length) return offAfterLast ? null : items2[0];
+    return items2[Math.max(0, next)];
+  }
+  var COLOR_KEYS, COLOR_KEY_ACTIONS, DEFAULT_COLOR_KEY_MAP, KEY_NAMES, STORAGE_KEY5;
+  var init_remote_color_keys = __esm({
+    "lib/remote-color-keys.ts"() {
+      "use client";
+      init_profile_storage_shim();
+      init_sleep_timer();
+      COLOR_KEYS = ["red", "green", "yellow", "blue"];
+      COLOR_KEY_ACTIONS = [
+        "subtitles",
+        "skipIntro",
+        "audioTrack",
+        "sleepTimer",
+        "nextEpisode",
+        "saveMoment",
+        "none"
+      ];
+      DEFAULT_COLOR_KEY_MAP = {
+        red: "subtitles",
+        green: "skipIntro",
+        yellow: "audioTrack",
+        blue: "sleepTimer"
+      };
+      KEY_NAMES = {
+        ColorF0Red: "red",
+        ColorF1Green: "green",
+        ColorF2Yellow: "yellow",
+        ColorF3Blue: "blue"
+      };
+      STORAGE_KEY5 = "remote_color_keys";
     }
   });
 
@@ -25393,7 +25759,7 @@
   function readRaw() {
     if (typeof window === "undefined") return [];
     try {
-      const raw = getScopedStorageItem(STORAGE_KEY5);
+      const raw = getScopedStorageItem(STORAGE_KEY6);
       if (!raw) return [];
       const parsed2 = JSON.parse(raw);
       if (!Array.isArray(parsed2)) return [];
@@ -25407,12 +25773,12 @@
   function getStremioAddons() {
     return readRaw();
   }
-  var STORAGE_KEY5;
+  var STORAGE_KEY6;
   var init_addons_storage = __esm({
     "lib/stremio/addons-storage.ts"() {
       "use client";
       init_profile_storage_shim();
-      STORAGE_KEY5 = "stremio_addons_v1";
+      STORAGE_KEY6 = "stremio_addons_v1";
     }
   });
 
@@ -31020,7 +31386,7 @@
   function readStore2() {
     if (typeof window === "undefined") return {};
     try {
-      const raw = getScopedStorageItem(STORAGE_KEY6);
+      const raw = getScopedStorageItem(STORAGE_KEY7);
       if (!raw) return {};
       const parsed2 = JSON.parse(raw);
       return parsed2 && typeof parsed2 === "object" ? parsed2 : {};
@@ -31037,7 +31403,7 @@
           delete store3[key];
         });
       }
-      setScopedStorageItem(STORAGE_KEY6, JSON.stringify(store3));
+      setScopedStorageItem(STORAGE_KEY7, JSON.stringify(store3));
     } catch {
     }
   }
@@ -31077,11 +31443,11 @@
     }
     writeStore2(store3);
   }
-  var STORAGE_KEY6, MAX_ENTRIES4;
+  var STORAGE_KEY7, MAX_ENTRIES4;
   var init_subtitle_delay_store = __esm({
     "lib/subtitle-delay-store.ts"() {
       init_profile_storage_shim();
-      STORAGE_KEY6 = "lumio_subtitle_delays_v1";
+      STORAGE_KEY7 = "lumio_subtitle_delays_v1";
       MAX_ENTRIES4 = 400;
     }
   });
@@ -31427,7 +31793,7 @@ ${effectiveName(url, id)}`;
   // lib/subtitle-sync/opt-out.ts
   function read11() {
     try {
-      const parsed2 = JSON.parse(getScopedStorageItem(STORAGE_KEY7) ?? "{}");
+      const parsed2 = JSON.parse(getScopedStorageItem(STORAGE_KEY8) ?? "{}");
       return parsed2 && typeof parsed2 === "object" ? parsed2 : {};
     } catch {
       return {};
@@ -31444,13 +31810,13 @@ ${effectiveName(url, id)}`;
     store3[key] = next;
     const keys2 = Object.keys(store3).sort((a, b) => store3[a] - store3[b]);
     for (const k of keys2.slice(0, Math.max(0, keys2.length - MAX_ENTRIES5))) delete store3[k];
-    setScopedStorageItem(STORAGE_KEY7, JSON.stringify(store3));
+    setScopedStorageItem(STORAGE_KEY8, JSON.stringify(store3));
   }
-  var STORAGE_KEY7, MAX_ENTRIES5;
+  var STORAGE_KEY8, MAX_ENTRIES5;
   var init_opt_out = __esm({
     "lib/subtitle-sync/opt-out.ts"() {
       init_profile_storage_shim();
-      STORAGE_KEY7 = "lumio_subtitle_autosync_optout_v1";
+      STORAGE_KEY8 = "lumio_subtitle_autosync_optout_v1";
       MAX_ENTRIES5 = 200;
     }
   });
@@ -34425,6 +34791,326 @@ ${effectiveName(url, id)}`;
     }
   });
 
+  // lib/headphone-profiles.ts
+  function headphoneKey(name, kind) {
+    return `${kind}:${name.trim().replace(/\s+/g, " ").toLowerCase()}`;
+  }
+  function asHeadphone(output) {
+    if (!output || !output.kind || !KINDS.includes(output.kind)) return null;
+    const name = output.name?.trim() ?? "";
+    if (!name && !mayBeNameless(output.kind)) return null;
+    return { key: headphoneKey(name, output.kind), name, kind: output.kind };
+  }
+  function headphoneDisplayName(device, t) {
+    return device.name.trim() || t(NAMELESS_KEY[device.kind]);
+  }
+  function windowsDeviceName(name) {
+    const m = WINDOWS_ENDPOINT.exec(name.trim());
+    return m ? m[2].trim() : name;
+  }
+  function outputFromDesktop(data) {
+    const rawName = typeof data?.name === "string" ? data.name : null;
+    const transport = typeof data?.transport === "string" ? data.transport.toLowerCase() : "";
+    const windows = transport !== "" && !transport.startsWith("coreaudio");
+    const name = rawName && windows ? windowsDeviceName(rawName) : rawName;
+    if (data?.bluetooth === true || transport.includes("bluetooth") || transport.startsWith("bth")) return { name, kind: "bluetooth" };
+    if (transport.includes("usb")) return { name, kind: "usb" };
+    if (rawName && /head(phone|set)|hörlur|kopfhörer|auricular|casque|écouteur/i.test(rawName)) return { name, kind: "wired" };
+    return { name, kind: null };
+  }
+  function outputFromAndroid(data) {
+    const name = typeof data?.name === "string" ? data.name : null;
+    const kind = typeof data?.kind === "string" && KINDS.includes(data.kind) ? data.kind : null;
+    return { name, kind };
+  }
+  function planOutputChange(args) {
+    const { enabled, profiles, active: active5, current: current6 } = args;
+    const device = enabled ? asHeadphone(args.output) : null;
+    if (active5 && device && active5.key === device.key) {
+      if (profiles.some((p) => p.key === device.key)) return NOTHING(active5);
+    }
+    const profile = device ? profiles.find((p) => p.key === device.key) ?? null : null;
+    if (profile) {
+      const before = active5 ? active5.before : current6;
+      return { active: { key: profile.key, before }, apply: profile.choices, switchedTo: profile, restored: false };
+    }
+    if (active5) return { active: null, apply: active5.before, switchedTo: null, restored: true };
+    return NOTHING(null);
+  }
+  function stepHeadphoneProfiles(state4, output, current6) {
+    const plan = planOutputChange({ enabled: state4.enabled, output, profiles: state4.profiles, active: state4.active, current: current6 });
+    const device = asHeadphone(output);
+    const seen2 = device ? rememberSeen(state4.seen, device) : state4.seen;
+    const next = { ...state4, active: plan.active, seen: seen2 };
+    return { plan, next, changed: JSON.stringify(next) !== JSON.stringify(state4) };
+  }
+  function sameChoices(a, b) {
+    return a.nightMode === b.nightMode && a.tuning.normalize === b.tuning.normalize && a.tuning.bassBoost === b.tuning.bassBoost && a.tuning.voiceClarity === b.tuning.voiceClarity && a.tuning.downmixStereo === b.tuning.downmixStereo;
+  }
+  function describeChoices(c, t) {
+    const parts2 = [];
+    if (c.nightMode !== "off") parts2.push(t(nightModeLabelKey(c.nightMode, false)));
+    if (c.tuning.voiceClarity) parts2.push(t("atVoice"));
+    if (c.tuning.normalize) parts2.push(t("atNormalize"));
+    if (c.tuning.bassBoost) parts2.push(t("atBass"));
+    if (c.tuning.downmixStereo) parts2.push(t("atDownmix"));
+    return parts2.length ? parts2.join(" \xB7 ") : t("headphoneProfilesStandardSound");
+  }
+  function rememberSeen(seen2, device) {
+    return [{ key: device.key, name: device.name, kind: device.kind }, ...seen2.filter((d) => d.key !== device.key)].slice(0, MAX_SEEN);
+  }
+  function parseTuning(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const t = raw;
+    return { normalize: t.normalize === true, bassBoost: t.bassBoost === true, voiceClarity: t.voiceClarity === true, downmixStereo: t.downmixStereo === true };
+  }
+  function parseChoices(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const c = raw;
+    const nightMode = NIGHT_MODES.includes(c.nightMode) ? c.nightMode : null;
+    const tuning = parseTuning(c.tuning);
+    return nightMode && tuning ? { nightMode, tuning } : null;
+  }
+  function parseDevice(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const d = raw;
+    if (typeof d.name !== "string" || !KINDS.includes(d.kind)) return null;
+    const kind = d.kind;
+    if (!d.name.trim() && !mayBeNameless(kind)) return null;
+    return { key: headphoneKey(d.name, kind), name: d.name.trim(), kind };
+  }
+  function parseHeadphoneProfiles(raw) {
+    if (!raw) return { ...EMPTY_STATE };
+    try {
+      const v = JSON.parse(raw);
+      const profiles = [];
+      for (const item of Array.isArray(v.profiles) ? v.profiles : []) {
+        const device = parseDevice(item);
+        const choices = parseChoices(item.choices);
+        if (!device || !choices || profiles.some((p) => p.key === device.key)) continue;
+        const savedAt = Number(item.savedAt);
+        profiles.push({ ...device, choices, savedAt: Number.isFinite(savedAt) ? savedAt : 0 });
+      }
+      const a = v.active;
+      const before = a ? parseChoices(a.before) : null;
+      const active5 = a && typeof a.key === "string" && before ? { key: a.key, before } : null;
+      const seen2 = (Array.isArray(v.seen) ? v.seen : []).map(parseDevice).filter((d) => d !== null).slice(0, MAX_SEEN);
+      return { enabled: v.enabled !== false, profiles, active: active5, seen: seen2 };
+    } catch {
+      return { ...EMPTY_STATE };
+    }
+  }
+  function getHeadphoneProfiles() {
+    if (typeof window === "undefined") return { ...EMPTY_STATE };
+    return parseHeadphoneProfiles(getScopedStorageItem(KEY22));
+  }
+  function setHeadphoneProfiles(state4) {
+    setScopedStorageItem(KEY22, JSON.stringify(state4));
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT18));
+  }
+  function onHeadphoneProfilesChanged(listener) {
+    if (typeof window === "undefined") return () => {
+    };
+    window.addEventListener(EVENT18, listener);
+    return () => window.removeEventListener(EVENT18, listener);
+  }
+  var KEY22, EVENT18, MAX_SEEN, NIGHT_MODES, KINDS, EMPTY_STATE, mayBeNameless, NAMELESS_KEY, WINDOWS_ENDPOINT, NOTHING;
+  var init_headphone_profiles = __esm({
+    "lib/headphone-profiles.ts"() {
+      "use client";
+      init_profile_storage_shim();
+      init_night_mode();
+      KEY22 = "headphone_profiles_v1";
+      EVENT18 = "lumio-headphone-profiles-changed";
+      MAX_SEEN = 6;
+      NIGHT_MODES = ["off", "mild", "medium", "strong"];
+      KINDS = ["bluetooth", "wired", "usb"];
+      EMPTY_STATE = { enabled: true, profiles: [], active: null, seen: [] };
+      mayBeNameless = (kind) => kind !== "bluetooth";
+      NAMELESS_KEY = {
+        bluetooth: "headphoneProfilesKindBluetooth",
+        wired: "headphoneProfilesWiredName",
+        usb: "headphoneProfilesUsbName"
+      };
+      WINDOWS_ENDPOINT = /^([\p{L}’'-]+(?: [\p{L}’'-]+)?) \((.+)\)$/u;
+      NOTHING = (active5) => ({ active: active5, apply: null, switchedTo: null, restored: false });
+    }
+  });
+
+  // lib/audio-output-watch.ts
+  function watchAudioOutput(deps2, onChange, timing = DEFAULT_TIMING) {
+    let stopped = false;
+    let last2 = null;
+    let fingerprint;
+    const report = (o) => {
+      if (stopped) return;
+      const s = sig(o);
+      if (s === last2) return;
+      last2 = s;
+      onChange(o);
+    };
+    const read15 = async (fresh) => {
+      try {
+        report(await deps2.readOutput(fresh));
+      } catch {
+      }
+    };
+    void read15(false);
+    const unpush = deps2.subscribePush?.((o) => report(o));
+    const timers2 = [];
+    if (deps2.readFingerprint) {
+      const readFingerprint = deps2.readFingerprint;
+      timers2.push(setInterval(() => {
+        void (async () => {
+          let fp = null;
+          try {
+            fp = await readFingerprint();
+          } catch {
+            fp = null;
+          }
+          if (stopped || fp == null) return;
+          if (fingerprint !== void 0 && fp !== fingerprint) await read15(true);
+          fingerprint = fp;
+        })();
+      }, timing.fingerprintMs));
+    }
+    if (!deps2.subscribePush) timers2.push(setInterval(() => {
+      void read15(false);
+    }, timing.fullMs));
+    return () => {
+      stopped = true;
+      timers2.forEach((t) => clearInterval(t));
+      unpush?.();
+    };
+  }
+  function subscribeAndroidPush(listener) {
+    pushListeners.add(listener);
+    if (typeof window !== "undefined" && !window.__lumioAudioOutput) {
+      window.__lumioAudioOutput = (data) => {
+        const output = outputFromAndroid(data);
+        pushListeners.forEach((l) => l(output));
+      };
+    }
+    return () => {
+      pushListeners.delete(listener);
+    };
+  }
+  function androidOutputFromBridge(data) {
+    if (!data) return null;
+    const out = outputFromAndroid(data);
+    if (!("kind" in data) && data.bluetooth === true) return { name: out.name, kind: "bluetooth" };
+    return out;
+  }
+  async function platformOutputDeps() {
+    if (typeof window === "undefined") return null;
+    const { isAndroidTauriEnv: isAndroidTauriEnv2, np: np2 } = await Promise.resolve().then(() => (init_tauri_native_player(), tauri_native_player_exports));
+    if (isAndroidTauriEnv2) {
+      return {
+        readOutput: async () => androidOutputFromBridge(await np2({ cmd: "getAudioOutput" }, 3e3)),
+        subscribePush: subscribeAndroidPush
+      };
+    }
+    const { detectDesktopOs: detectDesktopOs2 } = await Promise.resolve().then(() => (init_platform_os(), platform_os_exports));
+    if (!detectDesktopOs2()) return null;
+    const { isDesktopTauriEnv: isDesktopTauriEnv2, mpvCommand: mpvCommand2 } = await Promise.resolve().then(() => (init_tauri_mpv(), tauri_mpv_exports));
+    if (!isDesktopTauriEnv2) return null;
+    return {
+      readOutput: async (fresh) => {
+        const res = await fetch(`/api/audio-output${fresh ? "?fresh=1" : ""}`, { cache: "no-store" });
+        if (!res.ok) return null;
+        return outputFromDesktop(await res.json());
+      },
+      readFingerprint: async () => {
+        const list = await mpvCommand2(["get_property", "audio-device-list"]);
+        return typeof list === "string" ? list : null;
+      }
+    };
+  }
+  var DEFAULT_TIMING, sig, pushListeners;
+  var init_audio_output_watch = __esm({
+    "lib/audio-output-watch.ts"() {
+      "use client";
+      init_headphone_profiles();
+      DEFAULT_TIMING = { fingerprintMs: 3e3, fullMs: 3e4 };
+      sig = (o) => o ? `${o.kind ?? "-"}|${o.name ?? ""}` : "none";
+      pushListeners = /* @__PURE__ */ new Set();
+    }
+  });
+
+  // components/player/use-headphone-profiles.ts
+  function useHeadphoneProfiles(opts) {
+    const notifyRef = useRef(opts.notify);
+    notifyRef.current = opts.notify;
+    const tRef = useRef(opts.t);
+    tRef.current = opts.t;
+    useEffect(() => {
+      if (!opts.enabled) return;
+      let stopped = false;
+      let stopWatch = null;
+      let lastOutput = null;
+      let haveOutput = false;
+      const evaluate = () => {
+        if (!haveOutput) return;
+        const current6 = { nightMode: getNightMode(), tuning: getAudioTuning() };
+        const { plan, next, changed: changed2 } = stepHeadphoneProfiles(getHeadphoneProfiles(), lastOutput, current6);
+        if (changed2) setHeadphoneProfiles(next);
+        if (plan.apply && !sameChoices(plan.apply, current6)) {
+          if (plan.apply.nightMode !== current6.nightMode) setNightMode(plan.apply.nightMode);
+          setAudioTuning({ ...plan.apply.tuning });
+        }
+        const t = tRef.current;
+        if (plan.switchedTo) notifyRef.current(`${headphoneDisplayName(plan.switchedTo, t)}: ${describeChoices(plan.switchedTo.choices, t)}`);
+        else if (plan.restored) notifyRef.current(t("headphoneProfilesRestored"));
+      };
+      const unsubscribe2 = onHeadphoneProfilesChanged(evaluate);
+      void platformOutputDeps().then((deps2) => {
+        if (stopped || !deps2) return;
+        stopWatch = watchAudioOutput(deps2, (output) => {
+          lastOutput = output;
+          haveOutput = true;
+          evaluate();
+        });
+      });
+      return () => {
+        stopped = true;
+        stopWatch?.();
+        unsubscribe2();
+      };
+    }, [opts.enabled]);
+  }
+  var init_use_headphone_profiles = __esm({
+    "components/player/use-headphone-profiles.ts"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_audio_tuning();
+      init_playback_settings();
+      init_audio_output_watch();
+      init_headphone_profiles();
+    }
+  });
+
+  // lib/couch/call-pause.ts
+  function beginCallHold(hold, p) {
+    if (hold) return { hold, pause: false, setVolume: null };
+    const pause = p.mode === "pause" && p.playing;
+    const volume = Math.max(0, p.volume);
+    const duckedTo = volume > 0 ? round22(volume * CALL_DUCK_FACTOR) : null;
+    return { hold: { pausedByCall: pause, volumeBefore: volume, duckedTo }, pause, setVolume: duckedTo };
+  }
+  function endCallHold(hold, p) {
+    if (!hold) return { resume: false, setVolume: null };
+    const untouched = hold.duckedTo != null && Math.abs(p.volume - hold.duckedTo) < 0.011;
+    return { resume: hold.pausedByCall && !p.playing, setVolume: untouched ? hold.volumeBefore : null };
+  }
+  var CALL_DUCK_FACTOR, round22;
+  var init_call_pause = __esm({
+    "lib/couch/call-pause.ts"() {
+      CALL_DUCK_FACTOR = 0.25;
+      round22 = (v) => Math.round(v * 100) / 100;
+    }
+  });
+
   // components/player/video-player-modal.tsx
   function sameAudioTracks(a, b) {
     if (a.length !== b.length) return false;
@@ -35712,6 +36398,7 @@ ${cue.text}`).join("\n\n")}
       return () => window.clearTimeout(id);
     }, [momentNotice]);
     const showMomentNotice = (text4) => setMomentNotice({ text: text4, id: Date.now() });
+    useHeadphoneProfiles({ enabled: true, notify: showMomentNotice, t });
     const rtxListen = rtxCapable && rtxNeedsCapability(rtxSettingsNow.settings);
     useEffect(() => {
       if (!rtxListen) return;
@@ -37200,21 +37887,21 @@ ${cue.text}`).join("\n\n")}
     const startSignalRef = useRef({ url: "", audio: false, frame: false, firstPos: Number.NaN });
     useEffect(() => {
       if (!useMpv || !onStartProgress) return;
-      const sig = startSignalRef.current;
-      if (sig.url !== url) {
-        sig.url = url;
-        sig.audio = false;
-        sig.frame = false;
-        sig.firstPos = Number.NaN;
+      const sig2 = startSignalRef.current;
+      if (sig2.url !== url) {
+        sig2.url = url;
+        sig2.audio = false;
+        sig2.frame = false;
+        sig2.firstPos = Number.NaN;
       }
-      if (!sig.frame && mpv.firstFrameRendered) {
-        sig.frame = true;
+      if (!sig2.frame && mpv.firstFrameRendered) {
+        sig2.frame = true;
         onStartProgress("frame");
         return;
       }
-      if (!Number.isFinite(sig.firstPos) && Number.isFinite(mpv.timePos) && mpv.timePos > 0) sig.firstPos = mpv.timePos;
-      if (!sig.frame && !sig.audio && Number.isFinite(sig.firstPos) && mpv.timePos - sig.firstPos > 1) {
-        sig.audio = true;
+      if (!Number.isFinite(sig2.firstPos) && Number.isFinite(mpv.timePos) && mpv.timePos > 0) sig2.firstPos = mpv.timePos;
+      if (!sig2.frame && !sig2.audio && Number.isFinite(sig2.firstPos) && mpv.timePos - sig2.firstPos > 1) {
+        sig2.audio = true;
         onStartProgress("audio");
       }
     }, [useMpv, url, mpv.firstFrameRendered, mpv.timePos, onStartProgress]);
@@ -37659,6 +38346,67 @@ ${cue.text}`).join("\n\n")}
       if (!useMpv) return;
       scheduleBoundsResync();
     }, [useMpv, url, hasStarted, scheduleBoundsResync]);
+    const runColorKeyAction = (action) => {
+      switch (action) {
+        case "subtitles": {
+          const index2 = subtitleOptions.findIndex((option) => option.id === activeSubId);
+          const next = nextInCycle(subtitleOptions, index2, true);
+          if (subtitleOptions.length === 0) {
+            showMomentNotice(`${t("subtitlesLabel")}: ${t("off")}`);
+            return;
+          }
+          void selectSubtitle(next, { manual: true });
+          showMomentNotice(`${t("subtitlesLabel")}: ${next ? next.label || next.language : t("off")}`);
+          return;
+        }
+        case "audioTrack": {
+          if (audioTracks.length < 2) {
+            showMomentNotice(t("colorKeyOneAudioTrack"));
+            return;
+          }
+          const index2 = audioTracks.findIndex((track) => track.index === activeAudioTrack);
+          const next = nextInCycle(audioTracks, index2, false);
+          if (!next) return;
+          switchAudioTrack(next);
+          const described = audioLabel(next);
+          showMomentNotice(`${t("audioLanguage")}: ${[described.label, described.format].filter(Boolean).join(" \xB7 ")}`);
+          return;
+        }
+        case "skipIntro": {
+          const target2 = introSkipTarget({
+            introEnd: activeIntro ? activeIntro.endMs / 1e3 : null,
+            adEnd: activeAd?.end ?? null,
+            learnedEnd: activeLearnedSkip?.end ?? null
+          });
+          if (target2 == null) {
+            showMomentNotice(t("colorKeyNoIntro"));
+            return;
+          }
+          seekToAbsolute(target2);
+          return;
+        }
+        case "sleepTimer": {
+          const mode = nextSleepMode(sleepTimer.mode);
+          setSleepTimer(armSleepTimer(mode, Date.now()));
+          showMomentNotice(`${t("plSleepTimer")}: ${sleepModeLabel(mode)}`);
+          return;
+        }
+        case "nextEpisode": {
+          const next = nextEpisodeOf(episodes);
+          if (!next || !episodes) {
+            showMomentNotice(t("colorKeyNoNextEpisode"));
+            return;
+          }
+          episodes.onSelect(next.episode);
+          return;
+        }
+        case "saveMoment":
+          saveMomentNow();
+          return;
+        case "none":
+          return;
+      }
+    };
     const playerKeyRef = useRef(() => {
     });
     playerKeyRef.current = function onKey(e) {
@@ -37730,6 +38478,13 @@ ${cue.text}`).join("\n\n")}
       if (isTv && e.key.startsWith("Arrow")) return;
       if (isTextEntryTarget2(keyTarget)) return;
       if (e.key.startsWith("Arrow") && keyTarget instanceof HTMLInputElement && keyTarget.type === "range" && !keyTarget.hasAttribute("data-player-volume")) return;
+      const colorKey = colorKeyFromEvent(e.key);
+      if (colorKey && shouldHandleColorKey({ colorKey, defaultPrevented: e.defaultPrevented })) {
+        e.preventDefault();
+        if (e.repeat) return;
+        runColorKeyAction(getColorKeyMap()[colorKey]);
+        return;
+      }
       if (matchesShortcut("playPause", e.key) || e.key === "k") {
         e.preventDefault();
         togglePlay();
@@ -38549,8 +39304,12 @@ ${cue.text}`).join("\n\n")}
     }, [goodnightScreen, hasEndedPlayback, hasStarted, outroSegment, realTime, showStillWatchingPrompt, sleepTimer, totalDuration, useMpv]);
     useEffect(() => {
       setGoodnightArmed(sleepTimer.mode === "goodnight" || goodnightScreen);
+      setEpisodeEndSleepArmed(sleepTimer.mode === "end");
     }, [sleepTimer.mode, goodnightScreen]);
-    useEffect(() => () => setGoodnightArmed(false), []);
+    useEffect(() => () => {
+      setGoodnightArmed(false);
+      setEpisodeEndSleepArmed(false);
+    }, []);
     const [goodnightDark, setGoodnightDark] = useState(false);
     useEffect(() => {
       if (!goodnightScreen) {
@@ -40086,7 +40845,7 @@ ${cue.text}`).join("\n\n")}
       if (mediaType === "tv" && wikiTmdbId && season != null && episode != null && !watchedMarkedRef.current && durationConfirmedRef.current) {
         if (markPlaybackEpisodeWatched({ tmdbId: wikiTmdbId, season, episode, imdbId })) watchedMarkedRef.current = true;
       }
-      onOutroStartRef.current?.({ source: "segment" });
+      onOutroStartRef.current?.({ source: "segment", startSeconds: outroSegment.startMs / 1e3 });
     }, [episode, hasStarted, imdbId, mediaType, outroSegment, realTime, season, wikiTmdbId]);
     const subtitleCreditsArmedRef = useRef(false);
     useEffect(() => {
@@ -40106,7 +40865,7 @@ ${cue.text}`).join("\n\n")}
       if (totalDuration - realTime < 5) return;
       outroFiredRef.current = true;
       queueDebugLog(`[credits-subs] kortet vid ${Math.round(realTime)}s (uppskattat ${Math.round(subtitleCreditsStart)}s)`);
-      onOutroStartRef.current?.({ source: "subtitles" });
+      onOutroStartRef.current?.({ source: "subtitles", startSeconds: subtitleCreditsStart });
     }, [hasStarted, outroSegment, subtitleCreditsStart, realTime, totalDuration]);
     const handleExternalSubtitleFile = useCallback(async (file2) => {
       setSubtitleLoadError(null);
@@ -41651,7 +42410,7 @@ ${cue.text}`).join("\n\n")}
     };
     const currentStream = streams?.currentUrl ? streams.items.find((s) => s.directUrl === streams.currentUrl) ?? null : null;
     const engineVideo = isDroidEngine ? droid.stats && droid.stats.height > 0 ? { width: droid.stats.width, height: droid.stats.height, dvBaseProfile: droid.stats.dvBaseProfile ?? null } : null : engineVideoProbe;
-    const titleChips = playerTitleChips({
+    const titleChips = !showsControl("titleChips") ? [] : playerTitleChips({
       releaseText: [currentStream?.name, currentStream?.title, filename].filter(Boolean).join(" "),
       engineVideo,
       audioTrack: activeAudioInfo,
@@ -42037,6 +42796,7 @@ ${cue.text}`).join("\n\n")}
     useEffect(() => {
       hpClockRef.current = { pos: Math.max(0, realTime), playing: isPlaying, at: Date.now() };
     }, [realTime, isPlaying]);
+    const callHoldRef = useRef(null);
     const couchRef = useRef({ snapshot: () => null, run: () => {
     }, said: () => [], hpSource: () => null });
     couchRef.current = {
@@ -42141,6 +42901,22 @@ ${cue.text}`).join("\n\n")}
             case "host-mute":
               if (muted !== cmd.on) toggleMute();
               return;
+            case "call-pause": {
+              const r = beginCallHold(callHoldRef.current, { playing: isPlaying, volume: muted ? 0 : volume, mode: cmd.mode });
+              if (r.hold === callHoldRef.current) return;
+              callHoldRef.current = r.hold;
+              if (r.pause) togglePlay();
+              if (r.setVolume != null) applyVolume(r.setVolume);
+              showMomentNotice(t(r.pause ? "callPausedNotice" : "callDuckedNotice"));
+              return;
+            }
+            case "call-resume": {
+              const r = endCallHold(callHoldRef.current, { playing: isPlaying, volume: muted ? 0 : volume });
+              callHoldRef.current = null;
+              if (r.setVolume != null) applyVolume(r.setVolume);
+              if (r.resume) togglePlay();
+              return;
+            }
             default:
               throw new Error("unsupported");
           }
@@ -44908,6 +45684,7 @@ ${cue.text}`).join("\n\n")}
       init_profile_avatar();
       init_goodnight_screen();
       init_goodnight();
+      init_remote_color_keys();
       init_sleep_timer();
       init_playback_settings();
       init_spoken_subtitles();
@@ -45027,6 +45804,8 @@ ${cue.text}`).join("\n\n")}
       init_android_direct_stream();
       init_player_moments();
       init_debug_log_queue();
+      init_use_headphone_profiles();
+      init_call_pause();
       init_jsx_runtime_shim();
       TRANSLATE_LANG_CODES = Object.keys(LANG_NAMES);
       EMBEDDED_SUBTITLES_ENABLED = true;
@@ -47386,7 +48165,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/player-open.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/player-open.ts
   function isLiveTvPlayerOpen() {
     try {
       return document.querySelector(SELECTOR) !== null;
@@ -47405,13 +48184,13 @@ ${cue.text}`).join("\n\n")}
   }
   var SELECTOR;
   var init_player_open2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/player-open.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/player-open.ts"() {
       "use strict";
       SELECTOR = '[data-lumio-player-open="1"]';
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-category-filter.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-category-filter.ts
   function readMap() {
     const parsed2 = readPluginJson(LIVE_TV_PLUGIN_ID, FILTER_KEY2, {});
     if (!parsed2 || typeof parsed2 !== "object" || Array.isArray(parsed2)) return {};
@@ -47515,7 +48294,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_PLUGIN_ID, FILTER_KEY2, MIGRATED_KEY, VOD_MERGE_PREFIX;
   var init_vod_category_filter = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-category-filter.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-category-filter.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -47527,13 +48306,13 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-shift.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-shift.ts
   function getEpgShiftMinutes() {
-    const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, KEY22, null);
+    const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, KEY23, null);
     return typeof raw === "number" ? clamp2(raw) : 0;
   }
   function setEpgShiftMinutes(min) {
-    writePluginJson(LIVE_TV_PLUGIN_ID2, KEY22, clamp2(min));
+    writePluginJson(LIVE_TV_PLUGIN_ID2, KEY23, clamp2(min));
   }
   function shiftTimes(p, ms2) {
     if (!p) return null;
@@ -47547,13 +48326,13 @@ ${cue.text}`).join("\n\n")}
     const m = abs % 60;
     return `${sign}${h ? `${h} h` : ""}${h && m ? " " : ""}${m ? `${m} min` : ""}`;
   }
-  var KEY22, EPG_SHIFT_LIMIT_MIN, EPG_SHIFT_STEP_MIN, clamp2, epgShiftMs;
+  var KEY23, EPG_SHIFT_LIMIT_MIN, EPG_SHIFT_STEP_MIN, clamp2, epgShiftMs;
   var init_epg_shift = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-shift.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-shift.ts"() {
       "use strict";
       init_plugin_sdk();
       init_live_tv_data();
-      KEY22 = "live_tv_epg_shift_v1";
+      KEY23 = "live_tv_epg_shift_v1";
       EPG_SHIFT_LIMIT_MIN = 12 * 60;
       EPG_SHIFT_STEP_MIN = 30;
       clamp2 = (min) => {
@@ -47565,7 +48344,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/profile-sources.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/profile-sources.ts
   function setProfileListsReader(reader) {
     listsReader = reader;
   }
@@ -47586,14 +48365,14 @@ ${cue.text}`).join("\n\n")}
   }
   var listsReader;
   var init_profile_sources = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/profile-sources.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/profile-sources.ts"() {
       "use strict";
       init_plugin_sdk();
       listsReader = null;
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/index-client.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/index-client.ts
   function emitIndexChanged() {
     window.dispatchEvent(new CustomEvent(INDEX_CHANGED_EVENT));
   }
@@ -47786,7 +48565,7 @@ ${cue.text}`).join("\n\n")}
   }
   var INDEX_CHANGED_EVENT, QUERY_PAGE_LIMIT, LOOKUP_CHUNK_SIZE, EPG_SCHEDULE_CHUNK_SIZE, BATCH_CHUNK_SIZE;
   var init_index_client = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/index-client.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/index-client.ts"() {
       "use strict";
       "use client";
       init_epg_shift();
@@ -47799,7 +48578,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-client.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-client.ts
   function onVodChanged(cb) {
     const handler = () => cb();
     window.addEventListener(VOD_CHANGED_EVENT, handler);
@@ -47896,7 +48675,7 @@ ${cue.text}`).join("\n\n")}
   }
   var VOD_CHANGED_EVENT;
   var init_vod_client = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-client.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-client.ts"() {
       "use strict";
       "use client";
       init_profile_sources();
@@ -47904,7 +48683,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-library-map.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-library-map.ts
   function vodLibrarySourceId(vodSource) {
     return `${VOD_LIBRARY_PROVIDER_ID}:${vodSource}`;
   }
@@ -47977,14 +48756,14 @@ ${cue.text}`).join("\n\n")}
   }
   var VOD_LIBRARY_PROVIDER_ID;
   var init_vod_library_map = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-library-map.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-library-map.ts"() {
       "use strict";
       "use client";
       VOD_LIBRARY_PROVIDER_ID = "xtream-vod";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/group-order.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/group-order.ts
   function sanitizeGroupOrder(raw) {
     return GROUP_ORDERS.includes(raw) ? raw : DEFAULT_GROUP_ORDER;
   }
@@ -48044,7 +48823,7 @@ ${cue.text}`).join("\n\n")}
   }
   var GROUP_ORDERS, DEFAULT_GROUP_ORDER, collator, rawOrderBySource;
   var init_group_order = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/group-order.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/group-order.ts"() {
       "use strict";
       GROUP_ORDERS = ["playlist", "name", "count"];
       DEFAULT_GROUP_ORDER = "playlist";
@@ -48053,7 +48832,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/list-curation.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/list-curation.ts
   function splitGroups2(group) {
     return group.split(";").map((s) => s.trim()).filter(Boolean);
   }
@@ -48151,13 +48930,13 @@ ${cue.text}`).join("\n\n")}
     return null;
   }
   var init_list_curation = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/list-curation.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/list-curation.ts"() {
       "use strict";
       init_group_order();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-format.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-format.ts
   function sanitizeLiveFormat(raw) {
     return raw === "ts" || raw === "hls" ? raw : "auto";
   }
@@ -48203,7 +48982,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_FORMATS, XTREAM_LIVE_RE, hlsFailedUrls, isHlsPlayUrl;
   var init_live_format = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-format.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-format.ts"() {
       "use strict";
       LIVE_FORMATS = ["auto", "ts", "hls"];
       XTREAM_LIVE_RE = /^(https?:\/\/[^/?#]+)\/live\/([^/?#]+)\/([^/?#]+)\/(\d+)\.(ts|m3u8)((?:[?#].*)?)$/i;
@@ -48212,7 +48991,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-data.ts
   function sanitizeArchive(raw) {
     if (!raw || typeof raw !== "object") return void 0;
     const a = raw;
@@ -48941,7 +49720,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_PLUGIN_ID2, LIVE_TV_GLOBAL_EPG_ID, EPG_REFRESHED_EVENT, M3U_URLS_KEY, M3U_DRAFT_URLS_KEY, LIVE_TV_LISTS_KEY, LIVE_TV_PINS_KEY, LIVE_TV_CHANNELS_PREFIX, LIVE_TV_LOGO_BUCKET, logoSrcCache, LOGO_SRC_CACHE_MAX, STALKER_BRIDGE_HOST, STALKER_BRIDGE_BASE, MAX_CUSTOM_LIST_CHANNELS, XTREAM_LOGINS_KEY, XTREAM_URL_PREFIX, LIST_REFRESH_AFTER_MS, LIST_REFRESH_DELAY_MS, staleRefreshScheduled, importMissingSourcesInFlight, XTREAM_ACCOUNT_TTL_MS, xtreamAccountCache, HIDE_HERO_KEY;
   var init_live_tv_data = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-data.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-data.ts"() {
       "use strict";
       "use client";
       init_player_open2();
@@ -48980,7 +49759,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/use-large-text.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/use-large-text.ts
   function read13() {
     if (typeof document === "undefined") return OFF2;
     const root = document.documentElement;
@@ -49007,14 +49786,14 @@ ${cue.text}`).join("\n\n")}
   }
   var OFF2;
   var init_use_large_text2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/use-large-text.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/use-large-text.ts"() {
       "use strict";
       init_react_shim();
       OFF2 = { active: false, textScale: 1 };
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/lang.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/lang.ts
   function textLang(lang) {
     return lang === "sv" || lang === "de" || lang === "fr" || lang === "es" ? lang : "en";
   }
@@ -49026,13 +49805,13 @@ ${cue.text}`).join("\n\n")}
   }
   var LOCALES;
   var init_lang = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/lang.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/lang.ts"() {
       "use strict";
       LOCALES = { en: "en-GB", sv: "sv-SE", de: "de-DE", fr: "fr-FR", es: "es-ES" };
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-resolver.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-resolver.ts
   function remember(key, value) {
     memo4.set(key, value);
     while (memo4.size > MAX_ENTRIES6) {
@@ -49064,7 +49843,7 @@ ${cue.text}`).join("\n\n")}
   }
   var MAX_ENTRIES6, memo4;
   var init_channel_resolver = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-resolver.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-resolver.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -49073,7 +49852,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/reminders.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/reminders.ts
   function reminderId(channel, programme) {
     return `${channelKey(channel)}@${programme.start}`;
   }
@@ -49224,7 +50003,7 @@ ${cue.text}`).join("\n\n")}
   }
   var REMINDERS_KEY, REMINDER_LEAD_MS, REMINDER_GRACE_MS, parsed, dropParsed, shownHere;
   var init_reminders = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/reminders.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/reminders.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49241,7 +50020,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/display-title.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/display-title.ts
   function displayTitle(title) {
     if (!title) return title;
     if (!MARKERS.test(title)) {
@@ -49256,13 +50035,13 @@ ${cue.text}`).join("\n\n")}
   }
   var MARKERS;
   var init_display_title = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/display-title.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/display-title.ts"() {
       "use strict";
       MARKERS = /[ᴬ-ᵪᶛ-ᶿⁱⁿʰ-ʸˠ-ˤ]+/g;
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recording-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recording-plan.ts
   function base(channel) {
     return { channelName: channel.name, channelKey: channelKey(channel), playUrl: channel.url, logo: channel.logo ?? void 0 };
   }
@@ -49291,7 +50070,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RECORD_START_EARLY_OPTIONS, RECORD_END_LATE_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_NO_EPG_MS, MIN;
   var init_recording_plan = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recording-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recording-plan.ts"() {
       "use strict";
       init_live_tv_data();
       init_display_title();
@@ -49303,7 +50082,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recordings.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recordings.ts
   function recordingStreamUrl(id) {
     return `${RECORD_API}/stream/${encodeURIComponent(id)}.ts`;
   }
@@ -49433,7 +50212,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RECORD_API, RECORDINGS_POLL_ACTIVE_MS, RECORDINGS_POLL_IDLE_MS, RecordRequestError, jsonInit, cache8, inflight11, listeners13, emit7;
   var init_recordings = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recordings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recordings.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49458,7 +50237,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/start-view.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/start-view.ts
   function sanitizeStartView(raw) {
     return START_VIEWS.includes(raw) ? raw : DEFAULT_START_VIEW;
   }
@@ -49491,14 +50270,14 @@ ${cue.text}`).join("\n\n")}
   }
   var START_VIEWS, DEFAULT_START_VIEW;
   var init_start_view = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/start-view.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/start-view.ts"() {
       "use strict";
       START_VIEWS = ["home", "hub", "guide", "sport", "library", "favs"];
       DEFAULT_START_VIEW = "home";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/v2-settings.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/v2-settings.ts
   function pick2(list, raw, fallback2 = list[0]) {
     return list.includes(raw) ? raw : fallback2;
   }
@@ -49519,7 +50298,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HUB_LAYOUTS, GUIDE_CATEGORY_LAYOUTS, LIVE_BACKGROUNDS, DEFAULT_HUB_LAYOUT, sanitizeHubLayout, sanitizeGuideCategoryLayout, sanitizeLiveBackground, nextHubLayout, nextGuideCategoryLayout, nextLiveBackground, LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES;
   var init_v2_settings = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/v2-settings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/v2-settings.ts"() {
       "use strict";
       HUB_LAYOUTS = ["classic", "experience"];
       GUIDE_CATEGORY_LAYOUTS = ["column", "chips"];
@@ -49536,7 +50315,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-rows.ts
   function sanitizeHubRows(raw) {
     const out = [];
     const seen2 = /* @__PURE__ */ new Set();
@@ -49580,7 +50359,7 @@ ${cue.text}`).join("\n\n")}
   }
   var BUILTIN_HUB_ROWS, LIST_PREFIX, listRowId, listIdOf, isBuiltinHubRow;
   var init_hub_rows = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-rows.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-rows.ts"() {
       "use strict";
       BUILTIN_HUB_ROWS = ["onNow", "sport", "continue", "yours", "added", "soon", "explore"];
       LIST_PREFIX = "list:";
@@ -49590,7 +50369,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/remote-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/remote-keys.ts
   function isReservedRemoteKey(key) {
     return RESERVED.has(key) || /^[0-9]$/.test(key);
   }
@@ -49667,7 +50446,7 @@ ${cue.text}`).join("\n\n")}
   }
   var REMOTE_ACTIONS, DPAD_REMOTE_KEYS, MEDIA_REMOTE_KEYS, PRESET_REMOTE_KEYS, DEFAULT_SHORT, DEFAULT_REMOTE_BINDINGS, RESERVED, isAction, MAX_LEARNED;
   var init_remote_keys = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/remote-keys.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/remote-keys.ts"() {
       "use strict";
       REMOTE_ACTIONS = [
         "none",
@@ -49748,7 +50527,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-buffer.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-buffer.ts
   function sanitizeLiveBuffer(raw) {
     return raw === "stable" || raw === "max" ? raw : DEFAULT_LIVE_BUFFER;
   }
@@ -49793,7 +50572,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_BUFFERS, DEFAULT_LIVE_BUFFER, FINITE_XTREAM_PATH, FINITE_FILE_EXT;
   var init_live_buffer = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-buffer.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-buffer.ts"() {
       "use strict";
       LIVE_BUFFERS = ["fast", "stable", "max"];
       DEFAULT_LIVE_BUFFER = "fast";
@@ -49802,7 +50581,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings-store.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings-store.ts
   function nextTimeshiftMinutes(current6) {
     return TIMESHIFT_MINUTE_OPTIONS[(TIMESHIFT_MINUTE_OPTIONS.indexOf(current6) + 1) % TIMESHIFT_MINUTE_OPTIONS.length];
   }
@@ -49899,7 +50678,7 @@ ${cue.text}`).join("\n\n")}
   }
   var TIMESHIFT_MINUTE_OPTIONS, TV_SETTINGS_KEY, GUIDE_MODE_KEY, ACTIVE_PLAYLIST_KEY, BANNER_HIDE_OPTIONS, FALLBACK_AFTER_OPTIONS, TIMELINE_ZOOMS, DEFAULTS3, GUIDE_MODES;
   var init_tv_settings_store = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings-store.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings-store.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -49960,7 +50739,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/auto-record.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/auto-record.ts
   function autoRecordHereDefault(env) {
     return env.desktop || env.android && env.androidTv;
   }
@@ -50047,7 +50826,7 @@ ${cue.text}`).join("\n\n")}
   }
   var defaultDeps3, HERE_KEY, AUTO_RECORD_DELETE_GRACE_MS, markerKey, programKey, SKIPS_KEY, lastWanted;
   var init_auto_record = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/auto-record.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/auto-record.ts"() {
       "use strict";
       "use client";
       init_recording_plan();
@@ -50072,7 +50851,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recently-added.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recently-added.ts
   function streamAddress(url) {
     const clean = url.split(/[?#]/, 1)[0] ?? "";
     const match = ID_RE.exec(clean);
@@ -50166,7 +50945,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RECENTLY_ADDED_COUNT, NEW_FOR_MS, RECENTLY_ADDED_MARKS_KEY, MIN_FAMILY, MAX_BATCHES, BATCH_KEEP_MS, ID_RE;
   var init_recently_added = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recently-added.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recently-added.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -50182,7 +50961,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stalker-logins.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stalker-logins.ts
   function normalizeMac(raw) {
     const hex2 = raw.trim().replace(/[\s:.-]/g, "").toUpperCase();
     if (!/^[0-9A-F]{12}$/.test(hex2)) return null;
@@ -50334,7 +51113,7 @@ ${cue.text}`).join("\n\n")}
   }
   var STALKER_BRIDGE_BASE2, STALKER_LOGINS_KEY, MAG_PREFIX, TEST_TIMEOUT_MS;
   var init_stalker_logins = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stalker-logins.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stalker-logins.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -50346,7 +51125,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/playlist-title.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/playlist-title.ts
   function hostOf2(url) {
     try {
       return new URL(url).host || url;
@@ -50370,26 +51149,26 @@ ${cue.text}`).join("\n\n")}
     return `${host3} (${sameHost.findIndex((other) => other.id === list.id) + 1})`;
   }
   var init_playlist_title = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/playlist-title.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/playlist-title.ts"() {
       "use strict";
       init_live_tv_data();
       init_stalker_logins();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/store-id.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/store-id.ts
   function epgStoreId(listId) {
     return listId === null ? null : LIVE_TV_GLOBAL_EPG_ID;
   }
   var init_store_id = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/store-id.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/store-id.ts"() {
       "use strict";
       "use client";
       init_live_tv_data();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/now-snapshot.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/now-snapshot.ts
   function snapshotKey(listId, source) {
     return `${epgStoreId(listId)}|${source ?? ""}|${getEpgShiftMinutes()}`;
   }
@@ -50481,7 +51260,7 @@ ${cue.text}`).join("\n\n")}
   }
   var TTL_MS, snapshots, inflight12, NOW_SNAPSHOT_MAX_AGE_MS, MAX_INCREMENTAL_KEYS, incrementalUnsupported, active3, listeners15;
   var init_now_snapshot = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/now-snapshot.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/now-snapshot.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -50498,7 +51277,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/storage-v2-migration.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/storage-v2-migration.ts
   function computeGroups2(channels) {
     const counts3 = /* @__PURE__ */ new Map();
     for (const channel of channels) {
@@ -50556,7 +51335,7 @@ ${cue.text}`).join("\n\n")}
   }
   var STORAGE_V2_MIGRATED_KEY;
   var init_storage_v2_migration = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/storage-v2-migration.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/storage-v2-migration.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -50566,7 +51345,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-history.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-history.ts
   function sanitize4(raw) {
     if (!Array.isArray(raw)) return [];
     const out = [];
@@ -50613,7 +51392,7 @@ ${cue.text}`).join("\n\n")}
   }
   var CHANNEL_HISTORY_KEY, CHANNEL_HISTORY_LIMIT;
   var init_channel_history = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-history.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-history.ts"() {
       "use strict";
       "use client";
       init_plugin_sdk();
@@ -50623,7 +51402,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-overrides.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-overrides.ts
   function sanitize5(raw) {
     if (!raw || typeof raw !== "object") return EMPTY5;
     const r = raw;
@@ -50680,7 +51459,7 @@ ${cue.text}`).join("\n\n")}
   }
   var CHANNEL_OVERRIDES_KEY, EMPTY5, sourceName;
   var init_channel_overrides = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-overrides.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-overrides.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -50692,7 +51471,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-locks.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-locks.ts
   function bridge2() {
     return plugin_sdk_exports;
   }
@@ -50746,7 +51525,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LOCKED_CHANNELS_KEY, unlockedThisSession;
   var init_channel_locks = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/channel-locks.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/channel-locks.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -50758,7 +51537,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-model.ts
   function isPlayableChannel(channel) {
     if (!channel.url) return false;
     const trimmedName = channel.name.trim();
@@ -51219,7 +51998,7 @@ ${cue.text}`).join("\n\n")}
   }
   var EMPTY6, PLACEHOLDER_NAME_RE, EPG_TTL_MS, bootstrapPromise, appTooOldFlag, epgRefreshRequested, channelLoads, channelAborts, generationListeners, indexSubscription, logoFallbackStateBySource, logoFallbackSwitchSubscription, curationSubscription, curationBySource;
   var init_live_tv_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-model.ts"() {
       "use strict";
       "use client";
       init_recently_added();
@@ -51256,7 +52035,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-model.ts
   function matchTitle(m) {
     return m.home && m.away ? `${m.home} - ${m.away}` : m.event ?? m.league;
   }
@@ -51270,7 +52049,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_KINDS, SPORT_CHIPS, CREST_SKIP;
   var init_sport_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-model.ts"() {
       "use strict";
       SPORT_KINDS = ["football", "hockey", "basketball", "handball", "motorsport", "tennis", "other"];
       SPORT_CHIPS = ["football", "hockey", "basketball", "handball", "motorsport", "tennis", "other"];
@@ -51278,7 +52057,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-store.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-store.ts
   function cardOpacity(cards, tv) {
     const own = tv ? cards.tvOpacity : cards.opacity;
     return typeof own === "number" ? own : tv ? CARD_OPACITY_DEFAULT.tv : CARD_OPACITY_DEFAULT.desktop;
@@ -51543,7 +52322,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_SETTINGS_KEY, SPORT_FOLLOWS_KEY, SPORT_OVERRIDES_KEY, SPORT_KEYS_KEY, BUNDLED_IMAGES, BACKDROP_MODES, BACKDROP_SPORTS, ownImageDefaults, BACKDROPS_REV, CARD_OPACITY_DEFAULT, CARDS_REV, isMode, pct2, DEFAULT_CARDS, ALL_PROVIDERS, DEFAULT_SETTINGS, isProvider, KEY_RE, LEGACY_PROVIDERS, followAlert, followOriginId, SPORT_ALERT_SKIP_KEY, SKIP_KEEP_MS;
   var init_sport_store = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-store.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-store.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -51589,7 +52368,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-day-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-day-model.ts
   function statusAt(m, now2) {
     if (m.rerun) return now2 < m.start ? "upcoming" : "finished";
     if (m.phase === "postponed") return "upcoming";
@@ -51815,7 +52594,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HOUR, MIN2, WINDOW_HOURS, WINDOW, LEAD, MERGE_GAP_MS, LEAGUE_COLORS;
   var init_sport_day_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-day-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-day-model.ts"() {
       "use strict";
       init_live_tv_model();
       init_sport_model();
@@ -51848,7 +52627,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/goal-alerts.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/goal-alerts.ts
   function matchForGoal(e, merged) {
     const direct = merged.find((m) => m.fixture?.provider === e.provider && m.fixture.id === e.fixtureId);
     if (direct || !e.aliases?.length) return direct ?? null;
@@ -51882,7 +52661,7 @@ ${cue.text}`).join("\n\n")}
   }
   var playing, playingListeners;
   var init_goal_alerts = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/goal-alerts.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/goal-alerts.ts"() {
       "use strict";
       init_sport_day_model();
       playing = null;
@@ -51890,7 +52669,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-strings.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-strings.ts
   function tvText(lang, key, vars) {
     const table = TABLES2[textLang(lang)];
     let out = table[key] ?? EN2[key];
@@ -51906,7 +52685,7 @@ ${cue.text}`).join("\n\n")}
   }
   var EN2, SV2, DE2, FR2, ES2, TABLES2;
   var init_tv_strings = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-strings.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-strings.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57081,7 +57860,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hls-playlist-proxy.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hls-playlist-proxy.ts
   function detectHlsPlaylistProxy() {
     if (available !== null) return Promise.resolve(available);
     if (probe) return probe;
@@ -57109,7 +57888,7 @@ ${cue.text}`).join("\n\n")}
   }
   var HLS_PLAYLIST_PROXY_FEATURE, HLS_PLAYLIST_PROXY_PATH, available, probe;
   var init_hls_playlist_proxy = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hls-playlist-proxy.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hls-playlist-proxy.ts"() {
       "use strict";
       init_live_format();
       HLS_PLAYLIST_PROXY_FEATURE = "hlsPlaylistProxy";
@@ -57119,7 +57898,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-format-resolve.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-format-resolve.ts
   function decode(part) {
     try {
       return decodeURIComponent(part);
@@ -57227,7 +58006,7 @@ ${cue.text}`).join("\n\n")}
   }
   var askedLogins, hlsBrokenAccounts, accountStreamEndedAt;
   var init_live_format_resolve = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-format-resolve.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-format-resolve.ts"() {
       "use strict";
       init_live_tv_data();
       init_hls_playlist_proxy();
@@ -57238,7 +58017,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-logo-image.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-logo-image.tsx
   function drainLogoQueue() {
     while (activeLogoLoads < MAX_CONCURRENT_LOGO_LOADS && pendingLogoLoads.length > 0) {
       const next = pendingLogoLoads.shift();
@@ -57337,7 +58116,7 @@ ${cue.text}`).join("\n\n")}
   }
   var loadedLogoSrcs, pendingLogoLoads, activeLogoLoads, MAX_CONCURRENT_LOGO_LOADS;
   var init_live_tv_logo_image = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-logo-image.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-logo-image.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57350,7 +58129,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/intl-cache.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/intl-cache.ts
   function cachedDateTimeFormat(locale, options) {
     const key = `${Array.isArray(locale) ? locale.join(",") : locale ?? ""}|${JSON.stringify(options)}`;
     let formatter = formatters.get(key);
@@ -57370,7 +58149,7 @@ ${cue.text}`).join("\n\n")}
   }
   var formatters, CLOCK, clocks;
   var init_intl_cache = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/intl-cache.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/intl-cache.ts"() {
       "use strict";
       formatters = /* @__PURE__ */ new Map();
       CLOCK = { hour: "2-digit", minute: "2-digit" };
@@ -57378,7 +58157,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-ui.tsx
   function initialsOf(name) {
     const words2 = name.trim().split(/\s+/).filter(Boolean);
     const letters = words2.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "");
@@ -57595,7 +58374,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LT, surfaceCard;
   var init_live_tv_ui = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-ui.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-ui.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -57636,7 +58415,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useInSceneBox.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useInSceneBox.ts
   function useInSceneBox(ref) {
     const [inBox, setInBox] = useState(false);
     useEffect(() => {
@@ -57659,14 +58438,14 @@ ${cue.text}`).join("\n\n")}
     return inBox;
   }
   var init_useInSceneBox = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useInSceneBox.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useInSceneBox.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
   function useNarrowSurface(ref) {
     const [narrow, setNarrow] = useState(false);
     useEffect(() => {
@@ -57689,14 +58468,14 @@ ${cue.text}`).join("\n\n")}
     return narrow;
   }
   var init_useNarrowSurface = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useNarrowSurface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useNarrowSurface.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts
   function useSceneBoxScale() {
     const [scale, setScale] = useState(null);
     useEffect(() => {
@@ -57722,7 +58501,7 @@ ${cue.text}`).join("\n\n")}
     return scale;
   }
   var init_useSceneBoxScale = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useSceneBoxScale.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -57730,7 +58509,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-ui.tsx
   function dp(n) {
     return n;
   }
@@ -57979,7 +58758,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SCENE_TOP_INSET, TV2, cardStyle, USE_PLAYER_FRAMES, sw, svg, Icons;
   var init_tv_ui = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-ui.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-ui.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -58114,7 +58893,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-keyboard.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-keyboard.tsx
   function TvKeyboard({ value, onChange, onDone, initFocus }) {
     const { tt } = useTvText();
     const [symbols, setSymbols] = useState(false);
@@ -58140,7 +58919,7 @@ ${cue.text}`).join("\n\n")}
   }
   var LETTERS, SYMBOLS;
   var init_tv_keyboard = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-keyboard.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-keyboard.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -58152,7 +58931,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-text-entry.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-text-entry.tsx
   function isComposing(event2) {
     return event2.nativeEvent.isComposing === true || event2.keyCode === 229;
   }
@@ -58290,7 +59069,7 @@ ${cue.text}`).join("\n\n")}
     );
   }
   var init_tv_text_entry = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-text-entry.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-text-entry.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -58302,7 +59081,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-shell.tsx
   function encodeChannelParams(channel) {
     return {
       url: channel.url,
@@ -58314,17 +59093,17 @@ ${cue.text}`).join("\n\n")}
   }
   var LIVE_TV_BROWSE_PAGE_ID, LIVE_TV_SPORT_PAGE_ID;
   var init_live_tv_shell = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-shell.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-shell.tsx"() {
       "use strict";
       LIVE_TV_BROWSE_PAGE_ID = "live-tv-browse";
       LIVE_TV_SPORT_PAGE_ID = "live-tv-sport";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts
   var MT, ellipsis2, clamp22, sectionLabel;
   var init_mobile_tokens = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-tokens.ts"() {
       "use strict";
       MT = {
         // Live TV:s färgval (Jerry 2026-10-31: "TV:ns färgschema är mycket bättre"):
@@ -58413,7 +59192,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx
   function MobileSheet({ title, subtitle, art, body, list, items: items2, onClose, pushLayer, testId, header, footer, activeKey }) {
     const { tt } = useTvText();
     const onCloseRef = useRef(onClose);
@@ -58490,7 +59269,7 @@ ${cue.text}`).join("\n\n")}
     ] });
   }
   var init_mobile_sheet = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-sheet.tsx"() {
       "use strict";
       init_react_shim();
       init_tv_ui();
@@ -58500,10 +59279,10 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx
   var svg2, MIcons;
   var init_mobile_icons = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-icons.tsx"() {
       "use strict";
       init_react_shim();
       init_jsx_runtime_shim();
@@ -58595,19 +59374,19 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx
   function MobileToggle({ on }) {
     return /* @__PURE__ */ jsx("span", { "data-on": on ? "1" : "0", style: { width: 44, height: 26, borderRadius: 999, background: on ? MT.acc : MT.s16, position: "relative", display: "inline-block", flexShrink: 0 }, children: /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: "#fff", transition: "left 120ms" } }) });
   }
   var init_mobile_toggle = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-toggle.tsx"() {
       "use strict";
       init_mobile_tokens();
       init_jsx_runtime_shim();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/api-sports.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/api-sports.ts
   function venueImageUrl(id) {
     const n = num2(id);
     return n != null && n > 0 ? `${API_SPORTS_MEDIA}/football/venues/${n}.png` : null;
@@ -58722,7 +59501,7 @@ ${cue.text}`).join("\n\n")}
   }
   var API_SPORTS_REGISTER_URL, COVERED, FOOTBALL_STATUS, GAMES_STATUS, PERIOD_OFFSET, arr, resp, num2, API_SPORTS_MEDIA, str, enc, parseFixture, fixtures, lineupEntry, apiSports;
   var init_api_sports = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/api-sports.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/api-sports.ts"() {
       "use strict";
       API_SPORTS_REGISTER_URL = "https://dashboard.api-football.com/register";
       COVERED = /* @__PURE__ */ new Set(["football", "hockey", "basketball", "handball"]);
@@ -58864,7 +59643,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/thesportsdb.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/thesportsdb.ts
   function utc(ts, date, time) {
     const raw = str2(ts);
     if (raw) return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`);
@@ -58919,7 +59698,7 @@ ${cue.text}`).join("\n\n")}
   }
   var THESPORTSDB_PRICING_URL, SPORTS, arr2, num3, str2, enc2, side, theSportsDb;
   var init_thesportsdb = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/thesportsdb.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/thesportsdb.ts"() {
       "use strict";
       THESPORTSDB_PRICING_URL = "https://www.thesportsdb.com/pricing";
       SPORTS = {
@@ -59014,7 +59793,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sportapi.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sportapi.ts
   function sportApiMinute(v) {
     if (typeof v === "number" && Number.isFinite(v)) return { minute: v, extra: null };
     const m = /^\s*(\d+)(?:\s*\+\s*(\d+))?/.exec(String(v ?? ""));
@@ -59106,7 +59885,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORTAPI_REGISTER_URL, ESPN_CREST, arr3, num4, str3, enc3, foldTeamKey, STATUS, side2, STAT_LABELS, listOf, okBody, sportApi;
   var init_sportapi = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sportapi.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sportapi.ts"() {
       "use strict";
       SPORTAPI_REGISTER_URL = "https://sportapi.ai/pricing";
       ESPN_CREST = "https://a.espncdn.com/i/teamlogos/soccer/500";
@@ -59218,7 +59997,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/day-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/day-plan.ts
   function planKey(c) {
     return c.kind === "day" ? `day|${c.sport}|${c.date}` : `standings|${c.sport}|${c.leagueId}|${c.season}`;
   }
@@ -59273,13 +60052,13 @@ ${cue.text}`).join("\n\n")}
     return { today, yesterday: shift(-1), tomorrow: shift(1), dayEndMs };
   }
   var init_day_plan = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/day-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/day-plan.ts"() {
       "use strict";
       init_intl_cache();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/espn.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/espn.ts
   function espnRecent(sport, slug, date, tz2) {
     if (!pathOf(sport, slug)) return { requests: [], parse: () => [] };
     const end = localDay(date, tz2).start;
@@ -59465,7 +60244,7 @@ ${cue.text}`).join("\n\n")}
   }
   var ESPN_LEAGUES, ESPN_SLUG_BY_LEAGUE, ymdLocal, LIVE_FALLBACK, SPORT_PATH, SLUG_PATH, pathOf, arr4, num5, str4, ymd2, leaguesToday, focus, boards, scoreboard, STAT, covered, espn;
   var init_espn = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/espn.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/espn.ts"() {
       "use strict";
       init_day_plan();
       ESPN_LEAGUES = {
@@ -59599,7 +60378,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/providers.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/providers.ts
   function providerFor(id) {
     return id === "thesportsdb" ? theSportsDb : id === "sportapi" ? sportApi : id === "espn" ? espn : apiSports;
   }
@@ -59620,7 +60399,7 @@ ${cue.text}`).join("\n\n")}
   }
   var PROVIDER_IDS, KEYLESS_IDS, ALL_IDS, PROVIDER_LABEL, isKeyless;
   var init_providers = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/providers.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/providers.ts"() {
       "use strict";
       init_api_sports();
       init_thesportsdb();
@@ -59634,7 +60413,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-fetch.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-fetch.ts
   function sportFetchUrl(provider, req, mode) {
     const params = new URLSearchParams({ provider, sport: req.sport, path: req.path, ttl: String(req.ttlS), mode });
     if (req.finalAfter != null) params.set("finalAfter", String(req.finalAfter));
@@ -59676,7 +60455,7 @@ ${cue.text}`).join("\n\n")}
   }
   var SPORT_KEY_HEADER, FAILED;
   var init_sport_fetch = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-fetch.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-fetch.ts"() {
       "use strict";
       "use client";
       SPORT_KEY_HEADER = "x-lumio-sport-key";
@@ -59684,7 +60463,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-direct.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-direct.ts
   function remember2(key, data, at, final) {
     cache9.delete(key);
     cache9.set(key, { data, at, final });
@@ -59737,7 +60516,7 @@ ${cue.text}`).join("\n\n")}
   }
   var BASES, MAX_ENTRIES7, cache9, inflight14, result;
   var init_sport_direct = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-direct.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-direct.ts"() {
       "use strict";
       "use client";
       BASES = {
@@ -59750,7 +60529,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/budget.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/budget.ts
   function pooled(items2, limit, run3) {
     let active5 = 0;
     const queue3 = [];
@@ -59772,7 +60551,7 @@ ${cue.text}`).join("\n\n")}
   }
   var RETRY_MS2, KEYLESS_PARALLEL, DAY_MS, unknownQuota, Budget;
   var init_budget2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/budget.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/budget.ts"() {
       "use strict";
       "use client";
       init_sport_fetch();
@@ -60032,7 +60811,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-flow.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-flow.ts
   function cleanKey(raw) {
     const key = raw.replace(/\s+/g, "");
     return /^[A-Za-z0-9_-]{3,128}$/.test(key) ? key : null;
@@ -60067,7 +60846,7 @@ ${cue.text}`).join("\n\n")}
     removeProviderKey(provider ?? getSportSettings().provider);
   }
   var init_key_flow = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-flow.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-flow.ts"() {
       "use strict";
       "use client";
       init_budget2();
@@ -60076,7 +60855,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-handoff.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-handoff.ts
   async function startKeyHandoff() {
     try {
       const res = await fetch(BASE2, { method: "POST" });
@@ -60148,7 +60927,7 @@ ${cue.text}`).join("\n\n")}
   }
   var BASE2, POLL_MS3;
   var init_key_handoff = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-handoff.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-handoff.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60157,7 +60936,7 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/router.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/router.ts
   function lacksLiveData(f, now2) {
     return (f.status === "live" || f.status === "ht") && f.score == null && f.minute == null && now2 - f.kickoff >= NO_LIVE_GRACE_MS;
   }
@@ -60181,7 +60960,7 @@ ${cue.text}`).join("\n\n")}
   }
   var keylessSources, FALL_THROUGH, NO_LIVE_GRACE_MS, SportRouter, current3, budgets;
   var init_router = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/router.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/router.ts"() {
       "use strict";
       "use client";
       init_budget2();
@@ -60398,10 +61177,10 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/surface.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/surface.ts
   var sportBg, SPORT_CARD_BG, SPORT_PANEL_BG, sportSurface2, sportCardStyle, SPORT_DRAWER_PADDING, sportDrawerStyle, SPORT_SOLID_BG, sportStackedStyle, focusAttr, ACC2, TINT2, ON, F, ROW_DECL, SPORT_FOCUS_CSS;
   var init_surface = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/surface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/surface.ts"() {
       "use strict";
       init_tv_ui();
       sportBg = (fallback2) => `var(--sport-card-bg, ${fallback2})`;
@@ -60453,7 +61232,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-card.tsx
   function KeyCard({ variant, onDone, pushLayer, provider: fixed2, current: current6, onRemove }) {
     const { tt } = useTvText();
     const tv = useTvMode();
@@ -60549,7 +61328,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SPORT_NAMES, SIGNUP;
   var init_key_card = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-card.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-card.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60577,7 +61356,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/rate-line.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/rate-line.ts
   function svOrdinal(n) {
     const last2 = n % 10;
     const lastTwo = n % 100;
@@ -60619,17 +61398,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { text: `${head}${left}${via}`, showPaidLink: s.provider === "api-sports" && !s.paid };
   }
   var init_rate_line = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/rate-line.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/rate-line.ts"() {
       "use strict";
       init_providers();
       init_lang();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/event-index.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/event-index.ts
   var WINDOW_MS, fold, aliasKey, EventIndex;
   var init_event_index = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/event-index.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/event-index.ts"() {
       "use strict";
       init_sport_store();
       WINDOW_MS = 15 * 6e4;
@@ -60689,7 +61468,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/live-poller.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/live-poller.ts
   function emitDemand() {
     for (const cb of [...demandListeners]) cb();
   }
@@ -60819,7 +61598,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var demand, demandListeners, defaultVisible, defaultOnVisibility;
   var init_live_poller = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/live-poller.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/live-poller.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60835,7 +61614,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/goal-events.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/goal-events.ts
   function diffGoals(prev, next, now2, keyOf2 = (f) => f.id) {
     const out = [];
     for (const f of next) {
@@ -60872,13 +61651,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var listeners18;
   var init_goal_events = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/goal-events.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/goal-events.ts"() {
       "use strict";
       listeners18 = /* @__PURE__ */ new Set();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-epg.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-epg.ts
   function localDayKey(ms2) {
     const d = new Date(ms2);
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -60967,7 +61746,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var pad2, SportEndpointMissing, TTL_MS2, cache10;
   var init_sport_epg = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-epg.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-epg.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -60985,7 +61764,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/merge.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/merge.ts
   function fixtureMatchKey(f) {
     return `fx:${f.provider}:${f.id}`;
   }
@@ -61119,7 +61898,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TWO_HOURS, REPLAY_GAP, REPLAY_LOOKBACK, STATUS2, phaseOf, fixtureKeys, TeamIndex, fitsTeams;
   var init_merge = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/merge.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/merge.ts"() {
       "use strict";
       init_sport_day_model();
       init_sport_store();
@@ -61152,7 +61931,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-link.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-link.ts
   async function linkFixtures(args) {
     if (args.fixtures.length === 0) return {};
     try {
@@ -61177,7 +61956,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
   var init_sport_link = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-link.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-link.ts"() {
       "use strict";
       "use client";
       init_live_tv_data();
@@ -61188,7 +61967,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/detail-fill.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/detail-fill.ts
   function sameTeam(a, b) {
     const x = words(a);
     const y = words(b);
@@ -61227,7 +62006,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var fold2, AFFIX, words, KICKOFF_SLACK_MS, flipStat, flipLineup, lacksDetail;
   var init_detail_fill = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/detail-fill.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/detail-fill.ts"() {
       "use strict";
       fold2 = (name) => name.replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       AFFIX = /* @__PURE__ */ new Set(["fc", "cf", "afc", "sc", "ac", "ssc", "fk", "sk", "if", "ik", "bk", "ff", "cd", "ud", "sv", "vfb", "vfl", "tsg", "rc", "as", "us", "club", "de"]);
@@ -61239,7 +62018,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/evening-plan.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/evening-plan.ts
   function getEveningPlan(now2 = Date.now()) {
     const raw = readPluginJson(LIVE_TV_PLUGIN_ID2, EVENING_PLAN_KEY, null);
     return Array.isArray(raw) ? raw.filter((e) => e && typeof e.start === "number" && e.start + KEEP_MS > now2) : [];
@@ -61281,7 +62060,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var EVENING_PLAN_KEY, KEEP_MS, SLACK_MS, write12;
   var init_evening_plan = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/evening-plan.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/evening-plan.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -61295,7 +62074,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/spoiler.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/spoiler.ts
   function spoilerKey(m) {
     if (m.rerun) {
       const f = m.replayOf?.fixture;
@@ -61380,7 +62159,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SPOILER_KEEP_MS, REVEAL_TV_MS, SPOILER_TV_KEY, protectedUntil, phoneReveals, listeners19, emit9;
   var init_spoiler = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/spoiler.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/spoiler.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -61398,7 +62177,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/results-controller.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/results-controller.ts
   function currentResults() {
     const router = currentRouter();
     if (!router) {
@@ -61498,7 +62277,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TEN_MIN, TWO_HOURS2, LIVE_DETAIL_MS, FILL_REFRESH_MS, STANDINGS_MISS_MS, HISTORY_DAYS, ResultsController, current4, NO_KEY;
   var init_results_controller = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/results-controller.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/results-controller.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62037,7 +62816,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-ctx.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-ctx.ts
   function buildSportCtx(input) {
     const { model, nav, tt, overrides, reminders } = input;
     const plan = input.plan ?? [];
@@ -62152,7 +62931,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var KIND_KEYS, NOOP;
   var init_sport_ctx = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-ctx.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-ctx.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62178,7 +62957,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift-device.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift-device.ts
   function getTimeshiftOnDevice() {
     return readPluginJson(LIVE_TV_PLUGIN_ID2, TIMESHIFT_DEVICE_KEY, false) === true;
   }
@@ -62192,7 +62971,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TIMESHIFT_DEVICE_KEY;
   var init_timeshift_device = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift-device.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift-device.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -62201,7 +62980,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/schedule-cache.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/schedule-cache.ts
   function queueBatch(listId, keys2, from, to) {
     const id = `${epgStoreId(listId)}|${from}|${to}`;
     let batch = batches.get(id);
@@ -62306,13 +63085,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
     return merged;
   }
+  function invalidateSchedules() {
+    cache11.clear();
+    inflight15.clear();
+  }
   function hourWindow(nowMs, hoursBack, hoursAhead) {
     const anchor = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
     return { from: anchor - Math.max(0, hoursBack) * HOUR_MS, to: anchor + Math.max(1, hoursAhead) * HOUR_MS };
   }
   var TTL_MS3, MAX_ENTRIES8, cache11, batches, inflight15, HOUR_MS;
   var init_schedule_cache = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/schedule-cache.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/schedule-cache.ts"() {
       "use strict";
       "use client";
       init_index_client();
@@ -62327,7 +63110,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/lookup.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/lookup.ts
   function findCurrentIndex(programmes, now2) {
     let lo = 0;
     let hi = programmes.length - 1;
@@ -62356,17 +63139,27 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var EMPTY7;
   var init_lookup2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/lookup.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/lookup.ts"() {
       "use strict";
       EMPTY7 = { now: null, next: null, later: null };
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useSchedules.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useSchedules.ts
   function useSchedules(channels, from, to, listId = LIVE_TV_GLOBAL_EPG_ID) {
     const keys2 = useMemo(() => [...new Set(channels.map((channel) => channelKey(channel)))], [channels]);
     const keysId = keys2.join(",");
     const [state4, setState] = useState(() => ({ schedules: EMPTY9, loading: false }));
+    const [refreshGen, setRefreshGen] = useState(0);
+    useEffect(() => {
+      if (typeof window === "undefined") return;
+      const onRefreshed = () => {
+        invalidateSchedules();
+        setRefreshGen((gen) => gen + 1);
+      };
+      window.addEventListener(EPG_REFRESHED_EVENT, onRefreshed);
+      return () => window.removeEventListener(EPG_REFRESHED_EVENT, onRefreshed);
+    }, []);
     useEffect(() => {
       if (!listId || keys2.length === 0 || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
         setState({ schedules: EMPTY9, loading: false });
@@ -62387,12 +63180,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return () => {
         live2 = false;
       };
-    }, [listId, keysId, from, to]);
+    }, [listId, keysId, from, to, refreshGen]);
     return state4;
   }
   var EMPTY9;
   var init_useSchedules = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useSchedules.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useSchedules.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62402,7 +63195,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift.ts
   function timeshiftModel(a) {
     const { range, timePos, slackS = LIVE_EDGE_SLACK_S } = a;
     if (!range || !(range.end > range.start)) return { available: false, behindMs: 0, fraction: 1, atLive: true };
@@ -62443,7 +63236,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var LIVE_EDGE_SLACK_S, LIVE_EDGE_SLACK_S_HLS, TIMESHIFT_API;
   var init_timeshift = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift.ts"() {
       "use strict";
       init_tv_settings_store();
       LIVE_EDGE_SLACK_S = 3;
@@ -62452,7 +63245,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift-session.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift-session.ts
   async function createTimeshiftSession(url, minutes) {
     try {
       const res = await fetch(TIMESHIFT_SESSION_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, minutes }) });
@@ -62507,7 +63300,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TIMESHIFT_SESSION_API, HEARTBEAT_MS, HEARTBEAT_WARMUP_MS, HEARTBEAT_WARMUP_MAX_MS;
   var init_timeshift_session = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/timeshift-session.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/timeshift-session.ts"() {
       "use strict";
       TIMESHIFT_SESSION_API = "/api/live-tv/timeshift/session";
       HEARTBEAT_MS = 15e3;
@@ -62516,7 +63309,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/kids.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/kids.ts
   function kidsLiveTvState() {
     if (typeof isKidsProfileActive !== "function" || !isKidsProfileActive()) return "ok";
     if (typeof getKidsSettings === "function" && !getKidsSettings().liveTv) return "off";
@@ -62562,7 +63355,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var KIDS_PLAYER_OPEN_EVENT2, KIDS_TIME_UP_EVENT2, RECHECK_TIME_UP_MS, seq2;
   var init_kids = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/kids.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/kids.ts"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -62573,7 +63366,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/kids-gate.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/kids-gate.tsx
   function KidsLiveTvNotice({ state: state4, onClose, overlay }) {
     const { tt } = useTvText();
     const buttonRef = useRef(null);
@@ -62632,7 +63425,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var import_react_dom9;
   var init_kids_gate = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/kids-gate.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/kids-gate.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -62643,7 +63436,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/couch-channel-player.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/couch-channel-player.ts
   function channelSnapshot(a) {
     return {
       kind: "channel",
@@ -62675,12 +63468,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
   var init_couch_channel_player = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/couch-channel-player.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/couch-channel-player.ts"() {
       "use strict";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hls-recovery.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hls-recovery.ts
   function nextRecoveryStep(failures) {
     if (failures >= HLS_REOPEN_BACKOFF_MS.length) return { kind: "fallback-ts" };
     return { kind: "reopen", delayMs: HLS_REOPEN_BACKOFF_MS[Math.max(0, failures)], attempt: Math.max(0, failures) + 1 };
@@ -62701,7 +63494,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HLS_STALL_MS, HLS_REOPEN_BACKOFF_MS, HLS_RECOVERY_RESET_MS, RECENT_ACCOUNT_SESSION_MS, HLS_DEMUXER_LAVF_O, HLS_DEMUXER_LAVF_O_PROXIED;
   var init_hls_recovery = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hls-recovery.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hls-recovery.ts"() {
       "use strict";
       HLS_STALL_MS = 8e3;
       HLS_REOPEN_BACKOFF_MS = [3e3, 6e3, 12e3];
@@ -62712,7 +63505,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts
   function useHtmlVideoPlayer(enabled, videoRef) {
     const [timePos, setTimePos] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -62861,13 +63654,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
   var init_useHtmlVideoPlayer = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useHtmlVideoPlayer.ts"() {
       "use strict";
       init_react_shim();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useOrientation.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useOrientation.ts
   function read14() {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "portrait";
     return window.matchMedia(QUERY).matches ? "landscape" : "portrait";
@@ -62886,14 +63679,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var QUERY;
   var init_useOrientation = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useOrientation.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useOrientation.ts"() {
       "use strict";
       init_react_shim();
       QUERY = "(orientation: landscape)";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useWakeLock.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useWakeLock.ts
   function wakeLockOf() {
     if (typeof navigator === "undefined") return null;
     const candidate = navigator.wakeLock;
@@ -62942,13 +63735,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [active5]);
   }
   var init_useWakeLock = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useWakeLock.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useWakeLock.ts"() {
       "use strict";
       init_react_shim();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-playback-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-playback-fallback.ts
   function hostProxyUrl(origin, url) {
     return `${origin}/api/m3u?stream=${encodeURIComponent(url)}`;
   }
@@ -62959,13 +63752,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HOST_PROXY_MIME;
   var init_live_tv_playback_fallback = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-playback-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-playback-fallback.ts"() {
       "use strict";
       HOST_PROXY_MIME = "application/x-mpegURL";
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
   function MobileLogo({ channel, width, height, radius = 8, frame = true }) {
     const [frameFailed, setFrameFailed] = useState(false);
     const [logoFailed, setLogoFailed] = useState(false);
@@ -62985,7 +63778,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: 13, fontWeight: 600, color: MT.dim, letterSpacing: "0.04em" }, children: initialsOf(channel.name) }) });
   }
   var init_mobile_logo = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
       "use strict";
       init_react_shim();
       init_plugin_sdk();
@@ -62998,7 +63791,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
   function MobileChannelRow({ channel, number, now: now2, nowMs, locale, pinned = false, locked = false, variant = "guide", noProgrammeLabel, onPress, onLongPress, init, testId = "mobile-channel-row" }) {
     const { tt } = useTvText();
     const logo = variant === "zap" ? { w: 48, h: 32 } : { w: 56, h: 38 };
@@ -63045,7 +63838,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var twoLines;
   var init_mobile_channel_row = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
       "use strict";
       init_live_tv_ui();
       init_live_tv_model();
@@ -63061,7 +63854,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/score-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/score-model.ts
   function scoreHidden(m, now2 = Date.now()) {
     if (!spoilerProtected(m, now2)) return false;
     return hiddenOnTv(m, now2, getSportSettings());
@@ -63114,7 +63907,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return f.crest ?? null;
   }
   var init_score_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/score-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/score-model.ts"() {
       "use strict";
       init_sport_store();
       init_spoiler();
@@ -63122,7 +63915,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-icons.tsx
   function SportIcon({ kind, size }) {
     switch (kind) {
       case "football":
@@ -63143,7 +63936,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var sw2, svg3, SportIcons;
   var init_sport_icons = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-icons.tsx"() {
       "use strict";
       init_react_shim();
       init_tv_ui();
@@ -63220,7 +64013,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-score.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-score.tsx
   function MatchScore({ match, size = "card", px }) {
     const blink = useGoalBlink(match);
     useSpoilerVersion();
@@ -63271,7 +64064,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SCORE_SIZE, BLINK_MS;
   var init_sport_score = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-score.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-score.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63290,15 +64083,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-icons.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-icons.tsx
   var init_sport_icons2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-icons.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-icons.tsx"() {
       "use strict";
       init_sport_icons();
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/crest.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/crest.tsx
   function Crest({ name, colorKey, size = dp(56), src }) {
     const [broken, setBroken] = useState(false);
     const url = src && !broken ? getPluginHttpAssetUrl("/api/m3u-logo", src) : null;
@@ -63308,7 +64101,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("span", { "data-crest": "", "aria-hidden": "true", style: { width: size, height: size, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: crestColor(colorKey), color: "#fff", fontSize: Math.round(size * 0.32), fontWeight: 700, boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.18)" }, children: crestText(name) });
   }
   var init_crest = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/crest.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/crest.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63320,7 +64113,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-parts.tsx
   function LeagueDot({ leagueKey, size = dp(12) }) {
     return /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: size, height: size, borderRadius: dp(3), background: leagueColor(leagueKey), flexShrink: 0 } });
   }
@@ -63399,7 +64192,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var ellipsis3, overline, sectionTitle, primaryBtn, secondaryBtn, GRID_MIN_CARD;
   var init_sport_parts = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63438,7 +64231,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-sport.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-sport.tsx
   function multiviewFor(keys2) {
     const picked = keys2.slice(0, MAX_PICK);
     const layout = picked.length <= 2 ? 2 : picked.length === 3 ? 3 : 4;
@@ -63629,7 +64422,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var MAX_PICK, NO_MATCHES, PLAYER_SPORT_DELAY_MS, shortLabel;
   var init_player_sport = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-sport.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-sport.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63654,7 +64447,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/results-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/results-model.ts
   function groupResults(matches, filter, follows = []) {
     const eligible = matches.filter((m) => m.coverage === "full" && m.fixture?.leagueId);
     const isFollowed = (m) => followState(m, follows).any;
@@ -63681,7 +64474,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var isLive, isMine, FORM_COLOR;
   var init_results_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/results-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/results-model.ts"() {
       "use strict";
       init_sport_day_model();
       isLive = (m) => m.status === "live";
@@ -63690,7 +64483,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/league-jump.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/league-jump.ts
   function foldText(s) {
     return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   }
@@ -63750,7 +64543,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var YOUR_LEAGUES_MAX, TOP_LEAGUES_MAX, OPEN_COUNTRIES, HOME_COUNTRIES, isHomeCountry, byCount;
   var init_league_jump = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/league-jump.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/league-jump.ts"() {
       "use strict";
       init_merge();
       init_sport_day_model();
@@ -63763,7 +64556,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
   function sectionTarget(key, current6 = "sport") {
     return key === current6 ? null : key;
   }
@@ -63807,7 +64600,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var PHONE_SECTIONS, watchable;
   var init_phone_sport_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
       "use strict";
       init_sport_day_model();
       init_results_model();
@@ -63823,7 +64616,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
   function usePhonePlatform() {
     return phonePlatform(typeof navigator === "undefined" ? "" : navigator.userAgent || "", isAndroidTauriEnv);
   }
@@ -63887,7 +64680,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SHEET_BG, sheetTitle, overline2;
   var init_phone_sport_sheet = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63902,7 +64695,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
   function Row2({ entry, on, showCountry, sportLabel: sportLabel2, onPick }) {
     const sub = [showCountry ? entry.country : null, sportLabel2].filter(Boolean).join(" \xB7 ");
     return /* @__PURE__ */ jsxs(SheetRow, { testId: `phone-league-row-${entry.key}`, on, height: 50, onPress: onPick, children: [
@@ -63968,7 +64761,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var dot;
   var init_sport_league_sheet_phone = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -63982,7 +64775,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
   function PhoneTeamCrest({ name, colorKey, src, size }) {
     return /* @__PURE__ */ jsx(Crest, { name, colorKey: colorKey ?? name, src, size });
   }
@@ -64059,7 +64852,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var P, cardStyle2, svg4, PIcons;
   var init_phone_sport_parts = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64142,7 +64935,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
   function PhoneCrest({ name, src, size = 22 }) {
     return /* @__PURE__ */ jsx(Crest, { name, colorKey: name, src, size });
   }
@@ -64311,7 +65104,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   var init_sport_results_phone = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64335,7 +65128,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
   function PhoneMatchList({ sport, currentKey, nowMs, locale, picked, onTogglePick, onDone }) {
     const { tt } = useTvText();
     const groups = playerMatchGroups(sport.matches, currentKey, nowMs);
@@ -64373,7 +65166,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] }, g.start ?? "now")) });
   }
   var init_player_matches_phone = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
       "use strict";
       "use client";
       init_live_tv_ui();
@@ -64389,7 +65182,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/use-channel-recording.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/use-channel-recording.ts
   function recordingErrorFrom(e) {
     if (isSupporterRequired(e)) return { kind: "supporter" };
     if (e instanceof RecordRequestError && e.status === 507) {
@@ -64443,7 +65236,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var RECORD_ERROR_MS;
   var init_use_channel_recording = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/use-channel-recording.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/use-channel-recording.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64457,7 +65250,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/recording-error-note.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/recording-error-note.tsx
   function RecordingErrorNote({ error, ps, tt, onOpenSupporter }) {
     if (error.kind === "supporter") return /* @__PURE__ */ jsx(PlusLockedNote, { ps, tt, onOpenSupporter });
     const text4 = error.kind === "noSpace" ? tt("recNoSpace", { free: formatBytes(error.freeBytes, "en"), keep: formatBytes(error.keepFreeBytes, "en") }) : tt("recStartFailed");
@@ -64471,7 +65264,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
   var init_recording_error_note = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/recording-error-note.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/recording-error-note.tsx"() {
       "use strict";
       "use client";
       init_recordings();
@@ -64480,7 +65273,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
   function phoneBarHeight(large) {
     return `calc(${large ? 76 : 60}px + ${SAFE_TOP_INSET})`;
   }
@@ -64746,7 +65539,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var PHONE_STAGE_BOX, SAFE_TOP_INSET, ZAP_WINDOW, noLayer2, SAFE_SIDE_L, SAFE_SIDE_R;
   var init_player_chrome_phone = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64778,7 +65571,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/presence.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/presence.ts
   function sync() {
     const want = seen.size > 0;
     if (want && !release) release = acquirePollDemand("couch");
@@ -64809,7 +65602,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var PRESENCE_TTL_MS, seen, listeners21, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
   var init_presence = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/presence.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/presence.ts"() {
       "use strict";
       init_live_poller();
       PRESENCE_TTL_MS = 6e4;
@@ -64822,7 +65615,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
   function useHidden(match) {
     useSpoilerVersion();
     return scoreHidden(match);
@@ -64884,7 +65677,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var ellipsis4;
   var init_player_replay_badge = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -64904,7 +65697,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
   function playerScale(isTv) {
     return (n) => isTv ? Math.round(n * 1.4) : n;
   }
@@ -65276,7 +66069,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var FAV_WINDOW, DAY_MS2, VOLUME_STEP, stroke, CtlIcon, PlayIcon, PauseIcon, FullscreenIcon, ExitFullscreenIcon, GuideIcon, SpeakerOn, SpeakerOff, AspectIcon, CloseIcon;
   var init_player_chrome_parts = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65322,7 +66115,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/use-remote-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/use-remote-keys.ts
   function dispatchRemoteAction(action) {
     const event2 = new CustomEvent(REMOTE_ACTION_EVENT, { detail: { action }, cancelable: true });
     window.dispatchEvent(event2);
@@ -65400,7 +66193,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var REMOTE_ACTION_EVENT, REMOTE_MEDIA_EVENT;
   var init_use_remote_keys = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/use-remote-keys.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/use-remote-keys.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65411,7 +66204,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
   function TvPlayerChrome(props) {
     if (props.tv.phone) {
       const { phoneLandscape, ...rest } = props;
@@ -65681,7 +66474,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
   var init_tv_player_chrome = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65702,7 +66495,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx
   function PlayerGoalOverlay({ channelKey: channelKey2, onJump }) {
     const { tt } = useTvText();
     const controller2 = useResultsController();
@@ -65737,7 +66530,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var SHOW_MS;
   var init_player_goal_overlay = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/player-goal-overlay.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65755,7 +66548,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stream-fallback-prompt.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stream-fallback-prompt.tsx
   function StreamFallbackPrompt({ target: target2, seconds: seconds2 = FALLBACK_COUNTDOWN_S, onSwitch, onStay }) {
     const { tt } = useTvText();
     const auto = seconds2 > 0;
@@ -65793,7 +66586,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var FALLBACK_COUNTDOWN_S;
   var init_stream_fallback_prompt = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stream-fallback-prompt.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stream-fallback-prompt.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -65804,7 +66597,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/rows-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/rows-model.ts
   function unique(matches) {
     const seen2 = /* @__PURE__ */ new Set();
     return matches.filter((m) => {
@@ -65889,7 +66682,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var HOUR2, WEEK_MS, ofSport, watchable2, byStart;
   var init_rows_model = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/rows-model.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/rows-model.ts"() {
       "use strict";
       init_live_tv_shell();
       init_score_model();
@@ -65904,7 +66697,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts
   function emit10() {
     for (const cb of [...listeners22]) cb();
   }
@@ -66060,7 +66853,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var REFRESH_MS, WEEK_DAYS, listeners22, weekWanted, snapshot, epg, links, linking, peeked, controller, cacheOwner, unsubs, timer4, generation3, seenLeagues, unbindController, subscribeDay, subscribeWeek, getSnapshot, leaguesPrimedAt;
   var init_rows_feed = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/rows-feed.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -66099,7 +66892,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/name-match.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/name-match.ts
   function foldDiacritics(text4) {
     return text4.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/đ/g, "d").replace(/ł/g, "l");
   }
@@ -66112,7 +66905,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var COUNTRY_TAG_RE, BRACKET_PREFIX_RE, COUNTRY_BARE_RE, QUALITY_RE, REGION_HINTS_RE, NON_ALNUM_RE, TVG_ID_SEPARATOR_RE, TVG_ID_QUALITY_SUFFIX_RE;
   var init_name_match2 = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/name-match.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/name-match.ts"() {
       "use strict";
       COUNTRY_TAG_RE = /\[[a-z]{2,4}\]/g;
       BRACKET_PREFIX_RE = /^\[[^\]]+\][._\s-]*/g;
@@ -66125,7 +66918,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stream-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stream-fallback.ts
   function stallStep(s, e) {
     if (e.type === "start") return { state: { startedAt: e.at, stallSince: null, stalls: [], fired: false }, trigger: false };
     const inGrace = (at) => at - s.startedAt < GRACE_MS;
@@ -66168,7 +66961,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var GRACE_MS, LONG_STALL_MS, STALL_WINDOW_MS, STALLS_TO_TRIGGER, initialStall, RANK, rankOf;
   var init_stream_fallback = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stream-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stream-fallback.ts"() {
       "use strict";
       init_name_match2();
       init_channel_overrides();
@@ -66184,7 +66977,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/use-stream-fallback.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/use-stream-fallback.ts
   function sportSourcesFor(key, matches, now2) {
     const m = matches.find((x) => x.start <= now2 && now2 < x.stop && x.sources.some((s) => s.channelKey === key));
     return m ? rankedSources(m, getOverrides()).map(sourceChannel) : [];
@@ -66235,7 +67028,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var TICK_MS2;
   var init_use_stream_fallback = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/use-stream-fallback.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/use-stream-fallback.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -66251,7 +67044,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/surface-cutouts.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/surface-cutouts.ts
   function same(a, b) {
     return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius;
   }
@@ -66311,7 +67104,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var cutouts, listeners23, snapshot2;
   var init_surface_cutouts = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -66321,7 +67114,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/video-surface.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/video-surface.ts
   function videoSurfaceCapabilities() {
     if (typeof host.createVideoSurface === "function" && typeof host.getVideoSurfaceCapabilities === "function") {
       const caps = host.getVideoSurfaceCapabilities();
@@ -66647,7 +67440,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var host, owner, ownerClose, hostSurfaces, waiters2, POSITIONED, NO_FRAME_RETRY_MS;
   var init_video_surface = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/video-surface.ts"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/video-surface.ts"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -66671,7 +67464,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-player.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-player.tsx
   var live_tv_player_exports = {};
   __export(live_tv_player_exports, {
     LiveTvPlayer: () => LiveTvPlayer,
@@ -67783,7 +68576,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var import_react_dom10, usePipAvailableSafe, MPV_STARTUP_TIMEOUT_MS, MPV_FIRST_ATTEMPT_TIMEOUT_MS;
   var init_live_tv_player = __esm({
-    "../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-player.tsx"() {
+    "../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-player.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
@@ -67825,7 +68618,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/index.ts
   var runtime_exports = {};
   __export(runtime_exports, {
     LiveTvBrowsePage: () => LiveTvBrowsePage,
@@ -67836,14 +68629,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_plugin_sdk();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-watches-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-watches-settings.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/settings-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/settings-ui.tsx
   init_react_shim();
   var import_react_dom8 = __toESM(require_react_dom(), 1);
   init_plugin_sdk();
@@ -68407,7 +69200,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return value.toLocaleString(locale);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hub-strings.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hub-strings.ts
   init_plugin_sdk();
   init_lang();
   var EN = {
@@ -69793,7 +70586,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-watches.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-watches.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_index_client();
@@ -70007,7 +70800,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-watches-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-watches-settings.tsx
   init_supporter();
   init_jsx_runtime_shim();
   function useEpgWatches() {
@@ -70085,7 +70878,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/display-metrics.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/display-metrics.ts
   function readDisplayMetrics() {
     if (typeof window === "undefined") return null;
     const visual = window.visualViewport;
@@ -70133,16 +70926,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return Math.abs(m.layoutWidth - m.visualWidth) > 1 || Math.abs(m.layoutHeight - m.visualHeight) > 1;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/list-import-flags.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/list-import-flags.ts
   init_live_tv_data();
   function recordListImportOutcome(listId, error) {
     replaceLiveTvLists(getLiveTvLists().map((list) => list.id === listId ? { ...list, needsReimport: Boolean(error), lastImportError: error } : list));
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/m3u-fetch-progress.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/m3u-fetch-progress.ts
   var IDLE = {
     status: "idle",
     current: 0,
@@ -70207,10 +71000,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return true;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-sources-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-sources-section.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useEpgStatus.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useEpgStatus.ts
   init_react_shim();
   init_live_tv_data();
   init_index_client();
@@ -70269,7 +71062,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { status, urls, refreshing, refresh: refresh2, reload };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg-sources-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg-sources-section.tsx
   init_jsx_runtime_shim();
   function formatRelative(ms2, locale) {
     if (!ms2) return null;
@@ -70361,14 +71154,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_react_shim();
   init_supporter();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/toast-center.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/toast-center.tsx
   init_react_shim();
   init_plugin_sdk();
   init_goal_alerts();
@@ -70590,7 +71383,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/plus-lock.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/plus-lock.ts
   init_supporter();
   init_tv_strings();
   function plusLockedTitleKey(feature) {
@@ -70612,7 +71405,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_playlist_title();
   init_live_tv_data();
   init_index_client();
@@ -70621,12 +71414,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_channel_locks();
   init_live_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useVodLibrary.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useVodLibrary.ts
   init_react_shim();
   init_vod_client();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/kids-vod.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/kids-vod.ts
   init_react_shim();
   init_plugin_sdk();
   function bridgeFn(name) {
@@ -70761,7 +71554,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return v;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useVodLibrary.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useVodLibrary.ts
   init_vod_category_filter();
   var PAGE_SIZE = 120;
   var IMPORT_POLL_MS = 2e3;
@@ -70968,7 +71761,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { items: visible, total: Math.max(visible.length, total - kidsHidden), known: known2, loading: loading2, loadingMore, error, hasMore, loadMore };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-data.ts
   init_plugin_sdk();
   init_live_tv_data();
   var VOD_MODE_DEFAULT = "link";
@@ -71055,12 +71848,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return true;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
   init_react_shim();
   init_plugin_sdk();
   init_vod_client();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-library-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-library-rows.ts
   init_live_tv_data();
   init_vod_library_map();
   function vodLibraryRows(sources, library) {
@@ -71084,7 +71877,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return scanning || row.importing;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-library-provider.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-library-provider.ts
   init_vod_client();
   init_vod_category_filter();
   init_live_tv_data();
@@ -71197,7 +71990,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   };
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useVodLibrarySources.ts
   function useVodLibrarySources() {
     const [sources, setSources] = useState([]);
     const [library, setLibrary] = useState(null);
@@ -71245,13 +72038,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { rows, scanning, progress: progress2, error, build, disabled };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv-settings-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv-settings-ui.tsx
   init_react_shim();
   init_tv_ui();
   init_jsx_runtime_shim();
@@ -71438,19 +72231,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_tv_strings();
   init_vod_client();
   init_vod_category_filter();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-category-apply.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-category-apply.ts
   init_plugin_sdk();
   init_vod_category_filter();
   init_vod_client();
   init_live_tv_data();
   init_vod_library_map();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-home.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-home.ts
   init_plugin_sdk();
   init_live_tv_shell();
   init_vod_library_map();
@@ -71490,7 +72283,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     lastRedirect = now2;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-category-apply.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-category-apply.ts
   var WAIT_LIMIT_MS = 15 * 6e4;
   var WAIT_STEP_MS = 2e3;
   var sleep3 = (ms2) => new Promise((resolve) => {
@@ -71550,7 +72343,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/picker-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/picker-panel.tsx
   init_tv_strings();
   init_react_shim();
   init_tv_ui();
@@ -71632,7 +72425,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("span", { "data-testid": `picker-check-${label}`, style: { ...box, color: TV2.acc, fontSize: dp(24) }, children: "\u2713" });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-categories-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_tv_ui();
   init_jsx_runtime_shim();
   function useVodCategoryDraft(source) {
@@ -72047,18 +72840,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return has;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-list-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-list-picker.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
   init_react_shim();
   init_live_tv_model();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-view-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-view-shared.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -72109,7 +72902,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/group-chips.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/group-chips.ts
   var MAX_GROUP_CHIPS = 12;
   var MORE_GROUPS = "__more_groups";
   var FAVS = "__favs";
@@ -72139,7 +72932,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return counts3;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-shared.tsx
   init_tv_settings_store();
   init_jsx_runtime_shim();
   function useDebouncedChannel(channel, ms2 = 300) {
@@ -72204,14 +72997,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     nownext: { width: gp(48), height: gp(30) }
   };
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-group-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-group-picker.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/group-sheet-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/group-sheet-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -72263,7 +73056,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-group-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-group-picker.tsx
   init_jsx_runtime_shim();
   var GROUP_PANEL_STEP = 40;
   var PREFETCH_ROWS = 5;
@@ -72361,7 +73154,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { open: () => setOpen(true), node };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-list-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-list-picker.tsx
   init_jsx_runtime_shim();
   function TvListPicker({ model, nav, title, selected, onToggle, onClose }) {
     const { tt } = useTvText();
@@ -72480,7 +73273,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-curation-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-curation-picker.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -72650,10 +73443,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/help-content.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/help-content.ts
   var en2 = [
     { id: "menu", title: "The channel menu", steps: [
       "Hold OK on a channel or programme to open its menu. On a computer, right-click or use the \u2026 button; on a phone, press and hold.",
@@ -72748,14 +73541,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return lang === "sv" ? sv : en2;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_epg_shift();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/phone-add-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/phone-add-panel.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/phone-form.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/phone-form.ts
   init_stalker_logins();
   init_react_shim();
   var BASE = "/api/phone-form";
@@ -72859,7 +73652,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/phone-add-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/phone-add-panel.tsx
   init_tv_ui();
   init_jsx_runtime_shim();
   function playlistPhoneSpec(tt, lang) {
@@ -72923,7 +73716,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/settings-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_stalker_logins();
   init_plugin_sdk();
   init_tv_ui();
@@ -73847,14 +74640,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_mobile_tokens();
   init_tv_ui();
   init_tv_strings();
   init_key_card();
   init_key_flow();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/key-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/key-model.ts
   init_key_flow();
   init_providers();
   init_sport_model();
@@ -73921,7 +74714,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return tt("sportKeyLeftPerSport", { list });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-key-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-key-settings.tsx
   init_providers();
   init_rate_line();
   init_results_controller();
@@ -74105,10 +74898,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_supporter();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/plus-lock-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/plus-lock-panel.tsx
   init_supporter();
   init_tv_strings();
   init_tv_ui();
@@ -74134,7 +74927,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_mobile_tokens();
@@ -74144,10 +74937,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_sport_ctx();
   init_sport_epg();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/backdrop.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/backdrop.ts
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/rail-tint.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/rail-tint.ts
   init_react_shim();
   var current5 = null;
   var listeners20 = /* @__PURE__ */ new Set();
@@ -74179,7 +74972,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return `linear-gradient(180deg, ${rgba2(t, 0.92)} 0%, ${rgba2(t, 0.8)} 55%, ${rgba2([12, 14, 18], 0.9)} 100%)`;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/backdrop.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/backdrop.ts
   init_plugin_sdk();
   init_router();
   init_sport_store();
@@ -74497,7 +75290,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { choice, onBroken, surface };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/backdrop-handoff.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/backdrop-handoff.ts
   init_react_shim();
   var BASE3 = "/api/live-tv/sport/backdrop-handoff";
   var POLL_MS4 = 2e3;
@@ -74563,7 +75356,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { url, expired, received, restart };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-backdrop-settings.tsx
   init_sport_store();
   init_jsx_runtime_shim();
   var SCOPES = ["all", ...BACKDROP_SPORTS];
@@ -74898,7 +75691,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-spoiler-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-spoiler-settings.tsx
   init_mobile_toggle();
   init_mobile_tokens();
   init_tv_ui();
@@ -74919,7 +75712,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx("div", { "data-testid": "sport-spoiler-settings", children: /* @__PURE__ */ jsx(LtRows, { children: /* @__PURE__ */ jsx(LtToggleRow, { testId: "sport-spoiler-toggle", label: tt("sportSpoilerSetting"), desc: tt("sportSpoilerSettingHint"), checked: on, onChange: (v) => setSportSettings({ spoilerReplays: v }) }) }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/xtream-login-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/xtream-login-section.tsx
   init_react_shim();
   init_live_tv_data();
   init_jsx_runtime_shim();
@@ -75087,7 +75880,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/stalker-login-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/stalker-login-section.tsx
   init_react_shim();
   init_stalker_logins();
   init_jsx_runtime_shim();
@@ -75281,10 +76074,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_stalker_logins();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-library-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-library-card.tsx
   init_tv_strings();
   init_react_shim();
   init_jsx_runtime_shim();
@@ -75332,7 +76125,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/category-curation-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/category-curation-panel.tsx
   init_react_shim();
   init_index_client();
   init_group_order();
@@ -75340,10 +76133,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_list_curation();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/playlist-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/playlist-card.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/server-categories.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/server-categories.tsx
   init_react_shim();
   init_live_tv_data();
   init_jsx_runtime_shim();
@@ -75448,7 +76241,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/playlist-card.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/playlist-card.tsx
   init_index_client();
   init_live_tv_data();
   init_live_format();
@@ -75643,7 +76436,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/category-curation-panel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/category-curation-panel.tsx
   init_tv_strings();
   init_jsx_runtime_shim();
   function cloneCuration(curation) {
@@ -75820,7 +76613,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv-settings-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv-settings-views.tsx
   init_react_shim();
   init_supporter();
   init_plugin_sdk();
@@ -75831,7 +76624,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_tv_settings_store();
   init_live_buffer();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-surface.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-surface.ts
   init_plugin_sdk();
   function liveBufferSupported() {
     return isDesktopTauri2() || isAndroidTauriEnv === true;
@@ -75849,7 +76642,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return "tl";
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recording-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recording-settings.tsx
   init_plugin_sdk();
   init_plugin_sdk();
   init_tv_ui();
@@ -76051,7 +76844,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv-settings-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv-settings-views.tsx
   init_start_view();
   init_index_client();
   init_group_order();
@@ -76557,13 +77350,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_tv_settings_store();
   init_live_buffer();
   init_start_view();
   init_v2_settings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/v2-tokens.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/v2-tokens.ts
   init_tv_ui();
   var V2 = {
     rail: "#222734",
@@ -76635,11 +77428,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var FOCUS_INSET = `inset 0 0 0 2px ${TV2.acc}, 0 0 24px ${TV2.accMix(35)}`;
   var FOCUS_BTN = `0 0 0 3px ${TV2.acc}, 0 0 26px ${TV2.accMix(42)}`;
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_group_order();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-rows-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-rows-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -76743,7 +77536,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-settings-section.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_jsx_runtime_shim();
   var HOME_OVERRIDE_PLUGIN_ID = "com.lumio.live-tv";
   function splitUrls(text4) {
@@ -77121,11 +77914,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_react_shim();
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-grid.tsx
   init_react_shim();
   init_playlist_title();
   init_plugin_sdk();
@@ -77134,15 +77927,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_live_tv_model();
   init_live_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/now-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/now-badge.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
   init_react_shim();
   init_schedule_cache();
   init_lookup2();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/auto-roll.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/auto-roll.ts
   function scheduleNextBoundary(data, onBoundary) {
     const target2 = data.now?.stop ?? data.next?.start ?? null;
     if (target2 === null) return () => {
@@ -77152,7 +77945,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return () => clearTimeout(timer5);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useEpgNowNextLater.ts
   init_live_tv_data();
   var EMPTY8 = { now: null, next: null, later: null };
   function useEpgNowNextLater(channel, listId, urls, enabled = true) {
@@ -77185,7 +77978,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return data;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/now-badge.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/now-badge.tsx
   init_react_shim();
   init_display_title();
   init_jsx_runtime_shim();
@@ -77219,7 +78012,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/results-pagination.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/results-pagination.tsx
   init_plugin_sdk();
   init_jsx_runtime_shim();
   function ResultsPagination2({ currentPage, totalPages, onPageChange }) {
@@ -77249,14 +78042,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-grid.tsx
   init_live_tv_data();
   init_index_client();
   init_live_tv_shell();
   init_tv_settings_store();
   init_group_order();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-player-props.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-player-props.ts
   init_live_tv_data();
   init_live_tv_model();
   function buildTvPlayerProps(args) {
@@ -77291,7 +78084,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return inside ? filterByGroup(model, category) : model.channels;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-multiview-store.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-multiview-store.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -77375,14 +78168,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-grid.tsx
   init_useSchedules();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/view-helpers.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/view-helpers.ts
   init_react_shim();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/catch-up.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/catch-up.ts
   init_live_tv_data();
   function channelSupportsCatchUp(channel) {
     const a = channel.archive;
@@ -77422,7 +78215,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return all.sort((left, right) => right.programme.start - left.programme.start).slice(0, limit);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/view-helpers.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/view-helpers.ts
   init_index_client();
   init_list_curation();
   init_live_tv_model();
@@ -77576,7 +78369,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-grid.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var rememberedChannelLogoSrcs = /* @__PURE__ */ new Map();
@@ -79090,13 +79883,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_live_tv_logo_image();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/now-next-later-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/now-next-later-row.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useEpgLoadStatus.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useEpgLoadStatus.ts
   init_react_shim();
   init_now_snapshot();
   function useEpgLoadStatus(listId, urls) {
@@ -79113,7 +79906,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return "loading";
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/now-next-later-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/now-next-later-row.tsx
   init_intl_cache();
   init_display_title();
   init_jsx_runtime_shim();
@@ -79177,7 +79970,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-home-override.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-home-override.tsx
   init_live_tv_data();
   init_live_tv_model();
   init_live_tv_shell();
@@ -79396,16 +80189,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/index.ts
   init_kids_gate();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_shell();
   init_reminders();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-alerts.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-alerts.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_reminders();
@@ -79553,10 +80346,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_display_title();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/recordings-notify.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/recordings-notify.ts
   init_recordings();
   var RECORDING_WATCH_ACTIVE_MS = 3e4;
   var RECORDING_WATCH_IDLE_MS = 5 * 6e4;
@@ -79602,7 +80395,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/live-tv-reminders-mount.tsx
   init_timeshift();
   init_recordings();
   init_tv_settings_store();
@@ -79693,14 +80486,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx(ToastCenter, {});
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_reminders();
   init_live_tv_shell();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/context.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/context.ts
   init_react_shim();
   var counts = /* @__PURE__ */ new Map();
   var listeners24 = /* @__PURE__ */ new Set();
@@ -79731,11 +80524,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/goals.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/goals.ts
   init_goal_alerts();
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/snapshot.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/snapshot.ts
   init_sport_day_model();
   init_score_model();
   var NOW_MAX = 40;
@@ -79846,7 +80639,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/goals.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/goals.ts
   init_spoiler();
   var GOAL_TTL_MS = 12e4;
   var GOAL_TOAST_MS = 8e3;
@@ -79908,7 +80701,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return goalAlertWanted(match, ctx.settings, ctx.follows, now2);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_goal_events();
   init_goal_alerts();
   init_results_controller();
@@ -79971,7 +80764,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return null;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -79981,7 +80774,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_sport_epg();
   init_sport_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/follow-search.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/follow-search.ts
   init_router();
   init_merge();
   var MIN_PROVIDER_QUERY = 3;
@@ -80026,12 +80819,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return res.filter((x) => x.kind === "team").map(({ kind: _k, sport: _s, ...t }) => t);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_sport_day_model();
   init_sport_ctx();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/follows.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/follows.ts
   init_merge();
   init_score_model();
   init_sport_day_model();
@@ -80122,7 +80915,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/commands.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/commands.ts
   init_live_tv_shell();
   init_sport_day_model();
   init_sport_model();
@@ -80130,7 +80923,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_presence();
   init_spoiler();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/tip.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/tip.ts
   init_sport_day_model();
   init_sport_epg();
   init_spoiler();
@@ -80191,7 +80984,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { status, spoilerTv };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/commands.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/commands.ts
   var isSport = (s) => SPORT_KINDS.includes(s);
   function playSource(d, s) {
     d.open({ pageId: LIVE_TV_SPORT_PAGE_ID, params: { view: "sport", autoplay: "1", ...encodeChannelParams(sourceChannel(s)) } });
@@ -80366,7 +81159,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/couch/sport-couch-mount.tsx
   init_presence();
   init_spoiler();
   init_jsx_runtime_shim();
@@ -80560,10 +81353,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return enabled && (present || watching) ? /* @__PURE__ */ jsx(SportCouchFeeder, { onChange: notify4, merge: present }) : null;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-type-scale.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-type-scale.ts
   var TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=tab-] { font-size:24px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f]:has(> span[style*="width: 28px"][style*="999px"]) { font-size:23px!important }
@@ -80674,13 +81467,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=library-card][data-fcur="1"] > div:first-child::after { content:"";position:absolute;inset:-4px;border:3px solid rgb(var(--accent-500));border-radius:15px;box-shadow:0 0 28px rgb(var(--accent-500) / .45);pointer-events:none;z-index:6 }
 `;
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_plugin_sdk();
   init_live_tv_data();
   init_live_tv_model();
   init_live_tv_shell();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/channel-detail.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/channel-detail.ts
   init_react_shim();
   init_live_tv_data();
   init_channel_locks();
@@ -80803,12 +81596,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_live_tv_ui();
   init_channel_locks();
   init_useNarrowSurface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/usePhoneSurface.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/usePhoneSurface.ts
   init_react_shim();
   init_plugin_sdk();
   function usePhoneSurface(ref) {
@@ -80833,7 +81626,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return phone;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useSwipeBack.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useSwipeBack.ts
   init_react_shim();
   init_plugin_sdk();
   var SWIPE_BACK_EDGE_PX = 32;
@@ -80885,11 +81678,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [onBack, enabled, tvMode]);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_tv_strings();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-rail.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-rail.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_settings_store();
@@ -81033,7 +81826,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return overlay ? /* @__PURE__ */ jsx("div", { "data-tv-rail-slot": "", style: { width: 0, flexShrink: 0, position: "relative", zIndex: 45 }, children: nav }) : nav;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-hold-affordance.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-hold-affordance.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_strings();
@@ -81162,10 +81955,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-zap.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-zap.ts
   function resolveZap(digits, favourites, channels) {
     const n = Number.parseInt(digits, 10);
     if (!Number.isFinite(n) || n <= 0) return null;
@@ -81209,7 +82002,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_use_remote_keys();
   init_tv_text_entry();
   init_channel_overrides();
@@ -81219,12 +82012,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_supporter();
   init_player_sport();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-data.ts
   init_react_shim();
   init_live_tv_model();
   init_useSchedules();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-spotlight.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-spotlight.ts
   init_live_tv_data();
   function shuffleWithSeed(items2, seed) {
     let a = seed >>> 0 || 1;
@@ -81272,7 +82065,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return out;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-data.ts
   var ALL_STEP = 40;
   var REPLAY_DAYS = 3;
   function useHubData(model, spotlightCount) {
@@ -81299,7 +82092,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { favourites, recent, spotlight, replays, filtered, shown, group, setGroup, visible, setVisible, epgStatus: epgStatus2 };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-classic.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-classic.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -81307,7 +82100,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/programme-actions.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/programme-actions.ts
   init_live_tv_data();
   init_live_tv_ui();
   init_reminders();
@@ -81416,7 +82209,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     nav.channelMenu(channel, element, extra);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/programme-art.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/programme-art.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -81624,7 +82417,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return { url: found.url };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tint.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tint.ts
   var NEUTRAL_TINT = "#2b3142";
   var hex = (n) => n.toString(16).padStart(2, "0");
   function useTint(imageUrl, enabled) {
@@ -81633,7 +82426,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return `#${hex(tone[0])}${hex(tone[1])}${hex(tone[2])}`;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/v2-ui.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/v2-ui.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_logo_image();
@@ -81699,7 +82492,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
 ` });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-shared.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-shared.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -81794,7 +82587,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-classic.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-classic.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var SPOTLIGHT_COUNT = 3;
@@ -81973,21 +82766,21 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
   init_reminders();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/types.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/types.ts
   var EPG_GENRES = ["sport", "movie", "series", "news", "kids", "documentary", "music", "entertainment"];
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -81996,7 +82789,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-pin.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-pin.tsx
   init_tv_ui();
   init_tv_strings();
   init_jsx_runtime_shim();
@@ -82096,7 +82889,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-nowsen-view.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var GUIDE_ROW_H = 76;
@@ -82320,10 +83113,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience-data.ts
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/epg/channel-genres.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/epg/channel-genres.ts
   init_name_match2();
   var IPTV_ORG_CHANNELS_URL = "https://iptv-org.github.io/api/channels.json";
   var GENRE_INDEX_STORAGE_KEY = "lumio-live-tv-genre-index-v1";
@@ -82487,7 +83280,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return shared;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience-data.ts
   init_supporter();
   init_live_tv_data();
   init_live_tv_model();
@@ -82747,7 +83540,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return useMemo(() => ({ ...built, genres }), [built, genres]);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience-nav.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience-nav.ts
   function xpInitial(rows) {
     return { zone: "hero", heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) };
   }
@@ -82806,7 +83599,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { ...s, row, cols };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/cutout-layer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/cutout-layer.tsx
   init_react_shim();
   init_surface_cutouts();
   init_jsx_runtime_shim();
@@ -82849,7 +83642,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/live-preview-art.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/live-preview-art.tsx
   init_react_shim();
   init_tv_ui();
   init_video_surface();
@@ -82899,7 +83692,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/hub-experience.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/hub-experience.tsx
   init_display_title();
   init_recently_added();
   init_jsx_runtime_shim();
@@ -83577,7 +84370,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -83588,7 +84381,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_tokens();
   init_mobile_icons();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-header.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-header.tsx
   init_use_large_text2();
   init_tv_ui();
   init_tv_strings();
@@ -83650,11 +84443,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_mobile_sheet();
   init_mobile_logo();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-chips.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-chips.tsx
   init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
@@ -83705,7 +84498,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
   init_display_title();
   init_recently_added();
   init_tv_settings_store();
@@ -83890,7 +84683,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-hub.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-hub.tsx
   init_jsx_runtime_shim();
   function TvHub(props) {
     if (props.phone) return /* @__PURE__ */ jsx(TvHubPhone, { ...props });
@@ -83898,7 +84691,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx(HubClassic, { ...props });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -83908,7 +84701,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_plugin_sdk();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-schedule-window.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-schedule-window.ts
   var MINUTE = 6e4;
   var WINDOW_MS2 = 2 * 60 * MINUTE;
   function scheduleWindow(nowMs) {
@@ -83933,12 +84726,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return Math.min(100, Math.max(0, (nowMs - win.start) / WINDOW_MS2 * 100));
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-preview.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-preview.tsx
   init_react_shim();
   init_tv_ui();
   init_video_surface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/surface-diagnostics.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/surface-diagnostics.ts
   init_surface_cutouts();
   function opaqueAt(x, y) {
     if (typeof document === "undefined" || typeof document.elementsFromPoint !== "function") return "ok\xE4nt";
@@ -83979,7 +84772,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-preview.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-preview.tsx
   init_jsx_runtime_shim();
   function TvPreview({ channel, enabled, live: live2, width, height, label, onOk, extra }) {
     const ref = useRef(null);
@@ -84021,7 +84814,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84030,7 +84823,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/list-tree.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/list-tree.ts
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84076,7 +84869,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { rows, channelsLoading };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
@@ -84085,14 +84878,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_icons();
   init_mobile_channel_row();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
   init_tv_strings();
   init_mobile_tokens();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-segment.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-segment.tsx
   init_use_large_text2();
   init_tv_ui();
   init_mobile_tokens();
@@ -84126,7 +84919,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
   init_mobile_channel_row();
   init_jsx_runtime_shim();
   function phoneGuideMode(stored) {
@@ -84194,7 +84987,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_jsx_runtime_shim();
   var GROUPS_PREVIEW = 6;
   var ROW_STEP2 = 40;
@@ -84327,7 +85120,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-playlists.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_GROUPS = 12;
@@ -84478,7 +85271,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84488,7 +85281,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/grid-rows.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/grid-rows.ts
   init_react_shim();
   init_live_tv_data();
   init_useSchedules();
@@ -84526,7 +85319,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { rows, withoutEpg, hasMore, schedulesLoading };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -84534,7 +85327,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/epg-grid-geometry.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/epg-grid-geometry.ts
   init_live_tv_model();
   init_display_title();
   var HOUR_PX = 240;
@@ -84609,7 +85402,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var GRID_WINDOW_MS = 3 * 36e5;
   var PCT_PER_MIN_GRID = 100 / 180;
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/guide-grid-phone.tsx
   init_use_large_text2();
   init_mobile_tokens();
   init_mobile_logo();
@@ -84722,13 +85515,20 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                       padding: box.shape === "marker" ? 0 : "8px 10px",
                       background: live2 ? `linear-gradient(${MT.accMix(30)}, ${MT.accMix(30)}), ${MT.card}` : MT.card,
                       border: `1px solid ${live2 ? MT.accMix(55) : "transparent"}`,
-                      overflow: "hidden",
+                      // `clip`, inte `hidden`: hidden gör blocket till en egen
+                      // scrollyta och stänger av den sticky etiketten nedan.
+                      overflow: "clip",
                       cursor: "pointer"
                     },
-                    children: box.shape !== "marker" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-                      /* @__PURE__ */ jsx("div", { style: { fontSize: lt(12, large), fontWeight: 600, lineHeight: large.active ? 1.25 : "16px", ...large.active ? clamp22 : ellipsis2 }, children: displayTitle(programme.title) }),
-                      box.shape === "full" ? /* @__PURE__ */ jsx("div", { style: { fontSize: 11, lineHeight: "14px", color: MT.dim, ...ellipsis2 }, children: formatClock2(programme.start, locale) }) : null
-                    ] }) : null
+                    children: box.shape !== "marker" ? (
+                      // Sticky till höger om kanalkolumnen: ett program som
+                      // började före det synliga visar ändå sin titel
+                      // (Jerry 2026-12-07, S21 — man fick scrolla tillbaka).
+                      /* @__PURE__ */ jsxs("div", { "data-testid": "grid-block-label", style: { position: "sticky", left: colPx + 10, width: "max-content", maxWidth: "100%" }, children: [
+                        /* @__PURE__ */ jsx("div", { style: { fontSize: lt(12, large), fontWeight: 600, lineHeight: large.active ? 1.25 : "16px", ...large.active ? clamp22 : ellipsis2 }, children: displayTitle(programme.title) }),
+                        box.shape === "full" ? /* @__PURE__ */ jsx("div", { style: { fontSize: 11, lineHeight: "14px", color: MT.dim, ...ellipsis2 }, children: formatClock2(programme.start, locale) }) : null
+                      ] })
+                    ) : null
                   },
                   programme.start
                 );
@@ -84742,7 +85542,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide-grid.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_ROWS2 = 80;
@@ -84996,17 +85796,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_useSchedules();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-shell.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
   init_tv_strings();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-timeline-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-timeline-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -85293,7 +86093,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-list-view.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-list-view.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -85523,7 +86323,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   });
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-hero.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-hero.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -85667,7 +86467,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-categories.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-categories.tsx
   init_tv_ui();
   init_tv_strings();
   init_jsx_runtime_shim();
@@ -85713,14 +86513,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-keys.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-keys.ts
   function guideKeyAction(key) {
     if (key === "n" || key === "N") return "now";
     if (key === "t" || key === "T") return "toggle-tl";
     return null;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/guide-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/guide-shell.tsx
   init_jsx_runtime_shim();
   function TvGuideShell({ model, nav, params }) {
     const { tt } = useTvText();
@@ -85972,7 +86772,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-guide.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var ROW_STEP4 = 40;
@@ -86279,7 +87079,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-favourites.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-favourites.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -86287,7 +87087,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_ui();
@@ -86297,7 +87097,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_icons();
   init_mobile_logo();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/use-drag-reorder.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/use-drag-reorder.ts
   init_react_shim();
   function reorder(items2, from, to) {
     const next = items2.slice();
@@ -86358,7 +87158,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { dragging, offsetY, handleProps };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/favourites-phone.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var ROW_HEIGHT = 74;
@@ -86455,7 +87255,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-favourites.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-favourites.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function escapeKey(key) {
@@ -86536,7 +87336,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-channel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-channel.tsx
   init_react_shim();
   init_live_tv_model();
   init_live_tv_ui();
@@ -86545,7 +87345,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_reminders();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/channel-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/channel-phone.tsx
   init_react_shim();
   init_live_tv_model();
   init_live_tv_ui();
@@ -86725,7 +87525,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-channel.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-channel.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function TvChannel(props) {
@@ -86856,7 +87656,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-search.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -86864,7 +87664,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_live_tv_ui();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/voice.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/voice.ts
   init_react_shim();
   var host2 = () => typeof window !== "undefined" ? window.__lumioPluginRuntime?.sdk : void 0;
   function voiceAvailable2() {
@@ -86889,11 +87689,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ok;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-search.tsx
   init_tv_strings();
   init_tv_text_entry();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-search-logic.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-search-logic.ts
   function norm(s) {
     return s.trim().toLowerCase();
   }
@@ -86927,7 +87727,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return out;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useProgrammeSearch.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useProgrammeSearch.ts
   init_react_shim();
   init_index_client();
   init_channel_resolver();
@@ -86980,7 +87780,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return state4;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/search-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/search-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_live_tv_model();
@@ -87127,7 +87927,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-search.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-search.tsx
   init_display_title();
   init_jsx_runtime_shim();
   function TvSearch(props) {
@@ -87309,7 +88109,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -87317,7 +88117,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_strings();
   init_useNarrowSurface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/multiview-slots.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/multiview-slots.ts
   function narrowVisibleIndices(state4) {
     const count = state4.tiles.length;
     const audioIdx = state4.audioIndex;
@@ -87326,10 +88126,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return [audioIdx, second];
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_video_surface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-channel-picker.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-channel-picker.tsx
   init_react_shim();
   init_live_tv_data();
   init_plugin_sdk();
@@ -87402,7 +88202,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/multiview-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/multiview-phone.tsx
   init_react_shim();
   init_live_tv_data();
   init_tv_ui();
@@ -87573,7 +88373,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-multiview.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-multiview.tsx
   init_display_title();
   init_jsx_runtime_shim();
   var GRID = {
@@ -87739,7 +88539,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-library.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-library.tsx
   init_react_shim();
   init_plugin_sdk();
   init_useNarrowSurface();
@@ -88303,13 +89103,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-library-title.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-library-title.tsx
   init_react_shim();
   init_plugin_sdk();
   init_vod_client();
   init_live_tv_data();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-title.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-title.ts
   var CAST_LIMIT = 20;
   function asNumber2(value) {
     const n = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
@@ -88367,7 +89167,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-library-title.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-library-title.tsx
   init_useNarrowSurface();
   init_tv_ui();
   init_mobile_tokens();
@@ -88841,7 +89641,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return null;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-library-cast.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-library-cast.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -88876,12 +89676,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx("div", { "data-testid": "tv-library-cast", style: { flex: 1, minHeight: 0, position: "relative" }, children: /* @__PURE__ */ jsx(Page, { tmdbId, mediaType, initialTitle: params.title ?? "", onClose: back }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/row-nav.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/row-nav.ts
   init_react_shim();
   var AUTO = "row";
   var seq3 = 0;
@@ -88962,12 +89762,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, [ref, enabled]);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_tv_strings();
   init_live_buffer();
   init_tv_settings_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/remote-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/remote-settings.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -89128,7 +89928,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/channel-overrides-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/channel-overrides-settings.tsx
   init_channel_overrides();
   init_tv_ui();
   init_mobile_tokens();
@@ -89159,10 +89959,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_group_order();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/settings-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/settings-phone.tsx
   init_tv_ui();
   init_tv_strings();
   init_tv_settings_store();
@@ -89278,7 +90078,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-settings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-settings.tsx
   init_supporter();
   init_start_view();
   init_v2_settings();
@@ -89449,7 +90249,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_evening_plan();
   init_react_shim();
   init_plugin_sdk();
@@ -89459,10 +90259,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info-model.ts
   init_sport_day_model();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/event-timeline.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/event-timeline.ts
   function markerKind(e) {
     if (e.type === "goal") return "goal";
     if (e.type === "penalty") return "penalty";
@@ -89470,7 +90270,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return null;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info-model.ts
   function dayHeaderCounts(matches, now2) {
     return {
       total: matches.length,
@@ -89540,7 +90340,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-backdrop.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-backdrop.tsx
   init_jsx_runtime_shim();
   function SportBackdropLayer({ choice, phone, onBroken }) {
     if (choice.kind === "none") return null;
@@ -89561,13 +90361,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_sport_ctx();
   init_results_controller();
   init_live_poller();
   init_sport_score();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -89577,7 +90377,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_league_jump();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-league-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-league-drawer.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -89711,12 +90511,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_results_model();
   init_surface();
   init_sport_icons2();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/match-info-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/match-info-parts.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -89904,7 +90704,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/page-parts.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/page-parts.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_sport_epg();
@@ -89996,7 +90796,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx("div", { "data-testid": testId, ...station(NOOP2), style: { fontSize: u2(17), color: u2.dim, padding: `${u2(4)}px 0` }, children: text4 });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-model.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-model.ts
   init_lang();
   init_merge();
   init_sport_store();
@@ -90209,7 +91009,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return [...g].map((c) => String.fromCodePoint(127462 + c.charCodeAt(0) - 65)).join("");
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-results.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-results.tsx
   init_sport_store();
   init_merge();
   init_results_model();
@@ -90408,11 +91208,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_sport_parts();
   init_sport_icons();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -90425,7 +91225,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_icons2();
   init_surface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-replays.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-replays.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_sport_model();
@@ -90470,10 +91270,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_plugin_sdk();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/page-tabs.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/page-tabs.tsx
   init_react_shim();
   init_tv_ui();
   init_surface();
@@ -90528,7 +91328,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsx("div", { ref, "data-tab-body": "", style: { display: "flex", flexDirection: "column", gap }, children });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-matchday.tsx
   init_jsx_runtime_shim();
   function SportMatchday({ ctx, matches, dayFrom, replays = [] }) {
     const tv = useTvMode();
@@ -90805,7 +91605,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -90814,7 +91614,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_day_model();
   init_sport_ctx();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/follow-crest.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/follow-crest.ts
   init_react_shim();
   init_plugin_sdk();
   init_live_tv_data();
@@ -90839,7 +91639,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, [matches]);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-feed.tsx
   init_score_model();
   init_sport_parts();
   init_sport_score();
@@ -90967,7 +91767,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
   init_react_shim();
   init_plugin_sdk();
   init_tv_ui();
@@ -90978,7 +91778,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_sport_ctx();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/follow-record.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/follow-record.ts
   init_supporter();
   init_sport_store();
   function toggleFollowRecord(ctx, follow, name = follow.name) {
@@ -90991,7 +91791,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ctx.nav.toast(ctx.tt(on ? "sportRecordOn" : "sportRecordOff", { name }));
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-follows.tsx
   init_score_model();
   init_sport_parts();
   init_sport_icons2();
@@ -91177,7 +91977,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
   init_plugin_sdk();
   init_react_shim();
   init_live_tv_data();
@@ -91189,7 +91989,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_surface();
   init_phone_sport_sheet();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/match-info-text.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/match-info-text.ts
   init_sport_store();
   var FOUR_HOURS = 4 * 36e5;
   function eventLabel(e, tt) {
@@ -91226,7 +92026,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     setSportSettings({ goalAlertMatches: current6 });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/use-fixture-detail.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/use-fixture-detail.ts
   init_react_shim();
   init_results_controller();
   init_live_poller();
@@ -91262,7 +92062,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { detail, state: detail || done ? "ready" : "loading" };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/match-info-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/match-info-pages.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_tv_strings();
@@ -91398,7 +92198,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/match-info/match-info-drawer.tsx
   init_jsx_runtime_shim();
   var parentOf = (p) => p.kind === "player" ? { kind: "lineups" } : null;
   var SLIDE_CSS = "@keyframes lumio-sport-mi-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }";
@@ -91567,13 +92367,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-match-center.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-match-center.tsx
   init_jsx_runtime_shim();
   function SportMatchCenter({ ctx, match, onClose }) {
     return /* @__PURE__ */ jsx(MatchInfoDrawer, { ctx, match, onClose });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_evening_plan();
   init_react_shim();
   init_tv_ui();
@@ -91584,16 +92384,16 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_day_model();
   init_sport_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
   init_react_shim();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/league-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/league-page.tsx
   init_plugin_sdk();
   init_tv_ui();
   init_sport_store();
   init_sport_icons();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/sport-page-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/sport-page-drawer.tsx
   init_react_shim();
   init_tv_ui();
   init_surface();
@@ -91715,18 +92515,18 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
   init_react_shim();
   init_results_controller();
   init_sport_epg();
   init_sport_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-data.ts
   init_day_plan();
   init_merge();
   init_sport_store();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-providers.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-providers.ts
   init_api_sports();
   init_sportapi();
   init_thesportsdb();
@@ -91919,7 +92719,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return id === "sportapi" ? sportApiCalls : id === "thesportsdb" ? tsdbCalls : id === "espn" ? espnCalls : apiSportsCalls;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-data.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-data.ts
   var NEAR_MS = 120 * 864e5;
   var MEMO_MS = 5 * 6e4;
   var memo5 = /* @__PURE__ */ new Map();
@@ -92157,7 +92957,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return data;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/use-team-page.ts
   var tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   function useTeamPageData(target2) {
     const controller2 = useResultsController();
@@ -92237,7 +93037,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return useMemo(() => [...known2, ...loaded2.filter((m) => !known2.some((k) => k.id === m.id))], [known2, loaded2]);
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/league-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/league-page.tsx
   init_jsx_runtime_shim();
   function LeaguePage({ ctx, target: target2, depth, phone, onClose }) {
     const u2 = scaleFor(phone, useTvMode());
@@ -92295,7 +93095,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] }) }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/team-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/team-page.tsx
   init_plugin_sdk();
   init_react_shim();
   init_tv_ui();
@@ -92312,7 +93112,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_icons();
   init_surface();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/player-drawer.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/player-drawer.tsx
   init_tv_ui();
   init_sport_icons();
   init_jsx_runtime_shim();
@@ -92354,7 +93154,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] }, label)) }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/team-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/team-page.tsx
   init_jsx_runtime_shim();
   function TeamPage({ ctx, target: target2, matches, depth, phone, onClose }) {
     const u2 = scaleFor(phone, useTvMode());
@@ -92638,7 +93438,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/team-page/sport-pages.tsx
   init_jsx_runtime_shim();
   var MAX_DEPTH = 6;
   function useSportPages() {
@@ -92656,14 +93456,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }) });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_results_controller();
   init_live_poller();
   init_sport_ctx();
   init_sport_icons();
   init_sport_results_phone();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-follow-search-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-follow-search-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
@@ -92713,7 +93513,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-overview-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-overview-phone.tsx
   init_react_shim();
   init_live_tv_ui();
   init_tv_ui();
@@ -93040,7 +93840,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-follows-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-follows-phone.tsx
   init_react_shim();
   init_tv_ui();
   init_mobile_tokens();
@@ -93169,7 +93969,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/mobile/sport-phone.tsx
   init_phone_sport_model();
   init_phone_sport_sheet();
   init_phone_sport_parts();
@@ -93333,7 +94133,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/tv/sport-shell.tsx
   init_surface();
   init_intl_cache();
   init_jsx_runtime_shim();
@@ -93502,7 +94302,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-recordings.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-recordings.tsx
   init_live_tv_ui();
   init_tv_ui();
   init_tv_strings();
@@ -93725,12 +94525,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
   init_react_shim();
   init_tv_ui();
   init_tv_strings();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-autoscan.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-autoscan.ts
   init_plugin_sdk();
   init_live_tv_data();
   init_vod_client();
@@ -93816,7 +94616,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-vod-preparing.tsx
   init_mobile_tokens();
   init_jsx_runtime_shim();
   var PREPARING_POLL_MS = 3e3;
@@ -93858,8 +94658,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const stateKey = status ? STATE_TEXT[status.state] : void 0;
     const px = (n) => phone ? Math.round(n * 0.75) : dp(n);
     const muted = phone ? MT.dim : TV2.muted;
-    return /* @__PURE__ */ jsxs("div", { "data-scroll": "", "data-testid": "tv-vod-preparing", style: { flex: 1, overflowY: "auto", padding: phone ? "24px 16px" : `${dp(34)}px ${dp(48)}px ${dp(40)}px`, display: "flex", flexDirection: "column", gap: px(22) }, children: [
-      /* @__PURE__ */ jsx("div", { style: { fontSize: px(34), fontWeight: 600 }, children: tt("vodPreparingTitle") }),
+    return /* @__PURE__ */ jsxs("div", { "data-scroll": "", "data-testid": "tv-vod-preparing", style: { flex: 1, overflowY: "auto", padding: phone ? `0 ${MT.PAD}px 24px` : `${dp(34)}px ${dp(48)}px ${dp(40)}px`, display: "flex", flexDirection: "column", gap: px(22) }, children: [
+      phone ? /* @__PURE__ */ jsx("div", { style: { margin: `0 -${MT.PAD}px` }, children: /* @__PURE__ */ jsx(MobileHeader, { title: tt("vodPreparingTitle"), testId: "vod-preparing-header" }) }) : /* @__PURE__ */ jsx("div", { style: { fontSize: px(34), fontWeight: 600 }, children: tt("vodPreparingTitle") }),
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: px(14), maxWidth: px(760) }, children: [
         showBar ? /* @__PURE__ */ jsxs(Fragment2, { children: [
           /* @__PURE__ */ jsx("div", { "data-testid": "vod-preparing-bar", children: /* @__PURE__ */ jsx(Progress, { value: indexed / total, height: px(8) }) }),
@@ -93872,7 +94672,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ] });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-views.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-views.tsx
   var TV_VIEWS = {
     hub: TvHub,
     guide: TvGuide,
@@ -93889,10 +94689,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     preparing: TvVodPreparing
   };
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_start_view();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/mobile/mobile-tab-bar.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/mobile/mobile-tab-bar.tsx
   init_tv_ui();
   init_tv_strings();
   init_mobile_tokens();
@@ -93979,11 +94779,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_vod_category_filter();
   init_mobile_sheet();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/shell-toast.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/shell-toast.ts
   init_tv_ui();
   init_mobile_tokens();
   function shellToastStyle(opts) {
@@ -94034,7 +94834,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/tv-shell.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_jsx_runtime_shim();
   function SurfaceBackdrop({ cutouts: cutouts2, background }) {
     const ref = useRef(null);
@@ -94682,7 +95482,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/sport-page.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/sport-page.tsx
   init_react_shim();
   init_live_tv_shell();
   var SPORT_PAGE_ID = LIVE_TV_SPORT_PAGE_ID;
@@ -94690,7 +95490,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return createElement(LiveTvTvShell, { ...props, sportOnly: true });
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/register.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/register.ts
   init_react_shim();
   init_tv_strings();
   init_sport_ctx();
@@ -94699,7 +95499,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_rows_feed();
   init_rows_model();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
   init_react_shim();
   init_tv_strings();
   init_crest();
@@ -94710,7 +95510,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_sport_store();
   init_rows_feed();
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/rows-mirror.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/rows-mirror.ts
   init_live_tv_ui();
   init_sport_ctx();
   init_sport_epg();
@@ -94761,7 +95561,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return { kicker, title, metaLine: metaLine2, overview, backdropUrl: sportHeroBackdrop(m, d) };
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/sport-home-row.tsx
   init_rows_model();
   init_jsx_runtime_shim();
   var TEXT2 = "#f8fafc";
@@ -94913,7 +95713,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/sport/home-rows/register.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/sport/home-rows/register.ts
   var LANGS = ["en", "sv", "de", "fr", "es"];
   var both = (key, vars) => Object.fromEntries(LANGS.map((l) => [l, tvText(l, key, vars)]));
   var sportOption = {
@@ -94959,7 +95759,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/vod-streams.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/vod-streams.ts
   init_live_tv_data();
   init_vod_client();
   function xtreamSources() {
@@ -95017,7 +95817,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return ext && ext.length <= 4 ? `Xtream \xB7 ${ext}` : "Xtream";
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/hooks/useChannelSchedule.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/hooks/useChannelSchedule.ts
   init_react_shim();
   init_schedule_cache();
   init_lookup2();
@@ -95059,7 +95859,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return programmes;
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/tv/live-tv-library-frame.tsx
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/tv/live-tv-library-frame.tsx
   init_react_shim();
   init_plugin_sdk();
   init_mobile_tokens();
@@ -95270,7 +96070,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     );
   }
 
-  // ../../../lumio-official-plugins-wt-phonecat/plugins/live-tv/runtime/index.ts
+  // ../../../lumio-official-plugins/.worktrees/live-tv-play-feedback/plugins/live-tv/runtime/index.ts
   init_hls_playlist_proxy();
   init_vod_category_filter();
   init_vod_client();
