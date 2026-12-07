@@ -9,6 +9,8 @@ vi.mock('../index-client', () => ({
 import { epgSchedule } from '../index-client'
 import { useSchedules } from './useSchedules'
 import { __resetScheduleCacheForTests } from '../epg/schedule-cache'
+import { EPG_REFRESHED_EVENT } from '../live-tv-data'
+import { act } from '@testing-library/react'
 
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
 const key = (name: string) => `${name}::http://x/${name}`
@@ -85,5 +87,20 @@ describe('useSchedules', () => {
     const { result } = renderHook(() => useSchedules([ch('A')], FROM, TO))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(epgSchedule).toHaveBeenCalledTimes(1)
+  })
+
+  // Jerry 2026-12-07 (S21): Timeline öppnad medan tablån fortfarande
+  // importerades fick tomma svar, som cachades i fem minuter — Now (som inte
+  // cachar) visade program, Timeline ingenting. En färsk tablå ska hämtas om.
+  it('hämtar om när tablån uppdaterats, även efter ett tomt (cachat) svar', async () => {
+    vi.mocked(epgSchedule).mockResolvedValueOnce({})
+    const channels = [ch('A')]
+    const { result } = renderHook(() => useSchedules(channels, FROM, TO))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.schedules[key('A')] ?? []).toEqual([])
+
+    vi.mocked(epgSchedule).mockResolvedValue({ [key('A')]: [{ title: 'P', start: FROM, stop: TO }] })
+    act(() => { window.dispatchEvent(new Event(EPG_REFRESHED_EVENT)) })
+    await waitFor(() => expect(result.current.schedules[key('A')]).toHaveLength(1))
   })
 })

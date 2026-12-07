@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { LIVE_TV_GLOBAL_EPG_ID, channelKey, type M3uChannel } from '../live-tv-data'
-import { fetchSchedules, getCachedSchedules } from '../epg/schedule-cache'
+import { EPG_REFRESHED_EVENT, LIVE_TV_GLOBAL_EPG_ID, channelKey, type M3uChannel } from '../live-tv-data'
+import { fetchSchedules, getCachedSchedules, invalidateSchedules } from '../epg/schedule-cache'
 import type { EpgProgramme } from '../epg/types'
 
 export interface SchedulesResult {
@@ -36,6 +36,15 @@ export function useSchedules(
   const keysId = keys.join(',')
 
   const [state, setState] = useState<SchedulesResult>(() => ({ schedules: EMPTY, loading: false }))
+  // En färsk tablå (import/uppdatering klar) hämtas om — även fönster som
+  // cachats tomma medan importen pågick (Jerry 2026-12-07, S21).
+  const [refreshGen, setRefreshGen] = useState(0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onRefreshed = () => { invalidateSchedules(); setRefreshGen((gen) => gen + 1) }
+    window.addEventListener(EPG_REFRESHED_EVENT, onRefreshed)
+    return () => window.removeEventListener(EPG_REFRESHED_EVENT, onRefreshed)
+  }, [])
 
   useEffect(() => {
     if (!listId || keys.length === 0 || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
@@ -61,7 +70,7 @@ export function useSchedules(
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listId, keysId, from, to])
+  }, [listId, keysId, from, to, refreshGen])
 
   return state
 }

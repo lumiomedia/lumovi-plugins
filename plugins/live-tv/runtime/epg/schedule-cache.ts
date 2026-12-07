@@ -218,6 +218,17 @@ export async function fetchSchedules(
   return merged
 }
 
+/**
+ * Tablån har uppdaterats (EPG_REFRESHED_EVENT): allt cachat kastas, även de
+ * tomma svaren från medan importen pågick. Annars stod Timeline tom i upp
+ * till TTL_MS efter en ny import (Jerry 2026-12-07, S21). Svar som redan är
+ * på väg får landa; de bär den gamla tablån men ersätts vid nästa fråga.
+ */
+export function invalidateSchedules(): void {
+  cache.clear()
+  inflight.clear()
+}
+
 export function __resetScheduleCacheForTests(): void {
   cache.clear()
   batches.clear()
