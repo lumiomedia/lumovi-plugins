@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.11
+
+- Phone: the small player can now follow you out of Live TV and be dragged to any corner, on apps that support it (0.1.654 and later). Its controls sit in a bar under the picture. On older apps it stays inside Live TV as before.
+- Playlists: upload an M3U file instead of a URL (needs app 0.1.654).
+- When a playlist could not be fetched, the empty Live TV view now shows the error and a Try again button instead of "No channels yet".
+
 ## 0.26.10
 
 - Phone: the small player stays inside Live TV again for now. Playing it over the rest of the app flickered and needs an app update to work properly.

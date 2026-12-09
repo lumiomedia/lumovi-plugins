@@ -48164,6 +48164,38 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/m3u-file.ts
+  function m3uFileUploadSupported() {
+    supported ?? (supported = fetch(ENDPOINT2, { cache: "no-store" }).then(async (res) => res.ok && (await res.json())?.supported === true).catch(() => false));
+    return supported;
+  }
+  function isM3uFileUrl(url) {
+    return url.startsWith(M3U_FILE_SCHEME);
+  }
+  function m3uFileListName(url) {
+    const name = url.slice(M3U_FILE_SCHEME.length).split("/").slice(1).join("/");
+    return name.replace(/\.(m3u8?|txt)$/i, "") || "M3U";
+  }
+  async function uploadM3uFile(file2) {
+    try {
+      const res = await fetch(`${ENDPOINT2}?name=${encodeURIComponent(file2.name)}`, { method: "POST", body: file2 });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.url) return { url: body.url };
+      return { error: body?.error ?? `HTTP ${res.status}` };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+  var ENDPOINT2, M3U_FILE_SCHEME, supported;
+  var init_m3u_file = __esm({
+    "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/m3u-file.ts"() {
+      "use strict";
+      ENDPOINT2 = "/api/live-tv/m3u-file";
+      M3U_FILE_SCHEME = "lumovi-file://";
+      supported = null;
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/player-open.ts
   function isLiveTvPlayerOpen() {
     try {
@@ -49317,6 +49349,7 @@ ${cue.text}`).join("\n\n")}
     return orphans;
   }
   function deriveListName(sourceUrl) {
+    if (isM3uFileUrl(sourceUrl)) return m3uFileListName(sourceUrl);
     try {
       const u2 = new URL(sourceUrl);
       return u2.hostname || sourceUrl;
@@ -49722,6 +49755,7 @@ ${cue.text}`).join("\n\n")}
     "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/live-tv-data.ts"() {
       "use strict";
       "use client";
+      init_m3u_file();
       init_player_open2();
       init_vod_category_filter();
       init_plugin_sdk();
@@ -51561,9 +51595,9 @@ ${cue.text}`).join("\n\n")}
   function ensureBootstrap() {
     if (!bootstrapPromise) {
       bootstrapPromise = (async () => {
-        const supported2 = await probeLiveTvApi();
-        appTooOldFlag = !supported2;
-        if (!supported2) return;
+        const supported3 = await probeLiveTvApi();
+        appTooOldFlag = !supported3;
+        if (!supported3) return;
         await migrateStorageV2().catch(() => {
         });
         await importMissingSources().catch(() => {
@@ -52795,6 +52829,9 @@ ${cue.text}`).join("\n\n")}
         // ingen spellista och ingen fjärrhjälp — se `tv-hub.tsx`.
         allChannelsCount: "All {count} channels",
         emptyTitle: "No channels yet",
+        emptyFailedTitle: "Could not load your playlist",
+        emptyRetry: "Try again",
+        emptyRetrying: "Trying\u2026",
         emptyBody: "Add an M3U playlist or an Xtream login under Settings.",
         openSettings: "Open settings",
         searchPlaceholder: "Search channels and programmes",
@@ -52993,6 +53030,7 @@ ${cue.text}`).join("\n\n")}
         never: "Never",
         seconds: "{s} s",
         addM3u: "Add M3U URL",
+        addM3uFile: "Upload M3U file",
         addXtream: "Add Xtream login",
         addFromPhone: "Add with your phone",
         addFromPhoneHint: "Type the M3U address or Xtream login on your phone instead of with the remote",
@@ -53859,6 +53897,9 @@ ${cue.text}`).join("\n\n")}
         allChannelsSub: "{playlist} \xB7 {count} kanaler \xB7 OK = titta \xB7 h\xE5ll OK = meny",
         allChannelsCount: "Alla {count} kanaler",
         emptyTitle: "Inga kanaler \xE4n",
+        emptyFailedTitle: "Spellistan gick inte att h\xE4mta",
+        emptyRetry: "F\xF6rs\xF6k igen",
+        emptyRetrying: "F\xF6rs\xF6ker\u2026",
         emptyBody: "L\xE4gg till en M3U-spellista eller en Xtream-inloggning under Inst\xE4llningar.",
         openSettings: "\xD6ppna inst\xE4llningar",
         searchPlaceholder: "S\xF6k kanaler och program",
@@ -54041,6 +54082,7 @@ ${cue.text}`).join("\n\n")}
         never: "Aldrig",
         seconds: "{s} s",
         addM3u: "L\xE4gg till M3U-URL",
+        addM3uFile: "Ladda upp M3U-fil",
         addXtream: "L\xE4gg till Xtream-inloggning",
         addFromPhone: "L\xE4gg till med telefonen",
         addFromPhoneHint: "Skriv M3U-adressen eller Xtream-inloggningen p\xE5 telefonen i st\xE4llet f\xF6r med fj\xE4rren",
@@ -54887,6 +54929,9 @@ ${cue.text}`).join("\n\n")}
         allChannelsSub: "{playlist} \xB7 {count} Sender \xB7 OK = ansehen \xB7 OK halten = Men\xFC",
         allChannelsCount: "Alle {count} Sender",
         emptyTitle: "Noch keine Sender",
+        emptyFailedTitle: "Die Playlist konnte nicht geladen werden",
+        emptyRetry: "Erneut versuchen",
+        emptyRetrying: "Wird versucht\u2026",
         emptyBody: "F\xFCge unter Einstellungen eine M3U-Playlist oder einen Xtream-Login hinzu.",
         openSettings: "Einstellungen \xF6ffnen",
         searchPlaceholder: "Sender und Sendungen suchen",
@@ -55069,6 +55114,7 @@ ${cue.text}`).join("\n\n")}
         never: "Nie",
         seconds: "{s} Sek.",
         addM3u: "M3U-URL hinzuf\xFCgen",
+        addM3uFile: "M3U-Datei hochladen",
         addXtream: "Xtream-Login hinzuf\xFCgen",
         addFromPhone: "Mit dem Handy hinzuf\xFCgen",
         addFromPhoneHint: "M3U-Adresse oder Xtream-Login auf dem Handy eingeben statt mit der Fernbedienung",
@@ -55911,6 +55957,9 @@ ${cue.text}`).join("\n\n")}
         allChannelsSub: "{playlist} \xB7 {count} cha\xEEnes \xB7 OK = regarder \xB7 OK long = menu",
         allChannelsCount: "Les {count} cha\xEEnes",
         emptyTitle: "Aucune cha\xEEne pour l\u2019instant",
+        emptyFailedTitle: "Impossible de charger votre playlist",
+        emptyRetry: "R\xE9essayer",
+        emptyRetrying: "Nouvel essai\u2026",
         emptyBody: "Ajoutez une playlist M3U ou une connexion Xtream dans les param\xE8tres.",
         openSettings: "Ouvrir les param\xE8tres",
         searchPlaceholder: "Rechercher des cha\xEEnes et des programmes",
@@ -56093,6 +56142,7 @@ ${cue.text}`).join("\n\n")}
         never: "Jamais",
         seconds: "{s} s",
         addM3u: "Ajouter une URL M3U",
+        addM3uFile: "Importer un fichier M3U",
         addXtream: "Ajouter une connexion Xtream",
         addFromPhone: "Ajouter avec votre t\xE9l\xE9phone",
         addFromPhoneHint: "Saisissez l\u2019adresse M3U ou la connexion Xtream sur votre t\xE9l\xE9phone plut\xF4t qu\u2019avec la t\xE9l\xE9commande",
@@ -56935,6 +56985,9 @@ ${cue.text}`).join("\n\n")}
         allChannelsSub: "{playlist} \xB7 {count} canales \xB7 OK = ver \xB7 mant\xE9n OK = men\xFA",
         allChannelsCount: "Los {count} canales",
         emptyTitle: "A\xFAn no hay canales",
+        emptyFailedTitle: "No se pudo cargar tu lista",
+        emptyRetry: "Reintentar",
+        emptyRetrying: "Reintentando\u2026",
         emptyBody: "A\xF1ade una lista M3U o un acceso Xtream en Ajustes.",
         openSettings: "Abrir ajustes",
         searchPlaceholder: "Buscar canales y programas",
@@ -57117,6 +57170,7 @@ ${cue.text}`).join("\n\n")}
         never: "Nunca",
         seconds: "{s} s",
         addM3u: "A\xF1adir URL M3U",
+        addM3uFile: "Subir archivo M3U",
         addXtream: "A\xF1adir acceso Xtream",
         addFromPhone: "A\xF1adir con el m\xF3vil",
         addFromPhoneHint: "Escribe la direcci\xF3n M3U o el acceso Xtream en el m\xF3vil en lugar de con el mando",
@@ -67054,22 +67108,112 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/mobile/mini-tile.tsx
-  function miniTileStyle(nativeSurface) {
+  function miniTileStyle(nativeSurface, corner = "br", onTop = false) {
+    const vertical = corner[0] === "t" ? { top: `calc(env(safe-area-inset-top, 0px) + ${MINI_TOP_CLEARANCE}px)` } : { bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)` };
+    const horizontal = corner[1] === "l" ? { left: MINI_TILE_GAP } : { right: MINI_TILE_GAP };
     return {
       position: "fixed",
-      right: MINI_TILE_GAP,
-      bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)`,
+      ...vertical,
+      ...horizontal,
       width: "min(46vw, 240px)",
-      aspectRatio: "16 / 9",
+      // Med listen under bilden bestämmer innehållet höjden (bild + list).
+      ...onTop ? { display: "flex", flexDirection: "column" } : { aspectRatio: "16 / 9" },
       zIndex: 60,
       borderRadius: MINI_TILE_RADIUS,
       overflow: "hidden",
-      background: nativeSurface ? "transparent" : "#000",
-      boxShadow: "0 8px 24px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.14)"
+      background: nativeSurface && !onTop ? "transparent" : "#000",
+      boxShadow: "0 8px 24px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.14)",
+      // Draget är rutans: sidan under ska inte rulla med.
+      touchAction: "none",
+      userSelect: "none"
     };
   }
-  function MiniTileControls({ onExpand, onClose }) {
+  function miniStageStyle(onTop) {
+    return onTop ? { position: "relative", width: "100%", aspectRatio: "16 / 9", flexShrink: 0 } : { position: "absolute", inset: 0 };
+  }
+  function useMiniTileDrag(enabled, onMoved) {
+    const [corner, setCorner] = useState(lastCorner);
+    const [offset, setOffset] = useState(null);
+    const start3 = useRef(null);
+    const dragged = useRef(false);
+    const onMovedRef = useRef(onMoved);
+    onMovedRef.current = onMoved;
+    useEffect(() => {
+      if (enabled) onMovedRef.current();
+    }, [enabled, corner, offset]);
+    const onPointerDown = useCallback((event2) => {
+      start3.current = { id: event2.pointerId, x: event2.clientX, y: event2.clientY, dragging: false };
+    }, []);
+    const onPointerMove = useCallback((event2) => {
+      const s = start3.current;
+      if (!s || s.id !== event2.pointerId) return;
+      const dx = event2.clientX - s.x;
+      const dy = event2.clientY - s.y;
+      if (!s.dragging) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        s.dragging = true;
+        try {
+          event2.currentTarget.setPointerCapture?.(event2.pointerId);
+        } catch {
+        }
+      }
+      setOffset({ dx, dy });
+    }, []);
+    const end = useCallback((event2) => {
+      const s = start3.current;
+      start3.current = null;
+      if (!s || s.id !== event2.pointerId || !s.dragging) return;
+      const box = event2.currentTarget.getBoundingClientRect();
+      const cx = box.left + box.width / 2;
+      const cy = box.top + box.height / 2;
+      const next = `${cy < window.innerHeight / 2 ? "t" : "b"}${cx < window.innerWidth / 2 ? "l" : "r"}`;
+      lastCorner = next;
+      setCorner(next);
+      setOffset(null);
+      dragged.current = true;
+      window.setTimeout(() => {
+        dragged.current = false;
+      }, 0);
+    }, []);
+    return {
+      corner,
+      dragStyle: offset ? { transform: `translate(${offset.dx}px, ${offset.dy}px)`, transition: "none" } : null,
+      handlers: enabled ? { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } : {},
+      /** Sant om trycket kom direkt efter ett drag — då ska det inte förstora. */
+      wasDragged: () => dragged.current
+    };
+  }
+  function MiniTileControls({ onExpand, onClose, onTop = false, title = "" }) {
     const { tt } = useTvText();
+    const close2 = /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        "data-testid": "live-tv-mini-close",
+        "aria-label": tt("miniClose"),
+        onClick: (event2) => {
+          event2.stopPropagation();
+          onClose();
+        },
+        style: onTop ? { flexShrink: 0, width: MINI_BAR_H, height: MINI_BAR_H, border: 0, background: "transparent", color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" } : { position: "absolute", top: 4, right: 4, zIndex: 31, width: 32, height: 32, borderRadius: 999, border: 0, background: "rgba(0,0,0,0.6)", color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" },
+        children: /* @__PURE__ */ jsx(MIcons.X, { size: 16 })
+      }
+    );
+    if (!onTop) {
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            "data-testid": "live-tv-mini-expand",
+            "aria-label": tt("miniExpand"),
+            onClick: onExpand,
+            style: { position: "absolute", inset: 0, zIndex: 30, background: "transparent", border: 0, padding: 0, cursor: "pointer" }
+          }
+        ),
+        close2
+      ] });
+    }
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(
         "button",
@@ -67078,36 +67222,173 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           "data-testid": "live-tv-mini-expand",
           "aria-label": tt("miniExpand"),
           onClick: onExpand,
-          style: { position: "absolute", inset: 0, zIndex: 30, background: "transparent", border: 0, padding: 0, cursor: "pointer" }
+          style: { position: "absolute", top: 0, left: 0, right: 0, aspectRatio: "16 / 9", zIndex: 30, background: "transparent", border: 0, padding: 0, cursor: "pointer" }
         }
       ),
-      /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          "data-testid": "live-tv-mini-close",
-          "aria-label": tt("miniClose"),
-          onClick: (event2) => {
-            event2.stopPropagation();
-            onClose();
-          },
-          style: { position: "absolute", top: 4, right: 4, zIndex: 31, width: 32, height: 32, borderRadius: 999, border: 0, background: "rgba(0,0,0,0.6)", color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" },
-          children: /* @__PURE__ */ jsx(MIcons.X, { size: 16 })
-        }
-      )
+      /* @__PURE__ */ jsxs("div", { "data-testid": "live-tv-mini-bar", style: { display: "flex", alignItems: "center", height: MINI_BAR_H, flexShrink: 0, background: "#16181d", color: MT.text }, children: [
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            "aria-label": tt("miniExpand"),
+            onClick: onExpand,
+            style: { flex: 1, minWidth: 0, height: "100%", border: 0, background: "transparent", color: "inherit", padding: "0 0 0 10px", textAlign: "left", fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" },
+            children: title
+          }
+        ),
+        close2
+      ] })
     ] });
   }
-  var MINI_TILE_RADIUS, MINI_TILE_GAP;
+  var MINI_TILE_RADIUS, MINI_TILE_GAP, MINI_BAR_H, MINI_TOP_CLEARANCE, DRAG_THRESHOLD, lastCorner;
   var init_mini_tile = __esm({
     "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/mobile/mini-tile.tsx"() {
       "use strict";
       "use client";
+      init_react_shim();
       init_mobile_icons();
       init_mobile_tokens();
       init_tv_strings();
       init_jsx_runtime_shim();
       MINI_TILE_RADIUS = 12;
       MINI_TILE_GAP = 12;
+      MINI_BAR_H = 36;
+      MINI_TOP_CLEARANCE = 64;
+      DRAG_THRESHOLD = 8;
+      lastCorner = "br";
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/surface-on-top.ts
+  async function setSurfaceOnTop(onTop) {
+    if (!isAndroidTauriEnv) return false;
+    try {
+      const res = await fetch("/api/native-player", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cmd: "setSurfaceOnTop", onTop })
+      });
+      if (!res.ok) return false;
+      return (await res.json())?.supported === true;
+    } catch {
+      return false;
+    }
+  }
+  var init_surface_on_top = __esm({
+    "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/surface-on-top.ts"() {
+      "use strict";
+      init_plugin_sdk();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/player-host.tsx
+  function emit11() {
+    for (const listener of listeners23) listener();
+  }
+  function subscribe4(listener) {
+    listeners23.add(listener);
+    return () => {
+      listeners23.delete(listener);
+    };
+  }
+  function playerHostAvailable() {
+    return hosts > 0;
+  }
+  function usePlayerHostAvailable() {
+    return useSyncExternalStore(subscribe4, playerHostAvailable, playerHostAvailable);
+  }
+  function getHostedPlayer() {
+    return current6;
+  }
+  function setMiniDetachable(value) {
+    detachable = value;
+  }
+  function publishShellPlayer(player) {
+    if (player === null) {
+      if (current6?.owner !== "shell") return;
+      current6 = null;
+    } else {
+      current6 = { ...player, owner: "shell" };
+      expandOnAdopt = false;
+    }
+    emit11();
+  }
+  function releaseShellPlayer(keepAlive) {
+    if (current6?.owner !== "shell") return;
+    if (!keepAlive || !detachable) {
+      current6 = null;
+      emit11();
+      return;
+    }
+    const page = current6.page;
+    current6 = {
+      ...current6,
+      owner: "detached",
+      props: {
+        ...current6.props,
+        mini: true,
+        onMinimize: void 0,
+        onClose: closeDetached,
+        onExpand: () => {
+          expandOnAdopt = true;
+          requestOpenBrowsePage(page);
+        }
+      }
+    };
+    emit11();
+  }
+  function closeDetached() {
+    if (current6?.owner !== "detached") return;
+    current6 = null;
+    expandOnAdopt = false;
+    emit11();
+  }
+  function peekDetachedPlayer() {
+    if (current6?.owner !== "detached") return null;
+    return { request: current6.request, Player: current6.Player, expand: expandOnAdopt };
+  }
+  function useCloseOnAppPlayer(active5) {
+    useEffect(() => {
+      if (!active5 || typeof MutationObserver === "undefined") return;
+      const html = document.documentElement;
+      const check = () => {
+        if (html.classList.contains("mpv-playing")) closeDetached();
+      };
+      check();
+      const observer = new MutationObserver(check);
+      observer.observe(html, { attributes: true, attributeFilter: ["class"] });
+      return () => observer.disconnect();
+    }, [active5]);
+  }
+  function LiveTvPlayerHost() {
+    useLayoutEffect(() => {
+      hosts += 1;
+      emit11();
+      return () => {
+        hosts -= 1;
+        emit11();
+      };
+    }, []);
+    const hosted = useSyncExternalStore(subscribe4, getHostedPlayer, getHostedPlayer);
+    const detached = hosted?.owner === "detached";
+    useCloseOnAppPlayer(detached);
+    if (!hosted) return null;
+    const { Player, props } = hosted;
+    return /* @__PURE__ */ jsx(Player, { ...props });
+  }
+  var hosts, current6, expandOnAdopt, listeners23, detachable;
+  var init_player_host = __esm({
+    "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/player-host.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_plugin_sdk();
+      init_jsx_runtime_shim();
+      hosts = 0;
+      current6 = null;
+      expandOnAdopt = false;
+      listeners23 = /* @__PURE__ */ new Set();
+      detachable = false;
     }
   });
 
@@ -67117,7 +67398,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function publish3() {
     snapshot2 = [...cutouts.values()];
-    for (const listener of [...listeners23]) listener();
+    for (const listener of [...listeners24]) listener();
   }
   function registerSurfaceCutout(key, cutout) {
     const previous = cutouts.get(key);
@@ -67133,9 +67414,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return snapshot2;
   }
   function subscribeSurfaceCutouts(listener) {
-    listeners23.add(listener);
+    listeners24.add(listener);
     return () => {
-      listeners23.delete(listener);
+      listeners24.delete(listener);
     };
   }
   function useSurfaceCutouts() {
@@ -67169,14 +67450,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function round(value) {
     return Math.round(value * 100) / 100;
   }
-  var cutouts, listeners23, snapshot2;
+  var cutouts, listeners24, snapshot2;
   var init_surface_cutouts = __esm({
     "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/surface-cutouts.ts"() {
       "use strict";
       "use client";
       init_react_shim();
       cutouts = /* @__PURE__ */ new Map();
-      listeners23 = /* @__PURE__ */ new Set();
+      listeners24 = /* @__PURE__ */ new Set();
       snapshot2 = [];
     }
   });
@@ -67564,6 +67845,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const orientation = useOrientation();
     const phoneLandscape = Boolean(tvChrome?.phone && orientation === "landscape" && tvChrome.fullscreenOnRotate);
     const phoneStacked = Boolean(tvChrome?.phone) && !phoneLandscape && !mini;
+    const [surfaceOnTop, setSurfaceOnTopState] = useState(false);
+    const miniOnTop = mini && surfaceOnTop;
     useWakeLock(Boolean(tvChrome?.phone && tvChrome?.keepAwake));
     useEffect(() => {
       recordChannelWatch(channel, listId);
@@ -67967,7 +68250,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       };
     }, [portalEl]);
     useLayoutEffect(() => {
-      if (!hasNativeSurface) return;
+      if (!hasNativeSurface || miniOnTop) return;
       const root = document.documentElement;
       const body = document.body;
       const previousRootBackgroundColor = root.style.getPropertyValue("background-color");
@@ -68004,7 +68287,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         restoreProperty(body, "background-color", previousBodyBackgroundColor, previousBodyBackgroundColorPriority);
         restoreProperty(body, "background-image", previousBodyBackgroundImage, previousBodyBackgroundImagePriority);
       };
-    }, [hasNativeSurface, mini]);
+    }, [hasNativeSurface, mini, miniOnTop]);
     useEffect(() => {
       setError(null);
       setLoading(true);
@@ -68468,8 +68751,43 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (hasNativeSurface) syncBoundsSoonRef.current();
     }, [mini, hasNativeSurface]);
     useEffect(() => {
+      if (!mini || !isDroidEngine || !hasNativeSurface) return;
+      let live2 = true;
+      void setSurfaceOnTop(true).then((ok) => {
+        if (live2) setSurfaceOnTopState(ok);
+      });
+      return () => {
+        live2 = false;
+        setSurfaceOnTopState(false);
+        void setSurfaceOnTop(false);
+      };
+    }, [mini, isDroidEngine, hasNativeSurface]);
+    useEffect(() => {
+      if (!mini) return;
+      setMiniDetachable(!hasNativeSurface || miniOnTop);
+      return () => setMiniDetachable(false);
+    }, [mini, hasNativeSurface, miniOnTop]);
+    const miniMovedRef = useRef(() => {
+    });
+    const miniDrag = useMiniTileDrag(mini, () => miniMovedRef.current());
+    const engineSetBoundsRef = useRef(engineSetBounds);
+    engineSetBoundsRef.current = engineSetBounds;
+    useEffect(() => {
       if (!mini || !hasNativeSurface) return;
       const key = /* @__PURE__ */ Symbol("live-tv-mini");
+      miniMovedRef.current = () => {
+        const rect = stageRef.current?.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        void engineSetBoundsRef.current({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+        if (!miniOnTop) registerSurfaceCutout(key, { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius: MINI_TILE_RADIUS, clipContent: true });
+      };
+      if (miniOnTop) {
+        miniMovedRef.current();
+        return () => {
+          miniMovedRef.current = () => {
+          };
+        };
+      }
       const measure2 = () => {
         const rect = stageRef.current?.getBoundingClientRect();
         if (!rect || rect.width <= 0 || rect.height <= 0) return;
@@ -68482,8 +68800,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         window.cancelAnimationFrame(frame);
         window.removeEventListener("resize", measure2);
         unregisterSurfaceCutout(key);
+        miniMovedRef.current = () => {
+        };
       };
-    }, [mini, hasNativeSurface]);
+    }, [mini, hasNativeSurface, miniOnTop]);
     const toggleFullscreen = () => {
       if (isHtmlEngine) {
         if (typeof document !== "undefined" && document.fullscreenElement) {
@@ -68592,7 +68912,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       } : void 0
     };
     const stackedOverlayStyle = phoneStacked ? { bottom: "auto", ...PHONE_STAGE_BOX } : void 0;
-    const rootProps = mini ? { "data-testid": "live-tv-mini", style: miniTileStyle(hasNativeSurface) } : {
+    const rootProps = mini ? {
+      "data-testid": "live-tv-mini",
+      "data-corner": miniDrag.corner,
+      ...miniOnTop ? { "data-on-top": "1" } : {},
+      style: { ...miniTileStyle(hasNativeSurface, miniDrag.corner, miniOnTop), ...miniDrag.dragStyle },
+      ...miniDrag.handlers
+    } : {
       "data-lumio-player-open": "1",
       // TV: fokusfälla medan spelaren är öppen.
       // data-tv-fullbleed: värdens CSS ger panelrötter vänsterpadding för
@@ -68611,7 +68937,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             // Telefon i porträtt: scenen är första flex-barnet i sin 16:9-låda
             // (samma mått som kromets överlägg, `PHONE_STAGE_BOX`); annars
             // täcker den hela spelaren.
-            ...phoneStacked ? { position: "relative", width: "100%", flexShrink: 0, ...PHONE_STAGE_BOX } : { position: "absolute", inset: 0 },
+            ...phoneStacked ? { position: "relative", width: "100%", flexShrink: 0, ...PHONE_STAGE_BOX } : mini ? miniStageStyle(miniOnTop) : { position: "absolute", inset: 0 },
             // mpv och Android ritar i ett lager BAKOM sidan; scenen är bara ett
             // hål som talar om var. `<video>` ligger i själva scenen och
             // behöver en svart botten att brevlådas mot.
@@ -68654,7 +68980,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         /* @__PURE__ */ jsx("p", { className: "text-sm text-red-400", children: error }),
         /* @__PURE__ */ jsx("p", { className: "text-xs text-slate-500", children: t("liveTvStreamErrorHelp") })
       ] }),
-      mini ? /* @__PURE__ */ jsx(MiniTileControls, { onExpand: () => onExpand?.(), onClose: handleClose }) : null,
+      mini ? /* @__PURE__ */ jsx(MiniTileControls, { onTop: miniOnTop, title: channel.name, onExpand: () => {
+        if (!miniDrag.wasDragged()) onExpand?.();
+      }, onClose: handleClose }) : null,
       notice && !mini ? /* @__PURE__ */ jsx("div", { "data-testid": "player-notice", className: "pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white", children: notice }) : null,
       mini ? null : /* @__PURE__ */ jsx(PlayerGoalOverlay, { channelKey: playingKey, onJump: (next) => tvChrome?.onSwitchChannel(next) }),
       fallback2.target && !mini ? /* @__PURE__ */ jsx(StreamFallbackPrompt, { target: fallback2.target, seconds: fallback2.autoSwitchS, onSwitch: fallback2.switchNow, onStay: fallback2.stay }, channelKey(fallback2.target)) : null,
@@ -68712,6 +69040,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_results_controller();
       init_player_chrome_phone();
       init_mini_tile();
+      init_surface_on_top();
+      init_player_host();
       init_surface_cutouts();
       init_video_surface();
       init_use_remote_keys();
@@ -73658,10 +73988,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_react_shim();
   var BASE = "/api/phone-form";
   var POLL_MS2 = 2e3;
-  var supported = null;
+  var supported2 = null;
   function phoneFormSupported() {
-    supported ?? (supported = fetch(`${BASE}?code=probe`, { cache: "no-store" }).then(async (res) => res.ok && typeof (await res.json())?.state === "string").catch(() => false));
-    return supported;
+    supported2 ?? (supported2 = fetch(`${BASE}?code=probe`, { cache: "no-store" }).then(async (res) => res.ok && typeof (await res.json())?.state === "string").catch(() => false));
+    return supported2;
   }
   async function startPhoneForm(spec) {
     try {
@@ -73824,6 +74154,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/settings-tabs.tsx
   init_stalker_logins();
   init_plugin_sdk();
+  init_m3u_file();
   init_tv_ui();
   init_mobile_tokens();
   init_mobile_icons();
@@ -74055,6 +74386,31 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (value.trim()) renameLiveTvList(list.id, value);
     });
     const addUrl = () => keyboard.ask(tt("addM3u"), "", (value) => importM3uUrl(value), "url");
+    const isTvMode = useTvMode();
+    const fileInputRef = useRef(null);
+    const [fileSupported, setFileSupported] = useState(false);
+    useEffect(() => {
+      if (isTvMode) {
+        setFileSupported(false);
+        return;
+      }
+      let live2 = true;
+      void m3uFileUploadSupported().then((ok) => {
+        if (live2) setFileSupported(ok);
+      });
+      return () => {
+        live2 = false;
+      };
+    }, [isTvMode]);
+    async function onM3uFile(file2) {
+      if (!file2) return;
+      const result2 = await uploadM3uFile(file2);
+      if ("error" in result2) {
+        toast(`${tt("importFailed")}: ${result2.error}`);
+        return;
+      }
+      importM3uUrl(result2.url);
+    }
     function importM3uUrl(value) {
       const url = value.trim();
       if (!url) return;
@@ -74285,6 +74641,24 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         /* @__PURE__ */ jsx("span", { style: { fontSize: dp(16), color: TV2.muted, fontWeight: 400 }, children: tt("addFromPhoneHint") })
       ] }), right: plus, onOk: () => setPhoneForm(true) }) : null,
       keyboard.available ? /* @__PURE__ */ jsx(Row, { phone, label: tt("addM3u"), right: plus, onOk: addUrl }) : null,
+      fileSupported ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx(Row, { phone, testId: "add-m3u-file", label: tt("addM3uFile"), right: plus, onOk: () => fileInputRef.current?.click() }),
+        /* @__PURE__ */ jsx(
+          "input",
+          {
+            ref: fileInputRef,
+            "data-testid": "add-m3u-file-input",
+            type: "file",
+            accept: ".m3u,.m3u8,.txt,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl,application/x-mpegurl,text/plain",
+            style: { display: "none" },
+            onChange: (event2) => {
+              const file2 = event2.target.files?.[0];
+              event2.target.value = "";
+              void onM3uFile(file2);
+            }
+          }
+        )
+      ] }) : null,
       keyboard.available ? /* @__PURE__ */ jsx(Row, { phone, label: tt("addXtream"), right: plus, onOk: () => askXtream("", null) }) : null,
       keyboard.available ? /* @__PURE__ */ jsx(Row, { phone, testId: "add-stalker", label: tt("addStalker"), right: plus, onOk: () => askStalker(null) }) : null,
       keyboard.available ? /* @__PURE__ */ jsx(Row, { phone, testId: "create-list", label: tt("createList"), right: plus, onOk: createList }) : null,
@@ -80591,183 +80965,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx(ToastCenter, {});
   }
 
-  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/player-host.tsx
-  init_react_shim();
-  init_plugin_sdk();
-  init_surface_cutouts();
-  init_jsx_runtime_shim();
-  var hosts = 0;
-  var current6 = null;
-  var expandOnAdopt = false;
-  var listeners24 = /* @__PURE__ */ new Set();
-  function emit11() {
-    for (const listener of listeners24) listener();
-  }
-  function subscribe4(listener) {
-    listeners24.add(listener);
-    return () => {
-      listeners24.delete(listener);
-    };
-  }
-  function playerHostAvailable() {
-    return hosts > 0;
-  }
-  function usePlayerHostAvailable() {
-    return useSyncExternalStore(subscribe4, playerHostAvailable, playerHostAvailable);
-  }
-  function getHostedPlayer() {
-    return current6;
-  }
-  var detachSupported = false;
-  function publishShellPlayer(player) {
-    if (player === null) {
-      if (current6?.owner !== "shell") return;
-      current6 = null;
-    } else {
-      current6 = { ...player, owner: "shell" };
-      expandOnAdopt = false;
-    }
-    emit11();
-  }
-  function releaseShellPlayer(keepAlive) {
-    if (current6?.owner !== "shell") return;
-    if (!keepAlive || !detachSupported) {
-      current6 = null;
-      emit11();
-      return;
-    }
-    const page = current6.page;
-    current6 = {
-      ...current6,
-      owner: "detached",
-      props: {
-        ...current6.props,
-        mini: true,
-        onMinimize: void 0,
-        onClose: closeDetached,
-        onExpand: () => {
-          expandOnAdopt = true;
-          requestOpenBrowsePage(page);
-        }
-      }
-    };
-    emit11();
-  }
-  function closeDetached() {
-    if (current6?.owner !== "detached") return;
-    current6 = null;
-    expandOnAdopt = false;
-    emit11();
-  }
-  function peekDetachedPlayer() {
-    if (current6?.owner !== "detached") return null;
-    return { request: current6.request, Player: current6.Player, expand: expandOnAdopt };
-  }
-  var MAX_CLIP_HEIGHT_VH = 1.2;
-  var RECHECK_MS = 500;
-  function holeTargets(hole, skip) {
-    const doc = document;
-    if (typeof doc.elementsFromPoint !== "function") return [];
-    const maxHeight = window.innerHeight * MAX_CLIP_HEIGHT_VH;
-    const found = /* @__PURE__ */ new Set();
-    for (const fx of [0.02, 0.5, 0.98]) {
-      for (const fy of [0.02, 0.5, 0.98]) {
-        let picked = null;
-        for (const el of doc.elementsFromPoint(hole.left + hole.width * fx, hole.top + hole.height * fy)) {
-          if (skip?.contains(el)) continue;
-          if (el === document.documentElement || el === document.body) break;
-          if (el.getBoundingClientRect().height > maxHeight) break;
-          picked = el;
-        }
-        if (picked) found.add(picked);
-      }
-    }
-    return [...found];
-  }
-  function useDetachedHoleClips(active5) {
-    const cutouts2 = useSurfaceCutouts();
-    const holes = active5 ? cutouts2.filter((cutout) => cutout.clipContent) : [];
-    const key = JSON.stringify(holes);
-    useEffect(() => {
-      const list = JSON.parse(key);
-      if (list.length === 0 || typeof document === "undefined") return;
-      const clipped = /* @__PURE__ */ new Map();
-      const restore2 = (el) => {
-        const before = clipped.get(el);
-        if (!before) return;
-        el.style.clipPath = before.clip;
-        if (before.webkit) el.style.setProperty("-webkit-clip-path", before.webkit);
-        else el.style.removeProperty("-webkit-clip-path");
-        clipped.delete(el);
-      };
-      let frame = 0;
-      const apply = () => {
-        frame = 0;
-        const tile = document.querySelector('[data-testid="live-tv-mini"]');
-        const next = /* @__PURE__ */ new Map();
-        for (const hole of list) {
-          for (const el of holeTargets(hole, tile)) {
-            if (!(el instanceof HTMLElement)) continue;
-            next.set(el, [...next.get(el) ?? [], hole]);
-          }
-        }
-        for (const el of [...clipped.keys()]) if (!next.has(el)) restore2(el);
-        for (const [el, elHoles] of next) {
-          if (!clipped.has(el)) clipped.set(el, { clip: el.style.clipPath, webkit: el.style.getPropertyValue("-webkit-clip-path") });
-          const box = el.getBoundingClientRect();
-          const clip2 = cutoutClipPath(elHoles.map((hole) => ({ ...hole, left: hole.left - box.left, top: hole.top - box.top })));
-          if (el.style.clipPath !== clip2) {
-            el.style.clipPath = clip2;
-            el.style.setProperty("-webkit-clip-path", clip2);
-          }
-        }
-      };
-      const schedule3 = () => {
-        if (!frame) frame = window.requestAnimationFrame(apply);
-      };
-      apply();
-      window.addEventListener("scroll", schedule3, { capture: true, passive: true });
-      window.addEventListener("resize", schedule3);
-      const timer5 = window.setInterval(schedule3, RECHECK_MS);
-      return () => {
-        window.removeEventListener("scroll", schedule3, { capture: true });
-        window.removeEventListener("resize", schedule3);
-        window.clearInterval(timer5);
-        if (frame) window.cancelAnimationFrame(frame);
-        for (const el of [...clipped.keys()]) restore2(el);
-      };
-    }, [key]);
-  }
-  function useCloseOnAppPlayer(active5) {
-    useEffect(() => {
-      if (!active5 || typeof MutationObserver === "undefined") return;
-      const html = document.documentElement;
-      const check = () => {
-        if (html.classList.contains("mpv-playing")) closeDetached();
-      };
-      check();
-      const observer = new MutationObserver(check);
-      observer.observe(html, { attributes: true, attributeFilter: ["class"] });
-      return () => observer.disconnect();
-    }, [active5]);
-  }
-  function LiveTvPlayerHost() {
-    useLayoutEffect(() => {
-      hosts += 1;
-      emit11();
-      return () => {
-        hosts -= 1;
-        emit11();
-      };
-    }, []);
-    const hosted = useSyncExternalStore(subscribe4, getHostedPlayer, getHostedPlayer);
-    const detached = hosted?.owner === "detached";
-    useDetachedHoleClips(detached);
-    useCloseOnAppPlayer(detached);
-    if (!hosted) return null;
-    const { Player, props } = hosted;
-    return /* @__PURE__ */ jsx(Player, { ...props });
-  }
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/index.ts
+  init_player_host();
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_react_shim();
@@ -82291,6 +82490,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_channel_overrides();
   init_video_surface();
   init_surface_cutouts();
+  init_player_host();
   init_recordings();
   init_supporter();
   init_player_sport();
@@ -82775,6 +82975,26 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
 ` });
   }
 
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/empty-import-error.tsx
+  init_react_shim();
+  init_live_tv_data();
+  function useFailedImport() {
+    const [, bump] = useState(0);
+    const [busy, setBusy] = useState(false);
+    const list = getLiveTvLists().find((entry) => Boolean(entry.lastImportError)) ?? null;
+    const retry = useCallback(() => {
+      const target2 = getLiveTvLists().find((entry) => Boolean(entry.lastImportError));
+      if (!target2) return;
+      setBusy(true);
+      void importList(target2).then((status) => recordListImportOutcome(target2.id, status.state === "error" ? status.error ?? "import failed" : void 0)).catch((err) => recordListImportOutcome(target2.id, err instanceof Error ? err.message : String(err))).finally(() => {
+        setBusy(false);
+        bump((n) => n + 1);
+      });
+    }, []);
+    if (!list || !list.lastImportError) return null;
+    return { list, error: list.lastImportError, busy, retry };
+  }
+
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/hub-shared.tsx
   init_react_shim();
   init_live_tv_data();
@@ -82834,11 +83054,28 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   }
   function HubEmptyState({ testId, model, nav, background }) {
     const { tt } = useTvText();
+    const failed = useFailedImport();
+    const pill = { alignSelf: "flex-start", height: dp(52), minHeight: dp(52), padding: `0 ${dp(24)}px`, borderRadius: 999, display: "inline-flex", alignItems: "center", fontSize: dp(19), fontWeight: 600 };
+    if (failed && !model.channelsLoading) {
+      return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { flex: 1, background, color: V2.text, padding: dp(48), display: "flex", flexDirection: "column", gap: dp(16) }, children: [
+        /* @__PURE__ */ jsx(V2FocusStyle, {}),
+        /* @__PURE__ */ jsx("div", { style: { fontSize: dp(34), fontWeight: 600 }, children: tt("emptyFailedTitle") }),
+        /* @__PURE__ */ jsxs("div", { "data-testid": "empty-import-error", role: "alert", style: { fontSize: dp(20), color: TV2.muted, overflowWrap: "anywhere" }, children: [
+          failed.list.name,
+          ": ",
+          failed.error
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: dp(12), flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ jsx("div", { ...station(failed.retry, void 0, { "data-init": "", "data-v2f": "btn", "data-testid": "empty-import-retry" }), style: { ...pill, background: TV2.acc, color: TV2.onAcc, opacity: failed.busy ? 0.6 : 1 }, children: failed.busy ? tt("emptyRetrying") : tt("emptyRetry") }),
+          /* @__PURE__ */ jsx("div", { ...station(() => nav.go("settings"), void 0, { "data-v2f": "btn" }), style: { ...pill, background: "rgba(252,252,255,.12)", color: V2.text }, children: tt("openSettings") })
+        ] })
+      ] });
+    }
     return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { flex: 1, background, color: V2.text, padding: dp(48), display: "flex", flexDirection: "column", gap: dp(16) }, children: [
       /* @__PURE__ */ jsx(V2FocusStyle, {}),
       /* @__PURE__ */ jsx("div", { style: { fontSize: dp(34), fontWeight: 600 }, children: model.channelsLoading ? tt("loadingChannels") : tt("emptyTitle") }),
       /* @__PURE__ */ jsx("div", { style: { fontSize: dp(20), color: TV2.muted }, children: model.channelsLoading ? "" : tt("emptyBody") }),
-      /* @__PURE__ */ jsx("div", { ...station(() => nav.go("settings"), void 0, { "data-init": "", "data-v2f": "btn" }), style: { alignSelf: "flex-start", height: dp(52), minHeight: dp(52), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.acc, color: TV2.onAcc, display: "inline-flex", alignItems: "center", fontSize: dp(19), fontWeight: 600 }, children: tt("openSettings") })
+      /* @__PURE__ */ jsx("div", { ...station(() => nav.go("settings"), void 0, { "data-init": "", "data-v2f": "btn" }), style: { ...pill, background: TV2.acc, color: TV2.onAcc }, children: tt("openSettings") })
     ] });
   }
   function AccentTag({ children }) {
@@ -84809,6 +85046,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   }
   function TvHubPhone({ model, nav }) {
     const { tt, locale } = useTvText();
+    const failedImport = useFailedImport();
     const [playlistOpen, setPlaylistOpen] = useState(false);
     const { favourites, recent, spotlight, replays, filtered, shown, group, setGroup, visible, setVisible, epgStatus: epgStatus2 } = useHubData(model, SPOTLIGHT_COUNT_PHONE);
     const marks2 = useRecentlyAddedMarks();
@@ -84847,8 +85085,15 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       return /* @__PURE__ */ jsxs("div", { "data-scroll": "", style: { flex: 1, overflowY: "auto", padding: `0 ${MT.PAD}px`, paddingBottom: MT.SCROLL_PAD_BOTTOM, display: "flex", flexDirection: "column", gap: 14 }, children: [
         header,
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 32, gap: 12 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 600 }, children: model.channelsLoading ? tt("loadingChannels") : tt("emptyTitle") }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: 15, color: MT.muted }, children: model.channelsLoading ? "" : tt("emptyBody") }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: 18, fontWeight: 600 }, children: model.channelsLoading ? tt("loadingChannels") : failedImport ? tt("emptyFailedTitle") : tt("emptyTitle") }),
+          failedImport && !model.channelsLoading ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsxs("div", { "data-testid": "empty-import-error", role: "alert", style: { fontSize: 15, color: MT.muted, overflowWrap: "anywhere" }, children: [
+              failedImport.list.name,
+              ": ",
+              failedImport.error
+            ] }),
+            /* @__PURE__ */ jsx("div", { ...station(failedImport.retry, void 0, { "data-testid": "empty-import-retry" }), style: { marginTop: 8, minHeight: 48, padding: "0 24px", borderRadius: 999, background: MT.acc, color: MT.onAcc, display: "inline-flex", alignItems: "center", fontSize: 16, fontWeight: 600, cursor: "pointer", opacity: failedImport.busy ? 0.6 : 1 }, children: failedImport.busy ? tt("emptyRetrying") : tt("emptyRetry") })
+          ] }) : /* @__PURE__ */ jsx("div", { style: { fontSize: 15, color: MT.muted }, children: model.channelsLoading ? "" : tt("emptyBody") }),
           /* @__PURE__ */ jsx("div", { ...station(() => nav.go("settings"), void 0, { "data-init": "" }), style: { marginTop: 8, minHeight: 48, padding: "0 24px", borderRadius: 999, background: MT.acc, color: MT.onAcc, display: "inline-flex", alignItems: "center", fontSize: 16, fontWeight: 600, cursor: "pointer" }, children: tt("openSettings") })
         ] }),
         sheet
