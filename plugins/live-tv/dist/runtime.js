@@ -23242,6 +23242,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -63537,8 +63538,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/hls-recovery.ts
-  function nextRecoveryStep(failures) {
-    if (failures >= HLS_REOPEN_BACKOFF_MS.length) return { kind: "fallback-ts" };
+  function nextRecoveryStep(failures, playedBefore = true) {
+    const limit = playedBefore ? HLS_REOPEN_BACKOFF_MS.length : HLS_NEVER_PLAYED_REOPENS;
+    if (failures >= limit) return { kind: "fallback-ts" };
     return { kind: "reopen", delayMs: HLS_REOPEN_BACKOFF_MS[Math.max(0, failures)], attempt: Math.max(0, failures) + 1 };
   }
   function hlsFailureAction(opts) {
@@ -63555,7 +63557,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (!isHls2) return "";
     return viaPlaylistProxy ? HLS_DEMUXER_LAVF_O_PROXIED : HLS_DEMUXER_LAVF_O;
   }
-  var HLS_STALL_MS, HLS_REOPEN_BACKOFF_MS, HLS_RECOVERY_RESET_MS, RECENT_ACCOUNT_SESSION_MS, HLS_DEMUXER_LAVF_O, HLS_DEMUXER_LAVF_O_PROXIED;
+  var HLS_STALL_MS, HLS_REOPEN_BACKOFF_MS, HLS_RECOVERY_RESET_MS, RECENT_ACCOUNT_SESSION_MS, HLS_NEVER_PLAYED_REOPENS, HLS_DEMUXER_LAVF_O, HLS_DEMUXER_LAVF_O_PROXIED;
   var init_hls_recovery = __esm({
     "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/hls-recovery.ts"() {
       "use strict";
@@ -63563,6 +63565,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       HLS_REOPEN_BACKOFF_MS = [3e3, 6e3, 12e3];
       HLS_RECOVERY_RESET_MS = 3e4;
       RECENT_ACCOUNT_SESSION_MS = 6e4;
+      HLS_NEVER_PLAYED_REOPENS = 1;
       HLS_DEMUXER_LAVF_O = "http_multiple=0,http_persistent=0,seg_max_retry=2";
       HLS_DEMUXER_LAVF_O_PROXIED = "http_multiple=0,http_persistent=1,seg_max_retry=2";
     }
@@ -67108,13 +67111,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/mobile/mini-tile.tsx
-  function miniTileStyle(nativeSurface, corner = "br", onTop = false) {
-    const vertical = corner[0] === "t" ? { top: `calc(env(safe-area-inset-top, 0px) + ${MINI_TOP_CLEARANCE}px)` } : { bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)` };
-    const horizontal = corner[1] === "l" ? { left: MINI_TILE_GAP } : { right: MINI_TILE_GAP };
+  function clampMiniPosition(left, top2, width, height, viewport) {
+    const maxLeft = Math.max(EDGE2, viewport.width - width - EDGE2);
+    const maxTop = Math.max(EDGE_TOP, viewport.height - height - EDGE2);
+    return { left: Math.round(Math.min(Math.max(left, EDGE2), maxLeft)), top: Math.round(Math.min(Math.max(top2, EDGE_TOP), maxTop)) };
+  }
+  function miniTileStyle(nativeSurface, position = null, onTop = false) {
+    const place = position ? { left: position.left, top: position.top } : { right: MINI_TILE_GAP, bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)` };
     return {
       position: "fixed",
-      ...vertical,
-      ...horizontal,
+      ...place,
       width: "min(46vw, 240px)",
       // Med listen under bilden bestämmer innehållet höjden (bild + list).
       ...onTop ? { display: "flex", flexDirection: "column" } : { aspectRatio: "16 / 9" },
@@ -67132,7 +67138,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return onTop ? { position: "relative", width: "100%", aspectRatio: "16 / 9", flexShrink: 0 } : { position: "absolute", inset: 0 };
   }
   function useMiniTileDrag(enabled, onMoved) {
-    const [corner, setCorner] = useState(lastCorner);
+    const [position, setPosition] = useState(lastPosition);
     const [offset, setOffset] = useState(null);
     const start3 = useRef(null);
     const dragged = useRef(false);
@@ -67140,7 +67146,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     onMovedRef.current = onMoved;
     useEffect(() => {
       if (enabled) onMovedRef.current();
-    }, [enabled, corner, offset]);
+    }, [enabled, position, offset]);
     const onPointerDown = useCallback((event2) => {
       start3.current = { id: event2.pointerId, x: event2.clientX, y: event2.clientY, dragging: false };
     }, []);
@@ -67164,11 +67170,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       start3.current = null;
       if (!s || s.id !== event2.pointerId || !s.dragging) return;
       const box = event2.currentTarget.getBoundingClientRect();
-      const cx = box.left + box.width / 2;
-      const cy = box.top + box.height / 2;
-      const next = `${cy < window.innerHeight / 2 ? "t" : "b"}${cx < window.innerWidth / 2 ? "l" : "r"}`;
-      lastCorner = next;
-      setCorner(next);
+      const next = clampMiniPosition(box.left, box.top, box.width, box.height, { width: window.innerWidth, height: window.innerHeight });
+      lastPosition = next;
+      setPosition(next);
       setOffset(null);
       dragged.current = true;
       window.setTimeout(() => {
@@ -67176,7 +67180,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }, 0);
     }, []);
     return {
-      corner,
+      position,
       dragStyle: offset ? { transform: `translate(${offset.dx}px, ${offset.dy}px)`, transition: "none" } : null,
       handlers: enabled ? { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } : {},
       /** Sant om trycket kom direkt efter ett drag — då ska det inte förstora. */
@@ -67240,7 +67244,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       ] })
     ] });
   }
-  var MINI_TILE_RADIUS, MINI_TILE_GAP, MINI_BAR_H, MINI_TOP_CLEARANCE, DRAG_THRESHOLD, lastCorner;
+  var MINI_TILE_RADIUS, MINI_TILE_GAP, MINI_BAR_H, DRAG_THRESHOLD, lastPosition, EDGE2, EDGE_TOP;
   var init_mini_tile = __esm({
     "../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/mobile/mini-tile.tsx"() {
       "use strict";
@@ -67253,9 +67257,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       MINI_TILE_RADIUS = 12;
       MINI_TILE_GAP = 12;
       MINI_BAR_H = 36;
-      MINI_TOP_CLEARANCE = 64;
       DRAG_THRESHOLD = 8;
-      lastCorner = "br";
+      lastPosition = null;
+      EDGE2 = 8;
+      EDGE_TOP = 40;
     }
   });
 
@@ -67873,7 +67878,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const r = recoveryRef.current;
       if (r.pending) return true;
       const action = hlsFailureAction({ reason, failures: r.failures, playedBefore: r.played, msSinceAccountSession: msSinceAccountStreamEnded(channel.url) });
-      const step2 = nextRecoveryStep(r.failures);
+      const step2 = nextRecoveryStep(r.failures, r.played);
       if (action === "fallback-ts" || step2.kind === "fallback-ts") {
         const why = action === "fallback-ts" ? reason : `${reason} after ${r.failures} reopens`;
         fallBackToTs(channel.url, why, { wholeAccount: !r.played });
@@ -67882,7 +67887,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }
       r.failures += 1;
       r.pending = true;
-      logLiveTv(`HLS ${reason} \u2192 reopen ${step2.attempt}/3 in ${step2.delayMs / 1e3} s: ${redactLiveUrl(channel.url)}`);
+      logLiveTv(`HLS ${reason} \u2192 reopen ${step2.attempt}/${r.played ? 3 : 1} in ${step2.delayMs / 1e3} s: ${redactLiveUrl(channel.url)}`);
       noteLiveStreamEnded(channel.url);
       void engineClose().catch(() => {
       });
@@ -68763,6 +68768,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       };
     }, [mini, isDroidEngine, hasNativeSurface]);
     useEffect(() => {
+      if (!miniOnTop || !isDroidEngine) return;
+      if (mpvFileLoaded || mpvFirstFrameRendered) void setSurfaceOnTop(true);
+    }, [miniOnTop, isDroidEngine, mpvFileLoaded, mpvFirstFrameRendered]);
+    useEffect(() => {
       if (!mini) return;
       setMiniDetachable(!hasNativeSurface || miniOnTop);
       return () => setMiniDetachable(false);
@@ -68914,9 +68923,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const stackedOverlayStyle = phoneStacked ? { bottom: "auto", ...PHONE_STAGE_BOX } : void 0;
     const rootProps = mini ? {
       "data-testid": "live-tv-mini",
-      "data-corner": miniDrag.corner,
+      ...miniDrag.position ? { "data-placed": "1" } : {},
       ...miniOnTop ? { "data-on-top": "1" } : {},
-      style: { ...miniTileStyle(hasNativeSurface, miniDrag.corner, miniOnTop), ...miniDrag.dragStyle },
+      style: { ...miniTileStyle(hasNativeSurface, miniDrag.position, miniOnTop), ...miniDrag.dragStyle },
       ...miniDrag.handlers
     } : {
       "data-lumio-player-open": "1",

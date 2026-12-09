@@ -10,8 +10,8 @@ import { useTvText } from '../tv-strings'
  *
  * Spelaren krymper hit när man backar ur en kanal, så att man kan bläddra
  * medan den spelar. Rutan är spelarens egen rot (samma portal, samma motor) —
- * bara ramen byts, så strömmen öppnas aldrig om. Den står i ett hörn och går
- * att dra till ett annat.
+ * bara ramen byts, så strömmen öppnas aldrig om. Den börjar nere till höger
+ * och går att dra dit man vill.
  *
  * Två sätt att visa Androids nativa bild:
  * - OVANPÅ webbvyn (`onTop`, app ≥ 0.1.654): sidan under lämnas orörd.
@@ -23,26 +23,34 @@ import { useTvText } from '../tv-strings'
 export const MINI_TILE_RADIUS = 12
 const MINI_TILE_GAP = 12
 const MINI_BAR_H = 36
-/** Under appens/Live TV:s rubrikrad när rutan står uppe. */
-const MINI_TOP_CLEARANCE = 64
 /** Så långt måste fingret röra sig för att det ska vara ett drag, inte ett tryck. */
 const DRAG_THRESHOLD = 8
 
-export type MiniCorner = 'tl' | 'tr' | 'bl' | 'br'
+/** Var rutan står: där den släpptes (px från skärmens övre vänstra hörn), eller `null` = startplatsen nere till höger. */
+export type MiniPosition = { left: number; top: number } | null
 
-/** Hörnet lever över ägarbyten och nya kanaler under sessionen. */
-let lastCorner: MiniCorner = 'br'
-export function __resetMiniTileForTests(): void { lastCorner = 'br' }
+/** Platsen lever över ägarbyten och nya kanaler under sessionen. */
+let lastPosition: MiniPosition = null
+export function __resetMiniTileForTests(): void { lastPosition = null }
 
-export function miniTileStyle(nativeSurface: boolean, corner: MiniCorner = 'br', onTop = false): CSSProperties {
-  const vertical: CSSProperties = corner[0] === 't'
-    ? { top: `calc(env(safe-area-inset-top, 0px) + ${MINI_TOP_CLEARANCE}px)` }
-    : { bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)` }
-  const horizontal: CSSProperties = corner[1] === 'l' ? { left: MINI_TILE_GAP } : { right: MINI_TILE_GAP }
+/** Luft mot skärmkanten, och uppe mot statusfältet. */
+const EDGE = 8
+const EDGE_TOP = 40
+
+/** Håller rutan inom skärmen. */
+export function clampMiniPosition(left: number, top: number, width: number, height: number, viewport: { width: number; height: number }): { left: number; top: number } {
+  const maxLeft = Math.max(EDGE, viewport.width - width - EDGE)
+  const maxTop = Math.max(EDGE_TOP, viewport.height - height - EDGE)
+  return { left: Math.round(Math.min(Math.max(left, EDGE), maxLeft)), top: Math.round(Math.min(Math.max(top, EDGE_TOP), maxTop)) }
+}
+
+export function miniTileStyle(nativeSurface: boolean, position: MiniPosition = null, onTop = false): CSSProperties {
+  const place: CSSProperties = position
+    ? { left: position.left, top: position.top }
+    : { right: MINI_TILE_GAP, bottom: `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM} + ${MINI_TILE_GAP}px)` }
   return {
     position: 'fixed',
-    ...vertical,
-    ...horizontal,
+    ...place,
     width: 'min(46vw, 240px)',
     // Med listen under bilden bestämmer innehållet höjden (bild + list).
     ...(onTop ? { display: 'flex', flexDirection: 'column' } : { aspectRatio: '16 / 9' }),
@@ -65,22 +73,23 @@ export function miniStageStyle(onTop: boolean): CSSProperties {
 }
 
 /**
- * Dra rutan till ett hörn. Under draget följer den fingret (`transform`); när
- * man släpper fäster den i närmaste hörn. `onMoved` anropas för varje flytt
- * så att spelaren kan flytta den nativa ytan med.
+ * Dra rutan dit man vill (Jerry 2026-12-09: "går ej att flytta runt den vart
+ * jag vill, den snappar"). Under draget följer den fingret (`transform`); när
+ * man släpper står den kvar där, inom skärmen. `onMoved` anropas för varje
+ * flytt så att spelaren kan flytta den nativa ytan med.
  */
 export function useMiniTileDrag(enabled: boolean, onMoved: () => void) {
-  const [corner, setCorner] = useState<MiniCorner>(lastCorner)
+  const [position, setPosition] = useState<MiniPosition>(lastPosition)
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null)
   const start = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null)
   const dragged = useRef(false)
   const onMovedRef = useRef(onMoved)
   onMovedRef.current = onMoved
 
-  // Efter varje flytt (drag eller nytt hörn) står rutan på en ny plats.
+  // Efter varje flytt (drag eller ny plats) står rutan någon annanstans.
   useEffect(() => {
     if (enabled) onMovedRef.current()
-  }, [enabled, corner, offset])
+  }, [enabled, position, offset])
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     start.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }
@@ -101,13 +110,11 @@ export function useMiniTileDrag(enabled: boolean, onMoved: () => void) {
     const s = start.current
     start.current = null
     if (!s || s.id !== event.pointerId || !s.dragging) return
-    // Rutans mitt där den släpptes avgör hörnet.
+    // Rutans mått där den släpptes (måttet följer `transform`) blir dess plats.
     const box = event.currentTarget.getBoundingClientRect()
-    const cx = box.left + box.width / 2
-    const cy = box.top + box.height / 2
-    const next = `${cy < window.innerHeight / 2 ? 't' : 'b'}${cx < window.innerWidth / 2 ? 'l' : 'r'}` as MiniCorner
-    lastCorner = next
-    setCorner(next)
+    const next = clampMiniPosition(box.left, box.top, box.width, box.height, { width: window.innerWidth, height: window.innerHeight })
+    lastPosition = next
+    setPosition(next)
     setOffset(null)
     // Trycket som följer på ett släppt drag är inte ett tryck på rutan.
     dragged.current = true
@@ -115,7 +122,7 @@ export function useMiniTileDrag(enabled: boolean, onMoved: () => void) {
   }, [])
 
   return {
-    corner,
+    position,
     dragStyle: offset ? { transform: `translate(${offset.dx}px, ${offset.dy}px)`, transition: 'none' } as CSSProperties : null,
     handlers: enabled ? { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } : {},
     /** Sant om trycket kom direkt efter ett drag — då ska det inte förstora. */

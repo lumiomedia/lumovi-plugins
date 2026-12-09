@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.12
+
+- Phone: the small player no longer goes black when the channel restarts its stream.
+- Phone: the small player stays where you drop it instead of snapping to a corner.
+- A channel that never gets a picture over HLS now switches to TS after one retry (about 20 seconds instead of a minute).
+
 ## 0.26.11
 
 - Phone: the small player can now follow you out of Live TV and be dragged to any corner, on apps that support it (0.1.654 and later). Its controls sit in a bar under the picture. On older apps it stays inside Live TV as before.

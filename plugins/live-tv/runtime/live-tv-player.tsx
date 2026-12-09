@@ -231,7 +231,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     const r = recoveryRef.current
     if (r.pending) return true
     const action = hlsFailureAction({ reason, failures: r.failures, playedBefore: r.played, msSinceAccountSession: msSinceAccountStreamEnded(channel.url) })
-    const step = nextRecoveryStep(r.failures)
+    const step = nextRecoveryStep(r.failures, r.played)
     if (action === 'fallback-ts' || step.kind === 'fallback-ts') {
       const why = action === 'fallback-ts' ? reason : `${reason} after ${r.failures} reopens`
       // Spelade HLS aldrig alls på kanalen tar resten av kontot TS direkt.
@@ -241,7 +241,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     }
     r.failures += 1
     r.pending = true
-    logLiveTv(`HLS ${reason} → reopen ${step.attempt}/3 in ${step.delayMs / 1000} s: ${redactLiveUrl(channel.url)}`)
+    logLiveTv(`HLS ${reason} → reopen ${step.attempt}/${r.played ? 3 : 1} in ${step.delayMs / 1000} s: ${redactLiveUrl(channel.url)}`)
     // Gamla anslutningen stängs NU, inte efter väntan: på ett konto med en
     // anslutning är det just den som ger 509 på nästa försök.
     noteLiveStreamEnded(channel.url)
@@ -1417,6 +1417,13 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       void setSurfaceOnTop(false)
     }
   }, [mini, isDroidEngine, hasNativeSurface])
+  // En NY ström i rutan (kanalbyte, HLS→TS-fallet): appen stänger spelaren
+  // och öppnar en ny, och stängningen lägger ytan under webbvyn igen — rutan
+  // blev svart (S21 2026-12-09). Be om "ovanpå" på nytt efter varje laddning.
+  useEffect(() => {
+    if (!miniOnTop || !isDroidEngine) return
+    if (mpvFileLoaded || mpvFirstFrameRendered) void setSurfaceOnTop(true)
+  }, [miniOnTop, isDroidEngine, mpvFileLoaded, mpvFirstFrameRendered])
   // Rutan får följa med ut ur Live TV bara när den inte behöver hål i sidan.
   useEffect(() => {
     if (!mini) return
@@ -1611,9 +1618,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   const rootProps = mini
     ? {
         'data-testid': 'live-tv-mini',
-        'data-corner': miniDrag.corner,
+        ...(miniDrag.position ? { 'data-placed': '1' } : {}),
         ...(miniOnTop ? { 'data-on-top': '1' } : {}),
-        style: { ...miniTileStyle(hasNativeSurface, miniDrag.corner, miniOnTop), ...miniDrag.dragStyle },
+        style: { ...miniTileStyle(hasNativeSurface, miniDrag.position, miniOnTop), ...miniDrag.dragStyle },
         ...miniDrag.handlers,
       }
     : {

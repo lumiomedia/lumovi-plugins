@@ -223,3 +223,23 @@ describe('LiveTvPlayer: återhämtning för P', () => {
     expect(resolveLivePlayUrl('http://tv.kkz.test:8080/live/u/p/9000.ts')).toBe('http://tv.kkz.test:8080/live/u/p/9000.ts')
   })
 })
+
+// Uppmätt på S21 2026-12-09 (kkz-panelen): HLS levererade inga segment alls
+// (hämtningarna hängde 13–15 s) medan TS startade på en sekund. Hela trappan
+// (3 + 6 + 12 s väntan, 9 s per försök) tog en minut, och tittaren hann byta
+// kanal innan TS-fallet — kanalen "startade aldrig". En kanal som ALDRIG
+// spelat får ett omtag, sedan TS.
+describe('trappan för en kanal som aldrig spelat', () => {
+  it('går till TS efter ETT misslyckat omtag', () => {
+    expect(nextRecoveryStep(0, false)).toEqual({ kind: 'reopen', delayMs: 3000, attempt: 1 })
+    expect(nextRecoveryStep(1, false)).toEqual({ kind: 'fallback-ts' })
+  })
+
+  it('en kanal som spelat behåller hela trappan (ett tillfälligt stopp ska inte byta format)', () => {
+    expect(nextRecoveryStep(1, true)).toEqual({ kind: 'reopen', delayMs: 6000, attempt: 2 })
+    expect(nextRecoveryStep(2, true)).toEqual({ kind: 'reopen', delayMs: 12000, attempt: 3 })
+    expect(nextRecoveryStep(3, true)).toEqual({ kind: 'fallback-ts' })
+    // Utan uppgift: som förut.
+    expect(nextRecoveryStep(1)).toEqual({ kind: 'reopen', delayMs: 6000, attempt: 2 })
+  })
+})

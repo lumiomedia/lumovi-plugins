@@ -27,13 +27,20 @@ export const HLS_RECOVERY_RESET_MS = 30_000
 /** En ström på samma konto stängd så nyligen kan fortfarande räknas av panelen. */
 export const RECENT_ACCOUNT_SESSION_MS = 60_000
 
+/** Omtag för en kanal som aldrig fått en bild, innan den går till TS. */
+export const HLS_NEVER_PLAYED_REOPENS = 1
+
 export type RecoveryStep =
   | { kind: 'reopen'; delayMs: number; attempt: number }
   | { kind: 'fallback-ts' }
 
 /** Nästa steg efter `failures` misslyckade omtag i rad. */
-export function nextRecoveryStep(failures: number): RecoveryStep {
-  if (failures >= HLS_REOPEN_BACKOFF_MS.length) return { kind: 'fallback-ts' }
+export function nextRecoveryStep(failures: number, playedBefore = true): RecoveryStep {
+  // En kanal som aldrig spelat: ett omtag räcker. Panelen ger troligen inte
+  // HLS alls just nu, och hela trappan tog en minut — tittaren hann byta kanal
+  // innan TS-fallet (S21 2026-12-09).
+  const limit = playedBefore ? HLS_REOPEN_BACKOFF_MS.length : HLS_NEVER_PLAYED_REOPENS
+  if (failures >= limit) return { kind: 'fallback-ts' }
   return { kind: 'reopen', delayMs: HLS_REOPEN_BACKOFF_MS[Math.max(0, failures)], attempt: Math.max(0, failures) + 1 }
 }
 

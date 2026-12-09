@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /**
  * MINIRUTAN MED VIDEON OVANPÅ WEBBVYN (app ≥ 0.1.654, Android 11+).
@@ -22,6 +22,7 @@ const engine = vi.hoisted(() => {
     calls,
     get: () => state,
     reset() { state = base(); calls.length = 0 },
+    set(patch: Record<string, unknown>) { state = { ...state, ...patch }; for (const l of [...listeners]) l() },
     subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } },
     actions: {
       seek: async () => {}, seekRelative: async () => {}, setPlayPause: async () => {},
@@ -143,6 +144,23 @@ describe('minirutan med videon ovanpå webbvyn', () => {
     expect(document.documentElement.classList.contains('mpv-playing')).toBe(true)
   })
 
+  // Uppmätt på S21 2026-12-09: kanalen föll tillbaka från HLS till TS, appen
+  // stängde spelaren och öppnade en ny — och stängningen lägger ytan under
+  // webbvyn igen. Rutan blev svart (videon låg under sidan). Efter varje ny
+  // öppning ber rutan om "ovanpå" på nytt.
+  it('en ny ström i rutan (kanalbyte, HLS→TS) lägger ytan överst igen', async () => {
+    render(<Player mini />)
+    await waitFor(() => expect(surfaceCmds).toEqual([true]))
+    act(() => { engine.set({ fileLoaded: true, firstFrameRendered: true }) })
+    await waitFor(() => expect(surfaceCmds.length).toBeGreaterThanOrEqual(2))
+    const before = surfaceCmds.length
+    // Spelaren stängs och öppnas: motorn nollar sina flaggor och laddar igen.
+    act(() => { engine.set({ fileLoaded: false, firstFrameRendered: false }) })
+    act(() => { engine.set({ fileLoaded: true }) })
+    await waitFor(() => expect(surfaceCmds.length).toBeGreaterThan(before))
+    expect(surfaceCmds.every((on) => on === true)).toBe(true)
+  })
+
   it('äldre app utan stödet: hålen som förut, och rutan får inte lämna Live TV', async () => {
     supported = false
     render(<Player mini />)
@@ -161,28 +179,42 @@ describe('minirutan med videon ovanpå webbvyn', () => {
     expect(miniDetachable()).toBe(false)
   })
 
-  it('rutan dras till ett annat hörn, ytan följer med, och draget räknas inte som ett tryck', async () => {
+  it('rutan dras dit man vill och står kvar där; ytan följer med, och draget räknas inte som ett tryck', async () => {
     const onExpand = vi.fn()
     render(<Player mini onExpand={onExpand} />)
     const tile = await screen.findByTestId('live-tv-mini')
     await waitFor(() => expect(tile).toHaveAttribute('data-on-top', '1'))
-    expect(tile).toHaveAttribute('data-corner', 'br')
+    expect(tile).not.toHaveAttribute('data-placed')
     engine.calls.length = 0
-    // happy-dom: 1024×768. Från nedre högra hörnet upp mot övre vänstra.
+    // Rutan står på (200, 600) i testet. Dras 80 px åt vänster och 250 px uppåt.
     fireEvent.pointerDown(tile, { pointerId: 1, clientX: 300, clientY: 650 })
-    fireEvent.pointerMove(tile, { pointerId: 1, clientX: 120, clientY: 200 })
-    expect(tile.style.transform).toBe('translate(-180px, -450px)')
+    fireEvent.pointerMove(tile, { pointerId: 1, clientX: 220, clientY: 400 })
+    expect(tile.style.transform).toBe('translate(-80px, -250px)')
     await waitFor(() => expect(engine.calls.some((c) => c.startsWith('bounds:'))).toBe(true))
-    fireEvent.pointerUp(tile, { pointerId: 1, clientX: 120, clientY: 200 })
+    fireEvent.pointerUp(tile, { pointerId: 1, clientX: 220, clientY: 400 })
     // Webbläsaren skickar trycket direkt efter att fingret släppts.
     fireEvent.click(screen.getByTestId('live-tv-mini-expand'))
     expect(onExpand).not.toHaveBeenCalled()
-    await waitFor(() => expect(tile).toHaveAttribute('data-corner', 'tl'))
+    // Ingen snäppning till ett hörn: exakt där den släpptes.
+    await waitFor(() => expect(tile).toHaveAttribute('data-placed', '1'))
+    expect(tile.style.left).toBe('120px')
+    expect(tile.style.top).toBe('350px')
     expect(tile.style.transform).toBe('')
     // Nästa tryck är ett vanligt tryck igen.
     await new Promise((r) => setTimeout(r, 10))
     fireEvent.click(screen.getByTestId('live-tv-mini-expand'))
     expect(onExpand).toHaveBeenCalledTimes(1)
+  })
+
+  it('rutan går inte att släppa utanför skärmen', async () => {
+    render(<Player mini />)
+    const tile = await screen.findByTestId('live-tv-mini')
+    fireEvent.pointerDown(tile, { pointerId: 1, clientX: 300, clientY: 650 })
+    fireEvent.pointerMove(tile, { pointerId: 1, clientX: -500, clientY: -900 })
+    fireEvent.pointerUp(tile, { pointerId: 1, clientX: -500, clientY: -900 })
+    await waitFor(() => expect(tile).toHaveAttribute('data-placed', '1'))
+    expect(tile.style.left).toBe('8px')
+    expect(tile.style.top).toBe('40px')
   })
 
   it('ett litet darr räknas som tryck, inte som drag', async () => {
@@ -192,7 +224,7 @@ describe('minirutan med videon ovanpå webbvyn', () => {
     fireEvent.pointerDown(tile, { pointerId: 1, clientX: 300, clientY: 650 })
     fireEvent.pointerMove(tile, { pointerId: 1, clientX: 303, clientY: 652 })
     fireEvent.pointerUp(tile, { pointerId: 1, clientX: 303, clientY: 652 })
-    expect(tile).toHaveAttribute('data-corner', 'br')
+    expect(tile).not.toHaveAttribute('data-placed')
     fireEvent.click(screen.getByTestId('live-tv-mini-expand'))
     expect(onExpand).toHaveBeenCalledTimes(1)
   })
