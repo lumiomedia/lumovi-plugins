@@ -27,6 +27,7 @@ import { setChannelHidden, setChannelName, sourceName } from '../channel-overrid
 import { releaseAllSurfaces } from './video-surface'
 import { cutoutClipPath, useSurfaceCutouts, type SurfaceCutout } from './surface-cutouts'
 import { buildTvPlayerProps } from './tv-player-props'
+import { peekDetachedPlayer, publishShellPlayer, releaseShellPlayer, usePlayerHostAvailable, type HostedPlayerProps } from './player-host'
 import { showRecordingsTab, useRecordings } from '../recordings'
 import { useFeatureLocked } from '../supporter'
 import { PlusLockedPanel } from './plus-lock-panel'
@@ -164,7 +165,7 @@ type PendingGate =
   | { kind: 'play'; request: PlayRequest }
   | { kind: 'lock'; channel: M3uChannel }
 
-type PlayerComponent = ComponentType<{
+type PlayerProps = {
   channel: M3uChannel
   onClose: () => void
   /** Minispelaren (telefon): spelaren ritas som en ruta ovanför flikraden. */
@@ -177,7 +178,8 @@ type PlayerComponent = ComponentType<{
   epgUrls?: string[]
   onSwitchChannel?: (channel: M3uChannel) => void
   tv?: LiveTvPlayerTvProps
-}>
+}
+type PlayerComponent = ComponentType<PlayerProps>
 
 /**
  * Hem när biblioteket inte finns (vod-autoscan.ts `vodHomeState`): pågår
@@ -278,8 +280,15 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   const viewParamsRef = useRef(viewParams)
   viewParamsRef.current = viewParams
 
-  const [Player, setPlayer] = useState<PlayerComponent | null>(null)
-  const [active, setActive] = useState<PlayRequest | null>(null)
+  /**
+   * Minirutan som spelade vidare utanför Live TV (player-host.tsx): skalet tar
+   * över den här, i miniläge — eller i helskärm om man tryckte på rutan.
+   * Bara telefoner lämnar en ruta efter sig, så `adopted` betyder telefon
+   * även innan `usePhoneSurface` hunnit mäta.
+   */
+  const [adopted] = useState(peekDetachedPlayer)
+  const [Player, setPlayer] = useState<PlayerComponent | null>(() => (adopted ? (adopted.Player as unknown as PlayerComponent) : null))
+  const [active, setActive] = useState<PlayRequest | null>(() => (adopted ? (adopted.request as PlayRequest) : null))
   /**
    * MINISPELAREN (telefon, Jerry 2026-12-09). Bakåt ur en kanal krymper
    * spelaren till en ruta ovanför flikraden i stället för att stänga den; man
@@ -287,7 +296,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
    * `miniFor` pekar på begäran som krympts, så en ny kanal (ny begäran) alltid
    * öppnar i helskärm utan att någon behöver nollställa något.
    */
-  const [miniFor, setMiniFor] = useState<PlayRequest | null>(null)
+  const [miniFor, setMiniFor] = useState<PlayRequest | null>(() => (adopted && !adopted.expand ? (adopted.request as PlayRequest) : null))
   const mini = active !== null && miniFor === active
   const miniRef = useRef(mini)
   miniRef.current = mini
@@ -333,6 +342,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
    * hela trädet svarar på samma mätning.
    */
   const phone = usePhoneSurface(rootRef) && !isTv
+  const hostAvailable = usePlayerHostAvailable()
   /**
    * TV-rester bort på skrivbordet (spec "Beslut", TV-rester): den städade
    * guiden ritas i skrivbordsappen (Tauri), inte i TV-läget och inte på
@@ -934,6 +944,30 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       })
     : undefined
 
+  const playerProps: PlayerProps | null = activeChannel && Player
+    ? {
+        channel: activeChannel,
+        onClose: () => setActive(null),
+        ...(phone || adopted ? { mini, onMinimize: () => setMiniFor(active), onExpand: () => setMiniFor(null) } : {}),
+        listId: model.epgListId,
+        epgUrls: model.epgUrls,
+        onSwitchChannel: (channel: M3uChannel) => play({ channel }),
+        tv: tvPlayerProps,
+      }
+    : null
+
+  // Spelaren ritas av värden när den finns, så att den överlever att skalet
+  // avmonteras (player-host.tsx). Varje rendering publicerar färska props.
+  useLayoutEffect(() => {
+    if (!hostAvailable) return
+    publishShellPlayer(playerProps && Player
+      ? { Player: Player as unknown as ComponentType<HostedPlayerProps>, props: playerProps as unknown as HostedPlayerProps, request: active, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID } }
+      : null)
+  })
+  const keepAliveRef = useRef(false)
+  keepAliveRef.current = phone || adopted !== null
+  useLayoutEffect(() => () => releaseShellPlayer(keepAliveRef.current), [])
+
   return (
     <div
       ref={rootRef}
@@ -1002,13 +1036,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         />
       ) : null}
 
-      {activeChannel && Player ? (
-        <Player
-          channel={activeChannel}
-          onClose={() => setActive(null)}
-          {...(phone ? { mini, onMinimize: () => setMiniFor(active), onExpand: () => setMiniFor(null) } : {})}
-          listId={model.epgListId} epgUrls={model.epgUrls} onSwitchChannel={(channel) => play({ channel })} tv={tvPlayerProps} />
-      ) : null}
+      {playerProps && Player && !hostAvailable ? <Player {...playerProps} /> : null}
       {/* VOD i appens spelare. Den lägger sig över hela appen, som när man
           spelar en ström från detaljsidan — Live TV står kvar under och är
           tillbaka när man stänger. */}

@@ -7,6 +7,7 @@ import { LiveTvSettingsSection } from './live-tv-settings-section'
 import { LiveTvHomeOverride } from './live-tv-home-override'
 import { KidsLiveTvPageGate } from './kids-gate'
 import { LiveTvRemindersMount } from './live-tv-reminders-mount'
+import { LiveTvPlayerHost } from './tv/player-host'
 import { SportGoalMount } from './sport/sport-goal-mount'
 import { SportCouchMount } from './sport/couch/sport-couch-mount'
 import { LiveTvTvShell } from './tv/tv-shell'
@@ -121,6 +122,9 @@ export const LiveTvPlugin: LumioPlugin = {
     if (typeof window !== 'undefined') void registerAllStalkerLogins()
     // Påminnelser om kommande program, oavsett var i appen man står.
     ctx.registerBootstrap({ id: 'live-tv-reminders', Mount: LiveTvRemindersMount })
+    // Kanalspelaren ritas här, inte i skalet: minirutan spelar vidare när man
+    // lämnar Live TV och bläddrar i resten av appen (tv/player-host.tsx).
+    ctx.registerBootstrap({ id: 'live-tv-player-host', Mount: LiveTvPlayerHost })
     // Sportläget är Plus: målnotiserna och sportens Soffläge-yta monteras bara när det är öppet.
     ctx.registerBootstrap({ id: 'live-tv-sport-goals', Mount: gatedMount('sportsMode', SportGoalMount) })
     ctx.registerBootstrap({ id: 'live-tv-sport-couch', Mount: gatedMount('sportsMode', SportCouchMount) })

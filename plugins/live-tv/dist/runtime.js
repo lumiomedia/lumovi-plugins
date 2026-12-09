@@ -470,7 +470,7 @@
           handler(eventData);
         }, options);
       }
-      async function emit13(event2, payload) {
+      async function emit14(event2, payload) {
         await core.invoke("plugin:event|emit", {
           event: event2,
           payload
@@ -484,7 +484,7 @@
           payload
         });
       }
-      exports.emit = emit13;
+      exports.emit = emit14;
       exports.emitTo = emitTo;
       exports.listen = listen4;
       exports.once = once2;
@@ -3823,14 +3823,14 @@
       captureSupported: true,
       maxSurfaces: () => MAX_HTML,
       create(id) {
-        const listeners26 = /* @__PURE__ */ new Set();
+        const listeners27 = /* @__PURE__ */ new Set();
         let video = null;
         let hls = null;
         let pendingRect = null;
         let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-        const emit13 = (patch) => {
+        const emit14 = (patch) => {
           state4 = { ...state4, ...patch };
-          for (const l of [...listeners26]) l(state4);
+          for (const l of [...listeners27]) l(state4);
         };
         const teardown = async () => {
           hls?.destroy();
@@ -3853,10 +3853,10 @@
             v.playsInline = true;
             v.style.cssText = "position:absolute;object-fit:contain;background:#000;left:0;top:0;width:0;height:0";
             if (pendingRect) applyRect(v, pendingRect);
-            v.addEventListener("loadeddata", () => emit13({ fileLoaded: true }));
-            v.addEventListener("playing", () => emit13({ firstFrameRendered: true, paused: false }));
-            v.addEventListener("pause", () => emit13({ paused: true }));
-            v.addEventListener("error", () => emit13({ loadFailed: true }));
+            v.addEventListener("loadeddata", () => emit14({ fileLoaded: true }));
+            v.addEventListener("playing", () => emit14({ firstFrameRendered: true, paused: false }));
+            v.addEventListener("pause", () => emit14({ paused: true }));
+            v.addEventListener("error", () => emit14({ loadFailed: true }));
             ensureLayer().appendChild(v);
             video = v;
             const src = sourceCacheUrl(opts.url, opts.requestHeaders) ?? opts.url;
@@ -3903,15 +3903,15 @@
             return res.ok;
           },
           onState(l) {
-            listeners26.add(l);
-            return () => listeners26.delete(l);
+            listeners27.add(l);
+            return () => listeners27.delete(l);
           },
           // Värdstängning (yta 0 öppnas) ger ett sista loadFailed; en
           // anroparinitierad destroy() är tyst — samma regel i alla tre motorer.
           async destroy(reason) {
             await teardown();
-            if (reason) emit13({ loadFailed: true });
-            listeners26.clear();
+            if (reason) emit14({ loadFailed: true });
+            listeners27.clear();
           }
         };
       }
@@ -3965,21 +3965,21 @@
     }
   }
   function createMpvSurfaceBackend() {
-    const listeners26 = /* @__PURE__ */ new Set();
+    const listeners27 = /* @__PURE__ */ new Set();
     let rustId = null;
     let destroyed = false;
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit13 = (patch) => {
+    const emit14 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners26]) listener(state4);
+      for (const listener of [...listeners27]) listener(state4);
     };
     const dispatch = (next) => {
       state4 = next;
-      for (const listener of [...listeners26]) listener(next);
+      for (const listener of [...listeners27]) listener(next);
     };
     const createPromise = createRustSurface(() => destroyed).then((sid) => {
       if (sid === null) {
-        if (!destroyed) emit13({ loadFailed: true });
+        if (!destroyed) emit14({ loadFailed: true });
         return null;
       }
       rustId = sid;
@@ -4001,7 +4001,7 @@
             }
           });
         } catch {
-          emit13({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
+          emit14({ loadFailed: true, fileLoaded: false, firstFrameRendered: false });
           return;
         }
         if (!opts.muted) {
@@ -4052,15 +4052,15 @@
         }
       },
       onState(listener) {
-        listeners26.add(listener);
+        listeners27.add(listener);
         return () => {
-          listeners26.delete(listener);
+          listeners27.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
-        if (reason) emit13({ loadFailed: true });
-        listeners26.clear();
+        if (reason) emit14({ loadFailed: true });
+        listeners27.clear();
         const surface = rustId !== null ? rustId : await createPromise;
         if (surface !== null) {
           dispatchersByRustId.delete(surface);
@@ -4123,11 +4123,11 @@
     };
   }
   function createDroidSurfaceBackend() {
-    const listeners26 = /* @__PURE__ */ new Set();
+    const listeners27 = /* @__PURE__ */ new Set();
     let state4 = { fileLoaded: false, firstFrameRendered: false, loadFailed: false, paused: false };
-    const emit13 = (patch) => {
+    const emit14 = (patch) => {
       state4 = { ...state4, ...patch };
-      for (const listener of [...listeners26]) listener(state4);
+      for (const listener of [...listeners27]) listener(state4);
     };
     let nativeId = null;
     let destroyed = false;
@@ -4167,7 +4167,7 @@
           const next = toSurfaceState(value);
           if (!next) return;
           state4 = next;
-          for (const listener of [...listeners26]) listener(next);
+          for (const listener of [...listeners27]) listener(next);
         });
       }, 250);
     }
@@ -4188,7 +4188,7 @@
       if (!createPromise) {
         createPromise = createNativeSurface().then((id) => {
           if (id === null) {
-            if (!destroyed) emit13({ loadFailed: true });
+            if (!destroyed) emit14({ loadFailed: true });
             return null;
           }
           nativeId = id;
@@ -4243,17 +4243,17 @@
         return false;
       },
       onState(listener) {
-        listeners26.add(listener);
+        listeners27.add(listener);
         return () => {
-          listeners26.delete(listener);
+          listeners27.delete(listener);
         };
       },
       async destroy(reason) {
         destroyed = true;
         generation4++;
         stopPolling();
-        if (reason) emit13({ loadFailed: true });
-        listeners26.clear();
+        if (reason) emit14({ loadFailed: true });
+        listeners27.clear();
         const surface = nativeId !== null ? nativeId : await (createPromise ?? Promise.resolve(null)).catch(() => null);
         if (surface === null) return;
         await np({ cmd: "surfaceDestroy", surface }).catch(() => {
@@ -10250,21 +10250,21 @@
   }
   function dateLocale(lang) {
     if (isBuiltinLang(lang)) return LANG_INFO[lang].locale;
-    const current6 = loaded();
-    return current6?.lang === lang && current6.locale ? current6.locale : "en-US";
+    const current7 = loaded();
+    return current7?.lang === lang && current7.locale ? current7.locale : "en-US";
   }
   function baseLang(lang) {
     if (isBuiltinLang(lang)) return lang;
-    const current6 = loaded();
-    return current6?.lang === lang && current6.base ? current6.base : "en";
+    const current7 = loaded();
+    return current7?.lang === lang && current7.base ? current7.base : "en";
   }
   function windowsDesktop() {
     if (windowsDesktopCache === null) windowsDesktopCache = isWindowsDesktop();
     return windowsDesktopCache;
   }
   function lookup(lang, key) {
-    const current6 = loaded();
-    const pack = lang !== "en" && current6?.lang === lang ? current6.pack : null;
+    const current7 = loaded();
+    const pack = lang !== "en" && current7?.lang === lang ? current7.pack : null;
     const base2 = en;
     if (windowsDesktop()) {
       const variant = pack?.[`${key}Windows`] ?? base2[`${key}Windows`];
@@ -11576,7 +11576,7 @@
     let titles = 0;
     let unmatched = 0;
     const report = (progress2) => options.onProgress?.(progress2);
-    const emit13 = async (incoming) => {
+    const emit14 = async (incoming) => {
       if (options.signal?.aborted) return;
       const batch = incoming.upsert?.length ? { ...incoming, upsert: await fillIds(incoming.upsert, options.signal) } : incoming;
       for (const title of batch.upsert ?? []) {
@@ -11589,7 +11589,7 @@
     };
     report({ phase: "listing", done: 0 });
     const before = options.mode === "full" ? new Set(await io.fetchKeys(source.id)) : /* @__PURE__ */ new Set();
-    const result2 = options.mode === "full" ? await provider.scanAll(source, emit13, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit13, report, options.signal ?? new AbortController().signal);
+    const result2 = options.mode === "full" ? await provider.scanAll(source, emit14, report, options.signal ?? new AbortController().signal) : await provider.scanDelta(source, source.cursor ?? null, emit14, report, options.signal ?? new AbortController().signal);
     let removed = 0;
     if (options.mode === "full" && !options.signal?.aborted) {
       report({ phase: "pruning", done: titles });
@@ -12104,9 +12104,9 @@
   function tryEnableHomeOverridePlugin(pluginId) {
     const normalized = pluginId.trim();
     if (!normalized) return { ok: true };
-    const current6 = getHomeOverridePluginId();
-    if (current6 && current6 !== normalized) {
-      return { ok: false, activePluginId: current6 };
+    const current7 = getHomeOverridePluginId();
+    if (current7 && current7 !== normalized) {
+      return { ok: false, activePluginId: current7 };
     }
     setHomeOverridePluginId(normalized);
     return { ok: true };
@@ -12878,9 +12878,9 @@
     const title = entry.title ?? null;
     const year = normalizeYear(entry.year);
     if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) return;
-    const current6 = readEntries();
-    if (watched && (options?.source ?? "local") !== "local" && !current6.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
-    const next = current6.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
+    const current7 = readEntries();
+    if (watched && (options?.source ?? "local") !== "local" && !current7.some((currentEntry) => sameMovie(currentEntry, { tmdbId, imdbId, title, year })) && isRemoteMovieEcho(tmdbId, options?.watchedAt ?? entry.watchedAt)) return;
+    const next = current7.filter((currentEntry) => !sameMovie(currentEntry, { tmdbId, imdbId, title, year }));
     const nextEntry = {
       tmdbId,
       imdbId,
@@ -12901,7 +12901,7 @@
   }
   function applyRemoteWatchedMovies(remote, options) {
     if (typeof window === "undefined") return { kept: 0, removed: 0 };
-    const current6 = readEntries();
+    const current7 = readEntries();
     const next = [];
     for (const movie of remote) {
       const tmdbId = normalizeId(movie.tmdbId);
@@ -12910,7 +12910,7 @@
       const year = normalizeYear(movie.year);
       if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) continue;
       if (next.some((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }))) continue;
-      const existing = current6.find((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }));
+      const existing = current7.find((entry) => sameMovie(entry, { tmdbId, imdbId, title, year }));
       if (!existing && isRemoteMovieEcho(tmdbId, movie.watchedAt)) continue;
       next.push({
         tmdbId,
@@ -12922,7 +12922,7 @@
       });
     }
     let removed = 0;
-    for (const entry of current6) {
+    for (const entry of current7) {
       if (next.some((kept) => sameMovie(kept, entry))) continue;
       if (options?.keepLocal?.(entry)) {
         next.push(entry);
@@ -12935,7 +12935,7 @@
   }
   function addWatchedMovies(movies, options) {
     if (typeof window === "undefined") return 0;
-    const current6 = readEntries();
+    const current7 = readEntries();
     const added = [];
     for (const movie of movies) {
       const tmdbId = normalizeId(movie.tmdbId);
@@ -12944,7 +12944,7 @@
       const year = normalizeYear(movie.year);
       if (!tmdbId && !imdbId && !(normalizeTitle(title) && year != null)) continue;
       const target2 = { tmdbId, imdbId, title, year };
-      if (current6.some((entry) => sameMovie(entry, target2))) continue;
+      if (current7.some((entry) => sameMovie(entry, target2))) continue;
       if (added.some((entry) => sameMovie(entry, target2))) continue;
       if ((options?.source ?? "local") !== "local" && isRemoteMovieEcho(tmdbId, movie.watchedAt)) continue;
       added.push({
@@ -12957,7 +12957,7 @@
       });
     }
     if (added.length === 0) return 0;
-    const next = [...added.slice().reverse(), ...current6];
+    const next = [...added.slice().reverse(), ...current7];
     writeEntries(next);
     const source = options?.source ?? "local";
     for (const entry of added) {
@@ -13180,17 +13180,17 @@
   }
   function applyAuthUpdate(nextAuth) {
     if (!nextAuth) return getTraktAuth();
-    const current6 = getTraktAuth();
+    const current7 = getTraktAuth();
     const merged = {
       accessToken: nextAuth.accessToken,
       refreshToken: nextAuth.refreshToken,
       expiresAt: nextAuth.expiresAt,
       scope: nextAuth.scope ?? "",
       tokenType: nextAuth.tokenType ?? "bearer",
-      username: nextAuth.username ?? current6?.username ?? null,
-      name: nextAuth.name ?? current6?.name ?? null
+      username: nextAuth.username ?? current7?.username ?? null,
+      name: nextAuth.name ?? current7?.name ?? null
     };
-    if (current6?.accessToken === merged.accessToken && (current6.username ?? null) === merged.username && (current6.name ?? null) === merged.name) return merged;
+    if (current7?.accessToken === merged.accessToken && (current7.username ?? null) === merged.username && (current7.name ?? null) === merged.name) return merged;
     setTraktAuth(merged);
     return merged;
   }
@@ -19072,8 +19072,8 @@
         async listen(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners26 = this.listeners[event$1];
-              listeners26.splice(listeners26.indexOf(handler), 1);
+              const listeners27 = this.listeners[event$1];
+              listeners27.splice(listeners27.indexOf(handler), 1);
             };
           }
           return event2.listen(event$1, handler, {
@@ -19102,8 +19102,8 @@
         async once(event$1, handler) {
           if (this._handleTauriEvent(event$1, handler)) {
             return () => {
-              const listeners26 = this.listeners[event$1];
-              listeners26.splice(listeners26.indexOf(handler), 1);
+              const listeners27 = this.listeners[event$1];
+              listeners27.splice(listeners27.indexOf(handler), 1);
             };
           }
           return event2.once(event$1, handler, {
@@ -21043,14 +21043,14 @@
   function appendHistoryEntry(entry) {
     const sanitized = sanitizeEntry(entry);
     const incomingKey = historyDedupeKey(sanitized);
-    const current6 = readHistory();
-    const previous = current6.find((existing) => historyDedupeKey(existing) === incomingKey);
+    const current7 = readHistory();
+    const previous = current7.find((existing) => historyDedupeKey(existing) === incomingKey);
     const winner = previous && watchedAtMs(previous) > watchedAtMs(sanitized) ? {
       ...previous,
       posterUrl: previous.posterUrl ?? sanitized.posterUrl ?? null,
       backdropUrl: previous.backdropUrl ?? sanitized.backdropUrl ?? null
     } : sanitized;
-    const filtered = current6.filter((existing) => historyDedupeKey(existing) !== incomingKey);
+    const filtered = current7.filter((existing) => historyDedupeKey(existing) !== incomingKey);
     const next = sortByWatchedAtDesc([winner, ...filtered]).slice(0, HISTORY_MAX);
     writeHistory(next);
   }
@@ -21935,7 +21935,7 @@
     const avatarSrc = resolved && !(resolved.gated && packsLocked) ? resolved.url : null;
     const [failedUrls, setFailedUrls] = useState(() => /* @__PURE__ */ new Set());
     useEffect(() => onProfilePhotosSynced(() => setFailedUrls(/* @__PURE__ */ new Set())), []);
-    const markFailed = (url) => setFailedUrls((current6) => new Set(current6).add(url));
+    const markFailed = (url) => setFailedUrls((current7) => new Set(current7).add(url));
     const showPhoto = photoUrl !== null && !failedUrls.has(photoUrl);
     const showAvatar = !showPhoto && avatarSrc !== null && !failedUrls.has(avatarSrc);
     const { t } = useLang();
@@ -22078,8 +22078,8 @@
     }
     return null;
   }
-  function nextSleepMode(current6) {
-    const index2 = SLEEP_TIMER_OPTIONS.indexOf(current6);
+  function nextSleepMode(current7) {
+    const index2 = SLEEP_TIMER_OPTIONS.indexOf(current7);
     return SLEEP_TIMER_OPTIONS[(index2 + 1) % SLEEP_TIMER_OPTIONS.length];
   }
   function nextInCycle(items2, currentIndex, offAfterLast) {
@@ -22275,7 +22275,7 @@
       synth.addEventListener?.("voiceschanged", loadVoices);
     } catch {
     }
-    let current6 = null;
+    let current7 = null;
     let finish = null;
     let guard;
     return {
@@ -22287,7 +22287,7 @@
           window.clearTimeout(guard);
           if (finish === end) {
             finish = null;
-            current6 = null;
+            current7 = null;
           }
           onEnd();
         };
@@ -22301,7 +22301,7 @@
         utterance.rate = rate;
         utterance.onend = end;
         utterance.onerror = end;
-        current6 = utterance;
+        current7 = utterance;
         finish = end;
         guard = window.setTimeout(end, estimatedSpeechMs(text4, rate) + 4e3);
         try {
@@ -23242,6 +23242,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -23367,9 +23368,9 @@
   function recordColumn(meta, columns, i, color) {
     if (incognitoBlocks("barcode")) return;
     const now2 = (/* @__PURE__ */ new Date()).toISOString();
-    const current6 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
-    const next = withColumn(current6, i, color, now2);
-    if (next === current6 && items.has(meta.id)) return;
+    const current7 = items.get(meta.id) ?? createBarcode(meta, columns, now2);
+    const next = withColumn(current7, i, color, now2);
+    if (next === current7 && items.has(meta.id)) return;
     items.set(meta.id, next);
     dirty.add(meta.id);
     schedule2(meta.id);
@@ -23900,8 +23901,8 @@
     const pending5 = inflight7.get(b.id);
     if (pending5) return pending5;
     const task = chain.then(async () => {
-      const current6 = getBarcode(b.id);
-      if (current6 && current6.meta !== void 0) return current6.meta;
+      const current7 = getBarcode(b.id);
+      if (current7 && current7.meta !== void 0) return current7.meta;
       const meta = await fetchPosterMeta(b.tmdbId);
       if (meta) await setBarcodeMeta(b.id, meta);
       await new Promise((resolve) => setTimeout(resolve, GAP_MS));
@@ -24994,8 +24995,8 @@
   });
 
   // lib/subtitle-autopick.ts
-  function nextSubtitlePreference(current6, picked, manual) {
-    if (!manual) return current6;
+  function nextSubtitlePreference(current7, picked, manual) {
+    if (!manual) return current7;
     return picked ? { mode: "language", language: picked.language } : { mode: "off" };
   }
   function orderAutoPickLanguages(args) {
@@ -25004,11 +25005,11 @@
     return chosen ? [chosen, ...settings.filter((lang) => lang !== chosen)] : settings;
   }
   function pickAutoSubtitle(args) {
-    const current6 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
+    const current7 = args.currentId ? args.options.find((option) => option.id === args.currentId) ?? null : null;
     const hitIn = (pool, lang) => {
       const hit2 = pool.find((option) => !args.isBlocked(option) && args.matchesLanguage(option, lang));
       if (!hit2) return null;
-      if (current6 && current6 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current6) && !args.isBlocked(current6) && args.matchesLanguage(current6, lang)) return current6;
+      if (current7 && current7 !== hit2 && args.isEmbedded(hit2) && args.isEmbedded(current7) && !args.isBlocked(current7) && args.matchesLanguage(current7, lang)) return current7;
       return hit2;
     };
     const firstHit = (pool) => {
@@ -25616,7 +25617,7 @@
     let session2 = 0;
     let timer5 = null;
     let snapshot3 = IDLE_LINK;
-    const emit13 = (next) => {
+    const emit14 = (next) => {
       snapshot3 = next;
       options.onChange(next);
     };
@@ -25627,7 +25628,7 @@
     const poll = async (id, code, intervalMs) => {
       if (id !== session2) return;
       if (snapshot3.expiresAt !== null && now2() >= snapshot3.expiresAt) {
-        emit13({ ...snapshot3, phase: "expired" });
+        emit14({ ...snapshot3, phase: "expired" });
         return;
       }
       let result2;
@@ -25640,16 +25641,16 @@
       switch (result2.status) {
         case "ok":
           setSupporterStatus(result2.supporter);
-          emit13({ ...snapshot3, phase: "done", reason: null });
+          emit14({ ...snapshot3, phase: "done", reason: null });
           return;
         case "expired":
-          emit13({ ...snapshot3, phase: "expired" });
+          emit14({ ...snapshot3, phase: "expired" });
           return;
         case "denied":
-          emit13({ ...snapshot3, phase: "denied", reason: result2.reason ?? null });
+          emit14({ ...snapshot3, phase: "denied", reason: result2.reason ?? null });
           return;
         case "error":
-          emit13({ ...snapshot3, phase: "error", reason: result2.error ?? null });
+          emit14({ ...snapshot3, phase: "error", reason: result2.error ?? null });
           return;
         default:
           timer5 = setTimeout(() => void poll(id, code, intervalMs), intervalMs);
@@ -25659,23 +25660,23 @@
       async start() {
         stopTimer();
         const id = ++session2;
-        emit13({ ...IDLE_LINK, phase: "starting" });
+        emit14({ ...IDLE_LINK, phase: "starting" });
         try {
           const link = await startSupporterLink(options.deviceName);
           if (id !== session2) return;
           const intervalMs = Math.max(2, Number(link.interval) || 3) * 1e3;
-          emit13({ phase: "waiting", code: link.code, url: link.url, expiresAt: now2() + (Number(link.expiresIn) || 900) * 1e3, reason: null });
+          emit14({ phase: "waiting", code: link.code, url: link.url, expiresAt: now2() + (Number(link.expiresIn) || 900) * 1e3, reason: null });
           if (options.openUrl) void options.openUrl(link.url);
           timer5 = setTimeout(() => void poll(id, link.code, intervalMs), intervalMs);
         } catch (error) {
           if (id !== session2) return;
-          emit13({ ...IDLE_LINK, phase: "error", reason: error instanceof SupporterApiError ? error.code : "network" });
+          emit14({ ...IDLE_LINK, phase: "error", reason: error instanceof SupporterApiError ? error.code : "network" });
         }
       },
       cancel() {
         session2 += 1;
         stopTimer();
-        emit13(IDLE_LINK);
+        emit14(IDLE_LINK);
       },
       /** Öppnar sidan igen (användaren stängde fliken). */
       reopen() {
@@ -26262,8 +26263,8 @@
       normalized.push(opt);
     }
     const selectedIndex = normalized.findIndex((o) => o.value === value);
-    const current6 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
-    const label = current6 ? current6.triggerLabel ?? current6.label : placeholder ?? String(value);
+    const current7 = selectedIndex >= 0 ? normalized[selectedIndex] : void 0;
+    const label = current7 ? current7.triggerLabel ?? current7.label : placeholder ?? String(value);
     const focusOnOpen = useRef(false);
     useEffect(() => {
       if (!open2 || !menuPos || !focusOnOpen.current) return;
@@ -26998,7 +26999,7 @@
     const insert = (text4) => {
       const cleaned = numeric ? text4.replace(/\D/g, "") : text4.replace(/\s+/g, " ");
       if (!cleaned) return;
-      setValue((current6) => clamp5(current6 + cleaned));
+      setValue((current7) => clamp5(current7 + cleaned));
     };
     useEffect(() => {
       const onKeyDown = (event2) => {
@@ -28513,13 +28514,13 @@
   // lib/core-streams/lighter-stream.ts
   function pickLighterStream(items2, currentUrl, maxShare = 0.6) {
     if (!currentUrl) return null;
-    const current6 = items2.find((item) => item.directUrl === currentUrl);
-    if (!current6) return null;
-    const size = getStreamSizeBytes(current6);
+    const current7 = items2.find((item) => item.directUrl === currentUrl);
+    if (!current7) return null;
+    const size = getStreamSizeBytes(current7);
     if (!size) return null;
-    const group = streamGroup(current6);
+    const group = streamGroup(current7);
     const resolutionOf = (item) => streamResolution(`${item.name} ${item.title}`);
-    const currentResolution = resolutionOf(current6);
+    const currentResolution = resolutionOf(current7);
     const candidates = items2.filter((item) => item.directUrl && item.directUrl !== currentUrl && !item.library && streamGroup(item) === group).map((item) => ({ item, bytes: getStreamSizeBytes(item), resolution: resolutionOf(item) })).filter((c) => c.bytes != null && c.bytes <= size * maxShare && c.bytes >= size * 0.15).filter((c) => currentResolution == null || c.resolution == null || c.resolution <= currentResolution);
     if (candidates.length === 0) return null;
     const sameResolution = candidates.filter((c) => c.resolution === currentResolution);
@@ -30851,9 +30852,9 @@
   function markPlayerReadyToReveal() {
     if (state3().holders > 0) state3().ready = true;
   }
-  function captureUserMutedOnce(current6) {
+  function captureUserMutedOnce(current7) {
     const s = state3();
-    if (s.userMuted === null) s.userMuted = current6;
+    if (s.userMuted === null) s.userMuted = current7;
     return s.userMuted;
   }
   var CINEMA_REVEAL_HOLD_MAX_MS, KEY20;
@@ -30965,7 +30966,7 @@
       onInteract();
     }, [onInteract]);
     const count = recommendations.length;
-    const current6 = recommendations[Math.min(index2, Math.max(0, count - 1))] ?? null;
+    const current7 = recommendations[Math.min(index2, Math.max(0, count - 1))] ?? null;
     const step2 = useCallback((direction) => {
       markInteracted();
       setIndex((value) => {
@@ -31002,15 +31003,15 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [step2]);
     const metaParts = useMemo(() => {
-      if (!current6) return [];
+      if (!current7) return [];
       const parts2 = [];
-      const genres = current6.item.genres?.slice(0, 3) ?? [];
+      const genres = current7.item.genres?.slice(0, 3) ?? [];
       if (genres.length > 0) parts2.push(genres.join(" / "));
-      if (current6.item.year) parts2.push(String(current6.item.year));
+      if (current7.item.year) parts2.push(String(current7.item.year));
       return parts2;
-    }, [current6]);
-    if (!current6) return null;
-    const backdrop = current6.item.backdropUrl ?? current6.item.posterUrl ?? null;
+    }, [current7]);
+    if (!current7) return null;
+    const backdrop = current7.item.backdropUrl ?? current7.item.posterUrl ?? null;
     return /* @__PURE__ */ jsxs(
       "div",
       {
@@ -31078,30 +31079,30 @@
               className: `absolute inset-0 flex flex-col justify-center ${isTv ? "" : "max-w-[58%] gap-[clamp(0.4rem,1.5vh,1rem)] px-[clamp(1rem,4vw,3.5rem)] py-[clamp(0.75rem,3vh,2rem)]"}`,
               style: isTv ? { gap: "calc(16 * var(--tv-u))", paddingInline: "calc(100 * var(--tv-u))" } : void 0,
               children: [
-                current6.logoUrl && !failedLogos.has(current6.logoUrl) ? /* @__PURE__ */ jsx(
+                current7.logoUrl && !failedLogos.has(current7.logoUrl) ? /* @__PURE__ */ jsx(
                   "img",
                   {
-                    src: current6.logoUrl,
-                    alt: current6.heading,
+                    src: current7.logoUrl,
+                    alt: current7.heading,
                     className: `w-auto self-start object-contain object-left drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "max-h-[clamp(2.25rem,10vh,6rem)] max-w-[min(100%,26rem)]"}`,
                     style: isTv ? { maxHeight: "calc(70 * var(--tv-u))", maxWidth: "calc(380 * var(--tv-u))" } : void 0,
-                    onError: () => setFailedLogos((prev) => new Set(prev).add(current6.logoUrl))
+                    onError: () => setFailedLogos((prev) => new Set(prev).add(current7.logoUrl))
                   }
-                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current6.heading }),
-                (metaParts.length > 0 || current6.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
+                ) : /* @__PURE__ */ jsx("h2", { className: `font-display leading-none text-slate-50 drop-shadow-[0_3px_20px_rgba(0,0,0,0.55)] ${isTv ? "" : "text-[clamp(1.35rem,5.2vh,3rem)]"}`, style: isTv ? { fontSize: "calc(36 * var(--tv-u))" } : void 0, children: current7.heading }),
+                (metaParts.length > 0 || current7.item.ratings?.imdb) && /* @__PURE__ */ jsxs("div", { className: `flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200/80 ${isTv ? "" : "text-[clamp(0.75rem,1.8vh,1rem)]"}`, style: isTv ? { fontSize: "calc(16 * var(--tv-u))" } : void 0, children: [
                   metaParts.map((part, partIndex) => /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     partIndex > 0 && /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsx("span", { children: part })
                   ] }, part)),
-                  current6.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
+                  current7.item.ratings?.imdb && /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-3", children: [
                     /* @__PURE__ */ jsx("span", { "aria-hidden": true, className: "text-white/25", children: "|" }),
                     /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5", children: [
                       /* @__PURE__ */ jsx("span", { className: `rounded bg-[#f5c518] px-1.5 py-0.5 font-bold tracking-wide text-black ${isTv ? "" : "text-[10px]"}`, style: isTv ? { fontSize: "calc(10 * var(--tv-u))" } : void 0, children: "IMDb" }),
-                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current6.item.ratings.imdb })
+                      /* @__PURE__ */ jsx("span", { className: "font-medium text-white", children: current7.item.ratings.imdb })
                     ] })
                   ] })
                 ] }),
-                current6.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current6.item.overview }),
+                current7.item.overview && /* @__PURE__ */ jsx("p", { className: `leading-relaxed text-slate-300/85 line-clamp-3 ${isTv ? "" : "max-w-[46ch] text-[clamp(0.75rem,1.9vh,1rem)] [@media(max-height:420px)]:line-clamp-2"}`, style: isTv ? { fontSize: "calc(14.7 * var(--tv-u))", maxWidth: "calc(840 * var(--tv-u))" } : void 0, children: current7.item.overview }),
                 /* @__PURE__ */ jsxs("div", { className: "mt-1 flex flex-wrap items-center gap-3", children: [
                   /* @__PURE__ */ jsxs(
                     "button",
@@ -31111,12 +31112,12 @@
                       "data-init": "",
                       onClick: () => {
                         markInteracted();
-                        current6.onPrimary();
+                        current7.onPrimary();
                       },
                       className: "inline-flex h-10 items-center gap-2 rounded-full bg-accent-500 px-6 text-sm font-semibold text-white transition hover:bg-accent-400",
                       children: [
                         /* @__PURE__ */ jsx("svg", { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) }),
-                        current6.primaryLabel
+                        current7.primaryLabel
                       ]
                     }
                   ),
@@ -31610,8 +31611,8 @@
     return `${sign}${(abs / 1e3).toFixed(1).replace(".", ",")} s`;
   }
   function createSyncGuard() {
-    let current6 = 0;
-    return { begin: () => ++current6, isCurrent: (token) => token === current6 };
+    let current7 = 0;
+    return { begin: () => ++current7, isCurrent: (token) => token === current7 };
   }
   function playedDelta(last2, now2) {
     const d = now2 - last2;
@@ -31827,8 +31828,8 @@ ${effectiveName(url, id)}`;
   function inheritedDelay(entry) {
     return entry && !entry.userSet ? entry.delay : null;
   }
-  function clearsInheritedDelay(inherited, current6) {
-    return inherited !== null && inherited !== 0 && current6 === inherited;
+  function clearsInheritedDelay(inherited, current7) {
+    return inherited !== null && inherited !== 0 && current7 === inherited;
   }
   function persistAfterRestore(pending5, subDelay) {
     if (pending5 === null) return { skip: false, pending: null };
@@ -32038,17 +32039,17 @@ ${effectiveName(url, id)}`;
       const controller2 = new AbortController();
       abortRef.current = controller2;
       const token = guardRef.current.begin();
-      const current6 = () => guardRef.current.isCurrent(token) && !controller2.signal.aborted;
-      const valid = () => isRunValid({ current: current6(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel2.id) });
+      const current7 = () => guardRef.current.isCurrent(token) && !controller2.signal.aborted;
+      const valid = () => isRunValid({ current: current7(), userBlocked: userBlocked(), enabled: getSubtitleAutoSync(), optedOut: isAutoSyncOptedOut(key, sel2.id) });
       inFlightRef.current = !cont;
       let dropLogged = false;
       const drop = () => {
         if (!dropLogged) {
           dropLogged = true;
-          const why = !current6() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
+          const why = !current7() ? "byte/avbrott" : userBlocked() ? "anv\xE4ndarens f\xF6rdr\xF6jning" : !getSubtitleAutoSync() ? "inst\xE4llningen" : "\xE5ngrad";
           logSubsyncClient(`${CLIENT_PREFIX} k\xF6rning sl\xE4ppt (${why}) fil=${file2} undertext=${subLabel(sel2.id)}`);
         }
-        if (current6() && inFlightRef.current) {
+        if (current7() && inFlightRef.current) {
           inFlightRef.current = false;
           live2().setStatus({ type: "idle" });
         }
@@ -32262,7 +32263,7 @@ ${effectiveName(url, id)}`;
             waitPlayed,
             onResult: async (r, final, wait) => {
               logSubsyncClient(describeResult(r, attempt));
-              if (!current6()) return;
+              if (!current7()) return;
               if (!isAboutSelected(r, sel2.id)) {
                 if (switched === null) await switchTo(r);
                 return;
@@ -32271,13 +32272,13 @@ ${effectiveName(url, id)}`;
               markFinal(r);
             }
           });
-          if (!last2 || !current6()) return;
+          if (!last2 || !current7()) return;
           if (last2.status === "ambiguous" && last2.jobId) {
             if (await waitPlayed(AUDIO_WAIT_PLAYED_SECONDS) === false) return;
             logSubsyncClient(`${CLIENT_PREFIX} ljudkontroll skickad fil=${file2} undertext=${subLabel(sel2.id)}`);
             const v = await requestAudioVerification(last2.jobId, a.mediaUrl, controller2.signal);
             logSubsyncClient(describeResult(v, "ljud"));
-            if (!current6()) return;
+            if (!current7()) return;
             if (!isAboutSelected(v, sel2.id)) {
               if (await switchTo(v)) return;
             } else if (await applyResult(v, false)) {
@@ -32998,8 +32999,8 @@ ${effectiveName(url, id)}`;
         return normalize4({ ...state4, ...moved, activeHandle: action.handle, scrubbing: true }, other);
       }
       case "nudge": {
-        const current6 = action.handle === "in" ? state4.inSec : state4.outSec;
-        return clipReducer(state4, { type: "setHandle", handle: action.handle, sec: current6 + action.delta });
+        const current7 = action.handle === "in" ? state4.inSec : state4.outSec;
+        return clipReducer(state4, { type: "setHandle", handle: action.handle, sec: current7 + action.delta });
       }
       case "setLength": {
         const len = Math.min(action.sec, maxLengthFor(state4.format));
@@ -34823,21 +34824,21 @@ ${effectiveName(url, id)}`;
     return { name, kind };
   }
   function planOutputChange(args) {
-    const { enabled, profiles, active: active5, current: current6 } = args;
+    const { enabled, profiles, active: active5, current: current7 } = args;
     const device = enabled ? asHeadphone(args.output) : null;
     if (active5 && device && active5.key === device.key) {
       if (profiles.some((p) => p.key === device.key)) return NOTHING(active5);
     }
     const profile = device ? profiles.find((p) => p.key === device.key) ?? null : null;
     if (profile) {
-      const before = active5 ? active5.before : current6;
+      const before = active5 ? active5.before : current7;
       return { active: { key: profile.key, before }, apply: profile.choices, switchedTo: profile, restored: false };
     }
     if (active5) return { active: null, apply: active5.before, switchedTo: null, restored: true };
     return NOTHING(null);
   }
-  function stepHeadphoneProfiles(state4, output, current6) {
-    const plan = planOutputChange({ enabled: state4.enabled, output, profiles: state4.profiles, active: state4.active, current: current6 });
+  function stepHeadphoneProfiles(state4, output, current7) {
+    const plan = planOutputChange({ enabled: state4.enabled, output, profiles: state4.profiles, active: state4.active, current: current7 });
     const device = asHeadphone(output);
     const seen2 = device ? rememberSeen(state4.seen, device) : state4.seen;
     const next = { ...state4, active: plan.active, seen: seen2 };
@@ -35050,11 +35051,11 @@ ${effectiveName(url, id)}`;
       let haveOutput = false;
       const evaluate = () => {
         if (!haveOutput) return;
-        const current6 = { nightMode: getNightMode(), tuning: getAudioTuning() };
-        const { plan, next, changed: changed2 } = stepHeadphoneProfiles(getHeadphoneProfiles(), lastOutput, current6);
+        const current7 = { nightMode: getNightMode(), tuning: getAudioTuning() };
+        const { plan, next, changed: changed2 } = stepHeadphoneProfiles(getHeadphoneProfiles(), lastOutput, current7);
         if (changed2) setHeadphoneProfiles(next);
-        if (plan.apply && !sameChoices(plan.apply, current6)) {
-          if (plan.apply.nightMode !== current6.nightMode) setNightMode(plan.apply.nightMode);
+        if (plan.apply && !sameChoices(plan.apply, current7)) {
+          if (plan.apply.nightMode !== current7.nightMode) setNightMode(plan.apply.nightMode);
           setAudioTuning({ ...plan.apply.tuning });
         }
         const t = tRef.current;
@@ -35816,9 +35817,9 @@ ${cue.text}`).join("\n\n")}
     playbackSpeedRef.current = playbackSpeed;
     const openSurfaceRef = useRef(null);
     openSurfaceRef.current = openSurface;
-    const surfaceSetter = (id) => (value) => setOpenSurface((current6) => {
-      const next = typeof value === "function" ? value(current6 === id) : value;
-      return next ? id : current6 === id ? null : current6;
+    const surfaceSetter = (id) => (value) => setOpenSurface((current7) => {
+      const next = typeof value === "function" ? value(current7 === id) : value;
+      return next ? id : current7 === id ? null : current7;
     });
     const showSubMenu = openSurface === "subs";
     const setShowSubMenu = surfaceSetter("subs");
@@ -38143,8 +38144,8 @@ ${cue.text}`).join("\n\n")}
       }
       setStillWatchingCountdown(seconds2);
       const interval = window.setInterval(() => {
-        setStillWatchingCountdown((current6) => {
-          if (current6 <= 1) {
+        setStillWatchingCountdown((current7) => {
+          if (current7 <= 1) {
             window.clearInterval(interval);
             window.setTimeout(() => {
               if (stillWatchingReason === "sleep") journalMarkAsleep(realTimeRef.current, sleepFiredAtRef.current);
@@ -38152,7 +38153,7 @@ ${cue.text}`).join("\n\n")}
             }, 0);
             return 0;
           }
-          return current6 - 1;
+          return current7 - 1;
         });
       }, 1e3);
       return () => window.clearInterval(interval);
@@ -40180,9 +40181,9 @@ ${cue.text}`).join("\n\n")}
       });
     }, [subtitles, embeddedSubtitleOptions, externalSubtitles, librarySubtitleOptions]);
     const applySyncedSubtitle = useCallback(async (sub, vttUrl) => {
-      const current6 = activeSubIdRef.current;
-      if (!current6 || current6.startsWith("embedded:")) {
-        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current6 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
+      const current7 = activeSubIdRef.current;
+      if (!current7 || current7.startsWith("embedded:")) {
+        logSubsyncClient(`${CLIENT_PREFIX} synkat resultat ignoreras: ${current7 ? "inb\xE4ddat sp\xE5r valt" : "undertexter av"}`);
         return;
       }
       const inherited = inheritedSubDelayRef.current;
@@ -40322,7 +40323,7 @@ ${cue.text}`).join("\n\n")}
     }, [ownTrackPrompt, url, selectSubtitle, showSyncNotice, t]);
     useEffect(() => {
       if (embeddedSubtitleOptions.length === 0) return;
-      setSubtitleLoadError((current6) => current6 === t("vpNoSubsFound") ? null : current6);
+      setSubtitleLoadError((current7) => current7 === t("vpNoSubsFound") ? null : current7);
     }, [embeddedSubtitleOptions.length]);
     useEffect(() => {
       if (manualSubtitleOverrideRef.current) return;
@@ -40404,14 +40405,14 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSubReapplyTokenRef.current) return;
       lastSubReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!activeSubId || activeSubId.startsWith("embedded:")) return;
-      const current6 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
-      if (!current6) return;
-      const synced = syncedVttRef.current.get(current6.id);
+      const current7 = subtitleOptions.find((subtitle) => subtitle.id === activeSubId);
+      if (!current7) return;
+      const synced = syncedVttRef.current.get(current7.id);
       if (synced && synced.url === url) {
-        void applySyncedSubtitleRef.current?.(current6, synced.vtt);
+        void applySyncedSubtitleRef.current?.(current7, synced.vtt);
         return;
       }
-      void selectSubtitle(current6, { noAutoSync: true });
+      void selectSubtitle(current7, { noAutoSync: true });
     }, [useMpv, mpv.fileLoaded, mpv.fileLoadedToken, activeSubId, subtitleOptions]);
     const lastSecondaryReapplyTokenRef = useRef(0);
     useEffect(() => {
@@ -40419,8 +40420,8 @@ ${cue.text}`).join("\n\n")}
       if (mpv.fileLoadedToken === lastSecondaryReapplyTokenRef.current) return;
       lastSecondaryReapplyTokenRef.current = mpv.fileLoadedToken;
       if (!secondarySubId) return;
-      const current6 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
-      if (current6) void selectSecondarySubtitle(current6);
+      const current7 = subtitleOptions.find((subtitle) => subtitle.id === secondarySubId);
+      if (current7) void selectSecondarySubtitle(current7);
     }, [isMpvEngine, mpv.fileLoaded, mpv.fileLoadedToken, learningMode, secondarySubId, subtitleOptions]);
     const seekToAbsolute = useCallback((targetTime) => {
       setSubtitleClockOverride(Math.max(0, targetTime));
@@ -40904,7 +40905,7 @@ ${cue.text}`).join("\n\n")}
           `[ext-sub] ${file2.name} bytes=${bytes.length} vtt=${payload.vtt ? payload.vtt.length : "null"} cues=${payload.vtt ? parseVtt(payload.vtt).length : 0} mpv=${useMpv}`
         )}`).catch(() => {
         });
-        setExternalSubtitles((current6) => [option, ...current6]);
+        setExternalSubtitles((current7) => [option, ...current7]);
         void selectSubtitle(option, { manual: true });
       } catch (error) {
         setSubtitleLoadError(
@@ -41799,7 +41800,7 @@ ${cue.text}`).join("\n\n")}
         /* @__PURE__ */ jsx("span", { className: `flex-1 text-left ${dtMoreTextClass}`, children: t("plMomentsClear") })
       ] }) : null
     ] });
-    const gearOptions = (options, current6, label, pick4) => options.map((option) => /* @__PURE__ */ jsxs(
+    const gearOptions = (options, current7, label, pick4) => options.map((option) => /* @__PURE__ */ jsxs(
       "button",
       {
         type: "button",
@@ -41808,10 +41809,10 @@ ${cue.text}`).join("\n\n")}
           pick4(option);
           setGearPage("root");
         },
-        className: dtMenuRowClass(option === current6),
+        className: dtMenuRowClass(option === current7),
         children: [
           /* @__PURE__ */ jsx("span", { children: label(option) }),
-          option === current6 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
+          option === current7 && /* @__PURE__ */ jsx("span", { className: dtMenuDotClass })
         ]
       },
       String(option)
@@ -41904,13 +41905,13 @@ ${cue.text}`).join("\n\n")}
       const timer5 = window.setInterval(() => {
         void fetch(`${scrubPrepareBase}&progress=1`).then((r) => r.ok ? r.json() : null).then((progress3) => {
           if (!progress3) return;
-          setScrubPrepare((current6) => {
-            if (!current6 || current6.base !== scrubPrepareBase) return current6;
-            if (progress3.done >= progress3.total || Date.now() - current6.startedAt > 18e4) {
+          setScrubPrepare((current7) => {
+            if (!current7 || current7.base !== scrubPrepareBase) return current7;
+            if (progress3.done >= progress3.total || Date.now() - current7.startedAt > 18e4) {
               setPlaybackPaused(false);
               return null;
             }
-            return { ...current6, ...progress3 };
+            return { ...current7, ...progress3 };
           });
         }).catch(() => {
         });
@@ -43240,8 +43241,8 @@ ${cue.text}`).join("\n\n")}
         if (!pinch.handled && (ratio > 1.25 || ratio < 0.8)) {
           pinch.handled = true;
           const modes = ASPECT_RATIO_MODES;
-          const current6 = modes.indexOf(aspectRatioMode);
-          const next2 = modes[(current6 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
+          const current7 = modes.indexOf(aspectRatioMode);
+          const next2 = modes[(current7 + (ratio > 1 ? 1 : modes.length - 1)) % modes.length];
           setAspectRatioMode(next2);
           showGestureHud("aspect", 0, getAspectRatioLabel(next2, t));
         }
@@ -45476,7 +45477,7 @@ ${cue.text}`).join("\n\n")}
                                   type: "button",
                                   ...dtStation,
                                   "data-f": isTv ? "1" : void 0,
-                                  onClick: () => setDvColorFallbackMuted((current6) => !current6),
+                                  onClick: () => setDvColorFallbackMuted((current7) => !current7),
                                   className: dtMoreRowClass,
                                   children: [
                                     /* @__PURE__ */ jsxs("svg", { className: dtMoreIconClass, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", children: [
@@ -46344,9 +46345,9 @@ ${cue.text}`).join("\n\n")}
     const [stillIndex, setStillIndex] = useState(null);
     const stillLightbox = stillIndex != null ? stills[stillIndex] ?? null : null;
     const setStillLightbox = (still) => setStillIndex(still ? Math.max(0, stills.indexOf(still)) : null);
-    const stepStill = (delta) => setStillIndex((current6) => {
-      if (current6 == null || stills.length === 0) return current6;
-      return (current6 + delta + stills.length) % stills.length;
+    const stepStill = (delta) => setStillIndex((current7) => {
+      if (current7 == null || stills.length === 0) return current7;
+      return (current7 + delta + stills.length) % stills.length;
     });
     const swipeStartRef = useRef(null);
     useEffect(() => {
@@ -46473,7 +46474,7 @@ ${cue.text}`).join("\n\n")}
                 ...station3,
                 "data-cast-sort": "",
                 "data-f-left": "[data-cast-search]",
-                onClick: () => setSort((current6) => current6 === "billing" ? "name" : current6 === "name" ? "popularity" : "billing"),
+                onClick: () => setSort((current7) => current7 === "billing" ? "name" : current7 === "name" ? "popularity" : "billing"),
                 className: `flex items-center gap-2 rounded-full bg-[#fcfcff14] text-slate-100 transition hover:bg-[#fcfcff22] h-10 px-4 text-sm`,
                 children: [
                   sortLabel,
@@ -47186,8 +47187,8 @@ ${cue.text}`).join("\n\n")}
          */
         emit(eventName, arg) {
           if (eventName in this.eventListeners) {
-            const listeners26 = this.eventListeners[eventName];
-            for (const listener of listeners26)
+            const listeners27 = this.eventListeners[eventName];
+            for (const listener of listeners27)
               listener(arg);
             return true;
           }
@@ -48766,8 +48767,8 @@ ${cue.text}`).join("\n\n")}
   function sanitizeGroupOrder(raw) {
     return GROUP_ORDERS.includes(raw) ? raw : DEFAULT_GROUP_ORDER;
   }
-  function nextGroupOrder(current6) {
-    return GROUP_ORDERS[(GROUP_ORDERS.indexOf(current6) + 1) % GROUP_ORDERS.length];
+  function nextGroupOrder(current7) {
+    return GROUP_ORDERS[(GROUP_ORDERS.indexOf(current7) + 1) % GROUP_ORDERS.length];
   }
   function groupOrderLabelKey(mode) {
     return mode === "name" ? "groupOrderName" : mode === "count" ? "groupOrderCount" : "groupOrderPlaylist";
@@ -48939,8 +48940,8 @@ ${cue.text}`).join("\n\n")}
   function sanitizeLiveFormat(raw) {
     return raw === "ts" || raw === "hls" ? raw : "auto";
   }
-  function nextLiveFormat(current6) {
-    return LIVE_FORMATS[(LIVE_FORMATS.indexOf(current6) + 1) % LIVE_FORMATS.length];
+  function nextLiveFormat(current7) {
+    return LIVE_FORMATS[(LIVE_FORMATS.indexOf(current7) + 1) % LIVE_FORMATS.length];
   }
   function parseXtreamLiveUrl(url) {
     const match = XTREAM_LIVE_RE.exec(url.trim());
@@ -49328,14 +49329,14 @@ ${cue.text}`).join("\n\n")}
     let outcome = "not-custom";
     writeLists(readLists().map((list) => {
       if (list.id !== listId || list.kind !== "custom") return list;
-      const current6 = list.channels ?? [];
-      if (current6.length >= MAX_CUSTOM_LIST_CHANNELS) {
+      const current7 = list.channels ?? [];
+      if (current7.length >= MAX_CUSTOM_LIST_CHANNELS) {
         outcome = "full";
         return list;
       }
       const { archive: _archive, ...withoutArchive } = channel;
-      const channels = dedupeChannels([...current6, withoutArchive]);
-      if (channels.length === current6.length) {
+      const channels = dedupeChannels([...current7, withoutArchive]);
+      if (channels.length === current7.length) {
         outcome = "duplicate";
         return list;
       }
@@ -49366,18 +49367,18 @@ ${cue.text}`).join("\n\n")}
   }
   function togglePinnedLiveTvChannel(channel) {
     const key = channelKey(channel);
-    const current6 = getPinnedLiveTvKeys();
-    const next = current6.includes(key) ? current6.filter((entry) => entry !== key) : [...current6, key];
+    const current7 = getPinnedLiveTvKeys();
+    const next = current7.includes(key) ? current7.filter((entry) => entry !== key) : [...current7, key];
     setPinnedLiveTvKeys(next);
     return next;
   }
   function movePinnedLiveTvChannel(key, delta) {
-    const current6 = getPinnedLiveTvKeys();
-    const index2 = current6.indexOf(key);
-    if (index2 === -1) return current6;
+    const current7 = getPinnedLiveTvKeys();
+    const index2 = current7.indexOf(key);
+    if (index2 === -1) return current7;
     const target2 = index2 + delta;
-    if (target2 < 0 || target2 >= current6.length) return current6;
-    const next = [...current6];
+    if (target2 < 0 || target2 >= current7.length) return current7;
+    const next = [...current7];
     next.splice(index2, 1);
     next.splice(target2, 0, key);
     setPinnedLiveTvKeys(next);
@@ -49902,9 +49903,9 @@ ${cue.text}`).join("\n\n")}
   }
   function toggleReminder(channel, programme, now2 = Date.now()) {
     const id = reminderId(channel, programme);
-    const current6 = getReminders(now2);
-    const next = current6.some((r) => r.id === id) ? current6.filter((r) => r.id !== id) : [
-      ...current6,
+    const current7 = getReminders(now2);
+    const next = current7.some((r) => r.id === id) ? current7.filter((r) => r.id !== id) : [
+      ...current7,
       {
         id,
         channelKey: channelKey(channel),
@@ -49929,15 +49930,15 @@ ${cue.text}`).join("\n\n")}
     return replaceAutoReminders("keyword", next, now2);
   }
   function replaceAutoReminders(origin, next, now2) {
-    const current6 = getReminders(now2);
+    const current7 = getReminders(now2);
     const nextIds = new Set(next.map((r) => r.id));
-    const others = current6.filter((r) => r.origin !== origin && !(origin === "sport" && r.origin === "keyword" && nextIds.has(r.id)));
+    const others = current7.filter((r) => r.origin !== origin && !(origin === "sport" && r.origin === "keyword" && nextIds.has(r.id)));
     const otherIds = new Set(others.map((r) => r.id));
-    const previous = new Map(current6.filter((r) => r.origin === origin).map((r) => [r.id, r]));
+    const previous = new Map(current7.filter((r) => r.origin === origin).map((r) => [r.id, r]));
     const seen2 = /* @__PURE__ */ new Set();
     const auto = next.filter((r) => !otherIds.has(r.id) && !seen2.has(r.id) && seen2.add(r.id)).map((r) => ({ ...r, origin, notifiedAt: previous.get(r.id)?.notifiedAt }));
     const merged = [...others, ...auto].sort((left, right) => left.start - right.start);
-    if (JSON.stringify(merged) !== JSON.stringify(current6)) write9(merged);
+    if (JSON.stringify(merged) !== JSON.stringify(current7)) write9(merged);
     return merged;
   }
   function markReminderNotified(id, now2 = Date.now()) {
@@ -50240,8 +50241,8 @@ ${cue.text}`).join("\n\n")}
   function sanitizeStartView(raw) {
     return START_VIEWS.includes(raw) ? raw : DEFAULT_START_VIEW;
   }
-  function nextStartView(current6) {
-    return START_VIEWS[(START_VIEWS.indexOf(current6) + 1) % START_VIEWS.length];
+  function nextStartView(current7) {
+    return START_VIEWS[(START_VIEWS.indexOf(current7) + 1) % START_VIEWS.length];
   }
   function startViewLabelKey(view) {
     switch (view) {
@@ -50280,8 +50281,8 @@ ${cue.text}`).join("\n\n")}
   function pick2(list, raw, fallback2 = list[0]) {
     return list.includes(raw) ? raw : fallback2;
   }
-  function cycle(list, current6) {
-    return list[(list.indexOf(current6) + 1) % list.length];
+  function cycle(list, current7) {
+    return list[(list.indexOf(current7) + 1) % list.length];
   }
   function hubLayoutLabelKey(v) {
     return v === "classic" ? "hubLayoutClassic" : "hubLayoutExperience";
@@ -50530,8 +50531,8 @@ ${cue.text}`).join("\n\n")}
   function sanitizeLiveBuffer(raw) {
     return raw === "stable" || raw === "max" ? raw : DEFAULT_LIVE_BUFFER;
   }
-  function nextLiveBuffer(current6) {
-    return LIVE_BUFFERS[(LIVE_BUFFERS.indexOf(current6) + 1) % LIVE_BUFFERS.length];
+  function nextLiveBuffer(current7) {
+    return LIVE_BUFFERS[(LIVE_BUFFERS.indexOf(current7) + 1) % LIVE_BUFFERS.length];
   }
   function liveBufferLabelKey(mode) {
     return mode === "stable" ? "liveBufferStable" : mode === "max" ? "liveBufferMax" : "liveBufferFast";
@@ -50581,11 +50582,11 @@ ${cue.text}`).join("\n\n")}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/tv-settings-store.ts
-  function nextTimeshiftMinutes(current6) {
-    return TIMESHIFT_MINUTE_OPTIONS[(TIMESHIFT_MINUTE_OPTIONS.indexOf(current6) + 1) % TIMESHIFT_MINUTE_OPTIONS.length];
+  function nextTimeshiftMinutes(current7) {
+    return TIMESHIFT_MINUTE_OPTIONS[(TIMESHIFT_MINUTE_OPTIONS.indexOf(current7) + 1) % TIMESHIFT_MINUTE_OPTIONS.length];
   }
-  function nextFallbackAfter(current6) {
-    return FALLBACK_AFTER_OPTIONS[(FALLBACK_AFTER_OPTIONS.indexOf(current6) + 1) % FALLBACK_AFTER_OPTIONS.length];
+  function nextFallbackAfter(current7) {
+    return FALLBACK_AFTER_OPTIONS[(FALLBACK_AFTER_OPTIONS.indexOf(current7) + 1) % FALLBACK_AFTER_OPTIONS.length];
   }
   function sanitize2(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
@@ -50631,11 +50632,11 @@ ${cue.text}`).join("\n\n")}
   function recordMargins(s) {
     return { startEarlyMin: s.recordStartEarlyMin, endLateMin: s.recordEndLateMin };
   }
-  function nextRecordStartEarly(current6) {
-    return RECORD_START_EARLY_OPTIONS[(RECORD_START_EARLY_OPTIONS.indexOf(current6) + 1) % RECORD_START_EARLY_OPTIONS.length];
+  function nextRecordStartEarly(current7) {
+    return RECORD_START_EARLY_OPTIONS[(RECORD_START_EARLY_OPTIONS.indexOf(current7) + 1) % RECORD_START_EARLY_OPTIONS.length];
   }
-  function nextRecordEndLate(current6) {
-    return RECORD_END_LATE_OPTIONS[(RECORD_END_LATE_OPTIONS.indexOf(current6) + 1) % RECORD_END_LATE_OPTIONS.length];
+  function nextRecordEndLate(current7) {
+    return RECORD_END_LATE_OPTIONS[(RECORD_END_LATE_OPTIONS.indexOf(current7) + 1) % RECORD_END_LATE_OPTIONS.length];
   }
   function getTvSettings() {
     return sanitize2(readPluginJson(LIVE_TV_PLUGIN_ID2, TV_SETTINGS_KEY, DEFAULTS3));
@@ -51321,7 +51322,7 @@ ${cue.text}`).join("\n\n")}
     try {
       if (migrated > 0) {
         const rewrittenById = new Map(rewritten.map((entry) => [entry.id, entry]));
-        const merged = getLiveTvLists().map((current6) => rewrittenById.get(current6.id) ?? current6);
+        const merged = getLiveTvLists().map((current7) => rewrittenById.get(current7.id) ?? current7);
         replaceLiveTvLists(merged);
         emitIndexChanged();
       }
@@ -51421,17 +51422,17 @@ ${cue.text}`).join("\n\n")}
     writePluginJson(LIVE_TV_PLUGIN_ID2, CHANNEL_OVERRIDES_KEY, next);
   }
   function setChannelHidden(key, hidden3) {
-    const current6 = getChannelOverrides();
-    const rest = current6.hidden.filter((k) => k !== key);
-    write11({ ...current6, hidden: hidden3 ? [...rest, key] : rest });
+    const current7 = getChannelOverrides();
+    const rest = current7.hidden.filter((k) => k !== key);
+    write11({ ...current7, hidden: hidden3 ? [...rest, key] : rest });
   }
   function setChannelName(key, name) {
-    const current6 = getChannelOverrides();
-    const names = { ...current6.names };
+    const current7 = getChannelOverrides();
+    const names = { ...current7.names };
     const trimmed = name?.trim() ?? "";
     if (trimmed) names[key] = trimmed.slice(0, 120);
     else delete names[key];
-    write11({ ...current6, names });
+    write11({ ...current7, names });
   }
   function onChannelOverridesChanged(listener) {
     return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, CHANNEL_OVERRIDES_KEY, listener);
@@ -51503,8 +51504,8 @@ ${cue.text}`).join("\n\n")}
   }
   function toggleChannelLock(channel) {
     const key = channelKey(channel);
-    const current6 = getLockedChannelKeys();
-    const next = current6.includes(key) ? current6.filter((entry) => entry !== key) : [...current6, key];
+    const current7 = getLockedChannelKeys();
+    const next = current7.includes(key) ? current7.filter((entry) => entry !== key) : [...current7, key];
     writePluginJson(LIVE_TV_PLUGIN_ID2, LOCKED_CHANNELS_KEY, next);
     return next;
   }
@@ -52160,8 +52161,8 @@ ${cue.text}`).join("\n\n")}
     return { ...s, apiKey: id ? s.keys[id].key : null, provider: id ?? "api-sports", keyPlan: id ? s.keys[id].plan : null };
   }
   function setSportSettings(patch) {
-    const current6 = getSportSettings();
-    let keys2 = patch.keys ?? current6.keys;
+    const current7 = getSportSettings();
+    let keys2 = patch.keys ?? current7.keys;
     if ("apiKey" in patch) {
       const id = patch.provider ?? "api-sports";
       keys2 = { ...keys2 };
@@ -52169,7 +52170,7 @@ ${cue.text}`).join("\n\n")}
       else delete keys2[id];
     }
     const stored = readKeysStore();
-    const next = sanitizeSettings({ ...current6, ...patch, keys: keys2 }, sanitizeKeys(keys2));
+    const next = sanitizeSettings({ ...current7, ...patch, keys: keys2 }, sanitizeKeys(keys2));
     if (!stored || JSON.stringify(stored) !== JSON.stringify(next.keys)) writeKeysStore(next.keys);
     writePluginJson(LIVE_TV_PLUGIN_ID2, SPORT_SETTINGS_KEY, storedSettings(next));
     return next;
@@ -52248,8 +52249,8 @@ ${cue.text}`).join("\n\n")}
     return follows.some((x) => x.kind === f.kind && sportsCompatible(x.sport, f.sport) && (f.kind === "team" ? teamKeysMatch(x.key, f.key) : x.key === f.key));
   }
   function toggleFollow(f) {
-    const current6 = getFollows();
-    const next = isFollowing(current6, f) ? current6.filter((x) => !(x.kind === f.kind && sportsCompatible(x.sport, f.sport) && (f.kind === "team" ? teamKeysMatch(x.key, f.key) : x.key === f.key))) : [...current6, f];
+    const current7 = getFollows();
+    const next = isFollowing(current7, f) ? current7.filter((x) => !(x.kind === f.kind && sportsCompatible(x.sport, f.sport) && (f.kind === "team" ? teamKeysMatch(x.key, f.key) : x.key === f.key))) : [...current7, f];
     writePluginJson(LIVE_TV_PLUGIN_ID2, SPORT_FOLLOWS_KEY, next);
     return next;
   }
@@ -52268,9 +52269,9 @@ ${cue.text}`).join("\n\n")}
     return next;
   }
   function setFollowProviderId(f, provider, id) {
-    const current6 = getFollows();
+    const current7 = getFollows();
     let changed2 = false;
-    const next = current6.map((x) => {
+    const next = current7.map((x) => {
       if (!isFollowing([x], f) || x.providerIds?.[provider]) return x;
       changed2 = true;
       return { ...x, providerIds: { ...x.providerIds ?? {}, [provider]: id } };
@@ -52312,10 +52313,10 @@ ${cue.text}`).join("\n\n")}
     return out;
   }
   function setAlertSkip(matchId, start3, skip, now2 = Date.now()) {
-    const current6 = getAlertSkips();
-    if (!skip && !(matchId in current6)) return;
+    const current7 = getAlertSkips();
+    if (!skip && !(matchId in current7)) return;
     const next = {};
-    for (const [id, s] of Object.entries(current6)) if (s + SKIP_KEEP_MS > now2 && id !== matchId) next[id] = s;
+    for (const [id, s] of Object.entries(current7)) if (s + SKIP_KEEP_MS > now2 && id !== matchId) next[id] = s;
     if (skip) next[matchId] = start3;
     writePluginJson(LIVE_TV_PLUGIN_ID2, SPORT_ALERT_SKIP_KEY, next);
   }
@@ -52478,8 +52479,8 @@ ${cue.text}`).join("\n\n")}
   function windowStart(axis, now2) {
     return clampWindow(axis, Math.floor(now2 / HOUR) * HOUR - LEAD);
   }
-  function windowFor(axis, current6, t) {
-    if (t >= current6 && t <= current6 + WINDOW - LEAD) return current6;
+  function windowFor(axis, current7, t) {
+    if (t >= current7 && t <= current7 + WINDOW - LEAD) return current7;
     return clampWindow(axis, Math.floor(t / HOUR) * HOUR - LEAD);
   }
   function laneBudget(row, now2, maxLanes = 3) {
@@ -58974,7 +58975,7 @@ ${cue.text}`).join("\n\n")}
             setPrompt(null);
             prompt.onDone(value);
           },
-          onClose: () => setPrompt((current6) => current6 === prompt ? null : current6)
+          onClose: () => setPrompt((current7) => current7 === prompt ? null : current7)
         },
         prompt.id
       ) }) : null;
@@ -58990,7 +58991,7 @@ ${cue.text}`).join("\n\n")}
             setPrompt(null);
             prompt.onDone(value);
           },
-          onCancel: () => setPrompt((current6) => current6 === prompt ? null : current6)
+          onCancel: () => setPrompt((current7) => current7 === prompt ? null : current7)
         },
         prompt.id
       );
@@ -61242,7 +61243,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/key-card.tsx
-  function KeyCard({ variant, onDone, pushLayer, provider: fixed2, current: current6, onRemove }) {
+  function KeyCard({ variant, onDone, pushLayer, provider: fixed2, current: current7, onRemove }) {
     const { tt } = useTvText();
     const tv = useTvMode();
     const settings = useSportSettings();
@@ -61277,7 +61278,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return r.reason === "network" ? tt("sportKeyNetwork") : r.reason === "rejected" ? tt("sportKeyRejected") : null;
     })();
     const btn2 = (label, onOk, primary = false, testId, danger = false) => /* @__PURE__ */ jsx("div", { "data-testid": testId, ...station(onOk), style: { minHeight: dp(48), padding: `0 ${dp(18)}px`, borderRadius: dp(10), display: "inline-flex", alignItems: "center", fontSize: dp(17), fontWeight: 600, cursor: "pointer", background: primary ? TV2.acc : danger ? "rgba(224,119,106,0.16)" : TV2.s12, color: primary ? "#fff" : danger ? "#e0776a" : TV2.text }, children: label });
-    const removeBtn = fixed2 && current6 && onRemove ? btn2(tt("sportKeyRemove"), onRemove, false, "sport-key-remove", true) : null;
+    const removeBtn = fixed2 && current7 && onRemove ? btn2(tt("sportKeyRemove"), onRemove, false, "sport-key-remove", true) : null;
     return /* @__PURE__ */ jsxs("section", { "data-testid": `sport-key-card-${variant}`, style: { borderRadius: dp(16), background: sportBg(TV2.s06), border: `1px solid ${TV2.lineCard}`, padding: dp(24), display: "flex", gap: dp(24), flexWrap: "wrap" }, children: [
       /* @__PURE__ */ jsxs("div", { style: { flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: dp(12) }, children: [
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(24), fontWeight: 600 }, children: broken ? tt("sportKeyBroken") : fixed2 ? `${PROVIDER_LABEL[fixed2]} \xB7 ${tt(settings.keys[fixed2] ? "sportKeyChange" : "sportKeyAdd")}` : tt("sportKeyTitle") }),
@@ -61286,9 +61287,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           setPhase({ kind: "idle" });
         } }),
         fixed2 ? null : /* @__PURE__ */ jsx("div", { style: { fontSize: dp(18), color: TV2.muted }, children: tt("sportKeyChoice") }),
-        fixed2 && current6 ? /* @__PURE__ */ jsxs("div", { "data-testid": "sport-key-current", style: { display: "flex", flexDirection: "column", gap: dp(6) }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.text }, children: tt("sportKeyCurrent", { key: current6.masked }) }),
-          current6.detail ? /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: current6.detail }) : null
+        fixed2 && current7 ? /* @__PURE__ */ jsxs("div", { "data-testid": "sport-key-current", style: { display: "flex", flexDirection: "column", gap: dp(6) }, children: [
+          /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.text }, children: tt("sportKeyCurrent", { key: current7.masked }) }),
+          current7.detail ? /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.muted, fontVariantNumeric: "tabular-nums" }, children: current7.detail }) : null
         ] }) : null,
         provider === "sportapi" ? /* @__PURE__ */ jsx("div", { "data-testid": "sport-key-sportapi-free", style: { fontSize: dp(18), color: TV2.text }, children: tt("sportKeySportApiFree") }) : null,
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(18), color: TV2.muted }, children: tt("sportKeyCovers", { sports: sportsText }) }),
@@ -64566,8 +64567,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
-  function sectionTarget(key, current6 = "sport") {
-    return key === current6 ? null : key;
+  function sectionTarget(key, current7 = "sport") {
+    return key === current7 ? null : key;
   }
   function leagueAbbr(name) {
     const words2 = name.trim().split(/\s+/).filter(Boolean);
@@ -65358,11 +65359,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [sheet]);
     const pinnedSet = useMemo(() => new Set(tv.pinnedKeys), [tv.pinnedKeys]);
     const zap = useMemo(() => {
-      const current6 = channelKey(channel);
+      const current7 = channelKey(channel);
       const pinned = [];
       const rest = [];
       tv.neighbours.forEach((c, i) => (pinnedSet.has(channelKey(c)) ? pinned : rest).push({ channel: c, number: i + 1 }));
-      const index2 = rest.findIndex((entry) => channelKey(entry.channel) === current6);
+      const index2 = rest.findIndex((entry) => channelKey(entry.channel) === current7);
       const window2 = index2 < 0 ? rest.slice(0, ZAP_WINDOW * 2) : rest.slice(Math.max(0, index2 - ZAP_WINDOW), index2 + ZAP_WINDOW + 1);
       return [...pinned, ...window2];
     }, [tv.neighbours, pinnedSet, channel]);
@@ -65969,31 +65970,31 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function favouriteRowChannels(channel, tv) {
     const pinnedSet = new Set(tv.pinnedKeys);
-    const current6 = channelKey(channel);
+    const current7 = channelKey(channel);
     const pinned = [];
     const rest = [];
     for (const c of tv.neighbours) (pinnedSet.has(channelKey(c)) ? pinned : rest).push(c);
-    const index2 = rest.findIndex((c) => channelKey(c) === current6);
+    const index2 = rest.findIndex((c) => channelKey(c) === current7);
     const window2 = index2 < 0 ? rest.slice(0, FAV_WINDOW * 2) : rest.slice(Math.max(0, index2 - FAV_WINDOW), index2 + FAV_WINDOW + 1);
     const list = [...pinned, ...window2];
-    return list.some((c) => channelKey(c) === current6) ? list : [channel, ...list];
+    return list.some((c) => channelKey(c) === current7) ? list : [channel, ...list];
   }
   function PlayerFavouritesRow({ channel, tv, ps, onSwitch, onHold, style }) {
     const { tt } = useTvText();
     const items2 = useMemo(() => favouriteRowChannels(channel, tv), [channel, tv]);
     const currentKey = channelKey(channel);
     return /* @__PURE__ */ jsx("div", { "data-testid": "favourites-row", "data-row": "", style: { display: "flex", gap: ps(8), overflowX: "auto", scrollbarWidth: "none", padding: `${ps(8)}px 0 ${ps(2)}px`, ...style }, children: items2.map((c) => {
-      const current6 = channelKey(c) === currentKey;
+      const current7 = channelKey(c) === currentKey;
       const n = tv.nowFor(c);
       return /* @__PURE__ */ jsxs(
         "div",
         {
           "data-testid": "favourite-chip",
           "data-guide-row": "",
-          "aria-current": current6 ? "true" : void 0,
+          "aria-current": current7 ? "true" : void 0,
           ...station(() => onSwitch(c), onHold ? (el) => onHold(c, el) : void 0, { title: c.name }),
           onFocus: (event2) => event2.currentTarget.scrollIntoView?.({ inline: "nearest", block: "nearest" }),
-          style: { width: ps(190), flexShrink: 0, display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: "border-box", background: current6 ? TV2.accMix(16) : "rgba(252,252,255,0.08)", border: `1px solid ${current6 ? TV2.accMix(45) : TV2.line}`, color: TV2.text, cursor: "pointer", textAlign: "left" },
+          style: { width: ps(190), flexShrink: 0, display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: "border-box", background: current7 ? TV2.accMix(16) : "rgba(252,252,255,0.08)", border: `1px solid ${current7 ? TV2.accMix(45) : TV2.line}`, color: TV2.text, cursor: "pointer", textAlign: "left" },
           children: [
             /* @__PURE__ */ jsx(SmallLogo, { channel: c, size: ps(26), radius: ps(5) }),
             /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
@@ -66947,8 +66948,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (e.at - Math.max(s.stallSince, s.startedAt + GRACE_MS) < LONG_STALL_MS) return { state: s, trigger: false };
     return { state: { ...s, fired: true }, trigger: true };
   }
-  function fallbackCandidates(current6, ctx) {
-    const seen2 = /* @__PURE__ */ new Set([channelKey(current6), ...ctx.tried]);
+  function fallbackCandidates(current7, ctx) {
+    const seen2 = /* @__PURE__ */ new Set([channelKey(current7), ...ctx.tried]);
     const out = [];
     const add = (c) => {
       const k = channelKey(c);
@@ -66957,9 +66958,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       out.push(c);
     };
     ctx.sportSources.forEach(add);
-    const stem = normalizeChannelName(sourceName(current6));
+    const stem = normalizeChannelName(sourceName(current7));
     if (stem.length >= 4) {
-      const cur = rankOf(current6);
+      const cur = rankOf(current7);
       const variants = ctx.channels.filter((c) => normalizeChannelName(sourceName(c)) === stem).map((c, i) => ({ c, i, r: rankOf(c) })).sort((a, b) => {
         const band = (r) => r === cur ? 0 : r < cur ? 1 : 2;
         return band(a.r) - band(b.r) || (band(a.r) === 1 ? b.r - a.r : a.r - b.r) || a.i - b.i;
@@ -67197,11 +67198,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const close2 = ownerClose;
     owner = null;
     ownerClose = null;
-    const hosts = [...hostSurfaces];
+    const hosts2 = [...hostSurfaces];
     hostSurfaces.clear();
     if (close2) await close2().catch(() => {
     });
-    for (const closeHost of hosts) await closeHost().catch(() => {
+    for (const closeHost of hosts2) await closeHost().catch(() => {
     });
     const closeAux = host.closeAllAuxSurfaces;
     if (typeof closeAux === "function") {
@@ -68115,8 +68116,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           const segmentGone = data.details === "fragLoadError" && data.response?.code === 404;
           if (segmentGone && renditionFallbacks < 3) {
             const levels = hls.levels ?? [];
-            const current6 = hls.currentLevel;
-            const next = levels.length > 1 ? (current6 + 1) % levels.length : -1;
+            const current7 = hls.currentLevel;
+            const next = levels.length > 1 ? (current7 + 1) % levels.length : -1;
             renditionFallbacks += 1;
             hls.currentLevel = next;
             hls.startLoad();
@@ -68231,8 +68232,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [bufferHint, setBufferHint] = useState(false);
     useEffect(() => {
       if (fallback2.hits === 0 || engineKind === "html" || playIsHls) return;
-      const current6 = getTvSettings();
-      if (current6.liveBuffer !== "fast" || current6.liveBufferHintDismissed) return;
+      const current7 = getTvSettings();
+      if (current7.liveBuffer !== "fast" || current7.liveBufferHintDismissed) return;
       setBufferHint(true);
     }, [fallback2.hits]);
     useEffect(() => {
@@ -68411,9 +68412,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     useEffect(() => {
       if (!pipPhone) return;
       const stepChannel = (delta) => {
-        const { tv: shell, channel: current6 } = pipStateRef.current;
+        const { tv: shell, channel: current7 } = pipStateRef.current;
         if (!shell || shell.neighbours.length === 0) return;
-        const index2 = shell.neighbours.findIndex((c) => channelKey(c) === channelKey(current6));
+        const index2 = shell.neighbours.findIndex((c) => channelKey(c) === channelKey(current7));
         const next = shell.neighbours[(index2 + delta + shell.neighbours.length) % shell.neighbours.length];
         if (next) shell.onSwitchChannel(next);
       };
@@ -69039,8 +69040,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const visible = single ? open2.slice(-1) : open2;
     const toggle = useCallback((id) => {
       setOpen((prev) => {
-        const current6 = single ? prev.slice(-1) : prev;
-        const next = current6.includes(id) ? current6.filter((v) => v !== id) : single ? [id] : [...current6, id];
+        const current7 = single ? prev.slice(-1) : prev;
+        const next = current7.includes(id) ? current7.filter((v) => v !== id) : single ? [id] : [...current7, id];
         writeOpenSections(next);
         return next;
       });
@@ -70734,15 +70735,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function addEpgWatch(query, now2 = Date.now()) {
     const q2 = normalizeWatchQuery(query);
-    const current6 = getEpgWatches();
-    if (q2.length < EPG_WATCH_MIN_QUERY || current6.some((w) => w.query.toLowerCase() === q2.toLowerCase())) return current6;
-    const next = [...current6, { id: `w${now2.toString(36)}${Math.random().toString(36).slice(2, 6)}`, query: q2, createdAt: now2 }];
+    const current7 = getEpgWatches();
+    if (q2.length < EPG_WATCH_MIN_QUERY || current7.some((w) => w.query.toLowerCase() === q2.toLowerCase())) return current7;
+    const next = [...current7, { id: `w${now2.toString(36)}${Math.random().toString(36).slice(2, 6)}`, query: q2, createdAt: now2 }];
     write10(next);
     syncNow?.();
     return next;
   }
-  function nextEpgWatchAction(current6) {
-    return ACTIONS[(ACTIONS.indexOf(current6) + 1) % ACTIONS.length];
+  function nextEpgWatchAction(current7) {
+    return ACTIONS[(ACTIONS.indexOf(current7) + 1) % ACTIONS.length];
   }
   function epgWatchAction(w) {
     return actionOf(w);
@@ -71152,10 +71153,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       refreshingRef.current = true;
       setRefreshing(true);
       try {
-        const current6 = getLiveTvLists();
-        setLists(current6);
-        const sources = current6.map((list) => list.source).filter((source) => Boolean(source));
-        const job = await refreshEpg(LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls(current6), sources, true);
+        const current7 = getLiveTvLists();
+        setLists(current7);
+        const sources = current7.map((list) => list.source).filter((source) => Boolean(source));
+        const job = await refreshEpg(LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls(current7), sources, true);
         await waitForJob(job);
       } catch {
       } finally {
@@ -71993,7 +71994,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return libraryId.startsWith(prefix) ? libraryId.slice(prefix.length) || null : null;
   }
   var defaultDeps5 = { query: queryVod, status: vodStatus, categories: listVodCategories, excluded: getVodExcluded };
-  async function scanVodSource(libraryId, emit13, progress2, signal, deps2 = defaultDeps5) {
+  async function scanVodSource(libraryId, emit14, progress2, signal, deps2 = defaultDeps5) {
     const source = vodSourceFromLibraryId(libraryId);
     if (!source) return { titles: 0, cursor: null };
     const sources = await deps2.status();
@@ -72018,7 +72019,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const page = await deps2.query({ source, categoryId, offset, limit: VOD_SCAN_PAGE, sort: "new", signal });
         const upsert = page.items.map((item) => vodItemToLibraryTitle(item, source)).filter((title) => title !== null);
         if (upsert.length > 0) {
-          await emit13({ upsert });
+          await emit14({ upsert });
           titles += upsert.length;
           progress2({ phase: "titles", done: titles });
         }
@@ -72043,15 +72044,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     id: VOD_LIBRARY_PROVIDER_ID,
     label: { en: "Xtream VOD", sv: "Xtream VOD", de: "Xtream VOD", fr: "Xtream VOD", es: "Xtream VOD" },
     pluginId: "com.lumio.live-tv",
-    async scanAll(source, emit13, progress2, signal) {
-      const out = await scanVodSource(source.id, emit13, progress2, signal);
+    async scanAll(source, emit14, progress2, signal) {
+      const out = await scanVodSource(source.id, emit14, progress2, signal);
       return { titles: out.titles, cursor: out.cursor };
     },
-    async scanDelta(source, cursor, emit13, progress2, signal) {
+    async scanDelta(source, cursor, emit14, progress2, signal) {
       const account = vodSourceFromLibraryId(source.id);
       const updatedAt = account ? (await vodStatus()).find((entry) => entry.id === account)?.updatedAt ?? null : null;
       if (!vodDeltaNeeded(cursor, updatedAt)) return { titles: 0, cursor };
-      const out = await scanVodSource(source.id, emit13, progress2, signal);
+      const out = await scanVodSource(source.id, emit14, progress2, signal);
       return { titles: out.titles, cursor: out.cursor };
     },
     /**
@@ -74222,8 +74223,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const key = channelKey(channel);
       if (members.has(key)) {
         removeChannelFromLiveTvList(pickerListId, channel);
-        setMembers((current6) => {
-          const next = new Set(current6);
+        setMembers((current7) => {
+          const next = new Set(current7);
           next.delete(key);
           return next;
         });
@@ -74234,7 +74235,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         toast(tt("listFull"));
         return;
       }
-      if (outcome === "added" || outcome === "duplicate") setMembers((current6) => new Set(current6).add(key));
+      if (outcome === "added" || outcome === "duplicate") setMembers((current7) => new Set(current7).add(key));
     };
     const createList = () => keyboard.ask(tt("listName"), "", (value) => {
       const name = value.trim();
@@ -74671,13 +74672,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             label: h("epgWatchActionFor", { query: watch.query }),
             right: epgWatchActionLabel(h, epgWatchAction(watch)),
             onOk: () => {
-              const current6 = epgWatchAction(watch);
+              const current7 = epgWatchAction(watch);
               if (isFeatureLocked("liveTvRecording")) {
-                if (current6 !== "remind") setEpgWatchAction(watch.id, "remind");
+                if (current7 !== "remind") setEpgWatchAction(watch.id, "remind");
                 else showPlusLocked(lang, "liveTvRecording");
                 return;
               }
-              setEpgWatchAction(watch.id, nextEpgWatchAction(current6));
+              setEpgWatchAction(watch.id, nextEpgWatchAction(current7));
             }
           }
         ),
@@ -74871,9 +74872,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function Editor({ r, onClose, onRemove, pushLayer, children }) {
     const { tt, locale } = useTvText();
-    const current6 = r.masked ? { masked: r.masked, detail: keyQuotaDetail(r, tt, locale) } : void 0;
+    const current7 = r.masked ? { masked: r.masked, detail: keyQuotaDetail(r, tt, locale) } : void 0;
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx(KeyCard, { variant: "settings", provider: r.id, current: current6, onRemove: current6 ? onRemove : void 0, onDone: onClose, pushLayer }),
+      /* @__PURE__ */ jsx(KeyCard, { variant: "settings", provider: r.id, current: current7, onRemove: current7 ? onRemove : void 0, onDone: onClose, pushLayer }),
       children
     ] });
   }
@@ -75469,13 +75470,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var TONE_LABEL = { black: "sportCardsBlack", gray: "sportCardsGray", image: "sportCardsImage" };
   var OPACITY_STEPS = [0, 25, 50, 70, 85, 100];
   var ACCEPT = "image/jpeg,image/png,image/webp";
-  function setScopeMode(current6, scope, mode) {
+  function setScopeMode(current7, scope, mode) {
     if (scope === "all") {
-      if (mode !== "inherit") setSportSettings({ backdrops: { ...current6, all: mode } });
+      if (mode !== "inherit") setSportSettings({ backdrops: { ...current7, all: mode } });
       return;
     }
-    const sports = { ...current6.sports, [scope]: mode };
-    setSportSettings({ backdrops: { ...current6, sports } });
+    const sports = { ...current7.sports, [scope]: mode };
+    setSportSettings({ backdrops: { ...current7, sports } });
   }
   function useUploader() {
     const { tt } = useTvText();
@@ -77054,13 +77055,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               label: h("epgWatchActionFor", { query: watch.query }),
               value: epgWatchActionLabel(h, epgWatchAction(watch)),
               onOk: () => {
-                const current6 = epgWatchAction(watch);
+                const current7 = epgWatchAction(watch);
                 if (isFeatureLocked("liveTvRecording")) {
-                  if (current6 !== "remind") setEpgWatchAction(watch.id, "remind");
+                  if (current7 !== "remind") setEpgWatchAction(watch.id, "remind");
                   else openSupporterSettings();
                   return;
                 }
-                setEpgWatchAction(watch.id, nextEpgWatchAction(current6));
+                setEpgWatchAction(watch.id, nextEpgWatchAction(current7));
               }
             }
           ),
@@ -78576,10 +78577,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const syncLists = () => {
         const nextLists = getLiveTvLists();
         setLists(nextLists);
-        setActiveListId((current6) => {
-          if (current6 === FAVORITES_LIST_ID) return current6;
-          if (current6 === null) return null;
-          if (current6 && nextLists.some((list) => list.id === current6)) return current6;
+        setActiveListId((current7) => {
+          if (current7 === FAVORITES_LIST_ID) return current7;
+          if (current7 === null) return null;
+          if (current7 && nextLists.some((list) => list.id === current7)) return current7;
           return null;
         });
       };
@@ -78631,9 +78632,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (event2.key !== "ArrowDown" && event2.key !== "ArrowUp") return;
         if (document.querySelector("[data-panel-root]")) return;
         const active5 = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const current6 = active5?.hasAttribute("data-f") ? active5 : document.querySelector('[data-fcur="1"]');
-        if (!current6) return;
-        if (event2.key === "ArrowDown" && current6 === tvMenuButtonRef.current) {
+        const current7 = active5?.hasAttribute("data-f") ? active5 : document.querySelector('[data-fcur="1"]');
+        if (!current7) return;
+        if (event2.key === "ArrowDown" && current7 === tvMenuButtonRef.current) {
           const target2 = document.querySelector(".live-tv-channel-grid > div:first-child[data-f]") ?? document.querySelector(".live-tv-channel-grid > div:first-child [data-f]");
           if (!target2) return;
           event2.preventDefault();
@@ -78642,8 +78643,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           return;
         }
         if (event2.key === "ArrowUp") {
-          const grid = current6.closest(".live-tv-channel-grid");
-          const card2 = current6.closest(".live-tv-channel-grid > div");
+          const grid = current7.closest(".live-tv-channel-grid");
+          const card2 = current7.closest(".live-tv-channel-grid > div");
           const menuButton = tvMenuButtonRef.current;
           if (!grid || !card2 || !menuButton) return;
           const firstCard = grid.firstElementChild;
@@ -78754,7 +78755,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         setCreateListOpen(true);
         return;
       }
-      setListPickerChannelKey((current6) => current6 === key ? null : key);
+      setListPickerChannelKey((current7) => current7 === key ? null : key);
     }
     useEffect(() => {
       logLiveTvStage("live tv sources", { count: urls.length, loaded: channels.length });
@@ -78897,7 +78898,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         }).filter((pair) => pair !== null)
       );
       Object.entries(initialLoaded).forEach(([key, src]) => rememberedChannelLogoSrcs.set(key, src));
-      setLoadedLogoUrls((current6) => ({ ...current6, ...initialLoaded }));
+      setLoadedLogoUrls((current7) => ({ ...current7, ...initialLoaded }));
       void (async () => {
         const pendingEntries = logoEntries.filter((entry) => !initialLoaded[entry.key]);
         const batchSize = isTauriEnv ? 3 : 8;
@@ -78921,7 +78922,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           );
           Object.entries(batchLoaded).forEach(([key, src]) => rememberedChannelLogoSrcs.set(key, src));
           if (Object.keys(batchLoaded).length > 0) {
-            setLoadedLogoUrls((current6) => ({ ...current6, ...batchLoaded }));
+            setLoadedLogoUrls((current7) => ({ ...current7, ...batchLoaded }));
           }
           if (isTauriEnv && i + batchSize < pendingEntries.length) {
             await new Promise((resolve) => setTimeout(resolve, 40));
@@ -79541,7 +79542,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                                       type: "button",
                                       tabIndex: -1,
                                       title: t("liveTvFetchEpgForChannel"),
-                                      onClick: () => setTvEpgRequested((current6) => ({ ...current6, [channel.url]: true })),
+                                      onClick: () => setTvEpgRequested((current7) => ({ ...current7, [channel.url]: true })),
                                       className: `${tvRoundControlClass} ${epgRequestedForCard ? "!border-emerald-300/40 !bg-emerald-400/10 !text-emerald-200" : ""}`,
                                       children: /* @__PURE__ */ jsx("span", { className: "text-[10px] font-semibold uppercase tracking-[0.14em]", children: "EPG" })
                                     }
@@ -80591,6 +80592,126 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsx(ToastCenter, {});
   }
 
+  // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/tv/player-host.tsx
+  init_react_shim();
+  init_plugin_sdk();
+  init_surface_cutouts();
+  init_jsx_runtime_shim();
+  var hosts = 0;
+  var current6 = null;
+  var expandOnAdopt = false;
+  var listeners24 = /* @__PURE__ */ new Set();
+  function emit11() {
+    for (const listener of listeners24) listener();
+  }
+  function subscribe4(listener) {
+    listeners24.add(listener);
+    return () => {
+      listeners24.delete(listener);
+    };
+  }
+  function playerHostAvailable() {
+    return hosts > 0;
+  }
+  function usePlayerHostAvailable() {
+    return useSyncExternalStore(subscribe4, playerHostAvailable, playerHostAvailable);
+  }
+  function getHostedPlayer() {
+    return current6;
+  }
+  function publishShellPlayer(player) {
+    if (player === null) {
+      if (current6?.owner !== "shell") return;
+      current6 = null;
+    } else {
+      current6 = { ...player, owner: "shell" };
+      expandOnAdopt = false;
+    }
+    emit11();
+  }
+  function releaseShellPlayer(keepAlive) {
+    if (current6?.owner !== "shell") return;
+    if (!keepAlive) {
+      current6 = null;
+      emit11();
+      return;
+    }
+    const page = current6.page;
+    current6 = {
+      ...current6,
+      owner: "detached",
+      props: {
+        ...current6.props,
+        mini: true,
+        onMinimize: void 0,
+        onClose: closeDetached,
+        onExpand: () => {
+          expandOnAdopt = true;
+          requestOpenBrowsePage(page);
+        }
+      }
+    };
+    emit11();
+  }
+  function closeDetached() {
+    if (current6?.owner !== "detached") return;
+    current6 = null;
+    expandOnAdopt = false;
+    emit11();
+  }
+  function peekDetachedPlayer() {
+    if (current6?.owner !== "detached") return null;
+    return { request: current6.request, Player: current6.Player, expand: expandOnAdopt };
+  }
+  var APP_ROOT_ID = "root";
+  function useDetachedRootClip(active5) {
+    const cutouts2 = useSurfaceCutouts();
+    const holes = active5 ? cutouts2.filter((cutout) => cutout.clipContent) : [];
+    const clip2 = holes.length > 0 ? cutoutClipPath(holes) : null;
+    useLayoutEffect(() => {
+      const root = document.getElementById(APP_ROOT_ID);
+      if (!root || !clip2) return;
+      const before = { clip: root.style.clipPath, webkit: root.style.getPropertyValue("-webkit-clip-path") };
+      root.style.clipPath = clip2;
+      root.style.setProperty("-webkit-clip-path", clip2);
+      return () => {
+        root.style.clipPath = before.clip;
+        if (before.webkit) root.style.setProperty("-webkit-clip-path", before.webkit);
+        else root.style.removeProperty("-webkit-clip-path");
+      };
+    }, [clip2]);
+  }
+  function useCloseOnAppPlayer(active5) {
+    useEffect(() => {
+      if (!active5 || typeof MutationObserver === "undefined") return;
+      const html = document.documentElement;
+      const check = () => {
+        if (html.classList.contains("mpv-playing")) closeDetached();
+      };
+      check();
+      const observer = new MutationObserver(check);
+      observer.observe(html, { attributes: true, attributeFilter: ["class"] });
+      return () => observer.disconnect();
+    }, [active5]);
+  }
+  function LiveTvPlayerHost() {
+    useLayoutEffect(() => {
+      hosts += 1;
+      emit11();
+      return () => {
+        hosts -= 1;
+        emit11();
+      };
+    }, []);
+    const hosted = useSyncExternalStore(subscribe4, getHostedPlayer, getHostedPlayer);
+    const detached = hosted?.owner === "detached";
+    useDetachedRootClip(detached);
+    useCloseOnAppPlayer(detached);
+    if (!hosted) return null;
+    const { Player, props } = hosted;
+    return /* @__PURE__ */ jsx(Player, { ...props });
+  }
+
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/sport-goal-mount.tsx
   init_react_shim();
   init_plugin_sdk();
@@ -80601,13 +80722,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/couch/context.ts
   init_react_shim();
   var counts = /* @__PURE__ */ new Map();
-  var listeners24 = /* @__PURE__ */ new Set();
-  var emit11 = () => {
-    for (const cb of [...listeners24]) cb();
+  var listeners25 = /* @__PURE__ */ new Set();
+  var emit12 = () => {
+    for (const cb of [...listeners25]) cb();
   };
   function acquireCouchMark(kind) {
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
-    emit11();
+    emit12();
     let done = false;
     return () => {
       if (done) return;
@@ -80615,7 +80736,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const n = (counts.get(kind) ?? 1) - 1;
       if (n <= 0) counts.delete(kind);
       else counts.set(kind, n);
-      emit11();
+      emit12();
     };
   }
   function useCouchMark(kind, active5) {
@@ -80623,9 +80744,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var couchMarks = () => ({ sportPage: counts.has("sport-page"), multiview: counts.has("multiview") });
   function onCouchMarksChanged(cb) {
-    listeners24.add(cb);
+    listeners25.add(cb);
     return () => {
-      listeners24.delete(cb);
+      listeners25.delete(cb);
     };
   }
 
@@ -80750,32 +80871,32 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   var GOAL_TOAST_MS = 8e3;
   var GOALS_MAX = 5;
   var entries = [];
-  var listeners25 = /* @__PURE__ */ new Set();
-  var emit12 = () => {
-    for (const cb of [...listeners25]) cb();
+  var listeners26 = /* @__PURE__ */ new Set();
+  var emit13 = () => {
+    for (const cb of [...listeners26]) cb();
   };
   function addGoal(g, now2) {
     if (entries.some((e) => e.goal.goalId === g.goalId)) return;
     entries = [{ goal: g, addedAt: now2 }, ...entries].slice(0, GOALS_MAX);
-    emit12();
+    emit13();
   }
   function dismissGoal(goalId) {
     if (!entries.some((e) => e.goal.goalId === goalId)) return;
     entries = entries.filter((e) => e.goal.goalId !== goalId);
-    emit12();
+    emit13();
   }
   function openGoals(now2) {
     const fresh = entries.filter((e) => now2 - e.addedAt <= GOAL_TTL_MS);
     if (fresh.length !== entries.length) {
       entries = fresh;
-      emit12();
+      emit13();
     }
     return entries.map((e) => e.goal);
   }
   function onGoalsChanged(cb) {
-    listeners25.add(cb);
+    listeners26.add(cb);
     return () => {
-      listeners25.delete(cb);
+      listeners26.delete(cb);
     };
   }
   function goalFromEvent(e, match, overrides) {
@@ -81956,7 +82077,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const stationRef = useRef(null);
     const hide = useCallback(() => {
       stationRef.current = null;
-      setSpot((current6) => current6 === null ? current6 : null);
+      setSpot((current7) => current7 === null ? current7 : null);
     }, []);
     useEffect(() => {
       if (typeof window.matchMedia !== "function") return;
@@ -82485,18 +82606,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       jobs.set(key, job);
       queue2.push(job);
     }
-    const current6 = job;
-    current6.waiters++;
+    const current7 = job;
+    current7.waiters++;
     opts.signal?.addEventListener("abort", () => {
-      current6.waiters--;
-      if (current6.waiters > 0 || current6.started) return;
-      const at = queue2.indexOf(current6);
+      current7.waiters--;
+      if (current7.waiters > 0 || current7.started) return;
+      const at = queue2.indexOf(current7);
       if (at >= 0) queue2.splice(at, 1);
-      jobs.delete(current6.key);
-      current6.resolve(null);
+      jobs.delete(current7.key);
+      current7.resolve(null);
     }, { once: true });
     pump();
-    return current6.promise;
+    return current7.promise;
   }
   function useProgrammeArt(channel, programme, opts) {
     const icon = programme?.icon ?? null;
@@ -83055,9 +83176,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const initialId = id(initial);
     useEffect(() => {
       if (!initial) return;
-      const current6 = id(selection);
-      if (current6 !== null && current6 !== auto.current) return;
-      if (current6 === initialId) return;
+      const current7 = id(selection);
+      if (current7 !== null && current7 !== auto.current) return;
+      if (current7 === initialId) return;
       auto.current = initialId;
       select(initial);
     }, [initialId, id(selection)]);
@@ -83886,9 +84007,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [active5, setActive3] = useState(false);
     const focusedItem = s.zone === "rows" ? rows[s.row]?.items[s.cols[s.row] ?? 0] ?? null : featured;
     const onMore = focusedItem?.kind === "more";
-    const current6 = onMore ? null : focusedItem;
-    const [heroKey, setHeroKey] = useState(() => current6?.key ?? null);
-    const currentKey = onMore ? heroKey : current6?.key ?? null;
+    const current7 = onMore ? null : focusedItem;
+    const [heroKey, setHeroKey] = useState(() => current7?.key ?? null);
+    const currentKey = onMore ? heroKey : current7?.key ?? null;
     useEffect(() => {
       if (currentKey === heroKey) return;
       if (heroKey === null) {
@@ -83901,8 +84022,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const heroItem = useMemo(() => {
       if (featured?.key === heroKey) return featured;
       for (const row of rows) for (const item of row.items) if (item.key === heroKey) return item;
-      return current6 ?? featured;
-    }, [featured, rows, heroKey, current6]);
+      return current7 ?? featured;
+    }, [featured, rows, heroKey, current7]);
     const rootRef = useRef(null);
     const chipTrackRef = useRef(null);
     const native = !isTv;
@@ -86755,8 +86876,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const viewNav = useMemo(() => ({
       ...nav,
       play: (request2) => {
-        const current6 = pinnedRef.current;
-        if (current6 && channelKey(current6) !== channelKey(request2.channel)) setPinned(request2.channel);
+        const current7 = pinnedRef.current;
+        if (current7 && channelKey(current7) !== channelKey(request2.channel)) setPinned(request2.channel);
         nav.play(request2);
       }
     }), [nav]);
@@ -90273,7 +90394,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [accent, setAccentState] = useState(() => hasAccent ? accentApi.getAccent() : "");
     const newGuide = useNewGuideSurface(false);
     const modes = newGuide ? [{ key: "now", label: tt("modeNowSen") }, { key: "tl", label: tt("modeTabla") }, { key: "list", label: tt("modeChannelList") }] : [{ key: "now", label: tt("modeNow") }, { key: "tl", label: tt("modeTimeline") }, { key: "grid", label: tt("modeGrid") }, { key: "playlists", label: tt("modePlaylists") }];
-    const nextBanner = (current6) => BANNER_HIDE_OPTIONS[(BANNER_HIDE_OPTIONS.indexOf(current6) + 1) % BANNER_HIDE_OPTIONS.length];
+    const nextBanner = (current7) => BANNER_HIDE_OPTIONS[(BANNER_HIDE_OPTIONS.indexOf(current7) + 1) % BANNER_HIDE_OPTIONS.length];
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       hasAccent ? /* @__PURE__ */ jsxs("section", { style: { display: "flex", flexDirection: "column", gap: dp(14) }, children: [
         /* @__PURE__ */ jsx(Heading, { children: tt("accentColour") }),
@@ -91726,9 +91847,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_score_model();
   init_sport_store();
   function backfillFollowCrests(matches) {
-    const current6 = getFollows();
+    const current7 = getFollows();
     let changed2 = false;
-    const next = current6.map((f) => {
+    const next = current7.map((f) => {
       if (f.crest || f.kind !== "team") return f;
       const crest = crestForFollow(f, matches);
       if (!crest) return f;
@@ -92125,10 +92246,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var POS_KEYS = { gk: "sportPosGk", def: "sportPosDef", mid: "sportPosMid", att: "sportPosAtt", other: "sportPosOther" };
   var positionLabel = (g, tt) => tt(POS_KEYS[g]);
   function toggleGoalAlert(match) {
-    const current6 = { ...getSportSettings().goalAlertMatches };
-    if (current6[match.id]) delete current6[match.id];
-    else current6[match.id] = match.start + FOUR_HOURS;
-    setSportSettings({ goalAlertMatches: current6 });
+    const current7 = { ...getSportSettings().goalAlertMatches };
+    if (current7[match.id]) delete current7[match.id];
+    else current7[match.id] = match.start + FOUR_HOURS;
+    setSportSettings({ goalAlertMatches: current7 });
   }
 
   // ../../../lumio-official-plugins/.worktrees/mini-player/plugins/live-tv/runtime/sport/match-info/use-fixture-detail.ts
@@ -95022,9 +95143,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const viewParams = useMemo(() => params ?? {}, [params]);
     const viewParamsRef = useRef(viewParams);
     viewParamsRef.current = viewParams;
-    const [Player, setPlayer] = useState(null);
-    const [active5, setActive3] = useState(null);
-    const [miniFor, setMiniFor] = useState(null);
+    const [adopted] = useState(peekDetachedPlayer);
+    const [Player, setPlayer] = useState(() => adopted ? adopted.Player : null);
+    const [active5, setActive3] = useState(() => adopted ? adopted.request : null);
+    const [miniFor, setMiniFor] = useState(() => adopted && !adopted.expand ? adopted.request : null);
     const mini = active5 !== null && miniFor === active5;
     const miniRef = useRef(mini);
     miniRef.current = mini;
@@ -95046,6 +95168,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const isTv = useTvMode();
     const narrow = useNarrowSurface(rootRef) && !isTv;
     const phone = usePhoneSurface(rootRef) && !isTv;
+    const hostAvailable = usePlayerHostAvailable();
     const desktopSurface = isDesktopTauri2() && !isTv && !phone;
     const railLabels = settings.railLabels && !narrow;
     const [moreOpen, setMoreOpen] = useState(false);
@@ -95098,9 +95221,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const showLibraryTab = phone && vodCats.total > 0 && getVodMode(model.activePlaylistId) !== "off";
     const go = useCallback((next, extra = {}) => {
       const target2 = { view: next, ...extra };
-      const current6 = { ...viewParamsRef.current, view };
+      const current7 = { ...viewParamsRef.current, view };
       const tk = Object.keys(target2);
-      if (tk.length === Object.keys(current6).length && tk.every((k) => current6[k] === target2[k])) return;
+      if (tk.length === Object.keys(current7).length && tk.every((k) => current7[k] === target2[k])) return;
       const pageId = sportOnly && SPORT_ONLY_VIEWS.includes(next) ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID;
       if (next === "multi" && miniRef.current) {
         leaveForMultiRef.current();
@@ -95129,7 +95252,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, []);
     const toast = useCallback((text4, ms2 = 1800) => {
       setToastText(text4);
-      window.setTimeout(() => setToastText((current6) => current6 === text4 ? null : current6), ms2);
+      window.setTimeout(() => setToastText((current7) => current7 === text4 ? null : current7), ms2);
     }, []);
     const goVodHome = useCallback(() => {
       if (vodHiddenForActivePlaylist()) {
@@ -95510,6 +95633,22 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       // ur guiden, guidens lagrade kategori.
       category: active5?.group !== void 0 ? active5.group : view === "guide" ? settings.guideCategory : null
     }) : void 0;
+    const playerProps = activeChannel && Player ? {
+      channel: activeChannel,
+      onClose: () => setActive3(null),
+      ...phone || adopted ? { mini, onMinimize: () => setMiniFor(active5), onExpand: () => setMiniFor(null) } : {},
+      listId: model.epgListId,
+      epgUrls: model.epgUrls,
+      onSwitchChannel: (channel) => play({ channel }),
+      tv: tvPlayerProps
+    } : null;
+    useLayoutEffect(() => {
+      if (!hostAvailable) return;
+      publishShellPlayer(playerProps && Player ? { Player, props: playerProps, request: active5, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID } } : null);
+    });
+    const keepAliveRef = useRef(false);
+    keepAliveRef.current = phone || adopted !== null;
+    useLayoutEffect(() => () => releaseShellPlayer(keepAliveRef.current), []);
     return /* @__PURE__ */ jsxs(
       "div",
       {
@@ -95556,18 +95695,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               testId: "more-sheet"
             }
           ) : null,
-          activeChannel && Player ? /* @__PURE__ */ jsx(
-            Player,
-            {
-              channel: activeChannel,
-              onClose: () => setActive3(null),
-              ...phone ? { mini, onMinimize: () => setMiniFor(active5), onExpand: () => setMiniFor(null) } : {},
-              listId: model.epgListId,
-              epgUrls: model.epgUrls,
-              onSwitchChannel: (channel) => play({ channel }),
-              tv: tvPlayerProps
-            }
-          ) : null,
+          playerProps && Player && !hostAvailable ? /* @__PURE__ */ jsx(Player, { ...playerProps }) : null,
           stream && StreamPlayer ? /* @__PURE__ */ jsx("div", { "data-testid": "tv-stream-player", "data-live-tv-layer": "", children: /* @__PURE__ */ jsx(
             StreamPlayer,
             {
@@ -96255,6 +96383,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       });
       if (typeof window !== "undefined") void registerAllStalkerLogins();
       ctx.registerBootstrap({ id: "live-tv-reminders", Mount: LiveTvRemindersMount });
+      ctx.registerBootstrap({ id: "live-tv-player-host", Mount: LiveTvPlayerHost });
       ctx.registerBootstrap({ id: "live-tv-sport-goals", Mount: gatedMount("sportsMode", SportGoalMount) });
       ctx.registerBootstrap({ id: "live-tv-sport-couch", Mount: gatedMount("sportsMode", SportCouchMount) });
       ctx.registerSettingsSection({
