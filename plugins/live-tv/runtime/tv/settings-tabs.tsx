@@ -69,7 +69,8 @@ const EPG_SHIFT_CHOICES: number[] = Array.from({ length: (2 * EPG_SHIFT_LIMIT_MI
 import { PhoneAddPanel } from './phone-add-panel'
 import { phoneFormSupported, playlistFromPhone, type PhoneValues } from '../phone-form'
 import { isStalkerList, isStalkerXtream, normalizeMac, saveStalkerLogin, testStalkerLogin, type StalkerLoginInput } from '../stalker-logins'
-import { useLang } from '@/lib/plugin-sdk'
+import { useLang, useTvMode } from '@/lib/plugin-sdk'
+import { m3uFileUploadSupported, uploadM3uFile } from '../m3u-file'
 import { TV, Toggle, dp, station } from './tv-ui'
 import type { useTvText } from './tv-strings'
 import { MT, ellipsis, sectionLabel } from './mobile/mobile-tokens'
@@ -443,6 +444,27 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
 
   const addUrl = () => keyboard.ask(tt('addM3u'), '', (value) => importM3uUrl(value), 'url')
 
+  /**
+   * M3U SOM FIL: appen sparar filen och svarar med en egen adress, som sedan
+   * importeras som vilken M3U-länk som helst (m3u-file.ts). Inte i TV-läget —
+   * där finns ingen filväljare — och inte i en äldre app utan vägen.
+   */
+  const isTvMode = useTvMode()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [fileSupported, setFileSupported] = useState(false)
+  useEffect(() => {
+    if (isTvMode) { setFileSupported(false); return }
+    let live = true
+    void m3uFileUploadSupported().then((ok) => { if (live) setFileSupported(ok) })
+    return () => { live = false }
+  }, [isTvMode])
+  async function onM3uFile(file: File | undefined): Promise<void> {
+    if (!file) return
+    const result = await uploadM3uFile(file)
+    if ('error' in result) { toast(`${tt('importFailed')}: ${result.error}`); return }
+    importM3uUrl(result.url)
+  }
+
   /** En M3U-adress från fjärrens tangentbord eller från telefonen: samma väg. */
   function importM3uUrl(value: string): void {
     const url = value.trim()
@@ -715,6 +737,24 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
       ))}
       {!phone && phoneSupported ? <Row phone={phone} testId="add-from-phone" label={<span style={{ display: 'flex', flexDirection: 'column', gap: dp(4) }}><span>{tt('addFromPhone')}</span><span style={{ fontSize: dp(16), color: TV.muted, fontWeight: 400 }}>{tt('addFromPhoneHint')}</span></span>} right={plus} onOk={() => setPhoneForm(true)} /> : null}
       {keyboard.available ? <Row phone={phone} label={tt('addM3u')} right={plus} onOk={addUrl} /> : null}
+      {fileSupported ? (
+        <>
+          <Row phone={phone} testId="add-m3u-file" label={tt('addM3uFile')} right={plus} onOk={() => fileInputRef.current?.click()} />
+          <input
+            ref={fileInputRef}
+            data-testid="add-m3u-file-input"
+            type="file"
+            accept=".m3u,.m3u8,.txt,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl,application/x-mpegurl,text/plain"
+            style={{ display: 'none' }}
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              // Töm fältet: samma fil ska gå att välja igen efter ett fel.
+              event.target.value = ''
+              void onM3uFile(file)
+            }}
+          />
+        </>
+      ) : null}
       {keyboard.available ? <Row phone={phone} label={tt('addXtream')} right={plus} onOk={() => askXtream('', null)} /> : null}
       {keyboard.available ? <Row phone={phone} testId="add-stalker" label={tt('addStalker')} right={plus} onOk={() => askStalker(null)} /> : null}
       {keyboard.available ? <Row phone={phone} testId="create-list" label={tt('createList')} right={plus} onOk={createList} /> : null}

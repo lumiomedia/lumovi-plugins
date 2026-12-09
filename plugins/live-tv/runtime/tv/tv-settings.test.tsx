@@ -8,6 +8,7 @@ import { getTvSettings, getGuideMode } from './tv-settings-store'
 import { LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES } from './v2-settings'
 
 import { __resetPhoneFormForTests } from '../phone-form'
+import { __resetM3uFileForTests } from '../m3u-file'
 vi.mock('../live-tv-player', () => ({ LiveTvPlayer: () => <div data-testid="player" /> }))
 // completeLogos gör ett riktigt nätverksanrop i produktionskoden — testerna
 // ersätter den med en spion, samma mönster som skrivbordets
@@ -47,6 +48,7 @@ beforeEach(() => {
   writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [])
   seedLiveTvIndex()
   __resetPhoneFormForTests()
+  __resetM3uFileForTests()
 })
 
 /**
@@ -500,6 +502,80 @@ describe('TvSettingsView', () => {
     expect(await screen.findByText('Add Xtream login')).toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByTestId('add-from-phone')).toBeNull()
+  })
+
+  // M3U SOM FIL (Jerry 2026-12-09: "ladda upp m3u filer, inte bara urler").
+  // Appen sparar filen och ger den en egen adress; sedan är det en vanlig import.
+  it('Ladda upp M3U-fil: filen skickas till appen och dess adress importeras', async () => {
+    __setTvModeForTests(false)
+    const sources = stubImportCapture()
+    const base = globalThis.fetch
+    const uploads: Array<{ name: string | null; body: unknown }> = []
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : String(input), 'http://localhost')
+      if (url.pathname === '/api/live-tv/m3u-file') {
+        if (init?.method === 'POST') {
+          uploads.push({ name: url.searchParams.get('name'), body: init.body })
+          return Promise.resolve({ ok: true, status: 200, json: async () => ({ url: 'lumovi-file://0123456789abcdef01234567/Min-lista.m3u' }) } as unknown as Response)
+        }
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ supported: true }) } as unknown as Response)
+      }
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('playlists')
+    const row = await screen.findByTestId('add-m3u-file')
+    expect(row).toHaveTextContent('Upload M3U file')
+    const input = screen.getByTestId('add-m3u-file-input') as HTMLInputElement
+    const file = new File(['#EXTM3U\n#EXTINF:-1,A\nhttp://x/a.ts\n'], 'Min lista.m3u', { type: 'audio/x-mpegurl' })
+    fireEvent.change(input, { target: { files: [file] } })
+    await waitFor(() => expect(sources).toContain('lumovi-file://0123456789abcdef01234567/Min-lista.m3u'), { timeout: 4000 })
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0].name).toBe('Min lista.m3u')
+    expect(uploads[0].body).toBe(file)
+    // Listan heter som filen, inte som adressens id.
+    expect(getLiveTvLists().find((l) => l.url?.startsWith('lumovi-file://'))?.name).toBe('Min-lista')
+  })
+
+  it('Ladda upp M3U-fil: appens fel visas, och ingen lista skapas', async () => {
+    __setTvModeForTests(false)
+    const base = globalThis.fetch
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : String(input), 'http://localhost')
+      if (url.pathname === '/api/live-tv/m3u-file') {
+        if (init?.method === 'POST') return Promise.resolve({ ok: false, status: 400, json: async () => ({ error: 'This file is not an M3U playlist.' }) } as unknown as Response)
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ supported: true }) } as unknown as Response)
+      }
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('playlists')
+    await screen.findByTestId('add-m3u-file')
+    const before = getLiveTvLists().length
+    fireEvent.change(screen.getByTestId('add-m3u-file-input'), { target: { files: [new File(['x'], 'bild.jpg')] } })
+    expect(await screen.findByText(/This file is not an M3U playlist\./)).toBeInTheDocument()
+    expect(getLiveTvLists()).toHaveLength(before)
+  })
+
+  it('Ladda upp M3U-fil syns inte när appen saknar vägen, och inte i TV-läget', async () => {
+    __setTvModeForTests(false)
+    const base = globalThis.fetch
+    let supported = false
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : String(input), 'http://localhost')
+      if (url.pathname === '/api/live-tv/m3u-file') return Promise.resolve({ ok: supported, status: supported ? 200 : 404, json: async () => (supported ? { supported: true } : {}) } as unknown as Response)
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('playlists')
+    expect(await screen.findByText('Add Xtream login')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByTestId('add-m3u-file')).toBeNull()
+    cleanup()
+    __resetM3uFileForTests()
+    supported = true
+    __setTvModeForTests(true)
+    mount('playlists')
+    expect(await screen.findByText('Add Xtream login')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByTestId('add-m3u-file')).toBeNull()
   })
 
   it('EPG-källor: listar URL:er', async () => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { isM3uFileUrl, m3uFileListName } from './m3u-file'
 import { whenLiveTvPlayerClosed } from './player-open'
 import { isVodChoiceMade, setVodCategoryChoice, vodImportFilter } from './vod-category-filter'
 import {
@@ -687,6 +688,7 @@ export async function sweepOrphanIndexSources(host: string | null, lists: LiveTv
 }
 
 function deriveListName(sourceUrl: string): string {
+  if (isM3uFileUrl(sourceUrl)) return m3uFileListName(sourceUrl)
   try {
     const u = new URL(sourceUrl)
     return u.hostname || sourceUrl
