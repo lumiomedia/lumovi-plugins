@@ -194,6 +194,14 @@ const VOD_HOME_TEXT: Record<Exclude<VodHomeState, 'ready' | 'importing' | 'index
 /** Vyerna som målas i v2-tonen (Kanaler, guiden och deras grannar i rälsen). */
 const V2_BG_VIEWS = new Set<TvView>(['hub', 'guide', 'library', 'multi', 'favs', 'settings', 'search', 'recordings', 'preparing'])
 
+/**
+ * Vyn minirutans "förstora" öppnar när man är utanför Live TV. Alltid med en
+ * uttrycklig vy: en sidbegäran utan params studsar vidare till Hem när det är
+ * startvyn (vod-home.ts), och då blev kanalen en ruta igen. Vyer som kräver
+ * egna params (kanal, titel, person) byts mot Kanaler.
+ */
+const EXPAND_RETURN_VIEWS = new Set<TvView>(['hub', 'guide', 'favs', 'search', 'sport', 'recordings', 'settings'])
+
 const BACK_KEYS = new Set(['Escape', 'Backspace', 'GoBack', 'BrowserBack'])
 /** Värdens Android-bakåtbrygga ber om menyn med den här händelsen när den inte ser någon öppen yta. */
 const HOST_OPEN_MENU_EVENT = 'lumio-tv-open-menu'
@@ -640,11 +648,11 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     // av- och återregistrering runt uppspelningen kastade om deras ordning
     // (barnets effekt kör före förälderns), så Bakåt efter spelningen hoppade
     // fel nivå. Här stängs spelaren först; lagren rörs inte.
-    // Telefonen krymper spelaren i stället (minispelaren); i miniläget går
-    // Bakåt vidare till vyerna medan kanalen spelar.
+    // Bakåt STÄNGER kanalen, också på telefonen — bara PiP-knappen krymper
+    // den till minirutan (Jerry 2026-12-09). I miniläget går Bakåt vidare
+    // till vyerna medan kanalen spelar.
     if (active && !mini) {
-      if (phone) setMiniFor(active)
-      else setActive(null)
+      setActive(null)
       return
     }
     const top = layersRef.current[layersRef.current.length - 1]
@@ -961,7 +969,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   useLayoutEffect(() => {
     if (!hostAvailable) return
     publishShellPlayer(playerProps && Player
-      ? { Player: Player as unknown as ComponentType<HostedPlayerProps>, props: playerProps as unknown as HostedPlayerProps, request: active, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID } }
+      ? { Player: Player as unknown as ComponentType<HostedPlayerProps>, props: playerProps as unknown as HostedPlayerProps, request: active, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID, params: { view: EXPAND_RETURN_VIEWS.has(view) ? view : 'hub' } } }
       : null)
   })
   const keepAliveRef = useRef(false)

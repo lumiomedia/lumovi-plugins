@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.13
+
+- Phone: tapping the small player outside Live TV now takes you back to the channel with its controls, also when Home is your start view.
+- Phone: Back closes the channel again. Only the picture-in-picture button shrinks it to the small player.
+
 ## 0.26.12
 
 - Phone: the small player no longer goes black when the channel restarts its stream.

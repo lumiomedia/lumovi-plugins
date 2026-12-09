@@ -129,7 +129,10 @@ describe('minispelaren lever kvar utanför Live TV', () => {
     const app = mountApp(true)
     await playAndMinimize(app)
     fireEvent.click(screen.getByTestId('stub-expand'))
-    expect(sdk.openPage).toHaveBeenCalledWith(expect.objectContaining({ pageId: 'live-tv-browse' }))
+    // MED vy: en begäran utan params studsar vidare till Hem när det är
+    // startvyn (vod-home.ts), och kanalen blev en ruta igen — "när jag klickar
+    // på den går den ej tillbaka" (Jerry 2026-12-09).
+    expect(sdk.openPage).toHaveBeenCalledWith({ pageId: 'live-tv-browse', params: { view: 'hub' } })
     app.goTo('live')
     await waitFor(() => expect(screen.getByTestId('player')).toHaveAttribute('data-mini', '0'))
     expect(screen.queryByTestId('mobile-tab-bar')).toBeNull()

@@ -106,14 +106,15 @@ describe('LiveTvPlayer: minispelaren', () => {
     expect(screen.getByTestId('live-tv-mini')).toBeInTheDocument()
   })
 
-  it('kromets Bakåt krymper i stället för att stänga när onMinimize finns', async () => {
+  // Jerry 2026-12-09: "den går till pip om jag backar när jag är på kanal.
+  // den ska bara gå till pip om jag trycker på pip-ikonen". Bakåt stänger.
+  it('kromets Bakåt stänger kanalen — bara PiP-knappen krymper', async () => {
     const onClose = vi.fn()
     const onMinimize = vi.fn()
     render(<Player mini={false} onMinimize={onMinimize} onClose={onClose} />)
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(onMinimize).toHaveBeenCalledTimes(1)
-    expect(onClose).not.toHaveBeenCalled()
-    expect(engine.calls).not.toContain('close')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onMinimize).not.toHaveBeenCalled()
   })
 
   it('tryck på rutan förstorar; krysset stänger strömmen', async () => {

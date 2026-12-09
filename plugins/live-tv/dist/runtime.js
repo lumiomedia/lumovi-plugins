@@ -69010,7 +69010,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         }
       ) : null,
       refilling && !notice && !mini ? /* @__PURE__ */ jsx("div", { "data-testid": "player-refilling", className: "pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white", children: ttPlayer("bufferRefilling", { have: Math.min(refillWant ?? 0, Math.floor(refillHave ?? 0)), want: refillWant ?? 0 }) }) : null,
-      tvChrome && !mini ? /* @__PURE__ */ jsx(TvPlayerChrome, { channel, tv: tvChrome, controls: playerControls, paused: mpvPaused, onTogglePause: toggleMpvPause, onClose: onMinimize ?? handleClose, phoneLandscape }) : null
+      tvChrome && !mini ? /* @__PURE__ */ jsx(TvPlayerChrome, { channel, tv: tvChrome, controls: playerControls, paused: mpvPaused, onTogglePause: toggleMpvPause, onClose: handleClose, phoneLandscape }) : null
     ] });
     return portalEl ? (0, import_react_dom10.createPortal)(content, portalEl) : content;
   }
@@ -95418,6 +95418,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     choose: "vodHomeChoose"
   };
   var V2_BG_VIEWS = /* @__PURE__ */ new Set(["hub", "guide", "library", "multi", "favs", "settings", "search", "recordings", "preparing"]);
+  var EXPAND_RETURN_VIEWS = /* @__PURE__ */ new Set(["hub", "guide", "favs", "search", "sport", "recordings", "settings"]);
   var BACK_KEYS4 = /* @__PURE__ */ new Set(["Escape", "Backspace", "GoBack", "BrowserBack"]);
   var HOST_OPEN_MENU_EVENT = "lumio-tv-open-menu";
   var ZAP_TIMEOUT_MS = 1500;
@@ -95695,8 +95696,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         return;
       }
       if (active5 && !mini) {
-        if (phone) setMiniFor(active5);
-        else setActive3(null);
+        setActive3(null);
         return;
       }
       const top2 = layersRef.current[layersRef.current.length - 1];
@@ -95955,7 +95955,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     } : null;
     useLayoutEffect(() => {
       if (!hostAvailable) return;
-      publishShellPlayer(playerProps && Player ? { Player, props: playerProps, request: active5, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID } } : null);
+      publishShellPlayer(playerProps && Player ? { Player, props: playerProps, request: active5, page: { pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID, params: { view: EXPAND_RETURN_VIEWS.has(view) ? view : "hub" } } } : null);
     });
     const keepAliveRef = useRef(false);
     keepAliveRef.current = phone || adopted !== null;
