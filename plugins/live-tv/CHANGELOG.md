@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.8
+
+- Phone: the small player keeps playing when you leave Live TV, so you can browse the rest of the app. Tap it to go back to Live TV in full screen, or ✕ to stop. Starting a movie or episode closes it.
+
 ## 0.26.7
 
 - Phone: the picture-in-picture button in the player now shrinks the channel to the small player inside the app, so you can keep browsing. Leaving the app with the home gesture still opens Android's picture-in-picture window.
