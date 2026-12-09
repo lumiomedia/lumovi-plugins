@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.6
+
+- Phone: going back from a channel shrinks it to a small player above the tab bar, so you can browse channels and the guide while it keeps playing. Tap it to go full screen again, or ✕ to stop.
+
 ## 0.26.5
 
 - Timeline: the guide shows up as soon as it has finished importing, instead of staying empty for a few minutes after the first setup.
