@@ -67,6 +67,8 @@ import { setPlayingChannel } from './sport/goal-alerts'
 import { usePollDemand } from './sport/live-poller'
 import { useChannelSportLive } from './sport/results-controller'
 import { PHONE_STAGE_BOX } from './tv/mobile/player-chrome-phone'
+import { MINI_TILE_RADIUS, MiniTileControls, miniTileStyle } from './tv/mobile/mini-tile'
+import { registerSurfaceCutout, unregisterSurfaceCutout } from './tv/surface-cutouts'
 import { releaseAllSurfaces } from './tv/video-surface'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv/tv-player-types'
 import { deferMediaKeyToRemote } from './tv/use-remote-keys'
@@ -92,6 +94,16 @@ interface LiveTvPlayerProps {
   onSwitchChannel?: (channel: M3uChannel) => void
   /** Spelarens krom: banner, ⋯-meny, mini-guide, kanalstegning. Bygg det med `tv/tv-player-props.ts`. */
   tv?: LiveTvPlayerTvProps
+  /**
+   * MINISPELAREN (telefon): spelaren ritas som en ruta ovanför flikraden
+   * (`tv/mobile/mini-tile.tsx`) i stället för helskärm. Samma montering och
+   * samma ström — bara ramen byts.
+   */
+  mini?: boolean
+  /** Finns den krymper kromets Bakåt spelaren i stället för att stänga den. */
+  onMinimize?: () => void
+  /** Tryck på minirutan: tillbaka till helskärm. */
+  onExpand?: () => void
 }
 
 function isIosWebKitBrowser(): boolean {
@@ -136,7 +148,7 @@ export function LiveTvPlayer(props: LiveTvPlayerProps) {
   )
 }
 
-function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }: LiveTvPlayerProps) {
+function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, mini = false, onMinimize, onExpand }: LiveTvPlayerProps) {
   const { t } = useLang()
   /**
    * TV-läget: spelaren är en helskärmsoverlay och därmed fokusfälla
@@ -159,7 +171,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
    */
   const orientation = useOrientation()
   const phoneLandscape = Boolean(tvChrome?.phone && orientation === 'landscape' && tvChrome.fullscreenOnRotate)
-  const phoneStacked = Boolean(tvChrome?.phone) && !phoneLandscape
+  const phoneStacked = Boolean(tvChrome?.phone) && !phoneLandscape && !mini
   // Håll skärmen vaken under spelning på telefon (inställningen `keepAwake`).
   useWakeLock(Boolean(tvChrome?.phone && tvChrome?.keepAwake))
   // Hubbens "Fortsätt titta": en post per kanal, senast sedd först.
@@ -439,8 +451,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
   )
   // Android: helskärm redan vid mount, samma som värdens spelare — annars
   // syns systemfälten en bildruta innan uppspelningen hinner igång.
+  // Minirutan: systemfälten tillbaka — man bläddrar i appen igen.
   useEffect(() => {
-    if (!isDroidEngine) return
+    if (!isDroidEngine || mini) return
     setAndroidImmersive(true)
     return () => {
       setAndroidImmersive(false)
@@ -449,7 +462,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
       // stängs — inte bara Live TV.
       setAndroidOrientation('auto')
     }
-  }, [isDroidEngine])
+  }, [isDroidEngine, mini])
   const {
     fileLoaded: mpvFileLoaded,
     loadFailed: mpvLoadFailed,
@@ -607,6 +620,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
   }, [hasNativeSurface])
 
   useEffect(() => {
+    // Minirutan: sidan under ska gå att rulla, och Bakåt hör till skalet.
+    if (mini) return
     lockBodyScroll()
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
@@ -661,7 +676,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
       unlockBodyScroll()
       window.removeEventListener('keydown', onKey, isTv)
     }
-  }, [isTv, mpvPaused, hasNativeSurface, tvChrome])
+  }, [isTv, mpvPaused, hasNativeSurface, tvChrome, mini])
 
   /* Fjärrens medietangenter. Appen (MainActivity → window.__lumioMediaKey)
      sänder dem som händelsen 'lumio-media-key' på window; värdens spelare
@@ -729,8 +744,14 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
     const previousBodyBackgroundImage = body.style.getPropertyValue('background-image')
     const previousBodyBackgroundImagePriority = body.style.getPropertyPriority('background-image')
 
+    // Minirutan: sidan ska SYNAS, så ingen `mpv-playing` (den döljer hela
+    // appen). Genomskinligheten behövs ändå — ytan ritas bakom webbvyn — och
+    // `data-native-surfaces` nollar appens egen sidbakgrund (`.bg-mesh`), samma
+    // krok som multivyns extraytor använder.
+    const hadNativeSurfacesAttr = root.hasAttribute('data-native-surfaces')
     const ensureMpvClass = () => {
-      root.classList.add('mpv-playing')
+      if (mini) root.setAttribute('data-native-surfaces', '1')
+      else root.classList.add('mpv-playing')
       root.style.setProperty('background-color', 'transparent', 'important')
       root.style.setProperty('background-image', 'none', 'important')
       body.style.setProperty('background-color', 'transparent', 'important')
@@ -747,13 +768,14 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
 
     return () => {
       observer.disconnect()
-      root.classList.remove('mpv-playing')
+      if (mini) { if (!hadNativeSurfacesAttr) root.removeAttribute('data-native-surfaces') }
+      else root.classList.remove('mpv-playing')
       restoreProperty(root, 'background-color', previousRootBackgroundColor, previousRootBackgroundColorPriority)
       restoreProperty(root, 'background-image', previousRootBackgroundImage, previousRootBackgroundImagePriority)
       restoreProperty(body, 'background-color', previousBodyBackgroundColor, previousBodyBackgroundColorPriority)
       restoreProperty(body, 'background-image', previousBodyBackgroundImage, previousBodyBackgroundImagePriority)
     }
-  }, [hasNativeSurface])
+  }, [hasNativeSurface, mini])
 
   useEffect(() => {
     setError(null)
@@ -1364,6 +1386,34 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
     }
   }
 
+  // Helskärm ↔ ruta: ytan flyttas dit scenen nu står (ResizeObserver ser
+  // storleken men inte flytten), och rutan får ett hål i skalets bakgrund
+  // och innehåll — nativa bilden ligger bakom webbvyn.
+  const syncBoundsSoonRef = useRef(syncMpvBoundsSoon)
+  syncBoundsSoonRef.current = syncMpvBoundsSoon
+  const miniMounted = useRef(false)
+  useEffect(() => {
+    if (!miniMounted.current) { miniMounted.current = true; return }
+    if (hasNativeSurface) syncBoundsSoonRef.current()
+  }, [mini, hasNativeSurface])
+  useEffect(() => {
+    if (!mini || !hasNativeSurface) return
+    const key = Symbol('live-tv-mini')
+    const measure = () => {
+      const rect = stageRef.current?.getBoundingClientRect()
+      if (!rect || rect.width <= 0 || rect.height <= 0) return
+      registerSurfaceCutout(key, { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius: MINI_TILE_RADIUS, clipContent: true })
+    }
+    measure()
+    const frame = window.requestAnimationFrame(measure)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('resize', measure)
+      unregisterSurfaceCutout(key)
+    }
+  }, [mini, hasNativeSurface])
+
   const toggleFullscreen = () => {
     // Webbläsarsession: elementets Fullscreen-API. Det finns inget
     // Tauri-fönster att växla, och iOS Safari ger bara videons egen helskärm.
@@ -1507,16 +1557,21 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
   // klipps de till scenens låda (`bottom: auto` + samma 16:9-mått).
   const stackedOverlayStyle = phoneStacked ? { bottom: 'auto', ...PHONE_STAGE_BOX } : undefined
 
+  // Minirutan: ingen `data-lumio-player-open` — Androids bakåtknapp ska gå
+  // till appen/skalet, inte till en spelare som inte täcker skärmen.
+  const rootProps = mini
+    ? { 'data-testid': 'live-tv-mini', style: miniTileStyle(hasNativeSurface) }
+    : {
+        'data-lumio-player-open': '1',
+        // TV: fokusfälla medan spelaren är öppen.
+        // data-tv-fullbleed: värdens CSS ger panelrötter vänsterpadding för
+        // ikonrailen — en videoyta ska täcka hela skärmen och väljer bort den.
+        ...(isTv ? { 'data-panel-root': '', 'data-tv-fullbleed': '' } : {}),
+        className: 'fixed inset-0 z-[70] bg-transparent cursor-default',
+        style: phoneStacked ? { display: 'flex', flexDirection: 'column' as const } : undefined,
+      }
   const content = (
-    <div
-      data-lumio-player-open="1"
-      // TV: fokusfälla medan spelaren är öppen.
-      // data-tv-fullbleed: värdens CSS ger panelrötter vänsterpadding för
-      // ikonrailen — en videoyta ska täcka hela skärmen och väljer bort den.
-      {...(isTv ? { 'data-panel-root': '', 'data-tv-fullbleed': '' } : {})}
-      className="fixed inset-0 z-[70] bg-transparent cursor-default"
-      style={phoneStacked ? { display: 'flex', flexDirection: 'column' } : undefined}
-    >
+    <div {...rootProps}>
       <div
         ref={stageRef}
         data-player-stage=""
@@ -1584,24 +1639,25 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv }
           <p className="text-xs text-slate-500">{t('liveTvStreamErrorHelp')}</p>
         </div>
       )}
-      {notice ? (
+      {mini ? <MiniTileControls onExpand={() => onExpand?.()} onClose={handleClose} /> : null}
+      {notice && !mini ? (
         <div data-testid="player-notice" className="pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white">{notice}</div>
       ) : null}
-      <PlayerGoalOverlay channelKey={playingKey} onJump={(next) => tvChrome?.onSwitchChannel(next)} />
-      {fallback.target ? <StreamFallbackPrompt key={channelKey(fallback.target)} target={fallback.target} seconds={fallback.autoSwitchS} onSwitch={fallback.switchNow} onStay={fallback.stay} /> : null}
-      {bufferHint && !fallback.target ? (
+      {mini ? null : <PlayerGoalOverlay channelKey={playingKey} onJump={(next) => tvChrome?.onSwitchChannel(next)} />}
+      {fallback.target && !mini ? <StreamFallbackPrompt key={channelKey(fallback.target)} target={fallback.target} seconds={fallback.autoSwitchS} onSwitch={fallback.switchNow} onStay={fallback.stay} /> : null}
+      {bufferHint && !fallback.target && !mini ? (
         <BufferHintPrompt
           onUse={() => { setTvSettings({ liveBuffer: 'stable' }); setBufferHint(false); setNotice(ttPlayer('bufferHintOn')) }}
           onLater={() => { setTvSettings({ liveBufferHintDismissed: true }); setBufferHint(false) }}
         />
       ) : null}
-      {refilling && !notice ? (
+      {refilling && !notice && !mini ? (
         <div data-testid="player-refilling" className="pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white">
           {ttPlayer('bufferRefilling', { have: Math.min(refillWant ?? 0, Math.floor(refillHave ?? 0)), want: refillWant ?? 0 })}
         </div>
       ) : null}
-      {tvChrome ? (
-        <TvPlayerChrome channel={channel} tv={tvChrome} controls={playerControls} paused={mpvPaused} onTogglePause={toggleMpvPause} onClose={handleClose} phoneLandscape={phoneLandscape} />
+      {tvChrome && !mini ? (
+        <TvPlayerChrome channel={channel} tv={tvChrome} controls={playerControls} paused={mpvPaused} onTogglePause={toggleMpvPause} onClose={onMinimize ?? handleClose} phoneLandscape={phoneLandscape} />
       ) : null}
     </div>
   )

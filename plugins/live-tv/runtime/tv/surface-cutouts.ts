@@ -29,6 +29,13 @@ export interface SurfaceCutout {
   height: number
   /** Rutans hörnradie i skärmpixlar. 0 = fyrkantigt hål. */
   radius: number
+  /**
+   * Hålet ska gå genom skalets INNEHÅLL också, inte bara bakgrunden.
+   * Minispelarens ruta svävar över vyerna (kort, affischer), och allt som
+   * ritas under den hade täckt videon bakom webbvyn. Multivyns och guidens
+   * ytor ligger i sina egna lådor och sätter den inte.
+   */
+  clipContent?: boolean
 }
 
 const cutouts = new Map<symbol, SurfaceCutout>()
@@ -41,7 +48,7 @@ const listeners = new Set<() => void>()
 let snapshot: SurfaceCutout[] = []
 
 function same(a: SurfaceCutout, b: SurfaceCutout): boolean {
-  return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius
+  return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius && Boolean(a.clipContent) === Boolean(b.clipContent)
 }
 
 function publish(): void {

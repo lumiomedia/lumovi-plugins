@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { TV_TYPE_SCALE_CSS } from './tv-type-scale'
 import { getTvGlassMenu, requestBrowseBack, useTvMode, type BrowsePageProps, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
@@ -60,8 +60,7 @@ import { shellToastStyle } from './shell-toast'
  * rätt tal inuti den. Samma fälla som en gång gjorde HTML-ytans fixed-portal
  * dubbelskalad, se `video-surface.ts`.
  */
-function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; background: string }) {
-  const ref = useRef<HTMLDivElement | null>(null)
+function useLocalHoleClip(ref: RefObject<HTMLElement | null>, cutouts: SurfaceCutout[]): string {
   const [clip, setClip] = useState<string>(() => cutoutClipPath([]))
   useLayoutEffect(() => {
     const measure = () => {
@@ -81,7 +80,13 @@ function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; ba
     if (typeof window === 'undefined') return
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [cutouts])
+  }, [ref, cutouts])
+  return clip
+}
+
+function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; background: string }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const clip = useLocalHoleClip(ref, cutouts)
   return (
     <div
       ref={ref}
@@ -162,6 +167,12 @@ type PendingGate =
 type PlayerComponent = ComponentType<{
   channel: M3uChannel
   onClose: () => void
+  /** Minispelaren (telefon): spelaren ritas som en ruta ovanför flikraden. */
+  mini?: boolean
+  /** Spelarens Bakåt krymper i stället för att stänga (bara telefon). */
+  onMinimize?: () => void
+  /** Tryck på minirutan: tillbaka till helskärm. */
+  onExpand?: () => void
   listId?: string | null
   epgUrls?: string[]
   onSwitchChannel?: (channel: M3uChannel) => void
@@ -249,6 +260,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   // Tom lista = ingen nativ yta lever, och skalet målas precis som förut.
   const cutouts = useSurfaceCutouts()
   const hasCutouts = cutouts.length > 0
+  // Minispelarens hål går genom innehållet också (`clipContent`): kort och
+  // affischer under rutan hade annars täckt videon bakom webbvyn.
+  const contentCutouts = useMemo(() => cutouts.filter((cutout) => cutout.clipContent), [cutouts])
   // Startvyn (inställningen "Startvy"). "Dölj VOD helt" läses vid varje
   // rendering — den kan ändras på inställningssidan medan skalet lever.
   const vodHidden = vodHiddenForActivePlaylist()
@@ -266,6 +280,19 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
 
   const [Player, setPlayer] = useState<PlayerComponent | null>(null)
   const [active, setActive] = useState<PlayRequest | null>(null)
+  /**
+   * MINISPELAREN (telefon, Jerry 2026-12-09). Bakåt ur en kanal krymper
+   * spelaren till en ruta ovanför flikraden i stället för att stänga den; man
+   * bläddrar vidare medan kanalen spelar. Läget hör till EN uppspelning:
+   * `miniFor` pekar på begäran som krympts, så en ny kanal (ny begäran) alltid
+   * öppnar i helskärm utan att någon behöver nollställa något.
+   */
+  const [miniFor, setMiniFor] = useState<PlayRequest | null>(null)
+  const mini = active !== null && miniFor === active
+  const miniRef = useRef(mini)
+  miniRef.current = mini
+  /** Sätts när `leavePlayerForMultiview` finns (den bygger på `go`). */
+  const leaveForMultiRef = useRef<() => void>(() => {})
   // Appens spelare laddas först när en VOD-titel faktiskt spelas — den drar in
   // hela uppspelningskedjan och ska inte kosta något för den som bara zappar.
   const [stream, setStream] = useState<StreamPlayRequest | null>(null)
@@ -277,6 +304,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   const layersRef = useRef<Array<() => void>>([])
   const zapThroughRef = useRef(new Set<() => void>())
   const mainRef = useRef<HTMLElement | null>(null)
+  const contentClipPath = useLocalHoleClip(mainRef, contentCutouts)
+  const contentClip = contentCutouts.length > 0 ? contentClipPath : null
   const rootRef = useRef<HTMLDivElement | null>(null)
   const TvGlassMenu = getTvGlassMenu()
   /**
@@ -377,7 +406,11 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     return () => { cancelled = true }
   }, [stream, StreamPlayer])
 
-  const playStream = useCallback((request: StreamPlayRequest) => setStream(request), [])
+  const playStream = useCallback((request: StreamPlayRequest) => {
+    // Appens spelare tar hela skärmen: minispelaren får inte spela under den.
+    if (miniRef.current) setActive(null)
+    setStream(request)
+  }, [])
 
   /**
    * Ska telefonens flik-rad ha en Bibliotek-flik?
@@ -398,6 +431,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     if (tk.length === Object.keys(current).length && tk.every((k) => current[k] === target[k])) return
     // Sportsidan behåller sina egna vyer; resten är Live TV:s.
     const pageId = sportOnly && SPORT_ONLY_VIEWS.includes(next) ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID
+    // Multivyn behöver den enda nativa ytan: minispelaren lämnar plats med
+    // samma två-rutorsväntan som spelaren (`leavePlayerForMultiview`).
+    if (next === 'multi' && miniRef.current) { leaveForMultiRef.current(); return }
     onNavigate({ pageId, params: target })
   }, [onNavigate, view, sportOnly])
 
@@ -594,7 +630,13 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     // av- och återregistrering runt uppspelningen kastade om deras ordning
     // (barnets effekt kör före förälderns), så Bakåt efter spelningen hoppade
     // fel nivå. Här stängs spelaren först; lagren rörs inte.
-    if (active) { setActive(null); return }
+    // Telefonen krymper spelaren i stället (minispelaren); i miniläget går
+    // Bakåt vidare till vyerna medan kanalen spelar.
+    if (active && !mini) {
+      if (phone) setMiniFor(active)
+      else setActive(null)
+      return
+    }
     const top = layersRef.current[layersRef.current.length - 1]
     if (top) { top(); return }
     // Sportsidans rot är Sport: multivyn backar dit, och Sport självt lämnar
@@ -609,7 +651,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     // lämnas Live TV — samma regel som sportsidan har med Sport som rot.
     if (view !== rootView) { go(rootView); return }
     requestBrowseBack()
-  }, [menu, pending, active, view, go, sportOnly, rootView])
+  }, [menu, pending, active, mini, phone, view, go, sportOnly, rootView])
 
   // Back i capture-fas. Värdens glasmeny sköter sin egen Back, därför avstår
   // skalet medan den är öppen. På telefon är kanalmenyn i stället skalets EGET
@@ -650,7 +692,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         back()
         return
       }
-      if (active && Player) return
+      if (active && Player && !mini) return
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
       // Värdens egna paneler (TV-tangentbordet) stänger sig själva.
@@ -664,7 +706,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [back, menu, phone, active, Player, pending])
+  }, [back, menu, phone, active, mini, Player, pending])
 
   // HELSKÄRM PÅ TV (Jerry 2026-10-31). Värdens sidlåda (`[data-tv-browse-page]`)
   // står 36 px under skärmens överkant och slutar 16 px ovanför nederkanten
@@ -811,6 +853,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     })
     pendingMultiRef.current = [first]
   }, [go, cancelPendingMulti])
+  leaveForMultiRef.current = leavePlayerForMultiview
   const openSportMultiview = useCallback((keys: string[]) => {
     setMultiviewState(multiviewFor(keys))
     leavePlayerForMultiview()
@@ -933,7 +976,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           }}
         />
       )}
-      <main ref={mainRef} style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      <main ref={mainRef} style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column', ...(contentClip ? { clipPath: contentClip, WebkitClipPath: contentClip } : null) }}>
         {redirectCheck
           ? null
           : view === 'sport' && sportLocked
@@ -943,7 +986,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       </main>
       {/* Flik-raden (telefon): borta medan spelaren är öppen — den ligger
           `position: fixed` och hade annars legat över bilden. */}
-      {phone && !sportOnly && active === null ? <MobileTabBar view={view} onGo={(v) => (v === 'home' ? goVodHome() : go(v))} onMore={() => setMoreOpen(true)} showLibrary={showLibraryTab} /> : null}
+      {phone && !sportOnly && (active === null || mini) ? <MobileTabBar view={view} onGo={(v) => (v === 'home' ? goVodHome() : go(v))} onMore={() => setMoreOpen(true)} showLibrary={showLibraryTab} /> : null}
       {phone && moreOpen ? (
         <MobileSheet
           title={tt('moreActions')}
@@ -960,7 +1003,11 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       ) : null}
 
       {activeChannel && Player ? (
-        <Player channel={activeChannel} onClose={() => setActive(null)} listId={model.epgListId} epgUrls={model.epgUrls} onSwitchChannel={(channel) => play({ channel })} tv={tvPlayerProps} />
+        <Player
+          channel={activeChannel}
+          onClose={() => setActive(null)}
+          {...(phone ? { mini, onMinimize: () => setMiniFor(active), onExpand: () => setMiniFor(null) } : {})}
+          listId={model.epgListId} epgUrls={model.epgUrls} onSwitchChannel={(channel) => play({ channel })} tv={tvPlayerProps} />
       ) : null}
       {/* VOD i appens spelare. Den lägger sig över hela appen, som när man
           spelar en ström från detaljsidan — Live TV står kvar under och är
@@ -1029,7 +1076,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         <div data-testid="zap-digits" style={{ position: 'fixed', top: dp(36), right: dp(48), zIndex: 80, padding: `${dp(10)}px ${dp(22)}px`, borderRadius: dp(12), background: TV.glass, fontSize: dp(34), fontWeight: 600, letterSpacing: '0.1em' }}>{zapDigits}</div>
       ) : null}
       {toastText ? (
-        <div role="status" data-live-tv-layer="" data-testid="shell-toast" style={shellToastStyle({ phone, tabBar: phone && !sportOnly && active === null })}>{toastText}</div>
+        <div role="status" data-live-tv-layer="" data-testid="shell-toast" style={shellToastStyle({ phone, tabBar: phone && !sportOnly && (active === null || mini) })}>{toastText}</div>
       ) : null}
     </div>
   )
