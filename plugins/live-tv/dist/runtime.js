@@ -80662,23 +80662,80 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     if (current6?.owner !== "detached") return null;
     return { request: current6.request, Player: current6.Player, expand: expandOnAdopt };
   }
-  var APP_ROOT_ID = "root";
-  function useDetachedRootClip(active5) {
+  var MAX_CLIP_HEIGHT_VH = 1.2;
+  var RECHECK_MS = 500;
+  function holeTargets(hole, skip) {
+    const doc = document;
+    if (typeof doc.elementsFromPoint !== "function") return [];
+    const maxHeight = window.innerHeight * MAX_CLIP_HEIGHT_VH;
+    const found = /* @__PURE__ */ new Set();
+    for (const fx of [0.02, 0.5, 0.98]) {
+      for (const fy of [0.02, 0.5, 0.98]) {
+        let picked = null;
+        for (const el of doc.elementsFromPoint(hole.left + hole.width * fx, hole.top + hole.height * fy)) {
+          if (skip?.contains(el)) continue;
+          if (el === document.documentElement || el === document.body) break;
+          if (el.getBoundingClientRect().height > maxHeight) break;
+          picked = el;
+        }
+        if (picked) found.add(picked);
+      }
+    }
+    return [...found];
+  }
+  function useDetachedHoleClips(active5) {
     const cutouts2 = useSurfaceCutouts();
     const holes = active5 ? cutouts2.filter((cutout) => cutout.clipContent) : [];
-    const clip2 = holes.length > 0 ? cutoutClipPath(holes) : null;
-    useLayoutEffect(() => {
-      const root = document.getElementById(APP_ROOT_ID);
-      if (!root || !clip2) return;
-      const before = { clip: root.style.clipPath, webkit: root.style.getPropertyValue("-webkit-clip-path") };
-      root.style.clipPath = clip2;
-      root.style.setProperty("-webkit-clip-path", clip2);
-      return () => {
-        root.style.clipPath = before.clip;
-        if (before.webkit) root.style.setProperty("-webkit-clip-path", before.webkit);
-        else root.style.removeProperty("-webkit-clip-path");
+    const key = JSON.stringify(holes);
+    useEffect(() => {
+      const list = JSON.parse(key);
+      if (list.length === 0 || typeof document === "undefined") return;
+      const clipped = /* @__PURE__ */ new Map();
+      const restore2 = (el) => {
+        const before = clipped.get(el);
+        if (!before) return;
+        el.style.clipPath = before.clip;
+        if (before.webkit) el.style.setProperty("-webkit-clip-path", before.webkit);
+        else el.style.removeProperty("-webkit-clip-path");
+        clipped.delete(el);
       };
-    }, [clip2]);
+      let frame = 0;
+      const apply = () => {
+        frame = 0;
+        const tile = document.querySelector('[data-testid="live-tv-mini"]');
+        const next = /* @__PURE__ */ new Map();
+        for (const hole of list) {
+          for (const el of holeTargets(hole, tile)) {
+            if (!(el instanceof HTMLElement)) continue;
+            next.set(el, [...next.get(el) ?? [], hole]);
+          }
+        }
+        for (const el of [...clipped.keys()]) if (!next.has(el)) restore2(el);
+        for (const [el, elHoles] of next) {
+          if (!clipped.has(el)) clipped.set(el, { clip: el.style.clipPath, webkit: el.style.getPropertyValue("-webkit-clip-path") });
+          const box = el.getBoundingClientRect();
+          const clip2 = cutoutClipPath(elHoles.map((hole) => ({ ...hole, left: hole.left - box.left, top: hole.top - box.top })));
+          if (el.style.clipPath !== clip2) {
+            el.style.clipPath = clip2;
+            el.style.setProperty("-webkit-clip-path", clip2);
+          }
+        }
+      };
+      const schedule3 = () => {
+        if (!frame) frame = window.requestAnimationFrame(apply);
+      };
+      apply();
+      window.addEventListener("scroll", schedule3, { capture: true, passive: true });
+      window.addEventListener("resize", schedule3);
+      const timer5 = window.setInterval(schedule3, RECHECK_MS);
+      return () => {
+        window.removeEventListener("scroll", schedule3, { capture: true });
+        window.removeEventListener("resize", schedule3);
+        window.clearInterval(timer5);
+        if (frame) window.cancelAnimationFrame(frame);
+        for (const el of [...clipped.keys()]) restore2(el);
+      };
+    }, [key]);
   }
   function useCloseOnAppPlayer(active5) {
     useEffect(() => {
@@ -80704,7 +80761,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, []);
     const hosted = useSyncExternalStore(subscribe4, getHostedPlayer, getHostedPlayer);
     const detached = hosted?.owner === "detached";
-    useDetachedRootClip(detached);
+    useDetachedHoleClips(detached);
     useCloseOnAppPlayer(detached);
     if (!hosted) return null;
     const { Player, props } = hosted;

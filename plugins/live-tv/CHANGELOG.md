@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.9
+
+- Phone: fixed the app's home page going black while the small player played outside Live TV, and the video getting hidden behind rows when scrolling.
+
 ## 0.26.8
 
 - Phone: the small player keeps playing when you leave Live TV, so you can browse the rest of the app. Tap it to go back to Live TV in full screen, or ✕ to stop. Starting a movie or episode closes it.

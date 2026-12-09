@@ -154,15 +154,33 @@ describe('minispelaren lever kvar utanför Live TV', () => {
     await waitFor(() => expect(screen.queryByTestId('player')).toBeNull())
   })
 
-  it('en nativ minirutas hål klipper appens rot utanför Live TV', async () => {
+  // Appens rot klipps INTE: på telefonen (uppmätt 2026-12-09) slutade
+  // webbvyn rita bilder i hela den >5000 px höga roten så fort den fick en
+  // clip-path — hem-sidan blev svart. Bara de små element som ligger under
+  // rutan får hålet.
+  it('en nativ minirutas hål klipper elementet under rutan, aldrig appens rot', async () => {
     const app = mountApp(true)
     await playAndMinimize(app)
-    expect(appRoot!.style.clipPath).toBe('')
-    act(() => { registerSurfaceCutout(Symbol('mini'), { left: 10, top: 20, width: 160, height: 90, radius: 12, clipContent: true }) })
-    await waitFor(() => expect(appRoot!.style.clipPath).toContain('M'))
-    expect(appRoot!.style.clipPath).toContain('evenodd')
-    fireEvent.click(screen.getByTestId('stub-close'))
-    await waitFor(() => expect(appRoot!.style.clipPath).toBe(''))
+    const section = document.createElement('section')
+    appRoot!.appendChild(section)
+    section.getBoundingClientRect = () => ({ left: 0, top: 500, width: 384, height: 400, right: 384, bottom: 900, x: 0, y: 500, toJSON: () => ({}) }) as DOMRect
+    const tall = document.createElement('div')
+    tall.getBoundingClientRect = () => ({ left: 0, top: 0, width: 384, height: 5000, right: 384, bottom: 5000, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    const doc = document as Document & { elementsFromPoint?: (x: number, y: number) => Element[] }
+    const before = doc.elementsFromPoint
+    doc.elementsFromPoint = () => [section, tall, appRoot!, document.body, document.documentElement]
+    try {
+      act(() => { registerSurfaceCutout(Symbol('mini'), { left: 200, top: 640, width: 176, height: 99, radius: 12, clipContent: true }) })
+      await waitFor(() => expect(section.style.clipPath).toContain('evenodd'))
+      // Hålet i sektionens egna koordinater: 640 − 500 = 140.
+      expect(section.style.clipPath).toMatch(/M ?212 140/)
+      expect(tall.style.clipPath).toBe('')
+      expect(appRoot!.style.clipPath).toBe('')
+      fireEvent.click(screen.getByTestId('stub-close'))
+      await waitFor(() => expect(section.style.clipPath).toBe(''))
+    } finally {
+      doc.elementsFromPoint = before
+    }
   })
 
   it('skrivbordet: att lämna Live TV stänger spelaren som förut', async () => {

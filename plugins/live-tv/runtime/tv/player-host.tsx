@@ -136,30 +136,101 @@ export function __resetPlayerHost(): void {
   emit()
 }
 
-const APP_ROOT_ID = 'root'
+/** Ett element högre än så här klipps inte (se `holeTargets`). */
+const MAX_CLIP_HEIGHT_VH = 1.2
+/** Sidan laddar in innehåll under rutan utan att rulla: mät om då och då. */
+const RECHECK_MS = 500
+
+type Rect = { left: number; top: number; width: number; height: number }
+type Hole = Rect & { radius: number }
+
+/**
+ * Vilka element under rutan som ska få hålet. Per punkt över rutan: det
+ * yttersta elementet i träffkedjan som fortfarande är ungefär en skärm högt
+ * (en rad, hjältebilden). Appens rot och andra höga lager klipps aldrig.
+ */
+export function holeTargets(hole: Rect, skip: Element | null): Element[] {
+  const doc = document as Document & { elementsFromPoint?: (x: number, y: number) => Element[] }
+  if (typeof doc.elementsFromPoint !== 'function') return []
+  const maxHeight = window.innerHeight * MAX_CLIP_HEIGHT_VH
+  const found = new Set<Element>()
+  for (const fx of [0.02, 0.5, 0.98]) {
+    for (const fy of [0.02, 0.5, 0.98]) {
+      let picked: Element | null = null
+      for (const el of doc.elementsFromPoint(hole.left + hole.width * fx, hole.top + hole.height * fy)) {
+        if (skip?.contains(el)) continue
+        if (el === document.documentElement || el === document.body) break
+        if (el.getBoundingClientRect().height > maxHeight) break
+        picked = el
+      }
+      if (picked) found.add(picked)
+    }
+  }
+  return [...found]
+}
 
 /**
  * Hålet för den nativa ytan utanför Live TV. I Live TV klipper skalet sin egen
- * bakgrund och `<main>`; här är det appens sidor som ligger över videon, så
- * appens rot klipps. (`data-native-surfaces`, som minispelaren sätter, gör
- * redan html/body och sidbakgrunden genomskinliga.)
+ * bakgrund och `<main>`; här är det appens sidor som ligger över videon.
+ * (`data-native-surfaces`, som minispelaren sätter, gör redan html/body och
+ * sidbakgrunden genomskinliga.)
+ *
+ * INTE appens rot (uppmätt på telefon 2026-12-09): med en clip-path på den
+ * >5000 px höga roten slutade webbvyn rita bilderna — hem-sidan blev svart,
+ * oavsett path() eller polygon(). Bara de små element som faktiskt ligger
+ * under rutan får hålet, i sina egna koordinater, och mäts om vid rullning.
  */
-function useDetachedRootClip(active: boolean): void {
+function useDetachedHoleClips(active: boolean): void {
   const cutouts = useSurfaceCutouts()
-  const holes = active ? cutouts.filter((cutout) => cutout.clipContent) : []
-  const clip = holes.length > 0 ? cutoutClipPath(holes) : null
-  useLayoutEffect(() => {
-    const root = document.getElementById(APP_ROOT_ID)
-    if (!root || !clip) return
-    const before = { clip: root.style.clipPath, webkit: root.style.getPropertyValue('-webkit-clip-path') }
-    root.style.clipPath = clip
-    root.style.setProperty('-webkit-clip-path', clip)
-    return () => {
-      root.style.clipPath = before.clip
-      if (before.webkit) root.style.setProperty('-webkit-clip-path', before.webkit)
-      else root.style.removeProperty('-webkit-clip-path')
+  const holes: Hole[] = active ? cutouts.filter((cutout) => cutout.clipContent) : []
+  const key = JSON.stringify(holes)
+  useEffect(() => {
+    const list: Hole[] = JSON.parse(key)
+    if (list.length === 0 || typeof document === 'undefined') return
+    const clipped = new Map<HTMLElement, { clip: string; webkit: string }>()
+    const restore = (el: HTMLElement) => {
+      const before = clipped.get(el)
+      if (!before) return
+      el.style.clipPath = before.clip
+      if (before.webkit) el.style.setProperty('-webkit-clip-path', before.webkit)
+      else el.style.removeProperty('-webkit-clip-path')
+      clipped.delete(el)
     }
-  }, [clip])
+    let frame = 0
+    const apply = () => {
+      frame = 0
+      const tile = document.querySelector('[data-testid="live-tv-mini"]')
+      const next = new Map<HTMLElement, Hole[]>()
+      for (const hole of list) {
+        for (const el of holeTargets(hole, tile)) {
+          if (!(el instanceof HTMLElement)) continue
+          next.set(el, [...(next.get(el) ?? []), hole])
+        }
+      }
+      for (const el of [...clipped.keys()]) if (!next.has(el)) restore(el)
+      for (const [el, elHoles] of next) {
+        if (!clipped.has(el)) clipped.set(el, { clip: el.style.clipPath, webkit: el.style.getPropertyValue('-webkit-clip-path') })
+        const box = el.getBoundingClientRect()
+        const clip = cutoutClipPath(elHoles.map((hole) => ({ ...hole, left: hole.left - box.left, top: hole.top - box.top })))
+        if (el.style.clipPath !== clip) {
+          el.style.clipPath = clip
+          el.style.setProperty('-webkit-clip-path', clip)
+        }
+      }
+    }
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(apply) }
+    apply()
+    window.addEventListener('scroll', schedule, { capture: true, passive: true })
+    window.addEventListener('resize', schedule)
+    const timer = window.setInterval(schedule, RECHECK_MS)
+    return () => {
+      window.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
+      window.clearInterval(timer)
+      if (frame) window.cancelAnimationFrame(frame)
+      for (const el of [...clipped.keys()]) restore(el)
+    }
+  }, [key])
 }
 
 /**
@@ -189,7 +260,7 @@ export function LiveTvPlayerHost() {
   }, [])
   const hosted = useSyncExternalStore(subscribe, getHostedPlayer, getHostedPlayer)
   const detached = hosted?.owner === 'detached'
-  useDetachedRootClip(detached)
+  useDetachedHoleClips(detached)
   useCloseOnAppPlayer(detached)
   if (!hosted) return null
   // Alltid samma plats och inget `key`: ägarbytet monterar inte om spelaren.
