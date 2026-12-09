@@ -1,5 +1,6 @@
 'use client'
 
+import { useFailedImport } from './empty-import-error'
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { progressOf } from '../live-tv-ui'
@@ -96,12 +97,27 @@ export function HubPlaylistPill({ model, nav, init, height, fontSize = 20, padX 
  */
 export function HubEmptyState({ testId, model, nav, background }: { testId: string; model: LiveTvModel; nav: TvNav; background: string }) {
   const { tt } = useTvText()
+  const failed = useFailedImport()
+  const pill = { alignSelf: 'flex-start', height: dp(52), minHeight: dp(52), padding: `0 ${dp(24)}px`, borderRadius: 999, display: 'inline-flex', alignItems: 'center', fontSize: dp(19), fontWeight: 600 } as const
+  if (failed && !model.channelsLoading) {
+    return (
+      <div data-testid={testId} style={{ flex: 1, background, color: V2.text, padding: dp(48), display: 'flex', flexDirection: 'column', gap: dp(16) }}>
+        <V2FocusStyle />
+        <div style={{ fontSize: dp(34), fontWeight: 600 }}>{tt('emptyFailedTitle')}</div>
+        <div data-testid="empty-import-error" role="alert" style={{ fontSize: dp(20), color: TV.muted, overflowWrap: 'anywhere' }}>{failed.list.name}: {failed.error}</div>
+        <div style={{ display: 'flex', gap: dp(12), flexWrap: 'wrap' }}>
+          <div {...station(failed.retry, undefined, { 'data-init': '', 'data-v2f': 'btn', 'data-testid': 'empty-import-retry' })} style={{ ...pill, background: TV.acc, color: TV.onAcc, opacity: failed.busy ? 0.6 : 1 }}>{failed.busy ? tt('emptyRetrying') : tt('emptyRetry')}</div>
+          <div {...station(() => nav.go('settings'), undefined, { 'data-v2f': 'btn' })} style={{ ...pill, background: 'rgba(252,252,255,.12)', color: V2.text }}>{tt('openSettings')}</div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div data-testid={testId} style={{ flex: 1, background, color: V2.text, padding: dp(48), display: 'flex', flexDirection: 'column', gap: dp(16) }}>
       <V2FocusStyle />
       <div style={{ fontSize: dp(34), fontWeight: 600 }}>{model.channelsLoading ? tt('loadingChannels') : tt('emptyTitle')}</div>
       <div style={{ fontSize: dp(20), color: TV.muted }}>{model.channelsLoading ? '' : tt('emptyBody')}</div>
-      <div {...station(() => nav.go('settings'), undefined, { 'data-init': '', 'data-v2f': 'btn' })} style={{ alignSelf: 'flex-start', height: dp(52), minHeight: dp(52), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', fontSize: dp(19), fontWeight: 600 }}>{tt('openSettings')}</div>
+      <div {...station(() => nav.go('settings'), undefined, { 'data-init': '', 'data-v2f': 'btn' })} style={{ ...pill, background: TV.acc, color: TV.onAcc }}>{tt('openSettings')}</div>
     </div>
   )
 }

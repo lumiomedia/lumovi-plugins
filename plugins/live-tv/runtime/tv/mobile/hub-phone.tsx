@@ -1,5 +1,6 @@
 'use client'
 
+import { useFailedImport } from '../empty-import-error'
 import { useMemo, useState, type ReactNode } from 'react'
 import { requestBrowseBack } from '@/lib/plugin-sdk'
 import type { TvGlassMenuAction } from '@/lib/plugin-sdk'
@@ -78,6 +79,7 @@ function SectionTitle({ title, sub }: { title: string; sub?: string }) {
  */
 export function TvHubPhone({ model, nav }: TvViewProps) {
   const { tt, locale } = useTvText()
+  const failedImport = useFailedImport()
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const { favourites, recent, spotlight, replays, filtered, shown, group, setGroup, visible, setVisible, epgStatus } = useHubData(model, SPOTLIGHT_COUNT_PHONE)
   // Nyligen tillagda (recently-added.ts); döljs med samma val som raden i Upplevelse.
@@ -128,8 +130,15 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
         {/* Kanalerna kommer ur appens index: tomt betyder "hämtar" tills
             sidhämtningen är klar, annars "lägg till en spellista". */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 32, gap: 12 }}>
-          <div style={{ fontSize: 18, fontWeight: 600 }}>{model.channelsLoading ? tt('loadingChannels') : tt('emptyTitle')}</div>
-          <div style={{ fontSize: 15, color: MT.muted }}>{model.channelsLoading ? '' : tt('emptyBody')}</div>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>{model.channelsLoading ? tt('loadingChannels') : failedImport ? tt('emptyFailedTitle') : tt('emptyTitle')}</div>
+          {failedImport && !model.channelsLoading ? (
+            <>
+              <div data-testid="empty-import-error" role="alert" style={{ fontSize: 15, color: MT.muted, overflowWrap: 'anywhere' }}>{failedImport.list.name}: {failedImport.error}</div>
+              <div {...station(failedImport.retry, undefined, { 'data-testid': 'empty-import-retry' })} style={{ marginTop: 8, minHeight: 48, padding: '0 24px', borderRadius: 999, background: MT.acc, color: MT.onAcc, display: 'inline-flex', alignItems: 'center', fontSize: 16, fontWeight: 600, cursor: 'pointer', opacity: failedImport.busy ? 0.6 : 1 }}>{failedImport.busy ? tt('emptyRetrying') : tt('emptyRetry')}</div>
+            </>
+          ) : (
+            <div style={{ fontSize: 15, color: MT.muted }}>{model.channelsLoading ? '' : tt('emptyBody')}</div>
+          )}
           <div {...station(() => nav.go('settings'), undefined, { 'data-init': '' })} style={{ marginTop: 8, minHeight: 48, padding: '0 24px', borderRadius: 999, background: MT.acc, color: MT.onAcc, display: 'inline-flex', alignItems: 'center', fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>{tt('openSettings')}</div>
         </div>
         {sheet}
