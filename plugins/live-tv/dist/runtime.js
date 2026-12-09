@@ -68584,7 +68584,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       onVolume: updateVolume,
       onToggleFullscreen: toggleFullscreen,
       onCycleAspect: cycleAspect,
-      onEnterPip: pipPhone && pipAvailable ? () => {
+      // Telefonen i Live TV: knappen krymper till minispelaren I appen, så man
+      // kan bläddra medan kanalen spelar (Jerry 2026-12-09). Androids PiP lämnar
+      // appen och kommer ändå av sig själv när man går ut med hemgesten.
+      onEnterPip: onMinimize ? onMinimize : pipPhone && pipAvailable ? () => {
         void enterPip(pipVideoEl);
       } : void 0
     };
