@@ -67,7 +67,9 @@ import { setPlayingChannel } from './sport/goal-alerts'
 import { usePollDemand } from './sport/live-poller'
 import { useChannelSportLive } from './sport/results-controller'
 import { PHONE_STAGE_BOX } from './tv/mobile/player-chrome-phone'
-import { MINI_TILE_RADIUS, MiniTileControls, miniTileStyle } from './tv/mobile/mini-tile'
+import { MINI_TILE_RADIUS, MiniTileControls, miniStageStyle, miniTileStyle, useMiniTileDrag } from './tv/mobile/mini-tile'
+import { setSurfaceOnTop } from './surface-on-top'
+import { setMiniDetachable } from './tv/player-host'
 import { registerSurfaceCutout, unregisterSurfaceCutout } from './tv/surface-cutouts'
 import { releaseAllSurfaces } from './tv/video-surface'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv/tv-player-types'
@@ -172,6 +174,12 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   const orientation = useOrientation()
   const phoneLandscape = Boolean(tvChrome?.phone && orientation === 'landscape' && tvChrome.fullscreenOnRotate)
   const phoneStacked = Boolean(tvChrome?.phone) && !phoneLandscape && !mini
+  /**
+   * Minirutan med Androids bild OVANPÅ webbvyn (surface-on-top.ts): då behövs
+   * varken hål eller genomskinlig sida. Sant först när appen bekräftat.
+   */
+  const [surfaceOnTop, setSurfaceOnTopState] = useState(false)
+  const miniOnTop = mini && surfaceOnTop
   // Håll skärmen vaken under spelning på telefon (inställningen `keepAwake`).
   useWakeLock(Boolean(tvChrome?.phone && tvChrome?.keepAwake))
   // Hubbens "Fortsätt titta": en post per kanal, senast sedd först.
@@ -732,7 +740,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   }, [portalEl])
 
   useLayoutEffect(() => {
-    if (!hasNativeSurface) return
+    // Bilden ovanpå webbvyn: sidan ska stå orörd, ogenomskinlig.
+    if (!hasNativeSurface || miniOnTop) return
     const root = document.documentElement
     const body = document.body
     const previousRootBackgroundColor = root.style.getPropertyValue('background-color')
@@ -775,7 +784,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       restoreProperty(body, 'background-color', previousBodyBackgroundColor, previousBodyBackgroundColorPriority)
       restoreProperty(body, 'background-image', previousBodyBackgroundImage, previousBodyBackgroundImagePriority)
     }
-  }, [hasNativeSurface, mini])
+  }, [hasNativeSurface, mini, miniOnTop])
 
   useEffect(() => {
     setError(null)
@@ -1396,9 +1405,43 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     if (!miniMounted.current) { miniMounted.current = true; return }
     if (hasNativeSurface) syncBoundsSoonRef.current()
   }, [mini, hasNativeSurface])
+  // Be appen lägga bilden överst medan rutan visas; tillbaka under webbvyn
+  // (helskärmens krom ritas ovanpå bilden) när rutan förstoras eller stängs.
+  useEffect(() => {
+    if (!mini || !isDroidEngine || !hasNativeSurface) return
+    let live = true
+    void setSurfaceOnTop(true).then((ok) => { if (live) setSurfaceOnTopState(ok) })
+    return () => {
+      live = false
+      setSurfaceOnTopState(false)
+      void setSurfaceOnTop(false)
+    }
+  }, [mini, isDroidEngine, hasNativeSurface])
+  // Rutan får följa med ut ur Live TV bara när den inte behöver hål i sidan.
+  useEffect(() => {
+    if (!mini) return
+    setMiniDetachable(!hasNativeSurface || miniOnTop)
+    return () => setMiniDetachable(false)
+  }, [mini, hasNativeSurface, miniOnTop])
+  // Dra rutan: den nativa ytan (och hålet, i det äldre läget) följer med.
+  const miniMovedRef = useRef<() => void>(() => {})
+  const miniDrag = useMiniTileDrag(mini, () => miniMovedRef.current())
+  const engineSetBoundsRef = useRef(engineSetBounds)
+  engineSetBoundsRef.current = engineSetBounds
   useEffect(() => {
     if (!mini || !hasNativeSurface) return
     const key = Symbol('live-tv-mini')
+    miniMovedRef.current = () => {
+      const rect = stageRef.current?.getBoundingClientRect()
+      if (!rect || rect.width <= 0 || rect.height <= 0) return
+      void engineSetBoundsRef.current({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
+      if (!miniOnTop) registerSurfaceCutout(key, { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius: MINI_TILE_RADIUS, clipContent: true })
+    }
+    if (miniOnTop) {
+      // Listen under bilden ändrar scenens plats: flytta ytan dit.
+      miniMovedRef.current()
+      return () => { miniMovedRef.current = () => {} }
+    }
     const measure = () => {
       const rect = stageRef.current?.getBoundingClientRect()
       if (!rect || rect.width <= 0 || rect.height <= 0) return
@@ -1411,8 +1454,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       window.cancelAnimationFrame(frame)
       window.removeEventListener('resize', measure)
       unregisterSurfaceCutout(key)
+      miniMovedRef.current = () => {}
     }
-  }, [mini, hasNativeSurface])
+  }, [mini, hasNativeSurface, miniOnTop])
 
   const toggleFullscreen = () => {
     // Webbläsarsession: elementets Fullscreen-API. Det finns inget
@@ -1565,7 +1609,13 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   // Minirutan: ingen `data-lumio-player-open` — Androids bakåtknapp ska gå
   // till appen/skalet, inte till en spelare som inte täcker skärmen.
   const rootProps = mini
-    ? { 'data-testid': 'live-tv-mini', style: miniTileStyle(hasNativeSurface) }
+    ? {
+        'data-testid': 'live-tv-mini',
+        'data-corner': miniDrag.corner,
+        ...(miniOnTop ? { 'data-on-top': '1' } : {}),
+        style: { ...miniTileStyle(hasNativeSurface, miniDrag.corner, miniOnTop), ...miniDrag.dragStyle },
+        ...miniDrag.handlers,
+      }
     : {
         'data-lumio-player-open': '1',
         // TV: fokusfälla medan spelaren är öppen.
@@ -1584,7 +1634,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
           // Telefon i porträtt: scenen är första flex-barnet i sin 16:9-låda
           // (samma mått som kromets överlägg, `PHONE_STAGE_BOX`); annars
           // täcker den hela spelaren.
-          ...(phoneStacked ? { position: 'relative', width: '100%', flexShrink: 0, ...PHONE_STAGE_BOX } : { position: 'absolute', inset: 0 }),
+          ...(phoneStacked ? { position: 'relative', width: '100%', flexShrink: 0, ...PHONE_STAGE_BOX } : mini ? miniStageStyle(miniOnTop) : { position: 'absolute', inset: 0 }),
           // mpv och Android ritar i ett lager BAKOM sidan; scenen är bara ett
           // hål som talar om var. `<video>` ligger i själva scenen och
           // behöver en svart botten att brevlådas mot.
@@ -1644,7 +1694,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
           <p className="text-xs text-slate-500">{t('liveTvStreamErrorHelp')}</p>
         </div>
       )}
-      {mini ? <MiniTileControls onExpand={() => onExpand?.()} onClose={handleClose} /> : null}
+      {mini ? <MiniTileControls onTop={miniOnTop} title={channel.name} onExpand={() => { if (!miniDrag.wasDragged()) onExpand?.() }} onClose={handleClose} /> : null}
       {notice && !mini ? (
         <div data-testid="player-notice" className="pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white">{notice}</div>
       ) : null}
