@@ -1548,9 +1548,14 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     onVolume: updateVolume,
     onToggleFullscreen: toggleFullscreen,
     onCycleAspect: cycleAspect,
-    onEnterPip: pipPhone && pipAvailable
-      ? () => { void enterPip(pipVideoEl) }
-      : undefined,
+    // Telefonen i Live TV: knappen krymper till minispelaren I appen, så man
+    // kan bläddra medan kanalen spelar (Jerry 2026-12-09). Androids PiP lämnar
+    // appen och kommer ändå av sig själv när man går ut med hemgesten.
+    onEnterPip: onMinimize
+      ? onMinimize
+      : pipPhone && pipAvailable
+        ? () => { void enterPip(pipVideoEl) }
+        : undefined,
   }
 
   // Snurra och felruta hör till VIDEON, inte hela skärmen: i staplat läge

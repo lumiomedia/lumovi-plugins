@@ -152,3 +152,17 @@ describe('LiveTvPlayer: minispelaren', () => {
     await waitFor(() => expect(engine.calls.filter((c) => c.startsWith('immersive:')).at(-1)).toBe('immersive:false'))
   })
 })
+
+describe('LiveTvPlayer: PiP-knappen på telefon', () => {
+  // Jerry 2026-12-09: "ska ju kunna navigera appen med PiP". Androids PiP
+  // lämnar appen; knappen ska krympa till minispelaren i appen. Systemets
+  // PiP kommer ändå automatiskt när man lämnar appen med hemgesten.
+  it('krymper till minispelaren i stället för att lämna appen', () => {
+    const onMinimize = vi.fn()
+    render(<Player mini={false} onMinimize={onMinimize} />)
+    const pip = document.querySelector('[aria-label="Picture-in-picture"]') as HTMLElement
+    expect(pip).not.toBeNull()
+    fireEvent.click(pip)
+    expect(onMinimize).toHaveBeenCalledTimes(1)
+  })
+})
