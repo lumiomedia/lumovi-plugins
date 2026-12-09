@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.10
+
+- Phone: the small player stays inside Live TV again for now. Playing it over the rest of the app flickered and needs an app update to work properly.
+
 ## 0.26.9
 
 - Phone: fixed the app's home page going black while the small player played outside Live TV, and the video getting hidden behind rows when scrolling.

@@ -71,6 +71,21 @@ export function getHostedPlayer(): HostedPlayer | null {
   return current
 }
 
+/**
+ * AVSTÄNGT tills appen kan rita videon OVANPÅ webbvyn (planerat 0.1.654).
+ * Provat på telefon 2026-12-09 (0.26.8–0.26.9): den nativa ytan ligger under
+ * webbvyn, så rutan behöver ett hål genom appens sidor. Hål i appens rot
+ * gjorde hem-sidan svart; hål per element fladdrade vid rullning och raderna
+ * läckte in över videon. Tills dess stänger spelaren när man lämnar Live TV,
+ * som i 0.26.7.
+ */
+let detachSupported = false
+
+/** Bara för tester. */
+export function __setDetachSupportedForTests(value: boolean): void {
+  detachSupported = value
+}
+
 /** Skalet publicerar sin spelare (eller `null` när inget spelar). */
 export function publishShellPlayer(player: Omit<HostedPlayer, 'owner'> | null): void {
   if (player === null) {
@@ -89,7 +104,7 @@ export function publishShellPlayer(player: Omit<HostedPlayer, 'owner'> | null): 
  */
 export function releaseShellPlayer(keepAlive: boolean): void {
   if (current?.owner !== 'shell') return
-  if (!keepAlive) {
+  if (!keepAlive || !detachSupported) {
     current = null
     emit()
     return

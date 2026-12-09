@@ -37,7 +37,7 @@ vi.mock('../live-tv-player', () => ({
 }))
 
 import { LiveTvTvShell } from './tv-shell'
-import { LiveTvPlayerHost, __resetPlayerHost } from './player-host'
+import { LiveTvPlayerHost, __resetPlayerHost, __setDetachSupportedForTests } from './player-host'
 import { __resetSurfaceCutouts, registerSurfaceCutout } from './surface-cutouts'
 
 const ch = (name: string, group: string) => ({ name, logo: null, group, url: `http://x/${name}`, tvgId: null })
@@ -54,6 +54,7 @@ afterEach(() => {
   document.documentElement.classList.remove('mpv-playing')
   __resetSurfaceCutouts()
   __resetPlayerHost()
+  __setDetachSupportedForTests(false)
 })
 beforeEach(() => {
   __resetForTests()
@@ -62,6 +63,7 @@ beforeEach(() => {
   writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [])
   seedLiveTvIndex()
   sdk.openPage.mockReset()
+  __setDetachSupportedForTests(true)
   mounts.count = 0
 })
 
@@ -181,6 +183,17 @@ describe('minispelaren lever kvar utanför Live TV', () => {
     } finally {
       doc.elementsFromPoint = before
     }
+  })
+
+  it('utan stöd i appen (videon ovanpå webbvyn) stänger spelaren när man lämnar Live TV', async () => {
+    __setDetachSupportedForTests(false)
+    const app = mountApp(true)
+    await playCard('A')
+    fireEvent.click(await screen.findByTestId('stub-minimize'))
+    await waitFor(() => expect(screen.getByTestId('player')).toHaveAttribute('data-mini', '1'))
+    app.goTo('home')
+    await screen.findByTestId('home-page')
+    expect(screen.queryByTestId('player')).toBeNull()
   })
 
   it('skrivbordet: att lämna Live TV stänger spelaren som förut', async () => {

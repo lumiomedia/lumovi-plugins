@@ -80618,6 +80618,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function getHostedPlayer() {
     return current6;
   }
+  var detachSupported = false;
   function publishShellPlayer(player) {
     if (player === null) {
       if (current6?.owner !== "shell") return;
@@ -80630,7 +80631,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function releaseShellPlayer(keepAlive) {
     if (current6?.owner !== "shell") return;
-    if (!keepAlive) {
+    if (!keepAlive || !detachSupported) {
       current6 = null;
       emit11();
       return;
