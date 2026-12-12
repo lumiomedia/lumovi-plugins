@@ -26,6 +26,8 @@ export interface PlayerSportProps {
 
 /** Det TV-skalet ger spelaren utöver kanalen: numrering, grannar, menyval. */
 export interface LiveTvPlayerTvProps {
+  /** Spelaren visar en repris (catch-up-adress), inte direktsändningen. */
+  replay?: boolean
   channelNumber: number | null
   quality: string | null
   favourite: boolean

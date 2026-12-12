@@ -40,6 +40,8 @@ export function buildTvPlayerProps(args: {
    * annars, och utan kategori, hela listan.
    */
   category?: string | null
+  /** Spelaren startades med en reprisadress (PlayRequest.url). */
+  replay?: boolean
 }): LiveTvPlayerTvProps {
   const { model, settings, channel, locale, gateOpen, phone } = args
   return {
@@ -63,6 +65,7 @@ export function buildTvPlayerProps(args: {
     onAddToMultiview: args.onAddToMultiview,
     onSwitchChannel: args.onSwitchChannel,
     sport: args.sport,
+    replay: args.replay ?? false,
   }
 }
 

@@ -287,7 +287,7 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
             <Round size={40} label={tt('back')} onPress={onClose}><MIcons.CaretLeft size={22} /></Round>
             <span style={{ flex: 1, fontSize: 15, color: 'rgba(243,244,248,0.78)', ...ellipsis }}>{numberName}</span>
             <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'rgba(243,244,248,0.78)' }}>
-              {info.now ? <LiveTag label={tt('live')} /> : null}
+              {tv.replay ? <LiveTag label={tt('replay')} /> : info.now ? <LiveTag label={tt('live')} /> : null}
               <span>{[tv.quality, formatClock(tv.nowMs, tv.locale)].filter(Boolean).join(' · ')}</span>
             </span>
           </div>
@@ -336,7 +336,7 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
           <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Round size={40} label={tt('back')} onPress={onClose}><MIcons.CaretLeft size={22} /></Round>
             <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(243,244,248,0.85)' }}>
-              {info.now ? <LiveTag label={tt('live')} /> : null}
+              {tv.replay ? <LiveTag label={tt('replay')} /> : info.now ? <LiveTag label={tt('live')} /> : null}
               {tv.quality ? <span>{tv.quality}</span> : null}
             </span>
           </div>

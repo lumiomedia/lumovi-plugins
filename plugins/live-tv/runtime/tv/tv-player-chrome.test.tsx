@@ -65,6 +65,14 @@ describe('TvPlayerChrome', () => {
     expect(screen.getByLabelText('Pause')).toHaveAttribute('data-init')
     expect(document.querySelectorAll('[data-init]')).toHaveLength(1)
   })
+  it('en repris märks Replay, inte LIVE (Mi Box 2026-12-12)', () => {
+    render(<TvPlayerChrome channel={channels[1]} tv={tv({ replay: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    expect(screen.getByTestId('top-bar')).toHaveTextContent('Replay')
+    expect(screen.getByTestId('top-bar')).not.toHaveTextContent('LIVE')
+    expect(screen.getByTestId('control-row')).toHaveTextContent('Replay')
+    expect(screen.getByTestId('control-row')).not.toHaveTextContent('LIVE')
+  })
+
   it('Påminn mig på Sen-kortet togglar påminnelsen', () => {
     render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByTestId('next-up-remind'))

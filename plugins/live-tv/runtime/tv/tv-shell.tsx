@@ -949,6 +949,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         // Kategorin uppspelningen startades ur (Channels-fliken); annars,
         // ur guiden, guidens lagrade kategori.
         category: active?.group !== undefined ? active.group : view === 'guide' ? settings.guideCategory : null,
+        replay: Boolean(active?.url),
       })
     : undefined
 

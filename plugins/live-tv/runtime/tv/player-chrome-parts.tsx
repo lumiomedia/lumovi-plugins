@@ -148,7 +148,9 @@ export function PlayerTopBar({ channel, tv, info, ps, visible, onClose, onKeep, 
         <PlayerNextUpCard channel={channel} next={info.next} nowMs={tv.nowMs} locale={tv.locale} ps={ps} />
       </div>
       <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: ps(12), fontSize: ps(13) }}>
-        {info.now ? <Tag variant="live" style={{ fontSize: ps(11), padding: `${ps(4)}px ${ps(10)}px` }}>{tt('live')}</Tag> : null}
+        {tv.replay
+          ? <Tag variant="replay" style={{ fontSize: ps(11), padding: `${ps(4)}px ${ps(10)}px` }}>{tt('replay')}</Tag>
+          : info.now ? <Tag variant="live" style={{ fontSize: ps(11), padding: `${ps(4)}px ${ps(10)}px` }}>{tt('live')}</Tag> : null}
         {tv.quality ? <span style={{ color: 'rgba(243,244,248,0.75)' }}>{tv.quality}</span> : null}
         {/* Ingen klocka/hälsning i spelaren (Jerry 2026-09-17) — den låg över LIVE/HD. */}
         <div {...station(onClose, undefined, { 'aria-label': tt('playerClose'), 'data-guide-row': '' })} style={{ ...ctlStyle(ps), width: ps(36), height: ps(36), minHeight: ps(36), minWidth: ps(36), padding: 0, background: 'rgba(0,0,0,0.45)' }}>
@@ -315,7 +317,7 @@ export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onToggle
         <div style={{ flex: 1, minWidth: ps(176), display: 'flex', flexDirection: 'column', gap: ps(3), justifyContent: 'center', alignItems: 'flex-end', textAlign: 'right' }}>
           <div style={{ fontSize: ps(13), fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{channel.name}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: ps(8), fontSize: ps(11), color: 'rgba(203,213,225,0.85)', whiteSpace: 'nowrap' }}>
-            <span>{paused ? tt('menuPause') : tt('live')}</span>
+            <span>{paused ? tt('menuPause') : tv.replay ? tt('replay') : tt('live')}</span>
             {controls && typeof controls.timePos === 'number' ? <><span style={{ color: 'rgba(148,163,184,0.5)' }}>/</span><span data-testid="elapsed" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatElapsed(controls.timePos)}</span></> : null}
             {channel.group ? <><span style={{ color: 'rgba(148,163,184,0.5)' }}>/</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{channel.group}</span></> : null}
           </div>
