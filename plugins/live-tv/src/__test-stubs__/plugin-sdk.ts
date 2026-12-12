@@ -761,6 +761,7 @@ export async function getMpvAudioTracks(): Promise<MpvAudioTrack[]> { return mpv
 export async function getMpvSubtitleTracks(): Promise<MpvSubtitleTrack[]> { return mpvTrackStub.subs }
 export async function getMpvSid(): Promise<number | null> { return mpvTrackStub.subs.find((t) => t.selected)?.sid ?? null }
 export async function nativeSetAudioDelay(ms: number): Promise<void> { surfaceCalls.push(`native:audioDelay=${ms}`) }
+export async function nativeSetNowPlaying(title: string, subtitle = ''): Promise<void> { surfaceCalls.push(`native:nowPlaying=${title}|${subtitle}`) }
 export function useMpvPlayer(_enabled: boolean): typeof NATIVE_PLAYER_STATE { return NATIVE_PLAYER_STATE }
 export function useNativePlayer(_enabled: boolean): typeof NATIVE_PLAYER_STATE { return NATIVE_PLAYER_STATE }
 export async function getWindowFullscreen(): Promise<boolean> { return false }

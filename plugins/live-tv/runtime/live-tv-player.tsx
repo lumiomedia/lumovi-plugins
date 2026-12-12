@@ -41,6 +41,7 @@ import {
   registerPip,
   usePipAvailable,
   mpvSetPropertyStrings,
+  nativeSetNowPlaying,
 } from '@/lib/plugin-sdk'
 import { KidsLiveTvPlayerGate } from './kids-gate'
 import { recordChannelWatch } from './channel-history'
@@ -1606,6 +1607,12 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [droidEnded])
   const liveAv = useLiveAv(engineKind, mpv as unknown as LiveAvPlayer, playingKey)
+  // Kanalnamnet i bakgrundsnotisen (appens "Spela ljud i bakgrunden").
+  // Äldre appar känner inte kommandot; felet sväljs.
+  useEffect(() => {
+    if (!isDroidEngine) return
+    void nativeSetNowPlaying(channel.name, 'Live TV').catch(() => {})
+  }, [isDroidEngine, channel.name])
   const playerControls: LiveTvPlayerControls = {
     timeshift,
     av: liveAv.available ? liveAv : undefined,

@@ -44,6 +44,7 @@ vi.mock('@/lib/plugin-sdk', async () => {
     openNativePlayer: async (opts: { url: string; mimeType?: string }) => { engine.calls.push(`open:${opts.url}${opts.mimeType ? `|${opts.mimeType}` : ''}`) },
     closeNativePlayer: async () => { engine.calls.push('close') },
     switchNativeSource: async (opts: { url: string; paused: boolean; atEnd: boolean }) => { engine.calls.push(`switch:${opts.url}|${opts.paused}|${opts.atEnd}`) },
+    nativeSetNowPlaying: async (title: string, subtitle: string) => { engine.calls.push(`nowPlaying:${title}|${subtitle}`) },
   }
 })
 
@@ -99,6 +100,11 @@ const mount = () => render(<LiveTvPlayer channel={channel} onClose={() => {}} tv
 const openCalls = () => engine.calls.filter((c) => c.startsWith('open:'))
 
 describe('Timeshift på Android', () => {
+  it('ger bakgrundsnotisen kanalens namn', async () => {
+    mount()
+    await waitFor(() => expect(engine.calls).toContain(`nowPlaying:${channel.name}|Live TV`))
+  })
+
   it('skapar en session och öppnar reläet, utan mimeType', async () => {
     mount()
     await waitFor(() => expect(openCalls()).toEqual([`open:${SESSION.liveUrl}`]))
