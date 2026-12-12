@@ -1,7 +1,7 @@
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import type { EpgProgramme } from '../epg/types'
 import { formatClock } from '../live-tv-ui'
-import { buildTimeshiftUrl, channelSupportsCatchUp } from '../catch-up'
+import { buildTimeshiftUrl, catchUpDays, channelSupportsCatchUp } from '../catch-up'
 import { isReminded, toggleReminder } from '../reminders'
 import type { TvGlassMenuAction } from '@/lib/plugin-sdk'
 import type { TvNav } from './tv-shell'
@@ -36,7 +36,7 @@ export function programmeState(p: Pick<EpgProgramme, 'start' | 'stop'>, nowMs: n
 /** Reprisen av ett avslutat program, om det ligger inom kanalens arkivfönster. */
 function replayUrl(channel: M3uChannel, p: EpgProgramme, nowMs: number): string | null {
   if (!channelSupportsCatchUp(channel)) return null
-  if (p.start < nowMs - channel.archive!.days * 86_400_000) return null
+  if (p.start < nowMs - catchUpDays(channel) * 86_400_000) return null
   return buildTimeshiftUrl(channel, p.start, p.stop - p.start)
 }
 

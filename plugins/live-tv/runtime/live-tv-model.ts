@@ -44,6 +44,8 @@ import {
   scheduleStaleListRefresh,
   __resetStaleListRefreshForTests,
   isLogoFallbackEnabled,
+  isForceCatchup,
+  FORCED_CATCHUP_DAYS,
   onLiveTvListsChanged,
   onPinnedLiveTvKeysChanged,
   togglePinnedLiveTvChannel,
@@ -342,7 +344,8 @@ function curationSnapshot(): Map<string, string> {
   const snapshot = new Map<string, string>()
   for (const list of getLiveTvLists()) {
     if (!list.source || snapshot.has(list.source)) continue
-    snapshot.set(list.source, JSON.stringify(list.curation ?? null))
+    // "Prova repriser" ändrar också vad kanalerna bär — samma tömning.
+    snapshot.set(list.source, JSON.stringify([list.curation ?? null, isForceCatchup(list)]))
   }
   return snapshot
 }
@@ -433,6 +436,36 @@ function applyLogoFallbackSwitch(source: string, items: IndexChannel[]): void {
 }
 
 /**
+ * "Prova repriser" (`LiveTvList.forceCatchup`): kanaler utan eget underlag
+ * får `catchup: forced`. Mutation av samma skäl som logotypswitchen ovan.
+ */
+function applyForcedCatchup(source: string, items: IndexChannel[]): void {
+  const list = getLiveTvLists().find((entry) => entry.source === source)
+  if (!list || !isForceCatchup(list)) return
+  for (const item of items) {
+    if (!item.archive && !item.catchup) item.catchup = { type: 'forced', days: FORCED_CATCHUP_DAYS }
+  }
+}
+
+/**
+ * Samma val för en favorit/historikkanal utanför den laddade uppsättningen.
+ * Kanalen bär ingen källa, så den får `forced` bara när det är säkert: den
+ * hör till en inbäddad lista med valet på, eller VARJE indexerad lista har
+ * valet på. Annars hellre inga repriskort än kort som inte spelar.
+ */
+function applyForcedCatchupToExtra<T extends M3uChannel>(
+  channel: T,
+  lists: LiveTvList[],
+  listByUrl: Map<string, LiveTvList>,
+): T {
+  if (channel.archive || channel.catchup) return channel
+  const owner = listByUrl.get(channel.url)
+  const indexed = lists.filter((list) => list.kind !== 'custom' && Boolean(list.source))
+  const forced = owner ? isForceCatchup(owner) : indexed.length > 0 && indexed.every(isForceCatchup)
+  return forced ? { ...channel, catchup: { type: 'forced', days: FORCED_CATCHUP_DAYS } } : channel
+}
+
+/**
  * Samma switch, för en kanal utanför den laddade uppsättningen (favorit/
  * historik i TV-läget, spec P1-fynd 1). `applyLogoFallbackSwitch` ovan
  * tillämpas bara på det en enskild `loadChannelsShared(source)` just laddat —
@@ -484,6 +517,7 @@ export function loadChannelsShared(source: string | null): Promise<IndexChannel[
       ? await loadEveryChannel(controller?.signal)
       : await loadAllChannels(source, undefined, controller?.signal)
     if (source !== null) applyLogoFallbackSwitch(source, items)
+    if (source !== null) applyForcedCatchup(source, items)
     // Spellistans gruppordning FÖRE kurateringen: panelerna och
     // Spellistor-trädet ritas ur kvitton i bokstavsordning (group-order.ts).
     if (source !== null) recordRawGroupOrder(source, items)
@@ -671,7 +705,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const extrasWithLogoFallbackSwitch = useMemo(() => {
     const out: Record<string, IndexChannel> = {}
     for (const [key, channel] of Object.entries(extras)) {
-      out[key] = renameChannel(applyLogoFallbackSwitchToExtra(channel, lists, listByUrl), overrides)
+      out[key] = renameChannel(applyForcedCatchupToExtra(applyLogoFallbackSwitchToExtra(channel, lists, listByUrl), lists, listByUrl), overrides)
     }
     return out
   }, [extras, lists, listByUrl, overrides])

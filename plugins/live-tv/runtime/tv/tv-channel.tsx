@@ -12,6 +12,7 @@ import { TvPreview } from './tv-preview'
 import { isReminded } from '../reminders'
 import { TvChannelPhone } from './mobile/channel-phone'
 import { displayTitle } from '../display-title'
+import { catchUpDays } from '../catch-up'
 
 /**
  * Telefongrenen (Task 8) har egen layout och egna testid:n — routas härifrån
@@ -48,7 +49,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
     )
   }
 
-  const previewLabel = kind === 'past' ? tt('replayAvailable', { days: channel.archive?.days ?? 0 }) : kind === 'future' && selected ? tt('startsAt', { time: formatClock(selected.start, locale) }) : tt('onNow')
+  const previewLabel = kind === 'past' ? tt('replayAvailable', { days: catchUpDays(channel) }) : kind === 'future' && selected ? tt('startsAt', { time: formatClock(selected.start, locale) }) : tt('onNow')
 
   const requestLockToggle = () => {
     // Låsning och upplåsning kräver profilens PIN i båda riktningarna —
@@ -143,7 +144,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
           {[
             [tt('quality'), qualityFromName(channel.name) ?? '–'],
             [tt('source'), model.listFor(channel)?.name ?? '–'],
-            [tt('replayDays'), channel.archive ? tt('daysCount', { days: channel.archive.days }) : tt('noArchive')],
+            [tt('replayDays'), catchUpDays(channel) > 0 ? tt('daysCount', { days: catchUpDays(channel) }) : tt('noArchive')],
           ].map(([label, value]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: dp(17) }}><span style={{ color: TV.muted }}>{label}</span><span>{value}</span></div>
           ))}

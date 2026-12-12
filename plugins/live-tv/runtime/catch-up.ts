@@ -1,10 +1,12 @@
 import { channelKey, type M3uChannel } from './live-tv-data'
 import type { EpgProgramme } from './epg/types'
+import { buildM3uCatchupUrl, sanitizeM3uCatchup, type M3uCatchup } from './m3u-catchup'
 
 /**
- * Catch-up (repris) — bara Xtream-kanaler med tv_archive. Panelen serverar
- * en avslutad sändning via timeshift-URL:en; M3U-listor har ingen motsvarighet
- * och får därför inga repriskort.
+ * Catch-up (repris): Xtream-kanaler med tv_archive (panelens timeshift-URL)
+ * och M3U-kanaler med `catchup`-attribut eller där användaren slagit på
+ * "Prova repriser" för listan (m3u-catchup.ts). Xtream-arkivet vinner när
+ * båda finns.
  *
  * Inga egna uppslag: sedan lagring v2 tar funktionerna FÄRDIGA tablåer
  * (`useSchedules(kanaler, nu−arkivfönstret, nu)`) i stället för en EPG-cache
@@ -20,9 +22,28 @@ export interface CatchUpItem {
   progress: number
 }
 
-export function channelSupportsCatchUp(channel: M3uChannel): boolean {
+function hasXtreamArchive(channel: M3uChannel): boolean {
   const a = channel.archive
   return Boolean(a && a.days > 0 && a.streamId > 0 && a.base && a.username && a.password)
+}
+
+/** M3U-kanalens catch-up, bara om en adress faktiskt går att bygga ur den. */
+function m3uCatchupOf(channel: M3uChannel): M3uCatchup | null {
+  const c = sanitizeM3uCatchup(channel.catchup)
+  if (!c) return null
+  // Provbygge med påhittade tider: en form som inte passar adressen
+  // (flussonic på en vanlig .ts) ska inte ge kort som inte spelar.
+  return buildM3uCatchupUrl(channel.url, c, 0, 3_600_000, 7_200_000) ? c : null
+}
+
+export function channelSupportsCatchUp(channel: M3uChannel): boolean {
+  return hasXtreamArchive(channel) || m3uCatchupOf(channel) !== null
+}
+
+/** Hur många dagar bakåt kanalen har repriser; 0 = inga. */
+export function catchUpDays(channel: M3uChannel): number {
+  if (hasXtreamArchive(channel)) return channel.archive!.days
+  return m3uCatchupOf(channel)?.days ?? 0
 }
 
 function pad(n: number): string {
@@ -32,7 +53,10 @@ function pad(n: number): string {
 /** Xtream timeshift: /timeshift/{user}/{pass}/{minuter}/{YYYY-MM-DD:HH-MM}/{stream_id}.ts (lokal tid hos panelen ≈ klientens). */
 export function buildTimeshiftUrl(channel: M3uChannel, startMs: number, durationMs: number): string | null {
   const a = channel.archive
-  if (!a || !channelSupportsCatchUp(channel)) return null
+  if (!a || !hasXtreamArchive(channel)) {
+    const c = m3uCatchupOf(channel)
+    return c ? buildM3uCatchupUrl(channel.url, c, startMs, startMs + durationMs) : null
+  }
   const d = new Date(startMs)
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}`
   const minutes = Math.max(1, Math.round(durationMs / 60_000))
@@ -50,7 +74,7 @@ export function catchUpForChannel(
   limit = 12,
 ): CatchUpItem[] {
   if (!schedule || schedule.length === 0 || !channelSupportsCatchUp(channel)) return []
-  const days = channel.archive!.days
+  const days = catchUpDays(channel)
   const windowStart = nowMs - days * 86_400_000
   const programmes = schedule.filter((p) => p.stop > windowStart && p.start < nowMs)
   const out: CatchUpItem[] = []

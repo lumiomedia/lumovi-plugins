@@ -29,6 +29,7 @@ import { setProfileListsReader } from './profile-sources'
 import { VOD_LIBRARY_PROVIDER_ID } from './vod-library-map'
 import { normalizeCuration } from './list-curation'
 import { sanitizeLiveFormat, type LiveFormat } from './live-format'
+import { sanitizeM3uCatchup, type M3uCatchup } from './m3u-catchup'
 
 export interface M3uChannel {
   name: string
@@ -53,6 +54,12 @@ export interface M3uChannel {
    * Saknas för M3U-listor och för paneler utan arkiv.
    */
   archive?: XtreamArchive
+  /**
+   * M3U-listans catch-up (`catchup`/`catchup-source`/`catchup-days`, läst
+   * av appen), eller `forced` när användaren slagit på "Prova repriser"
+   * för listan. Adressen byggs i m3u-catchup.ts.
+   */
+  catchup?: M3uCatchup
 }
 
 export interface XtreamArchive {
@@ -188,6 +195,14 @@ export interface LiveTvList {
    * därmed kanalnycklarna rörs aldrig.
    */
   liveFormat?: LiveFormat
+  /**
+   * "Prova repriser på alla kanaler": kanaler som varken har Xtream-arkiv
+   * eller `catchup`-attribut får `catchup: forced` när de laddas
+   * (live-tv-model.ts), och adressen gissas ur kanalens URL
+   * (m3u-catchup.ts). Av som standard — en lista som inte säger något har
+   * oftast inga repriser, och kort som inte spelar är värre än inga.
+   */
+  forceCatchup?: boolean
 }
 
 export function sanitizeChannels(channels: unknown[]): M3uChannel[] {
@@ -203,6 +218,7 @@ export function sanitizeChannels(channels: unknown[]): M3uChannel[] {
       url: String(channel.url ?? '').trim(),
       tvgId: typeof channel.tvgId === 'string' && channel.tvgId.trim().length > 0 ? channel.tvgId.trim() : null,
       ...(sanitizeArchive(channel.archive) ? { archive: sanitizeArchive(channel.archive) } : {}),
+      ...(sanitizeM3uCatchup(channel.catchup) ? { catchup: sanitizeM3uCatchup(channel.catchup) } : {}),
     }))
     .filter((channel) => channel.url.length > 0)
 }
@@ -336,6 +352,7 @@ function sanitizeListEntry(entry: Record<string, unknown>, xtreamLogins: XtreamL
     curationSeen: entry.curationSeen === true ? true : undefined,
     // Auto utelämnas: en lista utan fältet ÄR Auto.
     ...(sanitizeLiveFormat(entry.liveFormat) !== 'auto' ? { liveFormat: sanitizeLiveFormat(entry.liveFormat) } : {}),
+    ...(entry.forceCatchup === true ? { forceCatchup: true } : {}),
   }
 }
 
@@ -576,6 +593,17 @@ export function setLiveTvListFormat(listId: string, format: LiveFormat): void {
 
 export function markListCurationSeen(listId: string): void {
   writeLists(readLists().map((list) => (list.id === listId ? { ...list, curationSeen: true } : list)))
+}
+
+/** Dagar bakåt när listan inte säger något och repriserna provas på chans. */
+export const FORCED_CATCHUP_DAYS = 7
+
+export function isForceCatchup(list: LiveTvList): boolean {
+  return list.forceCatchup === true
+}
+
+export function setForceCatchup(listId: string, enabled: boolean): void {
+  writeLists(readLists().map((list) => (list.id === listId ? { ...list, forceCatchup: enabled || undefined } : list)))
 }
 
 /** `undefined` betyder PÅ — också för listor skapade innan v2-fältet fanns. */

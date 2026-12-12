@@ -162,6 +162,14 @@ describe('PlaylistCard (handoff §3.1)', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
     expect(spies.onRemove).toHaveBeenCalledTimes(1)
   })
+  it('Prova repriser: av som standard, sparas på listan', () => {
+    mount(m3u)
+    const box = screen.getByRole('checkbox', { name: /Try replays on all channels/ })
+    expect(box).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(box)
+    expect(getLiveTvLists().find((l) => l.id === 'l1')?.forceCatchup).toBe(true)
+  })
+
   it('logotypvalet sparas på listan', () => {
     mount(m3u)
     const box = screen.getByRole('checkbox', { name: /Fill in missing logos from iptv-org/ })

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { pinSupportAvailable, activeProfileHasPin } from '../channel-locks'
 import { startOfLocalDay, type LiveTvModel } from '../live-tv-model'
-import { buildTimeshiftUrl, catchUpForChannel } from '../catch-up'
+import { buildTimeshiftUrl, catchUpDays, catchUpForChannel } from '../catch-up'
 import { isReminded, toggleReminder } from '../reminders'
 import type { EpgProgramme } from '../epg/types'
 import { sliceSchedule } from '../epg/lookup'
@@ -64,7 +64,7 @@ export function useChannelDetail(model: LiveTvModel, nav: TvNav, params: Record<
    * dagen, gårdagens sista rader och — för arkivkanaler — hela reprisfönstret,
    * så kanalsidan gör EN hämtning i stället för tre.
    */
-  const archiveDays = channel?.archive?.days ?? 0
+  const archiveDays = channel ? catchUpDays(channel) : 0
   const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS
   const windowTo = dayStart + DAY_MS
   const scheduleChannels = useMemo(() => (channel ? [channel] : []), [channel])

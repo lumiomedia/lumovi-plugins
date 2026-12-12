@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTimeshiftUrl, catchUpAcross, catchUpForChannel, channelSupportsCatchUp } from './catch-up'
+import { buildTimeshiftUrl, catchUpAcross, catchUpDays, catchUpForChannel, channelSupportsCatchUp } from './catch-up'
 import { channelKey } from './live-tv-data'
 import type { EpgProgramme } from './epg/types'
 
@@ -44,5 +44,28 @@ describe('catch-up', () => {
     const items = catchUpAcross([channel, other], { [channelKey(channel)]: schedule }, NOW)
     expect(items.map((item) => item.programme.title)).toEqual(['Förmiddag', 'Gårdagens match'])
     expect(items.every((item) => item.channel.name === 'C More Sport')).toBe(true)
+  })
+
+  it('M3U-kanaler med catchup-fält har repriser i sitt eget fönster', () => {
+    const m3u = { name: 'SVT1', url: 'http://h/svt1.m3u8', group: 'SE', logo: null, tvgId: 'svt1.se', catchup: { type: 'shift' as const, days: 1 } }
+    expect(channelSupportsCatchUp(m3u)).toBe(true)
+    expect(catchUpDays(m3u)).toBe(1)
+    const start = NOW - 8 * H
+    expect(buildTimeshiftUrl(m3u, start, H)).toMatch(new RegExp(`^http://h/svt1\\.m3u8\\?utc=${Math.floor(start / 1000)}&lutc=\\d+$`))
+    // Ett dygns fönster: gårdagens match (20 h sedan) är med, tre dygn gammalt inte.
+    expect(catchUpForChannel(m3u, schedule, NOW).map((item) => item.programme.title)).toEqual(['Förmiddag', 'Gårdagens match'])
+    expect(catchUpForChannel({ ...m3u, catchup: { type: 'shift' as const, days: 0.5 } }, schedule, NOW).map((item) => item.programme.title)).toEqual(['Förmiddag'])
+  })
+
+  it('ett catchup-fält som inte går att bygga ger inga repriser', () => {
+    const bad = { name: 'X', url: 'http://h/plain.ts', group: 'SE', logo: null, tvgId: null, catchup: { type: 'flussonic' as const, days: 3 } }
+    expect(channelSupportsCatchUp(bad)).toBe(false)
+    expect(catchUpDays(bad)).toBe(0)
+  })
+
+  it('Xtream-arkivet vinner över ett catchup-fält', () => {
+    const both = { ...channel, catchup: { type: 'shift' as const, days: 9 } }
+    expect(catchUpDays(both)).toBe(2)
+    expect(buildTimeshiftUrl(both, new Date(2026, 8, 2, 18, 0).getTime(), 2 * H)).toContain('/timeshift/')
   })
 })

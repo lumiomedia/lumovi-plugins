@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { qualityFromName } from '../../live-tv-model'
 import { formatClock, progressOf, PinGate } from '../../live-tv-ui'
-import { buildTimeshiftUrl } from '../../catch-up'
+import { buildTimeshiftUrl, catchUpDays } from '../../catch-up'
 import { isReminded, toggleReminder } from '../../reminders'
 import { verifyActiveProfilePin, toggleChannelLock } from '../../channel-locks'
 import type { EpgProgramme } from '../../epg/types'
@@ -66,7 +66,7 @@ export function TvChannelPhone({ model, nav, params }: TvViewProps) {
       {[
         [tt('quality'), qualityFromName(channel.name) ?? '–'],
         [tt('source'), model.listFor(channel)?.name ?? '–'],
-        [tt('replayDays'), channel.archive ? tt('daysCount', { days: channel.archive.days }) : tt('noArchive')],
+        [tt('replayDays'), catchUpDays(channel) > 0 ? tt('daysCount', { days: catchUpDays(channel) }) : tt('noArchive')],
       ].map(([label, value]) => (
         <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>{label}</span><span>{value}</span></div>
       ))}
@@ -102,7 +102,7 @@ export function TvChannelPhone({ model, nav, params }: TvViewProps) {
         <MobileLogo channel={channel} width={72} height={46} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, color: MT.muted, ...ellipsis }}>{[model.channelNumber(channel), channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')}</div>
-          {channel.archive && channel.archive.days > 0 ? <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{tt('replayDaysShort', { days: channel.archive.days })}</div> : null}
+          {catchUpDays(channel) > 0 ? <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{tt('replayDaysShort', { days: catchUpDays(channel) })}</div> : null}
         </div>
       </div>
 

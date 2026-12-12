@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, getPluginMemoryCache, writePluginJson } from '@/lib/plugin-sdk'
-import { LIVE_TV_PLUGIN_ID, setLogoFallbackEnabled, type LiveTvList } from './live-tv-data'
+import { LIVE_TV_PLUGIN_ID, setForceCatchup, setLogoFallbackEnabled, type LiveTvList } from './live-tv-data'
 import type { IndexChannel } from './index-client'
 import type { NowNextLater } from './epg/types'
 
@@ -291,6 +291,30 @@ describe('loadChannelsShared: reservlogotypens switch per lista', () => {
     const second = await loadChannelsShared('http://lista')
     expect(loadAllChannels).not.toHaveBeenCalled()
     expect(second).toBe(first)
+  })
+})
+
+describe('loadChannelsShared: Prova repriser per lista', () => {
+  const list = { id: 'a', name: 'A', createdAt: '', urlTvg: null, epgUrls: [], source: 'http://lista', kind: 'm3u' }
+  const plain = { name: 'K', url: 'http://h/k.m3u8', group: '', tvgId: null, key: 'K::u', number: 1, tvgIdResolved: null, logo: null }
+  const own = { ...plain, name: 'L', key: 'L::u', catchup: { type: 'flussonic', days: 2 } }
+
+  it('stämplar forced på kanaler utan egen catch-up när listan har valet på', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [{ ...list, forceCatchup: true }])
+    vi.mocked(loadAllChannels).mockResolvedValue([{ ...plain }, { ...own }] as IndexChannel[])
+    const channels = await loadChannelsShared('http://lista')
+    expect(channels[0].catchup).toEqual({ type: 'forced', days: 7 })
+    expect(channels[1].catchup).toEqual({ type: 'flussonic', days: 2 })
+  })
+
+  it('lämnar kanalerna orörda när valet är av, och tömmer cachen när det slås på', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
+    vi.mocked(loadAllChannels).mockImplementation(async () => [{ ...plain }] as IndexChannel[])
+    const first = await loadChannelsShared('http://lista')
+    expect(first[0].catchup).toBeUndefined()
+    setForceCatchup('a', true)
+    const second = await loadChannelsShared('http://lista')
+    expect(second[0].catchup).toEqual({ type: 'forced', days: 7 })
   })
 })
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { isFeatureLocked } from '../supporter'
 import { showPlusLocked } from './plus-lock'
 import { playlistTitle } from '../playlist-title'
@@ -22,6 +22,7 @@ import {
   getOrphanXtreamLogins,
   getXtreamLogins,
   importList,
+  isForceCatchup,
   isLogoFallbackEnabled,
   normalizeXtreamBase,
   onXtreamLoginsChanged,
@@ -30,6 +31,7 @@ import {
   saveXtreamLogin,
   renameLiveTvList,
   setLiveTvListFormat,
+  setForceCatchup,
   setLogoFallbackEnabled,
   updateLiveTvListEpg,
   xtreamPseudoUrl,
@@ -249,6 +251,37 @@ export const ListRow = memo(function ListRow({
 }) {
   const importable = list.kind === 'm3u' || list.kind === 'xtream'
   const logoEnabled = isLogoFallbackEnabled(list)
+  const forceCatchup = isForceCatchup(list)
+  const togglePill = (disabled: boolean): CSSProperties => (phone
+    ? {
+      minHeight: 36,
+      padding: '0 12px',
+      borderRadius: 999,
+      background: MT.s06,
+      border: `1px solid ${MT.line10}`,
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      fontSize: 14,
+      whiteSpace: 'nowrap',
+      cursor: disabled ? 'default' : 'pointer',
+      opacity: disabled ? 0.5 : 1,
+    }
+    : {
+      height: dp(48),
+      minHeight: dp(48),
+      padding: `0 ${dp(16)}px`,
+      borderRadius: 999,
+      background: TV.s06,
+      border: `1px solid ${TV.line}`,
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: dp(10),
+      fontSize: dp(15),
+      whiteSpace: 'nowrap',
+      cursor: disabled ? 'default' : 'pointer',
+      opacity: disabled ? 0.5 : 1,
+    })
   // Kvittot/felet lever i raden själv, inte i föräldern: samma mönster som
   // `logoComplete` i skrivbordets `live-tv-settings-section.tsx`, men
   // nyckling per lista behövs inte här — varje `ListRow` ÄR redan en lista.
@@ -339,40 +372,24 @@ export const ListRow = memo(function ListRow({
           data-testid={`list-logo-fallback-${list.id}`}
           aria-disabled={list.kind === 'custom' ? 'true' : undefined}
           {...station(() => { if (list.kind !== 'custom') setLogoFallbackEnabled(list.id, !logoEnabled) })}
-          style={phone
-            ? {
-              minHeight: 36,
-              padding: '0 12px',
-              borderRadius: 999,
-              background: MT.s06,
-              border: `1px solid ${MT.line10}`,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 14,
-              whiteSpace: 'nowrap',
-              cursor: list.kind === 'custom' ? 'default' : 'pointer',
-              opacity: list.kind === 'custom' ? 0.5 : 1,
-            }
-            : {
-              height: dp(48),
-              minHeight: dp(48),
-              padding: `0 ${dp(16)}px`,
-              borderRadius: 999,
-              background: TV.s06,
-              border: `1px solid ${TV.line}`,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: dp(10),
-              fontSize: dp(15),
-              whiteSpace: 'nowrap',
-              cursor: list.kind === 'custom' ? 'default' : 'pointer',
-              opacity: list.kind === 'custom' ? 0.5 : 1,
-            }}
+          style={togglePill(list.kind === 'custom')}
         >
           <span>{tt('logoFallback')}</span>
           {phone ? <MobileToggle on={logoEnabled} /> : <Toggle on={logoEnabled} />}
         </div>
+        {/* Prova repriser (LiveTvList.forceCatchup): bara listor med kanaler i indexet. */}
+        {importable ? (
+          <div
+            data-testid={`list-force-catchup-${list.id}`}
+            role="switch"
+            aria-checked={forceCatchup}
+            {...station(() => setForceCatchup(list.id, !forceCatchup))}
+            style={togglePill(false)}
+          >
+            <span>{tt('forceCatchup')}</span>
+            {phone ? <MobileToggle on={forceCatchup} /> : <Toggle on={forceCatchup} />}
+          </div>
+        ) : null}
         <Action
           phone={phone}
           testId={`list-logo-complete-${list.id}`}

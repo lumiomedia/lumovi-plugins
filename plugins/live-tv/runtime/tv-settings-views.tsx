@@ -32,9 +32,11 @@ import {
   getLiveTvListFormat,
   getLiveTvLists,
   getXtreamLogins,
+  isForceCatchup,
   isLogoFallbackEnabled,
   setLiveTvListFormat,
   markListCurationSeen,
+  setForceCatchup,
   setLogoFallbackEnabled,
   updateLiveTvListCuration,
   updateLiveTvListEpg,
@@ -425,6 +427,7 @@ export function TvPlaylistPanel({ list, busy, onClose, onUpdate, onRemove, onRel
       {listHasLiveFormat(list) ? (
         <TvRow size="panel" testId="tv-live-format" label={h('liveFormat')} hint={list.kind === 'm3u' ? h('liveFormatHintM3u') : h('liveFormatHint')} value={liveFormatOptionLabel(list, getLiveTvListFormat(list), h)} onOk={() => setLiveTvListFormat(list.id, nextLiveFormat(getLiveTvListFormat(list)))} />
       ) : null}
+      {list.kind !== 'custom' ? <TvRow size="panel" label={h('forceCatchup')} hint={h('forceCatchupHint')} toggle={isForceCatchup(list)} onToggle={(value) => setForceCatchup(list.id, value)} /> : null}
       <TvRow size="panel" label={h('logoFallbackToggle')} hint={h('logoFallbackHint')} toggle={isLogoFallbackEnabled(list)} onToggle={(value) => setLogoFallbackEnabled(list.id, value)} disabled={list.kind === 'custom'} />
       <TvRow size="panel" label={h('logoCompleteButton')} hint={h('completeLogosHint')} value={completing ? h('logoCompleteRunning') : h('tvUpdate')} onOk={() => void runCompleteLogos()} disabled={completing || !isLogoFallbackEnabled(list) || list.kind === 'custom'} />
       <TvEyebrow size="panel">{h('tvPlaylistEyebrow')}</TvEyebrow>

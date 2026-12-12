@@ -7,7 +7,7 @@ import { EpgSourcesSection } from './epg-sources-section'
 import { useXtreamAccountMeta } from './xtream-login-section'
 import { ServerCategoriesDialog, serverCategoriesLabel, useXtreamCategoryCount } from './server-categories'
 import { completeLogos } from './index-client'
-import { getLiveTvListFormat, getLiveTvLists, getXtreamLogins, isLogoFallbackEnabled, renameLiveTvList, setLiveTvListFormat, setLogoFallbackEnabled, updateLiveTvListEpg, type LiveTvList } from './live-tv-data'
+import { getLiveTvListFormat, getLiveTvLists, getXtreamLogins, isForceCatchup, isLogoFallbackEnabled, renameLiveTvList, setForceCatchup, setLiveTvListFormat, setLogoFallbackEnabled, updateLiveTvListEpg, type LiveTvList } from './live-tv-data'
 import { LIVE_FORMATS } from './live-format'
 import { listHasLiveFormat, liveFormatOptionLabel } from './live-format-resolve'
 import { playlistTitle } from './playlist-title'
@@ -221,6 +221,15 @@ export function PlaylistCard({ list, busy, onCategories, onUpdate, onRemove, onR
           options={LIVE_FORMATS.map((key) => ({ key, label: liveFormatOptionLabel(list, key, h) }))}
           value={getLiveTvListFormat(list)}
           onChange={(format) => setLiveTvListFormat(list.id, format)}
+        />
+      ) : null}
+      {importable ? (
+        <LtCheck
+          testId={`force-catchup-${list.id}`}
+          checked={isForceCatchup(list)}
+          onChange={(value) => setForceCatchup(list.id, value)}
+          label={h('forceCatchup')}
+          hint={h('forceCatchupHint')}
         />
       ) : null}
       <EpgSourcesSection
