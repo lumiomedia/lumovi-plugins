@@ -65,6 +65,7 @@ const EN = {
   /** Now / Next-radens korta rest (handoffen `N m`). */
   minShort: '{min} m',
   channelsCount: '{count} channels',
+  channelsCountOne: '{count} channel',
   allPlaylists: 'All playlists',
   // Telefonens spellistark: rubriken får inte heta samma som första posten ("All playlists").
   playlists: 'Playlists',
@@ -1156,6 +1157,7 @@ const SV: Record<keyof typeof EN, string> = {
   minutesLeft: '{min} min kvar',
   minShort: '{min} m',
   channelsCount: '{count} kanaler',
+  channelsCountOne: '{count} kanal',
   allPlaylists: 'Alla spellistor',
   playlists: 'Spellistor',
   addPlaylist: '+ Lägg till spellista …',
@@ -2207,6 +2209,7 @@ const DE: Record<keyof typeof EN, string> = {
   minutesLeft: 'noch {min} Min.',
   minShort: '{min} Min.',
   channelsCount: '{count} Sender',
+  channelsCountOne: '{count} Sender',
   allPlaylists: 'Alle Playlists',
   playlists: 'Playlists',
   addPlaylist: '+ Playlist hinzufügen…',
@@ -3254,6 +3257,7 @@ const FR: Record<keyof typeof EN, string> = {
   minutesLeft: '{min} min restantes',
   minShort: '{min} min',
   channelsCount: '{count} chaînes',
+  channelsCountOne: '{count} chaîne',
   allPlaylists: 'Toutes les playlists',
   playlists: 'Playlists',
   addPlaylist: '+ Ajouter une playlist…',
@@ -4301,6 +4305,7 @@ const ES: Record<keyof typeof EN, string> = {
   minutesLeft: 'quedan {min} min',
   minShort: '{min} min',
   channelsCount: '{count} canales',
+  channelsCountOne: '{count} canal',
   allPlaylists: 'Todas las listas',
   playlists: 'Listas',
   addPlaylist: '+ Añadir lista…',
@@ -5302,7 +5307,11 @@ export type TvStringKey = keyof typeof EN
 
 export function tvText(lang: string | undefined, key: TvStringKey, vars?: Record<string, string | number>): string {
   const table = TABLES[textLang(lang)]
-  let out: string = table[key] ?? EN[key]
+  // Singular när talet är exakt 1 och strängen har en `…One`-form
+  // ("1 channels" stod på listraderna). Talet kan redan vara formaterat.
+  const oneKey = `${key}One` as keyof typeof EN
+  const useOne = vars !== undefined && String(vars.count ?? vars.n ?? '') === '1' && oneKey in EN
+  let out: string = useOne ? (table[oneKey] ?? EN[oneKey]) : (table[key] ?? EN[key])
   if (vars) {
     for (const [name, value] of Object.entries(vars)) out = out.split(`{${name}}`).join(String(value))
   }

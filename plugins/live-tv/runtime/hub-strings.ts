@@ -48,6 +48,7 @@ const EN = {
   hubNoProgramme: 'No programme information',
   hubLoadingEpg: 'Fetching guide…',
   channelsCount: '{count} channels',
+  channelsCountOne: '{count} channel',
   minutesLeft: '{min} min left',
   // Hubb
   hubGuideKicker: 'Full channel guide',
@@ -340,6 +341,7 @@ const SV: Record<keyof typeof EN, string> = {
   hubNoProgramme: 'Ingen programinformation',
   hubLoadingEpg: 'Hämtar tablå…',
   channelsCount: '{count} kanaler',
+  channelsCountOne: '{count} kanal',
   minutesLeft: '{min} min kvar',
   hubGuideKicker: 'Full kanalguide',
   today: 'Idag',
@@ -613,6 +615,7 @@ const DE: Record<keyof typeof EN, string> = {
   hubNoProgramme: 'Keine Programminfos',
   hubLoadingEpg: 'Programm wird geladen…',
   channelsCount: '{count} Sender',
+  channelsCountOne: '{count} Sender',
   minutesLeft: 'noch {min} Min.',
   hubGuideKicker: 'Vollständiges Senderprogramm',
   today: 'Heute',
@@ -884,6 +887,7 @@ const FR: Record<keyof typeof EN, string> = {
   hubNoProgramme: 'Aucune information sur le programme',
   hubLoadingEpg: 'Récupération du guide…',
   channelsCount: '{count} chaînes',
+  channelsCountOne: '{count} chaîne',
   minutesLeft: '{min} min restantes',
   hubGuideKicker: 'Guide complet des chaînes',
   today: 'Aujourd’hui',
@@ -1155,6 +1159,7 @@ const ES: Record<keyof typeof EN, string> = {
   hubNoProgramme: 'Sin información del programa',
   hubLoadingEpg: 'Cargando la guía…',
   channelsCount: '{count} canales',
+  channelsCountOne: '{count} canal',
   minutesLeft: 'quedan {min} min',
   hubGuideKicker: 'Guía completa de canales',
   today: 'Hoy',
@@ -1393,7 +1398,11 @@ export type HubStringKey = keyof typeof EN
 
 export function hubText(lang: string | undefined, key: HubStringKey, vars?: Record<string, string | number>): string {
   const table = TABLES[textLang(lang)]
-  let out: string = table[key] ?? EN[key]
+  // Singular när talet är exakt 1 och strängen har en `…One`-form
+  // ("1 channels" stod på listraderna). Talet kan redan vara formaterat.
+  const oneKey = `${key}One` as keyof typeof EN
+  const useOne = vars !== undefined && String(vars.count ?? vars.n ?? '') === '1' && oneKey in EN
+  let out: string = useOne ? (table[oneKey] ?? EN[oneKey]) : (table[key] ?? EN[key])
   if (vars) {
     for (const [name, value] of Object.entries(vars)) out = out.split(`{${name}}`).join(String(value))
   }
