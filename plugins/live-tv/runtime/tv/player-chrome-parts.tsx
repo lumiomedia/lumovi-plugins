@@ -57,6 +57,7 @@ const PlayIcon = ({ size }: { size: number }) => <CtlIcon size={size} fill><path
 const PauseIcon = ({ size }: { size: number }) => <CtlIcon size={size} fill><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></CtlIcon>
 const FullscreenIcon = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" /></CtlIcon>
 const ExitFullscreenIcon = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3" /></CtlIcon>
+const AvIcon = ({ size }: { size: number }) => <CtlIcon size={size}><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M6 11h4M13 11h5M6 15h8M17 15h1" /></CtlIcon>
 const GuideIcon = ({ size }: { size: number }) => <CtlIcon size={size}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 2v4M16 2v4M3 10h18M7 14h4M7 18h10" /></CtlIcon>
 const SpeakerOn = ({ size, level }: { size: number; level: number }) => <CtlIcon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z" />{level > 0.33 ? <path d="M15.5 8.5a5 5 0 0 1 0 7" /> : null}{level > 0.66 ? <path d="M19 4.5a10 10 0 0 1 0 15" /> : null}</CtlIcon>
 const SpeakerOff = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m22 9-6 6M16 9l6 6" /></CtlIcon>
@@ -195,7 +196,7 @@ export function PlayerNextUpCard({ channel, next, nowMs, locale, ps }: {
 
 /* ---------------------------------------------------------------- Kontrollrad */
 
-export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onTogglePause, controls, guideOpen, onToggleGuide, dotsRef, onOpenMenu, volumeRef, sportAvailable, matchesOpen, onToggleMatches, recording }: {
+export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onTogglePause, controls, guideOpen, onToggleGuide, dotsRef, onOpenMenu, volumeRef, sportAvailable, matchesOpen, onToggleMatches, recording, avOpen, onOpenAv }: {
   /** Inspelningsknappen (use-channel-recording.ts). Saknas eller `enabled: false` = ingen knapp. */
   /** `locked`: inspelning är Plus — knappen bär ett lås och förklarar i stället för att spela in. */
   recording?: { enabled: boolean; active: boolean; locked?: boolean; onToggle: () => void }
@@ -216,6 +217,9 @@ export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onToggle
   sportAvailable?: boolean
   matchesOpen?: boolean
   onToggleMatches?: () => void
+  /** Ljud & text (spår, text, synk): knappen finns bara när spelaren rapporterar spår. */
+  avOpen?: boolean
+  onOpenAv?: () => void
 }) {
   const { tt } = useTvText()
   const icon = ps(20)
@@ -260,6 +264,11 @@ export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onToggle
         <div {...station(onToggleGuide, undefined, { 'aria-label': tt('playerGuide'), 'aria-pressed': guideOpen ? 'true' : 'false', 'data-guide-row': '' })} style={{ ...ctlStyle(ps, guideOpen), padding: 0 }}>
           <GuideIcon size={icon} />
         </div>
+        {controls?.av && onOpenAv ? (
+          <div data-testid="player-av" {...station(onOpenAv, undefined, { 'aria-label': tt('audioSubs'), 'aria-pressed': avOpen ? 'true' : 'false', 'data-guide-row': '' })} style={{ ...ctlStyle(ps, avOpen), padding: 0 }}>
+            <AvIcon size={icon} />
+          </div>
+        ) : null}
         {recording?.enabled ? (
           <div data-testid="player-record" {...station(recording.onToggle, undefined, { 'aria-label': recording.active ? tt('stopRecording') : recording.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), 'aria-pressed': recording.active ? 'true' : 'false', 'data-guide-row': '', ...(recording.locked && !recording.active ? { 'data-plus-locked': '' } : {}) })} style={{ ...ctlStyle(ps, recording.active), padding: 0, color: recording.active ? '#ef4444' : undefined, position: 'relative' }}>
             <Icons.Record size={icon} filled={recording.active} />

@@ -29,6 +29,21 @@ afterEach(cleanup)
 beforeEach(() => __setTvModeForTests(false))
 
 describe('TvPlayerChrome: pekarkontroller', () => {
+  it('Ljud & text har en egen knapp i raden, inte bara i hållmenyn (Mi Box 2026-12-12)', () => {
+    const av = { available: true, audio: [{ id: 1, lang: 'eng', title: null, channels: 2, codec: 'aac', selected: true }, { id: 2, lang: 'swe', title: null, channels: 2, codec: 'aac', selected: false }], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() }
+    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ av })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const button = screen.getByLabelText('Audio & subs')
+    expect(button).toHaveAttribute('data-f')
+    expect(screen.getByTestId('control-row')).toContainElement(button)
+    fireEvent.click(button)
+    expect(screen.getByText('Swedish')).toBeInTheDocument()
+  })
+
+  it('utan spårstöd (av saknas) finns ingen Ljud & text-knapp', () => {
+    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    expect(screen.queryByLabelText('Audio & subs')).toBeNull()
+  })
+
   it('utanför TV-läget finns ljud av, volym, fullskärm och bildförhållande', () => {
     const c = controls()
     render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
