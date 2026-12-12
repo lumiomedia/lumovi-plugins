@@ -97,12 +97,32 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 const mount = () => render(<LiveTvPlayer channel={channel} onClose={() => {}} tv={tv()} />)
+const hidePage = () => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+}
 const openCalls = () => engine.calls.filter((c) => c.startsWith('open:'))
 
 describe('Timeshift på Android', () => {
   it('ger bakgrundsnotisen kanalens namn', async () => {
     mount()
     await waitFor(() => expect(engine.calls).toContain(`nowPlaying:${channel.name}|Live TV`))
+  })
+
+  it('dold sida utan bakgrundsljud: pausar kanalen som förut', async () => {
+    mount()
+    await waitFor(() => expect(openCalls()).toHaveLength(1))
+    hidePage()
+    expect(engine.calls).toContain('pause:true')
+  })
+
+  it('dold sida med bakgrundsljud påslaget i appen: spelar vidare (telefon 2026-12-13)', async () => {
+    vi.stubGlobal('__lumioPluginRuntime', { sdk: { getBackgroundAudio: () => true } })
+    mount()
+    await waitFor(() => expect(openCalls()).toHaveLength(1))
+    hidePage()
+    expect(engine.calls).not.toContain('pause:true')
   })
 
   it('skapar en session och öppnar reläet, utan mimeType', async () => {

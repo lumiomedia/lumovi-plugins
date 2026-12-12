@@ -50,6 +50,16 @@ import { channelKey } from './live-tv-data'
 import { fallBackToTs, logLiveTv, msSinceAccountStreamEnded, noteLiveStreamEnded, redactLiveUrl, resolveLivePlayUrl, shouldFallBackToTs } from './live-format-resolve'
 import { hlsDemuxerLavfO, HLS_RECOVERY_RESET_MS, hlsFailureAction, isHlsStalled, nextRecoveryStep, type HlsFailureReason } from './hls-recovery'
 
+/** Appens "Spela ljud i bakgrunden", via värdens brygga (äldre appar: av). */
+function hostBackgroundAudioOn(): boolean {
+  try {
+    const sdk = (globalThis as { __lumioPluginRuntime?: { sdk?: { getBackgroundAudio?: () => boolean } } }).__lumioPluginRuntime?.sdk
+    return sdk?.getBackgroundAudio?.() === true
+  } catch {
+    return false
+  }
+}
+
 /* Äldre appar saknar PiP i SDK:t — en stabil ersättare per modul, så att
    hookordningen är densamma i varje rendering. */
 const usePipAvailableSafe: (video?: HTMLVideoElement | null) => boolean =
@@ -599,10 +609,17 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   */
   const pausePlaybackRef = useRef<(() => void) | null>(null)
   pausePlaybackRef.current = () => { void mpv.setPlayPause(true) }
+  // Undantag: appens "Spela ljud i bakgrunden" (Android) — då är det just
+  // meningen att ljudet ska fortsätta, och appens tjänst tar över med
+  // notisen. Valet läses via värdens brygga: pluginets egen kopia av
+  // lagringen ser inte ändringar gjorda efter start.
+  const keepPlayingHiddenRef = useRef(false)
+  keepPlayingHiddenRef.current = isDroidEngine
   useEffect(() => {
     if (typeof document === 'undefined') return
     const onVisibilityChange = () => {
       if (document.visibilityState !== 'hidden') return
+      if (keepPlayingHiddenRef.current && hostBackgroundAudioOn()) return
       pausePlaybackRef.current?.()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
