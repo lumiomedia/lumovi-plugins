@@ -58,6 +58,8 @@ import { useOrientation } from './hooks/useOrientation'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useLiveAv, type LiveAvPlayer } from './use-live-av'
 import { LiveSubtitleOverlay } from './tv/live-subtitle-overlay'
+import { PlayerErrorActions, nextNeighbour } from './tv/player-error-actions'
+import type { M3uChannel as DataChannel } from './live-tv-data'
 import { HOST_PROXY_MIME, hostProxyUrl as buildHostProxyUrl, nativeFailureAction } from './live-tv-playback-fallback'
 import { isHlsPlayUrl } from './live-format'
 import { nativeLiveOpenUrl } from './hls-playlist-proxy'
@@ -1090,6 +1092,19 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     channels: tvChrome?.neighbours ?? [], onSwitch: tvChrome?.onSwitchChannel,
   })
 
+  // Felskärmen (punkt 4): en annan källa att erbjuda, sökt en gång per fel.
+  const [errorAlt, setErrorAlt] = useState<DataChannel | null>(null)
+  const findFallback = fallback.findNext
+  useEffect(() => {
+    setErrorAlt(null)
+    if (!error || !tvChrome) return
+    let live = true
+    void findFallback().then((next) => { if (live) setErrorAlt(next) })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error, playingKey])
+  const errorNext = tvChrome ? nextNeighbour(tvChrome.neighbours, channel) : null
+
   // Samma utlösning, men för bufferten: stannar en TS-ström om och om igen
   // med snabb start föreslås stabil buffert — en gång, tills man svarat.
   const [bufferHint, setBufferHint] = useState(false)
@@ -1703,6 +1718,14 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black px-4 text-center" style={stackedOverlayStyle}>
           <p className="text-sm text-red-400">{error}</p>
           <p className="text-xs text-slate-500">{t('liveTvStreamErrorHelp')}</p>
+          {mini ? null : (
+            <PlayerErrorActions
+              onRetry={() => { setError(null); setLoading(true); setReopenNonce((n) => n + 1) }}
+              onNext={errorNext && tvChrome ? () => tvChrome.onSwitchChannel(errorNext) : undefined}
+              other={errorAlt}
+              onOther={errorAlt ? () => fallback.switchTo(errorAlt) : undefined}
+            />
+          )}
         </div>
       )}
       {mini ? <MiniTileControls onTop={miniOnTop} title={channel.name} onExpand={() => { if (!miniDrag.wasDragged()) onExpand?.() }} onClose={handleClose} /> : null}

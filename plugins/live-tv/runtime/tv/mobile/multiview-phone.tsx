@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { blockedByAccount, useAccountLimits } from '../../account-limit'
 import { channelKey, type M3uChannel } from '../../live-tv-data'
 import type { TvViewProps } from '../tv-shell'
 import { ChannelArt, station } from '../tv-ui'
@@ -72,6 +73,10 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
 
   const liveBudget = Math.max(0, caps.maxLive - 1)
   let liveLeft = liveBudget
+  // Kontots anslutningsgräns (account-limit.ts), före map:en; rör inte `liveLeft`.
+  const visibleUrls = visible.map((i) => channelFor(state.tiles[i] ?? null)?.url ?? null)
+  const accountLimit = useAccountLimits(visibleUrls)
+  const blocked = blockedByAccount(visibleUrls, visible.indexOf(state.audioIndex), accountLimit)
 
   const noProgrammeLabel = model.epgLoading ? tt('loadingGuide') : tt('noProgramme')
   const pickerRows = pickerTile !== null ? filterByGroup(model, group).slice(0, MAX_PICKER_ROWS) : []
@@ -95,17 +100,20 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {visible.map((realIndex) => {
+        {visible.map((realIndex, slotIndex) => {
           const key = state.tiles[realIndex]
           const channel = channelFor(key)
           const hasAudio = realIndex === state.audioIndex && channel !== null
-          const live = hasAudio || (channel !== null && liveLeft-- > 0)
+          const overLimit = blocked[slotIndex] === true
+          const live = !overLimit && (hasAudio || (channel !== null && liveLeft-- > 0))
+          const limitNote = overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
           return (
             <PhoneTile
               key={`${realIndex}:${key ?? 'empty'}`}
               channel={channel}
               hasAudio={hasAudio}
               live={live}
+              limitNote={limitNote}
               nowTitle={channel ? displayTitle(model.nowFor(channel).now?.title) ?? null : null}
               number={channel ? model.channelNumber(channel) : null}
               onTap={() => {
@@ -181,8 +189,8 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
   )
 }
 
-function PhoneTile({ channel, hasAudio, live, nowTitle, number, onTap, onHold }: {
-  channel: M3uChannel | null; hasAudio: boolean; live: boolean; nowTitle: string | null; number: number | null
+function PhoneTile({ channel, hasAudio, live, limitNote = null, nowTitle, number, onTap, onHold }: {
+  channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; nowTitle: string | null; number: number | null
   onTap: () => void; onHold: (el: HTMLElement) => void
 }) {
   const { tt } = useTvText()
@@ -197,6 +205,7 @@ function PhoneTile({ channel, hasAudio, live, nowTitle, number, onTap, onHold }:
       style={{ position: 'relative', height: 220, borderRadius: 16, border: `1px solid ${hasAudio ? MT.accMix(55) : MT.line10}`, overflow: 'hidden', background: showsVideo ? 'transparent' : '#05070d', cursor: 'pointer' }}
     >
       {channel && !showsVideo ? <ChannelArt channel={channel} style={{ position: 'absolute', inset: 0, borderRadius: 0 }} /> : null}
+      {channel && limitNote ? <span data-testid="mv-limit" style={{ position: 'absolute', top: 10, left: 12, right: 52, fontSize: 12, fontWeight: 600, color: MT.muted }}>{limitNote}</span> : null}
       {channel ? (
         <>
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '32px 14px 12px', background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.85))', display: 'flex', alignItems: 'baseline', gap: 8, overflow: 'hidden' }}>

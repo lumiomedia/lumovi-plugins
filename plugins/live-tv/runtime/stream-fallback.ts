@@ -45,10 +45,12 @@ const rankOf = (c: M3uChannel) => RANK[qualityFromName(sourceName(c)) ?? ''] ?? 
 
 /**
  * Kandidater i ordning: matchens andra källor (redan rankade av sportläget),
- * sedan samma kanal i andra varianter — samma kvalitet först (ofta en annan
- * server), sedan lägre (mindre data), sist högre.
+ * sedan samma kanal i andra varianter i den egna listan — samma kvalitet först
+ * (ofta en annan server), sedan lägre (mindre data), sist högre — och allra
+ * sist samma kanal i användarens ANDRA spellistor (`elsewhere`, ur indexets
+ * sök), i samma kvalitetsordning.
  */
-export function fallbackCandidates(current: M3uChannel, ctx: { sportSources: M3uChannel[]; channels: M3uChannel[]; tried: Set<string> }): M3uChannel[] {
+export function fallbackCandidates(current: M3uChannel, ctx: { sportSources: M3uChannel[]; channels: M3uChannel[]; elsewhere?: M3uChannel[]; tried: Set<string> }): M3uChannel[] {
   const seen = new Set<string>([channelKey(current), ...ctx.tried])
   const out: M3uChannel[] = []
   const add = (c: M3uChannel) => { const k = channelKey(c); if (seen.has(k)) return; seen.add(k); out.push(c) }
@@ -56,14 +58,15 @@ export function fallbackCandidates(current: M3uChannel, ctx: { sportSources: M3u
   const stem = normalizeChannelName(sourceName(current))
   if (stem.length >= 4) {
     const cur = rankOf(current)
-    const variants = ctx.channels
+    const byQuality = (list: M3uChannel[]) => list
       .filter((c) => normalizeChannelName(sourceName(c)) === stem)
       .map((c, i) => ({ c, i, r: rankOf(c) }))
       .sort((a, b) => {
         const band = (r: number) => (r === cur ? 0 : r < cur ? 1 : 2)
         return band(a.r) - band(b.r) || (band(a.r) === 1 ? b.r - a.r : a.r - b.r) || a.i - b.i
       })
-    variants.forEach((v) => add(v.c))
+    byQuality(ctx.channels).forEach((v) => add(v.c))
+    byQuality(ctx.elsewhere ?? []).forEach((v) => add(v.c))
   }
   return out
 }

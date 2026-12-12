@@ -245,7 +245,9 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
       // släpps de igenom: där ska OK trycka knappen och sidopilarna flytta
       // fokus mellan stationerna (och styra volymreglaget).
       const target = event.target
-      const insideChrome = target instanceof Node && rootRef.current?.contains(target) === true
+      // Felskärmens knappar (player-error-actions.tsx) ligger utanför kromets
+      // rot men ska få OK och pilarna precis som kromets egna stationer.
+      const insideChrome = target instanceof Node && (rootRef.current?.contains(target) === true || (target instanceof Element && target.closest('[data-player-error]') !== null))
       if (!insideChrome && (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault()
         event.stopImmediatePropagation()

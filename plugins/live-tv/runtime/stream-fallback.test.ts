@@ -71,3 +71,25 @@ describe('fallbackCandidates', () => {
     expect(fallbackCandidates(ch('TV', 'x'), { sportSources: [], channels: [ch('TV HD', 'y')], tried: new Set() })).toEqual([])
   })
 })
+
+describe('fallbackCandidates in other playlists', () => {
+  it('tries the same channel in another playlist after the variants in this one', () => {
+    const cur = ch('SVT1 HD', 'a/1')
+    const local = ch('SVT1 SD', 'a/2')
+    const other = ch('SE: SVT1 HD', 'b/9')
+    const out = fallbackCandidates(cur, { sportSources: [], channels: [cur, local], elsewhere: [other], tried: new Set() })
+    expect(out.map((c) => c.url)).toEqual(['a/2', 'b/9'])
+  })
+  it('skips channels from other playlists that are already in this list or were tried', () => {
+    const cur = ch('SVT1 HD', 'a/1')
+    const dupe = ch('SVT1 HD', 'a/1')
+    const tried = ch('SVT1 HD', 'b/9')
+    const out = fallbackCandidates(cur, { sportSources: [], channels: [cur], elsewhere: [dupe, tried], tried: new Set(['SVT1 HD::b/9']) })
+    expect(out).toEqual([])
+  })
+  it('ignores other channels that merely share a word', () => {
+    const cur = ch('SVT1 HD', 'a/1')
+    const out = fallbackCandidates(cur, { sportSources: [], channels: [cur], elsewhere: [ch('SVT2 HD', 'b/2')], tried: new Set() })
+    expect(out).toEqual([])
+  })
+})

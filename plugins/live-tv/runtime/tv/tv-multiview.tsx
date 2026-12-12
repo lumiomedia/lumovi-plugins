@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { blockedByAccount, useAccountLimits } from '../account-limit'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import type { TvViewProps } from './tv-shell'
@@ -133,6 +134,13 @@ function TvMultiviewDesktop(props: TvViewProps) {
   //     från budgeten, och det är den enda tillåtna kortslutningen.
   const liveBudget = Math.max(0, caps.maxLive - 1)
   let liveLeft = liveBudget
+  // Kontots anslutningsgräns (account-limit.ts): beräknas över de synliga
+  // rutorna INNAN map:en nedan och rör inte `liveLeft`. En spärrad ruta
+  // öppnas aldrig och tar därför ingen plats i enhetens budget.
+  const slotChannel = (key: string | null) => (key ? model.byKey.get(key) ?? model.allChannels.find((c) => channelKey(c) === key) ?? null : null)
+  const slotUrls = slots.map(({ key }) => slotChannel(key)?.url ?? null)
+  const accountLimit = useAccountLimits(slotUrls)
+  const blocked = blockedByAccount(slotUrls, slots.findIndex(({ realIndex }) => realIndex === state.audioIndex), accountLimit)
 
   return (
     <div ref={rootRef} data-testid="mv-root" data-mv-full={full ? '1' : '0'} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: full ? 0 : `${dp(34)}px ${dp(48)}px ${dp(32)}px`, gap: full ? 0 : dp(18), ...(full ? { position: 'fixed', inset: 0, zIndex: 50, background: '#000' } : null) }}>
@@ -158,10 +166,12 @@ function TvMultiviewDesktop(props: TvViewProps) {
         </span>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: (narrow ? NARROW_GRID : GRID[state.layout]).columns, gridTemplateRows: (narrow ? NARROW_GRID : GRID[state.layout]).rows, gap: full ? dp(4) : dp(16) }}>
-        {slots.map(({ realIndex, key }) => {
-          const channel = key ? model.byKey.get(key) ?? model.allChannels.find((c) => channelKey(c) === key) ?? null : null
+        {slots.map(({ realIndex, key }, slotIndex) => {
+          const channel = slotChannel(key)
           const hasAudio = realIndex === state.audioIndex && channel !== null
-          const live = hasAudio || (channel !== null && liveLeft-- > 0)
+          const overLimit = blocked[slotIndex] === true
+          const live = !overLimit && (hasAudio || (channel !== null && liveLeft-- > 0))
+          const limitNote = overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
           return (
             <Tile
               key={`${realIndex}:${key ?? 'empty'}`}
@@ -169,6 +179,7 @@ function TvMultiviewDesktop(props: TvViewProps) {
               channel={channel}
               hasAudio={hasAudio}
               live={live}
+              limitNote={limitNote}
               isInit={realIndex === state.audioIndex}
               span={!narrow && state.layout === 3 && realIndex === 0}
               nowTitle={channel ? displayTitle(model.nowFor(channel).now?.title) ?? null : null}
@@ -205,8 +216,8 @@ function TvMultiviewDesktop(props: TvViewProps) {
   )
 }
 
-function Tile({ index, channel, hasAudio, live, isInit, span, nowTitle, number, onOk, onHold }: {
-  index: number; channel: M3uChannel | null; hasAudio: boolean; live: boolean; isInit: boolean; span: boolean; nowTitle: string | null; number: number | null
+function Tile({ index, channel, hasAudio, live, limitNote = null, isInit, span, nowTitle, number, onOk, onHold }: {
+  index: number; channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; isInit: boolean; span: boolean; nowTitle: string | null; number: number | null
   onOk: () => void; onHold: (el: HTMLElement) => void
 }) {
   const { tt } = useTvText()
@@ -232,7 +243,7 @@ function Tile({ index, channel, hasAudio, live, isInit, span, nowTitle, number, 
               inte syns i textContent — DOM-texten uppercasas därför explicit här så
               att den matchar den versala etiketten i design (LJUD/AUDIO). */}
           {hasAudio ? <span style={{ position: 'absolute', top: dp(12), right: dp(14) }}><Tag variant="audio">{tt('audioLabel').toUpperCase()}</Tag></span> : null}
-          {!live || !surface.live ? <span style={{ position: 'absolute', top: dp(12), left: dp(14), fontFamily: TV.mono, fontSize: dp(12), letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(243,244,248,0.55)' }}>{surface.failed ? tt('tileFailed') : tt('frameLabel')}</span> : null}
+          {!live || !surface.live ? <span style={{ position: 'absolute', top: dp(12), left: dp(14), fontFamily: TV.mono, fontSize: dp(12), letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(243,244,248,0.55)' }}>{limitNote ?? (surface.failed ? tt('tileFailed') : tt('frameLabel'))}</span> : null}
         </>
       ) : (
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(8), color: 'rgba(243,244,248,0.7)' }}>

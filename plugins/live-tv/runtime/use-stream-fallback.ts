@@ -9,6 +9,17 @@ import { sourceChannel, type SportMatch } from './sport/sport-model'
 import { getOverrides } from './sport/sport-store'
 import { getTvSettings, useTvSettings } from './tv/tv-settings-store'
 import { fallbackCandidates, initialStall, stallStep, type StallEvent, type StallState } from './stream-fallback'
+import { searchChannels } from './index-client'
+import { sourceName } from './channel-overrides'
+
+/** Samma kanal i användarens andra spellistor, ur indexets sök över alla källor. */
+async function sameChannelElsewhere(channel: M3uChannel): Promise<M3uChannel[]> {
+  try {
+    return await searchChannels(sourceName(channel), 40)
+  } catch {
+    return []
+  }
+}
 
 const TICK_MS = 1_000
 
@@ -57,24 +68,48 @@ export function useStreamFallback(args: { channel: M3uChannel; pausedForCache: b
     return () => clearInterval(t)
   }, [stalled])
 
+  /**
+   * Nästa källa att prova: den egna listan först (synkront), annars samma
+   * kanal i en annan spellista (ett sökanrop). Null = inget att byta till.
+   */
+  const latest = useRef({ channel, channels, key, matches: rows.matches })
+  latest.current = { channel, channels, key, matches: rows.matches }
+  const localContext = useCallback(() => {
+    const { channel: ch, channels: list, key: k, matches: rowMatches } = latest.current
+    const matches = [...(currentResults()?.merged() ?? []), ...rowMatches]
+    return { ch, k, ctx: { sportSources: sportSourcesFor(k, matches, Date.now()), channels: list, tried: tried.current } }
+  }, [])
+  const findNext = useCallback(async (): Promise<M3uChannel | null> => {
+    const { ch, k, ctx } = localContext()
+    const local = fallbackCandidates(ch, ctx)[0]
+    if (local) return local
+    const elsewhere = await sameChannelElsewhere(ch)
+    if (latest.current.key !== k) return null
+    return fallbackCandidates(ch, { ...ctx, elsewhere })[0] ?? null
+  }, [localContext])
+
   useEffect(() => {
     if (state.hit === 0 || !onSwitch || !getTvSettings().streamFallback) return
-    const now = Date.now()
-    const matches = [...(currentResults()?.merged() ?? []), ...rows.matches]
-    const next = fallbackCandidates(channel, { sportSources: sportSourcesFor(key, matches, now), channels, tried: tried.current })[0]
-    if (next) setTarget(next)
+    // Den egna listan svarar direkt; bara utan träff där frågas indexet.
+    const { ch, ctx } = localContext()
+    const local = fallbackCandidates(ch, ctx)[0]
+    if (local) { setTarget(local); return }
+    let live = true
+    void findNext().then((next) => { if (live && next) setTarget(next) })
+    return () => { live = false }
     // Bara när en ny utlösning kommer; övriga beroenden läses i stunden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.hit])
 
-  const switchNow = useCallback(() => {
-    if (!target || !onSwitch) return
+  const switchTo = useCallback((next: M3uChannel) => {
+    if (!onSwitch) return
     tried.current.add(key)
     viaFallback.current = true
     setTarget(null)
-    onSwitch(target)
-  }, [target, onSwitch, key])
+    onSwitch(next)
+  }, [onSwitch, key])
+  const switchNow = useCallback(() => { if (target) switchTo(target) }, [target, switchTo])
   const stay = useCallback(() => setTarget(null), [])
   // Stängs förslaget av medan det visas försvinner det.
-  return { target: settings.streamFallback ? target : null, autoSwitchS: settings.streamFallbackAfterS, switchNow, stay, hits: state.hit }
+  return { target: settings.streamFallback ? target : null, autoSwitchS: settings.streamFallbackAfterS, switchNow, stay, hits: state.hit, findNext, switchTo }
 }
