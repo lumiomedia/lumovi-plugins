@@ -20,4 +20,11 @@ describe('tv-strings', () => {
     expect(hubText('es', 'channelsCount', { count: 1 })).toBe('1 canal')
     expect(hubText('en', 'channelsCount', { count: '1,921' })).toBe('1,921 channels')
   })
+  it('ett konto med en anslutning skriver singular (Mi Box 2026-12-13)', () => {
+    expect(tvText('en', 'xtreamMaxConnections', { count: 1 })).toBe('1 connection')
+    expect(tvText('en', 'xtreamMaxConnections', { count: 2 })).toBe('2 connections')
+    expect(tvText('sv', 'xtreamMaxConnections', { count: 1 })).toBe('1 anslutning')
+    expect(hubText('en', 'xtreamMaxConnections', { count: 1 })).toBe('1 connection')
+    expect(hubText('de', 'xtreamMaxConnections', { count: 1 })).toBe('1 Verbindung')
+  })
 })
