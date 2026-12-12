@@ -11,6 +11,7 @@ import { MT, clamp2, ellipsis } from './mobile-tokens'
 import { MIcons } from './mobile-icons'
 import { MobileLogo } from './mobile-logo'
 import { MobileChannelRow } from './mobile-channel-row'
+import { PlayerAvPanel } from '../player-av-panel'
 import { MobileSheet } from './mobile-sheet'
 import { LIVE_EDGE_SLACK_S_HLS, formatBehind, timeshiftModel } from '../../timeshift'
 import { currentMatchSources, matchesForPlayer } from '../../sport/tv/player-sport'
@@ -232,11 +233,12 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
       onDone={closeSheet}
     />
   ) : null
+  const phonePs = (n: number) => Math.round(n * 0.9)
   const sheetNode = sheet ? (
     <MobileSheet
       title={sheet === 'audio' ? tt('audioSubs') : sheet === 'sources' ? tt('sportSourcesShort', { n: sourceItems.length }) : sheet === 'matches' ? tt('sportMatches') : channel.name}
       subtitle={sheet === 'matches' ? tt('sportMatchesHint') : displayTitle(info.now?.title)}
-      list={matchList}
+      list={sheet === 'audio' && controls?.av ? <PlayerAvPanel av={controls.av} locale={tv.locale} ps={phonePs} variant="sheet" onClose={closeSheet} /> : matchList}
       items={sheet === 'audio' ? audioItems : sheet === 'sources' ? sourceItems : sheet === 'matches' ? matchItems : moreItems}
       onClose={closeSheet}
       pushLayer={noLayer}

@@ -740,6 +740,12 @@ const NATIVE_PLAYER_STATE = {
   setSpeed: async (_speed: number) => {},
   setMuted: async (_muted: boolean) => {},
   setAudioTrack: async (_id: number | null) => {},
+  cueText: '' as string | undefined,
+  cueImages: [] as { src: string; x: number; y: number; w: number; h: number }[] | undefined,
+  audioTracks: [] as NativeTrack[],
+  subtitleTracks: [] as NativeTrack[],
+  selectedAudio: -1,
+  setSubtitleTrack: (_sid: number | null) => {},
   resetFileLoaded: () => {},
   resetPlaybackRestarted: () => {},
   resetFirstFrameRendered: () => {},
@@ -747,6 +753,14 @@ const NATIVE_PLAYER_STATE = {
   resetEnded: () => {},
   resetTimePos: () => {},
 }
+export interface MpvAudioTrack { aid: number; language: string | null; title: string | null; codec: string | null; channels: number | null; selected: boolean }
+export interface MpvSubtitleTrack { sid: number; language: string | null; title: string | null; external: boolean; selected: boolean; forced: boolean; sdh?: boolean; externalFilename: string | null }
+export interface NativeTrack { id: number; lang: string; title: string; number?: number; channels?: number; codec?: string; forced?: boolean; sdh?: boolean }
+export const mpvTrackStub: { audio: MpvAudioTrack[]; subs: MpvSubtitleTrack[] } = { audio: [], subs: [] }
+export async function getMpvAudioTracks(): Promise<MpvAudioTrack[]> { return mpvTrackStub.audio }
+export async function getMpvSubtitleTracks(): Promise<MpvSubtitleTrack[]> { return mpvTrackStub.subs }
+export async function getMpvSid(): Promise<number | null> { return mpvTrackStub.subs.find((t) => t.selected)?.sid ?? null }
+export async function nativeSetAudioDelay(ms: number): Promise<void> { surfaceCalls.push(`native:audioDelay=${ms}`) }
 export function useMpvPlayer(_enabled: boolean): typeof NATIVE_PLAYER_STATE { return NATIVE_PLAYER_STATE }
 export function useNativePlayer(_enabled: boolean): typeof NATIVE_PLAYER_STATE { return NATIVE_PLAYER_STATE }
 export async function getWindowFullscreen(): Promise<boolean> { return false }

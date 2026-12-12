@@ -13,6 +13,7 @@ import { PlayerControlRow, PlayerFavouritesRow, PlayerScheduleOverlay, PlayerTop
 import { displayTitle } from '../display-title'
 import { useChannelRecording } from '../use-channel-recording'
 import { RecordingErrorNote } from './recording-error-note'
+import { PlayerAvPanel } from './player-av-panel'
 import { timeshiftModel } from '../timeshift'
 import { REMOTE_ACTION_EVENT } from './use-remote-keys'
 import type { RemoteAction } from './remote-keys'
@@ -66,6 +67,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
   const [visible, setVisible] = useState(true)
   const [guideOpen, setGuideOpen] = useState(false)
   const [matchesOpen, setMatchesOpen] = useState(false)
+  const [avOpen, setAvOpen] = useState(false)
   const sportHere = tv.sport ? matchesForPlayer(tv.sport.matches, channelKey(channel), tv.nowMs).onChannel.length > 0 : false
   // Spoilerkromen (2b): kanalen sänder en repris just nu.
   const replay = tv.sport ? replayOnChannel(tv.sport.replays ?? [], channelKey(channel), tv.nowMs) : null
@@ -93,8 +95,8 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
   const reveal = useCallback(() => {
     setVisible(true)
     clearTimer()
-    if (hideMs > 0 && !guideOpen && !matchesOpen && !menu && !hoverRef.current) timerRef.current = window.setTimeout(() => setVisible(false), hideMs)
-  }, [hideMs, guideOpen, matchesOpen, menu, clearTimer])
+    if (hideMs > 0 && !guideOpen && !matchesOpen && !avOpen && !menu && !hoverRef.current) timerRef.current = window.setTimeout(() => setVisible(false), hideMs)
+  }, [hideMs, guideOpen, matchesOpen, avOpen, menu, clearTimer])
   /**
    * Fälten stannar kvar medan musen vilar på dem (gamla `keepControlsVisible`).
    * Flaggan och inte bara en rensad timer: fönstrets pointermove-lyssnare
@@ -135,7 +137,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
    * lager öppnas och stjäl då fokus från just det lagret.
    */
   const layerRef = useRef({ menuOpen: false, guideOpen: false, gateOpen: false })
-  useEffect(() => { layerRef.current = { menuOpen: menu !== null, guideOpen: guideOpen || matchesOpen, gateOpen: tv.gateOpen } })
+  useEffect(() => { layerRef.current = { menuOpen: menu !== null, guideOpen: guideOpen || matchesOpen || avOpen, gateOpen: tv.gateOpen } })
 
   /**
    * Spela/paus tar fokus när spelaren öppnas — kromets enda `data-init`.
@@ -222,6 +224,11 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
           closeMatches()
           return
         }
+        if (avOpen) {
+          setAvOpen(false)
+          reveal()
+          return
+        }
         if (guideOpen) {
           closeGuide()
           return
@@ -250,7 +257,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [menu, guideOpen, matchesOpen, closeMatches, step, reveal, onClose, closeGuide, tv.gateOpen])
+  }, [menu, guideOpen, matchesOpen, avOpen, closeMatches, step, reveal, onClose, closeGuide, tv.gateOpen])
 
   // Fjärrens mappade knappar (use-remote-keys.ts): spelarens egna åtgärder
   // tas här, resten (guide, sök, senaste kanal …) går vidare till skalet.
@@ -284,6 +291,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
       element,
       actions: [
         { key: 'guide', label: tt('menuGuide'), run: () => { setGuideOpen(true); setVisible(true); clearTimer() } },
+        ...(controls?.av ? [{ key: 'av', label: tt('audioSubs'), run: () => { setAvOpen(true); setVisible(true); clearTimer() } }] : []),
         { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
         { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
         { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
@@ -320,6 +328,11 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
       {matchesOpen && tv.sport ? (
         <div style={{ pointerEvents: 'auto' }}>
           <PlayerMatchesDrawer sport={tv.sport} channel={channel} nowMs={tv.nowMs} locale={tv.locale} onClose={closeMatches} ps={ps} />
+        </div>
+      ) : null}
+      {avOpen && controls?.av ? (
+        <div style={{ pointerEvents: 'auto' }}>
+          <PlayerAvPanel av={controls.av} locale={tv.locale} ps={ps} onClose={() => { setAvOpen(false); reveal() }} />
         </div>
       ) : null}
       {/* Roten släpper igenom pekaren; menyn måste ta den själv. */}

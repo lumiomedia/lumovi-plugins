@@ -56,6 +56,8 @@ const usePipAvailableSafe: (video?: HTMLVideoElement | null) => boolean =
 import { useHtmlVideoPlayer } from './hooks/useHtmlVideoPlayer'
 import { useOrientation } from './hooks/useOrientation'
 import { useWakeLock } from './hooks/useWakeLock'
+import { useLiveAv, type LiveAvPlayer } from './use-live-av'
+import { LiveSubtitleOverlay } from './tv/live-subtitle-overlay'
 import { HOST_PROXY_MIME, hostProxyUrl as buildHostProxyUrl, nativeFailureAction } from './live-tv-playback-fallback'
 import { isHlsPlayUrl } from './live-format'
 import { nativeLiveOpenUrl } from './hls-playlist-proxy'
@@ -1588,8 +1590,10 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     void engineOpen(channel.url, nativeAttempt > 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [droidEnded])
+  const liveAv = useLiveAv(engineKind, mpv as unknown as LiveAvPlayer, playingKey)
   const playerControls: LiveTvPlayerControls = {
     timeshift,
+    av: liveAv.available ? liveAv : undefined,
     muted,
     volume: volumeLevel,
     fullscreen: desktopFullscreen,
@@ -1705,6 +1709,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       {notice && !mini ? (
         <div data-testid="player-notice" className="pointer-events-none absolute left-1/2 top-6 z-30 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white">{notice}</div>
       ) : null}
+      {isDroidEngine && droid.sid !== null && !mini ? <LiveSubtitleOverlay cueText={droid.cueText} cueImages={droid.cueImages} /> : null}
       {mini ? null : <PlayerGoalOverlay channelKey={playingKey} onJump={(next) => tvChrome?.onSwitchChannel(next)} />}
       {fallback.target && !mini ? <StreamFallbackPrompt key={channelKey(fallback.target)} target={fallback.target} seconds={fallback.autoSwitchS} onSwitch={fallback.switchNow} onStay={fallback.stay} /> : null}
       {bufferHint && !fallback.target && !mini ? (

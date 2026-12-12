@@ -79,6 +79,8 @@ export interface LiveTvPlayerControls {
   onVolume(next: number): void
   onToggleFullscreen(): void
   onCycleAspect(): void
+  /** Ljudspår, text och ljudsynk (use-live-av.ts). Saknas = motorn har inga spår att välja. */
+  av?: import('../use-live-av').LiveAv
   /** Bild-i-bild (telefon). Saknas när plattformen inte kan. */
   onEnterPip?(): void
   /**
