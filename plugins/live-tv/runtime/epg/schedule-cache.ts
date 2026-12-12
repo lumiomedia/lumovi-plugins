@@ -20,6 +20,7 @@
 import { epgSchedule } from '../index-client'
 import { getEpgShiftMinutes } from '../epg-shift'
 import { epgStoreId } from './store-id'
+import { EPG_REFRESHED_EVENT } from '../live-tv-data'
 import type { EpgProgramme } from './types'
 
 const TTL_MS = 5 * 60 * 1000
@@ -228,6 +229,11 @@ export function invalidateSchedules(): void {
   cache.clear()
   inflight.clear()
 }
+
+// Cachen är modulens, så den lyssnar själv: `useSchedules` lyssnar bara medan
+// en guide är monterad, och en hämtning från inställningarna lämnade den gamla
+// (tomma) tablån kvar i upp till TTL_MS (Mi Box 2026-12-12).
+if (typeof window !== 'undefined') window.addEventListener(EPG_REFRESHED_EVENT, invalidateSchedules)
 
 export function __resetScheduleCacheForTests(): void {
   cache.clear()

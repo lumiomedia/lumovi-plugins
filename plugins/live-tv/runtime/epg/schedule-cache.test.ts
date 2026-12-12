@@ -6,6 +6,7 @@ vi.mock('../index-client', () => ({
 }))
 
 import { epgSchedule } from '../index-client'
+import { EPG_REFRESHED_EVENT } from '../live-tv-data'
 import { __resetScheduleCacheForTests, fetchSchedules, getCachedSchedules, hourWindow } from './schedule-cache'
 
 beforeEach(() => {
@@ -44,6 +45,13 @@ describe('schedule-cache', () => {
     expect(missing.length).toBeGreaterThan(0)
     // De SENAST skrivna finns kvar.
     expect(missing).not.toContain('k699')
+  })
+
+  it('en ny tablå tömmer cachen även när ingen guide är öppen (Mi Box 2026-12-12)', async () => {
+    await fetchSchedules('global', ['k1'], 0, 100)
+    expect(getCachedSchedules('global', ['k1'], 0, 100).missing).toEqual([])
+    window.dispatchEvent(new Event(EPG_REFRESHED_EVENT))
+    expect(getCachedSchedules('global', ['k1'], 0, 100).missing).toEqual(['k1'])
   })
 
   it('hourWindow rundar kanterna till hel timme', () => {

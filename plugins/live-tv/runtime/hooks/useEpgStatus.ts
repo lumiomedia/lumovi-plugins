@@ -86,17 +86,22 @@ export function useEpgStatus(): {
     if (refreshingRef.current) return
     refreshingRef.current = true
     setRefreshing(true)
+    // Lyckad hämtning: signalen nedan får hookens egen lyssnare att läsa om.
+    let announced = false
     try {
       const current = getLiveTvLists()
       setLists(current)
       const sources = current.map((list) => list.source).filter((source): source is string => Boolean(source))
       const job = await refreshEpg(LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls(current), sources, true)
       await waitForJob(job)
+      // Samma signal som bakgrundshämtningen: guidens cache och övriga vyer
+      // läser om (annars "ingen tablå" i upp till fem minuter).
+      try { window.dispatchEvent(new Event(EPG_REFRESHED_EVENT)); announced = true } catch { /* ingen DOM */ }
     } catch {
       // Utfallet syns i statusen (failedAt / per-adress `error`), som läses om
       // oavsett.
     } finally {
-      setStatus(await readStatus())
+      if (!announced) setStatus(await readStatus())
       refreshingRef.current = false
       setRefreshing(false)
     }

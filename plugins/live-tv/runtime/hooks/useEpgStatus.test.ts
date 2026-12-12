@@ -64,6 +64,17 @@ describe('useEpgStatus', () => {
     expect(result.current.refreshing).toBe(false)
   })
 
+  it('en manuell hämtning meddelar resten av pluginet (guidens cache), som bakgrundshämtningen gör', async () => {
+    // Mi Box 2026-12-12: efter Refetch EPG stod guiden på "ingen tablå" i fem minuter.
+    const heard = vi.fn()
+    window.addEventListener(EPG_REFRESHED_EVENT, heard)
+    const { result } = renderHook(() => useEpgStatus())
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    await act(async () => { await result.current.refresh() })
+    window.removeEventListener(EPG_REFRESHED_EVENT, heard)
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
   it('ett fel lämnar hooken i null utan att kasta', async () => {
     vi.mocked(epgStatus).mockRejectedValue(new Error('404'))
     const { result } = renderHook(() => useEpgStatus())
