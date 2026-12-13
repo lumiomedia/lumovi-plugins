@@ -12,7 +12,10 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "paths": {
-      "@/lib/plugin-sdk": ["./src/__test-stubs__/plugin-sdk.ts"]
+      "@/lib/plugin-sdk": ["./src/__test-stubs__/plugin-sdk.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "@testing-library/react": ["./node_modules/@testing-library/react"]
     }
   },
   "include": ["runtime/**/*", "src/**/*", "vitest.config.ts"]
