@@ -72,6 +72,19 @@ describe('the now-playing sign in the clock corner', () => {
     expect(screen.getByTestId('music-corner-toggle').getAttribute('data-f-left')).toBeNull()
   })
 
+  it('Up on the sign does nothing, like the menu row beside it (the top edge would open the side menu)', async () => {
+    await start()
+    const ev = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })
+    let reachedWindow = false
+    const onWin = () => { reachedWindow = true }
+    window.addEventListener('keydown', onWin)
+    try {
+      act(() => { screen.getByTestId('music-corner-text').dispatchEvent(ev) })
+      expect(ev.defaultPrevented).toBe(true)
+      expect(reachedWindow).toBe(false)
+    } finally { window.removeEventListener('keydown', onWin) }
+  })
+
   it('OK swaps the text for previous / pause / next with focus on pause, and hides the time line', async () => {
     await start()
     fireEvent.click(screen.getByTestId('music-corner-text'))

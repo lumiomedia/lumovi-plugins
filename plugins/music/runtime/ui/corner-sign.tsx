@@ -97,10 +97,17 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     clearRest()
     restTimer.current = window.setTimeout(() => { restTimer.current = 0; setControls(false) }, CORNER_SIGN_REST_MS)
   }
+  // ▴ gör ingenting här, som i menyraden bredvid: skylten står överst, så
+  // motorns uppkant hade öppnat sidomenyn av ett tryck för mycket.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowUp') return
+    e.preventDefault()
+    e.stopPropagation()
+  }
   const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
-    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest}
+    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest} onKeyDown={onKeyDown}
       style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
