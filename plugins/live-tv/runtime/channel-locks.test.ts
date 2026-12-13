@@ -30,3 +30,16 @@ describe('isPlayLocked (granskning 2026-12-13)', () => {
     expect(isPlayLocked({ name: 'Y', url: 'http://x/Y', group: 'News' }, new Set(['Y::http://x/Y']))).toBe(true)
   })
 })
+
+describe('låst grupp när kanalen ligger i flera grupper (granskning 2026-12-13)', () => {
+  it('"Adult;Movies" är låst när "Adult" är låst', async () => {
+    const { isPlayLocked, setGroupLocked, inLockedGroup } = await import('./channel-locks')
+    setGroupLocked('Adult', true)
+    const ch = { name: 'X', url: 'http://x/1', group: 'Adult; Movies' }
+    expect(isPlayLocked(ch, new Set())).toBe(true)
+    expect(inLockedGroup('Movies;Adult', ['Adult'])).toBe(true)
+    expect(inLockedGroup('Movies', ['Adult'])).toBe(false)
+    expect(inLockedGroup('', ['Adult'])).toBe(false)
+    setGroupLocked('Adult', false)
+  })
+})

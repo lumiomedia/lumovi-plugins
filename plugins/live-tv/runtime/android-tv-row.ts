@@ -1,7 +1,7 @@
 import * as hostSdk from '@/lib/plugin-sdk'
 import { getPinnedLiveTvKeys, onPinnedLiveTvKeysChanged } from './live-tv-data'
 import { getChannelOverrides, onChannelOverridesChanged } from './channel-overrides'
-import { getLockedChannelKeys, isPlayLocked, onChannelLocksChanged, onLockedGroupsChanged } from './channel-locks'
+import { getLockedChannelKeys, getLockedGroups, inLockedGroup, onChannelLocksChanged, onLockedGroupsChanged } from './channel-locks'
 import { resolveChannelKeys } from './channel-resolver'
 import { homeRowChannelKeys } from './home-rows/channel-home-rows'
 import { LIVE_TV_BROWSE_PAGE_ID, encodeChannelParams } from './live-tv-shell'
@@ -56,7 +56,7 @@ async function buildItems(): Promise<TvRowItem[]> {
   const locked = new Set(getLockedChannelKeys())
   const channels = await resolveChannelKeys(keys)
   return channels
-    .filter((channel) => !isPlayLocked(channel, locked))
+    .filter((channel) => !locked.has(channel.key) && !inLockedGroup(channel.group, getLockedGroups()))
     .slice(0, MAX)
     .map((channel) => ({ id: channelRowId(channel.key), title: channel.name, logoUrl: channel.logo ?? null }))
 }

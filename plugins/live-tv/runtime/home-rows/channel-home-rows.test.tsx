@@ -47,6 +47,14 @@ describe('raden', () => {
     })
   })
 
+  it('låsta kanaler (egen spärr eller låst grupp) visas inte på Hem', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', ['a', 'b'])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'locked_channels_v1', ['a'])
+    render(<ChannelHomeRow kind="favorites" onNavigate={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'B' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'A' })).toBeNull()
+  })
+
   it('inga favoriter: ingen rad alls', async () => {
     const { container } = render(<ChannelHomeRow kind="favorites" onNavigate={() => {}} />)
     await new Promise((r) => setTimeout(r, 0))

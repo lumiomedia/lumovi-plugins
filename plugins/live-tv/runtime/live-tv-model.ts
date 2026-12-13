@@ -32,7 +32,7 @@ import { getChannelHistory, getChannelWatchCounts, onChannelHistoryChanged, type
 import { sortChannels } from './channel-sort'
 import { applyChannelOverrides, renameChannel, useChannelOverrides } from './channel-overrides'
 import { useReminders, type Reminder } from './reminders'
-import { useLockedChannelKeys, useLockedGroups } from './channel-locks'
+import { inLockedGroup, useLockedChannelKeys, useLockedGroups } from './channel-locks'
 import { applyCuration } from './list-curation'
 import {
   LIVE_TV_CHANNELS_PREFIX,
@@ -773,9 +773,8 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const locked = useMemo(() => {
     const own = new Set(lockedChannelsSig ? lockedChannelsSig.split('\n') : [])
     if (lockedGroups.length === 0) return own
-    const groups = new Set(lockedGroups)
-    for (const channel of loaded) if (groups.has(channel.group)) own.add(channel.key)
-    for (const channel of Object.values(extras)) if (groups.has(channel.group)) own.add(channel.key)
+    for (const channel of loaded) if (inLockedGroup(channel.group, lockedGroups)) own.add(channel.key)
+    for (const channel of Object.values(extras)) if (inLockedGroup(channel.group, lockedGroups)) own.add(channel.key)
     return own
   }, [lockedChannelsSig, lockedGroups, loaded, extras])
   const byUrl = useMemo(() => {

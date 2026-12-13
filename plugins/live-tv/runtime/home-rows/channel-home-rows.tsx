@@ -7,7 +7,9 @@ import { tvText, useTvText, type TvStringKey } from '../tv/tv-strings'
 import { getPinnedLiveTvKeys, onPinnedLiveTvKeysChanged, type M3uChannel } from '../live-tv-data'
 import { getChannelHistory, onChannelHistoryChanged, type ChannelHistoryEntry } from '../channel-history'
 import { renameChannel, useChannelOverrides } from '../channel-overrides'
+import type { IndexChannel } from '../index-client'
 import { resolveChannelKeys } from '../channel-resolver'
+import { inLockedGroup, useLockedChannelKeys, useLockedGroups } from '../channel-locks'
 import { LIVE_TV_BROWSE_PAGE_ID, encodeChannelParams } from '../live-tv-shell'
 
 /*
@@ -64,12 +66,17 @@ export function ChannelHomeRow({ kind, onNavigate, layout = 'slider', count = 20
     [kind, pinned, history, overrides.hidden, count],
   )
   const keySig = keys.join('\n')
-  const [channels, setChannels] = useState<M3uChannel[]>([])
+  const [resolved, setResolved] = useState<IndexChannel[]>([])
+  // Låsta kanaler (egen spärr eller låst grupp) visas inte: namn och logga
+  // syns för alla vid TV:n. Uppspelningen hade ändå krävt PIN.
+  const lockedKeys = useLockedChannelKeys()
+  const lockedGroups = useLockedGroups()
+  const channels: M3uChannel[] = resolved.filter((item) => !lockedKeys.has(item.key) && !inLockedGroup(item.group, lockedGroups))
   useEffect(() => {
-    if (keys.length === 0) { setChannels([]); return }
+    if (keys.length === 0) { setResolved([]); return }
     let live = true
     resolveChannelKeys(keys)
-      .then((items) => { if (live) setChannels(items) })
+      .then((items) => { if (live) setResolved(items) })
       .catch(() => {})
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps

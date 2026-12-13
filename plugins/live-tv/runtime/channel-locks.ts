@@ -98,9 +98,22 @@ export function setGroupLocked(group: string, locked: boolean): void {
  * modellens mängd bara känner kanaler som redan laddats (djuplänk vid kall
  * start, sporthemradens autostart).
  */
+/**
+ * Ligger kanalen i någon låst grupp? Listor kan ge en kanal flera grupper
+ * ("Adult;Movies") som list-curation.ts delar upp i chips — låset måste
+ * gälla om NÅGON av dem är låst, annars går en låst grupp att kringgå.
+ */
+export function inLockedGroup(group: string | null | undefined, lockedGroups: readonly string[]): boolean {
+  if (typeof group !== 'string' || group === '' || lockedGroups.length === 0) return false
+  return group.split(';').some((part) => {
+    const name = part.trim()
+    return name !== '' && lockedGroups.includes(name)
+  }) || lockedGroups.includes(group)
+}
+
 export function isPlayLocked(channel: Pick<M3uChannel, 'name' | 'url'> & { group?: string | null }, locked: ReadonlySet<string> | undefined): boolean {
   if (locked?.has(channelKey(channel))) return true
-  return typeof channel.group === 'string' && channel.group !== '' && getLockedGroups().includes(channel.group)
+  return inLockedGroup(channel.group, getLockedGroups())
 }
 
 /** Låst OCH grinden gäller nu (PIN finns, sessionen inte upplåst) — för ytor som spelar utan play(): multiview, förhandsrutor. */
