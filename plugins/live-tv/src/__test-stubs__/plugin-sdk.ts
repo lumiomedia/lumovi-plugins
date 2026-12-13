@@ -1045,7 +1045,7 @@ export function notifyCouchSurface(id: 'sport'): void { couchHost()?.notifySurfa
 // ── Kanalytan (spegel av appens lib/couch/channels-protocol.ts) ──
 export type CouchChannelsList = { id: string; label: string }
 export type CouchChannels = { lists: CouchChannelsList[]; favouritesOnly: boolean; customOrder: boolean }
-export type CouchChannelGroup = { name: string; count: number; hidden: boolean }
+export type CouchChannelGroup = { name: string; count: number; hidden: boolean; locked?: boolean }
 export type CouchChannelRow = { ref: string; name: string; logo: string | null; group: string; fav: boolean; hidden: boolean }
 export type ChannelsCommand =
   | { id: string; type: 'ch-group-hidden'; listId: string; group: string; on: boolean }

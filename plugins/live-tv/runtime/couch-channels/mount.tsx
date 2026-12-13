@@ -8,10 +8,11 @@ import { useEffect } from 'react'
 import { notifyCouchChannels, registerCouchChannels } from '@/lib/plugin-sdk'
 import { getChannelOverrides, onChannelOverridesChanged, setChannelHidden } from '../channel-overrides'
 import { listGroups, lookupChannels, queryChannels } from '../index-client'
+import { rawGroupOrderFor } from '../group-order'
+import { countryOfGroup } from '../group-country'
 import {
   getLiveTvLists, getPinnedLiveTvKeys, onLiveTvListsChanged, onPinnedLiveTvKeysChanged, setPinnedLiveTvKeys, updateLiveTvListCuration,
 } from '../live-tv-data'
-import { playlistTitle } from '../playlist-title'
 import { getTvSettings, onTvSettingsChanged, setTvSettings } from '../tv/tv-settings-store'
 import { answerChannelsQuery, channelsSnapshot, runChannelsCommand, type ChannelsDeps } from './surface'
 
@@ -20,8 +21,9 @@ const indexedLists = () => getLiveTvLists().filter((l) => !l.disabled && l.kind 
 
 export const channelsDeps: ChannelsDeps = {
   lists: indexedLists,
-  title: playlistTitle,
   groups: (source) => listGroups(source),
+  rawOrder: (source) => rawGroupOrderFor(source),
+  countryOf: countryOfGroup,
   query: (o) => queryChannels(o),
   lookup: lookupChannels,
   pins: getPinnedLiveTvKeys,

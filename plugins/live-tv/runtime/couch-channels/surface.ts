@@ -11,19 +11,23 @@
  * `sortGroups`), kurateringen per spellista och favoriterna.
  */
 import type { CouchAck, ChannelsCommand, ChannelsQuery, CouchChannelGroup, CouchChannelRow, CouchChannels } from '@/lib/plugin-sdk'
-import { moveGroup, sortGroups, type GroupOrder } from '../group-order'
-import { hiddenByCuration } from '../list-curation'
+import { moveGroup, sortGroups, withRawOrder, type GroupOrder } from '../group-order'
 import { channelKey, type ListCuration, type LiveTvList } from '../live-tv-data'
 import type { IndexChannel } from '../index-client'
 
 export const CHANNELS_PAGE = 100
 const REF_CAP = 20_000
+/** Kanaler per medlemsgrupp när en ihopslagning bläddras. */
+const MERGE_LIMIT = 2_000
 
 export type ChannelsDeps = {
   /** Påslagna spellistor. */
   lists(): LiveTvList[]
-  title(list: LiveTvList, all: readonly LiveTvList[]): string
   groups(source: string): Promise<{ name: string; count: number }[]>
+  /** Källans spellisteordning (indexets gruppsvar är i bokstavsordning). */
+  rawOrder(source: string): ReadonlyMap<string, number> | undefined
+  /** Landskoden för en grupp (landsfiltret), eller null. */
+  countryOf(group: string): string | null
   query(opts: { source: string; group?: string; q?: string; offset: number; limit: number }): Promise<{ items: IndexChannel[]; total: number }>
   lookup(keys: string[]): Promise<IndexChannel[]>
   pins(): string[]
@@ -73,12 +77,34 @@ function safeLogo(logo: string | null | undefined): string | null {
   } catch { return null }
 }
 
+/**
+ * Spellistans namn för telefonen: användarens eget, annars bara värdnamnet.
+ * Aldrig appens vanliga titel, som skiljer två konton hos samma värd åt med
+ * Xtream-användarnamnet, och aldrig en råadress.
+ */
+export function phoneListLabel(list: LiveTvList, all: readonly LiveTvList[]): string {
+  const own = list.label?.trim()
+  if (own) return own
+  const hostOf = (l: LiveTvList) => {
+    for (const raw of [l.url, l.source]) {
+      if (!raw) continue
+      try { const h = new URL(raw).hostname; if (h) return h } catch { /* nästa */ }
+    }
+    return null
+  }
+  const host = hostOf(list)
+  const index = all.findIndex((l) => l.id === list.id) + 1
+  if (!host) return `#${index}`
+  const same = all.filter((l) => !l.label?.trim() && hostOf(l) === host)
+  return same.length < 2 ? host : `${host} (${same.findIndex((l) => l.id === list.id) + 1})`
+}
+
 export function channelsSnapshot(d: ChannelsDeps): CouchChannels | null {
   const all = d.lists()
   if (!all.length) return null
   const s = d.settings()
   return {
-    lists: all.map((l) => ({ id: l.id, label: d.title(l, all) })),
+    lists: all.map((l) => ({ id: l.id, label: phoneListLabel(l, all) })),
     favouritesOnly: s.favouritesOnly,
     customOrder: s.groupOrder === 'custom',
   }
@@ -87,16 +113,47 @@ export function channelsSnapshot(d: ChannelsDeps): CouchChannels | null {
 const listById = (d: ChannelsDeps, id: string) => d.lists().find((l) => l.id === id) ?? null
 const sourceOf = (l: LiveTvList) => l.source ?? l.url ?? null
 
-/** Grupperna i den ordning TV:n visar dem, med dolda markerade. */
-async function orderedGroups(d: ChannelsDeps, list: LiveTvList): Promise<CouchChannelGroup[]> {
+type PhoneGroup = CouchChannelGroup & { members: string[]; firstIndex?: number }
+
+/**
+ * Grupperna som TV:n visar dem: ihopslagningar under sitt namn (på den
+ * tidigaste medlemmens plats), spellistans ordning ur källans registrerade
+ * ordning, och dolda markerade. `locked`: telefonen kan inte ändra synligheten
+ * (ihopslagning, eller dold av landsfiltret) — det görs på TV:n.
+ */
+async function curatedGroups(d: ChannelsDeps, list: LiveTvList): Promise<PhoneGroup[]> {
   const source = sourceOf(list)
   if (!source) return []
-  const raw = await d.groups(source)
+  const raw = withRawOrder(await d.groups(source), d.rawOrder(source))
+  const cur = list.curation
+  const hiddenSet = new Set(cur?.hidden ?? [])
+  const countries = cur?.countries?.length ? new Set(cur.countries) : null
+  const mergeOf = new Map<string, string>()
+  for (const m of cur?.merges ?? []) for (const g of m.groups) mergeOf.set(g, m.name)
+  const out = new Map<string, PhoneGroup>()
+  for (const g of raw) {
+    const merged = mergeOf.get(g.name)
+    const name = merged ?? g.name
+    const entry = out.get(name)
+    if (entry) {
+      entry.count += g.count
+      entry.members.push(g.name)
+      if (g.firstIndex !== undefined && (entry.firstIndex === undefined || g.firstIndex < entry.firstIndex)) entry.firstIndex = g.firstIndex
+      continue
+    }
+    const country = merged ? null : d.countryOf(g.name)
+    const byCountry = !!countries && country !== null && !countries.has(country)
+    const hidden = !merged && (hiddenSet.has(g.name) || byCountry)
+    out.set(name, {
+      name, count: g.count, hidden, members: [g.name], firstIndex: g.firstIndex,
+      ...(merged || (byCountry && !hiddenSet.has(g.name)) ? { locked: true } : {}),
+    })
+  }
   const s = d.settings()
-  const hidden = hiddenByCuration(list.curation)
-  const sorted = sortGroups(raw.map((g, i) => ({ ...g, firstIndex: i })), s.groupOrder, s.groupCustomOrder)
-  return sorted.map((g) => ({ name: g.name, count: g.count, hidden: hidden(g.name) }))
+  return sortGroups([...out.values()], s.groupOrder, s.groupCustomOrder)
 }
+
+const publicGroup = ({ name, count, hidden, locked }: PhoneGroup): CouchChannelGroup => ({ name, count, hidden, ...(locked ? { locked } : {}) })
 
 function row(c: IndexChannel, pins: Set<string>, hidden: Set<string>, names: Record<string, string>): CouchChannelRow {
   const key = channelKey(c)
@@ -115,13 +172,21 @@ export async function answerChannelsQuery(q: ChannelsQuery, d: ChannelsDeps): Pr
     case 'ch-groups': {
       const list = listById(d, q.listId)
       if (!list) return { error: 'no-list' }
-      return { groups: await orderedGroups(d, list) }
+      return { groups: (await curatedGroups(d, list)).map(publicGroup) }
     }
     case 'ch-channels': {
       const list = listById(d, q.listId)
       const source = list ? sourceOf(list) : null
       if (!list || !source) return { error: 'no-list' }
-      const page = await d.query({ source, ...(q.group ? { group: q.group } : {}), ...(q.q ? { q: q.q } : {}), offset: q.offset, limit: CHANNELS_PAGE })
+      // En ihopslagning finns inte i indexet: medlemmarna hämtas och bläddras här.
+      const merge = q.group && !q.q ? list.curation?.merges.find((m) => m.name === q.group) : undefined
+      const page = merge
+        ? await (async () => {
+            const all: IndexChannel[] = []
+            for (const g of merge.groups) all.push(...(await d.query({ source, group: g, offset: 0, limit: MERGE_LIMIT })).items)
+            return { items: all.slice(q.offset, q.offset + CHANNELS_PAGE), total: all.length }
+          })()
+        : await d.query({ source, ...(q.group ? { group: q.group } : {}), ...(q.q ? { q: q.q } : {}), offset: q.offset, limit: CHANNELS_PAGE })
       const pins = new Set(d.pins())
       const hidden = new Set(d.hiddenChannels())
       const names = d.names()
@@ -151,6 +216,10 @@ export async function runChannelsCommand(cmd: ChannelsCommand, d: ChannelsDeps):
     case 'ch-group-hidden': {
       const list = listById(d, cmd.listId)
       if (!list) return { id: cmd.id, ok: false, error: 'no-list' }
+      const group = (await curatedGroups(d, list)).find((g) => g.name === cmd.group)
+      if (!group) return { id: cmd.id, ok: false, error: 'no-group' }
+      // Ihopslagningar och landsfiltret ändras på TV:n; nekat kvitto gör att telefonen hämtar om.
+      if (group.locked) return { id: cmd.id, ok: false, error: 'locked' }
       const cur: ListCuration = list.curation ?? { hidden: [], merges: [] }
       const rest = cur.hidden.filter((g) => g !== cmd.group)
       d.setCuration(list.id, { ...cur, hidden: cmd.on ? [...rest, cmd.group] : rest })
@@ -160,7 +229,7 @@ export async function runChannelsCommand(cmd: ChannelsCommand, d: ChannelsDeps):
       const list = listById(d, cmd.listId)
       if (!list) return { id: cmd.id, ok: false, error: 'no-list' }
       // Som Ordna grupper på TV:n: flytten sker bland grupperna som visas.
-      const shown = (await orderedGroups(d, list)).filter((g) => !g.hidden).map((g) => g.name)
+      const shown = (await curatedGroups(d, list)).filter((g) => !g.hidden).map((g) => g.name)
       if (!shown.includes(cmd.group)) return { id: cmd.id, ok: false, error: 'no-group' }
       d.setSettings({ groupCustomOrder: moveGroup(shown, cmd.group, cmd.dir), groupOrder: 'custom' })
       return
@@ -177,12 +246,19 @@ export async function runChannelsCommand(cmd: ChannelsCommand, d: ChannelsDeps):
         d.setPins(cmd.on ? [...rest, key] : rest)
         return
       }
-      const i = pins.indexOf(key)
-      const j = i + cmd.dir
-      if (i < 0 || j < 0 || j >= pins.length) return
+      // Grannen räknas bland favoriterna telefonen ser (de som hittas i profilens
+      // listor), inte i hela listan: en osynlig favorit mellan två synliga
+      // hade annars bytt plats i stället.
+      const found = new Set((await d.lookup(pins)).map((c) => channelKey(c)))
+      const visible = pins.filter((k) => found.has(k))
+      const v = visible.indexOf(key)
+      const neighbour = v < 0 ? undefined : visible[v + cmd.dir]
+      if (!neighbour) return
       const next = [...pins]
-      next.splice(i, 1)
-      next.splice(j, 0, key)
+      const a = next.indexOf(key)
+      const b = next.indexOf(neighbour)
+      next[a] = neighbour
+      next[b] = key
       d.setPins(next)
       return
     }
