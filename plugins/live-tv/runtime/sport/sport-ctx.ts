@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { buildTimeshiftUrl, channelSupportsCatchUp } from '../catch-up'
 import type { LiveTvModel } from '../live-tv-model'
 import { formatClock } from '../live-tv-ui'
 import { reminderId, toggleReminder, useReminders, type Reminder } from '../reminders'
@@ -52,6 +53,11 @@ export interface SportCtx {
   openLeague(target: LeagueTarget): void
   /** Spela matchen: angiven källa, annars bästa (åsidosättningen först). */
   watch(match: SportMatch, source?: MatchSource): void
+  /**
+   * Pågående match från början via kanalens arkiv (catch-up), eller null när
+   * det inte går: kanalen saknar arkiv eller matchen har inte börjat.
+   */
+  fromStart(match: SportMatch, source?: MatchSource): (() => void) | null
   toggleRemind(match: SportMatch): void
   isReminded(match: SportMatch): boolean
   /** Har matchen en påminnelse på sin kanal (inte bara en plats i kvällsplanen)? */
@@ -100,6 +106,16 @@ export function buildSportCtx(input: {
     watch: (m, source) => {
       const chosen = source ?? best(m)
       if (chosen) nav.play({ channel: sourceChannel(chosen) })
+    },
+    fromStart: (m, source) => {
+      const chosen = source ?? best(m)
+      if (!chosen || chosen.programmeStart <= 0 || chosen.programmeStart > model.nowMs) return null
+      // Källan bär inte kanalens arkivuppgifter: hela kanalen ur indexet.
+      const channel = model.byKey.get(chosen.channelKey)
+      if (!channel || !channelSupportsCatchUp(channel)) return null
+      const url = buildTimeshiftUrl(channel, chosen.programmeStart, Math.max(chosen.programmeStop, model.nowMs) - chosen.programmeStart)
+      if (!url) return null
+      return () => nav.play({ channel, url, label: matchTitle(m) })
     },
     /*
      * Bocken: kvällsplan och påminnelse. Med kanal sätts en påminnelse (som

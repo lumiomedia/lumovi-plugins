@@ -24,6 +24,7 @@ export const SportIcons = {
   Bell: ({ size = dp(22) }: IconProps) => svg(size, <><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
   Plus: ({ size = dp(22) }: IconProps) => svg(size, <path d="M12 5v14M5 12h14" />),
   Play: ({ size = dp(22) }: IconProps) => svg(size, <path d="M8 5v14l11-7z" />, true),
+  Restart: ({ size = dp(22) }: IconProps) => svg(size, <><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4.5v4h4" /></>),
   /** Matchinfons rader (skisserna 2026-10-11). */
   Stats: ({ size = dp(22) }: IconProps) => svg(size, <path d="M4 20h16M6 20v-6M10 20V9M14 20v-8M18 20V5" />),
   People: ({ size = dp(22) }: IconProps) => svg(size, <><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M3 19c.8-3 2.7-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.7-4.5 5-4.5s4.2 1.5 5 4.5" /></>),

@@ -72,6 +72,15 @@ export function SportFeed({ ctx, matches, days, replays = [] }: { ctx: SportCtx;
                 <MatchScore match={m} size="row" />
               </div>
               <span data-testid="feed-source-chip" style={{ fontSize: dp(19), padding: `${dp(8)}px ${dp(14)}px`, borderRadius: dp(8), background: TV.s12, whiteSpace: 'nowrap' }}>{sourceChip(m, ctx)}</span>
+              {(() => {
+                // Från början via kanalens arkiv (sport-ctx.ts `fromStart`); bara där det går.
+                const fromStart = ctx.fromStart(m)
+                return fromStart ? (
+                  <div data-testid="feed-from-start" {...station(fromStart)} aria-label={ctx.tt('sportFromStart')} title={ctx.tt('sportFromStart')} style={{ width: dp(56), height: dp(56), minHeight: dp(56), borderRadius: 999, background: TV.s14, color: TV.text, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+                    <SportIcons.Restart size={dp(22)} />
+                  </div>
+                ) : null
+              })()}
               <div data-testid="feed-play" {...station(() => ctx.watch(m), undefined, focusAttr('on-accent'))} aria-label={ctx.tt('sportWatch')} style={{ width: dp(56), height: dp(56), minHeight: dp(56), borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
                 <SportIcons.Play size={dp(22)} />
               </div>

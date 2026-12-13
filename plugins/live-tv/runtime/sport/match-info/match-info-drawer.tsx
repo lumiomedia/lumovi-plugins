@@ -146,6 +146,15 @@ export function MatchInfoDrawer({ ctx, match, onClose, phone = false }: { ctx: S
           {chosen.quality ? ctx.tt('sportWatchQuality', { quality: chosen.quality }) : ctx.tt('sportWatch')}
         </div>
       ) : null}
+      {(() => {
+        const fromStart = chosen ? ctx.fromStart(match, chosen) : null
+        return fromStart ? (
+          <div data-testid="mc-from-start" {...station(() => { fromStart(); onClose() })} style={{ height: u(56), borderRadius: u(14), background: TV.s14, color: TV.text, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(10), fontSize: u(19), fontWeight: 600, cursor: 'pointer' }}>
+            <SportIcons.Restart size={u(20)} />
+            {ctx.tt('sportFromStart')}
+          </div>
+        ) : null
+      })()}
 
       {state !== 'none' || venueName ? <Overline u={u}>{ctx.tt('sportTheMatch')}</Overline> : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: u(10) }}>
