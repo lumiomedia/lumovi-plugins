@@ -10,6 +10,7 @@ import {
   getLiveTvLists,
   importList,
   refreshStaleLists,
+  refreshListOnSwitch,
   scheduleStaleListRefresh,
   __resetStaleListRefreshForTests,
   staleLists,
@@ -638,6 +639,24 @@ describe('daglig omhämtning (Nyligen tillagda)', () => {
       __resetStaleListRefreshForTests()
       vi.useRealTimers()
     }
+  })
+
+  it('vid byte: den valda listan hämtas om om den är äldre än tio minuter (2026-12-13)', async () => {
+    const bodies = stubImport()
+    const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+      rawList({ id: 'old', name: 'old', kind: 'm3u', source: 'http://o/l.m3u', url: 'http://o/l.m3u', fetchedAt: ago(30) }),
+      rawList({ id: 'new', name: 'new', kind: 'm3u', source: 'http://n/l.m3u', url: 'http://n/l.m3u', fetchedAt: ago(2) }),
+      rawList({ id: 'off', name: 'off', kind: 'm3u', source: 'http://f/l.m3u', url: 'http://f/l.m3u', fetchedAt: ago(30), disabled: true }),
+      rawList({ id: 'mine', name: 'mine', kind: 'custom', fetchedAt: ago(99) }),
+    ])
+    expect(await refreshListOnSwitch('new')).toBe(false)
+    expect(await refreshListOnSwitch('off')).toBe(false)
+    expect(await refreshListOnSwitch('mine')).toBe(false)
+    expect(await refreshListOnSwitch('saknas')).toBe(false)
+    expect(bodies).toHaveLength(0)
+    expect(await refreshListOnSwitch('old')).toBe(true)
+    expect(bodies).toHaveLength(1)
   })
 
   it('Xtream hämtas om utan film- och seriekatalogen', async () => {

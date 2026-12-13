@@ -196,6 +196,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
         <Row testId="setting-guideHistory" label={tt('settingGuideHistory')} right={settings.guideHistoryDays > 0 ? tt('guideHistoryDays', { n: settings.guideHistoryDays }) : tt('listRefreshOff')} onOk={() => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(settings.guideHistoryDays) })} />
         <Row testId="setting-listRefresh" label={tt('settingListRefresh')} right={settings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: settings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(settings.listRefreshHours) })} />
+        <Row testId="setting-listRefreshOnSwitch" label={tt('settingListRefreshOnSwitch')} right={<Toggle on={settings.listRefreshOnSwitch} />} onOk={() => setTvSettings({ listRefreshOnSwitch: !settings.listRefreshOnSwitch })} />
         <Row testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
       </section>
       <RecordingSettingsRows settings={settings} tt={tt} onOpen={() => nav.go('recordings')} />

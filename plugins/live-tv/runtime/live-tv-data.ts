@@ -1290,6 +1290,31 @@ export function scheduleStaleListRefresh(
   }, delayMs))
 }
 
+/**
+ * UPPDATERA VID BYTE (2026-12-13, inställningen `listRefreshOnSwitch`): när
+ * man byter till en spellista hämtas den om i bakgrunden, om den är äldre än
+ * tio minuter — så att ett snabbt fram och tillbaka inte hämtar om i onödan.
+ * Samma villkor som den schemalagda omhämtningen (källa, hämtad förut, på).
+ * Sant om en hämtning gjordes.
+ */
+export const LIST_SWITCH_MIN_AGE_MS = 10 * 60_000
+const switchRefreshing = new Set<string>()
+
+export async function refreshListOnSwitch(listId: string, now = Date.now()): Promise<boolean> {
+  const list = staleLists(readLists(), now, LIST_SWITCH_MIN_AGE_MS).find((entry) => entry.id === listId)
+  if (!list || switchRefreshing.has(listId)) return false
+  switchRefreshing.add(listId)
+  try {
+    await whenLiveTvPlayerClosed()
+    await importList(list, undefined, { liveOnly: true })
+    return true
+  } catch {
+    return false
+  } finally {
+    switchRefreshing.delete(listId)
+  }
+}
+
 export function __resetStaleListRefreshForTests(): void {
   for (const id of staleRefreshTimers) { window.clearTimeout(id); window.clearInterval(id) }
   staleRefreshTimers = []

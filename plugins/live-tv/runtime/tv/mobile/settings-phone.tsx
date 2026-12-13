@@ -131,6 +131,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           <Row phone testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
           <Row phone testId="setting-guideHistory" label={tt('settingGuideHistory')} right={settings.guideHistoryDays > 0 ? tt('guideHistoryDays', { n: settings.guideHistoryDays }) : tt('listRefreshOff')} onOk={() => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(settings.guideHistoryDays) })} />
           <Row phone testId="setting-listRefresh" label={tt('settingListRefresh')} right={settings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: settings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(settings.listRefreshHours) })} />
+          <ToggleRow testId="setting-listRefreshOnSwitch" label={tt('settingListRefreshOnSwitch')} on={settings.listRefreshOnSwitch} onOk={() => setTvSettings({ listRefreshOnSwitch: !settings.listRefreshOnSwitch })} />
           <Row phone testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
         </Card>
       </Section>

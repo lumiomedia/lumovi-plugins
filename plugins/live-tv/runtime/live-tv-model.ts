@@ -44,6 +44,7 @@ import {
   getPinnedLiveTvKeys,
   importMissingSources,
   scheduleStaleListRefresh,
+  refreshListOnSwitch,
   __resetStaleListRefreshForTests,
   isLogoFallbackEnabled,
   isForceCatchup,
@@ -238,6 +239,11 @@ function ensureBootstrap(): Promise<void> {
       await migrateStorageV2().catch(() => {})
       await importMissingSources().catch(() => {})
       scheduleStaleListRefresh(undefined, () => getTvSettings().listRefreshHours * 3_600_000)
+      // Uppdatera vid byte (2026-12-13): bara ett byte TILL en enskild lista.
+      onActivePlaylistChanged(() => {
+        const id = getActivePlaylistId()
+        if (id && getTvSettings().listRefreshOnSwitch) void refreshListOnSwitch(id)
+      })
     })()
   }
   return bootstrapPromise
