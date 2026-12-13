@@ -353,6 +353,15 @@ function ensureLogoFallbackSwitchSubscription(): void {
 }
 
 /** Första listan för källan vinner — samma upplösning som logotypswitchen. */
+/** Visa bara favoriter: bara de fästa kanalerna — men aldrig en tom lista
+ *  (inga favoriter i den här listan ger alla kanaler). */
+export function favouritesOnlyChannels<T extends M3uChannel>(channels: T[], pinnedKeys: readonly string[], on: boolean): T[] {
+  if (!on || pinnedKeys.length === 0) return channels
+  const pins = new Set(pinnedKeys)
+  const only = channels.filter((channel) => pins.has(channelKey(channel)))
+  return only.length > 0 ? only : channels
+}
+
 export function curationForSource(source: string): ListCuration | undefined {
   return getLiveTvLists().find((entry) => entry.source === source)?.curation
 }
@@ -799,12 +808,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const { groupOrder, groupCustomOrder, favouritesOnly } = useTvSettings()
   // Visa bara favoriter (inställningen): guide, zapp och hubb ser bara
   // favoriterna — men bara när någon av dem finns i listan, annars blev allt tomt.
-  const shownChannels = useMemo(() => {
-    if (!favouritesOnly || pinnedKeys.length === 0) return channels
-    const pins = new Set(pinnedKeys)
-    const only = channels.filter((channel) => pins.has(channelKey(channel)))
-    return only.length > 0 ? only : channels
-  }, [channels, favouritesOnly, pinnedKeys])
+  const shownChannels = useMemo(() => favouritesOnlyChannels(channels, pinnedKeys, favouritesOnly), [channels, favouritesOnly, pinnedKeys])
   const catchUpChannels = useMemo(() => shownChannels.filter(channelSupportsCatchUp), [shownChannels])
   const groupCounts = useMemo(() => orderedGroups(shownChannels, groupOrder, groupCustomOrder), [shownChannels, groupOrder, groupCustomOrder])
   const groups = useMemo(() => groupCounts.map((g) => g.name), [groupCounts])

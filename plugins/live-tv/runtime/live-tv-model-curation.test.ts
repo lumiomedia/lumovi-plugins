@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetForTests, getPluginMemoryCache, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, updateLiveTvListCuration, type LiveTvList } from './live-tv-data'
-import { __resetLiveTvModelForTests, channelsCacheKey, curationForSource, loadChannelsShared } from './live-tv-model'
+import { __resetLiveTvModelForTests, channelsCacheKey, curationForSource, favouritesOnlyChannels, loadChannelsShared } from './live-tv-model'
+import { channelKey } from './live-tv-data'
 
 const SOURCE = 'http://x/p.m3u'
 const list: LiveTvList = {
@@ -48,5 +49,19 @@ describe('kuratering i modellen', () => {
     expect(getPluginMemoryCache(LIVE_TV_PLUGIN_ID, channelsCacheKey(null))).toBeUndefined()
     const items = await loadChannelsShared(SOURCE)
     expect(items).toHaveLength(2)
+  })
+})
+
+describe('Visa bara favoriter', () => {
+  const chans = ITEMS.map((c) => ({ ...c }))
+  it('av: alla kanaler', () => {
+    expect(favouritesOnlyChannels(chans as never[], ['a::http://x/a'], false)).toHaveLength(2)
+  })
+  it('på: bara favoriterna', () => {
+    const shown = favouritesOnlyChannels(chans as never[], [channelKey(chans[1] as never)], true) as typeof chans
+    expect(shown.map((c) => c.name)).toEqual(['b'])
+  })
+  it('på men ingen favorit i listan: alla, aldrig tomt', () => {
+    expect(favouritesOnlyChannels(chans as never[], ['nope'], true)).toHaveLength(2)
   })
 })
