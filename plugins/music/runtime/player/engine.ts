@@ -231,6 +231,15 @@ export const musicPlayer = {
     a.currentTime = Math.max(0, sec)
     set({ positionSec: a.currentTime })
   },
+  /** Starta en radio: som `play`, men kön märks så att den fylls på. */
+  playRadio(tracks: Track[], contextLabel?: string): void {
+    if (tracks.length === 0) return
+    errorsInARow = 0
+    loadedId = null
+    set({ error: undefined })
+    el()
+    apply({ type: 'playList', tracks, index: 0, contextLabel, radio: true })
+  },
   dispatch(action: QueueAction): void { apply(action) },
   clearError(): void { if (snapshot.error) set({ error: undefined }) },
   /** Stoppa och töm kön (pluginet stängdes av). */

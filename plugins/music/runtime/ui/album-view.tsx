@@ -12,6 +12,7 @@ import { Equalizer } from './music-styles'
 import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
+import { startRadio } from '../player/radio'
 import { useAsync } from './use-async'
 
 export interface AlbumViewProps {
@@ -39,6 +40,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   const queue = usePlayerField((p) => p.queue)
   const isPlaying = usePlayerField((p) => p.playing)
   const [menu, setMenu] = useState<{ title: string; element: HTMLElement | null; actions: TvGlassMenuAction[] } | null>(null)
+  // Radion startar först när servern svarat; ett tomt svar sägs ut i stället för tystnad.
+  const [radioEmpty, setRadioEmpty] = useState(false)
+  const radioOn = (t: Track) => { setRadioEmpty(false); void startRadio(t, mt('radioOf', { title: t.title })).then((ok) => { if (!ok) setRadioEmpty(true) }) }
   const load = useAsync<Loaded>(async () => {
     const src = listSources().find((s) => s.id === sourceId)
     if (!src) throw new Error('Source not found')
@@ -76,6 +80,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
     actions: [
       { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
       { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
+      { key: 'radio', label: mt('startRadio'), run: () => radioOn(t) },
     ],
   })
 
@@ -94,7 +99,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', marginTop: 6 }}>
             <PillButton accent init testId="music-play-all" onPress={() => playFrom(0)}><Icons.Play size={20} />{mt('play')}</PillButton>
             <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
+            {tracks.length > 0 ? <PillButton testId="music-radio" onPress={() => radioOn(tracks[0]!)}>{mt('radio')}</PillButton> : null}
           </div>
+          {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
         </div>
       </div>
 

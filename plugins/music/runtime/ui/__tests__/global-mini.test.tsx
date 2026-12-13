@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __openedBrowsePages, __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, _resetPlayerForTest, getPlayerSnapshot } from '../../player/engine'
@@ -21,6 +21,21 @@ beforeEach(() => {
 afterEach(() => { cleanup(); __setTvModeForTests(false); _setClientFactoryForTest(null); _resetPlayerForTest() })
 
 describe('global mini player', () => {
+  it('keeps a radio topped up for as long as the plugin is on, and stops when it is switched off', async () => {
+    const { startRadio } = await import('../../player/radio')
+    const similar = vi.fn(async (id: string) => (id === '1' ? [track('2')] : [track('3')]))
+    _setClientFactoryForTest(() => fakeClient({ similar }))
+    const view = render(<GlobalMiniPlayer />)
+    await startRadio(track('1'), 'Radio')
+    await waitFor(() => expect(similar).toHaveBeenCalledWith('2', expect.any(Number)))
+    view.unmount()
+    similar.mockClear()
+    await startRadio(track('1'), 'Radio')
+    await new Promise((r) => setTimeout(r, 20))
+    // Only the call that starts the radio: nobody is topping it up any more.
+    expect(similar).toHaveBeenCalledTimes(1)
+  })
+
   it('stays hidden while nothing is queued', () => {
     render(<GlobalMiniPlayer />)
     expect(screen.queryByTestId('music-global-mini')).toBeNull()

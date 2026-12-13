@@ -1,3 +1,4 @@
+import { mountRadioRefill } from '../player/radio'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
@@ -28,6 +29,8 @@ const PHONE_PLACEMENT_CSS = '[data-music-global-mini-phone]{bottom:calc(8px + va
  */
 export function GlobalMiniPlayer() {
   useEffect(() => () => musicPlayer.stop(), [])
+  // Radion fylls på så länge pluginet är på (bootstrapen lever med appen).
+  useEffect(() => mountRadioRefill(), [])
   const isTv = useTvMode()
   const phone = usePhoneViewport() && !isTv
   const pageOpen = useMusicPageOpen()

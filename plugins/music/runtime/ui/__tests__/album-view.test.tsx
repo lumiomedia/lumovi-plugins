@@ -117,6 +117,42 @@ describe('AlbumView', () => {
     })
   })
 
+  describe('radio', () => {
+    it('the Radio button starts a radio on the first song, with songs like it after', async () => {
+      const similar = vi.fn(async () => [track('8'), track('9')])
+      _setClientFactoryForTest(() => fakeClient({ similar }))
+      const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-radio'))
+      await waitFor(() => expect(playRadio).toHaveBeenCalled())
+      expect(playRadio.mock.calls[0]![0].map((t) => t.id)).toEqual(['1', '8', '9'])
+      expect(playRadio.mock.calls[0]![1]).toBe('Radio: Song 1')
+      expect(similar).toHaveBeenCalledWith('1', expect.any(Number))
+    })
+
+    it('says so when the server has no similar songs, and plays nothing', async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-radio'))
+      expect(await screen.findByText('No similar songs found')).toBeTruthy()
+      expect(playRadio).not.toHaveBeenCalled()
+    })
+
+    it('a song\'s menu can start a radio on that song', async () => {
+      _setClientFactoryForTest(() => fakeClient({ similar: async () => [track('9')] }))
+      const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-track-dots-1'))
+      fireEvent.click(await screen.findByText('Start radio'))
+      await waitFor(() => expect(playRadio).toHaveBeenCalled())
+      expect(playRadio.mock.calls[0]![0].map((t) => t.id)).toEqual(['2', '9'])
+    })
+  })
+
   it('playlist loads through playlist()', async () => {
     const client = fakeClient()
     _setClientFactoryForTest(() => client)

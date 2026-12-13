@@ -11,10 +11,13 @@ export interface QueueState {
   repeat: Repeat
   /** "från Kvällsljus" i Spelas nu. */
   contextLabel?: string
+  /** Kön är en radio: den fylls på med liknande låtar (player/radio.ts). */
+  radio?: boolean
 }
 
 export type QueueAction =
-  | { type: 'playList'; tracks: Track[]; index: number; contextLabel?: string }
+  | { type: 'playList'; tracks: Track[]; index: number; contextLabel?: string; radio?: boolean }
+  | { type: 'appendRadio'; tracks: Track[] }
   | { type: 'playNext'; track: Track }
   | { type: 'enqueue'; track: Track }
   | { type: 'next' }
@@ -25,6 +28,8 @@ export type QueueAction =
   | { type: 'toggleShuffle' }
   | { type: 'cycleRepeat' }
   | { type: 'clear' }
+
+const keyOf = (t: Track) => `${t.sourceId}:${t.id}`
 
 export const EMPTY_QUEUE: QueueState = { current: null, upNext: [], history: [], shuffle: false, repeat: 'off' }
 
@@ -60,7 +65,20 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
         upNext: s.shuffle ? shuffled(rest, rng) : rest,
         history: a.tracks.slice(0, index),
         contextLabel: a.contextLabel,
+        radio: a.radio === true ? true : undefined,
       }
+    }
+    case 'appendRadio': {
+      if (!s.radio) return s
+      // Aldrig en låt som redan spelas, väntar eller har spelats i den här radion.
+      const seen = new Set([...(s.current ? [s.current] : []), ...s.upNext, ...s.history].map(keyOf))
+      const fresh: Track[] = []
+      for (const t of a.tracks) {
+        if (seen.has(keyOf(t))) continue
+        seen.add(keyOf(t))
+        fresh.push(t)
+      }
+      return fresh.length > 0 ? { ...s, upNext: [...s.upNext, ...fresh] } : s
     }
     case 'playNext':
       return s.current ? { ...s, upNext: [a.track, ...s.upNext] } : { ...s, current: a.track }
@@ -91,6 +109,6 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
     case 'cycleRepeat':
       return { ...s, repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }
     case 'clear':
-      return { ...s, current: null, upNext: [], history: [], contextLabel: undefined }
+      return { ...s, current: null, upNext: [], history: [], contextLabel: undefined, radio: undefined }
   }
 }
