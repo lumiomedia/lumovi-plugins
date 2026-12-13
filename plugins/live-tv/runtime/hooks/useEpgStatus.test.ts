@@ -11,6 +11,7 @@ vi.mock('../index-client', () => ({
 import { epgStatus, refreshEpg, waitForJob } from '../index-client'
 import { EPG_REFRESHED_EVENT, LIVE_TV_PLUGIN_ID, type LiveTvList } from '../live-tv-data'
 import { useEpgStatus } from './useEpgStatus'
+import { noteBusyEpgJob, __resetEpgGuideFlagsForTests } from '../epg-guide-flags'
 
 const list: LiveTvList = {
   id: 'l1',
@@ -36,6 +37,7 @@ const status = {
 
 beforeEach(() => {
   __resetForTests()
+  __resetEpgGuideFlagsForTests()
   writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
   vi.mocked(epgStatus).mockReset()
   vi.mocked(epgStatus).mockResolvedValue(status)
@@ -52,6 +54,26 @@ describe('useEpgStatus', () => {
     // Butiken är GLOBAL — ett lager för alla list-id.
     expect(epgStatus).toHaveBeenCalledWith('global')
     expect(result.current.urls).toEqual(['http://panel/epg.xml'])
+  })
+
+  it('appen var upptagen (busy): en egen tvingad hämtning till efter jobbet', async () => {
+    const { result } = renderHook(() => useEpgStatus())
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    noteBusyEpgJob('job-1')
+    await act(async () => { await result.current.refresh() })
+    expect(refreshEpg).toHaveBeenCalledTimes(2)
+  })
+
+  it('ett nytt hämtval under pågående hämtning köar en till; ett vanligt tryck gör det inte', async () => {
+    let release: () => void = () => {}
+    vi.mocked(waitForJob).mockImplementationOnce(() => new Promise((r) => { release = () => r({ state: 'done', received: 0 } as never) }))
+    const { result } = renderHook(() => useEpgStatus())
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    let first: Promise<void> = Promise.resolve()
+    act(() => { first = result.current.refresh() })
+    await act(async () => { await result.current.refresh({ queue: true }) })
+    await act(async () => { release(); await first })
+    await waitFor(() => expect(refreshEpg).toHaveBeenCalledTimes(2))
   })
 
   it('refresh kör refreshEpg + waitForJob och läser om', async () => {

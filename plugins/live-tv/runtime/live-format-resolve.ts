@@ -128,6 +128,15 @@ function saveFormat(url: string, format: SavedFormat): void {
   writePluginJson(LIVE_TV_PLUGIN_ID, FORMAT_FALLBACKS_KEY, all)
 }
 
+function forgetFormat(url: string): void {
+  const key = channelFormatKey(url)
+  if (!key) return
+  const all = savedFormats()
+  if (!(key in all)) return
+  delete all[key]
+  writePluginJson(LIVE_TV_PLUGIN_ID, FORMAT_FALLBACKS_KEY, all)
+}
+
 /**
  * Ska ett TS som inte startade provas som HLS? Bara direktvägen (försök 0),
  * bara Xtream-kanaler på Auto vars konto inte uttryckligen saknar `m3u8`,
@@ -205,10 +214,15 @@ export function redactLiveUrl(url: string): string {
  */
 export function fallBackToTs(originalUrl: string, reason: string, opts: { wholeAccount?: boolean } = {}): void {
   markHlsFailed(originalUrl)
-  if (liveUrlContext(originalUrl).format === 'auto') saveFormat(originalUrl, 'ts')
+  // HLS provades för att TS redan föll: båda formaten föll — kanalen är
+  // nere, inte formatet. Inget sparas (det sparade tas bort) och kontot
+  // pekas inte ut, annars fick alla kanaler på kontot TS för en död kanal.
+  const bothFailed = tsFailedThisSession.has(originalUrl)
+  if (bothFailed) forgetFormat(originalUrl)
+  else if (liveUrlContext(originalUrl).format === 'auto') saveFormat(originalUrl, 'ts')
   // HLS spelade aldrig på kontot: nästa kanal på samma konto ska inte gå
   // igenom samma väntan innan den också hamnar på TS.
-  if (opts.wholeAccount) {
+  if (opts.wholeAccount && !bothFailed) {
     const key = accountKeyOf(originalUrl)
     if (key) hlsBrokenAccounts.add(key)
   }

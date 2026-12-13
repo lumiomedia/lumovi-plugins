@@ -227,6 +227,17 @@ describe('liveformatet mot lagringen', () => {
     expect(shouldTryHlsAfterTsFailure(TS, TS, 0)).toBe(false)
   })
 
+  it('död kanal (TS föll, sedan HLS): inget sparas och kontot pekas inte ut', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [xtreamList()])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login()])
+    fallBackToHls(TS, 'load-failed')
+    fallBackToTs(TS, 'no-start', { wholeAccount: true })
+    expect(savedFormatFor(TS)).toBeNull()
+    // En annan kanal på samma konto får fortfarande prova HLS.
+    const other = 'http://tv.kkz.test:8080/live/u/p/9000.ts'
+    expect(shouldTryHlsAfterTsFailure(other, other, 0)).toBe(true)
+  })
+
   it('ett uttryckligt format på listan rör inte reserven', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [xtreamList({ liveFormat: 'ts' })])
     writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login()])

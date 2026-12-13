@@ -12,7 +12,7 @@ import { getEpgLinks, hasEpgLinks, hostKeyFor, remapToRequested, type EpgLinks }
 import { channelEpgShiftMs, epgShiftMs, getChannelEpgShifts, groupKeysByShift, shiftTimes } from './epg-shift'
 import type { M3uChannel } from './live-tv-data'
 import { profileSourcesParam } from './profile-sources'
-import { epgGuideFlags } from './epg-guide-flags'
+import { epgGuideFlags, noteBusyEpgJob } from './epg-guide-flags'
 import type { EpgProgramme, NowNextLater } from './epg/types'
 
 export interface IndexChannel extends M3uChannel {
@@ -320,7 +320,8 @@ export async function refreshEpg(
   /** Guidehistorik i dygn (tv-settings-store `guideHistoryDays`). Äldre appar ignorerar fältet. */
   historyDays?: number,
 ): Promise<string> {
-  const data = await postJson<{ job: string }>('/api/live-tv/epg/refresh', { listId, urls, sources, force, ...(historyDays !== undefined ? { historyDays } : {}), ...epgGuideFlags() })
+  const data = await postJson<{ job: string; busy?: boolean }>('/api/live-tv/epg/refresh', { listId, urls, sources, force, ...(historyDays !== undefined ? { historyDays } : {}), ...epgGuideFlags() })
+  if (data.busy) noteBusyEpgJob(data.job)
   return data.job
 }
 

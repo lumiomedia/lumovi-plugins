@@ -1198,7 +1198,7 @@ export function EpgTab({ lists, nav, tt, locale, phone = false }: { lists: LiveT
   const setGuideFlag = (flags: { skipDescriptions?: boolean; idOnlyMatch?: boolean }) => {
     setTvSettings(flags)
     setEpgGuideFlags(flags)
-    if (statusUrls.length > 0) void refresh()
+    if (statusUrls.length > 0) void refresh({ queue: true })
   }
   /* SPELLISTANS EGEN ADRESS VISAS OCKSÅ (Jerry 2026-09-22: "klickade på epg
      source ... men den är tom").

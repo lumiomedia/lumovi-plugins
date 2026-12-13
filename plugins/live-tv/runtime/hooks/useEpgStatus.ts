@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls, getLiveTvLists, onLiveTvListsChanged, EPG_REFRESHED_EVENT } from '../live-tv-data'
 import { clearEpg, epgStatus, refreshEpg, waitForJob, type EpgStatus } from '../index-client'
-import { guideFlagsFrom, setEpgGuideFlags } from '../epg-guide-flags'
+import { guideFlagsFrom, setEpgGuideFlags, wasBusyEpgJob } from '../epg-guide-flags'
 import { getTvSettings } from '../tv/tv-settings-store'
 
 /**
@@ -33,7 +33,7 @@ export function useEpgStatus(): {
   status: EpgStatus | null
   urls: string[]
   refreshing: boolean
-  refresh: () => Promise<void>
+  refresh: (opts?: { queue?: boolean }) => Promise<void>
   reload: () => Promise<void>
   clear: () => Promise<void>
 } {
@@ -85,8 +85,12 @@ export function useEpgStatus(): {
     return () => { cancelled = true }
   }, [urlsKey, readStatus])
 
-  const refresh = useCallback(async () => {
-    if (refreshingRef.current) return
+  // Ett nytt hämtval medan en hämtning pågår (`queue`): en till hämtning
+  // när den är klar, så valet alltid kommer med. Ett vanligt andra tryck
+  // startar däremot ingen andra hämtning.
+  const againRef = useRef(false)
+  const refresh = useCallback(async (opts?: { queue?: boolean }): Promise<void> => {
+    if (refreshingRef.current) { if (opts?.queue === true) againRef.current = true; return }
     refreshingRef.current = true
     setRefreshing(true)
     // Lyckad hämtning: signalen nedan får hookens egen lyssnare att läsa om.
@@ -100,6 +104,12 @@ export function useEpgStatus(): {
       const urls = getAllLiveTvEpgUrls(current)
       const job = await (historyDays > 0 ? refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true, historyDays) : refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true))
       await waitForJob(job)
+      // Appen höll redan på (bakgrundshämtningen): den körde med de gamla
+      // valen — en egen, tvingad hämtning till.
+      if (wasBusyEpgJob(job)) {
+        const again = await (historyDays > 0 ? refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true, historyDays) : refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true))
+        await waitForJob(again)
+      }
       // Samma signal som bakgrundshämtningen: guidens cache och övriga vyer
       // läser om (annars "ingen tablå" i upp till fem minuter).
       try { window.dispatchEvent(new Event(EPG_REFRESHED_EVENT)); announced = true } catch { /* ingen DOM */ }
@@ -110,6 +120,7 @@ export function useEpgStatus(): {
       if (!announced) setStatus(await readStatus())
       refreshingRef.current = false
       setRefreshing(false)
+      if (againRef.current) { againRef.current = false; void refresh({ queue: true }) }
     }
   }, [readStatus])
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { guideFlagsFrom, setEpgGuideFlags, __resetEpgGuideFlagsForTests } from './epg-guide-flags'
+import { guideFlagsFrom, setEpgGuideFlags, wasBusyEpgJob, __resetEpgGuideFlagsForTests } from './epg-guide-flags'
 import {
   queryChannels,
   loadAllChannels,
@@ -267,6 +267,20 @@ describe('refreshEpg', () => {
     await refreshEpg('list1', ['https://x/epg.xml'], ['src1'], false)
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).skipDescriptions).toBe(false)
     __resetEpgGuideFlagsForTests()
+  })
+  it('flaggsynken: ett val som skickats som på skickas som av när inställningen slagits av', () => {
+    __resetEpgGuideFlagsForTests()
+    expect(guideFlagsFrom({ skipDescriptions: false, idOnlyMatch: false })).toEqual({})
+    setEpgGuideFlags(guideFlagsFrom({ skipDescriptions: true, idOnlyMatch: false }))
+    expect(guideFlagsFrom({ skipDescriptions: false, idOnlyMatch: false })).toEqual({ skipDescriptions: false })
+    __resetEpgGuideFlagsForTests()
+  })
+  it('appens busy-svar minns för jobbet', async () => {
+    const fetchMock = mockFetch()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ job: 'j-busy', busy: true }))
+    const job = await refreshEpg('list1', ['https://x/epg.xml'], ['src1'], true)
+    expect(wasBusyEpgJob(job)).toBe(true)
+    expect(wasBusyEpgJob(job)).toBe(false)
   })
   it('clearEpg postar listans id och svarar om något fanns', async () => {
     const fetchMock = mockFetch()
