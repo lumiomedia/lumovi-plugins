@@ -112,6 +112,15 @@ function keepDaysConfirmText(tt: TT, pending: { days: number; count: number }): 
     : tt('recordKeepDaysConfirmMany', { n: pending.count, days: pending.days })
 }
 
+/** Radera äldsta (app 2026-12-13); null = äldre app utan valet, raden döljs. */
+function deleteOldestOf(list: { deleteOldest?: boolean } | null | undefined): boolean | null {
+  return typeof list?.deleteOldest === 'boolean' ? list.deleteOldest : null
+}
+
+function saveDeleteOldest(list: RecordingList | null | undefined, keepFreeGb: number, deleteOldest: boolean): void {
+  void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, deleteOldest })
+}
+
 /** Äldre appar saknar autoradering (ingen keepDays i listan): raden döljs. */
 function keepDaysOf(list: { keepDays?: number } | null | undefined): number | null {
   return typeof list?.keepDays === 'number' ? list.keepDays : null
@@ -172,6 +181,9 @@ export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSet
           value={String(keepDaysOf(list))}
           onChange={(key) => keepDays.request(Number(key))}
         />
+      )}
+      {deleteOldestOf(list) === null ? null : (
+        <LtToggleRow first={false} testId="lt-record-delete-oldest" label={tt('settingRecordDeleteOldest')} desc={tt('settingRecordDeleteOldestHint')} checked={deleteOldestOf(list) === true} onChange={(on) => saveDeleteOldest(list, keepFreeGb, on)} />
       )}
       {keepDays.pending ? (
         <LtConfirm
@@ -253,6 +265,9 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
           {keepDaysOf(list) === null ? null : (
             <Row phone={phone} testId="setting-recordKeepDays" label={tt('settingRecordKeepDays')} right={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => keepDays.request(nextRecordKeepDays(keepDaysOf(list) ?? 0))} />
           )}
+          {deleteOldestOf(list) === null ? null : (
+            <Row phone={phone} testId="setting-recordDeleteOldest" label={tt('settingRecordDeleteOldest')} right={<Toggle on={deleteOldestOf(list) === true} />} onOk={() => saveDeleteOldest(list, keepFreeGb, deleteOldestOf(list) !== true)} />
+          )}
           <Row phone={phone} testId="setting-recordFreeSpace" label={tt('settingRecordFreeSpace')} right={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} onOk={() => {}} />
         </>
       )}
@@ -305,6 +320,9 @@ export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSett
           <TvRow testId="tv-record-keep-free" label={tt('settingRecordKeepFree')} hint={tt('settingRecordKeepFreeHint')} value={tt('gigabytes', { gb: keepFreeGb })} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: nextKeepFree(keepFreeGb) }) }} />
           {keepDaysOf(list) === null ? null : (
             <TvRow testId="tv-record-keep-days" label={tt('settingRecordKeepDays')} hint={tt('settingRecordKeepDaysHint')} value={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => keepDays.request(nextRecordKeepDays(keepDaysOf(list) ?? 0))} />
+          )}
+          {deleteOldestOf(list) === null ? null : (
+            <TvRow testId="tv-record-delete-oldest" label={tt('settingRecordDeleteOldest')} hint={tt('settingRecordDeleteOldestHint')} toggle={deleteOldestOf(list) === true} onToggle={(on) => saveDeleteOldest(list, keepFreeGb, on)} />
           )}
           <TvRow testId="tv-record-free-space" label={tt('settingRecordFreeSpace')} value={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} valueTone="muted" />
         </>

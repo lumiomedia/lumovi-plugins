@@ -55,6 +55,8 @@ export interface RecordingList {
   keepFreeBytes: number
   /** Autoradering i dagar (0 = aldrig). Saknas från äldre appar. */
   keepDays?: number
+  /** Radera äldsta när utrymmet tar slut (app 2026-12-13). Saknas från äldre appar. */
+  deleteOldest?: boolean
 }
 
 export interface ScheduleBody {
@@ -129,7 +131,7 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({ method, head
 
 export async function listRecordings(): Promise<RecordingList> {
   const list = await request<RecordingList>(`${RECORD_API}/list`)
-  return { recordings: Array.isArray(list?.recordings) ? list.recordings : [], folder: list?.folder ?? null, freeBytes: typeof list?.freeBytes === 'number' ? list.freeBytes : null, keepFreeBytes: typeof list?.keepFreeBytes === 'number' ? list.keepFreeBytes : 0, ...(typeof list?.keepDays === 'number' ? { keepDays: list.keepDays } : {}) }
+  return { recordings: Array.isArray(list?.recordings) ? list.recordings : [], folder: list?.folder ?? null, freeBytes: typeof list?.freeBytes === 'number' ? list.freeBytes : null, keepFreeBytes: typeof list?.keepFreeBytes === 'number' ? list.keepFreeBytes : 0, ...(typeof list?.keepDays === 'number' ? { keepDays: list.keepDays } : {}), ...(typeof list?.deleteOldest === 'boolean' ? { deleteOldest: list.deleteOldest } : {}) }
 }
 
 /**
@@ -166,9 +168,10 @@ export async function deleteRecording(id: string): Promise<void> {
 }
 
 /** `keepDays` skickas bara när den ändras: utan den behåller appen sitt val. */
-export async function saveRecordSettings(s: { folder?: string | null; keepFreeGb: number; keepDays?: number }): Promise<void> {
+export async function saveRecordSettings(s: { folder?: string | null; keepFreeGb: number; keepDays?: number; deleteOldest?: boolean }): Promise<void> {
   const body: Record<string, unknown> = { folder: s.folder ?? null, keepFreeGb: s.keepFreeGb }
   if (typeof s.keepDays === 'number') body.keepDays = s.keepDays
+  if (typeof s.deleteOldest === 'boolean') body.deleteOldest = s.deleteOldest
   await request<unknown>(`${RECORD_API}/settings`, jsonInit('POST', body))
   void refreshRecordings({ afterWrite: true })
 }

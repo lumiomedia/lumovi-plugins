@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 vi.mock('@/lib/plugin-sdk', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/plugin-sdk')
   return { ...actual, isAndroidTauriEnv: false }
@@ -93,6 +93,35 @@ describe('Radera inspelningar efter N dagar', () => {
     fireEvent.click(screen.getByTestId('lt-record-keep-free-5'))
     await vi.waitFor(() => expect(posts.length).toBe(1))
     expect(posts[0]).toEqual({ folder: '/r', keepFreeGb: 5 })
+  })
+})
+
+describe('Radera äldsta när utrymmet tar slut (2026-12-13)', () => {
+  const stub = (posts: Record<string, unknown>[], extra: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') posts.push(JSON.parse(String(init.body)))
+    return new Response(JSON.stringify({ recordings: [], folder: '/r', freeBytes: 5, keepFreeBytes: 2_000_000_000, keepDays: 0, ...extra }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }))
+
+  it('finns på alla tre ytorna och skickar bara deleteOldest', async () => {
+    const posts: Record<string, unknown>[] = []
+    stub(posts, { deleteOldest: false })
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    const row = await screen.findByTestId('lt-record-delete-oldest')
+    fireEvent.click(within(row).getByRole('switch'))
+    await vi.waitFor(() => expect(posts).toContainEqual({ folder: '/r', keepFreeGb: 2, deleteOldest: true }))
+    cleanup()
+    render(<RecordingSettingsRows settings={getTvSettings()} tt={tt} phone onOpen={() => {}} />)
+    expect(await screen.findByTestId('setting-recordDeleteOldest')).toHaveTextContent('Delete oldest when space runs out')
+    cleanup()
+    render(<RecordingSettingsTvRows tvSettings={getTvSettings()} tt={tt} />)
+    expect(await screen.findByTestId('tv-record-delete-oldest')).toBeTruthy()
+  })
+
+  it('en äldre app (utan deleteOldest i listan) får ingen rad', async () => {
+    stub([], {})
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    await screen.findByTestId('lt-record-keep-days')
+    expect(screen.queryByTestId('lt-record-delete-oldest')).toBeNull()
   })
 })
 
