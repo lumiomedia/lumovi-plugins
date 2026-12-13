@@ -9,6 +9,7 @@ import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
 import { getChannelOverrides, setChannelName, setChannelNumber } from '../channel-overrides'
 import { getChannelEpgShifts, setChannelEpgShift } from '../epg-shift'
+import { epgLinkFor, setEpgLink } from '../epg-link'
 import { LiveTvTvShell } from './tv-shell'
 
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -161,3 +162,46 @@ describe('guidens tid per kanal (2026-12-13)', () => {
   })
 })
 
+
+describe('guide för kanalen (2026-12-13)', () => {
+  const plus = ch('TV4 +1 HD')
+  const orig = ch('TV4 HD')
+  const other = ch('SVT1')
+  beforeEach(() => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [{ ...list, channels: [plus, orig, other] }])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [channelKey(plus), channelKey(orig)])
+    seedLiveTvIndex()
+  })
+  afterEach(() => setEpgLink(channelKey(plus), { kind: 'auto' }))
+  const openPicker = async () => {
+    mount({ view: 'favs' })
+    await waitFor(() => expect(screen.getAllByTestId('fav-card')).toHaveLength(2))
+    holdFirstCard()
+    fireEvent.click(await screen.findByText('Guide for this channel'))
+    return screen.findByTestId('channel-epg-link-picker')
+  }
+
+  it('föreslår kanaler med liknande namn; ett val kopplar guiden', async () => {
+    await openPicker()
+    expect(screen.queryByTestId(`channel-epg-link-ch-${channelKey(other)}`)).toBeNull()
+    expect(screen.getByTestId('channel-epg-link-auto')).toHaveTextContent('✓')
+    fireEvent.click(screen.getByTestId(`channel-epg-link-ch-${channelKey(orig)}`))
+    expect(epgLinkFor(channelKey(plus))).toEqual({ kind: 'channel', key: channelKey(orig) })
+    await waitFor(() => expect(screen.queryByTestId('channel-epg-link-picker')).toBeNull())
+  })
+
+  it('Ingen guide sparas', async () => {
+    await openPicker()
+    fireEvent.click(screen.getByTestId('channel-epg-link-none'))
+    expect(epgLinkFor(channelKey(plus))).toEqual({ kind: 'none' })
+  })
+
+  it('Inställningar → Innehåll listar kopplade kanaler; raden återställer', async () => {
+    setEpgLink(channelKey(plus), { kind: 'channel', key: channelKey(orig) })
+    mount({ view: 'settings', tab: 'content' })
+    const row = await screen.findByTestId(`guided-channel-${channelKey(plus)}`)
+    expect(row).toHaveTextContent('Guide from TV4 HD')
+    fireEvent.click(row)
+    expect(epgLinkFor(channelKey(plus))).toEqual({ kind: 'auto' })
+  })
+})

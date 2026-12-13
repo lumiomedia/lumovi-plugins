@@ -16,6 +16,7 @@
 
 import { epgNow, epgNowForKeys } from '../index-client'
 import { channelEpgShiftSignature, getEpgShiftMinutes } from '../epg-shift'
+import { epgLinkSignature } from '../epg-link'
 import { epgStoreId } from './store-id'
 import type { NowNextLater } from './types'
 
@@ -44,7 +45,7 @@ const inflight = new Map<string, Promise<NowSnapshot>>()
 
 function snapshotKey(listId: string, source: string | null): string {
   // Kanalernas egna förskjutningar i nyckeln också: ändras en gäller inga gamla svar.
-  return `${epgStoreId(listId)}|${source ?? ''}|${getEpgShiftMinutes()}|${channelEpgShiftSignature()}`
+  return `${epgStoreId(listId)}|${source ?? ''}|${getEpgShiftMinutes()}|${channelEpgShiftSignature()}|${epgLinkSignature()}`
 }
 
 /**

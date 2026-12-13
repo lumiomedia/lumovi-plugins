@@ -45,6 +45,7 @@ import { hasVodIndex, markVodHomeRedirect, shouldRedirectToVodHome, vodHiddenFor
 import { MobileSheet } from './mobile/mobile-sheet'
 import { PickerPanel } from './picker-panel'
 import { formatEpgShift, getChannelEpgShifts, setChannelEpgShift } from '../epg-shift'
+import { epgLinkFor, epgLinkSuggestions, setEpgLink, type EpgLinkChoice } from '../epg-link'
 import { shellToastStyle } from './shell-toast'
 
 /**
@@ -326,6 +327,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
   // Guidens tid för EN kanal (epg-shift.ts): hållmenyn öppnar väljaren.
   const [epgShiftFor, setEpgShiftFor] = useState<{ key: string; name: string; element: HTMLElement } | null>(null)
+  // Guide för kanalen (epg-link.ts): `query` är en sökning i stället för kanalens eget namn.
+  const [epgLinkTarget, setEpgLinkTarget] = useState<{ key: string; name: string; element: HTMLElement; query?: string } | null>(null)
   const [zapDigits, setZapDigits] = useState('')
   const [toastText, setToastText] = useState<string | null>(null)
   const layersRef = useRef<Array<() => void>>([])
@@ -642,6 +645,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
             ]
           : []),
         { key: 'epg-shift', label: tt('menuChannelEpgShift'), run: () => setEpgShiftFor({ key, name: channel.name, element }) },
+        { key: 'epg-link', label: tt('menuChannelGuide'), run: () => setEpgLinkTarget({ key, name: channel.name, element }) },
         { key: 'hide', label: tt('menuHideChannel'), run: () => { setChannelHidden(key, true); toast(tt('channelHiddenToast', { name: channel.name })) } },
         ...(pinSupportAvailable() && activeProfileHasPin()
           ? [{ key: 'lock', label: locked ? tt('menuUnlock') : tt('menuLock'), run: () => requestLockToggle(channel) }]
@@ -1179,6 +1183,49 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
                     {min === current ? <span style={{ color: TV.acc }}>✓</span> : null}
                   </div>
                 ))}
+              </div>
+            )}
+          />
+        )
+      })() : null}
+      {epgLinkTarget ? (() => {
+        const current = epgLinkFor(epgLinkTarget.key)
+        const all = model.channels.map((c) => ({ key: channelKey(c), name: c.name }))
+        const suggestions = epgLinkSuggestions(epgLinkTarget.key, epgLinkTarget.query ?? epgLinkTarget.name, all)
+        const linked = current.kind === 'channel' && !suggestions.some((c) => c.key === current.key)
+          ? [all.find((c) => c.key === current.key) ?? { key: current.key, name: current.key.slice(0, Math.max(0, current.key.lastIndexOf('::'))) || current.key }]
+          : []
+        const isCurrent = (choice: EpgLinkChoice) => choice.kind === current.kind && (choice.kind !== 'channel' || (current.kind === 'channel' && choice.key === current.key))
+        const rowStyle = (on: boolean) => ({ minHeight: phone ? 48 : dp(56), padding: phone ? '0 14px' : `0 ${dp(18)}px`, borderRadius: phone ? 0 : dp(10), background: on ? TV.s06 : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: phone ? 10 : dp(12), fontSize: phone ? 15 : dp(19), cursor: 'pointer' } as const)
+        const choices: { id: string; label: string; choice: EpgLinkChoice }[] = [
+          { id: 'auto', label: tt('channelGuideAuto'), choice: { kind: 'auto' } },
+          { id: 'none', label: tt('channelGuideNone'), choice: { kind: 'none' } },
+          ...[...linked, ...suggestions].map((c) => ({ id: `ch-${c.key}`, label: c.name, choice: { kind: 'channel', key: c.key } as EpgLinkChoice })),
+        ]
+        return (
+          <PickerPanel
+            nav={{ pushLayer }}
+            title={`${tt('menuChannelGuide')} · ${epgLinkTarget.name}`}
+            testId="channel-epg-link-picker"
+            opener={epgLinkTarget.element}
+            chips={<div style={{ fontSize: phone ? 14 : dp(17), color: TV.muted, lineHeight: 1.4 }}>{tt('channelGuideHint')}</div>}
+            onClose={() => setEpgLinkTarget(null)}
+            rows={(close) => (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(6) }}>
+                {keyboardRef.current.available ? (
+                  <div data-testid="channel-epg-link-search" {...station(() => keyboardRef.current.ask(tt('channelGuideSearch'), epgLinkTarget.query ?? '', (value) => setEpgLinkTarget((t) => (t ? { ...t, query: value.trim() || undefined } : t))))} style={{ ...rowStyle(false), color: TV.muted }}>
+                    <span>{epgLinkTarget.query ? `${tt('channelGuideSearch')} ${epgLinkTarget.query}` : tt('channelGuideSearch')}</span>
+                  </div>
+                ) : null}
+                {choices.map(({ id, label, choice }) => {
+                  const on = isCurrent(choice)
+                  return (
+                    <div key={id} data-testid={`channel-epg-link-${id}`} {...station(() => { setEpgLink(epgLinkTarget.key, choice); close() })} {...(on ? { 'data-init': '' } : {})} style={rowStyle(on)}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                      {on ? <span style={{ color: TV.acc }}>✓</span> : null}
+                    </div>
+                  )
+                })}
               </div>
             )}
           />

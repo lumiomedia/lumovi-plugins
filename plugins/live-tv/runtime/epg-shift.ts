@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { onPluginStorageChanged, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from './live-tv-data'
+import { epgLinkSignature, onEpgLinksChanged } from './epg-link'
 
 /**
  * FÖRSKJUT TABLÅN. Många IPTV-leverantörer märker tablåns tider med fel zon
@@ -78,13 +79,15 @@ export function useChannelEpgShifts(): Record<string, number> {
  * förskjutning först när guiden monterades om).
  */
 export function useEpgShiftSignature(): string {
-  const read = () => `${getEpgShiftMinutes()}|${channelEpgShiftSignature()}`
+  // Guidekopplingarna (epg-link.ts) ingår: en ny koppling ska synas direkt.
+  const read = () => `${getEpgShiftMinutes()}|${channelEpgShiftSignature()}|${epgLinkSignature()}`
   const [value, setValue] = useState(read)
   useEffect(() => {
     const update = () => setValue(read())
     const offGlobal = onPluginStorageChanged(LIVE_TV_PLUGIN_ID, KEY, update)
     const offChannel = onPluginStorageChanged(LIVE_TV_PLUGIN_ID, CHANNEL_KEY, update)
-    return () => { offGlobal(); offChannel() }
+    const offLinks = onEpgLinksChanged(update)
+    return () => { offGlobal(); offChannel(); offLinks() }
   }, [])
   return value
 }
