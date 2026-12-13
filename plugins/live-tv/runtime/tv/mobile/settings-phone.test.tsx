@@ -73,6 +73,17 @@ describe('Inställningar på telefon', () => {
     fireEvent.click(row)
     expect(getTvSettings().historyLimit).toBe(30)
   })
+  it('Spellistor uppdateras: rad som växlar intervall, Av sist (2026-12-13)', async () => {
+    mountPhone({ view: 'settings' })
+    const row = await screen.findByTestId('setting-listRefresh')
+    expect(row).toHaveTextContent('Update playlists')
+    expect(row).toHaveTextContent('Every 24 h')
+    fireEvent.click(row)
+    expect(getTvSettings().listRefreshHours).toBe(48)
+    fireEvent.click(row)
+    expect(getTvSettings().listRefreshHours).toBe(0)
+    expect(row).toHaveTextContent('Off')
+  })
   it('Kanalordning finns på telefonen och växlar (2026-12-13)', async () => {
     mountPhone({ view: 'settings' })
     const row = await screen.findByTestId('setting-channelSort')

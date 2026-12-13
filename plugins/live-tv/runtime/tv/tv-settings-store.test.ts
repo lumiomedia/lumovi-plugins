@@ -3,7 +3,7 @@ import { BUILTIN_HUB_ROWS } from './hub-rows'
 import { DEFAULT_REMOTE_BINDINGS } from './remote-keys'
 import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from '../live-tv-data'
-import { FALLBACK_AFTER_OPTIONS, nextFallbackAfter, TV_SETTINGS_KEY, getTvSettings, setTvSettings, getGuideMode, setGuideMode, getActivePlaylistId, setActivePlaylistId, nextRecordEndLate, nextRecordStartEarly, recordMargins } from './tv-settings-store'
+import { FALLBACK_AFTER_OPTIONS, nextFallbackAfter, TV_SETTINGS_KEY, getTvSettings, setTvSettings, getGuideMode, setGuideMode, getActivePlaylistId, setActivePlaylistId, nextRecordEndLate, nextRecordStartEarly, recordMargins, nextListRefreshHours } from './tv-settings-store'
 
 beforeEach(() => __resetForTests())
 
@@ -25,6 +25,7 @@ describe('tv-settings-store', () => {
       tidyNames: true,
       pinForSettings: false,
       historyLimit: 20,
+      listRefreshHours: 24,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
@@ -77,6 +78,16 @@ describe('tv-settings-store', () => {
     expect(nextFallbackAfter(15)).toBe(0)
     expect(nextFallbackAfter(0)).toBe(3)
   })
+  it('spellistornas uppdateringsintervall: 24 h som standard, går runt 6 → 12 → 24 → 48 → Av, ogiltigt faller tillbaka', () => {
+    expect(nextListRefreshHours(6)).toBe(12)
+    expect(nextListRefreshHours(48)).toBe(0)
+    expect(nextListRefreshHours(0)).toBe(6)
+    setTvSettings({ listRefreshHours: 6 })
+    expect(getTvSettings().listRefreshHours).toBe(6)
+    setTvSettings({ listRefreshHours: 7 as never })
+    expect(getTvSettings().listRefreshHours).toBe(24)
+  })
+
   it('gruppordningen: spellistans ordning som standard, sparas, ogiltigt faller tillbaka', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, TV_SETTINGS_KEY, { numericZap: false })
     expect(getTvSettings().groupOrder).toBe('playlist')

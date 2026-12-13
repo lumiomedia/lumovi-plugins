@@ -96,6 +96,14 @@ describe('TV-sidan (handoff §4.2)', () => {
     fireEvent.click(screen.getByTestId('tv-history-limit'))
     expect(getTvSettings().historyLimit).toBe(10)
   })
+  it('Uppdatera spellistor växlar intervall (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('tv-list-refresh')
+    expect(row).toHaveTextContent('Update playlists')
+    expect(row).toHaveTextContent('Every 24 h')
+    fireEvent.click(row)
+    expect(getTvSettings().listRefreshHours).toBe(48)
+  })
   it('Kanalordning växlar Spellistans ordning → A–Z → Nummer → Nyast → Mest sedd (2026-12-13)', () => {
     render(<LiveTvSettingsSection />)
     const row = screen.getByTestId('tv-channel-sort')

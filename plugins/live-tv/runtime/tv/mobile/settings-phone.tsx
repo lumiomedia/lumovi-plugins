@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
-import { nextFallbackAfter, nextHistoryLimit, setGuideMode, setTvSettings, useGuideMode } from '../tv-settings-store'
+import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, setGuideMode, setTvSettings, useGuideMode } from '../tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, HelpTab, ParentalTab, PhoneCaret, PlaylistsTab, Row } from '../settings-tabs'
 import { hubText } from '../../hub-strings'
 import { ChannelOverridesSection } from '../channel-overrides-settings'
@@ -127,6 +127,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           <Row phone testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
           <ToggleRow testId="setting-tidyNames" label={tt('settingTidyNames')} on={settings.tidyNames} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
           <Row phone testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
+          <Row phone testId="setting-listRefresh" label={tt('settingListRefresh')} right={settings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: settings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(settings.listRefreshHours) })} />
           <Row phone testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
         </Card>
       </Section>

@@ -1202,35 +1202,60 @@ export async function importList(
  */
 export const LIST_REFRESH_AFTER_MS = 24 * 3_600_000
 const LIST_REFRESH_DELAY_MS = 60_000
+/**
+ * INTERVALL (2026-12-13): åldersgränsen kommer från inställningen
+ * (`afterMs`, 0 = av), och en box som står på i dagar kollar igen varje
+ * timme — en kontroll utan gammal lista hämtar ingenting.
+ */
+const LIST_REFRESH_RECHECK_MS = 3_600_000
 let staleRefreshScheduled = false
+let staleRefreshTimers: number[] = []
+let staleRefreshRunning = false
 
-export function staleLists(lists: readonly LiveTvList[], now: number): LiveTvList[] {
+export function staleLists(lists: readonly LiveTvList[], now: number, afterMs = LIST_REFRESH_AFTER_MS): LiveTvList[] {
+  if (!(afterMs > 0)) return []
   return lists.filter((list) => {
     if ((list.kind !== 'xtream' && list.kind !== 'm3u') || !list.source || !list.fetchedAt || list.disabled) return false
     const at = Date.parse(list.fetchedAt)
-    return Number.isFinite(at) && now - at >= LIST_REFRESH_AFTER_MS
+    return Number.isFinite(at) && now - at >= afterMs
   })
 }
 
-export async function refreshStaleLists(now = Date.now()): Promise<void> {
-  for (const list of staleLists(readLists(), now)) {
-    await whenLiveTvPlayerClosed()
-    try {
-      await importList(list, undefined, { liveOnly: true })
-    } catch {
-      // Nästa start provar igen.
+export async function refreshStaleLists(now = Date.now(), afterMs = LIST_REFRESH_AFTER_MS): Promise<void> {
+  if (staleRefreshRunning) return
+  staleRefreshRunning = true
+  try {
+    for (const list of staleLists(readLists(), now, afterMs)) {
+      await whenLiveTvPlayerClosed()
+      try {
+        await importList(list, undefined, { liveOnly: true })
+      } catch {
+        // Nästa kontroll provar igen.
+      }
     }
+  } finally {
+    staleRefreshRunning = false
   }
 }
 
-export function scheduleStaleListRefresh(delayMs = LIST_REFRESH_DELAY_MS): void {
+export function scheduleStaleListRefresh(
+  delayMs = LIST_REFRESH_DELAY_MS,
+  afterMs: () => number = () => LIST_REFRESH_AFTER_MS,
+): void {
   if (staleRefreshScheduled || typeof window === 'undefined') return
   staleRefreshScheduled = true
-  window.setTimeout(() => { void refreshStaleLists() }, delayMs)
+  const run = () => { void refreshStaleLists(Date.now(), afterMs()) }
+  staleRefreshTimers.push(window.setTimeout(() => {
+    run()
+    staleRefreshTimers.push(window.setInterval(run, LIST_REFRESH_RECHECK_MS))
+  }, delayMs))
 }
 
 export function __resetStaleListRefreshForTests(): void {
+  for (const id of staleRefreshTimers) { window.clearTimeout(id); window.clearInterval(id) }
+  staleRefreshTimers = []
   staleRefreshScheduled = false
+  staleRefreshRunning = false
 }
 
 /**

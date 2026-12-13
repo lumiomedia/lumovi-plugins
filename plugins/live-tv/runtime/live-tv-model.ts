@@ -55,7 +55,7 @@ import {
   type ListCuration,
   EPG_REFRESHED_EVENT,
 } from './live-tv-data'
-import { getActivePlaylistId, onActivePlaylistChanged, setActivePlaylistId, useTvSettings } from './tv/tv-settings-store'
+import { getActivePlaylistId, getTvSettings, onActivePlaylistChanged, setActivePlaylistId, useTvSettings } from './tv/tv-settings-store'
 import { orderedGroups, recordRawGroupOrder } from './group-order'
 
 /**
@@ -235,7 +235,7 @@ function ensureBootstrap(): Promise<void> {
       if (!supported) return
       await migrateStorageV2().catch(() => {})
       await importMissingSources().catch(() => {})
-      scheduleStaleListRefresh()
+      scheduleStaleListRefresh(undefined, () => getTvSettings().listRefreshHours * 3_600_000)
     })()
   }
   return bootstrapPromise

@@ -10,6 +10,8 @@ import {
   getLiveTvLists,
   importList,
   refreshStaleLists,
+  scheduleStaleListRefresh,
+  __resetStaleListRefreshForTests,
   staleLists,
   fetchXtreamAccount,
   importMissingSources,
@@ -577,6 +579,37 @@ describe('daglig omhämtning (Nyligen tillagda)', () => {
   it('en avstängd lista hämtas inte om (2026-12-13)', () => {
     const lists = [rawList({ id: 'off', name: 'off', kind: 'm3u', source: 'http://o/l.m3u', url: 'http://o/l.m3u', fetchedAt: hoursAgo(25), disabled: true })]
     expect(staleLists(lists, NOW)).toEqual([])
+  })
+
+  it('intervallet styr åldersgränsen, och 0 stänger av omhämtningen (2026-12-13)', () => {
+    const lists = [
+      rawList({ id: 'seven', name: 'seven', kind: 'm3u', source: 'http://s/l.m3u', url: 'http://s/l.m3u', fetchedAt: hoursAgo(7) }),
+      rawList({ id: 'old', name: 'old', kind: 'm3u', source: 'http://o/l.m3u', url: 'http://o/l.m3u', fetchedAt: hoursAgo(25) }),
+    ]
+    expect(staleLists(lists, NOW, 6 * 3_600_000).map((l) => l.id)).toEqual(['seven', 'old'])
+    expect(staleLists(lists, NOW, 48 * 3_600_000)).toEqual([])
+    expect(staleLists(lists, NOW, 0)).toEqual([])
+  })
+
+  it('schemat kollar igen varje timme medan appen är öppen och läser intervallet på nytt', async () => {
+    vi.useFakeTimers()
+    try {
+      __resetStaleListRefreshForTests()
+      const bodies = stubImport()
+      writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+        rawList({ id: 'm', name: 'm', kind: 'm3u', source: 'http://m/l.m3u', url: 'http://m/l.m3u', fetchedAt: new Date(Date.now() - 2 * 3_600_000).toISOString() }),
+      ])
+      let afterMs = 0
+      scheduleStaleListRefresh(60_000, () => afterMs)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(bodies).toHaveLength(0)
+      afterMs = 3_600_000
+      await vi.advanceTimersByTimeAsync(3_600_000)
+      expect(bodies).toHaveLength(1)
+    } finally {
+      __resetStaleListRefreshForTests()
+      vi.useRealTimers()
+    }
   })
 
   it('Xtream hämtas om utan film- och seriekatalogen', async () => {

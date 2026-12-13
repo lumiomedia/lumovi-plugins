@@ -43,6 +43,13 @@ export function nextHistoryLimit(current: HistoryLimit): HistoryLimit {
   return HISTORY_LIMIT_OPTIONS[(HISTORY_LIMIT_OPTIONS.indexOf(current) + 1) % HISTORY_LIMIT_OPTIONS.length]
 }
 
+/** Hur ofta spellistorna hämtas om i bakgrunden, i timmar; 0 = aldrig (2026-12-13). */
+export const LIST_REFRESH_HOURS_OPTIONS = [6, 12, 24, 48, 0] as const
+export type ListRefreshHours = (typeof LIST_REFRESH_HOURS_OPTIONS)[number]
+export function nextListRefreshHours(current: ListRefreshHours): ListRefreshHours {
+  return LIST_REFRESH_HOURS_OPTIONS[(LIST_REFRESH_HOURS_OPTIONS.indexOf(current) + 1) % LIST_REFRESH_HOURS_OPTIONS.length]
+}
+
 /** Zoomsteg i Timeline-vyn (den städade guiden, skrivbord/TV). */
 export type TimelineZoom = '2h' | '6h' | 'day'
 const TIMELINE_ZOOMS: TimelineZoom[] = ['2h', '6h', 'day']
@@ -81,6 +88,7 @@ export interface TvSettings {
   pinForSettings: boolean
   /** Hur många kanaler Senaste kanaler visar (och slår upp utanför den laddade listan). */
   historyLimit: HistoryLimit
+  listRefreshHours: ListRefreshHours
   /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
   channelSort: ChannelSort
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
@@ -149,6 +157,7 @@ const DEFAULTS: TvSettings = {
   tidyNames: true,
   pinForSettings: false,
   historyLimit: 20,
+  listRefreshHours: 24,
   channelSort: 'playlist',
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
@@ -196,6 +205,7 @@ function sanitize(raw: unknown): TvSettings {
     pinForSettings: typeof r.pinForSettings === 'boolean' ? r.pinForSettings : DEFAULTS.pinForSettings,
     channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
+    listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),
     liveBufferHintDismissed: r.liveBufferHintDismissed === true,

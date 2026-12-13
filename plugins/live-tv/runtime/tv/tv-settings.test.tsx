@@ -222,6 +222,17 @@ describe('TvSettingsView', () => {
     fireEvent.click(row)
     expect(getTvSettings().historyLimit).toBe(30)
   })
+  it('Spellistor uppdateras: rad som växlar intervall, Av sist (2026-12-13)', () => {
+    mount()
+    const row = screen.getByTestId('setting-listRefresh')
+    expect(row).toHaveTextContent('Update playlists')
+    expect(row).toHaveTextContent('Every 24 h')
+    fireEvent.click(row)
+    expect(getTvSettings().listRefreshHours).toBe(48)
+    fireEvent.click(row)
+    expect(getTvSettings().listRefreshHours).toBe(0)
+    expect(row).toHaveTextContent('Off')
+  })
   it('Kanalordning: TV-rad som växlar läge (2026-12-13)', () => {
     mount()
     const row = screen.getByTestId('setting-channelSort')
