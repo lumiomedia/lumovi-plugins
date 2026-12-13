@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { RECORD_END_LATE_OPTIONS, RECORD_START_EARLY_OPTIONS, type RecordEndLateMin, type RecordMargins, type RecordStartEarlyMin } from '../recording-plan'
 
 /** Timeshift-bufferten i minuter (speglas till appen, se ../timeshift.ts). */
-export const TIMESHIFT_MINUTE_OPTIONS = [15, 30, 60] as const
+export const TIMESHIFT_MINUTE_OPTIONS = [15, 30, 60, 120] as const
 export type TimeshiftMinutesSetting = (typeof TIMESHIFT_MINUTE_OPTIONS)[number]
 export function nextTimeshiftMinutes(current: TimeshiftMinutesSetting): TimeshiftMinutesSetting {
   return TIMESHIFT_MINUTE_OPTIONS[(TIMESHIFT_MINUTE_OPTIONS.indexOf(current) + 1) % TIMESHIFT_MINUTE_OPTIONS.length]

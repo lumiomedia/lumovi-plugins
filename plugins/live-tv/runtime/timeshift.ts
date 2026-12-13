@@ -16,7 +16,7 @@ export interface CacheRange { start: number; end: number }
 export const LIVE_EDGE_SLACK_S = 3
 /** Samma sak för den lokala HLS-bufferten på Android: ExoPlayer ligger några sekunder (sitt liveoffset) efter listans slut. */
 export const LIVE_EDGE_SLACK_S_HLS = 8
-export const TIMESHIFT_MINUTES = [15, 30, 60] as const
+export const TIMESHIFT_MINUTES = [15, 30, 60, 120] as const
 export type TimeshiftMinutes = (typeof TIMESHIFT_MINUTES)[number]
 export const TIMESHIFT_API = '/api/live-tv/timeshift/settings'
 

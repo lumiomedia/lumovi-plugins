@@ -79,6 +79,10 @@ describe('tv-settings-store', () => {
     expect(nextFallbackAfter(15)).toBe(0)
     expect(nextFallbackAfter(0)).toBe(3)
   })
+  it('timeshift kan vara två timmar (2026-12-13)', () => {
+    setTvSettings({ timeshiftMinutes: 120 as never })
+    expect(getTvSettings().timeshiftMinutes).toBe(120)
+  })
   it('guidehistorik: av som standard, går runt 0 → 1 → 3 → 7 → 0, ogiltigt faller tillbaka', () => {
     expect(nextGuideHistoryDays(0)).toBe(1)
     expect(nextGuideHistoryDays(3)).toBe(7)

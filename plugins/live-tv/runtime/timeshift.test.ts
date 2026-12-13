@@ -59,7 +59,7 @@ describe('formatBehind', () => {
 
 describe('settings', () => {
   it('store defaults and sanitizing', () => {
-    expect(TIMESHIFT_MINUTES).toEqual([15, 30, 60])
+    expect(TIMESHIFT_MINUTES).toEqual([15, 30, 60, 120])
     expect(getTvSettings().timeshiftEnabled).toBe(true)
     expect(getTvSettings().timeshiftMinutes).toBe(30)
     setTvSettings({ timeshiftMinutes: 45 as unknown as 30 })
