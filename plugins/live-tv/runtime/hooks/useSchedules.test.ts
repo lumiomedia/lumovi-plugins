@@ -11,6 +11,7 @@ import { useSchedules } from './useSchedules'
 import { __resetScheduleCacheForTests } from '../epg/schedule-cache'
 import { EPG_REFRESHED_EVENT } from '../live-tv-data'
 import { act } from '@testing-library/react'
+import { setChannelEpgShift } from '../epg-shift'
 
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
 const key = (name: string) => `${name}::http://x/${name}`
@@ -26,6 +27,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('useSchedules', () => {
+  it('en ändrad förskjutning per kanal hämtar om direkt (granskning 2026-12-13)', async () => {
+    try {
+      renderHook(() => useSchedules([ch('A')], FROM, TO))
+      await waitFor(() => expect(epgSchedule).toHaveBeenCalledTimes(1))
+      act(() => { setChannelEpgShift(key('A'), 60) })
+      await waitFor(() => expect(epgSchedule).toHaveBeenCalledTimes(2))
+    } finally {
+      setChannelEpgShift(key('A'), 0)
+    }
+  })
+
   it('hämtar alla kanalers fönster i ETT anrop och nycklar på kanalnyckel', async () => {
     vi.mocked(epgSchedule).mockResolvedValue({ [key('A')]: [{ title: 'P', start: FROM, stop: TO }] })
     const channels = [ch('A'), ch('B')]

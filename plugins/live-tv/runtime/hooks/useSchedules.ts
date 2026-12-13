@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { EPG_REFRESHED_EVENT, LIVE_TV_GLOBAL_EPG_ID, channelKey, type M3uChannel } from '../live-tv-data'
+import { useEpgShiftSignature } from '../epg-shift'
 import { fetchSchedules, getCachedSchedules, invalidateSchedules } from '../epg/schedule-cache'
 import type { EpgProgramme } from '../epg/types'
 
@@ -39,6 +40,7 @@ export function useSchedules(
   // En färsk tablå (import/uppdatering klar) hämtas om — även fönster som
   // cachats tomma medan importen pågick (Jerry 2026-12-07, S21).
   const [refreshGen, setRefreshGen] = useState(0)
+  const shiftSig = useEpgShiftSignature()
   useEffect(() => {
     if (typeof window === 'undefined') return
     const onRefreshed = () => { invalidateSchedules(); setRefreshGen((gen) => gen + 1) }
@@ -70,7 +72,7 @@ export function useSchedules(
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listId, keysId, from, to, refreshGen])
+  }, [listId, keysId, from, to, refreshGen, shiftSig])
 
   return state
 }

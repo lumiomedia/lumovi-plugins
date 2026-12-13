@@ -8,7 +8,7 @@ import { useLiveTvModel, type LiveTvModel } from '../live-tv-model'
 import { LIVE_TV_BROWSE_PAGE_ID, LIVE_TV_SPORT_PAGE_ID, encodeChannelParams, type PlayRequest } from '../live-tv-shell'
 import { channelFromParams } from './channel-detail'
 import { PinGate } from '../live-tv-ui'
-import { activeProfileHasPin, isSettingsUnlockedThisSession, isUnlockedThisSession, markSettingsUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
+import { activeProfileHasPin, isPlayLocked, isSettingsUnlockedThisSession, isUnlockedThisSession, markSettingsUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
 import { useNarrowSurface } from '../hooks/useNarrowSurface'
 import { usePhoneSurface } from '../hooks/usePhoneSurface'
 import { useSwipeBack } from '../hooks/useSwipeBack'
@@ -553,7 +553,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
 
   const play = useCallback((request: PlayRequest) => {
     cancelPendingMulti()
-    const locked = modelRef.current.locked.has(channelKey(request.channel))
+    const locked = isPlayLocked(request.channel, modelRef.current.locked)
     if (locked && !isUnlockedThisSession() && pinSupportAvailable() && activeProfileHasPin()) {
       setPending({ kind: 'play', request })
       return

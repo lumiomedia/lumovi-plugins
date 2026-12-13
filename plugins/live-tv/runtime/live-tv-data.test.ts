@@ -612,6 +612,32 @@ describe('daglig omhämtning (Nyligen tillagda)', () => {
     }
   })
 
+  it('en lista som inte går att hämta provas inte igen varje timme, utan efter ett intervall (granskning)', async () => {
+    vi.useFakeTimers()
+    try {
+      __resetStaleListRefreshForTests()
+      let calls = 0
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
+        if (String(url).includes('/api/live-tv/import')) { calls += 1; return new Response('nope', { status: 500 }) }
+        throw new Error(`unexpected fetch: ${String(url)}`)
+      }))
+      writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+        rawList({ id: 'm', name: 'm', kind: 'm3u', source: 'http://m/l.m3u', url: 'http://m/l.m3u', fetchedAt: new Date(Date.now() - 30 * 3_600_000).toISOString() }),
+      ])
+      scheduleStaleListRefresh(60_000, () => 6 * 3_600_000)
+      await vi.advanceTimersByTimeAsync(60_000)
+      const first = calls
+      expect(first).toBeGreaterThan(0)
+      await vi.advanceTimersByTimeAsync(3 * 3_600_000)
+      expect(calls).toBe(first)
+      await vi.advanceTimersByTimeAsync(4 * 3_600_000)
+      expect(calls).toBeGreaterThan(first)
+    } finally {
+      __resetStaleListRefreshForTests()
+      vi.useRealTimers()
+    }
+  })
+
   it('Xtream hämtas om utan film- och seriekatalogen', async () => {
     const bodies = stubImport()
     writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [

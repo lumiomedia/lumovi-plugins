@@ -92,6 +92,17 @@ export function setGroupLocked(group: string, locked: boolean): void {
   writePluginJson(LIVE_TV_PLUGIN_ID, LOCKED_GROUPS_KEY, locked ? [...rest, group] : rest)
 }
 
+/**
+ * Låst för uppspelning: egen kanalspärr (modellens mängd) ELLER kanalens grupp
+ * står i de låsta grupperna. Gruppen kollas direkt mot lagringen, eftersom
+ * modellens mängd bara känner kanaler som redan laddats (djuplänk vid kall
+ * start, sporthemradens autostart).
+ */
+export function isPlayLocked(channel: Pick<M3uChannel, 'name' | 'url'> & { group?: string | null }, locked: ReadonlySet<string>): boolean {
+  if (locked.has(channelKey(channel))) return true
+  return typeof channel.group === 'string' && channel.group !== '' && getLockedGroups().includes(channel.group)
+}
+
 export function onLockedGroupsChanged(listener: () => void): () => void {
   return onPluginStorageChanged(LIVE_TV_PLUGIN_ID, LOCKED_GROUPS_KEY, listener)
 }

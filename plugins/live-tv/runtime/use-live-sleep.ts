@@ -5,6 +5,8 @@ import {
   armLiveSleep, getLiveSleep, liveSleepRemainingMin, nextLiveSleepMode, onLiveSleepChanged, setLiveSleep, type LiveSleepMode,
 } from './live-sleep-timer'
 
+const LIVE_SLEEP_STALE_MS = 5_000
+
 export interface LiveSleepControl {
   mode: LiveSleepMode
   /** Hela minuter kvar, eller null när timern är av. */
@@ -25,6 +27,12 @@ export function useLiveSleep({ programmeStop, onDue }: { programmeStop: number |
 
   useEffect(() => {
     if (!state) return
+    // Gick ut för mer än en stund sedan = ingen spelare var öppen då (den
+    // stängdes på annat sätt). Släng den i stället för att stänga nästa kanal.
+    if (Date.now() - state.dueAt > LIVE_SLEEP_STALE_MS) {
+      setLiveSleep(null)
+      return
+    }
     setNowMs(Date.now())
     const tick = window.setInterval(() => setNowMs(Date.now()), 60_000)
     const due = window.setTimeout(() => {

@@ -1211,6 +1211,7 @@ const LIST_REFRESH_RECHECK_MS = 3_600_000
 let staleRefreshScheduled = false
 let staleRefreshTimers: number[] = []
 let staleRefreshRunning = false
+const staleRefreshFailedAt = new Map<string, number>()
 
 export function staleLists(lists: readonly LiveTvList[], now: number, afterMs = LIST_REFRESH_AFTER_MS): LiveTvList[] {
   if (!(afterMs > 0)) return []
@@ -1226,11 +1227,16 @@ export async function refreshStaleLists(now = Date.now(), afterMs = LIST_REFRESH
   staleRefreshRunning = true
   try {
     for (const list of staleLists(readLists(), now, afterMs)) {
+      // Ett fel väntar ett helt intervall (som en lyckad hämtning), inte en
+      // timme: ett utgånget konto ska inte få 24 försök om dygnet.
+      const failedAt = staleRefreshFailedAt.get(list.id)
+      if (failedAt !== undefined && now - failedAt < afterMs) continue
       await whenLiveTvPlayerClosed()
       try {
         await importList(list, undefined, { liveOnly: true })
+        staleRefreshFailedAt.delete(list.id)
       } catch {
-        // Nästa kontroll provar igen.
+        staleRefreshFailedAt.set(list.id, now)
       }
     }
   } finally {
@@ -1256,6 +1262,7 @@ export function __resetStaleListRefreshForTests(): void {
   staleRefreshTimers = []
   staleRefreshScheduled = false
   staleRefreshRunning = false
+  staleRefreshFailedAt.clear()
 }
 
 /**

@@ -53,4 +53,15 @@ describe('useLiveSleep (2026-12-13)', () => {
     act(() => { vi.advanceTimersByTime(15 * MIN) })
     expect(onDue).toHaveBeenCalledTimes(1)
   })
+
+  it('en timer som gick ut medan ingen spelare var öppen stänger inte nästa kanal (granskning)', () => {
+    vi.setSystemTime(60 * MIN)
+    setLiveSleep({ mode: 30, dueAt: 30 * MIN })
+    const onDue = vi.fn()
+    const { result } = renderHook(() => useLiveSleep({ programmeStop: null, onDue }))
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(onDue).not.toHaveBeenCalled()
+    expect(result.current.mode).toBe('off')
+    expect(getLiveSleep()).toBeNull()
+  })
 })

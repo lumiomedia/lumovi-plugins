@@ -55,6 +55,7 @@ import {
   type ListCuration,
   EPG_REFRESHED_EVENT,
 } from './live-tv-data'
+import { useEpgShiftSignature } from './epg-shift'
 import { getActivePlaylistId, getTvSettings, onActivePlaylistChanged, setActivePlaylistId, useTvSettings } from './tv/tv-settings-store'
 import { orderedGroups, recordRawGroupOrder } from './group-order'
 
@@ -354,7 +355,8 @@ function curationSnapshot(): Map<string, string> {
   for (const list of getLiveTvLists()) {
     if (!list.source || snapshot.has(list.source)) continue
     // "Prova repriser" ändrar också vad kanalerna bär — samma tömning.
-    snapshot.set(list.source, JSON.stringify([list.curation ?? null, isForceCatchup(list)]))
+    // Av/på (2026-12-13) ändrar vilka källor Alla kanaler byggs av — samma tömning.
+    snapshot.set(list.source, JSON.stringify([list.curation ?? null, isForceCatchup(list), list.disabled === true]))
   }
   return snapshot
 }
@@ -412,7 +414,8 @@ function ensureCurationSubscription(): void {
 async function loadEveryChannel(signal?: AbortSignal): Promise<IndexChannel[]> {
   const sources = [...new Set(
     getLiveTvLists()
-      .filter((list) => list.kind !== 'custom' && Boolean(list.source))
+      // Avstängda listor (2026-12-13) hör inte till Alla kanaler.
+      .filter((list) => list.kind !== 'custom' && Boolean(list.source) && list.disabled !== true)
       .map((list) => list.source as string),
   )]
   if (sources.length === 0) return []
@@ -826,6 +829,8 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     [lists],
   )
   const sourcesId = sources.join('|')
+  // En ny förskjutning (global eller per kanal) läser om nu/nästa direkt.
+  const epgShiftSig = useEpgShiftSignature()
   const [snapshot, setSnapshot] = useState<NowSnapshot | null>(() =>
     getCachedNowSnapshot(LIVE_TV_GLOBAL_EPG_ID, null),
   )
@@ -1003,7 +1008,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSource, epgUrlsId, sourcesId, reloadToken, epgTick])
+  }, [activeSource, epgUrlsId, sourcesId, reloadToken, epgTick, epgShiftSig])
 
   const nowFor = useMemo(() => {
     const items = snapshot?.items ?? null

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, getPluginMemoryCache, writePluginJson } from '@/lib/plugin-sdk'
-import { LIVE_TV_PLUGIN_ID, setForceCatchup, setLogoFallbackEnabled, type LiveTvList } from './live-tv-data'
+import { LIVE_TV_PLUGIN_ID, setForceCatchup, setLiveTvListDisabled, setLogoFallbackEnabled, type LiveTvList } from './live-tv-data'
 import type { IndexChannel } from './index-client'
 import type { NowNextLater } from './epg/types'
 
@@ -559,6 +559,14 @@ describe('Låsta grupper (2026-12-13)', () => {
 })
 
 describe('Avstängda spellistor (2026-12-13)', () => {
+  it('en avstängd lista lämnar Alla kanaler, även när den varma cachen redan laddats', async () => {
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channels.map((c) => c.name)).toEqual(['A', 'B', 'C']))
+    act(() => { setLiveTvListDisabled('l2', true) })
+    await waitFor(() => expect(result.current.channels.map((c) => c.name)).toEqual(['A', 'B']))
+    act(() => { setLiveTvListDisabled('l2', false) })
+    await waitFor(() => expect(result.current.channels.map((c) => c.name)).toEqual(['A', 'B', 'C']))
+  })
   it('syns inte i modellens listor men finns i allLists; en avstängd aktiv lista blir Alla', async () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [lists[0], { ...lists[0], id: 'off', name: 'Off', disabled: true }])
     setTvSettings({})

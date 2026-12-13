@@ -72,6 +72,23 @@ export function useChannelEpgShifts(): Record<string, number> {
 }
 
 /** Kanalens totala förskjutning (global + egen) i ms. */
+/**
+ * Global + per kanal som en sträng, för hooks som ska hämta om när någon av
+ * dem ändras (guiden och nu/nästa; granskning 2026-12-13 — förut syntes en ny
+ * förskjutning först när guiden monterades om).
+ */
+export function useEpgShiftSignature(): string {
+  const read = () => `${getEpgShiftMinutes()}|${channelEpgShiftSignature()}`
+  const [value, setValue] = useState(read)
+  useEffect(() => {
+    const update = () => setValue(read())
+    const offGlobal = onPluginStorageChanged(LIVE_TV_PLUGIN_ID, KEY, update)
+    const offChannel = onPluginStorageChanged(LIVE_TV_PLUGIN_ID, CHANNEL_KEY, update)
+    return () => { offGlobal(); offChannel() }
+  }, [])
+  return value
+}
+
 export function channelEpgShiftMs(key: string, shifts: Record<string, number> = getChannelEpgShifts()): number {
   return (getEpgShiftMinutes() + (shifts[key] ?? 0)) * 60_000
 }

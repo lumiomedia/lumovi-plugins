@@ -90,6 +90,7 @@ import { releaseAllSurfaces } from './tv/video-surface'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv/tv-player-types'
 import { deferMediaKeyToRemote } from './tv/use-remote-keys'
 import { useLiveSleep } from './use-live-sleep'
+import { setLiveSleep } from './live-sleep-timer'
 import { getChannelAspect, setChannelAspect } from './channel-aspect'
 
 interface M3uChannel {
@@ -1320,6 +1321,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   const handleClose = useCallback(() => {
     if (closingRef.current) return
     closingRef.current = true
+    // Sömntimern gäller tittandet som stängs nu, inte nästa (granskning 2026-12-13).
+    setLiveSleep(null)
     if (hasNativeSurface) {
       // Query the real window state instead of trusting the cached
       // `desktopFullscreen`: the user can flip native fullscreen via the
