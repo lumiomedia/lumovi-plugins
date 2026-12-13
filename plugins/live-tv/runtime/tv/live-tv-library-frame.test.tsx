@@ -18,6 +18,7 @@ import { LiveTvLibraryFrame, readHomeHeroImage } from './live-tv-library-frame'
 import { act } from '@testing-library/react'
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { setTvSettings } from './tv-settings-store'
+import { announcePlugin } from '../../../_shared/plugin-presence'
 
 const base = { onNavigate: vi.fn(), onExit: vi.fn(), onInset: vi.fn() }
 
@@ -318,5 +319,32 @@ describe('LiveTvLibraryFrame glasräls på Hem (Jerry 2026-10-30)', () => {
     expect(frame.querySelector('[data-live-tv-frame-hero]')).toBeNull()
     const layer = frame.querySelector('[data-live-tv-frame-tint-layer]') as HTMLElement
     expect(layer.getAttribute('data-live-tv-frame-tint-layer')).toContain('rgba(22,26,35,')
+  })
+})
+
+describe('Musik från VOD-ramen', () => {
+  afterEach(() => { cleanup(); delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence })
+  it('telefon: Mer-arket har Musik när pluginet finns, och den öppnar musiksidan', async () => {
+    announcePlugin('com.lumio.music')
+    const props = { ...base, platform: 'phone' as const, onNavigate: vi.fn() }
+    const { getByTestId, findByTestId, getByText } = render(<LiveTvLibraryFrame {...props} />)
+    fireEvent.click(getByTestId('tab-more'))
+    await findByTestId('more-sheet')
+    fireEvent.click(getByText('Music'))
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
+  })
+  it('telefon: utan pluginet finns ingen Musik i Mer-arket', async () => {
+    const props = { ...base, platform: 'phone' as const, onNavigate: vi.fn() }
+    const { getByTestId, findByTestId, queryByText } = render(<LiveTvLibraryFrame {...props} />)
+    fireEvent.click(getByTestId('tab-more'))
+    await findByTestId('more-sheet')
+    expect(queryByText('Music')).toBeNull()
+  })
+  it('skrivbord: rälsens Musik öppnar musiksidan', () => {
+    announcePlugin('com.lumio.music')
+    const props = { ...base, platform: 'desktop' as const, onNavigate: vi.fn() }
+    const { getByTestId } = render(<LiveTvLibraryFrame {...props} />)
+    fireEvent.click(getByTestId('rail-music'))
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
   })
 })

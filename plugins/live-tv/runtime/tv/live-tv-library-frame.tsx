@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTvMode, type LibraryFrameProps } from '@/lib/plugin-sdk'
-import { TvRail, externalRailTarget, type RailKey } from './tv-rail'
+import { TvRail, externalRailTarget, MUSIC_PLUGIN_ID, type RailKey } from './tv-rail'
+import { usePluginPresent } from '../../../_shared/plugin-presence'
 import { MobileCloseButton } from './mobile/mobile-header'
 import { MT } from './mobile/mobile-tokens'
 import { MobileSheet } from './mobile/mobile-sheet'
@@ -92,6 +93,7 @@ function PhoneTabBar({ select, onInsetBottom }: { select: (key: RailKey | 'hub' 
   const { tt } = useTvText()
   const [moreOpen, setMoreOpen] = useState(false)
   const [showLibrary, setShowLibrary] = useState(false)
+  const musicPresent = usePluginPresent(MUSIC_PLUGIN_ID)
   const wrapRef = useRef<HTMLDivElement | null>(null)
   /*
     Flikradens höjd (rad + säkerhetsmarginal) till värden, så hemmet och
@@ -128,6 +130,8 @@ function PhoneTabBar({ select, onInsetBottom }: { select: (key: RailKey | 'hub' 
           items={[
             { key: 'favs', label: tt('sheetFavourites'), run: () => select('favs') },
             { key: 'multi', label: tt('sheetMultiview'), run: () => select('multi') },
+            // Samma Musik-post som Live TV-skalets Mer-ark (tv-shell.tsx).
+            ...(musicPresent ? [{ key: 'music', label: tt('sheetMusic'), run: () => select('music') }] : []),
             { key: 'settings', label: tt('sheetSettings'), run: () => select('settings') },
           ]}
           onClose={() => setMoreOpen(false)}

@@ -8,6 +8,7 @@ import { LIVE_TV_PLUGIN_ID, type LiveTvList } from '../live-tv-data'
 vi.mock('../live-tv-player', () => ({ LiveTvPlayer: () => null }))
 
 import { LiveTvTvShell } from './tv-shell'
+import { announcePlugin } from '../../../_shared/plugin-presence'
 
 const ch = (name: string, group: string) => ({ name, logo: null, group, url: `http://x/${name}`, tvgId: null })
 const list: LiveTvList = { id: 'l1', name: 'Xtream', channels: [ch('A', 'Sport'), ch('B', 'News')], createdAt: '', urlTvg: null, epgUrls: [], autoEpgDisabled: false, fetchedAt: null }
@@ -146,5 +147,29 @@ describe('Live TV-skalet på telefon (fas 3)', () => {
     __setDesktopTauriEnvForTests(true)
     const { box } = mount({ phone: true })
     expect(box.querySelector('[data-live-tv-tv-root]')).not.toHaveAttribute('data-live-tv-desktop')
+  })
+})
+
+describe('Musik från Live TV-skalet', () => {
+  afterEach(() => { delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence })
+  it('telefon: Mer-arket har Musik när pluginet finns, och den öppnar musiksidan', async () => {
+    announcePlugin('com.lumio.music')
+    const { onNavigate } = mount({ phone: true })
+    fireEvent.click(screen.getByTestId('tab-more'))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.click(within(sheet).getByText('Music'))
+    expect(onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
+  })
+  it('telefon: utan pluginet finns ingen Musik i Mer-arket', async () => {
+    mount({ phone: true })
+    fireEvent.click(screen.getByTestId('tab-more'))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).queryByText('Music')).toBeNull()
+  })
+  it('rälsen: Musik öppnar musiksidan', () => {
+    announcePlugin('com.lumio.music')
+    const { onNavigate } = mount()
+    fireEvent.click(screen.getByTestId('rail-music'))
+    expect(onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
   })
 })
