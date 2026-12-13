@@ -1,6 +1,8 @@
 'use client'
 
 import { pinLockedOutFor, recordPinResult } from './pin-lockout'
+import { pinRecoveryAvailable, resetPinWithRecoveryWord } from './pin-recovery'
+import { useTvText } from './tv/tv-strings'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LiveTvLogoImage } from './live-tv-logo-image'
 import { getLiveTvLogoSrc, type M3uChannel } from './live-tv-data'
@@ -256,17 +258,40 @@ export function PinGate({
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
   const [lockedOutMs, setLockedOutMs] = useState(0)
+  // Glömt PIN? (pin-recovery.ts): samma ruta tar emot återställningsordet.
+  const [recovering, setRecovering] = useState(false)
+  const { tt } = useTvText()
   const inputRef = useRef<HTMLInputElement | null>(null)
   useEffect(() => {
     if (!open) return
     setPin('')
     setWrong(false)
+    setRecovering(false)
     setLockedOutMs(pinLockedOutFor())
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30)
     return () => window.clearTimeout(timer)
   }, [open])
   if (!open) return null
+  const submitWord = async () => {
+    if (!pin.trim() || busy) return
+    // Ordet räknas mot samma spärr som PIN:en — annars gick det att gissa ord i stället.
+    const remaining = pinLockedOutFor()
+    if (remaining > 0) { setLockedOutMs(remaining); setPin(''); return }
+    setBusy(true)
+    const ok = await resetPinWithRecoveryWord(pin)
+    setBusy(false)
+    recordPinResult(ok)
+    if (ok) {
+      onUnlocked()
+      return
+    }
+    setLockedOutMs(pinLockedOutFor())
+    setWrong(true)
+    setPin('')
+    inputRef.current?.focus()
+  }
   const submit = async () => {
+    if (recovering) { await submitWord(); return }
     if (pin.length < 4 || busy) return
     // Spärrad: appen frågas inte alls (pin-lockout.ts).
     const remaining = pinLockedOutFor()
@@ -293,15 +318,19 @@ export function PinGate({
       onClick={onClose}
     >
       <div style={{ ...surfaceCard, background: LT.panel, padding: 20, width: 300, display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(event) => event.stopPropagation()}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: LT.text }}>{title}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: LT.text }}>{recovering ? tt('pinRecoveryTitle') : title}</div>
+        {recovering ? <div style={{ fontSize: 12, color: LT.muted, lineHeight: 1.4 }}>{tt('pinRecoveryHint')}</div> : null}
         <input
           ref={inputRef}
-          type="password"
-          inputMode="numeric"
+          data-testid={recovering ? 'pin-gate-recovery-input' : 'pin-gate-input'}
+          type={recovering ? 'text' : 'password'}
+          inputMode={recovering ? 'text' : 'numeric'}
           autoComplete="off"
-          maxLength={4}
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={recovering ? 120 : 4}
           value={pin}
-          onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
+          onChange={(event) => setPin(recovering ? event.target.value : event.target.value.replace(/\D/g, '').slice(0, 4))}
           onKeyDown={(event) => {
             if (event.key === 'Enter') void submit()
             if (event.key === 'Escape') onClose()
@@ -322,8 +351,11 @@ export function PinGate({
         />
         {lockedOutMs > 0
           ? <div role="alert" style={{ fontSize: 12, color: '#fecdd3' }}>{lockedOutText.replace('{min}', String(Math.ceil(lockedOutMs / 60_000)))}</div>
-          : wrong ? <div style={{ fontSize: 12, color: '#fecdd3' }}>{wrongText}</div> : null}
+          : wrong ? <div style={{ fontSize: 12, color: '#fecdd3' }}>{recovering ? tt('pinRecoveryWrong') : wrongText}</div> : null}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          {!recovering && pinRecoveryAvailable() ? (
+            <Btn variant="ghost" small onClick={() => { setRecovering(true); setPin(''); setWrong(false); window.setTimeout(() => inputRef.current?.focus(), 0) }}>{tt('pinForgot')}</Btn>
+          ) : null}
           <Btn variant="ghost" small onClick={onClose}>{cancelLabel}</Btn>
           <Btn variant="primary" small onClick={() => void submit()}>{unlockLabel}</Btn>
         </div>
