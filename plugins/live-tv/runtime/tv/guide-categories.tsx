@@ -4,9 +4,10 @@ import type { CSSProperties, JSX } from 'react'
 import { dp, station } from './tv-ui'
 import { useTvText } from './tv-strings'
 import { V2 } from './v2-tokens'
+import { GroupIcon, type GroupIconKind } from './group-icons'
 
 /** En kategori i guidens kolumn/chips: `key` null = Alla; `count` saknas för "Alla grupper (N)". */
-export interface GuideCategoryItem { key: string | null; label: string; count?: number }
+export interface GuideCategoryItem { key: string | null; label: string; count?: number; icon?: GroupIconKind | null }
 
 export interface GuideCategoriesProps {
   items: GuideCategoryItem[]
@@ -41,7 +42,7 @@ export function GuideCategoryColumn({ items, value, onPick }: GuideCategoriesPro
               {...station(() => onPick(item.key), undefined, { 'data-v2f': 'inset', ...(on ? { 'data-selected': '' } : {}) })}
               style={{ height: dp(58), flexShrink: 0, borderRadius: dp(12), padding: `0 ${dp(18)}px`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: dp(10), fontSize: dp(20), fontWeight: on ? 600 : 400, background: on ? 'rgba(252,252,255,0.14)' : 'transparent', color: on ? V2.text : 'rgba(243,244,248,0.7)', boxShadow: on ? 'inset 0 0 0 1px rgba(255,255,255,0.18)' : 'none', cursor: 'pointer', boxSizing: 'border-box' }}
             >
-              <span style={{ minWidth: 0, ...ellipsis }}>{item.label}</span>
+              <span style={{ minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: dp(10) }}>{item.icon ? <GroupIcon kind={item.icon} size={dp(20)} /> : null}<span style={{ minWidth: 0, ...ellipsis }}>{item.label}</span></span>
               {item.count !== undefined ? <span style={{ fontSize: dp(14), color: 'rgba(243,244,248,0.45)', fontWeight: 400, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{item.count}</span> : null}
             </div>
           )
@@ -67,6 +68,7 @@ export function GuideCategoryChips({ items, value, onPick }: GuideCategoriesProp
             {...station(() => onPick(item.key), undefined, { 'data-v2f': 'btn', 'data-f-up': '[data-testid^="guide-mode-"][data-active]', ...(on ? { 'data-selected': '' } : {}) })}
             style={{ flexShrink: 0, height: dp(46), padding: `0 ${dp(22)}px`, borderRadius: 999, fontSize: dp(19), fontWeight: on ? 600 : 400, display: 'inline-flex', alignItems: 'center', background: on ? 'rgba(252,252,255,0.18)' : 'rgba(252,252,255,0.06)', color: on ? V2.text : 'rgba(243,244,248,0.7)', border: `1px solid ${on ? 'rgba(255,255,255,0.24)' : 'transparent'}`, cursor: 'pointer', whiteSpace: 'nowrap', boxSizing: 'border-box' }}
           >
+            {item.icon ? <span style={{ display: 'inline-flex', marginRight: dp(8) }}><GroupIcon kind={item.icon} size={dp(18)} /></span> : null}
             {item.label}
           </div>
         )

@@ -1,5 +1,6 @@
 'use client'
 
+import { groupIconKind } from './group-icons'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
@@ -132,6 +133,7 @@ export function TvGuideShell({ model, nav, params }: TvViewProps) {
   const categoryItems: GuideCategoryItem[] = useMemo(() => groups.map((g) => ({
     key: g.key,
     label: g.label,
+    icon: g.key === FAVS_GROUP ? 'favs' : g.key === CATCHUP_GROUP ? 'catchup' : g.key === null || g.key === MORE_GROUPS ? null : groupIconKind(g.key),
     count: g.key === null ? model.channels.length : g.key === FAVS_GROUP ? model.favouriteChannels.length : g.key === CATCHUP_GROUP ? (model.catchUpChannels?.length ?? 0) : g.key === MORE_GROUPS ? undefined : perGroup.get(g.key) ?? 0,
   })), [groups, perGroup, model.channels.length, model.favouriteChannels.length, model.catchUpChannels])
   const categoryLabel = category === null ? tt('categoryAll') : groups.find((g) => g.key === category)?.label ?? category
