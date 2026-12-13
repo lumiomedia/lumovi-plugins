@@ -108,7 +108,14 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
   return {
     async ping() {
       await call('ping')
-      return {}
+      // Antalet låtar är en bonus (källchipet): getScanStatus finns inte på
+      // alla Subsonic-servrar, så ett fel där gör inte källan trasig.
+      try {
+        const count = num(((await call('getScanStatus')).scanStatus as Json | undefined)?.count)
+        return count === undefined ? {} : { songCount: count }
+      } catch {
+        return {}
+      }
     },
     newestAlbums: (size = 30) => albumList('newest', size),
     recentAlbums: (size = 10) => albumList('recent', size),

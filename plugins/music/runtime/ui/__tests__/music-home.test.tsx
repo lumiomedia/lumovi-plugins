@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { SourceError } from '../../model'
+import { MusicHome } from '../music-home'
+import { fakeClient } from './fake-client'
+
+const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', password: 'p' }
+
+beforeEach(() => __resetScopedStorage())
+afterEach(() => { cleanup(); _setClientFactoryForTest(null) })
+
+const nav = () => ({ openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() })
+
+describe('MusicHome', () => {
+  it('home shows empty state when no sources', () => {
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    expect(screen.getByText('Add your music')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-empty-sources'))
+    expect(n.openSources).toHaveBeenCalled()
+  })
+
+  it('home shows empty state on source error', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    const err = new SourceError('auth', 'The music server rejected the login')
+    _setClientFactoryForTest(() => fakeClient({ ping: vi.fn(async () => { throw err }), newestAlbums: vi.fn(async () => { throw err }), playlists: vi.fn(async () => { throw err }) }))
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    await waitFor(() => expect(screen.getByText('Login required')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-error-sources'))
+    expect(n.openSources).toHaveBeenCalled()
+  })
+
+  it('home renders newest albums and playlists', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    const n = nav()
+    render(<MusicHome platform="tv" {...n} />)
+    await waitFor(() => expect(screen.getByText('Album a2')).toBeTruthy())
+    expect(screen.getByText('Recently added')).toBeTruthy()
+    expect(screen.getByText('Your playlists')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-album-a1'))
+    expect(n.openAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1', sourceId: 'src-1' }))
+    fireEvent.click(screen.getByTestId('music-playlist-p1'))
+    expect(n.openPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
+  })
+
+  it('empty rows are hidden', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient({ playlists: vi.fn(async () => []) }))
+    render(<MusicHome platform="desktop" {...nav()} />)
+    await waitFor(() => expect(screen.getByText('Album a1')).toBeTruthy())
+    expect(screen.queryByText('Your playlists')).toBeNull()
+    expect(screen.queryByText('Continue listening')).toBeNull()
+  })
+
+  it('source chips list each source plus add', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    await waitFor(() => expect(screen.getByTestId('music-chip-src-1').textContent).toMatch(/NAS/))
+    expect(screen.getByTestId('music-chip-all')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-chip-add'))
+    expect(n.openSources).toHaveBeenCalled()
+  })
+
+  it('search shows matching albums and songs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    saveSource({ ...SRC, id: 'src-1' })
+    const search = vi.fn(async () => ({ albums: [{ id: 'h', sourceId: 'src-1', title: 'Hamnljus', artist: 'Oskar Vik' }], tracks: [] }))
+    _setClientFactoryForTest(() => fakeClient({ search }))
+    render(<MusicHome platform="desktop" {...nav()} />)
+    fireEvent.change(screen.getByTestId('music-search'), { target: { value: 'hamn' } })
+    await vi.advanceTimersByTimeAsync(350)
+    await waitFor(() => expect(screen.getByText('Hamnljus')).toBeTruthy())
+    expect(search).toHaveBeenCalledWith('hamn', expect.any(Number))
+    vi.useRealTimers()
+  })
+})

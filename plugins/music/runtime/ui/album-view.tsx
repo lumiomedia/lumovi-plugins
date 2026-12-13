@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
+import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
+import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
+import type { Album, Playlist, Track } from '../model'
+import { useMusicText } from '../music-strings'
+import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { clientFor, listSources } from '../sources/source-store'
+import { Cover, formatDuration, type Platform } from './cover'
+import { errorKey } from './errors'
+import { Equalizer } from './music-styles'
+import { PillButton } from './music-home'
+import { rememberPlayed } from './recent'
+import { useAsync } from './use-async'
+
+export interface AlbumViewProps {
+  kind: 'album' | 'playlist'
+  id: string
+  sourceId: string
+  platform: Platform
+  pushLayer: (close: () => void) => () => void
+}
+
+type Loaded = { head: Album | Playlist; tracks: Track[] }
+
+function shuffledCopy<T>(list: T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumViewProps) {
+  const { mt } = useMusicText()
+  const player = useMusicPlayer()
+  const [menu, setMenu] = useState<{ title: string; element: HTMLElement | null; actions: TvGlassMenuAction[] } | null>(null)
+  const load = useAsync<Loaded>(async () => {
+    const src = listSources().find((s) => s.id === sourceId)
+    if (!src) throw new Error('Source not found')
+    const c = clientFor(src)
+    if (kind === 'album') { const r = await c.album(id); return { head: r.album, tracks: r.tracks } }
+    const r = await c.playlist(id); return { head: r.playlist, tracks: r.tracks }
+  }, [kind, id, sourceId])
+
+  const phone = platform === 'phone'
+  if (load.error) {
+    return (
+      <div style={{ padding: phone ? 16 : 40, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>
+        <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt(errorKey(load.error))}</div>
+        <PillButton init onPress={load.reload}>{mt('retry')}</PillButton>
+      </div>
+    )
+  }
+  if (!load.data) return <div style={{ padding: phone ? 16 : 40, color: TV.dim }}>{mt('loading')}</div>
+
+  const { head, tracks } = load.data
+  const isAlbum = kind === 'album'
+  const artist = isAlbum ? (head as Album).artist : ''
+  const year = isAlbum ? (head as Album).year : undefined
+  const count = head.songCount ?? tracks.length
+  const total = (isAlbum ? (head as Album).durationSec : undefined) ?? tracks.reduce((n, t) => n + (t.durationSec ?? 0), 0)
+  const meta = [artist, year, mt('songs', { count }), total > 0 ? mt('minutes', { count: Math.round(total / 60) }) : ''].filter((x) => x !== '' && x !== undefined).join(' · ')
+  const current = player.queue.current
+
+  const remember = () => rememberPlayed({ kind, id, sourceId, title: head.title, subtitle: isAlbum ? artist : mt('songs', { count }), coverId: head.coverId })
+  const playFrom = (index: number) => { if (tracks.length === 0) return; musicPlayer.play(tracks, index, head.title); remember() }
+  const playShuffled = () => { if (tracks.length === 0) return; musicPlayer.play(shuffledCopy(tracks), 0, head.title); remember() }
+  const openMenu = (t: Track, element: HTMLElement | null) => setMenu({
+    title: t.title,
+    element,
+    actions: [
+      { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
+      { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
+    ],
+  })
+
+  const coverSize = phone ? 230 : 400
+  const GlassMenu = getTvGlassMenu()
+
+  return (
+    <div style={{ padding: phone ? '12px 16px 24px' : '32px 40px 40px', display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
+      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
+        <Cover sourceId={head.sourceId} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
+          <div style={{ fontSize: phone ? 12 : 15, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
+          <h1 style={{ margin: 0, fontSize: phone ? 28 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
+          <div style={{ fontSize: phone ? 15 : 19, color: TV.muted }}>{meta}</div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', marginTop: 6 }}>
+            <PillButton accent init testId="music-play-all" onPress={() => playFrom(0)}><Icons.Play size={20} />{mt('play')}</PillButton>
+            <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {tracks.map((t, i) => {
+          const playing = current?.id === t.id && current.sourceId === t.sourceId
+          return (
+            <div
+              key={`${t.sourceId}:${t.id}:${i}`}
+              {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
+              style={{ display: 'flex', alignItems: 'center', gap: phone ? 12 : 18, padding: phone ? '10px 6px' : '12px 14px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }}
+            >
+              <div style={{ width: phone ? 28 : 36, textAlign: 'center', color: TV.dim, fontSize: phone ? 14 : 17, flexShrink: 0 }}>
+                {playing ? <Equalizer playing={player.playing} /> : (t.track ?? i + 1)}
+              </div>
+              {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : 52} radius={8} /> : null}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
+                <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{t.artist}</div>
+              </div>
+              <div style={{ fontSize: phone ? 13 : 16, color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatDuration(t.durationSec)}</div>
+              {/* Egen station: raden under får varken klicket, OK-tangenten eller hållet. */}
+              <div
+                data-f=""
+                tabIndex={0}
+                role="button"
+                data-testid={`music-track-dots-${i}`}
+                aria-label={mt('more')}
+                onClick={(e) => { e.stopPropagation(); openMenu(t, e.currentTarget) }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  openMenu(t, e.currentTarget)
+                }}
+                onKeyUp={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                onContextMenu={(e) => e.stopPropagation()}
+                style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer' }}
+              >
+                <Icons.Dots />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {menu && phone ? (
+        <MobileSheet title={menu.title} items={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} cancelLabel={mt('cancel')} testId="music-track-sheet" />
+      ) : menu && GlassMenu && menu.element ? (
+        <GlassMenu target={{ title: menu.title, element: menu.element, actions: menu.actions } satisfies TvGlassMenuTarget} onClose={() => setMenu(null)} />
+      ) : null}
+    </div>
+  )
+}

@@ -33,6 +33,22 @@ describe('subsonic client', () => {
     expect(url.searchParams.has('p')).toBe(false)
   })
 
+  it('ping reports the song count when the server has getScanStatus', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(ok({}))
+      .mockResolvedValueOnce(ok({ scanStatus: { scanning: false, count: 4812 } })) as unknown as typeof globalThis.fetch
+    const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+    expect(await c.ping()).toEqual({ songCount: 4812 })
+  })
+
+  it('ping still succeeds when getScanStatus fails', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(ok({}))
+      .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) }) as unknown as typeof globalThis.fetch
+    const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+    expect(await c.ping()).toEqual({})
+  })
+
   it('classifies 40 as auth', async () => {
     const { c } = client({ ok: true, status: 200, json: async () => ({ 'subsonic-response': { status: 'failed', error: { code: 40, message: 'Wrong username or password' } } }) })
     await expect(c.ping()).rejects.toMatchObject({ kind: 'auth' })

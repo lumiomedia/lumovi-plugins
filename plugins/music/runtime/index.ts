@@ -23,6 +23,8 @@ const MusicPlugin: LumioPlugin = {
       id: MUSIC_PAGE_ID,
       label: NAME,
       Page: (props: BrowsePageProps) => createElement(MusicPage, props),
+      // Värdens scenlåda: ger telefon-/smalattributen som skalet läser.
+      tvSceneBox: true,
     })
     ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
     announcePlugin(MUSIC_PLUGIN_ID)

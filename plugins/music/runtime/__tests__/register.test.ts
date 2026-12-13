@@ -16,7 +16,7 @@ describe('music plugin', () => {
     const ctx = ctxSpy()
     MusicPlugin.register(ctx as never)
     expect(MUSIC_PAGE_ID).toBe('music')
-    expect(ctx.registerBrowsePage).toHaveBeenCalledWith(expect.objectContaining({ id: 'music' }))
+    expect(ctx.registerBrowsePage).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', tvSceneBox: true }))
     expect(ctx.registerMainMenuItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', target: { pageId: 'music' }, defaultEnabled: true }))
   })
 

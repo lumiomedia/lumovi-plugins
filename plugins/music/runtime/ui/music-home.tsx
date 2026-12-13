@@ -1,0 +1,278 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Chip, Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
+import type { Album, MusicSource, Playlist, Track } from '../model'
+import { useMusicText } from '../music-strings'
+import { musicPlayer } from '../player/engine'
+import { clientFor, listSources, useSources } from '../sources/source-store'
+import { Cover, type Platform } from './cover'
+import { errorKey } from './errors'
+import { rememberPlayed, useRecent, type RecentItem } from './recent'
+import { useAsync } from './use-async'
+
+export interface MusicHomeProps {
+  platform: Platform
+  openAlbum(album: Album): void
+  openPlaylist(playlist: Playlist): void
+  openSources(): void
+  /** Mini-spelaren uppe till höger (TV) — skalet skickar in den. */
+  topRight?: ReactNode
+}
+
+type HomeData = { albums: Album[]; playlists: Playlist[]; failed: unknown | null }
+
+/** Varva källornas listor, så en stor källa inte trycker undan de andra. */
+function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = []
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i])
+  return out
+}
+
+async function loadHome(sources: MusicSource[]): Promise<HomeData> {
+  const per = await Promise.all(sources.map(async (src) => {
+    const c = clientFor(src)
+    const [albums, playlists] = await Promise.allSettled([c.newestAlbums(30), c.playlists()])
+    return { albums, playlists }
+  }))
+  const ok = per.filter((p) => p.albums.status === 'fulfilled' || p.playlists.status === 'fulfilled')
+  const firstError = per.flatMap((p) => [p.albums, p.playlists]).find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
+  return {
+    albums: interleave(per.map((p) => (p.albums.status === 'fulfilled' ? p.albums.value : []))),
+    playlists: interleave(per.map((p) => (p.playlists.status === 'fulfilled' ? p.playlists.value : []))),
+    // Bara när INGEN källa svarade visas felet i stället för raderna.
+    failed: ok.length === 0 && firstError ? firstError.reason : null,
+  }
+}
+
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topRight }: MusicHomeProps) {
+  const { mt } = useMusicText()
+  const sources = useSources()
+  const [chip, setChip] = useState<string>('all')
+  const active = useMemo(() => (chip === 'all' ? sources : sources.filter((s) => s.id === chip)), [chip, sources])
+  const activeKey = active.map((s) => `${s.id}:${s.url}:${s.user}:${s.password.length}`).join('|')
+  const home = useAsync(() => loadHome(active), [activeKey])
+  const counts = useAsync(async () => {
+    const entries = await Promise.all(sources.map(async (s) => [s.id, (await clientFor(s).ping().catch(() => ({}))) as { songCount?: number }] as const))
+    return Object.fromEntries(entries)
+  }, [sources.map((s) => s.id).join('|')])
+  const recent = useRecent().filter((r) => sources.some((s) => s.id === r.sourceId))
+
+  const [query, setQuery] = useState('')
+  const [debounced, setDebounced] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim()), 300)
+    return () => clearTimeout(t)
+  }, [query])
+  const results = useAsync(async () => {
+    if (!debounced) return null
+    const per = await Promise.allSettled(active.map((s) => clientFor(s).search(debounced, 20)))
+    const ok = per.filter((p): p is PromiseFulfilledResult<{ albums: Album[]; tracks: Track[] }> => p.status === 'fulfilled').map((p) => p.value)
+    return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)) }
+  }, [debounced, activeKey])
+
+  const phone = platform === 'phone'
+  const coverSize = phone ? 140 : 216
+  const titleSize = phone ? 21 : 34
+
+  if (sources.length === 0) {
+    return (
+      <div style={{ padding: phone ? 16 : 40 }}>
+        <HomeTop title={mt('music')} phone={phone} topRight={topRight} />
+        <div style={{ ...cardStyle, padding: phone ? 20 : 36, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt('emptyTitle')}</div>
+          <div style={{ fontSize: phone ? 15 : 18, color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
+          <PillButton accent testId="music-empty-sources" init onPress={openSources}>{mt('sources')}</PillButton>
+        </div>
+      </div>
+    )
+  }
+
+  const data = home.data
+  const failed = home.error ?? data?.failed ?? null
+
+  return (
+    <div style={{ padding: phone ? '0 16px 24px' : '32px 40px 40px', display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
+      <HomeTop title={mt('music')} phone={phone} topRight={topRight}>
+        <input
+          data-testid="music-search"
+          data-f=""
+          type="search"
+          value={query}
+          placeholder={mt('search')}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: phone ? 40 : 52, borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: '0 20px', fontSize: phone ? 15 : 18, fontFamily: 'inherit' }}
+        />
+        <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
+      </HomeTop>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <Chip active={chip === 'all'} {...station(() => setChip('all'), undefined, { 'data-testid': 'music-chip-all' })}>{mt('all')}</Chip>
+        {sources.map((s) => {
+          const n = counts.data?.[s.id]?.songCount
+          return (
+            <Chip key={s.id} active={chip === s.id} {...station(() => setChip(s.id), undefined, { 'data-testid': `music-chip-${s.id}` })}>
+              {s.label}{n !== undefined ? <span style={{ marginLeft: 8, opacity: 0.6, fontSize: '0.8em' }}>{n.toLocaleString()}</span> : null}
+            </Chip>
+          )
+        })}
+        <Chip active={false} {...station(openSources, undefined, { 'data-testid': 'music-chip-add' })}>{mt('addSource')}</Chip>
+      </div>
+
+      {debounced ? (
+        <SearchResults results={results.data ?? null} loading={results.loading} phone={phone} coverSize={coverSize} openAlbum={openAlbum} />
+      ) : failed && !home.loading ? (
+        <div style={{ ...cardStyle, padding: phone ? 20 : 32, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
+          <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt(errorKey(failed))}</div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <PillButton accent testId="music-error-sources" init onPress={openSources}>{mt('sources')}</PillButton>
+            <PillButton testId="music-error-retry" onPress={home.reload}>{mt('retry')}</PillButton>
+          </div>
+        </div>
+      ) : home.loading && !data ? (
+        <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
+      ) : (
+        <>
+          {recent.length > 0 ? (
+            <Section title={mt('continueListening')} phone={phone}>
+              <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
+                {recent.map((r) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
+              </div>
+            </Section>
+          ) : null}
+          {data && data.albums.length > 0 ? (
+            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone}>
+              <ScrollRow phone={phone}>
+                {data.albums.map((a, i) => (
+                  <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />
+                ))}
+              </ScrollRow>
+            </Section>
+          ) : null}
+          {data && data.playlists.length > 0 ? (
+            <Section title={mt('yourPlaylists')} phone={phone}>
+              <ScrollRow phone={phone}>
+                {data.playlists.map((p) => (
+                  <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} sourceId={p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)} />
+                ))}
+              </ScrollRow>
+            </Section>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}
+
+function HomeTop({ title, phone, topRight, children }: { title: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : 4 }}>
+      <h1 style={{ margin: 0, fontSize: phone ? 21 : 34, fontWeight: 600, marginRight: phone ? 'auto' : 8 }}>{title}</h1>
+      {children}
+      {topRight ? <div style={{ marginLeft: 'auto' }}>{topRight}</div> : null}
+    </div>
+  )
+}
+
+export function PillButton({ children, onPress, accent = false, testId, init = false, style }: { children: ReactNode; onPress(): void; accent?: boolean; testId?: string; init?: boolean; style?: CSSProperties }) {
+  return (
+    <div
+      {...station(onPress, undefined, { ...(testId ? { 'data-testid': testId } : {}), ...(init ? { 'data-init': '' } : {}) })}
+      style={{
+        minHeight: 52, padding: '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: 18, fontWeight: 600, cursor: 'pointer',
+        border: `1px solid ${accent ? 'transparent' : TV.lineCard}`, textAlign: 'center', lineHeight: 1.2, ...style,
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Section({ title, sub, phone, children }: { title: string; sub?: string; phone: boolean; children: ReactNode }) {
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: phone ? 18 : 26, fontWeight: 600 }}>{title}</h2>
+        {sub ? <span style={{ fontSize: phone ? 13 : 17, color: TV.faint }}>{sub}</span> : null}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode }) {
+  return <div style={{ display: 'flex', gap: phone ? 12 : 18, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'none' }}>{children}</div>
+}
+
+function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void }) {
+  return (
+    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} style={{ width: size, flexShrink: 0, cursor: 'pointer', borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} />
+      {/* Titeln radbryts och klipps aldrig (synläget). */}
+      <div style={{ fontSize: size > 160 ? 19 : 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
+      {sub ? <div style={{ fontSize: size > 160 ? 15 : 13, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
+    </div>
+  )
+}
+
+function ContinueCard({ item, phone, onOpen }: { item: RecentItem; phone: boolean; onOpen(): void }) {
+  const { mt } = useMusicText()
+  const play = async () => {
+    try {
+      const s = listSources().find((x) => x.id === item.sourceId)
+      if (!s) return
+      const c = clientFor(s)
+      const { tracks } = item.kind === 'album' ? await c.album(item.id) : await c.playlist(item.id)
+      if (tracks.length === 0) return
+      musicPlayer.play(tracks, 0, item.title)
+      rememberPlayed(item)
+    } catch { /* källan svarar inte — kortet öppnar fortfarande vyn */ }
+  }
+  return (
+    <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}` })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer' }}>
+      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 56 : 80} radius={10} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
+        <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{item.subtitle}</div>
+      </div>
+      <div
+        {...station(() => { void play() }, undefined, { 'aria-label': mt('play'), 'data-testid': `music-continue-play-${item.id}` })}
+        onClickCapture={(e) => e.stopPropagation()}
+        style={{ width: 44, height: 44, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
+      >
+        <Icons.Play size={20} />
+      </div>
+    </div>
+  )
+}
+
+function SearchResults({ results, loading, phone, coverSize, openAlbum }: { results: { albums: Album[]; tracks: Track[] } | null; loading: boolean; phone: boolean; coverSize: number; openAlbum(a: Album): void }) {
+  const { mt } = useMusicText()
+  if (!results) return <div style={{ color: TV.dim }}>{loading ? mt('loading') : null}</div>
+  if (results.albums.length === 0 && results.tracks.length === 0) return <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('noResults')}</div>
+  return (
+    <>
+      {results.albums.length > 0 ? (
+        <Section title={mt('albums')} phone={phone}>
+          <ScrollRow phone={phone}>
+            {results.albums.map((a, i) => <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={a.artist} size={coverSize} onPress={() => openAlbum(a)} />)}
+          </ScrollRow>
+        </Section>
+      ) : null}
+      {results.tracks.length > 0 ? (
+        <Section title={mt('tracks')} phone={phone}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {results.tracks.map((t, i) => (
+              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), undefined, { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 10px', borderRadius: 12, cursor: 'pointer' }}>
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : 52} radius={8} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+                  <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+    </>
+  )
+}

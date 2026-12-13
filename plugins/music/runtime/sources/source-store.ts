@@ -65,9 +65,17 @@ export function useSources(): MusicSource[] {
 }
 
 const clients = new Map<string, { key: string; client: SubsonicClient }>()
+let clientFactory: ((src: MusicSource) => SubsonicClient) | null = null
+
+/** Tester: byt klienten mot en falsk (null = den riktiga). */
+export function _setClientFactoryForTest(f: ((src: MusicSource) => SubsonicClient) | null): void {
+  clientFactory = f
+  clients.clear()
+}
 
 /** En klient per källa; byts när adress, användare eller lösenord ändras. */
 export function clientFor(src: MusicSource): SubsonicClient {
+  if (clientFactory) return clientFactory(src)
   const key = `${src.url}\n${src.user}\n${src.password}`
   const hit = clients.get(src.id)
   if (hit && hit.key === key) return hit.client
