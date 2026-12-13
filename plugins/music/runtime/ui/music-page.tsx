@@ -125,7 +125,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {!top ? (
         <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
-        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} />
+        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : (

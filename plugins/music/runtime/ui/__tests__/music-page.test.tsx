@@ -82,6 +82,48 @@ describe('MusicPage', () => {
     })
   })
 
+  it('after a new source is added the page goes straight to the music, not back to the list of sources', async () => {
+    // Mi Box 2026-12-13 (Jerry): the source was saved but the page stayed on Sources —
+    // "an in-between state"; one had to leave Music and come back to see the albums.
+    __resetScopedStorage()
+    const { _setHostFetchForTest } = await import('../../sources/host-credentials')
+    _setHostFetchForTest((async () => ({ ok: true, status: 200, json: async () => ({}) })) as unknown as typeof globalThis.fetch)
+    try {
+      render(<MusicPage {...props} />)
+      fireEvent.click(await screen.findByTestId('music-empty-sources'))
+      fireEvent.click(await screen.findByTestId('music-src-add'))
+      fireEvent.change(screen.getByTestId('music-src-address'), { target: { value: 'http://nas.local:4533' } })
+      fireEvent.change(screen.getByTestId('music-src-user'), { target: { value: 'jerry' } })
+      fireEvent.change(screen.getByTestId('music-src-password'), { target: { value: 'pw' } })
+      fireEvent.click(screen.getByTestId('music-src-save'))
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      expect(screen.queryByTestId('music-sources')).toBeNull()
+      // And Back from there is "leave", not "back into Sources": the layer is gone.
+      const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      window.dispatchEvent(ev)
+      expect(ev.defaultPrevented).toBe(false)
+    } finally {
+      _setHostFetchForTest(null)
+    }
+  })
+
+  it('editing a source stays on Sources', async () => {
+    const { _setHostFetchForTest } = await import('../../sources/host-credentials')
+    _setHostFetchForTest((async () => ({ ok: true, status: 200, json: async () => ({}) })) as unknown as typeof globalThis.fetch)
+    try {
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-open-sources'))
+      fireEvent.click(await screen.findByTestId('music-src-edit-src-1'))
+      fireEvent.change(screen.getByTestId('music-src-name'), { target: { value: 'Renamed' } })
+      fireEvent.click(screen.getByTestId('music-src-save'))
+      expect(await screen.findByText('Renamed')).toBeTruthy()
+      expect(screen.getByTestId('music-sources')).toBeTruthy()
+    } finally {
+      _setHostFetchForTest(null)
+    }
+  })
+
   it('Sources leads to the Spotify import, and Back returns to Sources', async () => {
     render(<MusicPage {...props} />)
     await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())

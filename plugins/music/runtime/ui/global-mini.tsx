@@ -8,7 +8,7 @@ import { TV } from '../../../_shared/tv-kit/tv-ui'
 import { MUSIC_PAGE_ID } from '../ids'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover } from './cover'
-import { MiniPlayer } from './mini-player'
+import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer } from './mini-player'
 import { useMusicPageOpen } from './page-presence'
 
 /** Värdens telefongräns (TV_SCENE_PHONE_PX): kortaste sidan under 640 css-px. */
@@ -68,13 +68,13 @@ function TvIndicator() {
   return (
     <div data-testid="music-global-mini" aria-hidden="true" style={{
       position: 'fixed', right: 48, bottom: 40, zIndex: 60, pointerEvents: 'none',
-      display: 'flex', alignItems: 'center', gap: 12, maxWidth: 420, padding: '8px 18px 8px 8px',
-      borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}`, color: TV.text, fontFamily: TV.font,
+      display: 'flex', alignItems: 'center', gap: 16, maxWidth: 620, minHeight: 84, padding: '0 30px 0 12px',
+      borderRadius: 999, background: MINI_GLASS, border: `1px solid ${MINI_GLASS_LINE}`, boxShadow: '0 10px 30px rgba(0,0,0,0.45)', color: TV.text, fontFamily: TV.font,
     }}>
-      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={999} />
+      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={60} radius={999} />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-        <div style={{ fontSize: 14, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{playing ? '▶ ' : '❚❚ '}{t.artist}</div>
+        <div style={{ fontSize: 23, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+        <div style={{ fontSize: 19, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{playing ? '▶ ' : '❚❚ '}{t.artist}</div>
       </div>
     </div>
   )

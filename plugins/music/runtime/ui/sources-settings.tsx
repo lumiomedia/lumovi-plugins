@@ -48,7 +48,7 @@ interface Form {
 
 const EMPTY_FORM: Form = { name: '', address: '', user: '', password: '', changePassword: true }
 
-export function SourcesSettings({ platform, pushLayer, openImport }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void }) {
+export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void }) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
@@ -102,7 +102,7 @@ export function SourcesSettings({ platform, pushLayer, openImport }: { platform:
       </div>
 
       {form ? (
-        <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} platform={platform} onDone={closeForm} />
+        <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} platform={platform} onDone={(added) => { closeForm(); if (added) onSourceAdded?.() }} />
       ) : (
         <div><PillButton testId="music-src-add" accent init={sources.length === 0} onPress={() => openForm(EMPTY_FORM)}>{mt('addSource')}</PillButton></div>
       )}
@@ -180,7 +180,7 @@ function SourceRow({ source, platform, confirming, onEdit, onRemove, onConfirmRe
   )
 }
 
-function SourceForm({ initial, existing, platform, onDone }: { initial: Form; existing?: MusicSource; platform: Platform; onDone(): void }) {
+function SourceForm({ initial, existing, platform, onDone }: { initial: Form; existing?: MusicSource; platform: Platform; onDone(added: boolean): void }) {
   const { mt } = useMusicText()
   const phone = platform === 'phone'
   const tv = platform === 'tv'
@@ -265,7 +265,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     inFlight.current = false
     setBusy(false)
     saveSource({ id, kind: 'subsonic', label, url, user })
-    onDone()
+    onDone(!existing)
   }
 
   // Telefonens svar fyller formuläret och kör Testa och spara. Tomt lösenord
@@ -318,7 +318,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
       {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 17, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <PillButton testId="music-src-save" accent onPress={() => { void submit(f) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('testing') : mt('testAndSave')}</PillButton>
-        <PillButton testId="music-src-cancel" onPress={onDone}>{mt('cancel')}</PillButton>
+        <PillButton testId="music-src-cancel" onPress={() => onDone(false)}>{mt('cancel')}</PillButton>
       </div>
     </div>
   )

@@ -192,11 +192,11 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(screen.getByTestId('music-queue').style.backdropFilter ?? '').toBe('')
     })
 
-    it('the mini player pill is 84 high with 21 px titles', async () => {
+    it('the mini player pill is 84 high with 23 px titles', async () => {
       await start()
       render(<MiniPlayer platform="tv" onOpen={() => {}} />)
       expect(screen.getByTestId('music-mini').style.height).toBe('84px')
-      expect(screen.getByText('Song 1').style.fontSize).toBe('21px')
+      expect(screen.getByText('Song 1').style.fontSize).toBe('23px')
       expect(screen.getByTestId('music-mini-toggle').style.width).toBe('56px')
     })
   })

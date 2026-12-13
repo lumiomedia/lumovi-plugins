@@ -92,6 +92,31 @@ describe('global mini player', () => {
     expect(mini.getAttribute('tabindex')).toBeNull()
   })
 
+  it('on TV the indicator follows the TV type scale and is black glass, not the old grey', async () => {
+    // Mi Box 2026-12-13 (Jerry): "the mini player in the corner is tiny".
+    __setTvModeForTests(true)
+    render(<GlobalMiniPlayer />)
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    const mini = screen.getByTestId('music-global-mini')
+    expect((screen.getByText('Song 1') as HTMLElement).style.fontSize).toBe('23px')
+    expect(mini.style.background).toBe('rgba(8, 8, 10, 0.82)')
+    expect(mini.style.minHeight).toBe('84px')
+  })
+
+  it('the TV mini player on the music page can be closed, which stops the music', async () => {
+    __setTvModeForTests(true)
+    render(<MusicPage {...pageProps} />)
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    const mini = await screen.findByTestId('music-mini')
+    expect(mini.style.background).toBe('rgba(8, 8, 10, 0.82)')
+    fireEvent.click(screen.getByTestId('music-mini-close'))
+    await flush()
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(screen.queryByTestId('music-mini')).toBeNull()
+  })
+
   it('on a phone it sits above the Live TV tab bar when one is shown', async () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
     try {
