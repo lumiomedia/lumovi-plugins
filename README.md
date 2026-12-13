@@ -34,7 +34,7 @@ See [docs/runtime-boundary.md](./docs/runtime-boundary.md).
 - `trakt`
 - `homekit`
 - `twitch`
-- `youtube`
+- `music`
 
 ## For developers
 
@@ -171,7 +171,7 @@ lumio-official-plugins/
     repo-structure.md
     private-plugins.md
   plugins/
-    youtube/
+    music/
       plugin.json
       README.md
       runtime/
@@ -192,4 +192,3 @@ That means users can:
 - see plugin metadata, README content and changelog notes per plugin
 
 See [docs/sdk.md](./docs/sdk.md) and [docs/repo-structure.md](./docs/repo-structure.md).
-For YouTube personal auth override, see [docs/youtube-own-app.md](./docs/youtube-own-app.md).

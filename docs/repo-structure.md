@@ -14,7 +14,7 @@ Example:
 
 ```text
 plugins/
-  youtube/
+  music/
     plugin.json
     README.md
     runtime/

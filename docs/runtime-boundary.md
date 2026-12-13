@@ -45,6 +45,6 @@ memory on the home screen. Use the SDK's primitives (`SimplePagination`, `Card`,
 
 If a runtime file needs something that feels generic, add it to the SDK.
 
-If it needs something Plex-, YouTube-, Live TV-, HomeKit- or Trakt-specific,
+If it needs something Plex-, Twitch-, Live TV-, HomeKit- or Trakt-specific,
 that code belongs in the plugin repo, not in Lumio core.
 

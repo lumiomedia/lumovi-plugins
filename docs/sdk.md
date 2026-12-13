@@ -50,7 +50,7 @@ Surfaces:
 Accounts and identity:
 
 - auth capability providers (connect, disconnect, silent reconnect)
-- managed auth consumers (for example `google-youtube`)
+- managed auth consumers (for example `twitch`)
 - sync identity providers
 
 Tracking and lists:
@@ -72,7 +72,7 @@ Phone, remote and voice:
 - voice input through the system speech dialog (`listenForVoice`)
 
 Everything that used to be app-local — HomeKit, Trakt, Live TV, Plex,
-Jellyfin, Twitch, YouTube — now ships as a plugin on these contracts. The
+Jellyfin, Twitch, Live TV — now ships as a plugin on these contracts. The
 scraper/stream engine is not part of the app at all; source plugins provide it.
 
 ## How a plugin fits into Lumio
