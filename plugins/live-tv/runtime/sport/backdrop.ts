@@ -279,7 +279,31 @@ function writeTone(src: string, rgb: Rgb): void {
   } catch { /* privat läge eller fullt: bara minnet */ }
 }
 
-function sampleTone(src: string): Promise<Rgb | null> {
+/**
+ * EN ANNAN ADRESS TILL SAMMA BILD, för färgprovet.
+ *
+ * Bilden visas redan på sidan som vanlig bakgrund, alltså hämtad UTAN
+ * cross-origin-rätt, och ligger så i webbvyns cache. En begäran om samma
+ * adress med `crossOrigin` får då den cachade kopian och nekas (Mi Box
+ * 2026-12-13: provet föll och rälsen runt hemmet tog aldrig herons färg).
+ * TMDB-bilder provas i sin lilla storlek; andra adresser får en markör.
+ * Lokala filer och data-adresser har ingen annan adress.
+ */
+export function toneSampleUrl(src: string): string | null {
+  if (!/^https?:\/\//i.test(src)) return null
+  const tmdb = src.replace(/(\/\/image\.tmdb\.org\/t\/p\/)[^/]+\//, '$1w300/')
+  if (tmdb !== src) return tmdb
+  return `${src}${src.includes('?') ? '&' : '?'}lumio-tone=1`
+}
+
+async function sampleTone(src: string): Promise<Rgb | null> {
+  const first = await sampleToneAt(src)
+  if (first) return first
+  const other = toneSampleUrl(src)
+  return other && other !== src ? sampleToneAt(other) : null
+}
+
+function sampleToneAt(src: string): Promise<Rgb | null> {
   return new Promise((resolve) => {
     try {
       const img = new Image()
