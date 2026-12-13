@@ -64,6 +64,7 @@ import { START_VIEWS, startViewLabelKey } from './tv/start-view'
 import { GUIDE_CATEGORY_LAYOUTS, HUB_LAYOUTS, LIVE_BACKGROUNDS, guideCategoryLayoutLabelKey, hubLayoutLabelKey, liveBackgroundLabelKey, sanitizeHexColor } from './tv/v2-settings'
 import { LIVE_SURFACE_DEFAULT, v2Bg } from './tv/v2-tokens'
 import { GROUP_ORDERS, groupOrderLabelKey, sanitizeGroupOrder } from './group-order'
+import { CHANNEL_SORTS, channelSortLabelKey, sanitizeChannelSort } from './channel-sort'
 import { useTvText } from './tv/tv-strings'
 import { HubRowsDesktop } from './tv/hub-rows-settings'
 
@@ -450,6 +451,14 @@ function DesktopPage() {
             onChange={(key) => setTvSettings({ groupOrder: sanitizeGroupOrder(key) })}
           />
           <LtToggleRow first={false} testId="lt-tidy-names" label={tt('settingTidyNames')} desc={tt('settingTidyNamesHint')} checked={tvSettings.tidyNames} onChange={(tidyNames) => setTvSettings({ tidyNames })} />
+          <LtChoiceRow
+            testId="lt-channel-sort"
+            label={tt('settingChannelSort')}
+            desc={tt('settingChannelSortHint')}
+            options={CHANNEL_SORTS.map((mode) => ({ key: mode, label: tt(channelSortLabelKey(mode)) }))}
+            value={tvSettings.channelSort}
+            onChange={(key) => setTvSettings({ channelSort: sanitizeChannelSort(key) })}
+          />
           <LtChoiceRow
             testId="lt-history-limit"
             label={tt('settingHistoryLimit')}

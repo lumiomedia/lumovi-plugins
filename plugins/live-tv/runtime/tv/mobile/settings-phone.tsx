@@ -10,6 +10,7 @@ import { hubText } from '../../hub-strings'
 import { ChannelOverridesSection } from '../channel-overrides-settings'
 import { nextStartView, startViewLabelKey } from '../start-view'
 import { groupOrderLabelKey, nextGroupOrder } from '../../group-order'
+import { channelSortLabelKey, nextChannelSort } from '../../channel-sort'
 import { SportKeySettingsTv } from '../../sport/sport-key-settings'
 import { useFeatureLocked } from '../../supporter'
 import { PlusLockedPanel } from '../plus-lock-panel'
@@ -126,6 +127,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           <Row phone testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
           <ToggleRow testId="setting-tidyNames" label={tt('settingTidyNames')} on={settings.tidyNames} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
           <Row phone testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
+          <Row phone testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
         </Card>
       </Section>
 

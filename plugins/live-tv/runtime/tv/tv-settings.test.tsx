@@ -222,6 +222,14 @@ describe('TvSettingsView', () => {
     fireEvent.click(row)
     expect(getTvSettings().historyLimit).toBe(30)
   })
+  it('Kanalordning: TV-rad som växlar läge (2026-12-13)', () => {
+    mount()
+    const row = screen.getByTestId('setting-channelSort')
+    expect(row).toHaveAttribute('data-f')
+    expect(row).toHaveTextContent('Channel order')
+    fireEvent.click(row)
+    expect(getTvSettings().channelSort).toBe('name')
+  })
   it('Utseende: Gruppordning står under Beteende och växlar läge', () => {
     mount()
     const order = screen.getByTestId('setting-groupOrder')

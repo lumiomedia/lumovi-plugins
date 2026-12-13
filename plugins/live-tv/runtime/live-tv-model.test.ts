@@ -458,3 +458,53 @@ describe('Senaste kanaler: antalet går att ställa in (2026-12-13)', () => {
     expect(result.current.history).toHaveLength(20)
   })
 })
+
+describe('Kanalsortering (2026-12-13)', () => {
+  const x = (name: string, number: number, id: number): IndexChannel => ({
+    name, logo: null, group: 'G', url: `http://prov/live/u/p/${id}.ts`, tvgId: null, key: `${name}::http://prov/live/u/p/${id}.ts`, number, tvgIdResolved: null,
+  })
+  // Spellistans ordning: Zeta, Alpha, Mid. Numren 3, 1, 2. Ström-id 50, 10, 30.
+  const set = [x('Zeta', 3, 50), x('Alpha', 1, 10), x('Mid', 2, 30), ...Array.from({ length: 10 }, (_, i) => x(`Fill${i}`, 10 + i, i + 1))]
+  beforeEach(() => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [lists[0]])
+    vi.mocked(loadAllChannels).mockImplementation(async () => set)
+  })
+  const first3 = (names: string[]) => names.filter((n) => !n.startsWith('Fill')).slice(0, 3)
+  const mount = async () => {
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channels.length).toBe(13))
+    return result
+  }
+  it('spellistans ordning är standard', async () => {
+    const r = await mount()
+    expect(first3(r.current.channels.map((c) => c.name))).toEqual(['Zeta', 'Alpha', 'Mid'])
+  })
+  it('namn A–Ö', async () => {
+    setTvSettings({ channelSort: 'name' })
+    const r = await mount()
+    expect(r.current.channels.map((c) => c.name).slice(0, 3)).toEqual(['Alpha', 'Fill0', 'Fill1'])
+  })
+  it('nummer', async () => {
+    setTvSettings({ channelSort: 'number' })
+    const r = await mount()
+    expect(r.current.channels.map((c) => c.name).slice(0, 3)).toEqual(['Alpha', 'Mid', 'Zeta'])
+  })
+  it('nyast först (högst ström-id)', async () => {
+    setTvSettings({ channelSort: 'newest' })
+    const r = await mount()
+    expect(r.current.channels.map((c) => c.name).slice(0, 3)).toEqual(['Zeta', 'Mid', 'Alpha'])
+  })
+  it('mest sedd först, resten i spellistans ordning', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'channel_watch_counts_v1', { [set[2].key]: 5, [set[1].key]: 2 })
+    setTvSettings({ channelSort: 'watched' })
+    const r = await mount()
+    expect(r.current.channels.map((c) => c.name).slice(0, 3)).toEqual(['Mid', 'Alpha', 'Zeta'])
+  })
+  it('sorteringen ändrar inte kanalnumret', async () => {
+    setTvSettings({ channelSort: 'name' })
+    const r = await mount()
+    const zeta = r.current.channels.find((c) => c.name === 'Zeta')!
+    // Utan aktiv källa är numret positionen i SPELLISTAN — Zeta står först där.
+    expect(r.current.channelNumber(zeta)).toBe(1)
+  })
+})

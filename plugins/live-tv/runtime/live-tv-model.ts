@@ -27,7 +27,8 @@ import {
 } from './index-client'
 import { clearResolvedChannels, getResolvedChannels, resolveChannelKeys } from './channel-resolver'
 import { migrateStorageV2 } from './storage-v2-migration'
-import { getChannelHistory, onChannelHistoryChanged, type ChannelHistoryEntry } from './channel-history'
+import { getChannelHistory, getChannelWatchCounts, onChannelHistoryChanged, type ChannelHistoryEntry } from './channel-history'
+import { sortChannels } from './channel-sort'
 import { applyChannelOverrides, renameChannel, useChannelOverrides } from './channel-overrides'
 import { useReminders, type Reminder } from './reminders'
 import { useLockedChannelKeys } from './channel-locks'
@@ -683,15 +684,27 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   // hubb, zapp, sök och multivy ser samma uppsättning. Nyckeln ändras inte av
   // ett namnbyte, så nummer, favoriter och lås följer med.
   const overrides = useChannelOverrides()
-  const tidyNames = useTvSettings().tidyNames
-  const channels = useMemo(
+  const { tidyNames, channelSort } = useTvSettings()
+  const playlistOrder = useMemo(
     () => applyChannelOverrides(loaded.filter(isPlayableChannel), overrides, { tidyNames }),
     [loaded, overrides, tidyNames],
   )
   const numberByKey = useMemo(() => new Map(loaded.map((channel) => [channel.key, channel.number])), [loaded])
+  // Positionen räknas på spellistans ordning — sorteringen nedan byter bara
+  // visningsordningen, inte numret man zappar till.
   const positionByKey = useMemo(
-    () => new Map(channels.map((channel, index) => [channelKey(channel), index + 1])),
-    [channels],
+    () => new Map(playlistOrder.map((channel, index) => [channelKey(channel), index + 1])),
+    [playlistOrder],
+  )
+  const [watchCounts, setWatchCounts] = useState<Record<string, number>>(() => (channelSort === 'watched' ? getChannelWatchCounts() : {}))
+  // Läses när läget väljs (och när modellen öppnas) — inte live: listan ska
+  // inte sortera om sig under fötterna medan man zappar.
+  useEffect(() => {
+    if (channelSort === 'watched') setWatchCounts(getChannelWatchCounts())
+  }, [channelSort])
+  const channels = useMemo(
+    () => sortChannels(playlistOrder, channelSort, { numberOf: (channel) => numberByKey.get(channelKey(channel)) ?? null, watchCounts }),
+    [playlistOrder, channelSort, numberByKey, watchCounts],
   )
   /**
    * Listan en kanal kom från. Efter v2 bär listorna inga kanaler, så kopplingen

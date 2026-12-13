@@ -53,3 +53,16 @@ describe('channel history', () => {
     expect(topGroupsFromHistory(getChannelHistory(), 2)).toEqual(['Film', 'Sport'])
   })
 })
+
+describe('tittarräkning (Mest sedd, 2026-12-13)', () => {
+  it('varje start räknas per kanal', async () => {
+    const { recordChannelWatch, getChannelWatchCounts } = await import('./channel-history')
+    const { channelKey } = await import('./live-tv-data')
+    const a = { name: 'A', logo: null, group: 'G', url: 'http://x/a', tvgId: null }
+    const b = { name: 'B', logo: null, group: 'G', url: 'http://x/b', tvgId: null }
+    recordChannelWatch(a); recordChannelWatch(a); recordChannelWatch(b)
+    const counts = getChannelWatchCounts()
+    expect(counts[channelKey(a)]).toBe(2)
+    expect(counts[channelKey(b)]).toBe(1)
+  })
+})

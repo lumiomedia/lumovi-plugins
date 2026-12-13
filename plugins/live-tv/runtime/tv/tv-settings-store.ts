@@ -17,6 +17,7 @@ import { DEFAULT_HUB_LAYOUT, sanitizeGuideCategoryLayout, sanitizeHexColor, sani
 import { sanitizeHubRows, type HubRowPref } from './hub-rows'
 import { sanitizeRemoteBindings, type RemoteBinding } from './remote-keys'
 import { DEFAULT_LIVE_BUFFER, sanitizeLiveBuffer, type LiveBuffer } from '../live-buffer'
+import { sanitizeChannelSort, type ChannelSort } from '../channel-sort'
 
 export const TV_SETTINGS_KEY = 'live_tv_tv_settings_v1'
 export const GUIDE_MODE_KEY = 'live_tv_guide_mode_v1'
@@ -78,6 +79,8 @@ export interface TvSettings {
   tidyNames: boolean
   /** Hur många kanaler Senaste kanaler visar (och slår upp utanför den laddade listan). */
   historyLimit: HistoryLimit
+  /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
+  channelSort: ChannelSort
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
   streamFallbackAfterS: FallbackAfterS
   /** Livebufferten (`live-buffer.ts`): hur mycket spelaren fyller på efter ett stopp. */
@@ -143,6 +146,7 @@ const DEFAULTS: TvSettings = {
   streamFallback: true,
   tidyNames: true,
   historyLimit: 20,
+  channelSort: 'playlist',
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
   liveBufferHintDismissed: false,
@@ -186,6 +190,7 @@ function sanitize(raw: unknown): TvSettings {
     startView: sanitizeStartView(r.startView),
     streamFallback: typeof r.streamFallback === 'boolean' ? r.streamFallback : DEFAULTS.streamFallback,
     tidyNames: typeof r.tidyNames === 'boolean' ? r.tidyNames : DEFAULTS.tidyNames,
+    channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),

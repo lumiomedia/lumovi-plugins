@@ -26,6 +26,7 @@ import { liveBufferSupported } from './tv/guide-surface'
 import { RecordingSettingsTvRows } from './recording-settings'
 import { nextStartView, startViewLabelKey } from './tv/start-view'
 import { listGroups } from './index-client'
+import { channelSortLabelKey, nextChannelSort } from './channel-sort'
 import { groupOrderLabelKey, nextGroupOrder, rawGroupOrderFor, sortGroups, withRawOrder } from './group-order'
 import { hiddenByCuration, mergeNameConflict, normalizeCuration, renameMerge } from './list-curation'
 import { countriesInGroups, countryLabel, countryOfGroup, preferredCountry, toggleCountry } from './group-country'
@@ -162,6 +163,7 @@ export function TvSettingsPage() {
       <TvRow testId="tv-group-order" label={tt('settingGroupOrder')} hint={tt('settingGroupOrderHint')} value={tt(groupOrderLabelKey(tvSettings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(tvSettings.groupOrder) })} />
       <TvRow testId="tv-tidy-names" label={tt('settingTidyNames')} hint={tt('settingTidyNamesHint')} toggle={tvSettings.tidyNames} onToggle={(tidyNames) => setTvSettings({ tidyNames })} />
       <TvRow testId="tv-history-limit" label={tt('settingHistoryLimit')} hint={tt('settingHistoryLimitHint')} value={String(tvSettings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) })} />
+      <TvRow testId="tv-channel-sort" label={tt('settingChannelSort')} hint={tt('settingChannelSortHint')} value={tt(channelSortLabelKey(tvSettings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(tvSettings.channelSort) })} />
       <RecordingSettingsTvRows tvSettings={tvSettings} tt={tt} />
 
       {s.lists.length > 0 ? (

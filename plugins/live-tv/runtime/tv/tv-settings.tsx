@@ -16,6 +16,7 @@ import { RecordingSettingsRows } from '../recording-settings'
 import { RemoteTab } from './remote-settings'
 import { ChannelOverridesSection } from './channel-overrides-settings'
 import { groupOrderLabelKey, nextGroupOrder } from '../group-order'
+import { channelSortLabelKey, nextChannelSort } from '../channel-sort'
 import { TvSettingsPhone } from './mobile/settings-phone'
 import { useNewGuideSurface } from './guide-surface'
 import { SportKeySettingsTv } from '../sport/sport-key-settings'
@@ -191,6 +192,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
         <Row testId="setting-tidyNames" label={tt('settingTidyNames')} right={<Toggle on={settings.tidyNames} />} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
         <Row testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
+        <Row testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
       </section>
       <RecordingSettingsRows settings={settings} tt={tt} onOpen={() => nav.go('recordings')} />
     </>

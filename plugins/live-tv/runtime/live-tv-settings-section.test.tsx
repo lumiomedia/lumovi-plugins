@@ -155,6 +155,14 @@ describe('LiveTvSettingsSection', () => {
     fireEvent.click(within(row).getByTestId('lt-history-limit-50'))
     expect(getTvSettings().historyLimit).toBe(50)
   })
+  it('Kanalordning: fem val på skrivbordskortet, Spellistans ordning förvald (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('lt-channel-sort')
+    expect(row).toHaveTextContent('Channel order')
+    expect(within(row).getByTestId('lt-channel-sort-playlist')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(row).getByTestId('lt-channel-sort-watched'))
+    expect(getTvSettings().channelSort).toBe('watched')
+  })
   it('Gruppordning: tre val på skrivbordskortet, Spellistans ordning förvald, skriver till lagret', () => {
     render(<LiveTvSettingsSection />)
     const row = screen.getByTestId('lt-group-order')

@@ -11,6 +11,37 @@ export const CHANNEL_HISTORY_KEY = 'channel_history_v1'
 /** Lagringens tak = största valet i inställningen; vyn visar `historyLimit` av dem. */
 export const CHANNEL_HISTORY_LIMIT = 50
 
+/**
+ * Tittarräkning per kanal (sorteringen "Mest sedd", 2026-12-13): nyckel →
+ * antal starter. Högst `WATCH_COUNTS_MAX` kanaler; de minst sedda faller bort.
+ */
+export const CHANNEL_WATCH_COUNTS_KEY = 'channel_watch_counts_v1'
+const WATCH_COUNTS_MAX = 500
+
+export function getChannelWatchCounts(): Record<string, number> {
+  const raw = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, CHANNEL_WATCH_COUNTS_KEY, {})
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, number> = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (key && typeof value === 'number' && Number.isFinite(value) && value > 0) out[key] = Math.floor(value)
+  }
+  return out
+}
+
+function countWatch(key: string): void {
+  const counts = getChannelWatchCounts()
+  counts[key] = (counts[key] ?? 0) + 1
+  const entries = Object.entries(counts)
+  const kept = entries.length > WATCH_COUNTS_MAX
+    ? Object.fromEntries(entries.sort((a, b) => b[1] - a[1]).slice(0, WATCH_COUNTS_MAX))
+    : counts
+  writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_WATCH_COUNTS_KEY, kept)
+}
+
+export function onChannelWatchCountsChanged(listener: () => void): () => void {
+  return onPluginStorageChanged(LIVE_TV_PLUGIN_ID, CHANNEL_WATCH_COUNTS_KEY, listener)
+}
+
 export interface ChannelHistoryEntry {
   key: string
   name: string
@@ -67,6 +98,7 @@ export function recordChannelWatch(
   }
   const next = [entry, ...getChannelHistory().filter((item) => item.key !== key)].slice(0, CHANNEL_HISTORY_LIMIT)
   writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_HISTORY_KEY, next)
+  countWatch(key)
   return next
 }
 

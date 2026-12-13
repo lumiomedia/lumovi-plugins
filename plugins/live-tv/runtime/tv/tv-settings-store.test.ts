@@ -24,6 +24,7 @@ describe('tv-settings-store', () => {
       streamFallback: true,
       tidyNames: true,
       historyLimit: 20,
+      channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,
