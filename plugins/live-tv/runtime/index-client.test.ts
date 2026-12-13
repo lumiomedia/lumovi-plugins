@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { guideFlagsFrom, setEpgGuideFlags, __resetEpgGuideFlagsForTests } from './epg-guide-flags'
 import {
   queryChannels,
   loadAllChannels,
@@ -9,6 +10,7 @@ import {
   importStatus,
   waitForJob,
   refreshEpg,
+  clearEpg,
   epgNow,
   epgStatus,
   epgSchedule,
@@ -252,6 +254,25 @@ describe('refreshEpg', () => {
       sources: ['src1'],
       force: true,
     })
+  })
+  it('skickar guidens hämtval: påslagna, och ett uttryckligt av när valet slagits av', async () => {
+    const fetchMock = mockFetch()
+    fetchMock.mockResolvedValue(jsonResponse({ job: 'epg-job' }))
+    setEpgGuideFlags(guideFlagsFrom({ skipDescriptions: true, idOnlyMatch: false }))
+    await refreshEpg('list1', ['https://x/epg.xml'], ['src1'], false)
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ skipDescriptions: true })
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).not.toHaveProperty('idOnlyMatch')
+    setEpgGuideFlags({ skipDescriptions: false })
+    setEpgGuideFlags(guideFlagsFrom({ skipDescriptions: false, idOnlyMatch: false }))
+    await refreshEpg('list1', ['https://x/epg.xml'], ['src1'], false)
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).skipDescriptions).toBe(false)
+    __resetEpgGuideFlagsForTests()
+  })
+  it('clearEpg postar listans id och svarar om något fanns', async () => {
+    const fetchMock = mockFetch()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ listId: 'global', removed: true }))
+    expect(await clearEpg('global')).toBe(true)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/live-tv/epg/clear?listId=global')
   })
   it('skickar guidehistoriken (dygn) när den anges', async () => {
     const fetchMock = mockFetch()

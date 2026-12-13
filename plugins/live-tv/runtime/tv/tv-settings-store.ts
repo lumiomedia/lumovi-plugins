@@ -106,6 +106,10 @@ export interface TvSettings {
   groupCustomOrder: string[]
   /** Visa bara favoriter: guide, zapp och hubb visar bara favoritkanalerna (när det finns några). */
   favouritesOnly: boolean
+  /** Spara guiden utan beskrivningar (stora guider, TV-boxar med lite minne). */
+  skipDescriptions: boolean
+  /** Matcha kanaler mot guiden bara på sitt eget tvg-id (av = lös namnmatchning). */
+  idOnlyMatch: boolean
   /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
   streamQuality: StreamQuality
   /** Tunnlad uppspelning på Android (stream-quality.ts). */
@@ -190,6 +194,8 @@ const DEFAULTS: TvSettings = {
   sportAutoSwitch: false,
   groupCustomOrder: [],
   favouritesOnly: false,
+  skipDescriptions: false,
+  idOnlyMatch: false,
   streamQuality: 'auto',
   tunneling: false,
   guideHistoryDays: 0,
@@ -251,6 +257,8 @@ function sanitize(raw: unknown): TvSettings {
     sportAutoSwitch: r.sportAutoSwitch === true,
     groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
     favouritesOnly: r.favouritesOnly === true,
+    skipDescriptions: r.skipDescriptions === true,
+    idOnlyMatch: r.idOnlyMatch === true,
     streamQuality: sanitizeStreamQuality(r.streamQuality),
     tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

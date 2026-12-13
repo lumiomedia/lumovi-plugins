@@ -5,6 +5,7 @@ import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, getLiveTvLists, getM3uUrls, getXtreamLogins, isChannelInLiveTvList, type LiveTvList, type XtreamLogin } from '../live-tv-data'
 import { __resetPinSessionForTests, getLockedChannelKeys, getLockedGroups } from '../channel-locks'
 import { getTvSettings, getGuideMode, setTvSettings } from './tv-settings-store'
+import { __resetEpgGuideFlagsForTests } from '../epg-guide-flags'
 import { LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES } from './v2-settings'
 
 import { __resetPhoneFormForTests } from '../phone-form'
@@ -43,6 +44,7 @@ afterEach(() => {
 })
 beforeEach(() => {
   __resetForTests()
+  __resetEpgGuideFlagsForTests()
   __setTvModeForTests(true)
   writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
   writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [])
@@ -769,6 +771,34 @@ describe('TvSettingsView: snabbknapparna (spec 4.4)', () => {
     expect(await screen.findByText(/812 programmes/)).toBeInTheDocument()
     expect(screen.getByText('HTTP 500')).toBeInTheDocument()
     expect(screen.getByTestId('epg-refresh')).toBeInTheDocument()
+  })
+
+  it('EPG-fliken: Rensa guidedata rensar appens butik och hämtar om; hämtvalen skickas med', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [{ ...list, epgUrls: ['http://x/epg.xml'] }])
+    seedLiveTvIndex()
+    const calls: Array<{ path: string; body: Record<string, unknown> }> = []
+    const base = globalThis.fetch
+    const json = (body: unknown) => Promise.resolve({ ok: true, status: 200, json: async () => body } as unknown as Response)
+    vi.stubGlobal('fetch', ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : String(input), 'http://localhost')
+      const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {}
+      if (url.pathname.startsWith('/api/live-tv/epg/')) calls.push({ path: `${url.pathname}${url.search}`, body })
+      if (url.pathname === '/api/live-tv/epg/status') return json({ listId: 'global', fetchedAt: 1, failedAt: null, channels: 1, programmes: 1, urls: [{ url: 'http://x/epg.xml', channels: 1, programmes: 1, fetchedAt: 1 }] })
+      if (url.pathname === '/api/live-tv/epg/refresh') return json({ job: 'epg-1' })
+      if (url.pathname === '/api/live-tv/epg/clear') return json({ listId: 'global', removed: true })
+      return base(input as RequestInfo, init)
+    }) as typeof fetch)
+    mount('epg')
+    fireEvent.click(await screen.findByTestId('setting-skipDescriptions'))
+    expect(getTvSettings().skipDescriptions).toBe(true)
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/live-tv/epg/refresh' && c.body.skipDescriptions === true && c.body.force === true)).toBe(true))
+    calls.length = 0
+    fireEvent.click(await screen.findByTestId('epg-clear'))
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/api/live-tv/epg/clear?listId=global'))
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/live-tv/epg/refresh')).toBe(true))
+    const clearAt = calls.findIndex((c) => c.path.startsWith('/api/live-tv/epg/clear'))
+    const refreshAt = calls.findIndex((c) => c.path === '/api/live-tv/epg/refresh')
+    expect(clearAt).toBeLessThan(refreshAt)
   })
 
   it('Xtream-fliken visar kontokortet', async () => {

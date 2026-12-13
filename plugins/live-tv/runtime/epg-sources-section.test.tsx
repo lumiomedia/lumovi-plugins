@@ -189,6 +189,7 @@ describe('EpgStatusCard hämtar via den delade hooken', () => {
       refreshing: false,
       refresh,
       reload: vi.fn(),
+      clear: vi.fn(),
     })
 
     render(<EpgStatusCard />)
@@ -202,7 +203,7 @@ describe('EpgStatusCard hämtar via den delade hooken', () => {
 
   it('visar ingenting när hooken svarar utan urls', () => {
     const spy = vi.spyOn(useEpgStatusModule, 'useEpgStatus').mockReturnValue({
-      status: null, urls: [], refreshing: false, refresh: vi.fn(), reload: vi.fn(),
+      status: null, urls: [], refreshing: false, refresh: vi.fn(), reload: vi.fn(), clear: vi.fn(),
     })
     const { container } = render(<EpgStatusCard />)
     expect(container).toBeEmptyDOMElement()

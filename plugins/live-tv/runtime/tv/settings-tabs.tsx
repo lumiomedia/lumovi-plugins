@@ -49,6 +49,7 @@ import {
   type XtreamLogin,
 } from '../live-tv-data'
 import { completeLogos } from '../index-client'
+import { setEpgGuideFlags } from '../epg-guide-flags'
 import { nextLiveFormat, type LiveFormat } from '../live-format'
 import { liveFormatOptionLabel } from '../live-format-resolve'
 import type { ImportStatus } from '../index-client'
@@ -1190,7 +1191,15 @@ export function EpgTab({ lists, nav, tt, locale, phone = false }: { lists: LiveT
   const [shift, setShift] = useState(getEpgShiftMinutes)
   const [shiftOpen, setShiftOpen] = useState(false)
   const keyboard = useTextPrompt({ pushLayer: nav.pushLayer })
-  const { status, urls: statusUrls, refreshing, refresh } = useEpgStatus()
+  const { status, urls: statusUrls, refreshing, refresh, clear } = useEpgStatus()
+  const { skipDescriptions, idOnlyMatch } = useTvSettings()
+  // Hämtvalen gäller nästa hämtning: valet sparas, skickas uttryckligen till
+  // appen (även ett "av") och guiden hämtas om direkt.
+  const setGuideFlag = (flags: { skipDescriptions?: boolean; idOnlyMatch?: boolean }) => {
+    setTvSettings(flags)
+    setEpgGuideFlags(flags)
+    if (statusUrls.length > 0) void refresh()
+  }
   /* SPELLISTANS EGEN ADRESS VISAS OCKSÅ (Jerry 2026-09-22: "klickade på epg
      source ... men den är tom").
 
@@ -1232,7 +1241,10 @@ export function EpgTab({ lists, nav, tt, locale, phone = false }: { lists: LiveT
           )
         })}
         {keyboard.available && lists[0] ? <Row phone={phone} label={tt('addEpgUrl')} right={phone ? <PhoneCaret /> : '+'} onOk={() => keyboard.ask(tt('addEpgUrl'), '', (value) => { const url = value.trim(); if (url) updateLiveTvListEpg(lists[0].id, { epgUrls: [...lists[0].epgUrls, url] }) }, 'url')} /> : null}
-        <Row phone={phone} testId="epg-shift" down='[data-testid="epg-refresh"]' label={tt('epgShift')} right={<>{shift === 0 ? tt('epgShiftNone') : formatEpgShift(shift)}{phone ? <PhoneCaret /> : null}</>} onOk={() => setShiftOpen(true)} />
+        <Row phone={phone} testId="epg-shift" label={tt('epgShift')} right={<>{shift === 0 ? tt('epgShiftNone') : formatEpgShift(shift)}{phone ? <PhoneCaret /> : null}</>} onOk={() => setShiftOpen(true)} />
+        <Row phone={phone} testId="setting-skipDescriptions" label={tt('settingSkipDescriptions')} right={phone ? <MobileToggle on={skipDescriptions} /> : <Toggle on={skipDescriptions} />} onOk={() => setGuideFlag({ skipDescriptions: !skipDescriptions })} />
+        <Row phone={phone} testId="setting-idOnlyMatch" label={tt('settingIdOnlyMatch')} right={phone ? <MobileToggle on={idOnlyMatch} /> : <Toggle on={idOnlyMatch} />} onOk={() => setGuideFlag({ idOnlyMatch: !idOnlyMatch })} />
+        {statusUrls.length > 0 ? <Row phone={phone} testId="epg-clear" down='[data-testid="epg-refresh"]' label={refreshing ? tt('epgClearing') : tt('epgClear')} right={phone ? <PhoneCaret /> : null} onOk={() => { if (!refreshing) void clear() }} /> : null}
         {keyboard.node}
       </section>
       {shiftOpen ? (

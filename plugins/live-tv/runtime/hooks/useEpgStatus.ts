@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls, getLiveTvLists, onLiveTvListsChanged, EPG_REFRESHED_EVENT } from '../live-tv-data'
-import { epgStatus, refreshEpg, waitForJob, type EpgStatus } from '../index-client'
+import { clearEpg, epgStatus, refreshEpg, waitForJob, type EpgStatus } from '../index-client'
+import { guideFlagsFrom, setEpgGuideFlags } from '../epg-guide-flags'
 import { getTvSettings } from '../tv/tv-settings-store'
 
 /**
@@ -34,6 +35,7 @@ export function useEpgStatus(): {
   refreshing: boolean
   refresh: () => Promise<void>
   reload: () => Promise<void>
+  clear: () => Promise<void>
 } {
   const [status, setStatus] = useState<EpgStatus | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -94,6 +96,7 @@ export function useEpgStatus(): {
       setLists(current)
       const sources = current.map((list) => list.source).filter((source): source is string => Boolean(source))
       const historyDays = getTvSettings().guideHistoryDays
+      setEpgGuideFlags(guideFlagsFrom(getTvSettings()))
       const urls = getAllLiveTvEpgUrls(current)
       const job = await (historyDays > 0 ? refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true, historyDays) : refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true))
       await waitForJob(job)
@@ -110,5 +113,14 @@ export function useEpgStatus(): {
     }
   }, [readStatus])
 
-  return { status, urls, refreshing, refresh, reload }
+  // Rensa guidedata: appens butik bort, sedan en ny hämtning från noll.
+  // En äldre app utan endpointen: hämtningen görs ändå (tvingad).
+  const clear = useCallback(async () => {
+    if (refreshingRef.current) return
+    try { await clearEpg(LIVE_TV_GLOBAL_EPG_ID) } catch { /* äldre app */ }
+    setStatus(null)
+    await refresh()
+  }, [refresh])
+
+  return { status, urls, refreshing, refresh, reload, clear }
 }

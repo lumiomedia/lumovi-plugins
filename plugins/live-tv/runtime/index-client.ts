@@ -12,6 +12,7 @@ import { getEpgLinks, hasEpgLinks, hostKeyFor, remapToRequested, type EpgLinks }
 import { channelEpgShiftMs, epgShiftMs, getChannelEpgShifts, groupKeysByShift, shiftTimes } from './epg-shift'
 import type { M3uChannel } from './live-tv-data'
 import { profileSourcesParam } from './profile-sources'
+import { epgGuideFlags } from './epg-guide-flags'
 import type { EpgProgramme, NowNextLater } from './epg/types'
 
 export interface IndexChannel extends M3uChannel {
@@ -305,6 +306,12 @@ export async function waitForJob(
  * ALDRIG importens framstegs-UI ("Hämtar 12 000 av 17 000 kanaler…") till ett
  * EPG-jobb — samma fält betyder olika saker.
  */
+/** "Rensa guidedata": appen tar bort listans sparade guide. Sant om något fanns. */
+export async function clearEpg(listId: string): Promise<boolean> {
+  const data = await postJson<{ removed?: boolean }>(`/api/live-tv/epg/clear?listId=${encodeURIComponent(listId)}`, {})
+  return data.removed === true
+}
+
 export async function refreshEpg(
   listId: string,
   urls: string[],
@@ -313,7 +320,7 @@ export async function refreshEpg(
   /** Guidehistorik i dygn (tv-settings-store `guideHistoryDays`). Äldre appar ignorerar fältet. */
   historyDays?: number,
 ): Promise<string> {
-  const data = await postJson<{ job: string }>('/api/live-tv/epg/refresh', { listId, urls, sources, force, ...(historyDays !== undefined ? { historyDays } : {}) })
+  const data = await postJson<{ job: string }>('/api/live-tv/epg/refresh', { listId, urls, sources, force, ...(historyDays !== undefined ? { historyDays } : {}), ...epgGuideFlags() })
   return data.job
 }
 

@@ -58,6 +58,7 @@ import {
   EPG_REFRESHED_EVENT,
 } from './live-tv-data'
 import { useEpgShiftSignature } from './epg-shift'
+import { guideFlagsFrom, setEpgGuideFlags } from './epg-guide-flags'
 import { getActivePlaylistId, getTvSettings, onActivePlaylistChanged, setActivePlaylistId, useTvSettings } from './tv/tv-settings-store'
 import { orderedGroups, recordRawGroupOrder } from './group-order'
 import { channelSupportsCatchUp } from './catch-up'
@@ -872,6 +873,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     let live = true
     void (async () => {
       try {
+        setEpgGuideFlags(guideFlagsFrom(getTvSettings()))
         const job = await refreshEpg(epgListId, epgUrls, sources, false, guideHistoryDays)
         await waitForJob(job)
         if (live) try { window.dispatchEvent(new Event(EPG_REFRESHED_EVENT)) } catch { /* ingen DOM */ }
@@ -1003,6 +1005,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
         epgRefreshRequested.add(listId)
         try {
           const historyDays = getTvSettings().guideHistoryDays
+          setEpgGuideFlags(guideFlagsFrom(getTvSettings()))
           const job = await (historyDays > 0 ? refreshEpg(listId, epgUrls, sources, false, historyDays) : refreshEpg(listId, epgUrls, sources))
           await waitForJob(job)
           // Inställningarnas EPG-status läser om på den här: annars stod den på
