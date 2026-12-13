@@ -72,6 +72,8 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
   // Spoilerkromen (2b): kanalen sänder en repris just nu.
   const replay = tv.sport ? replayOnChannel(tv.sport.replays ?? [], channelKey(channel), tv.nowMs) : null
   const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
+  /** Skärm av (musikkanaler): svart lager över videon, ljudet spelar vidare. */
+  const [screenOff, setScreenOff] = useState(false)
   const timerRef = useRef<number | null>(null)
   const initRef = useRef<HTMLDivElement | null>(null)
   const volumeRef = useRef<HTMLDivElement | null>(null)
@@ -215,6 +217,8 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
     const onKey = (event: KeyboardEvent) => {
       if (menu) return // glasmenyn stänger sig själv på Back (host TvGlassMenu)
       if (tv.gateOpen) return // PIN-grinden äger Enter/Back medan den är uppe (tv-shell.tsx)
+      // Skärm av: första knappen (även Back) väcker bara skärmen.
+      if (screenOff) { event.preventDefault(); event.stopImmediatePropagation(); setScreenOff(false); reveal(); return }
       if (event.key === 'ChannelUp' || event.key === 'PageUp') { event.preventDefault(); event.stopImmediatePropagation(); step(1); return }
       if (event.key === 'ChannelDown' || event.key === 'PageDown') { event.preventDefault(); event.stopImmediatePropagation(); step(-1); return }
       if (event.key === 'Escape' || event.key === 'Backspace') {
@@ -259,7 +263,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [menu, guideOpen, matchesOpen, avOpen, closeMatches, step, reveal, onClose, closeGuide, tv.gateOpen])
+  }, [menu, guideOpen, matchesOpen, avOpen, closeMatches, step, reveal, onClose, closeGuide, tv.gateOpen, screenOff])
 
   // Fjärrens mappade knappar (use-remote-keys.ts): spelarens egna åtgärder
   // tas här, resten (guide, sök, senaste kanal …) går vidare till skalet.
@@ -267,6 +271,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
   remoteRef.current = (action) => {
     if (tv.gateOpen) return true
     if (menu) return true // glasmenyn är öppen: knappen sväljs, inget händer bakom den
+    if (screenOff) { setScreenOff(false); reveal(); return true }
     switch (action) {
       case 'miniGuide': toggleGuide(); return true
       case 'menu': { const el = initRef.current; if (el) { reveal(); openMenu(el) } return true }
@@ -298,6 +303,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
         { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
         { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
         { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+        { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false); clearTimer() } },
         ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
       ],
     })
@@ -339,6 +345,30 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
       ) : null}
       {/* Roten släpper igenom pekaren; menyn måste ta den själv. */}
       {TvGlassMenu && menu ? <div style={{ pointerEvents: 'auto' }}><TvGlassMenu target={menu} onClose={() => { setMenu(null); reveal() }} /></div> : null}
+      {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={ps} onWake={() => { setScreenOff(false); reveal() }} /> : null}
+    </div>
+  )
+}
+
+/**
+ * Skärm av för musikkanaler: svart lager över videon medan ljudet spelar
+ * vidare. Tipset tonar ut efter några sekunder så att skärmen blir helt
+ * svart (OLED-paneler släcker då pixlarna). Klick/tryck väcker skärmen;
+ * fjärrknappar fångas i kromets tangentlyssnare.
+ */
+function ScreenOffLayer({ hint, ps, onWake }: { hint: string; ps: (n: number) => number; onWake: () => void }) {
+  const [showHint, setShowHint] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowHint(false), 4000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return (
+    <div
+      data-testid="tv-screen-off"
+      onClick={onWake}
+      style={{ position: 'fixed', inset: 0, zIndex: 2147483000, background: '#000', pointerEvents: 'auto', cursor: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+    >
+      <div style={{ marginBottom: ps(48), color: 'rgba(255,255,255,0.55)', fontSize: ps(16), opacity: showHint ? 1 : 0, transition: 'opacity 1200ms' }}>{hint}</div>
     </div>
   )
 }
