@@ -228,6 +228,7 @@ function TvGuideStandard({ model, nav, params, settings, mode, onModeChange }: T
 
   const info = selected ? model.nowFor(selected) : { now: null, next: null, later: null }
   const previewOn = settings.previewEnabled
+  const compact = settings.compactPreview
   const headlineSize = previewOn ? dp(40) : dp(34)
   const minutesLeft = (stop: number) => tt('minutesLeft', { min: Math.max(0, Math.round((stop - model.nowMs) / 60_000)) })
   const modeOptions: { key: GuideMode; label: string }[] = [{ key: 'now', label: tt('modeNow') }, { key: 'tl', label: tt('modeTimeline') }, { key: 'grid', label: tt('modeGrid') }, { key: 'playlists', label: tt('modePlaylists') }]
@@ -359,8 +360,8 @@ function TvGuideStandard({ model, nav, params, settings, mode, onModeChange }: T
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {/* Toppband */}
-      <div style={{ height: previewOn ? dp(340) : dp(230), padding: `${dp(34)}px ${dp(48)}px 0`, display: 'flex', gap: dp(32), flexShrink: 0 }}>
-        <TvPreview channel={previewChannel} enabled={previewOn} live={previewChannel ? Boolean(model.nowFor(previewChannel).now) : false} width={dp(480)} height={dp(270)} label={previewOn ? tt('previewLabel') : tt('previewFrame')} onOk={() => { const target = pinned ?? selected; if (target) nav.play({ channel: target }) }} extra={{ 'data-testid': 'guide-preview', 'data-preview-key': previewChannel ? channelKey(previewChannel) : '', ...(pinned ? { 'data-pinned': '' } : {}) }} />
+      <div data-compact={compact ? '' : undefined} style={{ height: compact ? dp(210) : previewOn ? dp(340) : dp(230), padding: `${dp(compact ? 20 : 34)}px ${dp(48)}px 0`, display: 'flex', gap: dp(32), flexShrink: 0 }}>
+        <TvPreview channel={previewChannel} enabled={previewOn} live={previewChannel ? Boolean(model.nowFor(previewChannel).now) : false} width={dp(compact ? 320 : 480)} height={dp(compact ? 180 : 270)} label={previewOn ? tt('previewLabel') : tt('previewFrame')} onOk={() => { const target = pinned ?? selected; if (target) nav.play({ channel: target }) }} extra={{ 'data-testid': 'guide-preview', 'data-preview-key': previewChannel ? channelKey(previewChannel) : '', ...(pinned ? { 'data-pinned': '' } : {}) }} />
         <div data-testid="guide-headline" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: dp(10) }}>
           {/*
             RUBRIKRADEN TÅL 1280 DESIGNPIXLAR (spec 5).
@@ -384,7 +385,7 @@ function TvGuideStandard({ model, nav, params, settings, mode, onModeChange }: T
             <>
               <div style={{ fontSize: dp(19), color: 'rgba(243,244,248,0.65)' }}>{`${formatClock(info.now.start, locale)}–${formatClock(info.now.stop, locale)} · ${minutesLeft(info.now.stop)}`}</div>
               <Progress value={progressOf(info.now.start, info.now.stop, model.nowMs)} height={dp(6)} style={{ maxWidth: dp(720) }} />
-              {previewOn && info.now.description ? <div style={{ fontSize: dp(19), color: 'rgba(243,244,248,0.75)', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{info.now.description}</div> : null}
+              {previewOn && !compact && info.now.description ? <div style={{ fontSize: dp(19), color: 'rgba(243,244,248,0.75)', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{info.now.description}</div> : null}
             </>
           ) : null}
           <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'baseline', gap: dp(12), fontSize: dp(18), color: 'rgba(243,244,248,0.55)' }}>

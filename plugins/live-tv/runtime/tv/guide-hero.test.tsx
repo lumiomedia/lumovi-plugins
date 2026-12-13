@@ -5,7 +5,8 @@ import type { M3uChannel } from '../live-tv-data'
 import type { LiveTvModel } from '../live-tv-model'
 import type { EpgProgramme } from '../epg/types'
 import type { TvNav } from './tv-shell'
-import { GuideHero, useDebouncedSelection } from './guide-hero'
+import { GUIDE_HERO_COMPACT_H, GuideHero, useDebouncedSelection } from './guide-hero'
+import { setTvSettings } from './tv-settings-store'
 import { guideKeyAction } from './guide-keys'
 import type { GuideSelection } from './guide-types'
 import { mixHex, v2Bg } from './v2-tokens'
@@ -82,6 +83,15 @@ describe('GuideHero', () => {
     expect(onMode).toHaveBeenCalledWith('list')
   })
 
+  it('mindre förhandsvisning: lägre band, mindre ruta, ingen beskrivning', () => {
+    setTvSettings({ compactPreview: true })
+    hero({ channel, programme: live })
+    const h = screen.getByTestId('guide-hero')
+    expect(h).toHaveAttribute('data-compact')
+    expect(h.style.height).toBe(`${GUIDE_HERO_COMPACT_H}px`)
+    expect(screen.getByTestId('guide-hero-preview').style.width).toBe('256px')
+    expect(screen.queryByTestId('guide-hero-desc')).toBeNull()
+  })
   it('förhandsvisningen spelar kanalen på OK', () => {
     hero({ channel, programme: live })
     fireEvent.click(screen.getByTestId('guide-hero-preview'))

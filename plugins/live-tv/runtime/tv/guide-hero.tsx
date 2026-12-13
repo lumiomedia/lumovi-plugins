@@ -23,6 +23,8 @@ import { displayTitle } from '../display-title'
 
 /** Herobandets höjd (handoff "Screen 2 / Layout") — samma med och utan bild. */
 export const GUIDE_HERO_H = 276
+/** Kompakt förhandsvisning (inställningen): lägre band, fler rader i guiden. */
+export const GUIDE_HERO_COMPACT_H = 176
 /** Hur långt ner sidans ton tonar ut i bakgrunden under heron. */
 const HERO_FADE_END = 640
 
@@ -106,7 +108,10 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
   const tone = useTint(art ?? logo, tint && channel !== null)
   const bg = v2Bg(background)
   const base = tint && channel ? mixHex(tone, bg, art ? 55 : 30) : bg
-  const previewEnabled = useTvSettings().previewEnabled
+  const { previewEnabled, compactPreview } = useTvSettings()
+  const heroH = compactPreview ? GUIDE_HERO_COMPACT_H : GUIDE_HERO_H
+  const pw = compactPreview ? 256 : 448
+  const ph = compactPreview ? 144 : 252
 
   const state = heroState(programme, nowMs)
   const minutesLeft = programme ? Math.max(0, Math.ceil((programme.stop - nowMs) / 60_000)) : 0
@@ -138,11 +143,11 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
   }
 
   return (
-    <div data-testid="guide-hero" style={{ position: 'relative', height: dp(GUIDE_HERO_H), flexShrink: 0 }}>
+    <div data-testid="guide-hero" data-compact={compactPreview ? '' : undefined} style={{ position: 'relative', height: dp(heroH), flexShrink: 0 }}>
       {/* Sidans ton: bandets färg rakt ner till 276 px och sedan ut i
           bakgrunden vid 640 px. Ligger UNDER listan (zIndex 0); listan
           ritas ovanpå med genomskinliga ytor. */}
-      <CutoutLayer testId="guide-hero-base" data={{ 'data-base': base }} background={tint && channel ? `linear-gradient(180deg, ${base} 0px, ${base} ${dp(GUIDE_HERO_H)}px, ${bg} ${dp(HERO_FADE_END)}px)` : 'transparent'} style={{ inset: 'auto', left: 0, right: 0, top: 0, height: dp(HERO_FADE_END), transition: 'background .4s', zIndex: 0 }} />
+      <CutoutLayer testId="guide-hero-base" data={{ 'data-base': base }} background={tint && channel ? `linear-gradient(180deg, ${base} 0px, ${base} ${dp(heroH)}px, ${bg} ${dp(HERO_FADE_END)}px)` : 'transparent'} style={{ inset: 'auto', left: 0, right: 0, top: 0, height: dp(HERO_FADE_END), transition: 'background .4s', zIndex: 0 }} />
       <CutoutLayer background="transparent" style={{ overflow: 'hidden', zIndex: 0 }}>
         {art ? (
           <>
@@ -158,9 +163,9 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
           data-preview-key={channelKey(previewChannel)}
           data-pinned={pinned ? '' : undefined}
           {...station(() => nav.play({ channel: previewChannel }), undefined, { 'data-v2f': 'btn' })}
-          style={{ position: 'absolute', right: dp(48), top: dp(24), width: dp(448), height: dp(252), borderRadius: dp(14), overflow: 'hidden', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 18px 48px rgba(0,0,0,.45)', boxSizing: 'border-box', zIndex: 2, cursor: 'pointer' }}
+          style={{ position: 'absolute', right: dp(48), top: dp(compactPreview ? 16 : 24), width: dp(pw), height: dp(ph), borderRadius: dp(14), overflow: 'hidden', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 18px 48px rgba(0,0,0,.45)', boxSizing: 'border-box', zIndex: 2, cursor: 'pointer' }}
         >
-          <LivePreviewArt channel={previewChannel} live={previewLive} enabled={previewEnabled && !nav.playerOpen && !(previewChannel && isPlaybackGated(previewChannel, model.locked))} height={dp(252)} radius={dp(14)} style={{ width: '100%' }}>
+          <LivePreviewArt channel={previewChannel} live={previewLive} enabled={previewEnabled && !nav.playerOpen && !(previewChannel && isPlaybackGated(previewChannel, model.locked))} height={dp(ph)} radius={dp(14)} style={{ width: '100%' }}>
             <span style={{ position: 'absolute', left: dp(14), bottom: dp(12) }}><LivePill /></span>
             <span style={{ position: 'absolute', right: dp(12), bottom: dp(12), fontSize: dp(14), color: V2.text2, maxWidth: '60%', display: 'inline-flex', alignItems: 'center', gap: dp(6), ...ellipsis }}>
               {pinned ? <span data-testid="guide-hero-preview-pin" style={{ color: V2.accText, display: 'inline-flex', flexShrink: 0 }}><Icons.Pin size={dp(14)} filled /></span> : null}
@@ -170,7 +175,7 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
         </div>
       ) : null}
 
-      <div style={{ position: 'relative', zIndex: 1, height: '100%', boxSizing: 'border-box', padding: `${dp(34)}px ${dp(48)}px ${dp(26)}px`, display: 'flex', flexDirection: 'column', gap: dp(10), maxWidth: previewChannel ? `calc(100% - ${dp(448 + 48 + 24)}px)` : undefined }}>
+      <div style={{ position: 'relative', zIndex: 1, height: '100%', boxSizing: 'border-box', padding: compactPreview ? `${dp(18)}px ${dp(48)}px ${dp(14)}px` : `${dp(34)}px ${dp(48)}px ${dp(26)}px`, display: 'flex', flexDirection: 'column', gap: dp(compactPreview ? 6 : 10), maxWidth: previewChannel ? `calc(100% - ${dp(pw + 48 + 24)}px)` : undefined }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: dp(16), minWidth: 0 }}>
           <span style={{ fontSize: dp(30), fontWeight: 600, whiteSpace: 'nowrap' }}>{tt('guideV2Title')}</span>
           <div data-testid="guide-mode" style={{ display: 'flex', gap: dp(4), padding: dp(4), borderRadius: 999, background: V2.surface3, border: '1px solid rgba(255,255,255,0.10)', marginLeft: dp(12), flexShrink: 0 }}>
@@ -192,7 +197,7 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
         {channel ? (
           <>
             <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: dp(18), minWidth: 0 }}>
-              <div data-testid="guide-hero-title" style={{ fontSize: dp(46), fontWeight: 600, lineHeight: 1.1, minWidth: 0, ...ellipsis }}>{displayTitle(programme?.title) ?? channel.name}</div>
+              <div data-testid="guide-hero-title" style={{ fontSize: dp(compactPreview ? 32 : 46), fontWeight: 600, lineHeight: 1.1, minWidth: 0, ...ellipsis }}>{displayTitle(programme?.title) ?? channel.name}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: dp(12), fontSize: dp(18), color: V2.text2, flexShrink: 0 }}>
                 {number !== null ? <span style={{ fontWeight: 600, color: V2.accText, fontVariantNumeric: 'tabular-nums' }}>{number}</span> : null}
                 {programme ? <span>{channel.name}</span> : null}
@@ -217,7 +222,7 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
             ) : (
               <div style={{ fontSize: dp(19), color: V2.text2 }}>{tt('noProgramme')}</div>
             )}
-            {programme?.description ? (
+            {programme?.description && !compactPreview ? (
               <p data-testid="guide-hero-desc" style={{ margin: 0, fontSize: dp(18), color: V2.text2, maxWidth: '62ch', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{programme.description}</p>
             ) : null}
           </>
