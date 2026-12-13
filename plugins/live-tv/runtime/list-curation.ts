@@ -1,5 +1,6 @@
 import type { ListCuration } from './live-tv-data'
 import { sortGroups, type GroupOrder } from './group-order'
+import { countryOfGroup } from './group-country'
 
 /**
  * Rena funktioner för kategorikuratering (spec 2026-09-24): dolda grupper
@@ -48,9 +49,28 @@ export function normalizeCuration(curation: ListCuration | undefined): ListCurat
     if (!g || hidden.includes(g)) continue
     hidden.push(g)
   }
-  if (hidden.length === 0 && merges.length === 0) return undefined
-  return { hidden, merges }
+  const countries = [...new Set((curation.countries ?? []).map((c) => (c ?? '').trim().toUpperCase()).filter(Boolean))]
+  if (hidden.length === 0 && merges.length === 0 && countries.length === 0) return undefined
+  return countries.length > 0 ? { hidden, merges, countries } : { hidden, merges }
 }
+
+/**
+ * Är gruppen dold — själv, eller för att den hör till ett land utanför
+ * landsfiltret? En ihopslagning går före båda (anroparna kollar den först).
+ */
+export function hiddenByCuration(curation: ListCuration | undefined): (group: string) => boolean {
+  const hidden = new Set(curation?.hidden ?? [])
+  const countries = curation?.countries?.length ? new Set(curation.countries) : null
+  if (!countries) return (group) => hidden.has(group)
+  return (group) => {
+    if (hidden.has(group)) return true
+    const country = countryOfGroup(group)
+    return country !== null && !countries.has(country)
+  }
+}
+
+const hasRules = (curation: ListCuration | undefined): curation is ListCuration =>
+  !!curation && (curation.hidden.length > 0 || curation.merges.length > 0 || (curation.countries?.length ?? 0) > 0)
 
 function mergeNameFor(curation: ListCuration): Map<string, string> {
   const map = new Map<string, string>()
@@ -59,8 +79,8 @@ function mergeNameFor(curation: ListCuration): Map<string, string> {
 }
 
 export function applyCuration<T extends { group: string }>(channels: readonly T[], curation: ListCuration | undefined): T[] {
-  if (!curation || (curation.hidden.length === 0 && curation.merges.length === 0)) return [...channels]
-  const hidden = new Set(curation.hidden)
+  if (!hasRules(curation)) return [...channels]
+  const isHidden = hiddenByCuration(curation)
   const renamed = mergeNameFor(curation)
   const out: T[] = []
   for (const channel of channels) {
@@ -73,7 +93,7 @@ export function applyCuration<T extends { group: string }>(channels: readonly T[
     for (const part of parts) {
       // Mergen går före det dolda läget: en dold medlem följer med in i mergen.
       const merged = renamed.get(part)
-      if (merged === undefined && hidden.has(part)) continue
+      if (merged === undefined && isHidden(part)) continue
       const name = merged ?? part
       if (!kept.includes(name)) kept.push(name)
     }
@@ -97,12 +117,12 @@ export function curatedGroupCounts(
   mode: GroupOrder = 'count',
   order?: ReadonlyMap<string, number>,
 ): { name: string; count: number }[] {
-  const hidden = new Set(curation?.hidden ?? [])
+  const isHidden = hiddenByCuration(curation)
   const renamed = curation ? mergeNameFor(curation) : new Map<string, string>()
   const entries = new Map<string, { name: string; count: number; firstIndex?: number }>()
   for (const { name, count } of groups) {
     const merged = renamed.get(name)
-    if (merged === undefined && hidden.has(name)) continue
+    if (merged === undefined && isHidden(name)) continue
     const target = merged ?? name
     const at = order?.get(name)
     const entry = entries.get(target)
@@ -122,7 +142,11 @@ export function curatedGroupCounts(
  */
 export function renameMerge(curation: ListCuration, index: number, name: string): ListCuration {
   const trimmed = name.trim()
-  const copy: ListCuration = { hidden: [...curation.hidden], merges: curation.merges.map((m) => ({ name: m.name, groups: [...m.groups] })) }
+  const copy: ListCuration = {
+    hidden: [...curation.hidden],
+    merges: curation.merges.map((m) => ({ name: m.name, groups: [...m.groups] })),
+    ...(curation.countries ? { countries: [...curation.countries] } : {}),
+  }
   if (!trimmed || !copy.merges[index]) return copy
   if (copy.merges.some((m, i) => i !== index && m.name === trimmed)) return copy
   copy.merges[index] = { ...copy.merges[index], name: trimmed }
@@ -145,7 +169,7 @@ export function mergeNameConflict(
   if (!trimmed) return 'empty'
   if (curation.merges.some((m) => m.name === trimmed)) return 'duplicate'
   const claimed = new Set([...curation.merges.flatMap((m) => m.groups), ...members])
-  const hidden = new Set(curation.hidden)
-  if (groups.some((g) => g.name === trimmed && !hidden.has(g.name) && !claimed.has(g.name))) return 'visible-group'
+  const isHidden = hiddenByCuration(curation)
+  if (groups.some((g) => g.name === trimmed && !isHidden(g.name) && !claimed.has(g.name))) return 'visible-group'
   return null
 }

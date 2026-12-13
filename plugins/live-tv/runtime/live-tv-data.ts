@@ -97,6 +97,11 @@ export interface ListCuration {
   hidden: string[]
   /** Ihopslagningar; `groups` är originalgruppnamn, `name` det nya namnet. */
   merges: { name: string; groups: string[] }[]
+  /**
+   * Landsfiltret (2026-12-13): visa bara grupper från de här länderna (koder
+   * ur `group-country.ts`). Grupper utan igenkänt land visas alltid. Saknas = alla.
+   */
+  countries?: string[]
 }
 
 export interface LiveTvList {
@@ -369,7 +374,8 @@ function sanitizeCuration(raw: unknown): ListCuration | undefined {
           groups: Array.isArray(m.groups) ? m.groups.filter((g): g is string => typeof g === 'string') : [],
         }))
     : []
-  return normalizeCuration({ hidden, merges })
+  const countries = Array.isArray(obj.countries) ? obj.countries.filter((c): c is string => typeof c === 'string') : undefined
+  return normalizeCuration({ hidden, merges, ...(countries ? { countries } : {}) })
 }
 
 function readLists(): LiveTvList[] {

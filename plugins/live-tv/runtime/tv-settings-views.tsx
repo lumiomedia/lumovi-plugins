@@ -27,7 +27,8 @@ import { RecordingSettingsTvRows } from './recording-settings'
 import { nextStartView, startViewLabelKey } from './tv/start-view'
 import { listGroups } from './index-client'
 import { groupOrderLabelKey, nextGroupOrder, rawGroupOrderFor, sortGroups, withRawOrder } from './group-order'
-import { mergeNameConflict, normalizeCuration, renameMerge } from './list-curation'
+import { hiddenByCuration, mergeNameConflict, normalizeCuration, renameMerge } from './list-curation'
+import { countriesInGroups, countryLabel, countryOfGroup, preferredCountry, toggleCountry } from './group-country'
 import {
   getLiveTvListFormat,
   getLiveTvLists,
@@ -503,7 +504,7 @@ type Group = { name: string; count: number }
  */
 export function TvCategoriesPanel({ target, crumb, onClose }: { target: NonNullable<CurationTarget>; crumb?: string; onClose: () => void }) {
   const { list, mode } = target
-  const { tt } = useTvText()
+  const { tt, lang } = useTvText()
   const { h, locale } = useHubText()
   const toast = useToast()
   const keyboardAvailable = getTvKeyboardPanel() !== null
@@ -511,6 +512,7 @@ export function TvCategoriesPanel({ target, crumb, onClose }: { target: NonNulla
   const [draft, setDraft] = useState<ListCuration>(() => ({
     hidden: [...(list.curation?.hidden ?? [])],
     merges: (list.curation?.merges ?? []).map((m) => ({ name: m.name, groups: [...m.groups] })),
+    ...(list.curation?.countries ? { countries: [...list.curation.countries] } : {}),
   }))
   const [marking, setMarking] = useState(false)
   const [marked, setMarked] = useState<string[]>([])
@@ -534,10 +536,25 @@ export function TvCategoriesPanel({ target, crumb, onClose }: { target: NonNulla
   const merges = draft.merges
     .map((m, index) => ({ index, name: m.name, members: m.groups.filter((g) => known.has(g)), count: m.groups.reduce((sum, g) => sum + (countOf.get(g) ?? 0), 0) }))
     .filter((m) => m.members.length > 0)
-  const plain = sortGroups(withRawOrder((groups ?? []).filter((g) => !claimed.has(g.name)), rawGroupOrderFor(list.source)), groupOrder)
+  // Landsfiltret (2026-12-13): grupperna från bortvalda länder styrs av
+  // landsraderna och står inte med bland grupperna.
+  const countries = useMemo(() => countriesInGroups(groups ?? []), [groups])
+  const allCodes = countries.map((c) => c.code)
+  const onlyCode = preferredCountry(lang, countries)
+  const countryOn = (code: string) => !draft.countries?.length || draft.countries.includes(code)
+  const setCountries = (next: string[] | undefined) =>
+    setDraft((d) => {
+      const { countries: _old, ...rest } = d
+      return next ? { ...rest, countries: next } : rest
+    })
+  const byCountry = (name: string) => {
+    const code = countryOfGroup(name)
+    return code !== null && !countryOn(code)
+  }
+  const plain = sortGroups(withRawOrder((groups ?? []).filter((g) => !claimed.has(g.name) && !byCountry(g.name)), rawGroupOrderFor(list.source)), groupOrder)
   const summary = h('curationSummary', {
     groups: known.size,
-    hidden: draft.hidden.filter((g) => known.has(g)).length,
+    hidden: (groups ?? []).filter((g) => !claimed.has(g.name) && hiddenByCuration(draft)(g.name)).length,
     merged: draft.merges.filter((m) => m.groups.some((g) => known.has(g))).length,
   })
 
@@ -630,6 +647,17 @@ export function TvCategoriesPanel({ target, crumb, onClose }: { target: NonNulla
               <TvRow size="panel" label={m.name} hint={h('mergedMeta', { members: m.members.join(' · '), channels: fmtInt(m.count, locale) })} value={h('tvRename')} onOk={() => setNaming({ edit: m.index })} disabled={!keyboardAvailable} />
               <TvRow size="panel" label={h('tvSplitName', { name: m.name })} hint={h('tvSplitMeta')} value={h('splitMerge')} onOk={() => split(m.index)} />
             </div>
+          ))}
+        </>
+      ) : null}
+      {countries.length >= 2 && !marking ? (
+        <>
+          <TvEyebrow size="panel">{h('curationCountries')}</TvEyebrow>
+          {onlyCode ? (
+            <TvRow size="panel" label={h('curationOnlyCountry', { country: countryLabel(onlyCode, locale) })} onOk={() => setCountries([onlyCode])} />
+          ) : null}
+          {countries.map((c) => (
+            <TvRow key={`c:${c.code}`} size="panel" label={countryLabel(c.code, locale)} hint={h('channelsCount', { count: fmtInt(c.count, locale) })} toggle={countryOn(c.code)} onToggle={() => setCountries(toggleCountry(draft.countries, c.code, allCodes))} />
           ))}
         </>
       ) : null}

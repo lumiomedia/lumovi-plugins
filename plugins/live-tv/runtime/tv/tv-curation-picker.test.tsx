@@ -47,4 +47,38 @@ describe('TvCurationPicker', () => {
     expect(getLiveTvLists()[0].curationSeen).toBe(true)
     expect(getLiveTvLists()[0].curation).toBeUndefined()
   })
+
+  describe('landsfiltret (2026-12-13)', () => {
+    const countryList: LiveTvList = {
+      ...list,
+      groups: [{ name: 'Live: Sweden', count: 717 }, { name: 'Live: Live Events', count: 75 }, { name: 'Live: Germany', count: 19 }, { name: 'Live: United Kingdom', count: 1 }],
+    }
+    beforeEach(() => {
+      writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [countryList])
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ groups: countryList.groups }) })))
+    })
+    it('"Bara Sverige" sätter filtret i ett steg och döljer de andra ländernas grupper', async () => {
+      render(<TvCurationPicker nav={nav} list={countryList} mode="settings" keyboard={keyboard} onClose={() => {}} />)
+      const only = await screen.findByTestId('curation-country-only')
+      expect(only).toHaveTextContent('Sweden')
+      fireEvent.click(only)
+      expect(screen.queryByTestId('curation-row-Live: Germany')).toBeNull()
+      expect(screen.getByTestId('curation-row-Live: Live Events')).toBeInTheDocument()
+      fireEvent.click(screen.getByTestId('curation-save'))
+      await waitFor(() => expect(getLiveTvLists()[0].curation?.countries).toEqual(['SE']))
+    })
+    it('en landsrad växlar landet; alla länder påslagna = inget filter', async () => {
+      render(<TvCurationPicker nav={nav} list={countryList} mode="settings" keyboard={keyboard} onClose={() => {}} />)
+      fireEvent.click(await screen.findByTestId('curation-country-DE'))
+      fireEvent.click(screen.getByTestId('curation-save'))
+      await waitFor(() => expect(getLiveTvLists()[0].curation?.countries).toEqual(['SE', 'UK']))
+    })
+    it('utan flera länder visas ingen landsdel', async () => {
+      writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ groups: list.groups }) })))
+      render(<TvCurationPicker nav={nav} list={list} mode="settings" keyboard={keyboard} onClose={() => {}} />)
+      await screen.findByTestId('curation-row-News')
+      expect(screen.queryByTestId('curation-country-only')).toBeNull()
+    })
+  })
 })

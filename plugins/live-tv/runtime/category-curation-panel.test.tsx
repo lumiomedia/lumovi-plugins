@@ -147,4 +147,33 @@ describe('CategoriesDialog (handoff §4.1)', () => {
     render(<CategoryCurationPanel list={list} mode="settings" onClose={() => {}} />)
     expect(await screen.findByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
+
+  describe('landsfiltret (2026-12-13)', () => {
+    const countryList: LiveTvList = {
+      ...list,
+      groups: [{ name: 'Live: Sweden', count: 717 }, { name: 'Live: Live Events', count: 75 }, { name: 'Live: Germany', count: 19 }],
+    }
+    beforeEach(() => {
+      writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [countryList])
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ groups: countryList.groups }) })))
+    })
+    it('"Only Sweden" döljer Tysklands grupper i ett steg och sparas', async () => {
+      const onClose = vi.fn()
+      render(<CategoriesDialog list={countryList} mode="settings" onClose={onClose} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Only Sweden' }))
+      expect(screen.queryByRole('checkbox', { name: 'Live: Germany' })).toBeNull()
+      expect(screen.getByRole('checkbox', { name: 'Live: Live Events' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(stored().curation?.countries).toEqual(['SE']))
+    })
+    it('landsknapparna växlar; Germany av ger bara Sweden kvar', async () => {
+      render(<CategoriesDialog list={countryList} mode="settings" onClose={() => {}} />)
+      const germany = await screen.findByRole('button', { name: /^Germany/ })
+      expect(germany).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(germany)
+      expect(screen.getByRole('button', { name: /^Germany/ })).not.toHaveAttribute('aria-pressed')
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(stored().curation?.countries).toEqual(['SE']))
+    })
+  })
 })

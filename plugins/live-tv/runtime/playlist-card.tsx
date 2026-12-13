@@ -1,5 +1,6 @@
 'use client'
 
+import { hiddenByCuration } from './list-curation'
 import { useState } from 'react'
 import { LtBtn, LtCard, LtCheck, LtChevron, LtChoiceRow, LtConfirm, LtOverflowMenu, LtTextRow, UI, fmtInt, useLtNarrow } from './settings-ui'
 import { useHubText } from './hub-strings'
@@ -41,7 +42,8 @@ export function curationSummary(list: LiveTvList): { categories: number; hidden:
   const curation = list.curation
   return {
     categories: known.size,
-    hidden: (curation?.hidden ?? []).filter((g) => known.has(g)).length,
+    // Dolda grupper, inklusive de landsfiltret döljer.
+    hidden: [...known].filter(hiddenByCuration(curation)).length,
     merged: (curation?.merges ?? []).filter((m) => m.groups.some((g) => known.has(g))).length,
   }
 }

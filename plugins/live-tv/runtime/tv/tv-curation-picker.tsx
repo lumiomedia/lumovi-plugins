@@ -7,7 +7,8 @@ import type { useTextPrompt } from './tv-text-entry'
 import { listGroups } from '../index-client'
 import { rawGroupOrderFor, sortGroups, withRawOrder } from '../group-order'
 import { useTvSettings } from './tv-settings-store'
-import { curatedGroupCounts, mergeNameConflict, normalizeCuration } from '../list-curation'
+import { curatedGroupCounts, hiddenByCuration, mergeNameConflict, normalizeCuration } from '../list-curation'
+import { countriesInGroups, countryLabel, countryOfGroup, preferredCountry, toggleCountry } from '../group-country'
 import { TvVodCategoryPicker, useSourceHasVod } from '../vod-categories-picker'
 import { useVodChoiceMade } from '../vod-category-filter'
 import { markListCurationSeen, updateLiveTvListCuration, type ListCuration, type LiveTvList } from '../live-tv-data'
@@ -38,11 +39,12 @@ export function TvCurationPicker({ nav, list, mode, keyboard, onClose }: {
   keyboard: ReturnType<typeof useTextPrompt>
   onClose: () => void
 }) {
-  const { tt } = useTvText()
+  const { tt, lang, locale } = useTvText()
   const [groups, setGroups] = useState<{ name: string; count: number }[] | null>(null)
   const [draft, setDraft] = useState<ListCuration>(() => ({
     hidden: [...(list.curation?.hidden ?? [])],
     merges: (list.curation?.merges ?? []).map((m) => ({ name: m.name, groups: [...m.groups] })),
+    ...(list.curation?.countries ? { countries: [...list.curation.countries] } : {}),
   }))
   const [mergeMode, setMergeMode] = useState(false)
   const [marked, setMarked] = useState<Set<string>>(new Set())
@@ -69,11 +71,26 @@ export function TvCurationPicker({ nav, list, mode, keyboard, onClose }: {
       count: (groups ?? []).filter((g) => m.groups.includes(g.name)).reduce((sum, g) => sum + g.count, 0),
     }))
     .filter((m) => m.groups.length > 0)
-  const plain = sortGroups(withRawOrder((groups ?? []).filter((g) => !claimed.has(g.name)), rawGroupOrderFor(list.source)), groupOrder)
+  // Landsfiltret: grupperna från bortvalda länder styrs av landsraderna och
+  // står inte med bland grupperna (en växel där skulle inte synas).
+  const countries = useMemo(() => countriesInGroups(groups ?? []), [groups])
+  const allCodes = countries.map((c) => c.code)
+  const onlyCode = preferredCountry(lang, countries)
+  const countryOn = (code: string) => !draft.countries?.length || draft.countries.includes(code)
+  const setCountries = (next: string[] | undefined) =>
+    setDraft((d) => {
+      const { countries: _old, ...rest } = d
+      return next ? { ...rest, countries: next } : rest
+    })
+  const byCountry = (name: string) => {
+    const code = countryOfGroup(name)
+    return code !== null && !countryOn(code)
+  }
+  const plain = sortGroups(withRawOrder((groups ?? []).filter((g) => !claimed.has(g.name) && !byCountry(g.name)), rawGroupOrderFor(list.source)), groupOrder)
   const summary = groups
     ? tt('curationSummary', {
         groups: curatedGroupCounts(groups, draft).length,
-        hidden: draft.hidden.filter((g) => known.has(g)).length,
+        hidden: (groups ?? []).filter((g) => !claimed.has(g.name) && hiddenByCuration(draft)(g.name)).length,
         merged: draft.merges.length,
       })
     : ''
@@ -138,6 +155,24 @@ export function TvCurationPicker({ nav, list, mode, keyboard, onClose }: {
           ) : null}
           {hasVod && list.source ? (
             <div data-testid="curation-vod-categories" {...station(() => setVodOpen(true))} style={{ ...rowStyle, ...(vodChoiceMade ? null : { color: TV.acc, fontWeight: 600 }) }}>{vodChoiceMade ? tt('vodCategoriesTitle') : tt('vodChoicePendingTitle')} ›</div>
+          ) : null}
+          {countries.length >= 2 && !mergeMode ? (
+            <>
+              <div style={{ padding: `${dp(10)}px ${dp(12)}px ${dp(2)}px`, fontSize: dp(15), color: TV.dim, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{tt('curationCountries')}</div>
+              {onlyCode ? (
+                <div data-testid="curation-country-only" {...station(() => setCountries([onlyCode]))} style={{ ...rowStyle, color: TV.acc }}>
+                  {tt('curationOnlyCountry', { country: countryLabel(onlyCode, locale) })}
+                </div>
+              ) : null}
+              {countries.map((c) => (
+                <div key={`c:${c.code}`} data-testid={`curation-country-${c.code}`} {...station(() => setCountries(toggleCountry(draft.countries, c.code, allCodes)))} style={rowStyle}>
+                  <Check on={countryOn(c.code)} label={countryLabel(c.code, locale)} />
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: countryOn(c.code) ? undefined : TV.dim }}>{countryLabel(c.code, locale)}</span>
+                  <span style={{ color: TV.dim }}>{c.count}</span>
+                </div>
+              ))}
+              <div style={{ padding: `${dp(10)}px ${dp(12)}px ${dp(2)}px`, fontSize: dp(15), color: TV.dim, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{tt('categories')}</div>
+            </>
           ) : null}
           {error ? <div role="alert" style={{ padding: dp(12), fontSize: dp(16), color: '#fca5a5' }}>{error}</div> : null}
           {groups === null ? <div style={{ padding: dp(12), fontSize: dp(17), color: TV.dim }}>{tt('loadingChannels')}</div> : null}

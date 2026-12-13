@@ -750,8 +750,9 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
     // Aggregerad laddning, inte `loading`: med två källor är A:s kanaler kvar
     // medan B laddas om, och ett tomt B hade annars blinkat "allt dolt".
     if (channelsLoading || visibleChannels.length > 0) return null
-    const candidate = activeList ?? lists.find((list) => (list.curation?.hidden.length ?? 0) > 0) ?? null
-    return candidate && (candidate.curation?.hidden.length ?? 0) > 0 ? candidate : null
+    const curated = (list: LiveTvList | null | undefined) => (list?.curation?.hidden.length ?? 0) > 0 || (list?.curation?.countries?.length ?? 0) > 0
+    const candidate = activeList ?? lists.find((list) => curated(list)) ?? null
+    return candidate && curated(candidate) ? candidate : null
   }, [channelsLoading, visibleChannels.length, activeList, lists])
 
   const filtered = useMemo(() => {

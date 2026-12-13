@@ -27,7 +27,9 @@ const today = new Date(); today.setHours(12, 46, 0, 0)
 const m3u = list({ id: 'l1', name: 'panel.test', kind: 'm3u', source: 'http://panel.test/list.m3u', url: 'http://panel.test/list.m3u', channelCount: 2037, fetchedAt: today.toISOString(), groups: [{ name: 'Sport', count: 5 }, { name: 'News', count: 3 }, { name: 'Kids', count: 1 }], curation: { hidden: ['Kids'], merges: [] } })
 
 const calls: { path: string; body: Record<string, unknown> }[] = []
+let groupsReply: { name: string; count: number }[] | null = null
 beforeEach(() => {
+  groupsReply = null
   __resetForTests()
   __setTvModeForTests(true)
   resetM3uFetchProgressForTests()
@@ -38,7 +40,7 @@ beforeEach(() => {
     const raw = typeof input === 'string' ? input : String(input)
     const path = new URL(raw, 'http://localhost').pathname
     calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) : {} })
-    if (path === '/api/live-tv/groups') return json({ groups: m3u.groups })
+    if (path === '/api/live-tv/groups') return json({ groups: groupsReply ?? m3u.groups })
     if (raw.includes('get_live_categories')) return json([{ category_id: '1', category_name: 'Sport' }, { category_id: '2', category_name: 'News' }])
     if (raw.includes('player_api.php')) return json({ user_info: { auth: 1, status: 'Active' } })
     if (path === '/api/live-tv/logo-fallback') return json({ matched: 3, total: 9 })
@@ -219,6 +221,21 @@ describe('TV-sidan (handoff §4.2)', () => {
     expect(getLiveTvLists()).toHaveLength(0)
     expect(screen.queryByTestId('tv-playlist-panel')).toBeNull()
     await waitFor(() => expect(calls.some((x) => x.path === '/api/live-tv/reset')).toBe(true))
+  })
+  it('L:cats: landsfiltret — "Only Sweden" i ett steg, landsväxlar, grupperna från andra länder försvinner, sparas (2026-12-13)', async () => {
+    groupsReply = [{ name: 'Live: Sweden', count: 717 }, { name: 'Live: Live Events', count: 75 }, { name: 'Live: Germany', count: 19 }]
+    render(<LiveTvSettingsSection />)
+    fireEvent.click(row(/^panel\.test/))
+    fireEvent.click(within(panel('tv-playlist-panel')).getByRole('button', { name: /^Categories/ }))
+    const c = panel('tv-categories-panel')
+    expect(await within(c).findByRole('switch', { name: /^Germany/ })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(c).getByRole('button', { name: /^Only Sweden/ }))
+    expect(within(c).getByRole('switch', { name: /^Germany/ })).toHaveAttribute('aria-checked', 'false')
+    expect(within(c).queryByRole('switch', { name: /^Live: Germany/ })).toBeNull()
+    expect(within(c).getByRole('switch', { name: /^Live: Live Events/ })).toBeInTheDocument()
+    fireEvent.click(within(c).getByRole('button', { name: 'Save' }))
+    expect(getLiveTvLists()[0].curation?.countries).toEqual(['SE'])
+    expect(getLiveTvLists()[0].curation?.hidden).toEqual(['Kids'])
   })
   it('L:cats: växla, markera, namnge via tangentbordet, MERGED-rader, Split med bevarat dolt läge, Save', async () => {
     render(<LiveTvSettingsSection />)

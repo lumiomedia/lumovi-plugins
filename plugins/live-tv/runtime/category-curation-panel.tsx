@@ -6,7 +6,8 @@ import { useHubText } from './hub-strings'
 import { listGroups } from './index-client'
 import { rawGroupOrderFor, sortGroups, withRawOrder } from './group-order'
 import { useTvSettings } from './tv/tv-settings-store'
-import { mergeNameConflict, normalizeCuration, renameMerge } from './list-curation'
+import { hiddenByCuration, mergeNameConflict, normalizeCuration, renameMerge } from './list-curation'
+import { countriesInGroups, countryLabel, countryOfGroup, preferredCountry, toggleCountry } from './group-country'
 import { markListCurationSeen, updateLiveTvListCuration, type ListCuration, type LiveTvList } from './live-tv-data'
 import { playlistHost } from './playlist-card'
 import { VodCategoriesDialog, useSourceHasVod } from './vod-categories-picker'
@@ -18,6 +19,7 @@ function cloneCuration(curation: ListCuration | undefined): ListCuration {
   return {
     hidden: [...(curation?.hidden ?? [])],
     merges: (curation?.merges ?? []).map((m) => ({ name: m.name, groups: [...m.groups] })),
+    ...(curation?.countries ? { countries: [...curation.countries] } : {}),
   }
 }
 
@@ -50,7 +52,7 @@ export const CategoryCurationPanel = CategoriesDialog
 
 function DialogBody({ list, mode, onClose }: { list: LiveTvList; mode: 'settings' | 'after-import'; onClose: () => void }) {
   const { h, locale } = useHubText()
-  const { tt } = useTvText()
+  const { tt, lang } = useTvText()
   const hasVod = useSourceHasVod(list.source)
   const [vodOpen, setVodOpen] = useState(false)
   const toast = useToast()
@@ -83,16 +85,31 @@ function DialogBody({ list, mode, onClose }: { list: LiveTvList; mode: 'settings
   const merges = draft.merges
     .map((m, index) => ({ index, name: m.name, members: m.groups.filter((g) => known.has(g)), count: m.groups.reduce((sum, g) => sum + (countOf.get(g) ?? 0), 0) }))
     .filter((m) => m.members.length > 0)
+  // Landsfiltret (2026-12-13): grupper från bortvalda länder styrs av
+  // landsknapparna och står inte med i listan.
+  const countries = useMemo(() => countriesInGroups(groups ?? []), [groups])
+  const allCodes = countries.map((c) => c.code)
+  const onlyCode = preferredCountry(lang, countries)
+  const countryOn = (code: string) => !draft.countries?.length || draft.countries.includes(code)
+  const setCountries = (next: string[] | undefined) =>
+    setDraft((d) => {
+      const { countries: _old, ...rest } = d
+      return next ? { ...rest, countries: next } : rest
+    })
+  const byCountry = (name: string) => {
+    const code = countryOfGroup(name)
+    return code !== null && !countryOn(code)
+  }
   const needle = query.trim().toLowerCase()
   const rows = sortGroups(withRawOrder(
     (groups ?? [])
-      .filter((g) => !claimed.has(g.name))
+      .filter((g) => !claimed.has(g.name) && !byCountry(g.name))
       .filter((g) => !needle || g.name.toLowerCase().includes(needle)),
     rawGroupOrderFor(list.source),
   ), groupOrder)
   const summary = h('curationSummary', {
     groups: known.size,
-    hidden: draft.hidden.filter((g) => known.has(g)).length,
+    hidden: (groups ?? []).filter((g) => !claimed.has(g.name) && hiddenByCuration(draft)(g.name)).length,
     merged: draft.merges.filter((m) => m.groups.some((g) => known.has(g))).length,
   })
 
@@ -154,6 +171,23 @@ function DialogBody({ list, mode, onClose }: { list: LiveTvList; mode: 'settings
               <LtBtn style={smallBtn} onClick={() => setDraft((d) => ({ ...d, hidden: (groups ?? []).map((g) => g.name).filter((g) => !claimed.has(g)) }))}>{h('hideAll')}</LtBtn>
               {hasVod && list.source ? <LtBtn style={smallBtn} testId="categories-vod" onClick={() => setVodOpen(true)}>{tt('vodCategoriesTitle')} ›</LtBtn> : null}
             </div>
+            {countries.length >= 2 ? (
+              <div data-testid="categories-countries" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <LtEyebrow>{h('curationCountries')}</LtEyebrow>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {onlyCode ? (
+                    <LtBtn variant="accent" style={smallBtn} onClick={() => setCountries([onlyCode])}>
+                      {h('curationOnlyCountry', { country: countryLabel(onlyCode, locale) })}
+                    </LtBtn>
+                  ) : null}
+                  {countries.map((c) => (
+                    <LtBtn key={c.code} active={countryOn(c.code)} style={{ ...smallBtn, color: countryOn(c.code) ? UI.text : UI.muted }} onClick={() => setCountries(toggleCountry(draft.countries, c.code, allCodes))}>
+                      {countryLabel(c.code, locale)} <span style={{ fontFamily: UI.mono, color: UI.muted }}>{fmtInt(c.count, locale)}</span>
+                    </LtBtn>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {merges.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <LtEyebrow>{h('merged')}</LtEyebrow>

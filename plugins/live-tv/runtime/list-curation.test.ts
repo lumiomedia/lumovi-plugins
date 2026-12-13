@@ -116,6 +116,10 @@ describe('lagring', () => {
     expect(stored.curation).toEqual({ hidden: ['X'], merges: [] })
     expect(stored.curationSeen).toBe(true)
   })
+  it('landsfiltret sparas och läses tillbaka (2026-12-13)', () => {
+    updateLiveTvListCuration('l1', { hidden: [], merges: [], countries: ['SE'] })
+    expect(getLiveTvLists().find((l) => l.id === 'l1')!.curation).toEqual({ hidden: [], merges: [], countries: ['SE'] })
+  })
   it('tom kuratering sparas som frånvarande fält', () => {
     updateLiveTvListCuration('l1', { hidden: [], merges: [] })
     const raw = readPluginJson<LiveTvList[]>(LIVE_TV_PLUGIN_ID, 'lists', [])
@@ -125,5 +129,39 @@ describe('lagring', () => {
     updateLiveTvListCuration('l1', { hidden: ['X'], merges: [] })
     markListCurationSeen('l1')
     expect(getLiveTvLists()[0].curation).toEqual({ hidden: ['X'], merges: [] })
+  })
+})
+
+describe('landsfiltret (2026-12-13)', () => {
+  const chans = [
+    { name: 'a', group: 'Live: Sweden' },
+    { name: 'b', group: 'Live: Germany' },
+    { name: 'c', group: 'Live: Live Events' },
+    { name: 'd', group: 'UK: Sport' },
+    { name: 'e', group: 'Live: Germany;Live: Sweden' },
+  ]
+  it('visar bara valda länder, och grupper utan land', () => {
+    const out = applyCuration(chans, { hidden: [], merges: [], countries: ['SE'] })
+    expect(out.map((c) => c.name)).toEqual(['a', 'c', 'e'])
+    expect(out[2].group).toBe('Live: Sweden')
+  })
+  it('flera länder', () => {
+    expect(applyCuration(chans, { hidden: [], merges: [], countries: ['SE', 'UK'] }).map((c) => c.name)).toEqual(['a', 'c', 'd', 'e'])
+  })
+  it('en ihopslagning vinner även över landsfiltret', () => {
+    const out = applyCuration(chans, { hidden: [], merges: [{ name: 'Tyskt', groups: ['Live: Germany'] }], countries: ['SE'] })
+    expect(out.map((c) => c.name)).toEqual(['a', 'b', 'c', 'e'])
+  })
+  it('normalizeCuration behåller länderna, versaler och unika, och ett tomt filter försvinner', () => {
+    expect(normalizeCuration({ hidden: [], merges: [], countries: ['se', 'SE', ' uk '] })).toEqual({ hidden: [], merges: [], countries: ['SE', 'UK'] })
+    expect(normalizeCuration({ hidden: [], merges: [], countries: [] })).toBe(undefined)
+  })
+  it('curatedGroupCounts räknar inte grupper från andra länder', () => {
+    const groups = [{ name: 'Live: Sweden', count: 10 }, { name: 'Live: Germany', count: 5 }, { name: 'Live: Live Events', count: 3 }]
+    expect(curatedGroupCounts(groups, { hidden: [], merges: [], countries: ['SE'] }).map((g) => g.name)).toEqual(['Live: Sweden', 'Live: Live Events'])
+  })
+  it('renameMerge tappar inte länderna', () => {
+    const out = renameMerge({ hidden: [], merges: [{ name: 'X', groups: ['g'] }], countries: ['SE'] }, 0, 'Y')
+    expect(out.countries).toEqual(['SE'])
   })
 })
