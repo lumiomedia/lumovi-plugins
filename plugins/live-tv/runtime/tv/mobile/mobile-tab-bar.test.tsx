@@ -62,4 +62,10 @@ describe('MobileTabBar', () => {
     expect(MT.SAFE_BOTTOM).toContain('var(--android-inset-bottom')
     expect(MT.SAFE_BOTTOM).toContain('env(safe-area-inset-bottom')
   })
+  it('publicerar sin höjd för app-övergripande ytor (musikens mini-spelare) och tar bort den när den försvinner', () => {
+    const { unmount } = render(<MobileTabBar view="hub" onGo={vi.fn()} onMore={vi.fn()} />)
+    expect(document.documentElement.style.getPropertyValue('--lumio-phone-tab-bar')).toContain(`${MT.TAB_BAR}px`)
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--lumio-phone-tab-bar')).toBe('')
+  })
 })

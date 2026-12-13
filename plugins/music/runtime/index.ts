@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import type { BrowsePageProps, LumioPlugin } from '@/lib/plugin-sdk'
 import { announcePlugin } from '../../_shared/plugin-presence'
 import { MUSIC_PAGE_ID, MUSIC_PLUGIN_ID } from './ids'
+import { GlobalMiniPlayer } from './ui/global-mini'
 import { MusicPage } from './ui/music-page'
 
 const NAME = { en: 'Music', sv: 'Musik', de: 'Musik', fr: 'Musique', es: 'Música' }
@@ -27,6 +28,9 @@ const MusicPlugin: LumioPlugin = {
       tvSceneBox: true,
     })
     ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
+    // Mini-spelaren i resten av appen; avmonteras när pluginet stängs av,
+    // och tar då musiken med sig.
+    ctx.registerBootstrap({ id: 'music-mini', Mount: GlobalMiniPlayer })
     announcePlugin(MUSIC_PLUGIN_ID)
   },
 }

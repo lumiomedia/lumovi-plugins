@@ -12,13 +12,14 @@ import { MiniPlayer } from './mini-player'
 import { NowPlaying } from './now-playing'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
-import { usePlayerField } from '../player/engine'
+import { getPlayerSnapshot, usePlayerField } from '../player/engine'
+import { markMusicPageMounted } from './page-presence'
 
 type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
 
-export function MusicPage(_props: BrowsePageProps) {
+export function MusicPage({ params }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const isTv = useTvMode()
   const phone = usePhoneSurface(rootRef) && !isTv
@@ -52,6 +53,20 @@ export function MusicPage(_props: BrowsePageProps) {
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
   const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} />
+  useEffect(() => markMusicPageMounted(), [])
+
+  // Länk in (global mini-spelare, djuplänk): ?album=&source= / ?playlist=&source=
+  // öppnar den sidan som ett lager ovanpå hemmet; ?np=1 öppnar Spelas nu om
+  // något ligger i kön. Läses en gång per länk.
+  const linkKey = params ? JSON.stringify(params) : ''
+  useEffect(() => {
+    if (!params) return
+    const source = params.source
+    if (source && params.album) open({ view: 'album', id: params.album, sourceId: source })
+    else if (source && params.playlist) open({ view: 'playlist', id: params.playlist, sourceId: source })
+    if (params.np === '1' && getPlayerSnapshot().queue.current && !npOpen) openNowPlaying()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkKey])
 
   // Nytt lager: fokus till dess data-init (TV), annars överst.
   useEffect(() => {

@@ -1,0 +1,103 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
+import { TV } from '../../../_shared/tv-kit/tv-ui'
+import { MUSIC_PAGE_ID } from '../ids'
+import { musicPlayer, usePlayerField } from '../player/engine'
+import { Cover } from './cover'
+import { MiniPlayer } from './mini-player'
+import { useMusicPageOpen } from './page-presence'
+
+/** Värdens telefongräns (TV_SCENE_PHONE_PX): kortaste sidan under 640 css-px. */
+const PHONE_PX = 640
+/** Ovanför Live TV:s flikrad när den syns, annars ovanför skärmkanten. */
+const PHONE_PLACEMENT_CSS = '[data-music-global-mini-phone]{bottom:calc(8px + var(--lumio-phone-tab-bar, max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px))))}'
+
+/**
+ * Mini-spelaren utanför musiksidan (skärm 13, "följer med i hela appen").
+ * Monteras som bootstrap, så den lever så länge pluginet är på:
+ * - skrivbord: pillen nere till höger, med knappar;
+ * - telefon: kortet ovanför Live TV:s flikrad när den syns
+ *   (`--lumio-phone-tab-bar`), annars ovanför skärmkanten;
+ * - TV: en tyst skylt utan fokusstopp. Fjärrens fokus är geometriskt — ett
+ *   fast element i hörnet hade dykt upp som mål från varje sida. Spela/pausa
+ *   tar medietangenterna, resten finns på musiksidan (räls och meny).
+ * Döljs medan musiksidan är öppen (den har sin egen) och medan en video spelar.
+ *
+ * Avmonteras den har pluginet stängts av: då tystnar musiken och kön töms.
+ */
+export function GlobalMiniPlayer() {
+  useEffect(() => () => musicPlayer.stop(), [])
+  const isTv = useTvMode()
+  const phone = usePhoneViewport() && !isTv
+  const pageOpen = useMusicPageOpen()
+  const videoOpen = useVideoOpen()
+  const hasCurrent = usePlayerField((p) => p.queue.current !== null)
+  if (!hasCurrent || pageOpen || videoOpen || typeof document === 'undefined') return null
+  const open = () => requestOpenBrowsePage({ pageId: MUSIC_PAGE_ID, params: { np: '1' } })
+
+  if (isTv) return createPortal(<TvIndicator />, document.body)
+  if (phone) {
+    return createPortal(
+      <div data-testid="music-global-mini" data-music-global-mini-phone="" style={{ position: 'fixed', left: 8, right: 8, zIndex: 60, color: TV.text, fontFamily: TV.font }}>
+        <style>{PHONE_PLACEMENT_CSS}</style>
+        <MiniPlayer platform="phone" onOpen={open} inline />
+      </div>,
+      document.body,
+    )
+  }
+  return createPortal(
+    <div data-testid="music-global-mini" style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 60, color: TV.text, fontFamily: TV.font, backdropFilter: 'blur(30px)', borderRadius: 999 }}>
+      <MiniPlayer platform="tv" onOpen={open} />
+    </div>,
+    document.body,
+  )
+}
+
+function TvIndicator() {
+  const t = usePlayerField((p) => p.queue.current)
+  const playing = usePlayerField((p) => p.playing)
+  if (!t) return null
+  return (
+    <div data-testid="music-global-mini" aria-hidden="true" style={{
+      position: 'fixed', right: 48, bottom: 40, zIndex: 60, pointerEvents: 'none',
+      display: 'flex', alignItems: 'center', gap: 12, maxWidth: 420, padding: '8px 18px 8px 8px',
+      borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}`, color: TV.text, fontFamily: TV.font,
+    }}>
+      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={999} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+        <div style={{ fontSize: 14, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{playing ? '▶ ' : '❚❚ '}{t.artist}</div>
+      </div>
+    </div>
+  )
+}
+
+function usePhoneViewport(): boolean {
+  const read = () => typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < PHONE_PX
+  const [phone, setPhone] = useState(read)
+  useEffect(() => {
+    const onResize = () => setPhone(read())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return phone
+}
+
+/** Kärnans spelare sätter `data-has-player-open` på <html>; Live TV/mpv skickar `lumio-player-open`. */
+let eventVideoOpen = false
+function subscribeVideo(cb: () => void): () => void {
+  if (typeof document === 'undefined') return () => {}
+  const onEvent = (e: Event) => { eventVideoOpen = Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open); cb() }
+  window.addEventListener('lumio-player-open', onEvent)
+  const obs = typeof MutationObserver !== 'undefined' ? new MutationObserver(cb) : null
+  obs?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-has-player-open'] })
+  return () => { window.removeEventListener('lumio-player-open', onEvent); obs?.disconnect() }
+}
+function useVideoOpen(): boolean {
+  return useSyncExternalStore(
+    subscribeVideo,
+    () => eventVideoOpen || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-has-player-open')),
+    () => false,
+  )
+}

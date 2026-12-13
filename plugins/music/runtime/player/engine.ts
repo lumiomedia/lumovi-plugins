@@ -218,6 +218,8 @@ export const musicPlayer = {
   },
   dispatch(action: QueueAction): void { apply(action) },
   clearError(): void { if (snapshot.error) set({ error: undefined }) },
+  /** Stoppa och töm kön (pluginet stängdes av). */
+  stop(): void { stopAndClear() },
 }
 
 export type MusicPlayer = typeof musicPlayer

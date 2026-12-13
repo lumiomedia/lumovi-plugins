@@ -7,7 +7,7 @@ import { Cover, formatDuration, type Platform } from './cover'
  * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
  * TV, kort ovanför botten på telefon. Döljs när inget spelas.
  */
-export function MiniPlayer({ platform, onOpen }: { platform: Platform; onOpen(): void }) {
+export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Platform; onOpen(): void; /** Den globala spelaren placerar själv: ingen fixed/sticky här. */ inline?: boolean }) {
   const { mt } = useMusicText()
   const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
   const t = queue.current
@@ -49,7 +49,7 @@ export function MiniPlayer({ platform, onOpen }: { platform: Platform; onOpen():
   }
   if (platform === 'phone') {
     return (
-      <div data-testid="music-mini" style={{ position: 'fixed', left: 8, right: 8, bottom: 'calc(8px + max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)))', height: 60, borderRadius: 14, background: 'rgba(38,39,45,0.98)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
+      <div data-testid="music-mini" style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8, bottom: 'calc(8px + max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)))' }), height: 60, borderRadius: 14, background: 'rgba(38,39,45,0.98)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
         {titleBlock(false)}
         {playBtn(40)}
         <div style={{ position: 'absolute', left: 0, bottom: 0, height: 2, width: `${progress * 100}%`, background: TV.acc }} />

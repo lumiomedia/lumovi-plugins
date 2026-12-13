@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { useEffect, type ComponentType } from 'react'
 import { station } from '../tv-ui'
 import { useTvText, type TvStringKey } from '../tv-strings'
 import type { TvView } from '../tv-shell'
@@ -56,6 +56,8 @@ export function MobileTabBar({ view, activeOverride, onGo, onMore, showLibrary =
   // alla flikar finns kvar och varje flik är minst 48 px. Namnet finns kvar
   // i aria-label för skärmläsaren.
   const large = useLargeText()
+  // Höjden till app-övergripande ytor (musikens mini-spelare lägger sig ovanför).
+  useEffect(() => publishTabBarHeight(), [])
   return (
     <nav
       data-testid="mobile-tab-bar"
@@ -88,4 +90,17 @@ export function MobileTabBar({ view, activeOverride, onGo, onMore, showLibrary =
       })}
     </nav>
   )
+}
+
+const TAB_BAR_VAR = '--lumio-phone-tab-bar'
+let tabBarsMounted = 0
+/** Flera flikrader kan finnas samtidigt en kort stund (sidbyte): variabeln går bort med den sista. */
+function publishTabBarHeight(): () => void {
+  if (typeof document === 'undefined') return () => {}
+  tabBarsMounted += 1
+  document.documentElement.style.setProperty(TAB_BAR_VAR, `calc(${MT.TAB_BAR}px + ${MT.SAFE_BOTTOM})`)
+  return () => {
+    tabBarsMounted -= 1
+    if (tabBarsMounted === 0) document.documentElement.style.removeProperty(TAB_BAR_VAR)
+  }
 }

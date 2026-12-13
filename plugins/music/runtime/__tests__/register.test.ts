@@ -24,4 +24,10 @@ describe('music plugin', () => {
     MusicPlugin.register(ctxSpy() as never)
     expect(isPluginPresent('com.lumio.music')).toBe(true)
   })
+
+  it('registers the app-wide mini player as a bootstrap', () => {
+    const ctx = ctxSpy()
+    MusicPlugin.register(ctx as never)
+    expect(ctx.registerBootstrap).toHaveBeenCalledWith(expect.objectContaining({ id: 'music-mini' }))
+  })
 })

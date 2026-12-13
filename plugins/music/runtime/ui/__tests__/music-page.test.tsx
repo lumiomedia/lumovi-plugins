@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { musicPlayer, _resetPlayerForTest } from '../../player/engine'
+import { track } from './fake-client'
+import { useFakeAudio } from './player-fixture'
 import { MusicPage } from '../music-page'
 import { fakeClient } from './fake-client'
 
@@ -12,7 +15,7 @@ beforeEach(() => {
   saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' })
   _setClientFactoryForTest(() => fakeClient())
 })
-afterEach(() => { cleanup(); _setClientFactoryForTest(null) })
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
 
 describe('MusicPage', () => {
   it('opens an album and Back returns home', async () => {
@@ -51,5 +54,30 @@ describe('MusicPage', () => {
     expect(screen.getByTestId('music-sources')).toBeTruthy()
     back()
     await waitFor(() => expect(screen.queryByTestId('music-sources')).toBeNull())
+  })
+
+  it('a link with np=1 opens Now Playing when something is queued', async () => {
+    useFakeAudio()
+    musicPlayer.play([track('1')], 0)
+    render(<MusicPage {...props} params={{ np: '1' }} />)
+    await waitFor(() => expect(screen.getByTestId('music-now-playing')).toBeTruthy())
+  })
+
+  it('a link with np=1 but nothing queued just shows the home view', async () => {
+    render(<MusicPage {...props} params={{ np: '1' }} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    expect(screen.queryByTestId('music-now-playing')).toBeNull()
+  })
+
+  it('a link to an album opens it, and Back returns home', async () => {
+    render(<MusicPage {...props} params={{ album: 'a1', source: 'src-1' }} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+  })
+
+  it('a link to a playlist opens it', async () => {
+    render(<MusicPage {...props} params={{ playlist: 'p1', source: 'src-1' }} />)
+    await waitFor(() => expect(screen.getByText('Song 1')).toBeTruthy())
   })
 })
