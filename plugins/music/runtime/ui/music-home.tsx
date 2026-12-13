@@ -73,7 +73,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
   }, [debounced, activeKey])
 
   const phone = platform === 'phone'
-  const coverSize = phone ? 140 : 216
+  const coverSize = tvSize(platform, 140, 216, 240)
   const titleSize = phone ? 21 : 34
 
   if (sources.length === 0) {
@@ -105,7 +105,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
           value={query}
           placeholder={mt('search')}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: phone ? 40 : 52, borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: '0 20px', fontSize: phone ? 15 : 18, fontFamily: 'inherit' }}
+          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 40, 52, 56), borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 18, 21), fontFamily: 'inherit' }}
         />
         <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
       </HomeTop>
@@ -220,16 +220,23 @@ function Section({ title, sub, phone, children }: { title: string; sub?: string;
 }
 
 function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode }) {
-  return <div style={{ display: 'flex', gap: phone ? 12 : 18, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'none' }}>{children}</div>
+  const tv = useTvMode()
+  // Rullytan klipper allt utanför sig — också fokusramen på första kortet
+  // (Mi Box 2026-12-13: ramen syntes bara till höger och nertill). Luften
+  // runt om ger ramen plats; den negativa marginalen håller raden i linje.
+  if (phone) return <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'none' }}>{children}</div>
+  return <div data-music-row="" style={{ display: 'flex', gap: tv ? 20 : 18, overflowX: 'auto', padding: 10, margin: -10, scrollbarWidth: 'none' }}>{children}</div>
 }
 
 function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void }) {
+  // TV: Live TV:s radtext (23) och mindre text (19).
+  const tv = useTvMode()
   return (
     <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} style={{ width: size, flexShrink: 0, cursor: 'pointer', borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} />
       {/* Titeln radbryts och klipps aldrig (synläget). */}
-      <div style={{ fontSize: size > 160 ? 19 : 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
-      {sub ? <div style={{ fontSize: size > 160 ? 15 : 13, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
+      <div style={{ fontSize: tv ? 23 : size > 160 ? 19 : 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
+      {sub ? <div style={{ fontSize: tv ? 19 : size > 160 ? 15 : 13, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
     </div>
   )
 }
@@ -247,12 +254,13 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
       rememberPlayed(item)
     } catch { /* källan svarar inte — kortet öppnar fortfarande vyn */ }
   }
+  const tv = useTvMode()
   return (
     <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer' }}>
-      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 56 : 80} radius={10} />
+      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 56 : tv ? 96 : 80} radius={10} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
-        <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{item.subtitle}</div>
+        <div style={{ fontSize: phone ? 15 : tv ? 23 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
+        <div style={{ fontSize: phone ? 13 : tv ? 19 : 15, color: TV.dim }}>{item.subtitle}</div>
       </div>
       {/* Egen station: kortet under får varken klicket, OK-tangenten eller hållet. */}
       <div

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
-import { _setClientFactoryForTest } from '../../sources/source-store'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { _resetPlayerForTest } from '../../player/engine'
 import { MusicPage } from '../music-page'
 import { MusicHome } from '../music-home'
@@ -61,6 +61,20 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(field.style.height).toBe('72px')
     expect(field.style.fontSize).toBe('23px')
     expect((field.parentElement as HTMLElement).querySelector('span')!.style.fontSize).toBe('21px')
+  })
+
+  it('album rows leave room for the focus frame, and cards use the TV text sizes', async () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    render(<MusicHome platform="tv" {...nav} />)
+    const card = await screen.findByTestId('music-album-a1')
+    const row = card.parentElement as HTMLElement
+    // The scroller clips what sticks out: without padding the frame lost its top and left.
+    expect(row.style.padding).toBe('10px')
+    expect(row.style.margin).toBe('-10px')
+    expect(card.style.width).toBe('240px')
+    expect((card.children[1] as HTMLElement).style.fontSize).toBe('23px')
+    expect((card.children[2] as HTMLElement).style.fontSize).toBe('19px')
+    expect(screen.getByTestId('music-search').style.height).toBe('56px')
   })
 
   it('desktop keeps its smaller sizes', () => {

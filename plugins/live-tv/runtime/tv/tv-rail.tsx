@@ -42,8 +42,15 @@ const RAIL_W_NARROW = 64
 const RAIL_ITEM_WIDE = 108
 const RAIL_ITEM_WIDE_H = 84
 const RAIL_ITEM_TV_H = 92
-const RAIL_ICON_TV = 34
-const RAIL_LABEL_TV = 20
+const RAIL_ICON_TV = 30
+const RAIL_LABEL_TV = 18
+/**
+ * TV: posterna DELAR på rälsens höjd (Jerry 2026-12-13, godkänt live på Mi
+ * Boxen: "samma proportioner som skrivbordet"). Tolv poster à 92 px är 1260 px
+ * i en 1080 px hög räls — de trycktes ihop och sista posten kapades. Nu är
+ * 92 taket och 60 golvet; däremellan fördelas höjden jämnt.
+ */
+const RAIL_ITEM_TV_MIN_H = 60
 /** Utan etiketter (inställningen `railLabels` av): den gamla raden — 104/84 bred med 60×60-poster. */
 const RAIL_W_TV_COMPACT = 104
 const RAIL_W_DESKTOP_COMPACT = 84
@@ -117,6 +124,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
   // ikoner, ingen L-bricka — platsen går till posterna.
   const tvBig = isTv && !narrow
   const itemHeight = railLabels ? (tvBig ? RAIL_ITEM_TV_H : RAIL_ITEM_WIDE_H) : railItemSize
+  const shareHeight = tvBig && railLabels
 
   /*
    * DOLD SIDOMENY (Jerry 2026-10-31: "dölja sidomenyn och placera allt content
@@ -218,7 +226,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
       <div
         key={item.key}
         {...station(() => onSelect(item.key), undefined, { 'data-testid': `rail-${item.key}`, 'aria-label': item.label, title: item.label, ...(activeItem ? { 'data-current': '' } : {}) })}
-        style={{ width: dp(railItemSize), height: dp(itemHeight), borderRadius: dp(railLabels ? 18 : 16), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(5), cursor: 'pointer', background: activeItem ? TV.s14 : 'transparent', color: activeItem ? TV.text : 'rgba(243,244,248,0.62)', ...extraStyle }}
+        style={{ width: dp(railItemSize), ...(shareHeight ? { flex: '1 1 0px', minHeight: dp(RAIL_ITEM_TV_MIN_H), maxHeight: dp(itemHeight) } : { height: dp(itemHeight) }), borderRadius: dp(railLabels ? 18 : 16), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(shareHeight ? 4 : 5), cursor: 'pointer', background: activeItem ? TV.s14 : 'transparent', color: activeItem ? TV.text : 'rgba(243,244,248,0.62)', ...extraStyle }}
       >
         {tvBig && isValidElement<{ size?: number }>(item.icon) ? cloneElement(item.icon, { size: dp(RAIL_ICON_TV) }) : item.icon}
         {/* Etiketten under ikonen — bara när raden är bred nog. */}
@@ -244,7 +252,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
         data-bg={railBg}
         {...(overlay ? { 'data-tv-rail-overlay': open ? 'open' : 'closed', ...(open ? {} : { inert: true }) } : {})}
         onFocus={overlay ? () => setOpen(true) : undefined}
-        style={{ width: dp(railWidth), flexShrink: 0, borderRight: `1px solid ${TV.line}`, background: railBg, transition: overlay ? 'background 600ms ease, transform 220ms ease, box-shadow 220ms ease' : 'background 600ms ease', padding: `${belowTitleBar(dp(narrow ? 16 : 36))} 0 ${dp(narrow ? 16 : 32)}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(narrow ? 8 : 8), ...(overlay ? { backgroundColor: 'var(--lt-bg, #0d0e12)', position: 'absolute', left: 0, top: 0, bottom: 0, zIndex: 45, transform: open ? 'none' : 'translateX(-100%)', boxShadow: open ? '12px 0 40px rgba(0,0,0,0.55)' : 'none' } : null) }}
+        style={{ width: dp(railWidth), flexShrink: 0, borderRight: `1px solid ${TV.line}`, background: railBg, transition: overlay ? 'background 600ms ease, transform 220ms ease, box-shadow 220ms ease' : 'background 600ms ease', padding: `${belowTitleBar(dp(narrow ? 16 : shareHeight ? 28 : 36))} 0 ${dp(narrow ? 16 : shareHeight ? 24 : 32)}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(shareHeight ? 4 : 8), ...(overlay ? { backgroundColor: 'var(--lt-bg, #0d0e12)', position: 'absolute', left: 0, top: 0, bottom: 0, zIndex: 45, transform: open ? 'none' : 'translateX(-100%)', boxShadow: open ? '12px 0 40px rgba(0,0,0,0.55)' : 'none' } : null) }}
       >
         {/* Ingen L-bricka överst längre, inte heller på skrivbordet: den var
             ren dekor, och platsen behövs för posterna (Musik m.fl.) — Jerry
