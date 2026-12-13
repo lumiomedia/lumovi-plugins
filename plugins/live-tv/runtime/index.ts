@@ -14,6 +14,7 @@ import { SportCouchMount } from './sport/couch/sport-couch-mount'
 import { LiveTvTvShell } from './tv/tv-shell'
 import { LiveTvSportPage, SPORT_PAGE_ID } from './sport/sport-page'
 import { registerSportHomeRows } from './sport/home-rows/register'
+import { registerChannelHomeRows } from './home-rows/channel-home-rows'
 import { getVodStreams } from './vod-streams'
 import { useEpgNowNextLater } from './hooks/useEpgNowNextLater'
 import { useEpgLoadStatus } from './hooks/useEpgLoadStatus'
@@ -183,6 +184,8 @@ export const LiveTvPlugin: LumioPlugin = {
     // Sportens hemrader (Live nu, Mina lag, I kväll, Zappa live, Liga, Resultat) som
     // källor i appens radväljare. Valfritt fack: en äldre värd får sporten utan dem.
     registerSportHomeRows(ctx)
+    // Favorit- och senaste kanaler som hemrader (home-rows/channel-home-rows.tsx).
+    registerChannelHomeRows(ctx)
     /**
      * Spellistans film och serier som en strömkälla i appens detaljvy.
      *

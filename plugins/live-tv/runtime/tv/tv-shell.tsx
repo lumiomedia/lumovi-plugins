@@ -569,17 +569,19 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     och `autoplay=1`. Kanalen startar här, EN gång, och sedan ersätts sidans
     params med bara vyn — står autoplay kvar startar spelaren om vid nästa
     montering (Bakåt in på sidan, omladdning). Stängd spelare landar på Sport
-    som vanligt. Bara Sport-sidan: Live TV:s egna länkar rörs inte.
+    som vanligt. Live TV:s egna hemrader (favorit- och senaste kanaler,
+    home-rows/channel-home-rows.tsx) gör samma sak på Live TV-sidan. Uppspelningen
+    går genom `play`, alltså PIN-grinden för låsta kanaler.
   */
   const autoplayedRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!sportOnly || params?.autoplay !== '1') return
+    if (params?.autoplay !== '1') return
     const key = JSON.stringify(params)
     if (autoplayedRef.current === key) return
     autoplayedRef.current = key
     const channel = channelFromParams(params, modelRef.current.byUrl)
     if (channel) play({ channel })
-    onNavigate({ pageId: LIVE_TV_SPORT_PAGE_ID, params: { view } })
+    onNavigate({ pageId: sportOnly ? LIVE_TV_SPORT_PAGE_ID : LIVE_TV_BROWSE_PAGE_ID, params: { view } })
   }, [sportOnly, params, play, onNavigate, view])
 
   const openChannel = useCallback((channel: M3uChannel, programmeStart?: number) => {

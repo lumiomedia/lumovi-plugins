@@ -39,8 +39,10 @@ describe('registreringen', () => {
       registerHomeOverride: () => {},
       registerBrowsePage: () => {},
       registerHomeRow: (row: Record<string, unknown>) => { rows.push(row) },
-      registerHomeSource: (source: Record<string, unknown>) => { sources.push(source as never) },
+      registerHomeSource: (source: Record<string, unknown>) => { if (String(source.id).startsWith('sport-')) sources.push(source as never) },
     } as never)
+    // Live TV:s egna kanalrader (home-rows/channel-home-rows.tsx) räknas inte här.
+    rows.splice(0, rows.length, ...rows.filter((r) => String(r.id).startsWith('sport-')))
     expect(sources.map((s) => s.id)).toEqual(['sport-live-now', 'sport-my-teams', 'sport-tonight', 'sport-zap', 'sport-league', 'sport-results'])
     expect(rows.every((r) => r.showOnHome === false)).toBe(true)
     expect(sources.map((s) => s.rowId)).toEqual(rows.map((r) => r.id))
