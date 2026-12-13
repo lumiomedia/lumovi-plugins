@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { _resetPlayerForTest } from '../../player/engine'
@@ -75,6 +75,52 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect((card.children[1] as HTMLElement).style.fontSize).toBe('23px')
     expect((card.children[2] as HTMLElement).style.fontSize).toBe('19px')
     expect(screen.getByTestId('music-search').style.height).toBe('56px')
+  })
+
+  describe("inside Live TV's rail (the host draws the frame and reports its width)", () => {
+    const frame = (on: boolean) => {
+      if (on) document.documentElement.style.setProperty('--library-frame-inset', '152px')
+      else document.documentElement.style.removeProperty('--library-frame-inset')
+    }
+    afterEach(() => frame(false))
+    const mountInPage = () => {
+      const page = document.createElement('div')
+      page.setAttribute('data-tv-browse-page', 'music')
+      document.body.appendChild(page)
+      const view = render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />, { container: page })
+      return { page, view }
+    }
+
+    it('the page fills the screen beside the rail: no band on top for the menu button', async () => {
+      frame(true)
+      const { page } = mountInPage()
+      await waitFor(() => expect(page.getAttribute('data-music-fill')).toBe('1'))
+      const rule = document.querySelector('[data-music-root] style[data-music-fill-rule]')!.textContent!
+      expect(rule).toContain('position: fixed !important')
+      expect(rule).toContain('left: var(--library-frame-inset, 0px) !important')
+    })
+
+    it('without the rail the page stays in the host\'s box, under the menu button', async () => {
+      const { page } = mountInPage()
+      await screen.findByTestId('music-empty-card')
+      expect(page.hasAttribute('data-music-fill')).toBe(false)
+    })
+
+    it('the mark is taken off again when the page closes', async () => {
+      frame(true)
+      const { page, view } = mountInPage()
+      await waitFor(() => expect(page.getAttribute('data-music-fill')).toBe('1'))
+      view.unmount()
+      expect(page.hasAttribute('data-music-fill')).toBe(false)
+    })
+
+    it('a centred view is centred in the page itself: no lift, and the header starts at the top', async () => {
+      frame(true)
+      mountInPage()
+      const card = await screen.findByTestId('music-empty-card')
+      await waitFor(() => expect(card.style.top).toBe(''))
+      expect((card.parentElement as HTMLElement).style.padding).toBe('38px 48px 40px')
+    })
   })
 
   it('desktop keeps its smaller sizes', () => {

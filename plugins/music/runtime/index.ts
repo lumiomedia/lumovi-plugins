@@ -26,6 +26,9 @@ const MusicPlugin: LumioPlugin = {
       Page: (props: BrowsePageProps) => createElement(MusicPage, props),
       // Värdens scenlåda: ger telefon-/smalattributen som skalet läser.
       tvSceneBox: true,
+      // Live TV:s räls runt musiken, också ur appens meny (värden 0.1.658+;
+      // utan Live TV står sidan som vanligt). Typen saknar fältet i äldre SDK.
+      ...({ frame: 'live-tv' } as Record<string, unknown>),
     })
     ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
     // Mini-spelaren i resten av appen; avmonteras när pluginet stängs av,

@@ -9,6 +9,7 @@ import { copyCredentials, draftCredentialId, forgetCredentials, registerCredenti
 import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
+import { usePageFill } from './page-fill'
 import { useAsync } from './use-async'
 
 /**
@@ -45,6 +46,7 @@ interface Form {
 const EMPTY_FORM: Form = { name: '', address: '', user: '', password: '', changePassword: true }
 
 export function SourcesSettings({ platform, pushLayer }: { platform: Platform; pushLayer: PushLayer }) {
+  const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
   const sources = useSources()
@@ -73,7 +75,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
       // ställer den mitt på sidan, också med formuläret öppet.
       style={phone
         ? { padding: '12px 16px 24px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 980 }
-        : { padding: pagePad(platform), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform) }}
+        : { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}
     >
       <h1 style={{ margin: 0, fontSize: phone ? 24 : 34, fontWeight: 600 }}>{mt('sources')}</h1>
       {/* Flikraden (Scrobbling, Offline, Spotify-import) kommer med de flikarna — en ensam flik vore en död kontroll. */}

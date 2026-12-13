@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { requestBrowseBack, useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
 import { TV, TvFocusStyle } from '../../../_shared/tv-kit/tv-ui'
 import { usePhoneSurface } from '../../../_shared/tv-kit/hooks/usePhoneSurface'
@@ -14,6 +14,7 @@ import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
+import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 
 type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
@@ -29,6 +30,16 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const from = params?.from
   const leave = () => { if (from) onNavigate({ pageId: from }); else requestBrowseBack() }
   const { pushLayer } = useLayers(rootRef, isTv ? leave : undefined)
+  // TV i ramen (Live TV:s räls runt sidan): sidan fyller skärmen bredvid
+  // rälsen. Värdens låda märks medan sidan visas, som Live TV:s `data-lt-bleed`.
+  const fill = useHostFrame() && isTv
+  useLayoutEffect(() => {
+    if (!fill) return
+    const page = rootRef.current?.closest<HTMLElement>('[data-tv-browse-page]')
+    if (!page) return
+    page.setAttribute(PAGE_FILL_ATTR, '1')
+    return () => page.removeAttribute(PAGE_FILL_ATTR)
+  }, [fill])
   // Undersidor som en stack: varje öppnad sida är ett lager, så Bakåt går ett steg.
   const [stack, setStack] = useState<Sub[]>([])
   const top = stack[stack.length - 1]
@@ -97,6 +108,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     >
       <TvFocusStyle />
       <MusicStyles />
+      {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
+      <PageFill.Provider value={fill}>
       {!top ? (
         <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
@@ -104,6 +117,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} />
       )}
+      </PageFill.Provider>
       {platform !== 'tv' || top ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
       {npOpen ? (

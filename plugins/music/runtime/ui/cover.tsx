@@ -18,13 +18,16 @@ export function tvSize(platform: Platform, phone: number, desktop: number, tv: n
  * värdens sidlåda: lådan börjar 136 px under överkanten (under menyknappen)
  * och slutar 16 px ovanför nederkanten, alltså 60 px för lågt.
  */
-export function centredOnScreen(platform: Platform): { position?: 'relative'; top?: number } {
-  return platform === 'tv' ? { position: 'relative', top: -60 } : {}
+export function centredOnScreen(platform: Platform, fill = false): { position?: 'relative'; top?: number } {
+  // `fill`: sidan fyller redan skärmen (ramat läge) — mitten är mitten.
+  return platform === 'tv' && !fill ? { position: 'relative', top: -60 } : {}
 }
 
 /** Sidans luft utanför telefonen. TV: 48 i sidled, i linje med menyknappen. */
-export function pagePad(platform: Platform): string {
-  return platform === 'tv' ? '32px 48px 40px' : '32px 40px 40px'
+export function pagePad(platform: Platform, fill = false): string {
+  // `fill`: sidan börjar vid skärmens överkant; 38 ställer rubrikraden där
+  // Live TV:s rubriker står.
+  return platform === 'tv' ? (fill ? '38px 48px 40px' : '32px 48px 40px') : '32px 40px 40px'
 }
 
 /** m:ss, eller "–:–" när längden saknas. */

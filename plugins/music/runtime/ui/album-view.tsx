@@ -10,6 +10,7 @@ import { Cover, formatDuration, pagePad, type Platform } from './cover'
 import { errorKey } from './errors'
 import { Equalizer } from './music-styles'
 import { PillButton } from './music-home'
+import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { useAsync } from './use-async'
 
@@ -33,6 +34,7 @@ function shuffledCopy<T>(list: T[]): T[] {
 }
 
 export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumViewProps) {
+  const fill = usePageFill()
   const { mt } = useMusicText()
   const queue = usePlayerField((p) => p.queue)
   const isPlaying = usePlayerField((p) => p.playing)
@@ -81,7 +83,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   const GlassMenu = getTvGlassMenu()
 
   return (
-    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
+    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
       <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
         <Cover sourceId={head.sourceId} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>

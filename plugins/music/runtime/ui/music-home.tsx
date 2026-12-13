@@ -5,6 +5,7 @@ import { useMusicText } from '../music-strings'
 import { musicPlayer } from '../player/engine'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
+import { usePageFill } from './page-fill'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
@@ -45,6 +46,7 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
 }
 
 export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topRight }: MusicHomeProps) {
+  const fill = usePageFill()
   const { mt, lang } = useMusicText()
   const sources = useSources()
   const [chip, setChip] = useState<string>('all')
@@ -78,12 +80,12 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
 
   if (sources.length === 0) {
     return (
-      <div style={phone ? { padding: 16 } : { padding: pagePad(platform), flex: '1 0 auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+      <div style={phone ? { padding: 16 } : { padding: pagePad(platform, fill), flex: '1 0 auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         <HomeTop title={mt('music')} phone={phone} topRight={topRight} />
         {/* Mitt på sidan, inte uppe i hörnet (Jerry 2026-12-13). */}
         <div data-testid="music-empty-card" style={phone
           ? { ...cardStyle, padding: 20, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }
-          : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform) }}>
+          : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}>
           <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
           <div style={{ fontSize: tvSize(platform, 15, 18, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
           <PillButton accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
@@ -96,7 +98,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
   const failed = home.error ?? data?.failed ?? null
 
   return (
-    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
+    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
       <HomeTop title={mt('music')} phone={phone} topRight={topRight}>
         <input
           data-testid="music-search"
