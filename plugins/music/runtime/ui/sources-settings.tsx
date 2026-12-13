@@ -11,6 +11,7 @@ import { errorKey } from './errors'
 import { PillButton } from './music-home'
 import { isOnlineLyricsOn, setOnlineLyrics } from '../lyrics/lyrics-source'
 import { ScrobbleSettings } from './scrobble-settings'
+import { useTvTextGate } from './tv-text-gate'
 import { usePageFill } from './page-fill'
 import { useAsync } from './use-async'
 
@@ -338,6 +339,8 @@ function TextInput({ testId, value, onChange, placeholder, platform, type = 'tex
 }) {
   // TV: Live TV:s radmått — 72 hög, 23 px text.
   const tv = platform === 'tv'
+  // TV: tangentbordet kommer på OK, inte på fokus.
+  const gate = useTvTextGate(tv, inputMode)
   const style: CSSProperties = { height: tvSize(platform, 44, 52, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 18, 23), fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
   return (
     <input
@@ -345,7 +348,7 @@ function TextInput({ testId, value, onChange, placeholder, platform, type = 'tex
       data-f=""
       {...(init ? { 'data-init': '' } : {})}
       type={type}
-      inputMode={inputMode}
+      {...gate}
       autoComplete={type === 'password' ? 'new-password' : 'off'}
       autoCapitalize="off"
       autoCorrect="off"

@@ -10,6 +10,7 @@ import { clientFor, listSources } from '../sources/source-store'
 import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
+import { useTvTextGate } from './tv-text-gate'
 
 const ERRORS: Record<Exclude<SpotifyResult['kind'], 'ok'>, MusicStringKey> = {
   bad_link: 'importBadLink',
@@ -36,6 +37,7 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [result, setResult] = useState<MatchResult | null>(null)
   const abort = useRef<AbortController | null>(null)
+  const gate = useTvTextGate(tv, 'url')
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false; abort.current?.abort() } }, [])
 
@@ -102,7 +104,7 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
                 data-f=""
                 data-init=""
                 type="url"
-                inputMode="url"
+                {...gate}
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"

@@ -36,6 +36,8 @@ export function useLayers(rootRef: { current: HTMLElement | null }, onRootBack?:
       if (!BACK_KEYS.has(event.key)) return
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && event.key === 'Backspace') return
+      // Ett fält som är öppet för skrivning (TV, tv-text-gate.ts) tar Bakåt själv.
+      if (target?.closest?.('[data-editing="1"]')) return
       // Värdens egna paneler (glasmenyn, tangentbordet) stänger sig själva.
       if (target?.closest?.('[data-panel-root]') && !rootRef.current?.contains(target)) return
       if (layers.current.length === 0 && !rootBack.current) return
@@ -44,6 +46,13 @@ export function useLayers(rootRef: { current: HTMLElement | null }, onRootBack?:
       if (!closeTop()) rootBack.current?.()
     }
     const onOpenMenu = (event: Event) => {
+      // Android-fjärrens Bakåt med ett fält öppet: stäng fältet (tangentbordet), inget mer.
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      if (active instanceof HTMLElement && active.getAttribute('data-editing') === '1' && rootRef.current?.contains(active)) {
+        event.stopImmediatePropagation()
+        active.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        return
+      }
       if (layers.current.length === 0 && !rootBack.current) return
       const root = rootRef.current
       if (!root || !root.isConnected) return

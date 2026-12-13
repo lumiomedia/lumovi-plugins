@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { onProfileChanged } from '@/lib/plugin-sdk'
-import { listSources, clientFor } from '../sources/source-store'
+import { listSources, clientFor, onSourcesChanged } from '../sources/source-store'
 import type { Track } from '../model'
 import { EMPTY_QUEUE, queueReducer, type QueueAction, type QueueState } from './queue'
 import { installMediaControls } from './media-controls'
@@ -189,6 +189,21 @@ function installGuards(): void {
     videoOpen: () => videoOpen || document.documentElement.hasAttribute('data-has-player-open'),
   }))
 }
+
+/*
+  EN BORTTAGEN KÄLLA TAR SINA LÅTAR MED SIG (Jerry 2026-12-13: mini-spelaren
+  stod kvar fast källan var borta). Kön höll låtar som inte längre går att
+  spela; nu rensas de när källistan ändras — också vid profilbyte, då den
+  andra profilens källor gäller.
+*/
+onSourcesChanged(() => {
+  const q = snapshot.queue
+  if (!q.current && q.upNext.length === 0 && q.history.length === 0) return
+  const next = queueReducer(q, { type: 'dropSources', keep: listSources().map((s) => s.id) })
+  if (next === q) return
+  if (!next.current) { stopAndClear(); return }
+  apply({ type: 'dropSources', keep: listSources().map((s) => s.id) })
+})
 
 export const musicPlayer = {
   play(tracks: Track[], index: number, contextLabel?: string): void {

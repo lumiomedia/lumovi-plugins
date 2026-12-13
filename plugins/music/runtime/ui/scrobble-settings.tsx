@@ -4,6 +4,7 @@ import { useMusicText, type MusicStringKey } from '../music-strings'
 import { connectListenBrainz, disconnectListenBrainz, isServerScrobblingOn, listenBrainzStatus, setServerScrobbling, type ListenBrainzStatus } from '../scrobble/targets'
 import { tvSize, type Platform } from './cover'
 import { PillButton } from './music-home'
+import { useTvTextGate } from './tv-text-gate'
 
 /**
  * Scrobbling under Källor (skärm 15): den egna servern av/på, och ListenBrainz
@@ -18,6 +19,7 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<MusicStringKey | null>(null)
+  const gate = useTvTextGate(tv)
   useEffect(() => {
     let live = true
     void listenBrainzStatus({ fresh: true }).then((s) => { if (live) setLb(s) })
@@ -66,6 +68,7 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
               <input
                 data-testid="music-lb-token"
                 data-f=""
+                {...gate}
                 type="password"
                 autoComplete="off"
                 autoCapitalize="off"

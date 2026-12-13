@@ -33,6 +33,33 @@ describe('the queue knows when it is a radio', () => {
   })
 })
 
+describe('a source that is removed takes its songs out of the queue', () => {
+  const a = (id: string) => track(id)
+  const b = (id: string) => track(id, { sourceId: 'src-2' })
+  it('its songs leave what is waiting and what has been played', () => {
+    const q = queueReducer({ ...EMPTY_QUEUE, current: a('1'), upNext: [b('2'), a('3')], history: [b('0')] }, { type: 'dropSources', keep: ['src-1'] })
+    expect(q.current?.id).toBe('1')
+    expect(ids(q.upNext)).toEqual(['3'])
+    expect(q.history).toEqual([])
+  })
+  it('the song that is playing gives way to the next one that still has a source', () => {
+    const q = queueReducer({ ...EMPTY_QUEUE, current: b('1'), upNext: [b('2'), a('3'), a('4')], history: [] }, { type: 'dropSources', keep: ['src-1'] })
+    expect(q.current?.id).toBe('3')
+    expect(ids(q.upNext)).toEqual(['4'])
+  })
+  it('nothing left: the queue is empty, so the mini player goes away', () => {
+    const q = queueReducer({ ...EMPTY_QUEUE, current: b('1'), upNext: [b('2')], history: [b('0')], contextLabel: 'X', radio: true }, { type: 'dropSources', keep: [] })
+    expect(q.current).toBeNull()
+    expect(q.upNext).toEqual([])
+    expect(q.radio).toBeFalsy()
+    expect(q.contextLabel).toBeUndefined()
+  })
+  it('a queue without songs from removed sources is left exactly as it is', () => {
+    const before = { ...EMPTY_QUEUE, current: a('1'), upNext: [a('2')], history: [a('0')] }
+    expect(queueReducer(before, { type: 'dropSources', keep: ['src-1', 'src-9'] })).toBe(before)
+  })
+})
+
 describe('radio', () => {
   let stop: () => void = () => {}
   beforeEach(() => {
@@ -94,6 +121,18 @@ describe('radio', () => {
     await flush(); await flush(); await flush()
     // One call to start, one top-up that only returned what is already queued.
     expect(similar).toHaveBeenCalledTimes(2)
+  })
+
+  it('removing the source of what is playing stops it and clears the mini player', async () => {
+    const { removeSource } = await import('../../sources/source-store')
+    _setClientFactoryForTest(() => fakeClient())
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    removeSource('src-1')
+    await flush()
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(getPlayerSnapshot().playing).toBe(false)
   })
 
   it('an ordinary album is never topped up', async () => {

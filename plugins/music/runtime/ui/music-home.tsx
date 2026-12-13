@@ -6,6 +6,7 @@ import { musicPlayer } from '../player/engine'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
+import { useTvTextGate } from './tv-text-gate'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
@@ -50,6 +51,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
   const localPlaylists = useLocalPlaylists()
+  const searchGate = useTvTextGate(platform === 'tv', 'search')
   const { mt, lang } = useMusicText()
   const sources = useSources()
   const [chip, setChip] = useState<string>('all')
@@ -106,6 +108,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
         <input
           data-testid="music-search"
           data-f=""
+          {...searchGate}
           type="search"
           value={query}
           placeholder={mt('search')}

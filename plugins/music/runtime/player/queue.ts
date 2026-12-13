@@ -18,6 +18,8 @@ export interface QueueState {
 export type QueueAction =
   | { type: 'playList'; tracks: Track[]; index: number; contextLabel?: string; radio?: boolean }
   | { type: 'appendRadio'; tracks: Track[] }
+  /** Källor togs bort: bara låtar från `keep` blir kvar. */
+  | { type: 'dropSources'; keep: string[] }
   | { type: 'playNext'; track: Track }
   | { type: 'enqueue'; track: Track }
   | { type: 'next' }
@@ -79,6 +81,20 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
         fresh.push(t)
       }
       return fresh.length > 0 ? { ...s, upNext: [...s.upNext, ...fresh] } : s
+    }
+    case 'dropSources': {
+      const keep = new Set(a.keep)
+      const ok = (t: Track) => keep.has(t.sourceId)
+      const all = [...(s.current ? [s.current] : []), ...s.upNext, ...s.history]
+      if (all.every(ok)) return s
+      const upNext = s.upNext.filter(ok)
+      const history = s.history.filter(ok)
+      // Låten som spelas hör till en borttagen källa: nästa som finns kvar tar över.
+      if (s.current && !ok(s.current)) {
+        if (upNext.length === 0) return { ...s, current: null, upNext: [], history: [], contextLabel: undefined, radio: undefined }
+        return { ...s, current: upNext[0], upNext: upNext.slice(1), history }
+      }
+      return { ...s, upNext, history }
     }
     case 'playNext':
       return s.current ? { ...s, upNext: [a.track, ...s.upNext] } : { ...s, current: a.track }
