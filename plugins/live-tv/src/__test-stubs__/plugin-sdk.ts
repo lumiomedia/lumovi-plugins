@@ -1042,6 +1042,33 @@ const couchHost = (): CouchHostSdk | undefined =>
 export const hasCouchSdk = (): boolean => !!couchHost()
 export function registerCouchSurface(id: 'sport', s: CouchSurface): () => void { return couchHost()?.registerSurface(id, s) ?? (() => {}) }
 export function notifyCouchSurface(id: 'sport'): void { couchHost()?.notifySurface(id) }
+// ── Kanalytan (spegel av appens lib/couch/channels-protocol.ts) ──
+export type CouchChannelsList = { id: string; label: string }
+export type CouchChannels = { lists: CouchChannelsList[]; favouritesOnly: boolean; customOrder: boolean }
+export type CouchChannelGroup = { name: string; count: number; hidden: boolean }
+export type CouchChannelRow = { ref: string; name: string; logo: string | null; group: string; fav: boolean; hidden: boolean }
+export type ChannelsCommand =
+  | { id: string; type: 'ch-group-hidden'; listId: string; group: string; on: boolean }
+  | { id: string; type: 'ch-group-move'; listId: string; group: string; dir: -1 | 1 }
+  | { id: string; type: 'ch-group-order-reset' }
+  | { id: string; type: 'ch-fav'; ref: string; on: boolean }
+  | { id: string; type: 'ch-fav-move'; ref: string; dir: -1 | 1 }
+  | { id: string; type: 'ch-hidden'; ref: string; on: boolean }
+  | { id: string; type: 'ch-favs-only'; on: boolean }
+export type ChannelsQuery =
+  | { id: string; type: 'ch-groups'; listId: string }
+  | { id: string; type: 'ch-channels'; listId: string; group?: string; q?: string; offset: number }
+  | { id: string; type: 'ch-favs' }
+export type CouchChannelsSurface = {
+  snapshot: () => CouchChannels | null
+  run: (cmd: ChannelsCommand & { profileId?: string | null }) => Promise<CouchAck | void>
+  query: (q: ChannelsQuery) => Promise<unknown>
+}
+export function registerCouchChannels(s: CouchChannelsSurface): () => void {
+  const reg = (couchHost() as { registerChannels?: (s: CouchChannelsSurface) => () => void } | undefined)?.registerChannels
+  return typeof reg === 'function' ? reg(s) : () => {}
+}
+export function notifyCouchChannels(): void { couchHost()?.notifyState?.() }
 export function registerCouchChannelPlayer(h: CouchPlayerHandlers): () => void { return couchHost()?.registerPlayer(h) ?? (() => {}) }
 export function notifyCouchPlayer(): void { couchHost()?.notifyState() }
 export function openCouchTip(m: TipMatchInfo, starterPhoneId: string | null): boolean {

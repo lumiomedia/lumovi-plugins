@@ -12,6 +12,7 @@ import { LiveTvRemindersMount } from './live-tv-reminders-mount'
 import { LiveTvPlayerHost } from './tv/player-host'
 import { SportGoalMount } from './sport/sport-goal-mount'
 import { SportCouchMount } from './sport/couch/sport-couch-mount'
+import { CouchChannelsMount } from './couch-channels/mount'
 import { LiveTvTvShell } from './tv/tv-shell'
 import { LiveTvSportPage, SPORT_PAGE_ID } from './sport/sport-page'
 import { registerSportHomeRows } from './sport/home-rows/register'
@@ -136,6 +137,8 @@ export const LiveTvPlugin: LumioPlugin = {
     // Sportläget är Plus: målnotiserna och sportens Soffläge-yta monteras bara när det är öppet.
     ctx.registerBootstrap({ id: 'live-tv-sport-goals', Mount: gatedMount('sportsMode', SportGoalMount) })
     ctx.registerBootstrap({ id: 'live-tv-sport-couch', Mount: gatedMount('sportsMode', SportCouchMount) })
+    // Organisera kanaler från telefonen (Soffläge); ingen Plus-spärr.
+    ctx.registerBootstrap({ id: 'live-tv-couch-channels', Mount: CouchChannelsMount })
     ctx.registerSettingsSection({
       id: 'm3u',
       label: { en: 'Live TV', sv: 'Live TV', de: 'Live-TV', fr: 'TV en direct', es: 'TV en directo' },
