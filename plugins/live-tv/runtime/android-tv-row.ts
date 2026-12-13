@@ -4,11 +4,13 @@ import { getChannelOverrides, onChannelOverridesChanged } from './channel-overri
 import { getLockedChannelKeys, getLockedGroups, inLockedGroup, onChannelLocksChanged, onLockedGroupsChanged } from './channel-locks'
 import { resolveChannelKeys } from './channel-resolver'
 import { homeRowChannelKeys } from './home-rows/channel-home-rows'
+import { getChannelHistory, onChannelHistoryChanged } from './channel-history'
+import { pickText } from './lang'
 import { LIVE_TV_BROWSE_PAGE_ID, encodeChannelParams } from './live-tv-shell'
 
 /*
   LIVE TV PÅ ANDROID TV:S STARTSKÄRM (2026-12-13): favoritkanalerna som en
-  egen kanal på systemets startskärm. Värden sköter transporten
+  egen kanal på systemets startskärm, och de senaste kanalerna som en till. Värden sköter transporten
   (lib/tv-channel-row.ts → LiveRowBridge.kt) och gör ingenting utanför en
   Android TV; en äldre värd saknar bryggan helt.
 
@@ -20,12 +22,35 @@ import { LIVE_TV_BROWSE_PAGE_ID, encodeChannelParams } from './live-tv-shell'
 
 export interface TvRowItem { id: string; title: string; logoUrl: string | null }
 
+type RowKind = 'favorites' | 'recent'
 type Host = {
-  syncTvChannelRow?: (items: TvRowItem[]) => Promise<boolean>
+  syncTvChannelRow?: (items: TvRowItem[], opts?: { row?: RowKind; name?: string }) => Promise<boolean>
+  /** Finns bara i värdar som skiljer på raderna (app 2026-12-13); utan den skickas bara favoriterna. */
+  TV_CHANNEL_ROW_KINDS?: readonly string[]
+  readStoredLang?: () => string
   onTvChannelRowOpen?: (listener: (id: string) => void) => () => void
   requestOpenBrowsePage?: (request: { pageId: string; params?: Record<string, string> }) => void
 }
 const host = (): Host => hostSdk as unknown as Host
+
+/** Läser en värdexport; en strikt modul-mock (eller en udda värd) kastar på okända namn. */
+function hostValue<K extends keyof Host>(name: K): Host[K] | undefined {
+  try { return host()[name] } catch { return undefined }
+}
+
+const recentRowSupported = (): boolean => {
+  const kinds = hostValue('TV_CHANNEL_ROW_KINDS')
+  return Array.isArray(kinds) && kinds.includes('recent')
+}
+
+const RECENT_NAME = { en: 'Recent channels', sv: 'Senaste kanaler', de: 'Zuletzt gesehene Kanäle', fr: 'Chaînes récentes', es: 'Canales recientes' }
+
+function recentRowName(): string {
+  const read = hostValue('readStoredLang')
+  let lang: string | undefined
+  try { lang = typeof read === 'function' ? read() : undefined } catch { lang = undefined }
+  return pickText(lang, RECENT_NAME)
+}
 
 const MAX = 20
 const DEBOUNCE_MS = 2000
@@ -48,12 +73,17 @@ export function channelRowId(key: string): string {
   return `ch-${fnv32(bytes, 0x811c9dc5)}${fnv32(bytes, 0x050c5d1f)}`
 }
 
-function favouriteKeys(): string[] {
-  return homeRowChannelKeys('favorites', { pinned: getPinnedLiveTvKeys(), history: [], hidden: getChannelOverrides().hidden, count: MAX * 2 })
+function rowKeys(kind: RowKind): string[] {
+  return homeRowChannelKeys(kind === 'favorites' ? 'favorites' : 'recent', {
+    pinned: kind === 'favorites' ? getPinnedLiveTvKeys() : [],
+    history: kind === 'recent' ? getChannelHistory() : [],
+    hidden: getChannelOverrides().hidden,
+    count: MAX * 2,
+  })
 }
 
-async function buildItems(): Promise<TvRowItem[]> {
-  const keys = favouriteKeys()
+async function buildItems(kind: RowKind = 'favorites'): Promise<TvRowItem[]> {
+  const keys = rowKeys(kind)
   if (keys.length === 0) return []
   const locked = new Set(getLockedChannelKeys())
   const channels = await resolveChannelKeys(keys)
@@ -66,7 +96,8 @@ async function buildItems(): Promise<TvRowItem[]> {
 async function openById(id: string): Promise<void> {
   const open = host().requestOpenBrowsePage
   if (typeof open !== 'function') return
-  const key = favouriteKeys().find((k) => channelRowId(k) === id)
+  // Samma id kan stå i båda raderna; favoriterna först, sedan de senaste.
+  const key = [...rowKeys('favorites'), ...(recentRowSupported() ? rowKeys('recent') : [])].find((k) => channelRowId(k) === id)
   if (!key) return
   const [channel] = await resolveChannelKeys([key])
   if (!channel) return
@@ -82,8 +113,14 @@ export function startAndroidTvChannelRow(): () => void {
   let stopped = false
   const push = () => {
     if (stopped) return
-    void buildItems()
+    void buildItems('favorites')
       .then((items) => { if (!stopped) return syncTvChannelRow(items) })
+      .catch(() => {})
+    // Senaste kanaler (2026-12-13): bara en värd som känner raden — en äldre
+    // hade lagt dem i favoritkanalen.
+    if (!recentRowSupported()) return
+    void buildItems('recent')
+      .then((items) => { if (!stopped) return syncTvChannelRow(items, { row: 'recent', name: recentRowName() }) })
       .catch(() => {})
   }
   const schedule = () => {
@@ -97,6 +134,7 @@ export function startAndroidTvChannelRow(): () => void {
     onChannelOverridesChanged(schedule),
     onChannelLocksChanged(schedule),
     onLockedGroupsChanged(schedule),
+    onChannelHistoryChanged(schedule),
   ]
   if (typeof onTvChannelRowOpen === 'function') offs.push(onTvChannelRowOpen((id) => { void openById(id) }))
   return () => {
