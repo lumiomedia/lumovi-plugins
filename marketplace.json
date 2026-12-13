@@ -188,6 +188,28 @@
       "minAppVersion": "0.1.637"
     },
     {
+      "id": "com.lumio.music",
+      "slug": "music",
+      "name": {
+        "en": "Music",
+        "sv": "Musik"
+      },
+      "version": "0.1.0",
+      "description": {
+        "en": "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
+        "sv": "Spela din egen musik från Navidrome/Subsonic, med kö, Spelas nu och mini-spelare."
+      },
+      "path": "plugins/music",
+      "runtimeBundlePath": "dist/runtime.js",
+      "readmePath": "plugins/music/README.md",
+      "changelogPath": "plugins/music/CHANGELOG.md",
+      "official": true,
+      "bundled": true,
+      "removable": true,
+      "repoPath": "plugins/music",
+      "minAppVersion": "0.1.658"
+    },
+    {
       "id": "com.lumio.wetrakr",
       "slug": "wetrakr",
       "name": {

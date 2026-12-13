@@ -1,0 +1,16 @@
+{
+  "id": "com.lumio.music",
+  "slug": "music",
+  "name": { "en": "Music", "sv": "Musik", "de": "Musik", "fr": "Musique", "es": "Música" },
+  "version": "0.1.0",
+  "description": {
+    "en": "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
+    "sv": "Spela din egen musik från Navidrome/Subsonic, med kö, Spelas nu och mini-spelare."
+  },
+  "official": true,
+  "bundled": true,
+  "removable": true,
+  "runtimeBundlePath": "dist/runtime.js",
+  "sdkCapabilities": ["browse-page", "main-menu-item"],
+  "minAppVersion": "0.1.658"
+}

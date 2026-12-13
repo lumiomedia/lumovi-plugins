@@ -1,0 +1,32 @@
+import { createElement } from 'react'
+import type { BrowsePageProps, LumioPlugin } from '@/lib/plugin-sdk'
+import { announcePlugin } from '../../_shared/plugin-presence'
+import { MUSIC_PAGE_ID, MUSIC_PLUGIN_ID } from './ids'
+import { MusicPage } from './ui/music-page'
+
+const NAME = { en: 'Music', sv: 'Musik', de: 'Musik', fr: 'Musique', es: 'Música' }
+
+const MusicPlugin: LumioPlugin = {
+  id: MUSIC_PLUGIN_ID,
+  name: NAME,
+  version: '0.1.0',
+  description: {
+    en: 'Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.',
+    sv: 'Spela din egen musik från Navidrome/Subsonic, med kö, Spelas nu och mini-spelare.',
+    de: 'Spiele deine eigene Musik von Navidrome/Subsonic, mit Warteschlange, Jetzt läuft und Mini-Player.',
+    fr: 'Écoutez votre propre musique depuis Navidrome/Subsonic, avec file d’attente, lecture en cours et mini-lecteur.',
+    es: 'Reproduce tu propia música desde Navidrome/Subsonic, con cola, reproduciendo ahora y minirreproductor.',
+  },
+
+  register(ctx) {
+    ctx.registerBrowsePage({
+      id: MUSIC_PAGE_ID,
+      label: NAME,
+      Page: (props: BrowsePageProps) => createElement(MusicPage, props),
+    })
+    ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
+    announcePlugin(MUSIC_PLUGIN_ID)
+  },
+}
+
+export default MusicPlugin

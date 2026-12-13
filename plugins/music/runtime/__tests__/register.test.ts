@@ -1,0 +1,27 @@
+import { describe, expect, it, vi } from 'vitest'
+import { isPluginPresent } from '../../../_shared/plugin-presence'
+import MusicPlugin from '../index'
+import { MUSIC_PAGE_ID } from '../ids'
+
+function ctxSpy() {
+  return {
+    registerBrowsePage: vi.fn(),
+    registerMainMenuItem: vi.fn(),
+    registerBootstrap: vi.fn(),
+  }
+}
+
+describe('music plugin', () => {
+  it('registers page and menu item with the same id', () => {
+    const ctx = ctxSpy()
+    MusicPlugin.register(ctx as never)
+    expect(MUSIC_PAGE_ID).toBe('music')
+    expect(ctx.registerBrowsePage).toHaveBeenCalledWith(expect.objectContaining({ id: 'music' }))
+    expect(ctx.registerMainMenuItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', target: { pageId: 'music' }, defaultEnabled: true }))
+  })
+
+  it('announces presence on register', () => {
+    MusicPlugin.register(ctxSpy() as never)
+    expect(isPluginPresent('com.lumio.music')).toBe(true)
+  })
+})

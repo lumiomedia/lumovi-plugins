@@ -948,6 +948,47 @@ export interface BrowsePageTarget {
   pageId: string
   params?: Record<string, string>
 }
+// Sidor, menyval och pluginobjektet — speglar värdens lib/plugin-sdk.ts
+// (BrowsePageProps, NavigationItemContribution, LumioPlugin) i den mån
+// pluginen använder dem.
+export type PluginText = string | Partial<Record<'en' | 'sv' | 'de' | 'fr' | 'es', string>>
+export interface BrowsePageProps {
+  pageId: string
+  params?: Record<string, string>
+  onNavigate: (target: BrowsePageTarget) => void
+  onOpenDetails: (item: unknown) => void
+}
+export interface BrowsePageContribution {
+  id: string
+  label: PluginText
+  Page: (props: BrowsePageProps) => unknown
+  hideHero?: boolean | (() => boolean)
+  keepsTvTopChrome?: boolean
+  tvSceneBox?: boolean
+}
+export interface NavigationItemContribution {
+  id: string
+  label: PluginText
+  target: BrowsePageTarget
+  defaultEnabled?: boolean
+  visible?: () => boolean
+}
+export interface PluginRegisterContext {
+  registerBrowsePage(page: BrowsePageContribution): void
+  registerMainMenuItem(item: NavigationItemContribution): void
+  registerBootstrap(entry: { id: string; Mount: (props: Record<string, never>) => unknown }): void
+  // Övriga registreringar (inställningar, hemrader …) typas inte här.
+  [key: string]: unknown
+}
+export interface LumioPlugin {
+  id: string
+  name: PluginText
+  version: string
+  description?: PluginText
+  preinstalled?: boolean
+  register(ctx: PluginRegisterContext): void
+}
+
 export interface LibraryFrameProps {
   platform: 'tv' | 'desktop' | 'phone'
   onNavigate: (target: BrowsePageTarget) => void
