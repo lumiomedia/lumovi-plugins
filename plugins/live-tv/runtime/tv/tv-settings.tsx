@@ -1,5 +1,6 @@
 'use client'
 
+import { externalPlayerAvailable } from '../external-player'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import * as sdk from '@/lib/plugin-sdk'
 import type { TvViewProps } from './tv-shell'
@@ -187,6 +188,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         {tvMode ? <Row testId="setting-heroFull" label={tt('settingHeroFull')} right={<Toggle on={settings.heroFull} />} onOk={() => setTvSettings({ heroFull: !settings.heroFull })} /> : null}
         <Row testId="setting-bannerHideMs" label={tt('settingBannerHide')} right={settings.bannerHideMs === 0 ? tt('never') : tt('seconds', { s: settings.bannerHideMs / 1000 })} onOk={() => setTvSettings({ bannerHideMs: nextBanner(settings.bannerHideMs) })} />
         <Row testId="setting-streamFallback" label={tt('settingStreamFallback')} right={<Toggle on={settings.streamFallback} />} onOk={() => setTvSettings({ streamFallback: !settings.streamFallback })} />
+        {externalPlayerAvailable() ? <Row testId="setting-alwaysExternal" label={tt('settingAlwaysExternal')} right={<Toggle on={settings.alwaysExternal} />} onOk={() => setTvSettings({ alwaysExternal: !settings.alwaysExternal })} /> : null}
         <Row testId="setting-streamFallbackAfterS" label={tt('settingStreamFallbackAfter')} right={settings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: settings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(settings.streamFallbackAfterS) })} />
         {liveBufferSupported() ? <Row testId="setting-liveBuffer" label={tt('settingLiveBuffer')} right={tt(liveBufferLabelKey(settings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) })} /> : null}
         <Row testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />

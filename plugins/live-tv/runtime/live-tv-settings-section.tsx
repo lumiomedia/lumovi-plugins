@@ -1,5 +1,6 @@
 'use client'
 
+import { externalPlayerAvailable } from './external-player'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   disableHomeOverridePlugin,
@@ -483,6 +484,10 @@ function DesktopPage() {
               datorn; Android skickar redan vidare via ExoPlayers ljudsänka. */}
           {isDesktopTauri() ? (
             <LtToggleRow first={false} testId="lt-audio-passthrough" label={tt('settingAudioPassthrough')} desc={tt('settingAudioPassthroughHint')} checked={tvSettings.audioPassthrough} onChange={(audioPassthrough) => setTvSettings({ audioPassthrough })} />
+          ) : null}
+          {/* Öppna alltid i annan spelare (external-player.ts); bara när värden har en. */}
+          {externalPlayerAvailable() ? (
+            <LtToggleRow first={false} testId="lt-always-external" label={tt('settingAlwaysExternal')} desc={tt('settingAlwaysExternalHint')} checked={tvSettings.alwaysExternal} onChange={(alwaysExternal) => setTvSettings({ alwaysExternal })} />
           ) : null}
           {/* Gruppordningen (2026-10-14). Samma lager som TV:ns och telefonens rader. */}
           <LtChoiceRow

@@ -99,6 +99,8 @@ export interface TvSettings {
   guideHistoryDays: GuideHistoryDays
   /** Surround till förstärkaren (mpv `audio-spdif`), se audio-passthrough.ts. */
   audioPassthrough: boolean
+  /** Öppna kanaler i den externa spelaren (VLC m.fl.) i stället för Lumovis (2026-12-13). */
+  alwaysExternal: boolean
   /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
   channelSort: ChannelSort
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
@@ -170,6 +172,7 @@ const DEFAULTS: TvSettings = {
   listRefreshHours: 24,
   guideHistoryDays: 0,
   audioPassthrough: false,
+  alwaysExternal: false,
   channelSort: 'playlist',
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
@@ -218,6 +221,7 @@ function sanitize(raw: unknown): TvSettings {
     channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
     audioPassthrough: r.audioPassthrough === true,
+    alwaysExternal: r.alwaysExternal === true,
     guideHistoryDays: (GUIDE_HISTORY_DAYS_OPTIONS as readonly number[]).includes(r.guideHistoryDays as number) ? (r.guideHistoryDays as GuideHistoryDays) : DEFAULTS.guideHistoryDays,
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

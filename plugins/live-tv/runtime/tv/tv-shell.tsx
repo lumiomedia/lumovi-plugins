@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { TV_TYPE_SCALE_CSS } from './tv-type-scale'
-import * as hostSdk from '@/lib/plugin-sdk'
 import { getTvGlassMenu, requestBrowseBack, useTvMode, type BrowsePageProps, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { useLiveTvModel, type LiveTvModel } from '../live-tv-model'
@@ -19,7 +18,9 @@ import { TV, TvFocusStyle, dp, station, Icons } from './tv-ui'
 import { liveColorVars, liveColors } from './v2-tokens'
 import { TvRail, shellRailActive } from './tv-rail'
 import { TvHoldAffordance } from './tv-hold-affordance'
-import { useTvSettings, type TvSettings } from './tv-settings-store'
+import { getTvSettings, useTvSettings, type TvSettings } from './tv-settings-store'
+import { recordChannelWatch } from '../channel-history'
+import { externalPlayerFn } from '../external-player'
 import { addToFirstFree, getMultiviewState, setMultiviewState, useMultiviewImmersive } from './tv-multiview-store'
 import { createZapBuffer, resolveZap } from './tv-zap'
 import { useRemoteKeys, type RemoteKeysState } from './use-remote-keys'
@@ -103,8 +104,6 @@ function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; ba
 }
 
 /** Per kanal räcker ±3 h i halvtimmar — hela ±12 h finns i den globala inställningen. */
-/** Värdens externa spelare; läses dynamiskt så pluginet bygger mot äldre SDK:er. */
-const externalPlayer = (hostSdk as unknown as { openStreamInExternalPlayer?: (url: string) => Promise<void> }).openStreamInExternalPlayer
 const CHANNEL_EPG_SHIFT_CHOICES: number[] = Array.from({ length: 13 }, (_, i) => -180 + i * 30)
 
 export type TvView = 'hub' | 'guide' | 'favs' | 'channel' | 'search' | 'multi' | 'library' | 'title' | 'cast' | 'settings' | 'sport' | 'recordings' | 'preparing'
@@ -557,6 +556,23 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   }, [])
   useEffect(() => cancelPendingMulti, [cancelPendingMulti])
 
+  /**
+   * Starta uppspelningen. "Öppna alltid i annan spelare" (2026-12-13) skickar
+   * strömmen till VLC m.fl. i stället; går det inte öppnas Lumovis spelare,
+   * så kanalen aldrig bara uteblir. Anropas först efter PIN-grinden.
+   */
+  const startPlayback = useCallback((request: PlayRequest) => {
+    const externalPlayer = externalPlayerFn()
+    if (getTvSettings().alwaysExternal && externalPlayer) {
+      externalPlayer(request.url ?? request.channel.url).then(
+        () => { if (!request.url) recordChannelWatch(request.channel) },
+        () => { toast(tt('externalPlayerFailed')); void releaseAllSurfaces().finally(() => setActive(request)) },
+      )
+      return
+    }
+    void releaseAllSurfaces().finally(() => setActive(request))
+  }, [toast, tt])
+
   const play = useCallback((request: PlayRequest) => {
     cancelPendingMulti()
     const locked = isPlayLocked(request.channel, modelRef.current.locked)
@@ -564,8 +580,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       setPending({ kind: 'play', request })
       return
     }
-    void releaseAllSurfaces().finally(() => setActive(request))
-  }, [cancelPendingMulti])
+    startPlayback(request)
+  }, [cancelPendingMulti, startPlayback])
 
   /*
     SPORTENS HEMRADER: ett kort öppnar Sport-sidan med matchens bästa kanal
@@ -624,8 +640,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         { key: 'multi', label: tt('menuAddMultiview'), run: () => addToMultiview(channel) },
         // Extern spelare (2026-12-13): inte för en spärrad kanal — VLC frågar
         // inte efter PIN. Saknas i SDK:n i äldre byggen.
-        ...(typeof externalPlayer === 'function' && !isPlaybackGated(channel, model.locked)
-          ? [{ key: 'external', label: tt('menuOpenExternal'), run: () => { externalPlayer(channel.url).catch(() => toast(tt('externalPlayerFailed'))) } }]
+        ...(externalPlayerFn() && !isPlaybackGated(channel, model.locked)
+          ? [{ key: 'external', label: tt('menuOpenExternal'), run: () => { externalPlayerFn()?.(channel.url).catch(() => toast(tt('externalPlayerFailed'))) } }]
           : []),
         ...extra,
         // Dölj och byt namn (channel-overrides.ts). Visa igen och återställ
@@ -1141,7 +1157,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           // bevisat sin PIN för att LÅSA en kanal ska inte öppna alla andra
           // låsta kanaler resten av sessionen.
           markUnlockedThisSession()
-          void releaseAllSurfaces().finally(() => setActive(gate.request))
+          startPlayback(gate.request)
         }}
       />
       {/* EN "…"-knapp för hela skalet, placerad över den hovrade stationen.

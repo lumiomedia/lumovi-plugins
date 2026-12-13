@@ -1,5 +1,6 @@
 'use client'
 
+import { externalPlayerAvailable } from '../../external-player'
 import type { ReactNode } from 'react'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
@@ -122,6 +123,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           <ToggleRow testId="setting-keepAwake" label={tt('settingKeepAwake')} on={settings.keepAwake} onOk={() => setTvSettings({ keepAwake: !settings.keepAwake })} />
           <ToggleRow testId="setting-fullscreenOnRotate" label={tt('settingFullscreenOnRotate')} on={settings.fullscreenOnRotate} onOk={() => setTvSettings({ fullscreenOnRotate: !settings.fullscreenOnRotate })} />
           <ToggleRow testId="setting-streamFallback" label={tt('settingStreamFallback')} on={settings.streamFallback} onOk={() => setTvSettings({ streamFallback: !settings.streamFallback })} />
+          {externalPlayerAvailable() ? <ToggleRow testId="setting-alwaysExternal" label={tt('settingAlwaysExternal')} on={settings.alwaysExternal} onOk={() => setTvSettings({ alwaysExternal: !settings.alwaysExternal })} /> : null}
           <Row phone testId="setting-streamFallbackAfterS" label={tt('settingStreamFallbackAfter')} right={settings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: settings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(settings.streamFallbackAfterS) })} />
           {liveBufferSupported() ? <Row phone testId="setting-liveBuffer" label={tt('settingLiveBuffer')} right={tt(liveBufferLabelKey(settings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) })} /> : null}
           <Row phone testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />

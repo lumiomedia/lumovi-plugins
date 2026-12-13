@@ -1,5 +1,6 @@
 'use client'
 
+import { externalPlayerAvailable } from './external-player'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { isFeatureLocked, openSupporterSettings } from './supporter'
 import { getTvKeyboardPanel, useLang } from '@/lib/plugin-sdk'
@@ -159,6 +160,7 @@ export function TvSettingsPage() {
       <TvRow testId="tv-start-view" label={tt('settingStartView')} hint={tt('settingStartViewHint')} value={tt(startViewLabelKey(tvSettings.startView))} onOk={() => setTvSettings({ startView: nextStartView(tvSettings.startView) })} />
       {/* Strömbytet: växeln har onToggle och tiden onOk — båda blir stationer (data-f). */}
       <TvRow testId="tv-stream-fallback" label={tt('settingStreamFallback')} hint={tt('settingStreamFallbackHint')} toggle={tvSettings.streamFallback} onToggle={(streamFallback) => setTvSettings({ streamFallback })} />
+      {externalPlayerAvailable() ? <TvRow testId="tv-always-external" label={tt('settingAlwaysExternal')} hint={tt('settingAlwaysExternalHint')} toggle={tvSettings.alwaysExternal} onToggle={(alwaysExternal) => setTvSettings({ alwaysExternal })} /> : null}
       <TvRow testId="tv-stream-fallback-after" label={tt('settingStreamFallbackAfter')} hint={tt('settingStreamFallbackAfterHint')} value={tvSettings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: tvSettings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(tvSettings.streamFallbackAfterS) })} />
       {liveBufferSupported() ? <TvRow testId="tv-live-buffer" label={tt('settingLiveBuffer')} hint={tt('settingLiveBufferHint')} value={tt(liveBufferLabelKey(tvSettings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(tvSettings.liveBuffer) })} /> : null}
       <TvRow testId="tv-group-order" label={tt('settingGroupOrder')} hint={tt('settingGroupOrderHint')} value={tt(groupOrderLabelKey(tvSettings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(tvSettings.groupOrder) })} />
