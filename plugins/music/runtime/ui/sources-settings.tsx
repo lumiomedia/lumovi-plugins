@@ -1,7 +1,9 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { QRCodeSVG } from '@/lib/plugin-sdk'
+import { phoneFormSupported, usePhoneForm, type PhoneFormSpec, type PhoneValues } from '../../../_shared/phone-form'
 import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
-import { useMusicText, type MusicStringKey } from '../music-strings'
+import { tableLang, useMusicText, type MusicStringKey } from '../music-strings'
 import { clientFor, removeSource, saveSource, useSources } from '../sources/source-store'
 import { forgetCredentials, rebindCredentials, registerCredentials } from '../sources/host-credentials'
 import type { Platform } from './cover'
@@ -83,7 +85,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
       </div>
 
       {form ? (
-        <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} phone={phone} onDone={closeForm} />
+        <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} phone={phone} tv={platform === 'tv'} onDone={closeForm} />
       ) : (
         <div><PillButton testId="music-src-add" accent init={sources.length === 0} onPress={() => openForm(EMPTY_FORM)}>{mt('addSource')}</PillButton></div>
       )}
@@ -138,19 +140,30 @@ function SourceRow({ source, phone, confirming, onEdit, onRemove, onConfirmRemov
   )
 }
 
-function SourceForm({ initial, existing, phone, onDone }: { initial: Form; existing?: MusicSource; phone: boolean; onDone(): void }) {
+function SourceForm({ initial, existing, phone, tv, onDone }: { initial: Form; existing?: MusicSource; phone: boolean; tv: boolean; onDone(): void }) {
   const { mt } = useMusicText()
+  // TV: fyll i på telefonen (värdens /api/phone-form), om appen har vägen.
+  const [phoneOk, setPhoneOk] = useState(false)
+  const [phoneRound, setPhoneRound] = useState(0)
+  useEffect(() => {
+    if (!tv) return
+    let live = true
+    void phoneFormSupported().then((ok) => { if (live) setPhoneOk(ok) })
+    return () => { live = false }
+  }, [tv])
   const [f, setF] = useState<Form>(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<MusicStringKey | null>(null)
   const set = (patch: Partial<Form>) => { setF((x) => ({ ...x, ...patch })); setError(null) }
 
-  const submit = async () => {
+  const submit = async (f: Form, fromPhone = false) => {
     if (busy) return
+    // Svaret från telefonen förbrukar koden: ett misslyckat försök får en ny QR.
+    const failed = (key: MusicStringKey) => { setBusy(false); setError(key); if (fromPhone) setPhoneRound((n) => n + 1) }
     const url = normalizeAddress(f.address)
     const user = f.user.trim()
     const keepLogin = Boolean(existing) && !f.changePassword
-    if (!url || !user || (!keepLogin && !f.password)) { setError('fillAll'); return }
+    if (!url || !user || (!keepLogin && !f.password)) { failed('fillAll'); return }
     setBusy(true)
     setError(null)
     // Inloggningen hos värden: samma som förut, kopierad till ny adress/användare,
@@ -162,8 +175,7 @@ function SourceForm({ initial, existing, phone, onDone }: { initial: Form; exist
       else if (existing && keepLogin) { credentialId = await rebindCredentials(existing.credentialId, { url, user }); fresh = true }
       else { credentialId = await registerCredentials({ url, user, password: f.password }); fresh = true }
     } catch (e) {
-      setBusy(false)
-      setError(errorKey(e))
+      failed(errorKey(e))
       return
     }
     const draft: MusicSource = { id: existing?.id ?? '__draft', kind: 'subsonic', label: f.name.trim() || hostOf(url), url, user, credentialId }
@@ -171,8 +183,7 @@ function SourceForm({ initial, existing, phone, onDone }: { initial: Form; exist
       await clientFor(draft).ping()
     } catch (e) {
       if (fresh) void forgetCredentials(credentialId)
-      setBusy(false)
-      setError(errorKey(e))
+      failed(errorKey(e))
       return
     }
     setBusy(false)
@@ -181,34 +192,54 @@ function SourceForm({ initial, existing, phone, onDone }: { initial: Form; exist
     onDone()
   }
 
+  // Telefonens svar fyller formuläret och kör Testa och spara. Tomt lösenord
+  // vid redigering = behåll inloggningen.
+  const fromPhone = (v: PhoneValues) => {
+    const next: Form = {
+      ...f,
+      name: v.name ?? f.name,
+      address: v.address ?? f.address,
+      user: v.user ?? f.user,
+      ...(v.password ? { password: v.password, changePassword: true } : {}),
+    }
+    setF(next)
+    setError(null)
+    void submit(next, true)
+  }
+
   return (
     <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: phone ? 16 : 24, display: 'flex', flexDirection: 'column', gap: phone ? 12 : 16 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: phone ? 18 : 26, fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
         <span style={{ fontSize: phone ? 13 : 16, color: TV.faint }}>{mt('sourceType')}</span>
       </div>
-      <Field label={mt('fieldName')} phone={phone}>
-        <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address ? hostOf(normalizeAddress(f.address)) : ''} phone={phone} init />
-      </Field>
-      <Field label={mt('fieldAddress')} phone={phone}>
-        <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder="http://nas.local:4533" phone={phone} inputMode="url" />
-      </Field>
-      <Field label={mt('fieldUser')} phone={phone}>
-        <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} phone={phone} />
-      </Field>
-      <Field label={mt('fieldPassword')} phone={phone}>
-        {existing && !f.changePassword ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span aria-hidden="true" style={{ fontSize: phone ? 16 : 20, letterSpacing: 2, color: TV.muted }}>••••</span>
-            <PillButton testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
-          </div>
-        ) : (
-          <TextInput testId="music-src-password" type="password" value={f.password} onChange={(v) => set({ password: v })} phone={phone} />
-        )}
-      </Field>
+      <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: phone ? 12 : 16 }}>
+          <Field label={mt('fieldName')} phone={phone}>
+            <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address ? hostOf(normalizeAddress(f.address)) : ''} phone={phone} init />
+          </Field>
+          <Field label={mt('fieldAddress')} phone={phone}>
+            <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder="http://nas.local:4533" phone={phone} inputMode="url" />
+          </Field>
+          <Field label={mt('fieldUser')} phone={phone}>
+            <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} phone={phone} />
+          </Field>
+          <Field label={mt('fieldPassword')} phone={phone}>
+            {existing && !f.changePassword ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <span aria-hidden="true" style={{ fontSize: phone ? 16 : 20, letterSpacing: 2, color: TV.muted }}>••••</span>
+                <PillButton testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
+              </div>
+            ) : (
+              <TextInput testId="music-src-password" type="password" value={f.password} onChange={(v) => set({ password: v })} phone={phone} />
+            )}
+          </Field>
+        </div>
+        {tv && phoneOk ? <PhoneCard round={phoneRound} existing={existing} initial={f} onValues={fromPhone} /> : null}
+      </div>
       {error ? <div role="alert" style={{ fontSize: phone ? 14 : 17, color: '#e5a03a' }}>{mt(error)}</div> : null}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <PillButton testId="music-src-save" accent onPress={() => { void submit() }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('testing') : mt('testAndSave')}</PillButton>
+        <PillButton testId="music-src-save" accent onPress={() => { void submit(f) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('testing') : mt('testAndSave')}</PillButton>
         <PillButton testId="music-src-cancel" onPress={onDone}>{mt('cancel')}</PillButton>
       </div>
     </div>
@@ -245,5 +276,42 @@ function TextInput({ testId, value, onChange, placeholder, phone, type = 'text',
       onChange={(e) => onChange(e.target.value)}
       style={style}
     />
+  )
+}
+
+/**
+ * "Slipp skriva på TV:n": QR till värdens telefonformulär. Svaret lämnas ut en
+ * gång; `round` ökar när ett försök misslyckats och ger en ny kod.
+ */
+function PhoneCard({ round, existing, initial, onValues }: { round: number; existing?: MusicSource; initial: Form; onValues(v: PhoneValues): void }) {
+  const { mt, lang } = useMusicText()
+  const keepLogin = Boolean(existing) && !initial.changePassword
+  const spec = useMemo<PhoneFormSpec>(() => ({
+    title: existing ? mt('editSource') : mt('newSource'),
+    intro: mt('phoneFormIntro'),
+    submit: mt('testAndSave'),
+    lang: tableLang(lang),
+    fields: [
+      { id: 'name', label: mt('fieldName'), kind: 'text', value: initial.name },
+      { id: 'address', label: mt('fieldAddress'), kind: 'url', placeholder: 'http://nas.local:4533', value: initial.address, required: true },
+      { id: 'user', label: mt('fieldUser'), kind: 'text', value: initial.user, required: true },
+      { id: 'password', label: mt('fieldPassword'), kind: 'password', required: !keepLogin, ...(keepLogin ? { placeholder: mt('phoneKeepPassword') } : {}) },
+    ],
+    // Koden skapas en gång per runda; senare skrivningar på TV:n följer inte med.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [round, lang])
+  const form = usePhoneForm(true, spec, onValues)
+  const last = useRef(round)
+  useEffect(() => { if (last.current !== round) { last.current = round; form.restart() } }, [round, form])
+  if (form.failed) return null
+  return (
+    <div data-testid="music-src-phone" style={{ ...cardStyle, width: 300, flexShrink: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+      <div style={{ fontSize: 20, fontWeight: 600 }}>{mt('phoneCardTitle')}</div>
+      <div style={{ fontSize: 16, color: TV.muted, lineHeight: 1.4 }}>{mt('phoneCardBody')}</div>
+      <div style={{ background: '#fff', padding: 10, borderRadius: 12, width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {form.url && !form.expired ? <QRCodeSVG value={form.url} size={180} /> : <span style={{ color: '#333', fontSize: 15 }}>{form.expired ? mt('phoneExpired') : mt('phoneWaiting')}</span>}
+      </div>
+      {form.expired ? <PillButton testId="music-src-phone-retry" onPress={form.restart}>{mt('phoneNewCode')}</PillButton> : null}
+    </div>
   )
 }
