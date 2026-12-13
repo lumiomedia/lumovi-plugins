@@ -29,7 +29,7 @@ describe('tv-settings-store', () => {
       guideHistoryDays: 0,
       audioPassthrough: false,
       alwaysExternal: false,
-      listRefreshOnSwitch: false,
+      listRefreshOnSwitch: false, wrapLists: false,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',

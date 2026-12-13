@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { flushLiveTvIndex, seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
-import { getTvSettings } from './tv-settings-store'
+import { getTvSettings, setTvSettings } from './tv-settings-store'
 import type { EpgCacheEntry } from '../epg/types'
 
 vi.mock('../live-tv-player', () => ({ LiveTvPlayer: ({ channel, onClose }: { channel: { name: string }; onClose: () => void }) => <div data-testid="player"><button type="button" data-testid="player-close" onClick={onClose} />{channel.name}</div> }))
@@ -172,6 +172,24 @@ describe('Fäst kanal i guiden (TV-läge)', () => {
     expect(document.activeElement).toBe(firstNow)
   })
 
+  it('loopande listor: ▼ på sista kanalen går till första och ▲ på första till sista, bara när inställningen är på', async () => {
+    await mount('now')
+    const nowOf = (name: string) => listRow(name).querySelector<HTMLElement>('[data-now-station]')!
+    const last = nowOf('C')
+    act(() => { last.focus() })
+    fireEvent.keyDown(last, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(last) // av som standard: kanten står still
+    act(() => { setTvSettings({ wrapLists: true }) })
+    fireEvent.keyDown(last, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(nowOf('A'))
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(last)
+    // Kanalcellen loopar också.
+    const lastCell = cellOf(listRow('C'))
+    act(() => { lastCell.focus() })
+    fireEvent.keyDown(lastCell, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(cellOf(listRow('A')))
+  })
   it('Bakåt på den fästa raden lossar och lämnar fokus på originalradens kanalcell; Bakåt utanför lossar inte', async () => {
     await mount()
     fireEvent.click(cellOf(listRow('B')))

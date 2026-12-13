@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { Icons, dp, station } from './tv-ui'
 import { useTvText } from './tv-strings'
 import { V2 } from './v2-tokens'
+import { getTvSettings } from './tv-settings-store'
 
 /**
  * FÄST KANAL I GUIDEN (Reddit-önskemålet "keep the channel on one channel
@@ -113,6 +114,20 @@ export function guidePinKeyDown(
   const stop = () => { event.preventDefault(); event.stopPropagation() }
   const rows = viewRows(root)
   const index = rows.indexOf(row)
+
+  // Loopande listor (inställningen `wrapLists`): ▼ på sista raden → första,
+  // ▲ på första → sista. Gäller alla vyer, även Tablån (dess `vertical`
+  // stannar vid kanten) och kanalcellen. Den fästa raden står först i DOM:en
+  // och räknas som första rad.
+  if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && rows.length > 1) {
+    const down = event.key === 'ArrowDown'
+    const atEdge = down ? index === rows.length - 1 : index === 0
+    if (atEdge && getTvSettings().wrapLists) {
+      const cell = matchingCell(rows[down ? 0 : rows.length - 1], target)
+      if (cell) { cell.focus(); stop(); cell.scrollIntoView?.({ block: 'nearest' }) }
+      return
+    }
+  }
 
   if (target.hasAttribute(CHANNEL_CELL_ATTR)) {
     if (event.key === 'ArrowRight') {

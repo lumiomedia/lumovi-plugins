@@ -97,6 +97,8 @@ export interface TvSettings {
   listRefreshHours: ListRefreshHours
   /** Hämta om en spellista när man byter till den (live-tv-data.ts `refreshListOnSwitch`). */
   listRefreshOnSwitch: boolean
+  /** Loopande listor: ▼ på guidens sista kanal går till första, ▲ på första till sista (guide-pin.tsx). */
+  wrapLists: boolean
   /** Hur många dygn bakåt guiden visar (repriser), se GUIDE_HISTORY_DAYS_OPTIONS. */
   guideHistoryDays: GuideHistoryDays
   /** Surround till förstärkaren (mpv `audio-spdif`), se audio-passthrough.ts. */
@@ -173,6 +175,7 @@ const DEFAULTS: TvSettings = {
   historyLimit: 20,
   listRefreshHours: 24,
   listRefreshOnSwitch: false,
+  wrapLists: false,
   guideHistoryDays: 0,
   audioPassthrough: false,
   alwaysExternal: false,
@@ -228,6 +231,7 @@ function sanitize(raw: unknown): TvSettings {
     guideHistoryDays: (GUIDE_HISTORY_DAYS_OPTIONS as readonly number[]).includes(r.guideHistoryDays as number) ? (r.guideHistoryDays as GuideHistoryDays) : DEFAULTS.guideHistoryDays,
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
+    wrapLists: r.wrapLists === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),
     liveBufferHintDismissed: r.liveBufferHintDismissed === true,
