@@ -74,6 +74,8 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
   const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
   /** Skärm av (musikkanaler): svart lager över videon, ljudet spelar vidare. */
   const [screenOff, setScreenOff] = useState(false)
+  // PIN-grinden (t.ex. efter ett automatiskt byte till en låst kanal) måste synas: väck skärmen.
+  useEffect(() => { if (tv.gateOpen) setScreenOff(false) }, [tv.gateOpen])
   const timerRef = useRef<number | null>(null)
   const initRef = useRef<HTMLDivElement | null>(null)
   const volumeRef = useRef<HTMLDivElement | null>(null)
