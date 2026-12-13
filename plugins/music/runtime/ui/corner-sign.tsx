@@ -104,6 +104,8 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     e.preventDefault()
     e.stopPropagation()
   }
+  // Paus ritas här: kitets ikon har 2 px mellan staplarna och läses som en
+  // fyrkant (stopp) i den här storleken (granskning i TV-storlek 2026-12-14).
   const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
@@ -123,7 +125,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
         <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
           <div {...station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="prev" size={24} /></div>
           <div ref={toggleRef} {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}>
-            {playing ? <Icons.Pause size={24} /> : <Icons.Play size={24} />}
+            {playing ? <svg width={24} height={24} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={24} />}
           </div>
           <div {...station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="next" size={24} /></div>
         </div>
