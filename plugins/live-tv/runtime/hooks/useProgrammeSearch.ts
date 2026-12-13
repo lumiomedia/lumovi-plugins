@@ -20,6 +20,46 @@ export interface ProgrammeSearchResult {
 /** Kortare än ett bekvämt tryckintervall på fjärrkontrollen: den som slutat skriva ser svaret som omedelbart. */
 const DEBOUNCE_MS = 150
 
+/** Så långt fram sökningen når (dagar från i dag). */
+export const PROGRAMME_SEARCH_DAYS_AHEAD = 7
+
+/**
+ * SÖKFÖNSTRET (2026-12-13): inte bara i dag, utan från arkivets första dag
+ * (guidens historik, Inställningar → Spara guiden) till en vecka fram.
+ */
+export function programmeSearchWindow(nowMs: number, historyDays: number): { start: number; end: number } {
+  const back = Math.max(0, Math.floor(historyDays))
+  return { start: localDayStart(nowMs, -back), end: localDayStart(nowMs, PROGRAMME_SEARCH_DAYS_AHEAD) }
+}
+
+/** Lokal midnatt `offset` dagar bort (sommartid räknas rätt via Date). */
+function localDayStart(nowMs: number, offset: number): number {
+  const d = new Date(nowMs)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + offset)
+  return d.getTime()
+}
+
+/**
+ * Dagen framför klockslaget när träffen inte är i dag ("tis 15 dec"), annars
+ * tom — sökningen når nu en vecka fram och in i arkivet.
+ */
+export function programmeDayLabel(startMs: number, nowMs: number, locale: string): string {
+  if (localDayStart(startMs, 0) === localDayStart(nowMs, 0)) return ''
+  try {
+    return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(startMs))
+  } catch {
+    return new Date(startMs).toDateString()
+  }
+}
+
+/** Pågående och kommande först i tidsordning, sedan arkivet med det nyaste först. */
+export function orderProgrammeHits<H extends { programme: { start: number; stop: number } }>(hits: readonly H[], nowMs: number): H[] {
+  const ahead = hits.filter((h) => h.programme.stop > nowMs).sort((a, b) => a.programme.start - b.programme.start)
+  const past = hits.filter((h) => h.programme.stop <= nowMs).sort((a, b) => b.programme.start - a.programme.start)
+  return [...ahead, ...past]
+}
+
 const EMPTY: ProgrammeSearchHit[] = []
 
 /** Nycklarna i profilens egna listor: indexerade källor plus manuella listor. */
@@ -80,8 +120,7 @@ export function useProgrammeSearch(
             const channel = byKey.get(item.key)
             if (channel) hits.push({ channel, programme: item.programme })
           }
-          hits.sort((left, right) => left.programme.start - right.programme.start)
-          if (generation.current === mine) setState({ hits, loading: false })
+          if (generation.current === mine) setState({ hits: orderProgrammeHits(hits, Date.now()), loading: false })
         })
         .catch(() => {
           if (generation.current === mine) setState({ hits: EMPTY, loading: false })

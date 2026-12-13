@@ -4,13 +4,14 @@ import { addRecentSearch, clearRecentSearches, useRecentSearches } from '../../r
 import { useMemo, useState } from 'react'
 import { channelKey } from '../../live-tv-data'
 import { startOfLocalDay } from '../../live-tv-model'
+import { useTvSettings } from '../tv-settings-store'
 import { formatClock } from '../../live-tv-ui'
 import type { TvViewProps } from '../tv-shell'
 import { Icons, station } from '../tv-ui'
 import { listenVoice, useVoiceAvailable } from '../voice'
 import { useTvText } from '../tv-strings'
 import { searchChannels, suggestions } from '../tv-search-logic'
-import { useProgrammeSearch } from '../../hooks/useProgrammeSearch'
+import { programmeDayLabel, programmeSearchWindow, useProgrammeSearch } from '../../hooks/useProgrammeSearch'
 import { MT, ellipsis } from './mobile-tokens'
 import { MIcons } from './mobile-icons'
 import { MobileHeader } from './mobile-header'
@@ -40,9 +41,11 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
 
   // Samma dags-fönster som skrivbordet: den globala EPG-listan, inte
   // `model.epgListId` — appen kan ha en tablå även utan EPG-URL i lagringen.
-  const day = useMemo(() => { const start = startOfLocalDay(model.nowMs); return { start, end: start + 86_400_000 } }, [model.nowMs])
+  // Framåt en vecka och bakåt så långt guiden sparas (useProgrammeSearch.ts).
+  const guideHistoryDays = useTvSettings().guideHistoryDays
+  const day = useMemo(() => programmeSearchWindow(startOfLocalDay(model.nowMs), guideHistoryDays), [model.nowMs, guideHistoryDays])
   const channels = useMemo(() => searchChannels(query, model.channels), [query, model.channels])
-  const { hits: programmes, loading: programmesLoading } = useProgrammeSearch(query, day.start, day.end)
+  const { hits: programmes, loading: programmesLoading } = useProgrammeSearch(query, day.start, day.end, { limit: 60 })
   const hints = useMemo(() => suggestions(query, model.channels, programmes.map((p) => p.programme.title)), [query, model.channels, programmes])
   const noProgrammeLabel = model.epgLoading ? tt('loadingGuide') : tt('noProgramme')
   // Film & serier ur VOD-indexet (Jerry 2026-09-29: footerns sök nådde inte VOD).
@@ -184,7 +187,10 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
                   {...station(() => { addRecentSearch(query); nav.openChannel(hit.channel, hit.programme.start) })}
                   style={{ minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: 'pointer' }}
                 >
-                  <span style={{ width: 46, flexShrink: 0, fontSize: 14, color: MT.dim, fontVariantNumeric: 'tabular-nums' }}>{formatClock(hit.programme.start, locale)}</span>
+                  <span style={{ minWidth: 46, flexShrink: 0, fontSize: 14, color: MT.dim, fontVariantNumeric: 'tabular-nums', display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                    {programmeDayLabel(hit.programme.start, model.nowMs, locale) ? <span style={{ fontSize: 11 }}>{programmeDayLabel(hit.programme.start, model.nowMs, locale)}</span> : null}
+                    <span>{formatClock(hit.programme.start, locale)}</span>
+                  </span>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 15, ...ellipsis }}>{displayTitle(hit.programme.title)}</span>
                   <span style={{ maxWidth: '40%', fontSize: 12, color: MT.dim, ...ellipsis }}>{hit.channel.name}</span>
                 </div>

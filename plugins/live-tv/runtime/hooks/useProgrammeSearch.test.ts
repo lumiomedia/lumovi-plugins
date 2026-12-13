@@ -80,3 +80,30 @@ describe('useProgrammeSearch', () => {
     expect(vi.mocked(epgSearch).mock.calls[0][1]).toBe('golf')
   })
 })
+
+describe('sökfönstret: framåt och i arkivet (2026-12-13)', () => {
+  it('från arkivets första dag till sju dagar fram', async () => {
+    const { programmeSearchWindow } = await import('./useProgrammeSearch')
+    const now = new Date(2026, 11, 13, 15, 0).getTime()
+    const today = new Date(2026, 11, 13).getTime()
+    expect(programmeSearchWindow(now, 0)).toEqual({ start: today, end: today + 7 * 86_400_000 })
+    expect(programmeSearchWindow(now, 3)).toEqual({ start: today - 3 * 86_400_000, end: today + 7 * 86_400_000 })
+  })
+
+  it('pågående och kommande först i tidsordning, sedan arkivet nyast först', async () => {
+    const { orderProgrammeHits } = await import('./useProgrammeSearch')
+    const p = (title: string, start: number, stop: number) => ({ programme: { title, start, stop } })
+    const now = 1000
+    const out = orderProgrammeHits([p('igår', 100, 200), p('sen', 2000, 2100), p('nu', 900, 1100), p('förrgår', 10, 20), p('strax', 1200, 1300)], now)
+    expect(out.map((h) => h.programme.title)).toEqual(['nu', 'strax', 'sen', 'igår', 'förrgår'])
+  })
+})
+
+describe('dagen i träffraden', () => {
+  it('tom i dag, annars veckodag och datum', async () => {
+    const { programmeDayLabel } = await import('./useProgrammeSearch')
+    const now = new Date(2026, 11, 13, 15, 0).getTime()
+    expect(programmeDayLabel(new Date(2026, 11, 13, 21, 0).getTime(), now, 'en-GB')).toBe('')
+    expect(programmeDayLabel(new Date(2026, 11, 15, 21, 0).getTime(), now, 'en-GB')).toMatch(/15 Dec/)
+  })
+})

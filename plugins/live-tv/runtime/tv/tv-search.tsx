@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { startOfLocalDay } from '../live-tv-model'
+import { useTvSettings } from './tv-settings-store'
 import { formatClock, progressOf } from '../live-tv-ui'
 import type { TvViewProps } from './tv-shell'
 import { Icons, TV, dp, station } from './tv-ui'
@@ -12,7 +13,7 @@ import { listenVoice, useVoiceAvailable } from './voice'
 import { useTvText } from './tv-strings'
 import { TvTextField } from './tv-text-entry'
 import { searchChannels, suggestions } from './tv-search-logic'
-import { useProgrammeSearch } from '../hooks/useProgrammeSearch'
+import { programmeDayLabel, programmeSearchWindow, useProgrammeSearch } from '../hooks/useProgrammeSearch'
 import { TvSearchPhone } from './mobile/search-phone'
 import { useVodPage } from '../hooks/useVodLibrary'
 import { getVodMode } from '../vod-data'
@@ -74,11 +75,13 @@ function TvSearchDesktop(props: TvViewProps) {
    * så den som slutat skriva ser svaret som omedelbart medan en snabb serie
    * tryck bara ger EN sökning.
    */
-  const day = useMemo(() => { const start = startOfLocalDay(model.nowMs); return { start, end: start + 86_400_000 } }, [model.nowMs])
+  // Framåt en vecka och bakåt så långt guiden sparas (useProgrammeSearch.ts).
+  const guideHistoryDays = useTvSettings().guideHistoryDays
+  const day = useMemo(() => programmeSearchWindow(startOfLocalDay(model.nowMs), guideHistoryDays), [model.nowMs, guideHistoryDays])
   const channels = useMemo(() => searchChannels(query, model.channels), [query, model.channels])
   // Den globala EPG-listan, inte `model.epgListId`: appen kan ha en tablå även
   // när pluginet inte har någon EPG-URL i lagringen (Xtream-härledd källa).
-  const { hits: programmes, loading: programmesLoading } = useProgrammeSearch(query, day.start, day.end)
+  const { hits: programmes, loading: programmesLoading } = useProgrammeSearch(query, day.start, day.end, { limit: 60 })
   const hints = useMemo(() => suggestions(query, model.channels, programmes.map((p) => p.programme.title)), [query, model.channels, programmes])
   const recent = useRecentSearches()
   const showRecent = query.trim() === '' && recent.length > 0
@@ -302,7 +305,7 @@ function SearchProgrammeCell({ programme, nowMs, stationProps, next = null }: { 
         <>
           <div style={{ fontSize: dp(20), fontWeight: 600, ...ellipsis }}>{displayTitle(programme.title)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: dp(12), fontSize: dp(15), color: 'rgba(243,244,248,0.6)', fontVariantNumeric: 'tabular-nums', minWidth: 0 }}>
-            <span data-testid="search-programme-time" style={{ flexShrink: 0 }}>{`${formatClock(programme.start, locale)}–${formatClock(programme.stop, locale)}`}</span>
+            <span data-testid="search-programme-time" style={{ flexShrink: 0 }}>{`${[programmeDayLabel(programme.start, nowMs, locale), formatClock(programme.start, locale)].filter(Boolean).join(' ')}–${formatClock(programme.stop, locale)}`}</span>
             {live ? (
               <>
                 <div style={{ flex: 1, maxWidth: dp(320), minWidth: dp(60), height: dp(4), borderRadius: dp(4), background: 'rgba(252,252,255,0.16)', overflow: 'hidden' }}>
