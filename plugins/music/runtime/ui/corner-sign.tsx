@@ -11,6 +11,8 @@ export const CORNER_SLOT_SELECTOR = '[data-tv-corner-slot]'
 export const CORNER_SIGN_REST_MS = 4000
 /** ▾ leder dit toppmenyns poster leder: herons knappar, annars stationen ▴ kom ifrån. */
 const DOWN_SELECTOR = '[data-zone="hero-buttons"] [data-f], [data-qm-return]'
+/** ◂ går till toppmenyns post bredvid hörnet (värden märker den; sista posten, eller mitten i rullande stilar). */
+const LEFT_SELECTOR = '[data-quick-menu] [data-qm-from-corner]'
 
 /*
   Fokus är en ljus glasplatta utan ram (Jerry: "ta bort border, kanske ha glass
@@ -103,7 +105,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
-        <div ref={textRef} {...station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })}
+        <div ref={textRef} {...station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' })}
           style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: 230, maxWidth: 340, boxSizing: 'border-box', cursor: 'pointer' }}>
           <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
           <div style={{ fontSize: 19, lineHeight: 1.2, marginTop: 5, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
@@ -112,7 +114,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
       </div>
       {controls ? (
         <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
-          <div {...station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="prev" size={24} /></div>
+          <div {...station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="prev" size={24} /></div>
           <div ref={toggleRef} {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}>
             {playing ? <Icons.Pause size={24} /> : <Icons.Play size={24} />}
           </div>

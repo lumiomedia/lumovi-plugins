@@ -61,6 +61,17 @@ describe('the now-playing sign in the clock corner', () => {
     expect(text.closest('[aria-hidden="true"]')).toBeNull()
   })
 
+  it('left from the sign goes back to the menu item beside the corner, in text and in controls', async () => {
+    // Granskning i TV-storlek 2026-12-14: geometrin räckte inte — i den
+    // rullande menystilen har raden inget slut. Vägen är därför uttalad.
+    await start()
+    expect(screen.getByTestId('music-corner-text').getAttribute('data-f-left')).toBe('[data-quick-menu] [data-qm-from-corner]')
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    expect(screen.getByTestId('music-corner-prev').getAttribute('data-f-left')).toBe('[data-quick-menu] [data-qm-from-corner]')
+    expect(screen.getByTestId('music-corner-toggle').getAttribute('data-f-left')).toBeNull()
+  })
+
   it('OK swaps the text for previous / pause / next with focus on pause, and hides the time line', async () => {
     await start()
     fireEvent.click(screen.getByTestId('music-corner-text'))
