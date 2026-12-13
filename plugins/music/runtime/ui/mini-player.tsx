@@ -1,7 +1,7 @@
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, useMusicPlayer } from '../player/engine'
-import { Cover, formatDuration, type Platform } from './cover'
+import { Cover, formatDuration, tvSize, type Platform } from './cover'
 
 /**
  * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
@@ -13,6 +13,7 @@ export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Pla
   const t = queue.current
   if (!t) return error ? <PlaybackErrorNotice platform={platform} /> : null
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
+  const tv = platform === 'tv'
   const playBtn = (size: number) => (
     <div {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-mini-toggle', 'aria-label': playing ? mt('pause') : mt('play') })}
       style={{ width: size, height: size, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
@@ -21,16 +22,16 @@ export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Pla
   )
   const skip = (dir: 'prev' | 'next') => (
     <div {...station(() => (dir === 'next' ? musicPlayer.next() : musicPlayer.prev()), undefined, { 'data-testid': `music-mini-${dir}`, 'aria-label': dir === 'next' ? mt('next') : mt('previous') })}
-      style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-      <SkipIcon dir={dir} />
+      style={{ width: tv ? 56 : 44, height: tv ? 56 : 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+      <SkipIcon dir={dir} size={tv ? 28 : 22} />
     </div>
   )
   const titleBlock = (big: boolean) => (
     <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1, cursor: 'pointer' }}>
-      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={big ? 56 : 40} radius={8} />
+      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={big || tv ? 56 : 40} radius={8} />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: big ? 17 : 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-        <div style={{ fontSize: big ? 14 : 13, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: tv ? 21 : big ? 17 : 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+        <div style={{ fontSize: tv ? 18 : big ? 14 : 13, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {t.artist}{big ? ` · ${formatDuration(positionSec)} / ${formatDuration(durationSec || t.durationSec)}` : ''}
         </div>
         {error ? <div role="alert" style={{ fontSize: 13, color: '#e5a03a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mt('playbackError')}</div> : null}
@@ -40,10 +41,10 @@ export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Pla
 
   if (platform === 'tv') {
     return (
-      <div data-testid="music-mini" style={{ width: 470, height: 72, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}`, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 14px', position: 'relative', overflow: 'hidden' }}>
+      <div data-testid="music-mini" style={{ width: 600, height: 84, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}`, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 14px', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, height: 3, width: `${progress * 100}%`, background: TV.acc }} />
         {titleBlock(false)}
-        {skip('prev')}{playBtn(48)}{skip('next')}
+        {skip('prev')}{playBtn(56)}{skip('next')}
       </div>
     )
   }
@@ -83,11 +84,11 @@ function PlaybackErrorNotice({ platform }: { platform: Platform }) {
       ...(phone
         ? { position: 'fixed' as const, left: 8, right: 8, bottom: 'calc(8px + max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)))', zIndex: 40, borderRadius: 14, background: 'rgba(38,39,45,0.98)' }
         : platform === 'tv'
-          ? { width: 470, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}` }
+          ? { width: 600, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}` }
           : { position: 'sticky' as const, bottom: 16, margin: '0 40px 16px', borderRadius: 18, background: TV.glass, border: `1px solid ${TV.lineCard}`, zIndex: 20 }),
       minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 18px',
     }}>
-      <div role="alert" style={{ flex: 1, minWidth: 0, fontSize: phone ? 14 : 16, color: '#e5a03a' }}>{mt('playbackError')}</div>
+      <div role="alert" style={{ flex: 1, minWidth: 0, fontSize: tvSize(platform, 14, 16, 21), color: '#e5a03a' }}>{mt('playbackError')}</div>
       <div {...station(() => musicPlayer.clearError(), undefined, { 'data-testid': 'music-mini-error-close', 'aria-label': mt('close') })}
         style={{ width: 40, height: 40, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, fontSize: 20 }}>×</div>
     </div>

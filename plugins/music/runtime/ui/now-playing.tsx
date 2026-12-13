@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
-import { Cover, coverUrl, formatDuration, type Platform } from './cover'
+import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { SkipIcon } from './mini-player'
 
@@ -32,16 +32,18 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
   }, [platform, hasTrack])
   if (!t) return null
   const phone = platform === 'phone'
+  // TV: Live TV:s mått (knappar 56/21) och inga helskärmsfilter (Mi Box).
+  const tv = platform === 'tv'
   const color = tone ?? 'rgb(var(--accent-500))'
   const repeatLabel = queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff')
 
   const textBtn = (label: string, onPress: () => void, testId: string, active = false, ariaLabel?: string) => (
     <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': ariaLabel ?? label })}
-      style={{ minHeight: 44, padding: '8px 16px', borderRadius: 999, background: active ? TV.accMix(28) : TV.s10, color: active ? TV.accText : TV.text, fontSize: phone ? 14 : 16, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'center' }}>
+      style={{ minHeight: tv ? 56 : 44, padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: active ? TV.accMix(28) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tvSize(platform, 14, 16, 21), fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'center' }}>
       {label}
     </div>
   )
-  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = 52, style?: CSSProperties, extra?: Record<string, string>) => (
+  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = tv ? 64 : 52, style?: CSSProperties, extra?: Record<string, string>) => (
     <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...extra })}
       style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, ...style }}>
       {child}
@@ -56,15 +58,16 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: phone ? 'lumio-music-sheet 200ms ease-out' : 'lumio-music-fade 160ms ease-out' }}
     >
       {/* Radiella färgfält ur omslagets färg, suddade, under ett svart lager. */}
-      <div aria-hidden="true" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, filter: 'blur(90px)', opacity: 0.85 }} />
+      {/* TV: toningarna är redan mjuka; 90 px oskärpa över hela skärmen är för tungt för Mi Box. */}
+      <div aria-hidden="true" data-music-np-glow="" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, opacity: tv ? 0.7 : 0.85, ...(tv ? null : { filter: 'blur(90px)' }) }} />
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)' }} />
 
       <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: phone ? '16px 20px calc(20px + env(safe-area-inset-bottom, 0px))' : '32px 48px 40px', gap: phone ? 16 : 24, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {round(<Icons.ChevronDown />, onClose, 'music-np-close', mt('close'), 48, { background: TV.s10 })}
+          {round(<Icons.ChevronDown />, onClose, 'music-np-close', mt('close'), tv ? 56 : 48, { background: TV.s10 })}
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{mt('nowPlaying').toUpperCase()}</div>
-            {queue.contextLabel ? <div style={{ fontSize: 14, color: TV.muted }}>{mt('fromContext', { label: queue.contextLabel })}</div> : null}
+            <div style={{ fontSize: tv ? 19 : 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{mt('nowPlaying').toUpperCase()}</div>
+            {queue.contextLabel ? <div style={{ fontSize: tv ? 21 : 14, color: TV.muted }}>{mt('fromContext', { label: queue.contextLabel })}</div> : null}
           </div>
         </div>
 
@@ -73,11 +76,11 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ fontSize: phone ? 26 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
             <div style={{ fontSize: phone ? 17 : 28, color: TV.muted }}>{t.artist}</div>
-            {error ? <div role="alert" style={{ fontSize: phone ? 14 : 18, color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
+            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
           </div>
         </div>
 
-        <Timeline fallbackSec={t.durationSec} phone={phone} />
+        <Timeline fallbackSec={t.durationSec} platform={platform} />
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 10 : 18, flexWrap: 'wrap' }}>
           {textBtn(mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), 'music-np-shuffle', queue.shuffle)}
@@ -94,7 +97,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
 }
 
 /** Tidslinjen och tiderna: det enda i Spelas nu som följer positionen. */
-function Timeline({ fallbackSec, phone }: { fallbackSec?: number; phone: boolean }) {
+function Timeline({ fallbackSec, platform }: { fallbackSec?: number; platform: Platform }) {
+  const tv = platform === 'tv'
   const { mt } = useMusicText()
   const positionSec = usePlayerField((s) => s.positionSec)
   const durationSec = usePlayerField((s) => s.durationSec)
@@ -124,14 +128,14 @@ function Timeline({ fallbackSec, phone }: { fallbackSec?: number; phone: boolean
         aria-valuenow={Math.round(positionSec)}
         onKeyDown={seekKeys}
         onClick={seekClick}
-        style={{ height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
+        style={{ height: tv ? 32 : 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
       >
-        <div style={{ position: 'relative', height: 4, width: '100%', borderRadius: 2, background: 'rgba(255,255,255,0.22)' }}>
+        <div style={{ position: 'relative', height: tv ? 6 : 4, width: '100%', borderRadius: 3, background: 'rgba(255,255,255,0.22)' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
-          <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 999, background: '#fff' }} />
+          <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: tv ? 18 : 14, height: tv ? 18 : 14, marginLeft: tv ? -9 : -7, marginTop: tv ? -9 : -7, borderRadius: 999, background: '#fff' }} />
         </div>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: phone ? 12 : 15, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 15, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
         <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
       </div>
     </div>

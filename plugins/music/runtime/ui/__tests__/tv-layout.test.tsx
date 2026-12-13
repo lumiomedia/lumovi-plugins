@@ -2,16 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
-import { _resetPlayerForTest } from '../../player/engine'
+import { getPlayerSnapshot, musicPlayer, _resetPlayerForTest } from '../../player/engine'
+import { MiniPlayer } from '../mini-player'
+import { NowPlaying } from '../now-playing'
+import { QueuePanel } from '../queue-panel'
+import { useFakeAudio } from './player-fixture'
 import { MusicPage } from '../music-page'
 import { MusicHome } from '../music-home'
 import { SourcesSettings } from '../sources-settings'
-import { fakeClient } from './fake-client'
+import { fakeClient, track } from './fake-client'
 
 const pushLayer = () => () => {}
 const nav = { openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() }
 
-beforeEach(() => { __resetScopedStorage(); _setClientFactoryForTest(() => fakeClient()); __setTvModeForTests(true) })
+beforeEach(() => { __resetScopedStorage(); _setClientFactoryForTest(() => fakeClient()); __setTvModeForTests(true); useFakeAudio() })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest(); __setTvModeForTests(false) })
 
 /*
@@ -122,6 +126,50 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       const card = await screen.findByTestId('music-empty-card')
       await waitFor(() => expect(card.style.top).toBe(''))
       expect((card.parentElement as HTMLElement).style.padding).toBe('38px 48px 40px')
+    })
+  })
+
+  describe('now playing, the queue and the mini player on TV', () => {
+    const start = async () => {
+      saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+      musicPlayer.play([track('1'), track('2')], 0)
+      await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+    }
+
+    it('now playing: 56 px buttons with 21 px text, a taller timeline, and no full-screen blur', async () => {
+      await start()
+      render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
+      const shuffle = screen.getByTestId('music-np-shuffle')
+      expect(shuffle.style.minHeight).toBe('56px')
+      expect(shuffle.style.fontSize).toBe('21px')
+      expect(screen.getByTestId('music-np-timeline').style.height).toBe('32px')
+      expect(screen.getByTestId('music-np-next').style.width).toBe('64px')
+      // 90 px of blur over the whole screen is too heavy for the Mi Box.
+      expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toBe('')
+    })
+
+    it('desktop keeps the blurred glow', async () => {
+      __setTvModeForTests(false)
+      await start()
+      render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
+      expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toContain('blur')
+      expect(screen.getByTestId('music-np-shuffle').style.minHeight).toBe('44px')
+    })
+
+    it('the queue: row text 23/19, 56 px actions, and no backdrop blur', async () => {
+      await start()
+      render(<QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} />)
+      expect(screen.getByTestId('music-queue-done').style.minHeight).toBe('56px')
+      expect(screen.getByText('Song 2').style.fontSize).toBe('23px')
+      expect(screen.getByTestId('music-queue').style.backdropFilter ?? '').toBe('')
+    })
+
+    it('the mini player pill is 84 high with 21 px titles', async () => {
+      await start()
+      render(<MiniPlayer platform="tv" onOpen={() => {}} />)
+      expect(screen.getByTestId('music-mini').style.height).toBe('84px')
+      expect(screen.getByText('Song 1').style.fontSize).toBe('21px')
+      expect(screen.getByTestId('music-mini-toggle').style.width).toBe('56px')
     })
   })
 
