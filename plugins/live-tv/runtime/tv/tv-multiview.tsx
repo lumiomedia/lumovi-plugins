@@ -1,5 +1,6 @@
 'use client'
 
+import { isPlaybackGated } from '../channel-locks'
 import { useEffect, useRef, useState } from 'react'
 import { blockedByAccount, useAccountLimits } from '../account-limit'
 import { useTvMode } from '@/lib/plugin-sdk'
@@ -170,8 +171,11 @@ function TvMultiviewDesktop(props: TvViewProps) {
           const channel = slotChannel(key)
           const hasAudio = realIndex === state.audioIndex && channel !== null
           const overLimit = blocked[slotIndex] === true
-          const live = !overLimit && (hasAudio || (channel !== null && liveLeft-- > 0))
-          const limitNote = overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
+          // Föräldralåset (granskning 2026-12-13): en låst kanal öppnas aldrig i
+          // en ruta — samma form som kontogränsen, så budgeten rörs inte.
+          const pinLocked = channel !== null && isPlaybackGated(channel, model.locked)
+          const live = !overLimit && !pinLocked && (hasAudio || (channel !== null && liveLeft-- > 0))
+          const limitNote = pinLocked ? tt('mvLocked') : overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
           return (
             <Tile
               key={`${realIndex}:${key ?? 'empty'}`}
@@ -180,6 +184,7 @@ function TvMultiviewDesktop(props: TvViewProps) {
               hasAudio={hasAudio}
               live={live}
               limitNote={limitNote}
+              pinLocked={pinLocked}
               isInit={realIndex === state.audioIndex}
               span={!narrow && state.layout === 3 && realIndex === 0}
               nowTitle={channel ? displayTitle(model.nowFor(channel).now?.title) ?? null : null}
@@ -216,8 +221,8 @@ function TvMultiviewDesktop(props: TvViewProps) {
   )
 }
 
-function Tile({ index, channel, hasAudio, live, limitNote = null, isInit, span, nowTitle, number, onOk, onHold }: {
-  index: number; channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; isInit: boolean; span: boolean; nowTitle: string | null; number: number | null
+function Tile({ index, channel, hasAudio, live, limitNote = null, pinLocked = false, isInit, span, nowTitle, number, onOk, onHold }: {
+  index: number; channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; pinLocked?: boolean; isInit: boolean; span: boolean; nowTitle: string | null; number: number | null
   onOk: () => void; onHold: (el: HTMLElement) => void
 }) {
   const { tt } = useTvText()
@@ -230,7 +235,7 @@ function Tile({ index, channel, hasAudio, live, limitNote = null, isInit, span, 
     // Skalet klipper samtidigt ett hål i sin egen bakgrund (`surface-cutouts`).
     // Tom eller laddande ruta behåller plattan; ramen, etikettgradienten och
     // fokusringen är överlager inne i rutan och påverkas inte.
-    <div ref={ref} data-testid="mv-tile" {...station(onOk, onHold, isInit ? { 'data-init': '' } : undefined)} style={{ position: 'relative', borderRadius: dp(14), border: `1px solid ${TV.lineCard}`, overflow: 'hidden', background: showsVideo ? 'transparent' : '#05070d', gridRow: span ? 'span 2' : undefined, cursor: 'pointer', minHeight: 0 }}>
+    <div ref={ref} data-testid="mv-tile" data-mv-locked={pinLocked ? '1' : undefined} {...station(onOk, onHold, isInit ? { 'data-init': '' } : undefined)} style={{ position: 'relative', borderRadius: dp(14), border: `1px solid ${TV.lineCard}`, overflow: 'hidden', background: showsVideo ? 'transparent' : '#05070d', gridRow: span ? 'span 2' : undefined, cursor: 'pointer', minHeight: 0 }}>
       {channel && !showsVideo ? <ChannelArt channel={channel} style={{ position: 'absolute', inset: 0, borderRadius: 0 }} /> : null}
       {channel ? (
         <>

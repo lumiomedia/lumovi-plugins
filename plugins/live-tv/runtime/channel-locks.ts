@@ -98,9 +98,14 @@ export function setGroupLocked(group: string, locked: boolean): void {
  * modellens mängd bara känner kanaler som redan laddats (djuplänk vid kall
  * start, sporthemradens autostart).
  */
-export function isPlayLocked(channel: Pick<M3uChannel, 'name' | 'url'> & { group?: string | null }, locked: ReadonlySet<string>): boolean {
-  if (locked.has(channelKey(channel))) return true
+export function isPlayLocked(channel: Pick<M3uChannel, 'name' | 'url'> & { group?: string | null }, locked: ReadonlySet<string> | undefined): boolean {
+  if (locked?.has(channelKey(channel))) return true
   return typeof channel.group === 'string' && channel.group !== '' && getLockedGroups().includes(channel.group)
+}
+
+/** Låst OCH grinden gäller nu (PIN finns, sessionen inte upplåst) — för ytor som spelar utan play(): multiview, förhandsrutor. */
+export function isPlaybackGated(channel: Pick<M3uChannel, 'name' | 'url'> & { group?: string | null }, locked: ReadonlySet<string> | undefined): boolean {
+  return isPlayLocked(channel, locked) && !isUnlockedThisSession() && pinSupportAvailable() && activeProfileHasPin()
 }
 
 export function onLockedGroupsChanged(listener: () => void): () => void {

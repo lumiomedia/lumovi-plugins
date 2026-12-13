@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR, __resetForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
+import { TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR, __resetForTests, __setProfilePinForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
 import { getMultiviewState } from './tv-multiview-store'
+import { setGroupLocked } from '../channel-locks'
 
 vi.mock('../live-tv-player', () => ({ LiveTvPlayer: ({ channel }: { channel: { name: string } }) => <div data-testid="player">{channel.name}</div> }))
 import { LiveTvTvShell } from './tv-shell'
@@ -187,5 +188,19 @@ describe('TvMultiview på smal yta', () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     await waitFor(() => expect(screen.getByTestId('mv-root').getAttribute('data-mv-full')).toBe('0'))
     expect(document.querySelectorAll('[data-testid^="rail-"]').length).toBe(railBefore)
+  })
+})
+
+describe('TvMultiview och föräldralåset (granskning 2026-12-13)', () => {
+  it('en kanal i en låst grupp spelas inte i rutan när profilen har PIN', () => {
+    __setProfilePinForTests('1234')
+    setGroupLocked('Sport', true)
+    mount()
+    expect(screen.getAllByTestId('mv-tile')[0]).toHaveAttribute('data-mv-locked', '1')
+  })
+  it('utan PIN finns inget lås att hålla', () => {
+    setGroupLocked('Sport', true)
+    mount()
+    expect(screen.getAllByTestId('mv-tile')[0]).not.toHaveAttribute('data-mv-locked')
   })
 })

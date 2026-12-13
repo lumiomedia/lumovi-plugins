@@ -1,5 +1,6 @@
 'use client'
 
+import { isPlaybackGated } from '../../channel-locks'
 import { useRef, useState } from 'react'
 import { blockedByAccount, useAccountLimits } from '../../account-limit'
 import { channelKey, type M3uChannel } from '../../live-tv-data'
@@ -105,8 +106,11 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
           const channel = channelFor(key)
           const hasAudio = realIndex === state.audioIndex && channel !== null
           const overLimit = blocked[slotIndex] === true
-          const live = !overLimit && (hasAudio || (channel !== null && liveLeft-- > 0))
-          const limitNote = overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
+          // Föräldralåset (granskning 2026-12-13): en låst kanal öppnas aldrig i
+          // en ruta — samma form som kontogränsen, så budgeten rörs inte.
+          const pinLocked = channel !== null && isPlaybackGated(channel, model.locked)
+          const live = !overLimit && !pinLocked && (hasAudio || (channel !== null && liveLeft-- > 0))
+          const limitNote = pinLocked ? tt('mvLocked') : overLimit ? tt('mvAccountLimit', { n: accountLimit(channel?.url ?? null)?.max ?? 0 }) : null
           return (
             <PhoneTile
               key={`${realIndex}:${key ?? 'empty'}`}
@@ -114,6 +118,7 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
               hasAudio={hasAudio}
               live={live}
               limitNote={limitNote}
+              pinLocked={pinLocked}
               nowTitle={channel ? displayTitle(model.nowFor(channel).now?.title) ?? null : null}
               number={channel ? model.channelNumber(channel) : null}
               onTap={() => {
@@ -189,8 +194,8 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
   )
 }
 
-function PhoneTile({ channel, hasAudio, live, limitNote = null, nowTitle, number, onTap, onHold }: {
-  channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; nowTitle: string | null; number: number | null
+function PhoneTile({ channel, hasAudio, live, limitNote = null, pinLocked = false, nowTitle, number, onTap, onHold }: {
+  channel: M3uChannel | null; hasAudio: boolean; live: boolean; limitNote?: string | null; pinLocked?: boolean; nowTitle: string | null; number: number | null
   onTap: () => void; onHold: (el: HTMLElement) => void
 }) {
   const { tt } = useTvText()
@@ -200,7 +205,7 @@ function PhoneTile({ channel, hasAudio, live, limitNote = null, nowTitle, number
   return (
     <div
       ref={ref}
-      data-testid="mv-tile"
+      data-testid="mv-tile" data-mv-locked={pinLocked ? '1' : undefined}
       {...station(onTap, onHold)}
       style={{ position: 'relative', height: 220, borderRadius: 16, border: `1px solid ${hasAudio ? MT.accMix(55) : MT.line10}`, overflow: 'hidden', background: showsVideo ? 'transparent' : '#05070d', cursor: 'pointer' }}
     >

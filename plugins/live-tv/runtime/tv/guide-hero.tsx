@@ -1,5 +1,6 @@
 'use client'
 
+import { isPlaybackGated } from '../channel-locks'
 import { useEffect, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { channelKey, getLiveTvLogoSrc, type M3uChannel } from '../live-tv-data'
 import type { EpgProgramme } from '../epg/types'
@@ -159,7 +160,7 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
           {...station(() => nav.play({ channel: previewChannel }), undefined, { 'data-v2f': 'btn' })}
           style={{ position: 'absolute', right: dp(48), top: dp(24), width: dp(448), height: dp(252), borderRadius: dp(14), overflow: 'hidden', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 18px 48px rgba(0,0,0,.45)', boxSizing: 'border-box', zIndex: 2, cursor: 'pointer' }}
         >
-          <LivePreviewArt channel={previewChannel} live={previewLive} enabled={previewEnabled && !nav.playerOpen} height={dp(252)} radius={dp(14)} style={{ width: '100%' }}>
+          <LivePreviewArt channel={previewChannel} live={previewLive} enabled={previewEnabled && !nav.playerOpen && !(previewChannel && isPlaybackGated(previewChannel, model.locked))} height={dp(252)} radius={dp(14)} style={{ width: '100%' }}>
             <span style={{ position: 'absolute', left: dp(14), bottom: dp(12) }}><LivePill /></span>
             <span style={{ position: 'absolute', right: dp(12), bottom: dp(12), fontSize: dp(14), color: V2.text2, maxWidth: '60%', display: 'inline-flex', alignItems: 'center', gap: dp(6), ...ellipsis }}>
               {pinned ? <span data-testid="guide-hero-preview-pin" style={{ color: V2.accText, display: 'inline-flex', flexShrink: 0 }}><Icons.Pin size={dp(14)} filled /></span> : null}

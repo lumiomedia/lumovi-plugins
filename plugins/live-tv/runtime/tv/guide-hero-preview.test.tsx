@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { __resetForTests } from '@/lib/plugin-sdk'
+import { __resetForTests, __setProfilePinForTests } from '@/lib/plugin-sdk'
+import { setGroupLocked } from '../channel-locks'
 import type { M3uChannel } from '../live-tv-data'
 import type { LiveTvModel } from '../live-tv-model'
 import type { TvNav } from './tv-shell'
@@ -33,6 +34,12 @@ describe('guidens förhandsruta och spelaren', () => {
   })
   it('startar ingen ström medan spelaren är öppen', () => {
     hero(true)
+    expect(previewProps.at(-1)?.enabled).toBe(false)
+  })
+  it('visar ingen ström för en låst kanal när profilen har PIN (granskning 2026-12-13)', () => {
+    __setProfilePinForTests('1234')
+    setGroupLocked('Underhållning', true)
+    hero(false)
     expect(previewProps.at(-1)?.enabled).toBe(false)
   })
 })

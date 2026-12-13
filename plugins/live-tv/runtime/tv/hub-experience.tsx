@@ -1,5 +1,6 @@
 'use client'
 
+import { isPlaybackGated } from '../channel-locks'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { channelKey, getLiveTvLogoSrc, type M3uChannel } from '../live-tv-data'
 import { formatClock, progressOf } from '../live-tv-ui'
@@ -421,7 +422,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
           <LivePreviewArt
             channel={heroChannel}
             live={heroIsLive}
-            enabled={settings.previewEnabled && !nav.playerOpen}
+            enabled={settings.previewEnabled && !nav.playerOpen && !isPlaybackGated(heroChannel, model.locked)}
             height={dp(338)}
             radius={dp(20)}
             style={{ width: '100%', height: '100%' }}
