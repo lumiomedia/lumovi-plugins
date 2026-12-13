@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { TV_TYPE_SCALE_CSS } from './tv-type-scale'
+import * as hostSdk from '@/lib/plugin-sdk'
 import { getTvGlassMenu, requestBrowseBack, useTvMode, type BrowsePageProps, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import { useLiveTvModel, type LiveTvModel } from '../live-tv-model'
 import { LIVE_TV_BROWSE_PAGE_ID, LIVE_TV_SPORT_PAGE_ID, encodeChannelParams, type PlayRequest } from '../live-tv-shell'
 import { channelFromParams } from './channel-detail'
 import { PinGate } from '../live-tv-ui'
-import { activeProfileHasPin, isPlayLocked, isSettingsUnlockedThisSession, isUnlockedThisSession, markSettingsUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
+import { activeProfileHasPin, isPlaybackGated, isPlayLocked, isSettingsUnlockedThisSession, isUnlockedThisSession, markSettingsUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
 import { useNarrowSurface } from '../hooks/useNarrowSurface'
 import { usePhoneSurface } from '../hooks/usePhoneSurface'
 import { useSwipeBack } from '../hooks/useSwipeBack'
@@ -101,6 +102,8 @@ function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; ba
 }
 
 /** Per kanal räcker ±3 h i halvtimmar — hela ±12 h finns i den globala inställningen. */
+/** Värdens externa spelare; läses dynamiskt så pluginet bygger mot äldre SDK:er. */
+const externalPlayer = (hostSdk as unknown as { openStreamInExternalPlayer?: (url: string) => Promise<void> }).openStreamInExternalPlayer
 const CHANNEL_EPG_SHIFT_CHOICES: number[] = Array.from({ length: 13 }, (_, i) => -180 + i * 30)
 
 export type TvView = 'hub' | 'guide' | 'favs' | 'channel' | 'search' | 'multi' | 'library' | 'title' | 'cast' | 'settings' | 'sport' | 'recordings' | 'preparing'
@@ -614,6 +617,11 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         { key: 'pin', label: pinned ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: () => model.togglePin(channel) },
         { key: 'info', label: tt('menuChannelDetails'), run: () => openChannel(channel) },
         { key: 'multi', label: tt('menuAddMultiview'), run: () => addToMultiview(channel) },
+        // Extern spelare (2026-12-13): inte för en spärrad kanal — VLC frågar
+        // inte efter PIN. Saknas i SDK:n i äldre byggen.
+        ...(typeof externalPlayer === 'function' && !isPlaybackGated(channel, model.locked)
+          ? [{ key: 'external', label: tt('menuOpenExternal'), run: () => { externalPlayer(channel.url).catch(() => toast(tt('externalPlayerFailed'))) } }]
+          : []),
         ...extra,
         // Dölj och byt namn (channel-overrides.ts). Visa igen och återställ
         // namnet under Inställningar → Innehåll.

@@ -1057,3 +1057,5 @@ export function isPluginDesktopHost(): boolean {
 export async function pickPluginFolder(): Promise<string | null> {
   return null
 }
+/** Värdens externa spelare (app 2026-12-13). Stubben gör ingenting. */
+export async function openStreamInExternalPlayer(_url: string): Promise<void> {}
