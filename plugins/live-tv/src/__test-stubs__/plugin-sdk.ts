@@ -216,6 +216,15 @@ let langForTests: 'en' | 'sv' = 'en'
 /** UI-tester som kontrollerar svensk copy sätter `sv` (och tillbaka till `en` efteråt). */
 export function __setLangForTests(lang: 'en' | 'sv'): void { langForTests = lang }
 
+// Profilens lagring (värdens getScopedStorageItem …) — en Map. Inte
+// localStorage: Node 25 har en egen global localStorage utan metoder som
+// skuggar happy-doms. Tester rensar med __resetScopedStorage().
+const scopedStore = new Map<string, string>()
+export function getScopedStorageItem(key: string): string | null { return scopedStore.get(key) ?? null }
+export function setScopedStorageItem(key: string, value: string): void { scopedStore.set(key, value) }
+export function removeScopedStorageItem(key: string): void { scopedStore.delete(key) }
+export function __resetScopedStorage(): void { scopedStore.clear() }
+
 export function useLang() {
   return {
     lang: langForTests,
