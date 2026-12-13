@@ -119,7 +119,10 @@ export function topGroups(channels: readonly M3uChannel[], limit = MAX_GROUP_CHI
 }
 
 export interface LiveTvModel {
+  /** Påslagna spellistor (avstängda räknas inte, se LiveTvList.disabled). */
   lists: LiveTvList[]
+  /** Alla spellistor, även avstängda — för inställningarna. */
+  allLists: LiveTvList[]
   /** Alla laddade kanaler (aktiv källa när en spellista är vald, annars hela indexet). */
   allChannels: M3uChannel[]
   channels: M3uChannel[]
@@ -582,7 +585,9 @@ export function __resetLiveTvModelForTests(): void {
 }
 
 export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
-  const [lists, setLists] = useState<LiveTvList[]>(() => getLiveTvLists())
+  const [allLists, setLists] = useState<LiveTvList[]>(() => getLiveTvLists())
+  // Avstängda spellistor räknas inte någonstans i modellen (LiveTvList.disabled).
+  const lists = useMemo(() => (allLists.some((list) => list.disabled) ? allLists.filter((list) => !list.disabled) : allLists), [allLists])
   const [activePlaylistId, setActivePlaylistIdState] = useState<string | null>(() => getActivePlaylistId())
   useEffect(() => onActivePlaylistChanged(() => setActivePlaylistIdState(getActivePlaylistId())), [])
   const [pinnedKeys, setPinnedKeys] = useState<string[]>(() => getPinnedLiveTvKeys())
@@ -1020,6 +1025,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
 
   return {
     lists,
+    allLists,
     allChannels: channels,
     channels,
     byKey,

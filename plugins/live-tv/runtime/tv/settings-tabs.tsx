@@ -17,6 +17,8 @@ import {
   fetchXtreamCategories,
   getLiveTvListFormat,
   getLiveTvLists,
+  moveLiveTvList,
+  setLiveTvListDisabled,
   getLiveTvUrlsKey,
   getM3uUrls,
   deleteXtreamLoginAndData,
@@ -232,9 +234,17 @@ export const ListRow = memo(function ListRow({
   onCategories,
   onRename,
   title,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMove,
   phone = false,
 }: {
+  /** Flytta i lagringens ordning (PlaylistsTab håller fokus kvar). */
+  onMove?: (listId: string, dir: -1 | 1) => void
   list: LiveTvList
+  /** Flytta-knapparna (2026-12-13): bara när det finns en granne åt det hållet. */
+  canMoveUp?: boolean
+  canMoveDown?: boolean
   /** Visningsnamnet (eget namn, annars värd + konto) — se playlist-title.ts. */
   title: string
   /** Byt namn. Saknas när enheten inte har någon textinmatning. */
@@ -326,6 +336,11 @@ export const ListRow = memo(function ListRow({
               ? { flexShrink: 0, fontSize: 11, fontWeight: 600, minHeight: 22, padding: '0 8px', borderRadius: 999, background: MT.warnSoft, color: MT.warnText, display: 'inline-flex', alignItems: 'center' }
               : { flexShrink: 0, fontSize: dp(14), fontWeight: 600, padding: `${dp(3)}px ${dp(10)}px`, borderRadius: dp(8), background: 'rgba(244,132,95,0.18)', color: '#f4845f' }}>{tt('needsReimport')}</span>
           ) : null}
+          {list.disabled ? (
+            <span data-testid={`list-off-${list.id}`} style={phone
+              ? { flexShrink: 0, fontSize: 11, fontWeight: 600, minHeight: 22, padding: '0 8px', borderRadius: 999, background: MT.s10, color: MT.dim, display: 'inline-flex', alignItems: 'center' }
+              : { flexShrink: 0, fontSize: dp(14), fontWeight: 600, padding: `${dp(3)}px ${dp(10)}px`, borderRadius: dp(8), background: TV.s10, color: TV.dim }}>{tt('playlistOff')}</span>
+          ) : null}
         </div>
         <div style={{ fontSize: meta, color: phone ? MT.dim : TV.dim }}>
           {tt('channelsCount', { count: (list.channelCount ?? list.channels?.length ?? 0).toLocaleString(locale) })}
@@ -398,6 +413,10 @@ export const ListRow = memo(function ListRow({
           disabled={!logoEnabled || list.kind === 'custom' || logoBusy}
           onOk={() => { void handleCompleteLogos() }}
         />
+        {/* Stäng av / ordna om (2026-12-13). Före Ta bort, som ska stå sist. */}
+        <Action phone={phone} testId={`list-disable-${list.id}`} label={list.disabled ? tt('playlistTurnOn') : tt('playlistTurnOff')} onOk={() => setLiveTvListDisabled(list.id, !list.disabled)} />
+        {canMoveUp && onMove ? <Action phone={phone} testId={`list-up-${list.id}`} label={tt('moveUp')} onOk={() => onMove(list.id, -1)} /> : null}
+        {canMoveDown && onMove ? <Action phone={phone} testId={`list-down-${list.id}`} label={tt('moveDown')} onOk={() => onMove(list.id, 1)} /> : null}
         <Action phone={phone} testId={`list-remove-${list.id}`} label={tt('remove')} onOk={() => onRemove(list)} />
       </div>
     </div>
@@ -628,6 +647,20 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
     const rank = new Map(orderRef.current.map((id, index) => [id, index]))
     return [...lists].sort((a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER))
   }, [lists])
+  /**
+   * FLYTTA (2026-12-13): ett uttryckligt val, så den frysta ordningen följer
+   * lagringens nya. Raden byter plats i DOM och den fokuserade knappen tappar
+   * fokus — sätt tillbaka det på samma knapp (eller grannknappen vid kanten).
+   */
+  const onMove = useCallback((listId: string, dir: -1 | 1) => {
+    moveLiveTvList(listId, dir)
+    orderRef.current = getLiveTvLists().map((list) => list.id)
+    window.requestAnimationFrame(() => {
+      const same = document.querySelector<HTMLElement>(`[data-testid="list-${dir < 0 ? 'up' : 'down'}-${listId}"]`)
+      const other = document.querySelector<HTMLElement>(`[data-testid="list-${dir < 0 ? 'down' : 'up'}-${listId}"]`)
+      ;(same ?? other)?.focus({ preventScroll: false })
+    })
+  }, [])
 
   /**
    * Stabila handtag till raderna: `memo` på ListRow biter bara om props inte
@@ -750,6 +783,9 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
           onCategories={onCategories}
           onRename={keyboard.available ? onRename : undefined}
           title={playlistTitle(list, lists)}
+          canMoveUp={lists.findIndex((entry) => entry.id === list.id) > 0}
+          canMoveDown={lists.findIndex((entry) => entry.id === list.id) < lists.length - 1}
+          onMove={onMove}
           phone={phone}
         />
       ))}

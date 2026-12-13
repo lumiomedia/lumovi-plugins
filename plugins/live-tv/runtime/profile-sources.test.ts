@@ -41,6 +41,10 @@ describe('profileIndexSources', () => {
     expect(profileSourcesParam()).toBe('http://annan.test/a.m3u')
   })
 
+  it('en avstängd lista räknas inte (2026-12-13)', () => {
+    expect(profileIndexSources([{ kind: 'm3u', source: 'http://a.test/a.m3u', disabled: true }, { kind: 'm3u', source: 'http://b.test/b.m3u' }])).toEqual(['http://b.test/b.m3u'])
+  })
+
   it('en ny profil utan listor ger en tom mängd', () => {
     expect(profileSourcesParam()).toBe('')
   })

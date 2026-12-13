@@ -75,7 +75,7 @@ export function TvSettingsPhone(props: TvViewProps) {
       <PhonePage header={<MobileHeader title={tt(rubrik)} back onBack={() => nav.go('settings')} />}>
         <Card>
           {params.tab === 'epg'
-            ? <EpgTab lists={model.lists} nav={nav} tt={tt} locale={locale} phone />
+            ? <EpgTab lists={model.allLists} nav={nav} tt={tt} locale={locale} phone />
             : params.tab === 'parental'
               ? <ParentalTab model={model} nav={nav} tt={tt} phone />
               : params.tab === 'sport' && sportLocked
@@ -98,7 +98,7 @@ export function TvSettingsPhone(props: TvViewProps) {
     <PhonePage header={<MobileHeader title={tt('railSettings')} />}>
       <Section label={tt('sectionPlaylists')}>
         <Card>
-          <PlaylistsTab model={model} nav={nav} lists={model.lists} tt={tt} locale={locale} toast={nav.toast} phone />
+          <PlaylistsTab model={model} nav={nav} lists={model.allLists} tt={tt} locale={locale} toast={nav.toast} phone />
         </Card>
       </Section>
 

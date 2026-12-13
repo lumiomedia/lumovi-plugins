@@ -22,6 +22,8 @@ import { readPluginJson } from '@/lib/plugin-sdk'
 interface ListLike {
   kind?: unknown
   source?: unknown
+  /** Avstängd lista (2026-12-13) räknas inte. */
+  disabled?: unknown
 }
 
 let listsReader: (() => ListLike[]) | null = null
@@ -41,7 +43,7 @@ function readRawLists(): ListLike[] {
 export function profileIndexSources(lists: ListLike[] = listsReader ? listsReader() : readRawLists()): string[] {
   const out: string[] = []
   for (const list of lists) {
-    if (list.kind === 'custom' || typeof list.source !== 'string' || list.source.length === 0) continue
+    if (list.kind === 'custom' || list.disabled === true || typeof list.source !== 'string' || list.source.length === 0) continue
     if (!out.includes(list.source)) out.push(list.source)
   }
   return out

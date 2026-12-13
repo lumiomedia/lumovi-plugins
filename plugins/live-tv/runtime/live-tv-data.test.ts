@@ -18,6 +18,8 @@ import {
   sanitizeChannels,
   saveXtreamLogin,
   setLogoFallbackEnabled,
+  setLiveTvListDisabled,
+  moveLiveTvList,
   type LiveTvList,
   type XtreamLogin,
 } from './live-tv-data'
@@ -79,6 +81,30 @@ describe('classifyLegacyList (via readLists/getLiveTvLists)', () => {
     const [list] = getLiveTvLists()
     expect(list.kind).toBe('custom')
     expect(list.source).toBe('custom:legacy2')
+  })
+})
+
+describe('spellistor: stäng av och ordna om (2026-12-13)', () => {
+  const seed = () => writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [
+    { id: 'a', name: 'A', createdAt: '', urlTvg: null, epgUrls: [] },
+    { id: 'b', name: 'B', createdAt: '', urlTvg: null, epgUrls: [] },
+    { id: 'c', name: 'C', createdAt: '', urlTvg: null, epgUrls: [] },
+  ])
+  it('av och på igen; fältet överlever saneringen bara som true', () => {
+    seed()
+    setLiveTvListDisabled('b', true)
+    expect(getLiveTvLists().map((l) => l.disabled)).toEqual([undefined, true, undefined])
+    setLiveTvListDisabled('b', false)
+    expect(getLiveTvLists()[1].disabled).toBeUndefined()
+  })
+  it('flytta upp och ner, stannar vid kanten', () => {
+    seed()
+    moveLiveTvList('c', -1)
+    expect(getLiveTvLists().map((l) => l.id)).toEqual(['a', 'c', 'b'])
+    moveLiveTvList('a', -1)
+    expect(getLiveTvLists().map((l) => l.id)).toEqual(['a', 'c', 'b'])
+    moveLiveTvList('a', 1)
+    expect(getLiveTvLists().map((l) => l.id)).toEqual(['c', 'a', 'b'])
   })
 })
 
@@ -546,6 +572,11 @@ describe('daglig omhämtning (Nyligen tillagda)', () => {
       rawList({ id: 'mine', name: 'mine', kind: 'custom', fetchedAt: hoursAgo(99) }),
     ]
     expect(staleLists(lists, NOW).map((l) => l.id)).toEqual(['old'])
+  })
+
+  it('en avstängd lista hämtas inte om (2026-12-13)', () => {
+    const lists = [rawList({ id: 'off', name: 'off', kind: 'm3u', source: 'http://o/l.m3u', url: 'http://o/l.m3u', fetchedAt: hoursAgo(25), disabled: true })]
+    expect(staleLists(lists, NOW)).toEqual([])
   })
 
   it('Xtream hämtas om utan film- och seriekatalogen', async () => {

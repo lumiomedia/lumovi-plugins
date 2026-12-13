@@ -558,3 +558,15 @@ describe('Låsta grupper (2026-12-13)', () => {
   })
 })
 
+describe('Avstängda spellistor (2026-12-13)', () => {
+  it('syns inte i modellens listor men finns i allLists; en avstängd aktiv lista blir Alla', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [lists[0], { ...lists[0], id: 'off', name: 'Off', disabled: true }])
+    setTvSettings({})
+    writePluginJson(LIVE_TV_PLUGIN_ID, ACTIVE_PLAYLIST_KEY, 'off')
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.allLists).toHaveLength(2))
+    expect(result.current.lists.map((l) => l.id)).toEqual([lists[0].id])
+    expect(result.current.activeSource).toBeNull()
+  })
+})
+

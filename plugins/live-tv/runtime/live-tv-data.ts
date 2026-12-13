@@ -131,6 +131,12 @@ export interface LiveTvList {
   kind?: 'm3u' | 'xtream' | 'custom'
   /** M3U-käll-URL:en. Bara satt för `kind === 'm3u'`. */
   url?: string
+  /**
+   * Avstängd (2026-12-13): listan ligger kvar med sina inställningar men räknas
+   * inte — inte i Alla spellistor, sök, sport eller VOD, och kan inte väljas.
+   * Frånvarande = på.
+   */
+  disabled?: boolean
   /** Id in i `getXtreamLogins()`. Bara satt för `kind === 'xtream'`. */
   xtreamLoginId?: string
   /** Antal kanaler i indexet för den här listan — kvittots källa efter v2. */
@@ -358,6 +364,7 @@ function sanitizeListEntry(entry: Record<string, unknown>, xtreamLogins: XtreamL
     // Auto utelämnas: en lista utan fältet ÄR Auto.
     ...(sanitizeLiveFormat(entry.liveFormat) !== 'auto' ? { liveFormat: sanitizeLiveFormat(entry.liveFormat) } : {}),
     ...(entry.forceCatchup === true ? { forceCatchup: true } : {}),
+    ...(entry.disabled === true ? { disabled: true } : {}),
   }
 }
 
@@ -497,6 +504,7 @@ setProfileListsReader(getLiveTvLists)
 export function getAllLiveTvEpgUrls(lists = readLists()): string[] {
   const urls = new Set<string>()
   for (const list of lists) {
+    if (list.disabled) continue
     if (list.urlTvg && !list.autoEpgDisabled) urls.add(list.urlTvg)
     for (const url of list.epgUrls) urls.add(url)
   }
@@ -615,6 +623,29 @@ export function setForceCatchup(listId: string, enabled: boolean): void {
 /** `undefined` betyder PÅ — också för listor skapade innan v2-fältet fanns. */
 export function isLogoFallbackEnabled(list: LiveTvList): boolean {
   return list.logoFallbackEnabled !== false
+}
+
+/** Stäng av eller slå på en spellista (2026-12-13). */
+export function setLiveTvListDisabled(listId: string, disabled: boolean): void {
+  writeLists(
+    readLists().map((list) => {
+      if (list.id !== listId) return list
+      const { disabled: _dropped, ...rest } = list
+      return disabled ? { ...rest, disabled: true } : rest
+    }),
+  )
+}
+
+/** Flytta en spellista ett steg upp (−1) eller ner (+1); ordningen är lagringens. */
+export function moveLiveTvList(listId: string, dir: -1 | 1): void {
+  const lists = readLists()
+  const from = lists.findIndex((list) => list.id === listId)
+  const to = from + dir
+  if (from < 0 || to < 0 || to >= lists.length) return
+  const next = [...lists]
+  const [moved] = next.splice(from, 1)
+  next.splice(to, 0, moved)
+  writeLists(next)
 }
 
 export function setLogoFallbackEnabled(listId: string, enabled: boolean): void {
@@ -1175,7 +1206,7 @@ let staleRefreshScheduled = false
 
 export function staleLists(lists: readonly LiveTvList[], now: number): LiveTvList[] {
   return lists.filter((list) => {
-    if ((list.kind !== 'xtream' && list.kind !== 'm3u') || !list.source || !list.fetchedAt) return false
+    if ((list.kind !== 'xtream' && list.kind !== 'm3u') || !list.source || !list.fetchedAt || list.disabled) return false
     const at = Date.parse(list.fetchedAt)
     return Number.isFinite(at) && now - at >= LIST_REFRESH_AFTER_MS
   })
@@ -1222,7 +1253,7 @@ export async function importMissingSources(): Promise<void> {
     const { sourceIds } = await indexStatus()
     const known = new Set(sourceIds)
     const missing = readLists().filter(
-      (list) => list.source && !known.has(list.source) && (list.kind === 'm3u' || list.kind === 'xtream'),
+      (list) => list.source && !list.disabled && !known.has(list.source) && (list.kind === 'm3u' || list.kind === 'xtream'),
     )
     for (const list of missing) {
       // Ett fel (t.ex. en Xtream-lista överförd till en ny enhet vars

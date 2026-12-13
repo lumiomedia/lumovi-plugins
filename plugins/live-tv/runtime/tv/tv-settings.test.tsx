@@ -652,6 +652,32 @@ describe('TvSettingsView', () => {
   })
 })
 
+describe('Spellistor: stäng av och ordna om (2026-12-13)', () => {
+  it('Stäng av och slå på igen', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list, urlList])
+    mount('playlists')
+    fireEvent.click(await screen.findByTestId('list-disable-l1'))
+    await waitFor(() => expect(getLiveTvLists()[0].disabled).toBe(true))
+    expect(await screen.findByTestId('list-off-l1')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('list-disable-l1'))
+    await waitFor(() => expect(getLiveTvLists()[0].disabled).toBeUndefined())
+  })
+  it('Flytta ner och upp; ingen flyttknapp utåt vid kanten', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list, urlList])
+    mount('playlists')
+    expect(await screen.findByTestId('list-down-l1')).toBeInTheDocument()
+    expect(screen.queryByTestId('list-up-l1')).toBeNull()
+    expect(screen.queryByTestId('list-down-l2')).toBeNull()
+    fireEvent.click(screen.getByTestId('list-down-l1'))
+    await waitFor(() => expect(getLiveTvLists().map((l) => l.id)).toEqual(['l2', 'l1']))
+    // Den synliga ordningen följer flytten (den frysta fokusordningen uppdateras).
+    await waitFor(() => {
+      const rows = screen.getAllByTestId(/^list-disable-/).map((el) => el.getAttribute('data-testid'))
+      expect(rows).toEqual(['list-disable-l2', 'list-disable-l1'])
+    })
+  })
+})
+
 describe('TvSettingsView: snabbknapparna (spec 4.4)', () => {
   it('Spellistor kan skapa en egen lista och bocka i kanaler', async () => {
     mount('playlists')
