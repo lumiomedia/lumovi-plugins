@@ -303,6 +303,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
         { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
         { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
         { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+        ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
         { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false); clearTimer() } },
         ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
       ],
@@ -345,6 +346,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
       ) : null}
       {/* Roten släpper igenom pekaren; menyn måste ta den själv. */}
       {TvGlassMenu && menu ? <div style={{ pointerEvents: 'auto' }}><TvGlassMenu target={menu} onClose={() => { setMenu(null); reveal() }} /></div> : null}
+      {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={ps} /> : null}
       {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={ps} onWake={() => { setScreenOff(false); reveal() }} /> : null}
     </div>
   )
@@ -369,6 +371,18 @@ function ScreenOffLayer({ hint, ps, onWake }: { hint: string; ps: (n: number) =>
       style={{ position: 'fixed', inset: 0, zIndex: 2147483000, background: '#000', pointerEvents: 'auto', cursor: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
     >
       <div style={{ marginBottom: ps(48), color: 'rgba(255,255,255,0.55)', fontSize: ps(16), opacity: showHint ? 1 : 0, transition: 'opacity 1200ms' }}>{hint}</div>
+    </div>
+  )
+}
+
+/** Statistiköverlägget (player-stats.ts): uppe till höger, svart glas, monospace. */
+function PlayerStatsPanel({ lines, ps }: { lines: string[]; ps: (n: number) => number }) {
+  return (
+    <div
+      data-testid="tv-player-stats"
+      style={{ position: 'absolute', top: ps(84), right: ps(20), zIndex: 31, pointerEvents: 'none', padding: `${ps(10)}px ${ps(14)}px`, borderRadius: ps(12), background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.12)', color: '#f3f4f8', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: ps(12), lineHeight: 1.5, whiteSpace: 'pre' }}
+    >
+      {lines.map((line, i) => <div key={i}>{line}</div>)}
     </div>
   )
 }

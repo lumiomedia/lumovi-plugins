@@ -70,6 +70,7 @@ import { useHtmlVideoPlayer } from './hooks/useHtmlVideoPlayer'
 import { useOrientation } from './hooks/useOrientation'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useLiveAv, type LiveAvPlayer } from './use-live-av'
+import { usePlayerStats, type DroidStats, type HlsLevelInfo } from './player-stats'
 import { LiveSubtitleOverlay } from './tv/live-subtitle-overlay'
 import { PlayerErrorActions, nextNeighbour } from './tv/player-error-actions'
 import type { M3uChannel as DataChannel } from './live-tv-data'
@@ -532,6 +533,15 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
   const [aspectIndex, setAspectIndex] = useState(() => getChannelAspect(channelKey(channel)))
   const [volumeLevel, setVolumeLevel] = useState(1)
   const [muted, setMutedState] = useState(false)
+  /** Statistiköverlägget (player-stats.ts). hls.js-nivån skrivs av webbmotorn nedan. */
+  const [statsOn, setStatsOn] = useState(false)
+  const hlsLevelRef = useRef<HlsLevelInfo | null>(null)
+  const statsLines = usePlayerStats(statsOn, {
+    engine: engineKind,
+    droidStats: (droid as unknown as { stats?: DroidStats | null }).stats,
+    video: () => videoRef.current,
+    hlsLevel: () => hlsLevelRef.current,
+  })
   const [desktopFullscreen, setDesktopFullscreen] = useState(false)
   const cycleAspect = useCallback(() => {
     const next = (aspectIndex + 1) % ASPECT_OPTIONS.length
@@ -986,6 +996,10 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       })
       hls.on(Hls.Events.LEVEL_LOADED, () => {
         if (!cancelled) setLoading(false)
+      })
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_: unknown, data: { level?: number }) => {
+        const level = (hls as unknown as { levels?: Array<{ bitrate?: number; height?: number }> }).levels?.[data.level ?? -1]
+        hlsLevelRef.current = level ? { bitrate: level.bitrate ?? null, level: level.height ? `${level.height}p` : null } : null
       })
       // Ett 404 på ETT segment betyder oftast att just den renditionen
       // roterat bort hos utgivaren, inte att strömmen är död: byt nivå och
@@ -1703,6 +1717,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     onCycleAspect: cycleAspect,
     // Bara i skalen (TV, telefon): den fristående spelaren har ingen kontrollrad för den.
     sleep: tv ? sleep : undefined,
+    stats: { on: statsOn, lines: statsLines, toggle: () => setStatsOn((on) => !on) },
     // Telefonen i Live TV: knappen krymper till minispelaren I appen, så man
     // kan bläddra medan kanalen spelar (Jerry 2026-12-09). Androids PiP lämnar
     // appen och kommer ändå av sig själv när man går ut med hemgesten.

@@ -87,6 +87,8 @@ export interface LiveTvPlayerControls {
   onEnterPip?(): void
   /** Sömntimern (use-live-sleep.ts). Saknas = ingen knapp. */
   sleep?: import('../use-live-sleep').LiveSleepControl
+  /** Statistiköverlägget (player-stats.ts): på/av och raderna. Saknas = äldre spelare. */
+  stats?: { on: boolean; lines: string[]; toggle(): void }
   /**
    * Timeshift (mpv-motorn med bufferten på): det sökbara intervallet i
    * sekunder, var vi är, och hur man flyttar sig. Saknas = som i dag.
