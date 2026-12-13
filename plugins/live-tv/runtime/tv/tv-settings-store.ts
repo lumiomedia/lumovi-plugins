@@ -63,6 +63,12 @@ export interface TvSettings {
   startView: LiveTvStartView
   /** Föreslå en annan källa när kanalen hackar (Jerry 2026-10-14). Av = ingen fråga alls. */
   streamFallback: boolean
+  /**
+   * Städade kanalnamn (Live TV-listan 2026-12-13): utan "SE:", "| FHD",
+   * landskod sist och stiliserade bokstäver. Bara visningen — se
+   * `channel-name-tidy.ts`. Av = källans namn som de är.
+   */
+  tidyNames: boolean
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
   streamFallbackAfterS: FallbackAfterS
   /** Livebufferten (`live-buffer.ts`): hur mycket spelaren fyller på efter ett stopp. */
@@ -126,6 +132,7 @@ const DEFAULTS: TvSettings = {
   railLabels: true,
   startView: DEFAULT_START_VIEW,
   streamFallback: true,
+  tidyNames: true,
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
   liveBufferHintDismissed: false,
@@ -168,6 +175,7 @@ function sanitize(raw: unknown): TvSettings {
     railLabels: typeof r.railLabels === 'boolean' ? r.railLabels : DEFAULTS.railLabels,
     startView: sanitizeStartView(r.startView),
     streamFallback: typeof r.streamFallback === 'boolean' ? r.streamFallback : DEFAULTS.streamFallback,
+    tidyNames: typeof r.tidyNames === 'boolean' ? r.tidyNames : DEFAULTS.tidyNames,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),
     liveBufferHintDismissed: r.liveBufferHintDismissed === true,

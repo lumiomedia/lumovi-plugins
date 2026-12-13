@@ -59,6 +59,13 @@ describe('Inställningar på telefon', () => {
     fireEvent.click(after)
     expect(getTvSettings().streamFallbackAfterS).toBe(10)
   })
+  it('Städa kanalnamn finns på telefonen och växlar (2026-12-13)', async () => {
+    mountPhone({ view: 'settings' })
+    const row = await screen.findByTestId('setting-tidyNames')
+    expect(row).toHaveTextContent('Tidy channel names')
+    fireEvent.click(row)
+    expect(getTvSettings().tidyNames).toBe(false)
+  })
   it('Gruppordning finns på telefonen och växlar vid tryck', async () => {
     mountPhone({ view: 'settings' })
     const order = await screen.findByTestId('setting-groupOrder')

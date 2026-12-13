@@ -449,6 +449,7 @@ function DesktopPage() {
             value={tvSettings.groupOrder}
             onChange={(key) => setTvSettings({ groupOrder: sanitizeGroupOrder(key) })}
           />
+          <LtToggleRow first={false} testId="lt-tidy-names" label={tt('settingTidyNames')} desc={tt('settingTidyNamesHint')} checked={tvSettings.tidyNames} onChange={(tidyNames) => setTvSettings({ tidyNames })} />
         </LtRows>
       ))}
 

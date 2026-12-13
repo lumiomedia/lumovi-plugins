@@ -187,7 +187,7 @@ export function ChannelGridCardView({ channel, info, number, pinned, locked, now
       </div>
       <div style={{ padding: `${dp(10)}px ${dp(captionPadRight ?? 12)}px ${dp(12)}px ${dp(12)}px` }}>
         <div style={{ fontSize: dp(17), fontWeight: 600, ...ellipsis }}>{channel.name}</div>
-        <div style={{ fontSize: dp(15), color: 'rgba(243,244,248,0.65)', ...ellipsis }}>{displayTitle(info?.now?.title) ?? (qualityFromName(channel.name) ?? channel.group)}</div>
+        <div style={{ fontSize: dp(15), color: 'rgba(243,244,248,0.65)', ...ellipsis }}>{displayTitle(info?.now?.title) ?? (qualityFromName(channel) ?? channel.group)}</div>
       </div>
     </div>
   )

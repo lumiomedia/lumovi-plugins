@@ -70,7 +70,7 @@ import { orderedGroups, recordRawGroupOrder } from './group-order'
  */
 
 const EMPTY: NowNextLater = { now: null, next: null, later: null }
-const PLACEHOLDER_NAME_RE = /^[\s=\-_*•·]+|=+/
+const PLACEHOLDER_NAME_RE = /^[\s=\-_*•·▬\u2500-\u257F]+|=+|#{3,}/
 export const MAX_GROUP_CHIPS = 8
 /** Samma fönster som appen håller sin EPG-fil färsk i (spec 3.3). */
 const EPG_TTL_MS = 6 * 60 * 60 * 1000
@@ -679,7 +679,11 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   // hubb, zapp, sök och multivy ser samma uppsättning. Nyckeln ändras inte av
   // ett namnbyte, så nummer, favoriter och lås följer med.
   const overrides = useChannelOverrides()
-  const channels = useMemo(() => applyChannelOverrides(loaded.filter(isPlayableChannel), overrides), [loaded, overrides])
+  const tidyNames = useTvSettings().tidyNames
+  const channels = useMemo(
+    () => applyChannelOverrides(loaded.filter(isPlayableChannel), overrides, { tidyNames }),
+    [loaded, overrides, tidyNames],
+  )
   const numberByKey = useMemo(() => new Map(loaded.map((channel) => [channel.key, channel.number])), [loaded])
   const positionByKey = useMemo(
     () => new Map(channels.map((channel, index) => [channelKey(channel), index + 1])),
@@ -1026,7 +1030,11 @@ export function startOfLocalDay(nowMs: number, dayOffset = 0): number {
 }
 
 /** Heuristik ur kanalnamnet — M3U/Xtream bär ingen kvalitetsmetadata. */
-export function qualityFromName(name: string): '4K' | 'FHD' | 'HD' | 'SD' | null {
+export function qualityFromName(
+  source: string | { name: string; originalName?: string },
+): '4K' | 'FHD' | 'HD' | 'SD' | null {
+  // En kanal läses på källnamnet: det städade visningsnamnet saknar "FHD".
+  const name = typeof source === 'string' ? source : source.originalName ?? source.name
   const n = name.toUpperCase()
   if (/\b(4K|UHD|2160)/.test(n)) return '4K'
   if (/\b(FHD|1080)/.test(n)) return 'FHD'

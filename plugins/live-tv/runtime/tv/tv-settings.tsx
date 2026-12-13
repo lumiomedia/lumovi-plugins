@@ -189,6 +189,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-streamFallbackAfterS" label={tt('settingStreamFallbackAfter')} right={settings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: settings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(settings.streamFallbackAfterS) })} />
         {liveBufferSupported() ? <Row testId="setting-liveBuffer" label={tt('settingLiveBuffer')} right={tt(liveBufferLabelKey(settings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) })} /> : null}
         <Row testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
+        <Row testId="setting-tidyNames" label={tt('settingTidyNames')} right={<Toggle on={settings.tidyNames} />} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
       </section>
       <RecordingSettingsRows settings={settings} tt={tt} onOpen={() => nav.go('recordings')} />
     </>

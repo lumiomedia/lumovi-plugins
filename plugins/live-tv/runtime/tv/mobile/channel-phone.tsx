@@ -64,7 +64,7 @@ export function TvChannelPhone({ model, nav, params }: TvViewProps) {
   const infoSheetBody = (
     <>
       {[
-        [tt('quality'), qualityFromName(channel.name) ?? '–'],
+        [tt('quality'), qualityFromName(channel) ?? '–'],
         [tt('source'), model.listFor(channel)?.name ?? '–'],
         [tt('replayDays'), catchUpDays(channel) > 0 ? tt('daysCount', { days: catchUpDays(channel) }) : tt('noArchive')],
       ].map(([label, value]) => (
@@ -101,7 +101,7 @@ export function TvChannelPhone({ model, nav, params }: TvViewProps) {
       <div data-testid="channel-row" {...station(() => setInfoOpen(true))} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 46, cursor: 'pointer' }}>
         <MobileLogo channel={channel} width={72} height={46} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, color: MT.muted, ...ellipsis }}>{[model.channelNumber(channel), channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')}</div>
+          <div style={{ fontSize: 14, color: MT.muted, ...ellipsis }}>{[model.channelNumber(channel), channel.group, qualityFromName(channel)].filter(Boolean).join(' · ')}</div>
           {catchUpDays(channel) > 0 ? <div style={{ fontSize: 13, color: MT.dim, ...ellipsis }}>{tt('replayDaysShort', { days: catchUpDays(channel) })}</div> : null}
         </div>
       </div>

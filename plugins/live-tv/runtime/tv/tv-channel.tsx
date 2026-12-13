@@ -142,7 +142,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
         <div style={{ marginTop: 'auto', padding: `${dp(18)}px ${dp(20)}px`, borderRadius: dp(14), background: TV.s07, border: `1px solid ${TV.lineCard}`, display: 'flex', flexDirection: 'column', gap: dp(10) }}>
           <div style={{ fontFamily: TV.mono, fontSize: dp(12), letterSpacing: '0.14em', color: TV.accText }}>{tt('channelInfo')}</div>
           {[
-            [tt('quality'), qualityFromName(channel.name) ?? '–'],
+            [tt('quality'), qualityFromName(channel) ?? '–'],
             [tt('source'), model.listFor(channel)?.name ?? '–'],
             [tt('replayDays'), catchUpDays(channel) > 0 ? tt('daysCount', { days: catchUpDays(channel) }) : tt('noArchive')],
           ].map(([label, value]) => (

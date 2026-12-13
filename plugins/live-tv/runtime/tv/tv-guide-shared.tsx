@@ -180,7 +180,7 @@ export function GuideChannelCell({ channel, number, pinned, locked, variant, fil
         <div style={{ fontSize: gp(15), fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{channel.name}</div>
         {variant !== 'timeline' ? (
           <div style={{ fontSize: gp(12.5), color: 'rgba(243,244,248,0.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {[channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')}
+            {[channel.group, qualityFromName(channel)].filter(Boolean).join(' · ')}
           </div>
         ) : null}
       </div>

@@ -22,6 +22,7 @@ describe('tv-settings-store', () => {
       railLabels: true,
       startView: 'home',
       streamFallback: true,
+      tidyNames: true,
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,

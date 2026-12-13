@@ -85,7 +85,7 @@ export function MobileChannelRow({ channel, number, now, nowMs, locale, pinned =
           <>
             {/* Zap-listan: en tom programrad säger inget, gruppraden räcker. */}
             {variant === 'zap' ? null : <div style={{ fontSize: lt(14, large), color: MT.dim, ...clip }}>{noProgrammeLabel}</div>}
-            <div style={{ fontSize: lt(13, large), color: MT.faint, ...clip }}>{[channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: lt(13, large), color: MT.faint, ...clip }}>{[channel.group, qualityFromName(channel)].filter(Boolean).join(' · ')}</div>
           </>
         )}
       </div>

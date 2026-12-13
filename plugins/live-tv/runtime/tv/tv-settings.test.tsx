@@ -206,6 +206,14 @@ describe('TvSettingsView', () => {
     fireEvent.click(after)
     expect(getTvSettings().streamFallbackAfterS).toBe(10)
   })
+  it('Städa kanalnamn: TV-rad som växlar (2026-12-13)', () => {
+    mount()
+    const row = screen.getByTestId('setting-tidyNames')
+    expect(row).toHaveAttribute('data-f')
+    expect(row).toHaveTextContent('Tidy channel names')
+    fireEvent.click(row)
+    expect(getTvSettings().tidyNames).toBe(false)
+  })
   it('Utseende: Gruppordning står under Beteende och växlar läge', () => {
     mount()
     const order = screen.getByTestId('setting-groupOrder')

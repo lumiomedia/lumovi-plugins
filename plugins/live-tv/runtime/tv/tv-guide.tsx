@@ -319,7 +319,7 @@ function TvGuideStandard({ model, nav, params, settings, mode, onModeChange }: T
           onFocus={() => setSelectedKey(key)}
           style={{ ...channelColStyle, cursor: 'pointer', borderRadius: dp(12), minHeight: dp(86) }}
         >
-          <ChannelCell channel={channel} number={model.channelNumber(channel)} pinned={model.pinnedSet.has(key)} locked={model.locked.has(key)} quality={qualityFromName(channel.name)} focused={focused} width="100%" />
+          <ChannelCell channel={channel} number={model.channelNumber(channel)} pinned={model.pinnedSet.has(key)} locked={model.locked.has(key)} quality={qualityFromName(channel)} focused={focused} width="100%" />
         </div>
         {mode === 'now' ? (
           <>

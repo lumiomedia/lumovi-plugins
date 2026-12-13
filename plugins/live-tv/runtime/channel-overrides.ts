@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { onPluginStorageChanged, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, channelKey, type M3uChannel } from './live-tv-data'
+import { tidyChannelName } from './channel-name-tidy'
 
 /**
  * DÖLJ OCH BYT NAMN PÅ ENSKILDA KANALER (Jerry 2026-10-31). Egen nyckel i
@@ -70,20 +71,26 @@ export function useChannelOverrides(): ChannelOverrides {
 /** Källans namn — det som namnmatchning (reservströmmar) ska jämföra. */
 export const sourceName = (channel: Pick<M3uChannel, 'name' | 'originalName'>): string => channel.originalName ?? channel.name
 
-export function renameChannel<T extends M3uChannel>(channel: T, overrides: ChannelOverrides): T {
-  const name = overrides.names[channelKey(channel)]
+export function renameChannel<T extends M3uChannel>(channel: T, overrides: ChannelOverrides, opts?: { tidyNames?: boolean }): T {
+  const own = overrides.names[channelKey(channel)]
+  // Ett eget namn vinner alltid; annars, med namnstädning på, källnamnet städat.
+  const name = own || (opts?.tidyNames ? tidyChannelName(sourceName(channel)) : undefined)
   if (!name || name === channel.name) return channel
   return { ...channel, name, originalName: sourceName(channel) }
 }
 
 /** Dolda bort, omdöpta med sitt nya namn; orörda kanaler är samma objekt. */
-export function applyChannelOverrides<T extends M3uChannel>(channels: readonly T[], overrides: ChannelOverrides): T[] {
-  if (overrides.hidden.length === 0 && Object.keys(overrides.names).length === 0) return channels as T[]
+export function applyChannelOverrides<T extends M3uChannel>(
+  channels: readonly T[],
+  overrides: ChannelOverrides,
+  opts?: { tidyNames?: boolean },
+): T[] {
+  if (!opts?.tidyNames && overrides.hidden.length === 0 && Object.keys(overrides.names).length === 0) return channels as T[]
   const hidden = new Set(overrides.hidden)
   const out: T[] = []
   for (const channel of channels) {
     if (hidden.has(channelKey(channel))) continue
-    out.push(renameChannel(channel, overrides))
+    out.push(renameChannel(channel, overrides, opts))
   }
   return out
 }

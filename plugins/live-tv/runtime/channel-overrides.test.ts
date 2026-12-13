@@ -43,4 +43,19 @@ describe('dolda och omdöpta kanaler (Jerry 2026-10-31)', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_OVERRIDES_KEY, { hidden: [1, 'k', ''], names: { k: 'N', x: 3, y: '' } })
     expect(getChannelOverrides()).toEqual({ hidden: ['k'], names: { k: 'N' } })
   })
+
+  it('namnstädning: städat visningsnamn, samma nyckel, eget namn vinner (2026-12-13)', () => {
+    const a = ch('SE: TV4 Hits FHD'); const b = ch('Kanal 9 SE'); const c = ch('Discovery'); const d = ch('SVT1 HD SE')
+    setChannelName(channelKey(d), 'Ettan')
+    const out = applyChannelOverrides([a, b, c, d], getChannelOverrides(), { tidyNames: true })
+    expect(out.map((x) => x.name)).toEqual(['TV4 Hits', 'Kanal 9', 'Discovery', 'Ettan'])
+    expect(channelKey(out[0])).toBe(channelKey(a))
+    expect(sourceName(out[0])).toBe('SE: TV4 Hits FHD')
+    expect(out[2]).toBe(c)
+  })
+
+  it('namnstädning av: källnamnen orörda', () => {
+    const a = ch('SE: TV4 Hits FHD')
+    expect(applyChannelOverrides([a], getChannelOverrides(), { tidyNames: false })[0]).toBe(a)
+  })
 })

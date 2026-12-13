@@ -140,6 +140,13 @@ describe('LiveTvSettingsSection', () => {
     fireEvent.click(within(section).getByRole('switch', { name: 'Recording' }))
     expect(getTvSettings().recordingEnabled).toBe(false)
   })
+  it('Städa kanalnamn: växel på skrivbordskortet (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const toggle = within(screen.getByTestId('lt-tidy-names')).getByRole('switch', { name: 'Tidy channel names' })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(toggle)
+    expect(getTvSettings().tidyNames).toBe(false)
+  })
   it('Gruppordning: tre val på skrivbordskortet, Spellistans ordning förvald, skriver till lagret', () => {
     render(<LiveTvSettingsSection />)
     const row = screen.getByTestId('lt-group-order')

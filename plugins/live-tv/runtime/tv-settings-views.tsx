@@ -159,6 +159,7 @@ export function TvSettingsPage() {
       <TvRow testId="tv-stream-fallback-after" label={tt('settingStreamFallbackAfter')} hint={tt('settingStreamFallbackAfterHint')} value={tvSettings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: tvSettings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(tvSettings.streamFallbackAfterS) })} />
       {liveBufferSupported() ? <TvRow testId="tv-live-buffer" label={tt('settingLiveBuffer')} hint={tt('settingLiveBufferHint')} value={tt(liveBufferLabelKey(tvSettings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(tvSettings.liveBuffer) })} /> : null}
       <TvRow testId="tv-group-order" label={tt('settingGroupOrder')} hint={tt('settingGroupOrderHint')} value={tt(groupOrderLabelKey(tvSettings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(tvSettings.groupOrder) })} />
+      <TvRow testId="tv-tidy-names" label={tt('settingTidyNames')} hint={tt('settingTidyNamesHint')} toggle={tvSettings.tidyNames} onToggle={(tidyNames) => setTvSettings({ tidyNames })} />
       <RecordingSettingsTvRows tvSettings={tvSettings} tt={tt} />
 
       {s.lists.length > 0 ? (

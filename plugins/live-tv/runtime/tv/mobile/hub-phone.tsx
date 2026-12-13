@@ -288,7 +288,7 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
                 </ChannelArt>
                 <div style={{ padding: '8px 10px', minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, ...ellipsis }}>{channel.name}</div>
-                  <div style={{ fontSize: 12, color: MT.muted, ...ellipsis }}>{displayTitle(info.now?.title) ?? (qualityFromName(channel.name) ?? channel.group)}</div>
+                  <div style={{ fontSize: 12, color: MT.muted, ...ellipsis }}>{displayTitle(info.now?.title) ?? (qualityFromName(channel) ?? channel.group)}</div>
                 </div>
               </div>
             )

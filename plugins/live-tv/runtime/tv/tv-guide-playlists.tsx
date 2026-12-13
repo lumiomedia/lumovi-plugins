@@ -202,7 +202,7 @@ function TvGuidePlaylistsDesktop({ model, nav, settings, mode, onModeChange }: T
         <TvPreview channel={previewChannel} enabled={settings.previewEnabled} live={Boolean(info.now)} width="100%" height={dp(272)} label={settings.previewEnabled ? tt('previewLabel') : tt('previewFrame')} onOk={() => selected && nav.play({ channel: selected })} extra={{ 'data-testid': 'pl-preview' }} />
         {selected ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: dp(10), fontSize: dp(16), color: 'rgba(243,244,248,0.55)' }}>
-            <span style={{ color: TV.accText, fontWeight: 600 }}>{model.channelNumber(selected) ?? ''}</span><span>{selected.name}</span>{qualityFromName(selected.name) ? <Tag variant="quality">{qualityFromName(selected.name)}</Tag> : null}
+            <span style={{ color: TV.accText, fontWeight: 600 }}>{model.channelNumber(selected) ?? ''}</span><span>{selected.name}</span>{qualityFromName(selected) ? <Tag variant="quality">{qualityFromName(selected)}</Tag> : null}
           </div>
         ) : null}
         {card(tt('colNow'), info.now, 'now')}

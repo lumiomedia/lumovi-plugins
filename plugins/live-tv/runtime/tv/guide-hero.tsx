@@ -116,7 +116,7 @@ export function GuideHero({ sel, model, nav, mode, onMode, tint, background, sou
       ? `${tt('guideStartsIn', { min: startsIn })}${isTv ? ` · ${tt('okRemindShort')}` : ''}`
       : state === 'past' ? tt('guideAiredToday') : ''
   const number = channel ? model.channelNumber(channel) : null
-  const quality = channel ? qualityFromName(channel.name) : null
+  const quality = channel ? qualityFromName(channel) : null
   // Förhandsrutan: den fästa kanalen om en finns, annars den markerade.
   const previewChannel = pinned ?? channel
   const previewNumber = previewChannel ? model.channelNumber(previewChannel) : null

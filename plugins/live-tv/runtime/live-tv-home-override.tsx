@@ -29,7 +29,7 @@ interface FocusedTarget {
   total: number
 }
 
-const PLACEHOLDER_NAME_RE = /^[\s=\-_*•·]+|=+/
+const PLACEHOLDER_NAME_RE = /^[\s=\-_*•·▬\u2500-\u257F]+|=+|#{3,}/
 
 /**
  * Hjältekortet visar EN kanal och ett löpnummer — och laddade ändå varje

@@ -75,6 +75,14 @@ describe('TV-sidan (handoff §4.2)', () => {
     expect(getTvSettings().streamFallbackAfterS).toBe(0)
     expect(screen.getByTestId('tv-stream-fallback-after')).toHaveTextContent('Never')
   })
+  it('Städa kanalnamn är en växel, på som standard (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('tv-tidy-names')
+    expect(row).toHaveTextContent('Tidy channel names')
+    expect(getTvSettings().tidyNames).toBe(true)
+    fireEvent.click(row)
+    expect(getTvSettings().tidyNames).toBe(false)
+  })
   it('Gruppordning finns som TV-rad och växlar Spellistans ordning → A–Z → Flest kanaler', () => {
     render(<LiveTvSettingsSection />)
     const order = screen.getByTestId('tv-group-order')

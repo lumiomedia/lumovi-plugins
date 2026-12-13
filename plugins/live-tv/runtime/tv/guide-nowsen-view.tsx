@@ -45,7 +45,7 @@ export function GuideChannelCellV2({ channel, model, selected }: { channel: M3uC
 /** Kanalcellen med bara primitiva props, så en memoiserad rad inte ritar om den i onödan. */
 export const ChannelCellV2 = memo(function ChannelCellV2({ channel, number, pinned, locked, selected, pinState = 'none', onPinToggle }: { channel: M3uChannel; number: number | null; pinned: boolean; locked: boolean; selected: boolean; pinState?: PinState; onPinToggle?: () => void }): JSX.Element {
   const { tt } = useTvText()
-  const meta = [channel.group, qualityFromName(channel.name)].filter(Boolean).join(' · ')
+  const meta = [channel.group, qualityFromName(channel)].filter(Boolean).join(' · ')
   const isPinned = pinState !== 'none'
   const pinProps = onPinToggle ? pinCellProps(onPinToggle, isPinned, tt(isPinned ? 'guideUnpinChannel' : 'guidePinChannel', { name: channel.name })) : undefined
   return (

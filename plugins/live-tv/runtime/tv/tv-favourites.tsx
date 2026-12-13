@@ -57,7 +57,7 @@ function TvFavouritesDesktop(props: TvViewProps) {
         {favourites.map((channel, index) => {
           const key = channelKey(channel)
           const info = model.nowFor(channel)
-          const quality = qualityFromName(channel.name)
+          const quality = qualityFromName(channel)
           return (
             <div
               key={key}
