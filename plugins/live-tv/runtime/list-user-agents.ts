@@ -77,11 +77,14 @@ export async function resolveChannelUserAgent(url: string, lists: LiveTvList[] =
 let lastSent: string | null = null
 
 /** Skicka strängarna till appen (äldre appar 404:ar — det är ofarligt). */
-export async function syncListUserAgents(lists: LiveTvList[] = getLiveTvLists()): Promise<void> {
+export async function syncListUserAgents(lists: LiveTvList[] = getLiveTvLists(), opts: { force?: boolean } = {}): Promise<void> {
   const payload = userAgentPayload(lists)
   const body = JSON.stringify({ agents: payload })
-  // Inget att säga och inget sagt förut: ingen begäran alls.
-  if (body === lastSent || (lastSent === null && Object.keys(payload).length === 0)) return
+  // Inget att säga och inget sagt förut: ingen begäran alls. `force` skickar
+  // samma strängar igen (en omstartad server har glömt dem), men aldrig en
+  // tom lista som ingen bett om.
+  if (Object.keys(payload).length === 0 && lastSent === null) return
+  if (body === lastSent && !(opts.force && Object.keys(payload).length > 0)) return
   lastSent = body
   try {
     await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
@@ -92,11 +95,26 @@ export async function syncListUserAgents(lists: LiveTvList[] = getLiveTvLists())
 
 let subscription: (() => void) | null = null
 
-/** Startar synken: nu och varje gång listorna ändras. */
+/** Registret i appen ligger bara i minnet: skicka igen så här ofta. */
+const RESYNC_MS = 2 * 60_000
+
+/**
+ * Startar synken: nu, varje gång listorna ändras, och igen varannan minut och
+ * när fönstret får fokus — appens server kan ha startats om (registret glömt)
+ * medan sidan stod öppen.
+ */
 export function startListUserAgentSync(): void {
   if (subscription || typeof window === 'undefined') return
   void syncListUserAgents()
-  subscription = onLiveTvListsChanged(() => { void syncListUserAgents() })
+  const offLists = onLiveTvListsChanged(() => { void syncListUserAgents() })
+  const again = () => { void syncListUserAgents(getLiveTvLists(), { force: true }) }
+  const timer = setInterval(again, RESYNC_MS)
+  window.addEventListener('focus', again)
+  subscription = () => {
+    offLists()
+    clearInterval(timer)
+    window.removeEventListener('focus', again)
+  }
 }
 
 export function __resetListUserAgentsForTests(): void {

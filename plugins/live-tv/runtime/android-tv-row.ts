@@ -29,6 +29,8 @@ const host = (): Host => hostSdk as unknown as Host
 
 const MAX = 20
 const DEBOUNCE_MS = 2000
+/** Samma lista igen så här ofta: värden skickar den vidare och TV:n återskapar en raderad kanal. */
+const RESEND_MS = 30 * 60_000
 
 /** FNV-1a 32 bit från ett eget frö (Math.imul: inga BigInt i bunten). */
 function fnv32(bytes: Uint8Array, seed: number): string {
@@ -89,6 +91,7 @@ export function startAndroidTvChannelRow(): () => void {
     timer = setTimeout(push, DEBOUNCE_MS)
   }
   schedule()
+  const resend = setInterval(push, RESEND_MS)
   const offs = [
     onPinnedLiveTvKeysChanged(schedule),
     onChannelOverridesChanged(schedule),
@@ -99,6 +102,7 @@ export function startAndroidTvChannelRow(): () => void {
   return () => {
     stopped = true
     clearTimeout(timer)
+    clearInterval(resend)
     for (const off of offs) off()
   }
 }

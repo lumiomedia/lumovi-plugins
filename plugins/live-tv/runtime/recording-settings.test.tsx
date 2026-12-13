@@ -95,3 +95,61 @@ describe('Radera inspelningar efter N dagar', () => {
     expect(posts[0]).toEqual({ folder: '/r', keepFreeGb: 5 })
   })
 })
+
+describe('timeshift-val som appen inte klarar (äldre app)', () => {
+  it('120 visas inte och bläddringen hoppar över det', async () => {
+    const { __markTimeshiftUnsupportedForTests, __resetTimeshiftHostForTests } = await import('./timeshift')
+    const { setTvSettings } = await import('./tv/tv-settings-store')
+    __markTimeshiftUnsupportedForTests(120)
+    try {
+      render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+      expect(screen.getByTestId('lt-timeshift-minutes-60')).toBeTruthy()
+      expect(screen.queryByTestId('lt-timeshift-minutes-120')).toBeNull()
+      cleanup()
+      setTvSettings({ timeshiftMinutes: 60 })
+      render(<RecordingSettingsTvRows tvSettings={getTvSettings()} tt={tt} />)
+      fireEvent.click(screen.getByTestId('tv-timeshift-minutes'))
+      expect(getTvSettings().timeshiftMinutes).toBe(15)
+    } finally {
+      __resetTimeshiftHostForTests()
+    }
+  })
+})
+
+describe('fråga innan autoraderingen tar befintliga inspelningar', () => {
+  const DAY = 86_400_000
+  const old = { id: 'r1', title: 'Rapport', channelName: 'SVT1', channelKey: 'k', playUrl: 'u', startAt: 0, stopAt: Date.now() - 20 * DAY, status: 'done', bytes: 1, endedAt: Date.now() - 20 * DAY, createdAt: 0 }
+  const stub = (posts: unknown[]) => vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') posts.push(JSON.parse(String(init.body)))
+    return new Response(JSON.stringify({ recordings: [old], folder: '/r', freeBytes: 5, keepFreeBytes: 2_000_000_000, keepDays: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }))
+
+  it('datorn: dialog med antalet, inget sparas förrän man bekräftar', async () => {
+    const posts: unknown[] = []
+    stub(posts)
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    fireEvent.click(await screen.findByTestId('lt-record-keep-days-7'))
+    expect(await screen.findByTestId('lt-record-keep-days-confirm')).toHaveTextContent('1 recording')
+    expect(posts).toEqual([])
+    fireEvent.click(screen.getByTestId('lt-record-keep-days-confirm-confirm'))
+    await vi.waitFor(() => expect(posts).toContainEqual({ folder: '/r', keepFreeGb: 2, keepDays: 7 }))
+  })
+
+  it('datorn: ett val som inte raderar något sparas direkt', async () => {
+    const posts: unknown[] = []
+    stub(posts)
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    fireEvent.click(await screen.findByTestId('lt-record-keep-days-30'))
+    await vi.waitFor(() => expect(posts).toContainEqual({ folder: '/r', keepFreeGb: 2, keepDays: 30 }))
+    expect(screen.queryByTestId('lt-record-keep-days-confirm')).toBeNull()
+  })
+
+  it('TV:n: bekräftelsepanelen i stället för direkt radering', async () => {
+    const posts: unknown[] = []
+    stub(posts)
+    render(<RecordingSettingsTvRows tvSettings={getTvSettings()} tt={tt} />)
+    fireEvent.click(await screen.findByTestId('tv-record-keep-days'))
+    expect(await screen.findByTestId('tv-record-keep-days-confirm')).toHaveTextContent('1 recording')
+    expect(posts).toEqual([])
+  })
+})

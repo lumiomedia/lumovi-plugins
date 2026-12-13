@@ -7,7 +7,7 @@ const lists = [
   { ...base, id: 'a', name: 'A', kind: 'm3u', source: 'http://p.example/get.php?u=1', url: 'http://p.example/get.php?u=1', userAgent: 'MyBox/1.0' },
   { ...base, id: 'b', name: 'B', kind: 'm3u', source: 'http://q.example/list.m3u', url: 'http://q.example/list.m3u' },
   { ...base, id: 'c', name: 'C', kind: 'xtream', source: 'xtream://h/1', userAgent: 'Panel/2', disabled: true },
-] as LiveTvList[]
+] as unknown as LiveTvList[]
 
 describe('list-user-agents', () => {
   it('skickar bara påslagna listor med egen sträng, med källa och spellisteadress', () => {
@@ -17,5 +17,34 @@ describe('list-user-agents', () => {
     expect(userAgentForChannelUrl('http://p.example/live/1.ts', lists)).toBe('MyBox/1.0')
     expect(userAgentForChannelUrl('http://q.example/live/1.ts', lists)).toBeNull()
     expect(userAgentForChannelUrl('not a url', lists)).toBeNull()
+  })
+})
+
+describe('omsynk efter att appens server startats om', () => {
+  it('strängarna skickas igen med jämna mellanrum och vid fokus', async () => {
+    const { vi } = await import('vitest')
+    const { startListUserAgentSync, __resetListUserAgentsForTests } = await import('./list-user-agents')
+    const { __resetForTests, writePluginJson } = await import('@/lib/plugin-sdk')
+    __resetForTests()
+    __resetListUserAgentsForTests()
+    writePluginJson('com.lumio.live-tv', 'lists', [lists[0]])
+    const posts: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => { if (init?.method === 'POST') posts.push(String(init.body)); return new Response('{}') }))
+    vi.useFakeTimers()
+    try {
+      startListUserAgentSync()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(posts).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      expect(posts).toHaveLength(2)
+      expect(posts[1]).toBe(posts[0])
+      window.dispatchEvent(new Event('focus'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(posts).toHaveLength(3)
+    } finally {
+      __resetListUserAgentsForTests()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   })
 })

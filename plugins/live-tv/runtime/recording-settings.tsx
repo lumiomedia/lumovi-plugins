@@ -2,18 +2,19 @@
 
 import * as sdk from '@/lib/plugin-sdk'
 import { requestOpenBrowsePage } from '@/lib/plugin-sdk'
-import { LtChoiceRow, LtNote, LtRows, LtTextRow, LtToggleRow } from './settings-ui'
-import { TvRow } from './tv-settings-ui'
+import { LtChoiceRow, LtConfirm, LtNote, LtRows, LtTextRow, LtToggleRow } from './settings-ui'
+import { TvConfirmPanel, TvRow } from './tv-settings-ui'
 import { Heading, Row } from './tv/settings-tabs'
 import { Icons, Toggle, dp } from './tv/tv-ui'
 import { useTvText, type TvStringKey } from './tv/tv-strings'
 import { openSupporterSettings, useFeatureLocked } from './supporter'
 import { showPlusLocked } from './tv/plus-lock'
-import { TIMESHIFT_MINUTE_OPTIONS, nextRecordEndLate, nextRecordStartEarly, nextTimeshiftMinutes, setTvSettings, type TimeshiftMinutesSetting, type TvSettings } from './tv/tv-settings-store'
+import { nextRecordEndLate, nextRecordStartEarly, setTvSettings, type TimeshiftMinutesSetting, type TvSettings } from './tv/tv-settings-store'
 import { RECORD_END_LATE_OPTIONS, RECORD_KEEP_DAYS_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_START_EARLY_OPTIONS, nextRecordKeepDays, type RecordEndLateMin, type RecordStartEarlyMin } from './recording-plan'
-import { formatBytes, saveRecordSettings, useRecordings } from './recordings'
+import { formatBytes, saveRecordSettings, useRecordings, type Recording, type RecordingList } from './recordings'
 import { LIVE_TV_BROWSE_PAGE_ID } from './live-tv-shell'
 import { setTimeshiftOnDevice, useTimeshiftOnDevice } from './timeshift-device'
+import { nextTimeshiftChoice, timeshiftMinuteChoices, useTimeshiftMinuteChoices } from './timeshift'
 import { getAutoRecordHere, setAutoRecordHere } from './auto-record'
 import { useState } from 'react'
 
@@ -74,6 +75,43 @@ function keepFreeGbOf(list: { keepFreeBytes: number } | null | undefined): numbe
 function keepDaysLabel(tt: TT, days: number): string {
   return days === 0 ? tt('never') : tt('guideHistoryDays', { n: days })
 }
+/**
+ * Färdiga inspelningar som ett nytt val skulle radera direkt (samma regel som
+ * appens `expired_ids`: allt utom planerade och pågående, sluttid eller
+ * programslut äldre än gränsen). 0 dagar = aldrig.
+ */
+export function recordingsDeletedBy(list: { recordings: Recording[] } | null | undefined, days: number, now = Date.now()): number {
+  if (!list || days <= 0) return 0
+  const cutoff = now - days * 86_400_000
+  return list.recordings.filter((r) => r.status !== 'scheduled' && r.status !== 'recording' && (r.endedAt ?? r.stopAt) < cutoff).length
+}
+
+/**
+ * Byte av autoradering: raderar valet befintliga inspelningar frågar raden
+ * först (Jerry 2026-12-13: "utan att appen frågar först"). Annars sparas det
+ * direkt.
+ */
+function useKeepDaysChange(list: RecordingList | null | undefined, keepFreeGb: number) {
+  const [pending, setPending] = useState<{ days: number; count: number } | null>(null)
+  const save = (days: number) => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: days }) }
+  return {
+    pending,
+    request(days: number) {
+      const count = recordingsDeletedBy(list, days)
+      if (count > 0) setPending({ days, count })
+      else save(days)
+    },
+    confirm() { if (pending) save(pending.days); setPending(null) },
+    cancel() { setPending(null) },
+  }
+}
+
+function keepDaysConfirmText(tt: TT, pending: { days: number; count: number }): string {
+  return pending.count === 1
+    ? tt('recordKeepDaysConfirmOne', { days: pending.days })
+    : tt('recordKeepDaysConfirmMany', { n: pending.count, days: pending.days })
+}
+
 /** Äldre appar saknar autoradering (ingen keepDays i listan): raden döljs. */
 function keepDaysOf(list: { keepDays?: number } | null | undefined): number | null {
   return typeof list?.keepDays === 'number' ? list.keepDays : null
@@ -82,8 +120,11 @@ function keepDaysOf(list: { keepDays?: number } | null | undefined): number | nu
 export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSettings; tt: TT }) {
   const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
+  // Val en äldre app inte klarar (timeshift.ts) försvinner ur raderna.
+  useTimeshiftMinuteChoices()
   const { list } = useRecordings(false)
   const keepFreeGb = list ? Math.round(list.keepFreeBytes / 1_000_000_000) : 2
+  const keepDays = useKeepDaysChange(list, keepFreeGb)
   const canPick = typeof desktopSdk.isPluginDesktopHost === 'function' && desktopSdk.isPluginDesktopHost() && typeof desktopSdk.pickPluginFolder === 'function'
   const pickFolder = async () => {
     const folder = await desktopSdk.pickPluginFolder?.()
@@ -129,9 +170,20 @@ export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSet
           desc={tt('settingRecordKeepDaysHint')}
           options={RECORD_KEEP_DAYS_OPTIONS.map((d) => ({ key: String(d), label: keepDaysLabel(tt, d) }))}
           value={String(keepDaysOf(list))}
-          onChange={(key) => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: Number(key) }) }}
+          onChange={(key) => keepDays.request(Number(key))}
         />
       )}
+      {keepDays.pending ? (
+        <LtConfirm
+          testId="lt-record-keep-days-confirm"
+          title={tt('recordKeepDaysConfirmTitle')}
+          body={keepDaysConfirmText(tt, keepDays.pending)}
+          confirmLabel={tt('recDelete')}
+          cancelLabel={tt('cancel')}
+          onCancel={keepDays.cancel}
+          onConfirm={keepDays.confirm}
+        />
+      ) : null}
       <LtChoiceRow
         testId="lt-record-start-early"
         label={tt('settingRecordStartEarly')}
@@ -163,7 +215,7 @@ function timeshiftDesktopRows(tvSettings: TvSettings, tt: TT, onDevice: boolean)
       <LtChoiceRow
         testId="lt-timeshift-minutes"
         label={tt('settingTimeshiftMinutes')}
-        options={TIMESHIFT_MINUTE_OPTIONS.map((min) => ({ key: String(min), label: tt('minutesShort', { min }) }))}
+        options={timeshiftMinuteChoices().map((min) => ({ key: String(min), label: tt('minutesShort', { min }) }))}
         value={String(tvSettings.timeshiftMinutes)}
         onChange={(key) => setTvSettings({ timeshiftMinutes: Number(key) as TimeshiftMinutesSetting })}
       />
@@ -178,10 +230,13 @@ function timeshiftDesktopRows(tvSettings: TvSettings, tt: TT, onDevice: boolean)
 export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: { settings: TvSettings; tt: TT; phone?: boolean; onOpen: () => void }) {
   const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
+  // Val en äldre app inte klarar (timeshift.ts) försvinner ur raderna.
+  useTimeshiftMinuteChoices()
   const { lang } = useTvText()
   const locked = useFeatureLocked('liveTvRecording')
   const { list } = useRecordings(false)
   const keepFreeGb = keepFreeGbOf(list)
+  const keepDays = useKeepDaysChange(list, keepFreeGb)
   const rows = (
     <>
       {locked ? (
@@ -196,7 +251,7 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
           <Row phone={phone} testId="setting-recordNotify" label={tt('settingRecordNotify')} right={<Toggle on={settings.recordNotify} />} onOk={() => setTvSettings({ recordNotify: !settings.recordNotify })} />
           <Row phone={phone} testId="setting-recordKeepFree" label={tt('settingRecordKeepFree')} right={tt('gigabytes', { gb: keepFreeGb })} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: nextKeepFree(keepFreeGb) }) }} />
           {keepDaysOf(list) === null ? null : (
-            <Row phone={phone} testId="setting-recordKeepDays" label={tt('settingRecordKeepDays')} right={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: nextRecordKeepDays(keepDaysOf(list) ?? 0) }) }} />
+            <Row phone={phone} testId="setting-recordKeepDays" label={tt('settingRecordKeepDays')} right={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => keepDays.request(nextRecordKeepDays(keepDaysOf(list) ?? 0))} />
           )}
           <Row phone={phone} testId="setting-recordFreeSpace" label={tt('settingRecordFreeSpace')} right={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} onOk={() => {}} />
         </>
@@ -205,10 +260,15 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
       {showDeviceTimeshift() ? null : (
         <Row phone={phone} testId="setting-timeshiftEnabled" label={tt('settingTimeshift')} right={<Toggle on={settings.timeshiftEnabled} />} onOk={() => setTvSettings({ timeshiftEnabled: !settings.timeshiftEnabled })} />
       )}
-      <Row phone={phone} testId="setting-timeshiftMinutes" label={tt('settingTimeshiftMinutes')} right={tt('minutesShort', { min: settings.timeshiftMinutes })} onOk={() => setTvSettings({ timeshiftMinutes: nextTimeshiftMinutes(settings.timeshiftMinutes) })} />
+      <Row phone={phone} testId="setting-timeshiftMinutes" label={tt('settingTimeshiftMinutes')} right={tt('minutesShort', { min: settings.timeshiftMinutes })} onOk={() => setTvSettings({ timeshiftMinutes: nextTimeshiftChoice(settings.timeshiftMinutes) })} />
       {showDeviceTimeshift() ? (
         <Row phone={phone} testId="setting-timeshiftDevice" label={tt('settingTimeshift')} right={<Toggle on={deviceTimeshiftOn(settings, onDevice)} />} onOk={() => setDeviceTimeshift(settings, !deviceTimeshiftOn(settings, onDevice))} />
       ) : null}
+      {keepDays.pending ? (phone ? (
+        <LtConfirm testId="setting-recordKeepDays-confirm" title={tt('recordKeepDaysConfirmTitle')} body={keepDaysConfirmText(tt, keepDays.pending)} confirmLabel={tt('recDelete')} cancelLabel={tt('cancel')} onCancel={keepDays.cancel} onConfirm={keepDays.confirm} />
+      ) : (
+        <TvConfirmPanel testId="setting-recordKeepDays-confirm" title={tt('recordKeepDaysConfirmTitle')} body={keepDaysConfirmText(tt, keepDays.pending)} confirmLabel={tt('recDelete')} cancelLabel={tt('cancel')} onCancel={keepDays.cancel} onConfirm={keepDays.confirm} />
+      )) : null}
     </>
   )
   if (phone) return rows
@@ -224,9 +284,12 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
 export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSettings; tt: TT }) {
   const [autoHere, setAutoHere] = useAutoRecordHere()
   const onDevice = useTimeshiftOnDevice()
+  // Val en äldre app inte klarar (timeshift.ts) försvinner ur raderna.
+  useTimeshiftMinuteChoices()
   const locked = useFeatureLocked('liveTvRecording')
   const { list } = useRecordings(false)
   const keepFreeGb = keepFreeGbOf(list)
+  const keepDays = useKeepDaysChange(list, keepFreeGb)
   return (
     <>
       {locked ? (
@@ -241,7 +304,7 @@ export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSett
           <TvRow testId="tv-record-notify" label={tt('settingRecordNotify')} toggle={tvSettings.recordNotify} onToggle={(recordNotify) => setTvSettings({ recordNotify })} />
           <TvRow testId="tv-record-keep-free" label={tt('settingRecordKeepFree')} hint={tt('settingRecordKeepFreeHint')} value={tt('gigabytes', { gb: keepFreeGb })} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: nextKeepFree(keepFreeGb) }) }} />
           {keepDaysOf(list) === null ? null : (
-            <TvRow testId="tv-record-keep-days" label={tt('settingRecordKeepDays')} hint={tt('settingRecordKeepDaysHint')} value={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: nextRecordKeepDays(keepDaysOf(list) ?? 0) }) }} />
+            <TvRow testId="tv-record-keep-days" label={tt('settingRecordKeepDays')} hint={tt('settingRecordKeepDaysHint')} value={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => keepDays.request(nextRecordKeepDays(keepDaysOf(list) ?? 0))} />
           )}
           <TvRow testId="tv-record-free-space" label={tt('settingRecordFreeSpace')} value={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} valueTone="muted" />
         </>
@@ -250,9 +313,12 @@ export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSett
       {showDeviceTimeshift() ? null : (
         <TvRow testId="tv-timeshift-enabled" label={tt('settingTimeshift')} hint={tt('settingTimeshiftHint')} toggle={tvSettings.timeshiftEnabled} onToggle={(timeshiftEnabled) => setTvSettings({ timeshiftEnabled })} />
       )}
-      <TvRow testId="tv-timeshift-minutes" label={tt('settingTimeshiftMinutes')} value={tt('minutesShort', { min: tvSettings.timeshiftMinutes })} onOk={() => setTvSettings({ timeshiftMinutes: nextTimeshiftMinutes(tvSettings.timeshiftMinutes) })} />
+      <TvRow testId="tv-timeshift-minutes" label={tt('settingTimeshiftMinutes')} value={tt('minutesShort', { min: tvSettings.timeshiftMinutes })} onOk={() => setTvSettings({ timeshiftMinutes: nextTimeshiftChoice(tvSettings.timeshiftMinutes) })} />
       {showDeviceTimeshift() ? (
         <TvRow testId="tv-timeshift-device" label={tt('settingTimeshift')} hint={tt('settingTimeshiftDeviceHint')} toggle={deviceTimeshiftOn(tvSettings, onDevice)} onToggle={(on) => setDeviceTimeshift(tvSettings, on)} />
+      ) : null}
+      {keepDays.pending ? (
+        <TvConfirmPanel testId="tv-record-keep-days-confirm" title={tt('recordKeepDaysConfirmTitle')} body={keepDaysConfirmText(tt, keepDays.pending)} confirmLabel={tt('recDelete')} cancelLabel={tt('cancel')} onCancel={keepDays.cancel} onConfirm={keepDays.confirm} />
       ) : null}
     </>
   )

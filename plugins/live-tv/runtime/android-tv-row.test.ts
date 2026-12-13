@@ -61,6 +61,15 @@ describe('startAndroidTvChannelRow', () => {
     expect(host.sync).toHaveBeenLastCalledWith([])
   })
 
+  it('skickas igen var 30:e minut, så en raderad kanal kommer tillbaka', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [key('SVT1')])
+    stop = startAndroidTvChannelRow()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(host.sync).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
+    expect(host.sync).toHaveBeenCalledTimes(2)
+  })
+
   it('ett tryck på startskärmen öppnar Live TV och spelar kanalen', async () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', [key('SVT1'), key('TV4')])
     stop = startAndroidTvChannelRow()

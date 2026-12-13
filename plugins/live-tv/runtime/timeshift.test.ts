@@ -78,3 +78,31 @@ describe('settings', () => {
     expect(JSON.parse(String(init.body))).toEqual({ enabled: false, minutes: 15 })
   })
 })
+
+describe('äldre app utan 120 minuter (2026-12-13)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); __resetForTests() })
+  it('appen svarar med 30: valet går tillbaka till 30 och 120 döljs', async () => {
+    const { startTimeshiftSettingsSync, timeshiftMinuteChoices, __resetTimeshiftHostForTests } = await import('./timeshift')
+    __resetTimeshiftHostForTests()
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as { enabled: boolean; minutes: number }
+      return new Response(JSON.stringify({ enabled: body.enabled, minutes: body.minutes === 120 ? 30 : body.minutes }))
+    }))
+    const stop = startTimeshiftSettingsSync()
+    setTvSettings({ timeshiftMinutes: 120 })
+    await vi.waitFor(() => expect(getTvSettings().timeshiftMinutes).toBe(30))
+    expect(timeshiftMinuteChoices()).toEqual([15, 30, 60])
+    stop()
+  })
+  it('en app som tar 120 behåller det', async () => {
+    const { startTimeshiftSettingsSync, timeshiftMinuteChoices, __resetTimeshiftHostForTests } = await import('./timeshift')
+    __resetTimeshiftHostForTests()
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Response(String(init.body))))
+    const stop = startTimeshiftSettingsSync()
+    setTvSettings({ timeshiftMinutes: 120 })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(getTvSettings().timeshiftMinutes).toBe(120)
+    expect(timeshiftMinuteChoices()).toEqual([15, 30, 60, 120])
+    stop()
+  })
+})
