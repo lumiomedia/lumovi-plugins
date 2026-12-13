@@ -1,5 +1,6 @@
 'use client'
 
+import { setTvSettings, useTvSettings } from './tv-settings-store'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { isFeatureLocked } from '../supporter'
 import { showPlusLocked } from './plus-lock'
@@ -1304,6 +1305,7 @@ export function ParentalTab({ model, nav, tt, phone = false }: { model: TvViewPr
   // LÅSTA GRUPPER (2026-12-13): att låsa är fritt (det gör bara strängare),
   // att låsa upp går via grinden som för kanalerna.
   const lockedGroups = useLockedGroups()
+  const settingsPin = useTvSettings().pinForSettings
   const [groupPickerOpen, setGroupPickerOpen] = useState(false)
   const requestGroupUnlock = (group: string) => {
     if (!lockAvailable) { setGroupLocked(group, false); return }
@@ -1320,6 +1322,10 @@ export function ParentalTab({ model, nav, tt, phone = false }: { model: TvViewPr
         {lockAvailable ? tt(phone ? 'lockHowToPhone' : 'lockHowTo') : tt('lockNeedsPin')}
       </div>
       {channels.map((channel) => <Row phone={phone} key={channelKey(channel)} label={channel.name} right={tt('unlock')} onOk={() => requestUnlock(channel)} />)}
+      {/* PIN för inställningarna: bara när profilen har en PIN att fråga efter. */}
+      {lockAvailable ? (
+        <Row phone={phone} testId="parental-settings-pin" label={tt('settingsPin')} right={phone ? <MobileToggle on={settingsPin} /> : <Toggle on={settingsPin} />} onOk={() => setTvSettings({ pinForSettings: !settingsPin })} />
+      ) : null}
       <Heading phone={phone} hint={tt('lockedGroupsHint')}>{tt('lockedGroups')}</Heading>
       {lockedGroups.map((group) => <Row phone={phone} key={`g:${group}`} testId={`locked-group-${group}`} label={group} right={tt('unlock')} onOk={() => requestGroupUnlock(group)} />)}
       <Row phone={phone} testId="lock-group" label={tt('lockGroup')} right={phone ? <PhoneCaret /> : '+'} onOk={() => setGroupPickerOpen(true)} />

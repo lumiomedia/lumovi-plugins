@@ -77,6 +77,8 @@ export interface TvSettings {
    * `channel-name-tidy.ts`. Av = källans namn som de är.
    */
   tidyNames: boolean
+  /** Live TV:s inställningar bakom profilens PIN (2026-12-13). */
+  pinForSettings: boolean
   /** Hur många kanaler Senaste kanaler visar (och slår upp utanför den laddade listan). */
   historyLimit: HistoryLimit
   /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
@@ -145,6 +147,7 @@ const DEFAULTS: TvSettings = {
   startView: DEFAULT_START_VIEW,
   streamFallback: true,
   tidyNames: true,
+  pinForSettings: false,
   historyLimit: 20,
   channelSort: 'playlist',
   streamFallbackAfterS: 5,
@@ -190,6 +193,7 @@ function sanitize(raw: unknown): TvSettings {
     startView: sanitizeStartView(r.startView),
     streamFallback: typeof r.streamFallback === 'boolean' ? r.streamFallback : DEFAULTS.streamFallback,
     tidyNames: typeof r.tidyNames === 'boolean' ? r.tidyNames : DEFAULTS.tidyNames,
+    pinForSettings: typeof r.pinForSettings === 'boolean' ? r.pinForSettings : DEFAULTS.pinForSettings,
     channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

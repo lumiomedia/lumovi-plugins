@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, getLiveTvLists, getM3uUrls, getXtreamLogins, isChannelInLiveTvList, type LiveTvList, type XtreamLogin } from '../live-tv-data'
-import { getLockedChannelKeys, getLockedGroups } from '../channel-locks'
-import { getTvSettings, getGuideMode } from './tv-settings-store'
+import { __resetPinSessionForTests, getLockedChannelKeys, getLockedGroups } from '../channel-locks'
+import { getTvSettings, getGuideMode, setTvSettings } from './tv-settings-store'
 import { LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES } from './v2-settings'
 
 import { __resetPhoneFormForTests } from '../phone-form'
@@ -626,6 +626,22 @@ describe('TvSettingsView', () => {
     fireEvent.click(await screen.findByTestId('lock-group-Sport'))
     expect(getLockedGroups()).toEqual(['Sport'])
     expect(await screen.findByTestId('locked-group-Sport')).toBeInTheDocument()
+  })
+  it('Föräldrakontroll: reglaget PIN för inställningar (2026-12-13)', () => {
+    mount('parental')
+    fireEvent.click(screen.getByTestId('parental-settings-pin'))
+    expect(getTvSettings().pinForSettings).toBe(true)
+  })
+  it('PIN för inställningar: grinden först, inställningarna efter rätt PIN', async () => {
+    __resetPinSessionForTests()
+    setTvSettings({ pinForSettings: true })
+    mount('parental')
+    expect(screen.getByText('Enter PIN')).toBeInTheDocument()
+    expect(screen.queryByTestId('parental-settings-pin')).toBeNull()
+    const input = screen.getByLabelText('Enter PIN').querySelector('input')!
+    fireEvent.change(input, { target: { value: '1234' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(await screen.findByTestId('parental-settings-pin')).toBeInTheDocument()
   })
   it('Föräldrakontroll: en låst grupp låses upp först efter PIN', async () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'locked_groups_v1', ['Sport'])

@@ -113,3 +113,20 @@ export function markUnlockedThisSession(): void {
 export function isUnlockedThisSession(): boolean {
   return unlockedThisSession
 }
+
+/**
+ * Inställningarna bakom PIN (tv-settings-store `pinForSettings`): upplåsta
+ * en gång per session, skilt från uppspelningsgrinden — en upplåst kanal ska
+ * inte öppna inställningarna, och tvärtom.
+ */
+let settingsUnlockedThisSession = false
+export function markSettingsUnlockedThisSession(): void {
+  settingsUnlockedThisSession = true
+}
+export function isSettingsUnlockedThisSession(): boolean {
+  return settingsUnlockedThisSession
+}
+export function __resetPinSessionForTests(): void {
+  unlockedThisSession = false
+  settingsUnlockedThisSession = false
+}

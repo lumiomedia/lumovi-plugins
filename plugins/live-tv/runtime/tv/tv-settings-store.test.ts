@@ -23,6 +23,7 @@ describe('tv-settings-store', () => {
       startView: 'home',
       streamFallback: true,
       tidyNames: true,
+      pinForSettings: false,
       historyLimit: 20,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,

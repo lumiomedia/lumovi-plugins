@@ -8,7 +8,7 @@ import { useLiveTvModel, type LiveTvModel } from '../live-tv-model'
 import { LIVE_TV_BROWSE_PAGE_ID, LIVE_TV_SPORT_PAGE_ID, encodeChannelParams, type PlayRequest } from '../live-tv-shell'
 import { channelFromParams } from './channel-detail'
 import { PinGate } from '../live-tv-ui'
-import { activeProfileHasPin, isUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
+import { activeProfileHasPin, isSettingsUnlockedThisSession, isUnlockedThisSession, markSettingsUnlockedThisSession, markUnlockedThisSession, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
 import { useNarrowSurface } from '../hooks/useNarrowSurface'
 import { usePhoneSurface } from '../hooks/usePhoneSurface'
 import { useSwipeBack } from '../hooks/useSwipeBack'
@@ -942,6 +942,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   useRemoteKeys(isTv && !phone, remoteRef)
 
   const View = TV_VIEWS[view]
+  // Inställningarna bakom PIN (tv-settings-store `pinForSettings`), en gång per session.
+  const [settingsUnlocked, setSettingsUnlocked] = useState(isSettingsUnlockedThisSession)
+  const settingsGated = view === 'settings' && settings.pinForSettings && !settingsUnlocked && pinSupportAvailable() && activeProfileHasPin()
   const activeChannel: M3uChannel | null = active
     ? active.url ? { ...active.channel, url: active.url, name: active.label ?? active.channel.name } : active.channel
     : null
@@ -1047,7 +1050,22 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           : view === 'sport' && sportLocked
             // Sportvyn nådd ändå (startvy, fjärrens sportknapp, sportsidan): förklaringen i stället.
             ? <PlusLockedPanel feature="sportsMode" phone={phone} />
-            : <View key={view} model={model} nav={nav} params={viewParams} settings={settings} phone={phone} standalone={sportOnly} />}
+            : settingsGated
+              // Inställningarna bakom PIN (pinForSettings): grinden i stället för vyn.
+              ? (
+                <PinGate
+                  open
+                  title={tt('enterPin')}
+                  wrongText={tt('pinWrong')}
+                  lockedOutText={tt('pinLockedOut')}
+                  unlockLabel={tt('unlock')}
+                  cancelLabel={tt('cancel')}
+                  onVerify={verifyActiveProfilePin}
+                  onClose={back}
+                  onUnlocked={() => { markSettingsUnlockedThisSession(); setSettingsUnlocked(true) }}
+                />
+              )
+              : <View key={view} model={model} nav={nav} params={viewParams} settings={settings} phone={phone} standalone={sportOnly} />}
       </main>
       {/* Flik-raden (telefon): borta medan spelaren är öppen — den ligger
           `position: fixed` och hade annars legat över bilden. */}
