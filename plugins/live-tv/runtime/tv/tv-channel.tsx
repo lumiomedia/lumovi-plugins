@@ -160,6 +160,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
         open={lockGate}
         title={tt('enterPin')}
         wrongText={tt('pinWrong')}
+        lockedOutText={tt('pinLockedOut')}
         unlockLabel={tt('unlock')}
         cancelLabel={tt('cancel')}
         onVerify={verifyActiveProfilePin}

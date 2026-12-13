@@ -1,5 +1,6 @@
 'use client'
 
+import { pinLockedOutFor, recordPinResult } from './pin-lockout'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LiveTvLogoImage } from './live-tv-logo-image'
 import { getLiveTvLogoSrc, type M3uChannel } from './live-tv-data'
@@ -233,6 +234,7 @@ export function PinGate({
   wrongText,
   unlockLabel,
   cancelLabel,
+  lockedOutText = 'Too many wrong PINs. Try again in {min} min.',
   onVerify,
   onClose,
   onUnlocked,
@@ -242,6 +244,8 @@ export function PinGate({
   wrongText: string
   unlockLabel: string
   cancelLabel: string
+  /** Visas under spärren efter fem fel (pin-lockout.ts); `{min}` = minuter kvar. */
+  lockedOutText?: string
   onVerify: (pin: string) => Promise<boolean>
   onClose: () => void
   onUnlocked: () => void
@@ -249,24 +253,31 @@ export function PinGate({
   const [pin, setPin] = useState('')
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [lockedOutMs, setLockedOutMs] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
   useEffect(() => {
     if (!open) return
     setPin('')
     setWrong(false)
+    setLockedOutMs(pinLockedOutFor())
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30)
     return () => window.clearTimeout(timer)
   }, [open])
   if (!open) return null
   const submit = async () => {
     if (pin.length < 4 || busy) return
+    // Spärrad: appen frågas inte alls (pin-lockout.ts).
+    const remaining = pinLockedOutFor()
+    if (remaining > 0) { setLockedOutMs(remaining); setPin(''); return }
     setBusy(true)
     const ok = await onVerify(pin)
     setBusy(false)
+    recordPinResult(ok)
     if (ok) {
       onUnlocked()
       return
     }
+    setLockedOutMs(pinLockedOutFor())
     setWrong(true)
     setPin('')
     inputRef.current?.focus()
@@ -307,7 +318,9 @@ export function PinGate({
             fontFamily: 'inherit',
           }}
         />
-        {wrong ? <div style={{ fontSize: 12, color: '#fecdd3' }}>{wrongText}</div> : null}
+        {lockedOutMs > 0
+          ? <div role="alert" style={{ fontSize: 12, color: '#fecdd3' }}>{lockedOutText.replace('{min}', String(Math.ceil(lockedOutMs / 60_000)))}</div>
+          : wrong ? <div style={{ fontSize: 12, color: '#fecdd3' }}>{wrongText}</div> : null}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Btn variant="ghost" small onClick={onClose}>{cancelLabel}</Btn>
           <Btn variant="primary" small onClick={() => void submit()}>{unlockLabel}</Btn>

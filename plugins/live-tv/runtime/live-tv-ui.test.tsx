@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { __resetForTests } from '@/lib/plugin-sdk'
 import { __resetLogoQueueForTests } from './live-tv-logo-image'
-import { ChannelBadge } from './live-tv-ui'
+import { ChannelBadge, PinGate } from './live-tv-ui'
 
 // happy-dom har en riktig IntersectionObserver som aldrig rapporterar
 // intersection i test — utan den odefinierad hänger badgets logotyp i
@@ -41,5 +42,24 @@ describe('ChannelBadge', () => {
     )
     expect(container.querySelector('img')).toBeNull()
     expect(getByText('KE')).toBeInTheDocument()
+  })
+})
+
+describe('PinGate: spärr efter fem fel (2026-12-13)', () => {
+  it('efter fem fel frågas inte appen, grinden säger hur länge', async () => {
+    __resetForTests()
+    const onVerify = vi.fn(async () => false)
+    render(<PinGate open title="Enter PIN" wrongText="Wrong PIN" unlockLabel="Unlock" cancelLabel="Cancel" lockedOutText="Too many tries. Wait {min} min." onVerify={onVerify} onClose={() => {}} onUnlocked={() => {}} />)
+    const input = screen.getByLabelText('Enter PIN').querySelector('input')!
+    for (let i = 0; i < 5; i++) {
+      fireEvent.change(input, { target: { value: '1111' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      await waitFor(() => expect(onVerify).toHaveBeenCalledTimes(i + 1))
+    }
+    await waitFor(() => expect(screen.getByText('Too many tries. Wait 5 min.')).toBeInTheDocument())
+    fireEvent.change(input, { target: { value: '1234' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(onVerify).toHaveBeenCalledTimes(5)
   })
 })

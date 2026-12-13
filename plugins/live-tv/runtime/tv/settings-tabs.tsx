@@ -1346,6 +1346,7 @@ export function ParentalTab({ model, nav, tt, phone = false }: { model: TvViewPr
         open={pinTarget !== null}
         title={tt('enterPin')}
         wrongText={tt('pinWrong')}
+        lockedOutText={tt('pinLockedOut')}
         unlockLabel={tt('unlock')}
         cancelLabel={tt('cancel')}
         onVerify={verifyActiveProfilePin}
