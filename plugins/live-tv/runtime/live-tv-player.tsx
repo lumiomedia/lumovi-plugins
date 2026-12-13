@@ -49,7 +49,7 @@ import { KidsLiveTvPlayerGate } from './kids-gate'
 import { recordChannelWatch } from './channel-history'
 import { channelSnapshot, runChannelCommand } from './couch-channel-player'
 import { channelKey } from './live-tv-data'
-import { fallBackToTs, logLiveTv, msSinceAccountStreamEnded, noteLiveStreamEnded, redactLiveUrl, resolveLivePlayUrl, shouldFallBackToTs } from './live-format-resolve'
+import { fallBackToHls, fallBackToTs, logLiveTv, msSinceAccountStreamEnded, noteLiveStreamEnded, redactLiveUrl, resolveLivePlayUrl, shouldFallBackToTs, shouldTryHlsAfterTsFailure } from './live-format-resolve'
 import { hlsDemuxerLavfO, HLS_RECOVERY_RESET_MS, hlsFailureAction, isHlsStalled, nextRecoveryStep, type HlsFailureReason } from './hls-recovery'
 
 /** Appens "Spela ljud i bakgrunden", via värdens brygga (äldre appar: av). */
@@ -1237,6 +1237,13 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     handledFailTokenRef.current = mpvLoadFailedToken
     // HLS ur liveformatet föll: omtag med väntan eller TS (hls-recovery.ts).
     if (handleHlsFailure('load-failed')) return
+    // TS som inte startade provas som HLS (live-format-resolve.ts), och valet
+    // sparas för kanalen. Bara direktvägen; föll HLS redan tar proxyn vid.
+    if (shouldTryHlsAfterTsFailure(channel.url, playUrl, nativeAttempt)) {
+      fallBackToHls(channel.url, 'load-failed')
+      setHlsFallbacks((n) => n + 1)
+      return
+    }
     // Andra försöket går genom värdens strömproxy. Laddläget står kvar: för
     // den som tittar är det fortfarande samma start.
     if (nativeFailureAction('load-failed', nativeAttempt, mpvTimePos) === 'retry-proxy') {

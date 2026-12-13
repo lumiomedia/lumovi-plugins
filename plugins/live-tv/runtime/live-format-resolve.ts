@@ -7,7 +7,9 @@
  * Catch-up/timeshift (`/timeshift/…`) och VOD (`/movie/`, `/series/`) matchar
  * inte `/live/u/p/id.ext` och passerar orörda.
  */
+import { readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import {
+  LIVE_TV_PLUGIN_ID,
   fetchXtreamAccount,
   getLiveTvListFormat,
   getLiveTvLists,
@@ -17,7 +19,7 @@ import {
   type XtreamLogin,
 } from './live-tv-data'
 import { hasHlsPlaylistProxy } from './hls-playlist-proxy'
-import { chooseLiveUrl, hasHlsFailed, isHlsPlayUrl, markHlsFailed, parseXtreamLiveUrl, type LiveFormat, type LiveUrlChoice } from './live-format'
+import { chooseLiveUrl, hasHlsFailed, isHlsPlayUrl, markHlsFailed, parseXtreamLiveUrl, withXtreamLiveExt, type LiveFormat, type LiveUrlChoice } from './live-format'
 
 function decode(part: string): string {
   try {
@@ -77,6 +79,77 @@ function learnAllowedFormats(login: XtreamLogin): void {
 
 export function __resetLiveFormatResolveForTests(): void {
   askedLogins.clear()
+  tsFailedThisSession.clear()
+}
+
+/* ---------- Formatreserven åt båda hållen, sparad ----------
+ *
+ * HLS som inte startar faller tillbaka på TS (hls-recovery.ts), och TS som
+ * inte startar provar HLS (spelarens laddfel, första försöket). Utfallet
+ * sparas per kanal — panelens värd + ström-id, aldrig kontot — så nästa start
+ * går direkt på formatet som fungerade. Gäller bara listor på Auto: ett
+ * uttryckligt val av TS eller HLS rörs inte. Har båda formaten fallit i
+ * sessionen provas inget mer; då tar den vanliga trappan (värdens proxy) vid.
+ */
+const FORMAT_FALLBACKS_KEY = 'live_format_fallbacks'
+const MAX_SAVED_FALLBACKS = 5000
+type SavedFormat = 'ts' | 'hls'
+const tsFailedThisSession = new Set<string>()
+
+function channelFormatKey(url: string): string | null {
+  const parsed = parseXtreamLiveUrl(url)
+  if (!parsed) return null
+  let host = parsed.origin
+  try { host = new URL(parsed.origin).host } catch { /* behåll */ }
+  return `${host}/${parsed.streamId}`
+}
+
+function savedFormats(): Record<string, SavedFormat> {
+  const raw = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, FORMAT_FALLBACKS_KEY, {})
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, SavedFormat> : {}
+}
+
+/** Formatet som senast fungerade för kanalen (efter en reserv), eller null. */
+export function savedFormatFor(url: string): SavedFormat | null {
+  const key = channelFormatKey(url)
+  if (!key) return null
+  const value = savedFormats()[key]
+  return value === 'ts' || value === 'hls' ? value : null
+}
+
+function saveFormat(url: string, format: SavedFormat): void {
+  const key = channelFormatKey(url)
+  if (!key) return
+  const all = savedFormats()
+  delete all[key]
+  all[key] = format
+  const keys = Object.keys(all)
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_SAVED_FALLBACKS))) delete all[old]
+  writePluginJson(LIVE_TV_PLUGIN_ID, FORMAT_FALLBACKS_KEY, all)
+}
+
+/**
+ * Ska ett TS som inte startade provas som HLS? Bara direktvägen (försök 0),
+ * bara Xtream-kanaler på Auto vars konto inte uttryckligen saknar `m3u8`,
+ * bara med appens spellisteproxy, och aldrig om HLS redan föll i sessionen.
+ */
+export function shouldTryHlsAfterTsFailure(originalUrl: string, playUrl: string, attempt: number): boolean {
+  if (attempt !== 0 || isHlsPlayUrl(playUrl)) return false
+  const parsed = parseXtreamLiveUrl(playUrl)
+  if (!parsed || parsed.ext !== 'ts' || !hasHlsPlaylistProxy()) return false
+  const ctx = liveUrlContext(originalUrl)
+  if (ctx.kind !== 'xtream' || ctx.format !== 'auto') return false
+  const allowed = (ctx.allowedFormats ?? []).map((f) => f.toLowerCase())
+  if (allowed.length > 0 && !allowed.includes('m3u8')) return false
+  const key = accountKeyOf(originalUrl)
+  return !hasHlsFailed(originalUrl) && !(key !== null && hlsBrokenAccounts.has(key)) && !tsFailedThisSession.has(originalUrl)
+}
+
+/** TS kom inte igång: prova HLS för kanalen, och minns det till nästa start. */
+export function fallBackToHls(originalUrl: string, reason: string): void {
+  tsFailedThisSession.add(originalUrl)
+  saveFormat(originalUrl, 'hls')
+  logLiveTv(`TS fallback → HLS (${reason}): ${redactLiveUrl(originalUrl)}`)
 }
 
 /** URL:en spelaren ska öppna för kanalens egen (indexets) URL. */
@@ -85,9 +158,15 @@ export function resolveLivePlayUrl(url: string): string {
   if (ctx.kind === null) return url
   if (ctx.login && ctx.format === 'auto') learnAllowedFormats(ctx.login)
   const key = accountKeyOf(url)
+  const hlsFailed = hasHlsFailed(url) || (key !== null && hlsBrokenAccounts.has(key))
+  // Sparad reserv (bara Auto): kanalen spelas på formatet som fungerade sist.
+  const saved = ctx.format === 'auto' ? savedFormatFor(url) : null
+  if (!hlsFailed && ctx.kind === 'xtream' && ctx.format === 'auto' && hasHlsPlaylistProxy() && (saved === 'hls' || tsFailedThisSession.has(url))) {
+    return withXtreamLiveExt(url, 'm3u8')
+  }
   return chooseLiveUrl(url, {
     ...ctx,
-    hlsFailed: hasHlsFailed(url) || (key !== null && hlsBrokenAccounts.has(key)),
+    hlsFailed: hlsFailed || saved === 'ts',
     hlsProxy: hasHlsPlaylistProxy(),
   })
 }
@@ -126,6 +205,7 @@ export function redactLiveUrl(url: string): string {
  */
 export function fallBackToTs(originalUrl: string, reason: string, opts: { wholeAccount?: boolean } = {}): void {
   markHlsFailed(originalUrl)
+  if (liveUrlContext(originalUrl).format === 'auto') saveFormat(originalUrl, 'ts')
   // HLS spelade aldrig på kontot: nästa kanal på samma konto ska inte gå
   // igenom samma väntan innan den också hamnar på TS.
   if (opts.wholeAccount) {

@@ -27,6 +27,9 @@ import {
   redactLiveUrl,
   resolveLivePlayUrl,
   shouldFallBackToTs,
+  shouldTryHlsAfterTsFailure,
+  fallBackToHls,
+  savedFormatFor,
 } from './live-format-resolve'
 import { __setHlsPlaylistProxyForTests } from './hls-playlist-proxy'
 
@@ -198,6 +201,36 @@ describe('liveformatet mot lagringen', () => {
     expect(decodeURIComponent(log!)).toContain('HLS fallback → TS (no-start): tv.kkz.test:8080/live/…/8171.ts')
     expect(decodeURIComponent(log!)).not.toContain('/u/p/')
     expect(redactLiveUrl(TS)).toBe('tv.kkz.test:8080/live/…/8171.ts')
+  })
+
+  it('reserven åt andra hållet: TS som inte startar provas som HLS, och båda sparas till nästa start', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [xtreamList()])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login({ allowedFormats: ['ts'] })])
+    // Kontot säger uttryckligen bara TS: ingen HLS-reserv.
+    expect(shouldTryHlsAfterTsFailure(TS, TS, 0)).toBe(false)
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login()])
+    expect(resolveLivePlayUrl(TS)).toBe(TS)
+    expect(shouldTryHlsAfterTsFailure(TS, TS, 1)).toBe(false)
+    expect(shouldTryHlsAfterTsFailure(TS, TS, 0)).toBe(true)
+    fallBackToHls(TS, 'load-failed')
+    expect(resolveLivePlayUrl(TS)).toBe(HLS)
+    expect(savedFormatFor(TS)).toBe('hls')
+    // Sparat utan konto i nyckeln.
+    expect(JSON.stringify(readPluginJson(LIVE_TV_PLUGIN_ID, 'live_format_fallbacks', {}))).not.toContain('/u/p/')
+    // Nästa start (sessionen nollad): fortfarande HLS ur det sparade.
+    __resetLiveFormatResolveForTests()
+    expect(resolveLivePlayUrl(TS)).toBe(HLS)
+    // HLS faller sedan: tillbaka på TS, sparat — och TS provar inte HLS igen i sessionen.
+    fallBackToTs(TS, 'no-start')
+    expect(savedFormatFor(TS)).toBe('ts')
+    expect(resolveLivePlayUrl(TS)).toBe(TS)
+    expect(shouldTryHlsAfterTsFailure(TS, TS, 0)).toBe(false)
+  })
+
+  it('ett uttryckligt format på listan rör inte reserven', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [xtreamList({ liveFormat: 'ts' })])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'xtream_logins', [login()])
+    expect(shouldTryHlsAfterTsFailure(TS, TS, 0)).toBe(false)
   })
 
   it('kontouppslaget sparar tillåtna format på den sparade inloggningen', async () => {
