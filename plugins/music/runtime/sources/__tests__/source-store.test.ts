@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { __resetScopedStorage, getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
-import { listSources, onSourcesChanged, removeSource, saveSource, SOURCES_KEY } from '../source-store'
+import { act, renderHook } from '@testing-library/react'
+import { __fireProfileChanged, __resetScopedStorage, getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
+import { listSources, onSourcesChanged, removeSource, saveSource, SOURCES_KEY, useSources } from '../source-store'
 
 afterEach(() => __resetScopedStorage())
 
@@ -58,5 +59,17 @@ describe('source store', () => {
     off()
     saveSource(NEW)
     expect(cb).toHaveBeenCalledTimes(2)
+  })
+
+  it('useSources re-reads after a profile switch', () => {
+    saveSource(NEW)
+    const { result } = renderHook(() => useSources())
+    expect(result.current).toHaveLength(1)
+    // Den andra profilens lagring: värden byter vad getScopedStorageItem svarar.
+    act(() => {
+      setScopedStorageItem(SOURCES_KEY, '[]')
+      __fireProfileChanged()
+    })
+    expect(result.current).toEqual([])
   })
 })

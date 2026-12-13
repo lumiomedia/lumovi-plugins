@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { onProfileChanged } from '@/lib/plugin-sdk'
 import { listSources, clientFor } from '../sources/source-store'
 import type { Track } from '../model'
 import { EMPTY_QUEUE, queueReducer, type QueueAction, type QueueState } from './queue'
@@ -113,6 +114,13 @@ function syncAudio(): void {
   void safePlay()
 }
 
+/** Stoppa ljudet och töm kön (profilbyte, pluginet avstängt). */
+function stopAndClear(): void {
+  if (audio) stopAudio()
+  errorsInARow = 0
+  set({ queue: queueReducer(snapshot.queue, { type: 'clear' }), playing: false, positionSec: 0, durationSec: 0, error: undefined })
+}
+
 function apply(action: QueueAction): void {
   set({ queue: queueReducer(snapshot.queue, action) })
   syncAudio()
@@ -133,6 +141,27 @@ function installGuards(): void {
     obs.observe(root, { attributes: true, attributeFilter: ['data-has-player-open'] })
     teardown.push(() => obs.disconnect())
   }
+  // Vilken <video> som helst som spelar MED LJUD tar över (trailers i
+  // toppbilden är ljudlösa tills användaren slår på ljudet). Media-händelser
+  // bubblar inte, så de fångas på vägen ner.
+  if (typeof document !== 'undefined') {
+    const onMedia = (e: Event) => {
+      const v = e.target
+      if (!(v instanceof HTMLVideoElement)) return
+      if (v.muted || v.volume === 0) return
+      if (e.type === 'volumechange' && v.paused) return
+      musicPlayer.pause()
+    }
+    document.addEventListener('play', onMedia, true)
+    document.addEventListener('volumechange', onMedia, true)
+    teardown.push(() => {
+      document.removeEventListener('play', onMedia, true)
+      document.removeEventListener('volumechange', onMedia, true)
+    })
+  }
+  // Byts profil spelar inte den förra profilens kö vidare: källorna och
+  // inloggningarna är profilens.
+  teardown.push(onProfileChanged(() => stopAndClear()))
   teardown.push(installMediaControls({
     toggle: () => musicPlayer.toggle(),
     pause: () => musicPlayer.pause(),

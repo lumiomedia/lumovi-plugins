@@ -28,8 +28,6 @@ export type QueueAction =
 
 export const EMPTY_QUEUE: QueueState = { current: null, upNext: [], history: [], shuffle: false, repeat: 'off' }
 
-const HISTORY_CAP = 200
-
 function shuffled<T>(list: T[], rng: () => number): T[] {
   const out = [...list]
   for (let i = out.length - 1; i > 0; i--) {
@@ -41,7 +39,10 @@ function shuffled<T>(list: T[], rng: () => number): T[] {
 
 /** Gå vidare ett steg. `wrap` = Upprepa alla får börja om när kön är slut. */
 function advance(s: QueueState, wrap: boolean): QueueState {
-  const history = s.current ? [...s.history, s.current].slice(-HISTORY_CAP) : s.history
+  // Ingen gräns: Upprepa alla börjar om med HELA historiken, så en spellista
+  // på 500 låtar loopar alla 500. Historiken är bara referenser till låtar
+  // som redan finns i listan användaren valde.
+  const history = s.current ? [...s.history, s.current] : s.history
   if (s.upNext.length > 0) return { ...s, current: s.upNext[0], upNext: s.upNext.slice(1), history }
   if (wrap && history.length > 0) return { ...s, current: history[0], upNext: history.slice(1), history: [] }
   return { ...s, current: null, upNext: [], history }

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
+import { getScopedStorageItem, onProfileChanged, setScopedStorageItem } from '@/lib/plugin-sdk'
 
 /** "Fortsätt lyssna": de tre senast spelade albumen/spellistorna, per profil. */
 export interface RecentItem {
@@ -39,7 +39,9 @@ export function rememberPlayed(item: RecentItem): void {
 
 function subscribe(cb: () => void): () => void {
   listeners.add(cb)
-  return () => { listeners.delete(cb) }
+  // Historiken är profilens: läs om när profilen byts.
+  const offProfile = onProfileChanged(cb)
+  return () => { listeners.delete(cb); offProfile() }
 }
 
 export function useRecent(): RecentItem[] {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
+import { getScopedStorageItem, onProfileChanged, setScopedStorageItem } from '@/lib/plugin-sdk'
 import type { MusicSource } from '../model'
 import { createSubsonicClient, type SubsonicClient } from './subsonic'
 
@@ -58,9 +58,11 @@ export function removeSource(id: string): void {
   write(listSources().filter((s) => s.id !== id))
 }
 
+/** Ändrade källor — också när profilen byts (lagringen är profilens). */
 export function onSourcesChanged(cb: () => void): () => void {
   listeners.add(cb)
-  return () => { listeners.delete(cb) }
+  const offProfile = onProfileChanged(() => { clients.clear(); cb() })
+  return () => { listeners.delete(cb); offProfile() }
 }
 
 export function useSources(): MusicSource[] {

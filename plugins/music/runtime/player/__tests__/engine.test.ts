@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __fireProfileChanged, __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource } from '../../sources/source-store'
 import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest, _setAudioFactoryForTest } from '../engine'
 import type { Track } from '../../model'
@@ -168,5 +168,41 @@ describe('music engine', () => {
     musicPlayer.play([{ ...t('1'), sourceId: 'gone' }, t('2')], 0)
     await flush()
     expect(getPlayerSnapshot().queue.current?.id).toBe('2')
+  })
+
+  it('switching profile stops the music and clears the queue', async () => {
+    musicPlayer.play([t('1'), t('2')], 0)
+    await flush()
+    __fireProfileChanged()
+    await flush()
+    expect(audio.pause).toHaveBeenCalled()
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(getPlayerSnapshot().queue.upNext).toEqual([])
+    expect(getPlayerSnapshot().queue.history).toEqual([])
+    expect(audio.src).toBe('')
+  })
+
+  it('any video playing with sound pauses the music; a muted one does not', async () => {
+    musicPlayer.play([t('1')], 0)
+    await flush()
+    const muted = document.createElement('video')
+    muted.muted = true
+    document.body.appendChild(muted)
+    muted.dispatchEvent(new Event('play'))
+    expect(audio.pause).not.toHaveBeenCalled()
+    // Trailern får ljud medan den spelar.
+    Object.defineProperty(muted, 'paused', { value: false, configurable: true })
+    muted.muted = false
+    muted.dispatchEvent(new Event('volumechange'))
+    expect(audio.pause).toHaveBeenCalledTimes(1)
+    muted.remove()
+
+    musicPlayer.toggle()
+    await flush()
+    const loud = document.createElement('video')
+    document.body.appendChild(loud)
+    loud.dispatchEvent(new Event('play'))
+    expect(audio.pause).toHaveBeenCalledTimes(2)
+    loud.remove()
   })
 })

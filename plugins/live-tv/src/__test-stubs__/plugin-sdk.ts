@@ -224,6 +224,13 @@ export function getScopedStorageItem(key: string): string | null { return scoped
 export function setScopedStorageItem(key: string, value: string): void { scopedStore.set(key, value) }
 export function removeScopedStorageItem(key: string): void { scopedStore.delete(key) }
 export function __resetScopedStorage(): void { scopedStore.clear() }
+// Profilbyte: testerna avfyrar det med __fireProfileChanged().
+const profileListeners = new Set<() => void>()
+export function onProfileChanged(listener: () => void): () => void {
+  profileListeners.add(listener)
+  return () => { profileListeners.delete(listener) }
+}
+export function __fireProfileChanged(): void { for (const l of [...profileListeners]) l() }
 
 export function useLang() {
   return {

@@ -84,4 +84,13 @@ describe('queueReducer', () => {
   it('clear empties everything', () => {
     expect(queueReducer(play(1), { type: 'clear' })).toMatchObject({ current: null, upNext: [], history: [] })
   })
+
+  it('repeat all loops the whole list, even past 200 tracks', () => {
+    const tracks = Array.from({ length: 250 }, (_, i) => ({ id: String(i), sourceId: 's', title: `T${i}`, artist: 'A', album: 'B' }))
+    let s = queueReducer({ ...EMPTY_QUEUE, repeat: 'all' }, { type: 'playList', tracks, index: 0 })
+    for (let i = 0; i < 250; i++) s = queueReducer(s, { type: 'ended' })
+    expect(s.current?.id).toBe('0')
+    expect(s.upNext).toHaveLength(249)
+    expect(s.upNext[248].id).toBe('249')
+  })
 })
