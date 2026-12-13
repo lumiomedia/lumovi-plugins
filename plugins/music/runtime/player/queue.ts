@@ -1,0 +1,95 @@
+import type { Track } from '../model'
+
+export type Repeat = 'off' | 'all' | 'one'
+
+export interface QueueState {
+  current: Track | null
+  upNext: Track[]
+  /** Spelade låtar, äldst först. */
+  history: Track[]
+  shuffle: boolean
+  repeat: Repeat
+  /** "från Kvällsljus" i Spelas nu. */
+  contextLabel?: string
+}
+
+export type QueueAction =
+  | { type: 'playList'; tracks: Track[]; index: number; contextLabel?: string }
+  | { type: 'playNext'; track: Track }
+  | { type: 'enqueue'; track: Track }
+  | { type: 'next' }
+  | { type: 'prev' }
+  | { type: 'ended' }
+  | { type: 'move'; index: number; delta: -1 | 1 }
+  | { type: 'remove'; index: number }
+  | { type: 'toggleShuffle' }
+  | { type: 'cycleRepeat' }
+  | { type: 'clear' }
+
+export const EMPTY_QUEUE: QueueState = { current: null, upNext: [], history: [], shuffle: false, repeat: 'off' }
+
+const HISTORY_CAP = 200
+
+function shuffled<T>(list: T[], rng: () => number): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** Gå vidare ett steg. `wrap` = Upprepa alla får börja om när kön är slut. */
+function advance(s: QueueState, wrap: boolean): QueueState {
+  const history = s.current ? [...s.history, s.current].slice(-HISTORY_CAP) : s.history
+  if (s.upNext.length > 0) return { ...s, current: s.upNext[0], upNext: s.upNext.slice(1), history }
+  if (wrap && history.length > 0) return { ...s, current: history[0], upNext: history.slice(1), history: [] }
+  return { ...s, current: null, upNext: [], history }
+}
+
+export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = Math.random): QueueState {
+  switch (a.type) {
+    case 'playList': {
+      const index = Math.min(Math.max(0, a.index), Math.max(0, a.tracks.length - 1))
+      const current = a.tracks[index] ?? null
+      const rest = a.tracks.slice(index + 1)
+      return {
+        ...s,
+        current,
+        upNext: s.shuffle ? shuffled(rest, rng) : rest,
+        history: a.tracks.slice(0, index),
+        contextLabel: a.contextLabel,
+      }
+    }
+    case 'playNext':
+      return s.current ? { ...s, upNext: [a.track, ...s.upNext] } : { ...s, current: a.track }
+    case 'enqueue':
+      return s.current ? { ...s, upNext: [...s.upNext, a.track] } : { ...s, current: a.track }
+    case 'next':
+      return advance(s, s.repeat !== 'off')
+    case 'ended':
+      // Upprepa en: samma låt igen — motorn spolar till början.
+      return s.repeat === 'one' && s.current ? s : advance(s, s.repeat === 'all')
+    case 'prev': {
+      if (s.history.length === 0) return s
+      const prev = s.history[s.history.length - 1]
+      return { ...s, current: prev, history: s.history.slice(0, -1), upNext: s.current ? [s.current, ...s.upNext] : s.upNext }
+    }
+    case 'move': {
+      const to = a.index + a.delta
+      if (a.index < 0 || a.index >= s.upNext.length || to < 0 || to >= s.upNext.length) return s
+      const upNext = [...s.upNext]
+      ;[upNext[a.index], upNext[to]] = [upNext[to], upNext[a.index]]
+      return { ...s, upNext }
+    }
+    case 'remove':
+      if (a.index < 0 || a.index >= s.upNext.length) return s
+      return { ...s, upNext: s.upNext.filter((_, i) => i !== a.index) }
+    case 'toggleShuffle':
+      return { ...s, shuffle: !s.shuffle, upNext: s.shuffle ? s.upNext : shuffled(s.upNext, rng) }
+    case 'cycleRepeat':
+      return { ...s, repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }
+    case 'clear':
+      return { ...s, current: null, upNext: [], history: [], contextLabel: undefined }
+  }
+}

@@ -1,0 +1,199 @@
+import { useSyncExternalStore } from 'react'
+import { listSources, clientFor } from '../sources/source-store'
+import type { Track } from '../model'
+import { EMPTY_QUEUE, queueReducer, type QueueAction, type QueueState } from './queue'
+import { installMediaControls } from './media-controls'
+
+/**
+ * Musikens enda ljudelement, på modulnivå: det överlever att sidan avmonteras,
+ * så musiken spelar vidare när man går till Live TV eller hem. Sidan och
+ * mini-spelaren läser tillståndet via `useMusicPlayer`.
+ */
+export interface PlayerSnapshot {
+  queue: QueueState
+  playing: boolean
+  positionSec: number
+  durationSec: number
+  /** Engelska, utan adresser eller hemligheter. */
+  error?: string
+}
+
+const MAX_ERRORS_IN_A_ROW = 3
+const RESTART_THRESHOLD_SEC = 3
+
+let snapshot: PlayerSnapshot = { queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0 }
+const listeners = new Set<() => void>()
+let audio: HTMLAudioElement | null = null
+let audioFactory: () => HTMLAudioElement = () => new Audio()
+let loadedId: string | null = null
+let errorsInARow = 0
+let teardown: Array<() => void> = []
+
+function set(patch: Partial<PlayerSnapshot>): void {
+  snapshot = { ...snapshot, ...patch }
+  for (const l of listeners) l()
+}
+
+function streamFor(track: Track): string | null {
+  const src = listSources().find((s) => s.id === track.sourceId)
+  return src ? clientFor(src).streamUrl(track.id) : null
+}
+
+export function coverFor(track: Track | null, size: number): string | null {
+  if (!track?.coverId) return null
+  const src = listSources().find((s) => s.id === track.sourceId)
+  return src ? clientFor(src).coverUrl(track.coverId, size) : null
+}
+
+function el(): HTMLAudioElement {
+  if (audio) return audio
+  const a = audioFactory()
+  a.preload = 'auto'
+  a.addEventListener('playing', () => { errorsInARow = 0; set({ playing: true, error: undefined }) })
+  a.addEventListener('pause', () => set({ playing: false }))
+  a.addEventListener('timeupdate', () => set({ positionSec: a.currentTime || 0 }))
+  a.addEventListener('durationchange', () => set({ durationSec: Number.isFinite(a.duration) ? a.duration : 0 }))
+  a.addEventListener('ended', () => {
+    if (snapshot.queue.repeat === 'one' && snapshot.queue.current) {
+      a.currentTime = 0
+      void safePlay()
+      return
+    }
+    apply({ type: 'ended' })
+  })
+  a.addEventListener('error', () => { if (a.src) failCurrent() })
+  audio = a
+  installGuards()
+  return a
+}
+
+async function safePlay(): Promise<void> {
+  try { await el().play() } catch { /* autoplay-spärr eller avbrutet byte — 'error' tar riktiga fel */ }
+}
+
+function failCurrent(): void {
+  errorsInARow += 1
+  if (errorsInARow >= MAX_ERRORS_IN_A_ROW) {
+    errorsInARow = 0
+    stopAudio()
+    set({ playing: false, error: 'Could not play the music. Check the source in Sources.' })
+    return
+  }
+  apply({ type: 'next' })
+}
+
+function stopAudio(): void {
+  const a = el()
+  a.pause()
+  a.removeAttribute('src')
+  a.load()
+  loadedId = null
+}
+
+/** Ladda om bara när den aktuella låten bytts. */
+function syncAudio(): void {
+  const current = snapshot.queue.current
+  if (!current) {
+    if (loadedId) stopAudio()
+    set({ playing: false, positionSec: 0, durationSec: 0 })
+    return
+  }
+  if (current.id === loadedId) return
+  const url = streamFor(current)
+  if (!url) { failCurrent(); return }
+  const a = el()
+  loadedId = current.id
+  a.src = url
+  a.currentTime = 0
+  set({ positionSec: 0, durationSec: current.durationSec ?? 0 })
+  void safePlay()
+}
+
+function apply(action: QueueAction): void {
+  set({ queue: queueReducer(snapshot.queue, action) })
+  syncAudio()
+}
+
+function installGuards(): void {
+  if (typeof window === 'undefined') return
+  // En video (kärnans spelare, Live TV, mpv) tar över ljudet: musiken pausas.
+  const onPlayerOpen = (e: Event) => { if ((e as CustomEvent<{ open?: boolean }>).detail?.open) musicPlayer.pause() }
+  window.addEventListener('lumio-player-open', onPlayerOpen)
+  teardown.push(() => window.removeEventListener('lumio-player-open', onPlayerOpen))
+  if (typeof MutationObserver !== 'undefined') {
+    const root = document.documentElement
+    const obs = new MutationObserver(() => { if (root.hasAttribute('data-has-player-open')) musicPlayer.pause() })
+    obs.observe(root, { attributes: true, attributeFilter: ['data-has-player-open'] })
+    teardown.push(() => obs.disconnect())
+  }
+  teardown.push(installMediaControls({
+    toggle: () => musicPlayer.toggle(),
+    pause: () => musicPlayer.pause(),
+    next: () => musicPlayer.next(),
+    prev: () => musicPlayer.prev(),
+    seek: (sec) => musicPlayer.seek(sec),
+    getSnapshot: getPlayerSnapshot,
+    onChanged: onPlayerChanged,
+    coverFor,
+  }))
+}
+
+export const musicPlayer = {
+  play(tracks: Track[], index: number, contextLabel?: string): void {
+    if (tracks.length === 0) return
+    errorsInARow = 0
+    loadedId = null
+    set({ error: undefined })
+    el()
+    apply({ type: 'playList', tracks, index, contextLabel })
+  },
+  toggle(): void {
+    if (!snapshot.queue.current) return
+    const a = el()
+    if (a.paused) void safePlay()
+    else a.pause()
+  },
+  pause(): void {
+    if (audio && !audio.paused) audio.pause()
+  },
+  next(): void { apply({ type: 'next' }) },
+  prev(): void {
+    const a = el()
+    if ((a.currentTime || 0) > RESTART_THRESHOLD_SEC || snapshot.queue.history.length === 0) {
+      a.currentTime = 0
+      set({ positionSec: 0 })
+      return
+    }
+    apply({ type: 'prev' })
+  },
+  seek(sec: number): void {
+    const a = el()
+    a.currentTime = Math.max(0, sec)
+    set({ positionSec: a.currentTime })
+  },
+  dispatch(action: QueueAction): void { apply(action) },
+}
+
+export type MusicPlayer = typeof musicPlayer
+
+export function getPlayerSnapshot(): PlayerSnapshot { return snapshot }
+
+export function onPlayerChanged(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => { listeners.delete(cb) }
+}
+
+export function useMusicPlayer(): PlayerSnapshot {
+  return useSyncExternalStore(onPlayerChanged, getPlayerSnapshot, getPlayerSnapshot)
+}
+
+export function _setAudioFactoryForTest(f: () => HTMLAudioElement): void { audioFactory = f }
+
+export function _resetPlayerForTest(): void {
+  for (const off of teardown) off()
+  teardown = []
+  audio = null
+  loadedId = null
+  errorsInARow = 0
+  snapshot = { queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0 }
+}
