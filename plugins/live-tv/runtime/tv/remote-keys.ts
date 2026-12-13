@@ -23,7 +23,14 @@ export const REMOTE_ACTIONS: readonly RemoteAction[] = [
   'playPause', 'channelUp', 'channelDown', 'search', 'voiceSearch', 'favourites', 'sport', 'home',
 ]
 
-export interface RemoteBinding { key: string; short: RemoteAction; long: RemoteAction }
+/**
+ * `double` (dubbeltryck, 2026-12-13) finns bara när en åtgärd är vald: då
+ * väntar kort tryck `REMOTE_DOUBLE_MS` på ett andra tryck. Pilar och
+ * mediaknappar har ingen.
+ */
+export interface RemoteBinding { key: string; short: RemoteAction; long: RemoteAction; double?: RemoteAction }
+/** Hur länge ett kort tryck väntar på ett andra innan det körs (bara knappar med dubbeltryck). */
+export const REMOTE_DOUBLE_MS = 350
 
 export const DPAD_REMOTE_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 export const MEDIA_REMOTE_KEYS: readonly string[] = ['media:rewind', 'media:fastforward', 'media:next', 'media:previous']
@@ -74,9 +81,10 @@ const isAction = (value: unknown): value is RemoteAction => typeof value === 'st
 const MAX_LEARNED = 20
 
 function normalise(b: RemoteBinding): RemoteBinding {
-  if (DPAD_REMOTE_KEYS.includes(b.key)) return { ...b, short: 'none' }
-  if (MEDIA_REMOTE_KEYS.includes(b.key)) return { ...b, long: 'none' }
-  return b
+  const { double, ...rest } = b
+  if (DPAD_REMOTE_KEYS.includes(b.key)) return { ...rest, short: 'none' }
+  if (MEDIA_REMOTE_KEYS.includes(b.key)) return { ...rest, long: 'none' }
+  return double && double !== 'none' ? { ...rest, double } : rest
 }
 
 /** Förvalen i fast ordning (sparade val ovanpå), sedan giltiga inlärda knappar. */
@@ -85,9 +93,9 @@ export function sanitizeRemoteBindings(raw: unknown): RemoteBinding[] {
   const learned: RemoteBinding[] = []
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (!entry || typeof entry !== 'object') continue
-    const e = entry as { key?: unknown; short?: unknown; long?: unknown }
+    const e = entry as { key?: unknown; short?: unknown; long?: unknown; double?: unknown }
     if (typeof e.key !== 'string' || !e.key || stored.has(e.key)) continue
-    const b = { key: e.key, short: isAction(e.short) ? e.short : 'none', long: isAction(e.long) ? e.long : 'none' } satisfies RemoteBinding
+    const b: RemoteBinding = normalise({ key: e.key, short: isAction(e.short) ? e.short : 'none', long: isAction(e.long) ? e.long : 'none', ...(isAction(e.double) ? { double: e.double } : {}) })
     stored.set(e.key, b)
     if (!PRESET_REMOTE_KEYS.includes(e.key) && !isReservedRemoteKey(e.key) && learned.length < MAX_LEARNED) learned.push(b)
   }
@@ -95,7 +103,7 @@ export function sanitizeRemoteBindings(raw: unknown): RemoteBinding[] {
   return [...presets, ...learned]
 }
 
-export function setRemoteBinding(list: readonly RemoteBinding[], key: string, slot: 'short' | 'long', action: RemoteAction): RemoteBinding[] {
+export function setRemoteBinding(list: readonly RemoteBinding[], key: string, slot: 'short' | 'long' | 'double', action: RemoteAction): RemoteBinding[] {
   return list.map((b) => (b.key === key ? normalise({ ...b, [slot]: action }) : b))
 }
 
@@ -119,9 +127,24 @@ export function removeLearnedKey(list: readonly RemoteBinding[], key: string): R
  * `passFirst` (pilarna): första trycket släpps igenom som navigering, bara
  * upprepningarna sväljs.
  */
-export function createRemoteHold({ holdMs, fire, now = () => Date.now() }: { holdMs: number; fire: (action: RemoteAction) => void; now?: () => number }) {
+export function createRemoteHold({ holdMs, doubleMs = REMOTE_DOUBLE_MS, fire, now = () => Date.now() }: { holdMs: number; doubleMs?: number; fire: (action: RemoteAction) => void; now?: () => number }) {
   let held: { key: string; binding: RemoteBinding; at: number; fired: boolean; timer: ReturnType<typeof setTimeout> | null } | null = null
-  const reset = () => { if (held?.timer) clearTimeout(held.timer); held = null }
+  /** Ett kort tryck som väntar på ett andra (knappar med dubbeltryck). */
+  let pending: { key: string; short: RemoteAction; timer: ReturnType<typeof setTimeout> } | null = null
+  const resetHeld = () => { if (held?.timer) clearTimeout(held.timer); held = null }
+  const flushPending = () => {
+    if (!pending) return
+    const { short, timer } = pending
+    clearTimeout(timer)
+    pending = null
+    if (short !== 'none') fire(short)
+  }
+  const reset = () => {
+    resetHeld()
+    if (pending) clearTimeout(pending.timer)
+    pending = null
+  }
+  const hasDouble = (key: string, binding: RemoteBinding) => !!binding.double && binding.double !== 'none' && !DPAD_REMOTE_KEYS.includes(key)
   const fireLong = () => {
     if (!held || held.fired) return
     held.fired = true
@@ -133,7 +156,21 @@ export function createRemoteHold({ holdMs, fire, now = () => Date.now() }: { hol
         if (!held.fired && now() - held.at >= holdMs) fireLong()
         return 'swallow'
       }
-      reset()
+      resetHeld()
+      // Andra trycket inom fönstret: dubbelåtgärden i stället för den korta.
+      if (pending && pending.key === key && hasDouble(key, binding)) {
+        clearTimeout(pending.timer)
+        pending = null
+        fire(binding.double!)
+        held = { key, binding, at: now(), fired: true, timer: null }
+        return 'swallow'
+      }
+      flushPending()
+      if (hasDouble(key, binding) && binding.long === 'none') {
+        // Kort tryck avgörs vid släppet (`up`), som då väntar på ett andra.
+        held = { key, binding, at: now(), fired: false, timer: null }
+        return 'swallow'
+      }
       if (binding.long === 'none') {
         if (binding.short === 'none' || opts?.passFirst) return 'pass'
         // Knappen räknas som nere till släppet: en hållen knapp (upprepade
@@ -150,8 +187,14 @@ export function createRemoteHold({ holdMs, fire, now = () => Date.now() }: { hol
     up(key: string): boolean {
       if (!held || held.key !== key) return false
       const { fired, binding } = held
-      reset()
-      if (!fired && binding.short !== 'none' && !DPAD_REMOTE_KEYS.includes(key)) fire(binding.short)
+      resetHeld()
+      if (fired || DPAD_REMOTE_KEYS.includes(key)) return true
+      if (hasDouble(key, binding)) {
+        const short = binding.short
+        pending = { key, short, timer: setTimeout(() => { if (pending?.key === key) { pending = null; if (short !== 'none') fire(short) } }, doubleMs) }
+        return true
+      }
+      if (binding.short !== 'none') fire(binding.short)
       return true
     },
     reset,

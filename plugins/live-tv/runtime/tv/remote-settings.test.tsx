@@ -21,6 +21,11 @@ describe('Fjärrkontroll-fliken', () => {
     expect(screen.getByTestId('remote-key-media:next')).toHaveTextContent('Next channel')
   })
 
+  it('raden visar dubbeltrycket när ett är valt', () => {
+    render(<RemoteTab bindings={setRemoteBinding(DEFAULT_REMOTE_BINDINGS, 'ColorF0Red', 'double', 'search')} nav={nav} tt={tt} />)
+    expect(screen.getByTestId('remote-key-ColorF0Red')).toHaveTextContent('Double press: Search')
+    expect(screen.getByTestId('remote-key-Info')).not.toHaveTextContent('Double press')
+  })
   it('Lägg till en knapp: nästa okända knapp sparas som en ny rad; reserverade avvisas', () => {
     render(<RemoteTab bindings={DEFAULT_REMOTE_BINDINGS} nav={nav} tt={tt} />)
     fireEvent.keyDown(screen.getByTestId('remote-add'), { key: 'Enter' })

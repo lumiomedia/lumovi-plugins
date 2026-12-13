@@ -45,13 +45,14 @@ export function RemoteTab({ bindings, nav, tt }: { bindings: RemoteBinding[]; na
   const save = (next: RemoteBinding[]) => setTvSettings({ remoteKeys: next })
   const rowEl = (key: string) => document.querySelector<HTMLElement>(`[data-testid="remote-key-${CSS.escape(key)}"]`)
 
-  const pickAction = (b: RemoteBinding, slot: 'short' | 'long', element: HTMLElement) => {
+  const slotLabel = (slot: 'short' | 'long' | 'double') => (slot === 'short' ? tt('remotePress') : slot === 'long' ? tt('remoteHold') : tt('remoteDouble'))
+  const pickAction = (b: RemoteBinding, slot: 'short' | 'long' | 'double', element: HTMLElement) => {
     setMenu({
-      title: `${remoteKeyLabel(b.key, tt)} · ${slot === 'short' ? tt('remotePress') : tt('remoteHold')}`,
+      title: `${remoteKeyLabel(b.key, tt)} · ${slotLabel(slot)}`,
       element,
       actions: REMOTE_ACTIONS.map((a) => ({
         key: a,
-        label: `${b[slot] === a ? '✓ ' : ''}${actionLabel(a, tt)}`,
+        label: `${(b[slot] ?? 'none') === a ? '✓ ' : ''}${actionLabel(a, tt)}`,
         run: () => save(setRemoteBinding(bindings, b.key, slot, a)),
       })),
     })
@@ -62,6 +63,7 @@ export function RemoteTab({ bindings, nav, tt }: { bindings: RemoteBinding[]; na
     const actions = [
       ...(dpad ? [] : [{ key: 'short', label: `${tt('remotePress')}: ${actionLabel(b.short, tt)}`, run: () => window.setTimeout(() => pickAction(b, 'short', element), 0) }]),
       ...(media ? [] : [{ key: 'long', label: `${tt('remoteHold')}: ${actionLabel(b.long, tt)}`, run: () => window.setTimeout(() => pickAction(b, 'long', element), 0) }]),
+      ...(dpad || media ? [] : [{ key: 'double', label: `${tt('remoteDouble')}: ${actionLabel(b.double ?? 'none', tt)}`, run: () => window.setTimeout(() => pickAction(b, 'double', element), 0) }]),
       ...(PRESET_REMOTE_KEYS.includes(b.key) ? [] : [{ key: 'remove', label: tt('remoteRemove'), run: () => save(removeLearnedKey(bindings, b.key)) }]),
     ]
     // En knapp med bara ett val (pilar, mediaknappar) går direkt till åtgärderna.
@@ -73,6 +75,7 @@ export function RemoteTab({ bindings, nav, tt }: { bindings: RemoteBinding[]; na
     const parts: string[] = []
     if (!DPAD_REMOTE_KEYS.includes(b.key)) parts.push(actionLabel(b.short, tt))
     if (!MEDIA_REMOTE_KEYS.includes(b.key) && (b.long !== 'none' || DPAD_REMOTE_KEYS.includes(b.key))) parts.push(`${tt('remoteHold')}: ${actionLabel(b.long, tt)}`)
+    if (b.double && b.double !== 'none') parts.push(`${tt('remoteDouble')}: ${actionLabel(b.double, tt)}`)
     return parts.join(' · ')
   }
 
@@ -94,7 +97,7 @@ export function RemoteTab({ bindings, nav, tt }: { bindings: RemoteBinding[]; na
           key={b.key}
           testId={`remote-key-${b.key}`}
           label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: dp(12) }}>{KEY_DOT[b.key] ? <span style={{ width: dp(18), height: dp(18), borderRadius: 999, background: KEY_DOT[b.key] }} /> : null}{remoteKeyLabel(b.key, tt)}</span>}
-          right={<span style={{ color: b.short === 'none' && b.long === 'none' ? TV.muted : TV.text }}>{summary(b)}</span>}
+          right={<span style={{ color: b.short === 'none' && b.long === 'none' && !b.double ? TV.muted : TV.text }}>{summary(b)}</span>}
           onOk={() => { const el = rowEl(b.key); if (el) open(b, el) }}
         />
       ))}

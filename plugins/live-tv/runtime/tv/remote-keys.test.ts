@@ -142,3 +142,58 @@ describe('håll-detektering', () => {
     vi.useRealTimers()
   })
 })
+
+describe('dubbeltryck', () => {
+  const setup = () => {
+    vi.useFakeTimers()
+    const fire = vi.fn()
+    const hold = createRemoteHold({ holdMs: 650, doubleMs: 350, fire })
+    return { hold, fire }
+  }
+  const red: RemoteBinding = { key: 'ColorF0Red', short: 'guide', long: 'none', double: 'search' }
+  const tap = (hold: ReturnType<typeof createRemoteHold>, b: RemoteBinding) => { hold.down(b.key, b); hold.up(b.key) }
+
+  it('två tryck inom fönstret kör dubbelåtgärden och INTE den korta', () => {
+    const { hold, fire } = setup()
+    tap(hold, red)
+    expect(fire).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(200)
+    tap(hold, red)
+    vi.advanceTimersByTime(1000)
+    expect(fire.mock.calls).toEqual([['search']])
+    vi.useRealTimers()
+  })
+  it('ett tryck kör den korta åtgärden när fönstret gått ut', () => {
+    const { hold, fire } = setup()
+    tap(hold, red)
+    vi.advanceTimersByTime(349)
+    expect(fire).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(fire.mock.calls).toEqual([['guide']])
+    vi.useRealTimers()
+  })
+  it('en annan knapp inom fönstret kör först den väntande korta åtgärden', () => {
+    const { hold, fire } = setup()
+    tap(hold, red)
+    hold.down('ColorF1Green', { key: 'ColorF1Green', short: 'multiview', long: 'none' })
+    expect(fire.mock.calls).toEqual([['guide'], ['multiview']])
+    vi.useRealTimers()
+  })
+  it('utan dubbelåtgärd körs korta trycket direkt som förut', () => {
+    const { hold, fire } = setup()
+    hold.down('ColorF0Red', { key: 'ColorF0Red', short: 'guide', long: 'none' })
+    expect(fire.mock.calls).toEqual([['guide']])
+    vi.useRealTimers()
+  })
+  it('sparad dubbelåtgärd överlever sanering; pilar och mediaknappar får ingen', () => {
+    const list = sanitizeRemoteBindings([
+      { key: 'ColorF0Red', short: 'guide', long: 'none', double: 'search' },
+      { key: 'ArrowUp', short: 'none', long: 'none', double: 'search' },
+      { key: 'media:next', short: 'channelUp', long: 'none', double: 'search' },
+    ])
+    expect(find(list, 'ColorF0Red').double).toBe('search')
+    expect(find(list, 'ArrowUp').double).toBeUndefined()
+    expect(find(list, 'media:next').double).toBeUndefined()
+    expect(find(setRemoteBinding(list, 'ColorF0Red', 'double', 'none'), 'ColorF0Red').double).toBeUndefined()
+  })
+})
