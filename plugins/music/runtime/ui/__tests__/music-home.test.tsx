@@ -5,6 +5,9 @@ import { saveSource, _setClientFactoryForTest } from '../../sources/source-store
 import { SourceError } from '../../model'
 import { MusicHome } from '../music-home'
 import { fakeClient } from './fake-client'
+import { rememberPlayed } from '../recent'
+import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
+import { useFakeAudio } from './player-fixture'
 
 const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', password: 'p' }
 
@@ -78,5 +81,35 @@ describe('MusicHome', () => {
     await waitFor(() => expect(screen.getByText('Hamnljus')).toBeTruthy())
     expect(search).toHaveBeenCalledWith('hamn', expect.any(Number))
     vi.useRealTimers()
+  })
+})
+
+describe('Continue listening card', () => {
+  afterEach(() => _resetPlayerForTest())
+  const seed = () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    useFakeAudio()
+    rememberPlayed({ kind: 'album', id: 'a1', sourceId: 'src-1', title: 'Kvällsljus', subtitle: 'Lina Holm' })
+  }
+
+  it('clicking the play button plays without opening the album', async () => {
+    seed()
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    fireEvent.click(await screen.findByTestId('music-continue-play-a1'))
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+    expect(n.openAlbum).not.toHaveBeenCalled()
+  })
+
+  it('Enter on the play button plays without opening the album', async () => {
+    seed()
+    const n = nav()
+    render(<MusicHome platform="tv" {...n} />)
+    const btn = await screen.findByTestId('music-continue-play-a1')
+    fireEvent.keyDown(btn, { key: 'Enter' })
+    fireEvent.keyUp(btn, { key: 'Enter' })
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+    expect(n.openAlbum).not.toHaveBeenCalled()
   })
 })

@@ -3,12 +3,13 @@ import { SourceError, type Album, type MusicSource, type Playlist, type Track } 
 
 const API_VERSION = '1.16.1'
 const CLIENT = 'lumovi'
+const REQUEST_TIMEOUT_MS = 10_000
 
 type Json = Record<string, unknown>
 
 export interface SubsonicDeps {
   fetch?: typeof fetch
-  /** Saltet byts per anrop; testerna låser det. */
+  /** Saltet byts per API-anrop (medieadresser: ett per klient); testerna låser det. */
   salt?: () => string
 }
 
@@ -40,8 +41,12 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
   const salt = deps.salt ?? randomSalt
   const base = src.url.trim().replace(/\/+$/, '')
 
-  function url(method: string, params: Record<string, string | number> = {}): string {
-    const s = salt()
+  // Ström- och omslagsadresser får ETT salt per klient: samma låt/omslag ger
+  // samma adress, så <img> inte laddar om vid varje rendering och webbläsarens
+  // cache träffar. Subsonic tillåter att saltet återanvänds.
+  const mediaSalt = salt()
+
+  function url(method: string, params: Record<string, string | number> = {}, s: string = salt()): string {
     const q = new URLSearchParams({ u: src.user, t: md5(src.password + s), s, v: API_VERSION, c: CLIENT, f: 'json' })
     for (const [k, v] of Object.entries(params)) q.set(k, String(v))
     return `${base}/rest/${method}?${q.toString()}`
@@ -49,10 +54,15 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
 
   async function call(method: string, params?: Record<string, string | number>): Promise<Json> {
     let res: Response
+    // En adress som aldrig svarar ska inte lämna "Laddar…" i en minut.
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS)
     try {
-      res = await doFetch(url(method, params))
+      res = await doFetch(url(method, params), { signal: abort.signal })
     } catch {
       throw new SourceError('unreachable', 'Could not reach the music server')
+    } finally {
+      clearTimeout(timer)
     }
     if (res.status === 401 || res.status === 403) throw new SourceError('auth', 'The music server rejected the login')
     if (!res.ok) throw new SourceError('server', `The music server answered with status ${res.status}`)
@@ -134,7 +144,7 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
       const r = ((await call('search3', { query, albumCount: size, songCount: size, artistCount: 0 })).searchResult3 ?? {}) as Json
       return { albums: list(r.album).map((a) => clean(toAlbum(a))), tracks: list(r.song).map((t) => clean(toTrack(t))) }
     },
-    streamUrl: (trackId) => url('stream', { id: trackId }),
-    coverUrl: (coverId, size) => url('getCoverArt', { id: coverId, size }),
+    streamUrl: (trackId) => url('stream', { id: trackId }, mediaSalt),
+    coverUrl: (coverId, size) => url('getCoverArt', { id: coverId, size }, mediaSalt),
   }
 }

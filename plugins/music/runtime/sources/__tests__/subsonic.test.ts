@@ -136,4 +136,29 @@ describe('subsonic client', () => {
     await c.ping()
     expect(calledUrl(fetch).pathname).toBe('/navidrome/rest/ping')
   })
+
+  it('media urls are stable for the same item (real random salt)', () => {
+    const c = createSubsonicClient(SRC, { fetch: vi.fn() as unknown as typeof globalThis.fetch })
+    expect(c.coverUrl('al-1', 100)).toBe(c.coverUrl('al-1', 100))
+    expect(c.streamUrl('t1')).toBe(c.streamUrl('t1'))
+    const u = new URL(c.coverUrl('al-1', 100))
+    expect(u.searchParams.get('t')).toBe(md5(SRC.password + u.searchParams.get('s')))
+  })
+
+  it('a server that never answers times out as unreachable', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetch = vi.fn((_u: string, init?: RequestInit) => new Promise((_r, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      })) as unknown as typeof globalThis.fetch
+      const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+      const p = c.ping().then(() => null, (e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(12_000)
+      const err = await p
+      expect(err).toBeInstanceOf(SourceError)
+      expect((err as SourceError).kind).toBe('unreachable')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

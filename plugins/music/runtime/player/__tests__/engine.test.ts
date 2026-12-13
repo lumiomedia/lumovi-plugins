@@ -77,8 +77,52 @@ describe('music engine', () => {
     await flush()
     const snap = getPlayerSnapshot()
     expect(snap.playing).toBe(false)
-    expect(snap.error).toBeTruthy()
-    expect(snap.error).not.toMatch(/nas\.local|t=|s=/)
+    expect(snap.error).toBe('playback')
+  })
+
+  it('after three errors, play retries the current track', async () => {
+    musicPlayer.play([t('1'), t('2'), t('3'), t('4')], 0)
+    await flush()
+    audio.play.mockImplementation(async () => { /* laddar aldrig */ })
+    for (let i = 0; i < 3; i++) { audio.dispatchEvent(new Event('error')); await flush() }
+    expect(audio.src).toBe('')
+    const calls = audio.play.mock.calls.length
+    musicPlayer.toggle()
+    await flush()
+    expect(audio.src).toContain('id=3')
+    expect(audio.play.mock.calls.length).toBe(calls + 1)
+    expect(getPlayerSnapshot().error).toBeUndefined()
+  })
+
+  it('a failing last track leaves an error instead of vanishing silently', async () => {
+    musicPlayer.play([t('1')], 0)
+    await flush()
+    audio.dispatchEvent(new Event('error'))
+    await flush()
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(getPlayerSnapshot().error).toBe('playback')
+  })
+
+  it('media keys are ignored while a video player is open', async () => {
+    musicPlayer.play([t('1'), t('2')], 0)
+    await flush()
+    document.documentElement.setAttribute('data-has-player-open', '1')
+    await flush()
+    audio.play.mockClear()
+    window.dispatchEvent(new CustomEvent('lumio-media-key', { detail: { action: 'playpause' } }))
+    window.dispatchEvent(new CustomEvent('lumio-media-key', { detail: { action: 'next' } }))
+    await flush()
+    expect(audio.play).not.toHaveBeenCalled()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    document.documentElement.removeAttribute('data-has-player-open')
+    window.dispatchEvent(new CustomEvent('lumio-player-open', { detail: { open: true } }))
+    window.dispatchEvent(new CustomEvent('lumio-media-key', { detail: { action: 'playpause' } }))
+    await flush()
+    expect(audio.play).not.toHaveBeenCalled()
+    window.dispatchEvent(new CustomEvent('lumio-player-open', { detail: { open: false } }))
+    window.dispatchEvent(new CustomEvent('lumio-media-key', { detail: { action: 'playpause' } }))
+    await flush()
+    expect(audio.play).toHaveBeenCalled()
   })
 
   it('prev after 3s restarts', async () => {

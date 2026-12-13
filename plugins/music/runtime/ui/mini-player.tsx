@@ -9,9 +9,9 @@ import { Cover, formatDuration, type Platform } from './cover'
  */
 export function MiniPlayer({ platform, onOpen }: { platform: Platform; onOpen(): void }) {
   const { mt } = useMusicText()
-  const { queue, playing, positionSec, durationSec } = useMusicPlayer()
+  const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
   const t = queue.current
-  if (!t) return null
+  if (!t) return error ? <PlaybackErrorNotice platform={platform} /> : null
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
   const playBtn = (size: number) => (
     <div {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-mini-toggle', 'aria-label': playing ? mt('pause') : mt('play') })}
@@ -33,6 +33,7 @@ export function MiniPlayer({ platform, onOpen }: { platform: Platform; onOpen():
         <div style={{ fontSize: big ? 14 : 13, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {t.artist}{big ? ` · ${formatDuration(positionSec)} / ${formatDuration(durationSec || t.durationSec)}` : ''}
         </div>
+        {error ? <div role="alert" style={{ fontSize: 13, color: '#e5a03a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mt('playbackError')}</div> : null}
       </div>
     </div>
   )
@@ -70,5 +71,25 @@ export function SkipIcon({ dir, size = 22 }: { dir: 'prev' | 'next'; size?: numb
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ transform: dir === 'prev' ? 'scaleX(-1)' : undefined }}>
       <path d="M6 5v14l9-7z" /><rect x="16" y="5" width="2.4" height="14" rx="1" />
     </svg>
+  )
+}
+
+/** Kön tog slut på ett fel: en rad som säger det, med en stängknapp. */
+function PlaybackErrorNotice({ platform }: { platform: Platform }) {
+  const { mt } = useMusicText()
+  const phone = platform === 'phone'
+  return (
+    <div data-testid="music-mini-error" style={{
+      ...(phone
+        ? { position: 'fixed' as const, left: 8, right: 8, bottom: 'calc(8px + max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)))', zIndex: 40, borderRadius: 14, background: 'rgba(38,39,45,0.98)' }
+        : platform === 'tv'
+          ? { width: 470, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}` }
+          : { position: 'sticky' as const, bottom: 16, margin: '0 40px 16px', borderRadius: 18, background: TV.glass, border: `1px solid ${TV.lineCard}`, zIndex: 20 }),
+      minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 18px',
+    }}>
+      <div role="alert" style={{ flex: 1, minWidth: 0, fontSize: phone ? 14 : 16, color: '#e5a03a' }}>{mt('playbackError')}</div>
+      <div {...station(() => musicPlayer.clearError(), undefined, { 'data-testid': 'music-mini-error-close', 'aria-label': mt('close') })}
+        style={{ width: 40, height: 40, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, fontSize: 20 }}>×</div>
+    </div>
   )
 }

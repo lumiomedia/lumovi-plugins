@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Profiler } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { MiniPlayer } from '../mini-player'
@@ -118,5 +119,52 @@ describe('layers on the page', () => {
     expect(screen.getByTestId('music-now-playing')).toBeTruthy()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+  })
+})
+
+describe('playback error', () => {
+  it('mini player shows a translated playback error', async () => {
+    const audio = useFakeAudio()
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    audio.dispatchEvent(new Event('error'))
+    await flush()
+    render(<MiniPlayer platform="desktop" onOpen={() => {}} />)
+    expect(screen.getByRole('alert').textContent).toBe('Couldn’t play the music. Check the source in Sources.')
+  })
+})
+
+describe('TV and performance', () => {
+  afterEach(() => __setTvModeForTests(false))
+
+  it('queue panel does not re-render on time updates', async () => {
+    const audio = useFakeAudio()
+    musicPlayer.play([track('1'), track('2'), track('3')], 0)
+    await flush()
+    let commits = 0
+    render(<Profiler id="q" onRender={() => { commits += 1 }}><QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} /></Profiler>)
+    const before = commits
+    for (let i = 1; i <= 5; i++) {
+      audio.currentTime = i
+      await act(async () => { audio.dispatchEvent(new Event('timeupdate')) })
+    }
+    expect(commits).toBe(before)
+  })
+
+  it('now playing traps TV focus on play/pause and gives it back on close', async () => {
+    __setTvModeForTests(true)
+    useFakeAudio()
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={vi.fn()} onOpenDetails={vi.fn()} />)
+    const open = screen.getByTestId('music-mini-open')
+    open.focus()
+    fireEvent.click(open)
+    const np = screen.getByTestId('music-now-playing')
+    expect(np.hasAttribute('data-panel-root')).toBe(true)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('music-np-toggle')))
+    fireEvent.click(screen.getByTestId('music-np-close'))
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('music-mini-open')))
   })
 })

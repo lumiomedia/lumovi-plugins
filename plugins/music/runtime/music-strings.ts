@@ -69,6 +69,7 @@ const EN = {
   removeBody: 'The music from this source leaves your library. Nothing on the server is touched.',
   fillAll: 'Fill in address, user and password',
   noSources: 'No sources yet',
+  playbackError: 'Couldn’t play the music. Check the source in Sources.',
 }
 
 type Table = Record<keyof typeof EN, string>
@@ -141,6 +142,7 @@ const SV: Table = {
   removeBody: 'Musiken från källan försvinner ur biblioteket. Inget på servern rörs.',
   fillAll: 'Fyll i adress, användare och lösenord',
   noSources: 'Inga källor ännu',
+  playbackError: 'Musiken gick inte att spela. Kontrollera källan under Källor.',
 }
 
 const DE: Table = {
@@ -211,6 +213,7 @@ const DE: Table = {
   removeBody: 'Die Musik dieser Quelle verschwindet aus deiner Bibliothek. Auf dem Server wird nichts verändert.',
   fillAll: 'Adresse, Benutzer und Passwort ausfüllen',
   noSources: 'Noch keine Quellen',
+  playbackError: 'Die Musik konnte nicht abgespielt werden. Prüfe die Quelle unter Quellen.',
 }
 
 const FR: Table = {
@@ -281,6 +284,7 @@ const FR: Table = {
   removeBody: 'La musique de cette source quitte votre bibliothèque. Rien n’est modifié sur le serveur.',
   fillAll: 'Renseignez l’adresse, l’utilisateur et le mot de passe',
   noSources: 'Aucune source pour l’instant',
+  playbackError: 'Impossible de lire la musique. Vérifiez la source dans Sources.',
 }
 
 const ES: Table = {
@@ -351,6 +355,7 @@ const ES: Table = {
   removeBody: 'La música de esta fuente sale de tu biblioteca. No se toca nada en el servidor.',
   fillAll: 'Completa la dirección, el usuario y la contraseña',
   noSources: 'Aún no hay fuentes',
+  playbackError: 'No se pudo reproducir la música. Revisa la fuente en Fuentes.',
 }
 
 const TABLES = { en: EN, sv: SV, de: DE, fr: FR, es: ES } as const

@@ -12,6 +12,8 @@ export interface MediaControlsDeps {
   getSnapshot(): { queue: QueueState; playing: boolean }
   onChanged(cb: () => void): () => void
   coverFor(track: Track | null, size: number): string | null
+  /** En video är öppen: då hör fjärrens och systemets knappar till den. */
+  videoOpen(): boolean
 }
 
 type MediaKeyAction = 'playpause' | 'play' | 'pause' | 'stop' | 'rewind' | 'fastforward' | 'next' | 'previous'
@@ -32,7 +34,7 @@ export function installMediaControls(player: MediaControlsDeps): () => void {
 
   const onKey = (e: Event) => {
     const action = (e as CustomEvent<{ action?: MediaKeyAction }>).detail?.action
-    if (!getPlayerSnapshot().queue.current) return
+    if (!getPlayerSnapshot().queue.current || player.videoOpen()) return
     switch (action) {
       case 'playpause': player.toggle(); break
       case 'play': if (!getPlayerSnapshot().playing) player.toggle(); break
@@ -47,7 +49,7 @@ export function installMediaControls(player: MediaControlsDeps): () => void {
   const session = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined
   if (session) {
     const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
-      ['play', () => { if (!getPlayerSnapshot().playing) player.toggle() }],
+      ['play', () => { if (!getPlayerSnapshot().playing && !player.videoOpen()) player.toggle() }],
       ['pause', () => player.pause()],
       ['nexttrack', () => player.next()],
       ['previoustrack', () => player.prev()],

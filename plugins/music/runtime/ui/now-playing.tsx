@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, useMusicPlayer } from '../player/engine'
@@ -11,9 +11,21 @@ const SEEK_STEP_SEC = 10
 /** Spelas nu (skärm 10, läget Omslag). Texter och lägesväxlaren kommer i en senare skiva. */
 export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platform: Platform; onClose(): void; onOpenQueue(): void; children?: ReactNode }) {
   const { mt } = useMusicText()
-  const { queue, playing, positionSec, durationSec } = useMusicPlayer()
+  const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
   const t = queue.current
   const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const hasTrack = t !== null
+  // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
+  useEffect(() => {
+    if (platform !== 'tv' || !hasTrack) return
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const timer = setTimeout(() => rootRef.current?.querySelector<HTMLElement>('[data-init]')?.focus(), 0)
+    return () => {
+      clearTimeout(timer)
+      if (before?.isConnected) setTimeout(() => { if (before.isConnected) before.focus() }, 0)
+    }
+  }, [platform, hasTrack])
   if (!t) return null
   const phone = platform === 'phone'
   const total = durationSec || t.durationSec || 0
@@ -39,8 +51,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
       {label}
     </div>
   )
-  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = 52, style?: CSSProperties) => (
-    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label })}
+  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = 52, style?: CSSProperties, extra?: Record<string, string>) => (
+    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...extra })}
       style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, ...style }}>
       {child}
     </div>
@@ -48,7 +60,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
 
   return (
     <div
+      ref={rootRef}
       data-testid="music-now-playing"
+      data-panel-root=""
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: phone ? 'lumio-music-sheet 200ms ease-out' : 'lumio-music-fade 160ms ease-out' }}
     >
       {/* Radiella färgfält ur omslagets färg, suddade, under ett svart lager. */}
@@ -69,6 +83,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ fontSize: phone ? 26 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
             <div style={{ fontSize: phone ? 17 : 28, color: TV.muted }}>{t.artist}</div>
+            {error ? <div role="alert" style={{ fontSize: phone ? 14 : 18, color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
           </div>
         </div>
 
@@ -99,7 +114,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 10 : 18, flexWrap: 'wrap' }}>
           {textBtn(mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), 'music-np-shuffle', queue.shuffle)}
           {round(<SkipIcon dir="prev" size={28} />, () => musicPlayer.prev(), 'music-np-prev', mt('previous'))}
-          {round(playing ? <Icons.Pause size={34} /> : <Icons.Play size={34} />, () => musicPlayer.toggle(), 'music-np-toggle', playing ? mt('pause') : mt('play'), phone ? 68 : 80, { background: '#fff', color: '#000' })}
+          {round(playing ? <Icons.Pause size={34} /> : <Icons.Play size={34} />, () => musicPlayer.toggle(), 'music-np-toggle', playing ? mt('pause') : mt('play'), phone ? 68 : 80, { background: '#fff', color: '#000' }, { 'data-init': '' })}
           {round(<SkipIcon dir="next" size={28} />, () => musicPlayer.next(), 'music-np-next', mt('next'))}
           {textBtn(mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), 'music-np-repeat', queue.repeat !== 'off', repeatLabel)}
           {textBtn(mt('queue'), onOpenQueue, 'music-np-queue')}

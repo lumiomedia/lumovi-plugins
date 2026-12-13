@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { TV, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Track } from '../model'
 import { useMusicText } from '../music-strings'
-import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, type Platform } from './cover'
 
 /**
@@ -11,7 +11,8 @@ import { Cover, type Platform } from './cover'
  */
 export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void }) {
   const { mt } = useMusicText()
-  const { queue } = useMusicPlayer()
+  // Bara kön: listan ska inte ritas om vid varje tidsuppdatering (Mi Box).
+  const queue = usePlayerField((s) => s.queue)
   const [sel, setSel] = useState<number | null>(null)
   const phone = platform === 'phone'
   // Valet följer med en flyttad rad och släpps när raden försvinner.

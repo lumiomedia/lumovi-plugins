@@ -28,7 +28,8 @@ describe('SourcesSettings', () => {
     render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
     await waitFor(() => expect(screen.getByText('Connected · 4,812 songs')).toBeTruthy())
     expect(screen.getByText('Can’t reach the server')).toBeTruthy()
-    expect(screen.getAllByTestId('tv-segment-option').map((o) => o.textContent)).toEqual(['Sources'])
+    // Inga döda kontroller: ingen flikrad förrän det finns fler flikar än Källor.
+    expect(screen.queryByTestId('tv-segment')).toBeNull()
   })
 
   it('save is blocked until ping succeeds', async () => {
@@ -101,6 +102,12 @@ describe('SourcesSettings', () => {
     await waitFor(() => expect(listSources()).toHaveLength(1))
     expect(listSources()[0].url).toBe('https://nas.local:4533')
     expect(listSources()[0].label).toBe('nas.local')
+  })
+
+  it('the address hint is a working LAN example (http)', () => {
+    render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-src-add'))
+    expect((screen.getByTestId('music-src-address') as HTMLInputElement).placeholder).toBe('http://nas.local:4533')
   })
 
   it('normalizeAddress keeps http and trims', () => {

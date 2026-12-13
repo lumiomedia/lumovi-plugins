@@ -234,9 +234,24 @@ function ContinueCard({ item, phone, onOpen }: { item: RecentItem; phone: boolea
         <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
         <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{item.subtitle}</div>
       </div>
+      {/* Egen station: kortet under får varken klicket, OK-tangenten eller hållet. */}
       <div
-        {...station(() => { void play() }, undefined, { 'aria-label': mt('play'), 'data-testid': `music-continue-play-${item.id}` })}
-        onClickCapture={(e) => e.stopPropagation()}
+        data-f=""
+        tabIndex={0}
+        role="button"
+        aria-label={mt('play')}
+        data-testid={`music-continue-play-${item.id}`}
+        onClick={(e) => { e.stopPropagation(); void play() }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          e.preventDefault()
+          e.stopPropagation()
+          void play()
+        }}
+        onKeyUp={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+        onContextMenu={(e) => e.stopPropagation()}
         style={{ width: 44, height: 44, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
       >
         <Icons.Play size={20} />

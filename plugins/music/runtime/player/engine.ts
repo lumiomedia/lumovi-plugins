@@ -14,8 +14,8 @@ export interface PlayerSnapshot {
   playing: boolean
   positionSec: number
   durationSec: number
-  /** Engelska, utan adresser eller hemligheter. */
-  error?: string
+  /** Felets sort; UI:t visar den översatt. Aldrig adresser eller hemligheter. */
+  error?: 'playback'
 }
 
 const MAX_ERRORS_IN_A_ROW = 3
@@ -28,6 +28,8 @@ let audioFactory: () => HTMLAudioElement = () => new Audio()
 let loadedId: string | null = null
 let errorsInARow = 0
 let teardown: Array<() => void> = []
+/** En video (kärnans spelare, Live TV, mpv) är öppen — fjärrens knappar är dess. */
+let videoOpen = false
 
 function set(patch: Partial<PlayerSnapshot>): void {
   snapshot = { ...snapshot, ...patch }
@@ -76,10 +78,12 @@ function failCurrent(): void {
   if (errorsInARow >= MAX_ERRORS_IN_A_ROW) {
     errorsInARow = 0
     stopAudio()
-    set({ playing: false, error: 'Could not play the music. Check the source in Sources.' })
+    set({ playing: false, error: 'playback' })
     return
   }
   apply({ type: 'next' })
+  // Kön tog slut på ett fel: säg det, i stället för att spelaren bara försvinner.
+  if (!snapshot.queue.current) set({ error: 'playback' })
 }
 
 function stopAudio(): void {
@@ -117,7 +121,10 @@ function apply(action: QueueAction): void {
 function installGuards(): void {
   if (typeof window === 'undefined') return
   // En video (kärnans spelare, Live TV, mpv) tar över ljudet: musiken pausas.
-  const onPlayerOpen = (e: Event) => { if ((e as CustomEvent<{ open?: boolean }>).detail?.open) musicPlayer.pause() }
+  const onPlayerOpen = (e: Event) => {
+    videoOpen = Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open)
+    if (videoOpen) musicPlayer.pause()
+  }
   window.addEventListener('lumio-player-open', onPlayerOpen)
   teardown.push(() => window.removeEventListener('lumio-player-open', onPlayerOpen))
   if (typeof MutationObserver !== 'undefined') {
@@ -135,6 +142,7 @@ function installGuards(): void {
     getSnapshot: getPlayerSnapshot,
     onChanged: onPlayerChanged,
     coverFor,
+    videoOpen: () => videoOpen || document.documentElement.hasAttribute('data-has-player-open'),
   }))
 }
 
@@ -148,7 +156,15 @@ export const musicPlayer = {
     apply({ type: 'playList', tracks, index, contextLabel })
   },
   toggle(): void {
-    if (!snapshot.queue.current) return
+    const current = snapshot.queue.current
+    if (!current) return
+    // Stoppad efter fel (källan borttagen ur ljudelementet): försök igen.
+    if (current.id !== loadedId) {
+      errorsInARow = 0
+      set({ error: undefined })
+      syncAudio()
+      return
+    }
     const a = el()
     if (a.paused) void safePlay()
     else a.pause()
@@ -172,6 +188,7 @@ export const musicPlayer = {
     set({ positionSec: a.currentTime })
   },
   dispatch(action: QueueAction): void { apply(action) },
+  clearError(): void { if (snapshot.error) set({ error: undefined }) },
 }
 
 export type MusicPlayer = typeof musicPlayer
@@ -204,5 +221,6 @@ export function _resetPlayerForTest(): void {
   audio = null
   loadedId = null
   errorsInARow = 0
+  videoOpen = false
   snapshot = { queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0 }
 }

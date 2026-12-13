@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Segment, TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
+import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
 import { useMusicText, type MusicStringKey } from '../music-strings'
 import { clientFor, removeSource, saveSource, useSources } from '../sources/source-store'
@@ -62,8 +62,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
   return (
     <div data-testid="music-sources" style={{ padding: phone ? '12px 16px 24px' : '32px 40px 40px', display: 'flex', flexDirection: 'column', gap: phone ? 16 : 24, maxWidth: 980 }}>
       <h1 style={{ margin: 0, fontSize: phone ? 24 : 34, fontWeight: 600 }}>{mt('sources')}</h1>
-      {/* Bara "Källor" i den här versionen; Scrobbling, Offline och Spotify-import kommer senare. */}
-      <Segment options={[{ key: 'sources', label: mt('sources') }]} value="sources" onChange={() => {}} />
+      {/* Flikraden (Scrobbling, Offline, Spotify-import) kommer med de flikarna — en ensam flik vore en död kontroll. */}
 
       {sources.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: phone ? 15 : 18 }}>{mt('noSources')}</p> : null}
 
@@ -176,7 +175,7 @@ function SourceForm({ initial, existing, phone, onDone }: { initial: Form; exist
         <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address ? hostOf(normalizeAddress(f.address)) : ''} phone={phone} init />
       </Field>
       <Field label={mt('fieldAddress')} phone={phone}>
-        <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder="nas.local:4533" phone={phone} inputMode="url" />
+        <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder="http://nas.local:4533" phone={phone} inputMode="url" />
       </Field>
       <Field label={mt('fieldUser')} phone={phone}>
         <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} phone={phone} />
