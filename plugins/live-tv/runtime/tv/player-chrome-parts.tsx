@@ -465,6 +465,54 @@ export function PlayerFavouritesRow({ channel, tv, ps, onSwitch, onHold, style }
   )
 }
 
+/** Kanalerna före och efter i listan (runt), eller null när listan är för kort. */
+export function neighbourChannels(channel: M3uChannel, list: M3uChannel[]): { prev: M3uChannel; next: M3uChannel } | null {
+  if (list.length < 2) return null
+  const key = channelKey(channel)
+  const index = list.findIndex((c) => channelKey(c) === key)
+  if (index < 0) return null
+  return { prev: list[(index - 1 + list.length) % list.length]!, next: list[(index + 1) % list.length]! }
+}
+
+/**
+ * Föregående och nästa kanal i infofältet: vad som går där just nu, utan att
+ * byta. OK (eller klick) byter. Samma glasbrickor som favoritraden.
+ */
+export function PlayerNeighboursRow({ channel, tv, ps, onSwitch }: {
+  channel: M3uChannel
+  tv: LiveTvPlayerTvProps
+  ps: PlayerScale
+  onSwitch: (channel: M3uChannel) => void
+}) {
+  const { tt } = useTvText()
+  const pair = useMemo(() => neighbourChannels(channel, tv.neighbours), [channel, tv.neighbours])
+  if (!pair) return null
+  const chip = (c: M3uChannel, side: 'prev' | 'next') => {
+    const n = tv.nowFor(c)
+    return (
+      <div
+        key={side}
+        data-testid={`neighbour-${side}`}
+        {...station(() => onSwitch(c), undefined, { title: c.name })}
+        style={{ flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: 'border-box', background: 'rgba(252,252,255,0.08)', border: `1px solid ${TV.line}`, color: TV.text, cursor: 'pointer', flexDirection: side === 'next' ? 'row-reverse' : 'row', textAlign: side === 'next' ? 'right' : 'left' }}
+      >
+        <span aria-hidden style={{ color: TV.dim, fontSize: ps(14) }}>{side === 'prev' ? '◂' : '▸'}</span>
+        <SmallLogo channel={c} size={ps(26)} radius={ps(5)} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: ps(12), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayTitle(n.now?.title) ?? tt('noProgramme')}</div>
+          <div style={{ fontSize: ps(10), color: TV.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="neighbours-row" data-row="" style={{ display: 'flex', gap: ps(8), padding: `${ps(8)}px 0 0` }}>
+      {chip(pair.prev, 'prev')}
+      {chip(pair.next, 'next')}
+    </div>
+  )
+}
+
 /* ---------------------------------------------------------------- EPG-överlägg */
 
 /**

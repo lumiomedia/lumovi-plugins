@@ -50,6 +50,7 @@ export function buildTvPlayerProps(args: {
     quality: qualityFromName(channel),
     favourite: model.pinnedSet.has(channelKey(channel)),
     bannerHideMs: settings.bannerHideMs,
+    infoNeighbours: settings.infoNeighbours,
     neighbours: guideNeighbours(model, channel, args.category ?? null),
     pinnedKeys: [...model.pinnedSet],
     nowFor: model.nowFor,

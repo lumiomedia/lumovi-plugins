@@ -9,7 +9,7 @@ import { useTvText } from './tv-strings'
 import { TvPlayerChromePhone } from './mobile/player-chrome-phone'
 import { PlayerMatchesDrawer, PlayerSourceSwitcher, PlayerSportTicker, matchesForPlayer, replayOnChannel } from '../sport/tv/player-sport'
 import { PlayerReplayBadge, PlayerReplayInfo } from '../sport/tv/player-replay-badge'
-import { PlayerControlRow, PlayerFavouritesRow, PlayerScheduleOverlay, PlayerTopBar, playerScale } from './player-chrome-parts'
+import { PlayerControlRow, PlayerFavouritesRow, PlayerNeighboursRow, PlayerScheduleOverlay, PlayerTopBar, playerScale } from './player-chrome-parts'
 import { displayTitle } from '../display-title'
 import { useChannelRecording } from '../use-channel-recording'
 import { RecordingErrorNote } from './recording-error-note'
@@ -330,6 +330,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
         {tv.sport && sportHere && tv.sport.view === 'matchday' ? <PlayerSportTicker sport={tv.sport} channel={channel} nowMs={tv.nowMs} variant="ticker" ps={ps} /> : null}
         {rec.error ? <RecordingErrorNote error={rec.error} ps={ps} tt={tt} onOpenSupporter={rec.openSupporter} /> : null}
         <PlayerControlRow channel={channel} tv={tv} info={info} ps={ps} isTv={isTv} paused={paused} onTogglePause={onTogglePause} controls={controls} guideOpen={guideOpen} onToggleGuide={toggleGuide} dotsRef={initRef} onOpenMenu={openMenu} volumeRef={volumeRef} sportAvailable={sportHere} matchesOpen={matchesOpen} onToggleMatches={() => { if (matchesOpen) closeMatches(); else { setMatchesOpen(true); setVisible(true); clearTimer() } }} avOpen={avOpen} onOpenAv={() => { if (avOpen) { setAvOpen(false); reveal() } else { setAvOpen(true); setVisible(true); clearTimer() } }} recording={{ enabled: rec.enabled, active: !!rec.active, locked: rec.locked, onToggle: () => { void rec.toggle() } }} />
+        {tv.infoNeighbours ? <PlayerNeighboursRow channel={channel} tv={tv} ps={ps} onSwitch={switchChannel} /> : null}
         <PlayerFavouritesRow channel={channel} tv={tv} ps={ps} onSwitch={switchChannel} onHold={holdChip} />
       </div>
       {/* Under toppfältet (det har kanalens logotyp och namn uppe till vänster). */}

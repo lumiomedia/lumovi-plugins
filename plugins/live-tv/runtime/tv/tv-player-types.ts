@@ -33,6 +33,8 @@ export interface LiveTvPlayerTvProps {
   favourite: boolean
   /** 0 = dölj aldrig. */
   bannerHideMs: number
+  /** Föregående/nästa kanal i infofältet (inställningen). Saknas = av. */
+  infoNeighbours?: boolean
   neighbours: M3uChannel[]
   /** Favoriternas nycklar (`channelKey`): telefonens zap-lista lägger dem först. */
   pinnedKeys: string[]

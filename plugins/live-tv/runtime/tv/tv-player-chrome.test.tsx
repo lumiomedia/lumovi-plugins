@@ -398,3 +398,20 @@ describe('TvPlayerChrome fjärrhjälp (borttagen, Jerrys uppföljning)', () => {
     expect(screen.queryByText('▾ guide · hold OK = menu')).not.toBeInTheDocument()
   })
 })
+
+describe('föregående/nästa kanal i infofältet', () => {
+  it('visar grannarnas program och byter på OK', () => {
+    const onSwitchChannel = vi.fn()
+    render(<TvPlayerChrome channel={channels[0]} tv={tv({ infoNeighbours: true, onSwitchChannel })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const prev = screen.getByTestId('neighbour-prev')
+    const next = screen.getByTestId('neighbour-next')
+    expect(prev).toHaveTextContent(channels[channels.length - 1]!.name)
+    expect(next).toHaveTextContent(channels[1]!.name)
+    fireEvent.click(next)
+    expect(onSwitchChannel).toHaveBeenCalledWith(channels[1])
+  })
+  it('av i inställningen: ingen rad', () => {
+    render(<TvPlayerChrome channel={channels[0]} tv={tv({ infoNeighbours: false })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    expect(screen.queryByTestId('neighbours-row')).toBeNull()
+  })
+})

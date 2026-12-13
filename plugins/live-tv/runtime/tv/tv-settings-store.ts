@@ -110,6 +110,8 @@ export interface TvSettings {
   skipDescriptions: boolean
   /** Matcha kanaler mot guiden bara på sitt eget tvg-id (av = lös namnmatchning). */
   idOnlyMatch: boolean
+  /** Infofältet visar föregående och nästa kanal med vad som går där nu. */
+  infoNeighbours: boolean
   /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
   streamQuality: StreamQuality
   /** Tunnlad uppspelning på Android (stream-quality.ts). */
@@ -196,6 +198,7 @@ const DEFAULTS: TvSettings = {
   favouritesOnly: false,
   skipDescriptions: false,
   idOnlyMatch: false,
+  infoNeighbours: true,
   streamQuality: 'auto',
   tunneling: false,
   guideHistoryDays: 0,
@@ -259,6 +262,7 @@ function sanitize(raw: unknown): TvSettings {
     favouritesOnly: r.favouritesOnly === true,
     skipDescriptions: r.skipDescriptions === true,
     idOnlyMatch: r.idOnlyMatch === true,
+    infoNeighbours: r.infoNeighbours !== false,
     streamQuality: sanitizeStreamQuality(r.streamQuality),
     tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
