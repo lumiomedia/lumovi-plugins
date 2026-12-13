@@ -21,6 +21,8 @@ import {
   saveXtreamLogin,
   setLogoFallbackEnabled,
   setLiveTvListDisabled,
+  setLiveTvListUserAgent,
+  listUserAgent,
   moveLiveTvList,
   type LiveTvList,
   type XtreamLogin,
@@ -678,5 +680,18 @@ describe('daglig omhämtning väntar in spelaren', () => {
     await done
     expect(reloads).toBe(1)
     off()
+  })
+})
+
+describe('User-Agent per spellista (2026-12-13)', () => {
+  it('sparas trimmad, töms med tom sträng, och styrtecken avvisas', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [{ id: 'a', name: 'A', createdAt: '', urlTvg: null, epgUrls: [] }])
+    setLiveTvListUserAgent('a', '  MyBox/1.0  ')
+    expect(listUserAgent(getLiveTvLists()[0])).toBe('MyBox/1.0')
+    setLiveTvListUserAgent('a', 'bad\r\nX: 1')
+    expect(listUserAgent(getLiveTvLists()[0])).toBeNull()
+    setLiveTvListUserAgent('a', 'MyBox/2')
+    setLiveTvListUserAgent('a', '')
+    expect(getLiveTvLists()[0].userAgent).toBeUndefined()
   })
 })

@@ -8,7 +8,7 @@ import { EpgSourcesSection } from './epg-sources-section'
 import { useXtreamAccountMeta } from './xtream-login-section'
 import { ServerCategoriesDialog, serverCategoriesLabel, useXtreamCategoryCount } from './server-categories'
 import { completeLogos } from './index-client'
-import { getLiveTvListFormat, getLiveTvLists, getXtreamLogins, isForceCatchup, isLogoFallbackEnabled, renameLiveTvList, setForceCatchup, setLiveTvListFormat, setLogoFallbackEnabled, updateLiveTvListEpg, type LiveTvList } from './live-tv-data'
+import { getLiveTvListFormat, getLiveTvLists, getXtreamLogins, isForceCatchup, isLogoFallbackEnabled, renameLiveTvList, setForceCatchup, setLiveTvListUserAgent, setLiveTvListFormat, setLogoFallbackEnabled, updateLiveTvListEpg, type LiveTvList } from './live-tv-data'
 import { LIVE_FORMATS } from './live-format'
 import { listHasLiveFormat, liveFormatOptionLabel } from './live-format-resolve'
 import { playlistTitle } from './playlist-title'
@@ -97,6 +97,9 @@ export function PlaylistCard({ list, busy, onCategories, onUpdate, onRemove, onR
   // Namnfältet: utkast tills det sparas, så varje tangenttryck inte skriver om listan.
   const [nameDraft, setNameDraft] = useState(list.label ?? '')
   const saveName = () => renameLiveTvList(list.id, nameDraft)
+  // User-Agent (2026-12-13): samma utkastmönster. Tom sträng = appens vanliga.
+  const [uaDraft, setUaDraft] = useState(list.userAgent ?? '')
+  const saveUa = () => setLiveTvListUserAgent(list.id, uaDraft)
   /**
    * `completeLogos` sänder `emitIndexChanged()` själv vid ett lyckat svar
    * (index-client.ts) — den ropas INTE här igen, det hade blivit en dubbelsändning.
@@ -232,6 +235,21 @@ export function PlaylistCard({ list, busy, onCategories, onUpdate, onRemove, onR
           onChange={(value) => setForceCatchup(list.id, value)}
           label={h('forceCatchup')}
           hint={h('forceCatchupHint')}
+        />
+      ) : null}
+      {importable ? (
+        <LtTextRow
+          label={h('listUserAgent')}
+          desc={h('listUserAgentHint')}
+          value={uaDraft}
+          onChange={setUaDraft}
+          placeholder={h('listUserAgentPlaceholder')}
+          fieldWidth={narrow ? 180 : 240}
+          button={h('save')}
+          onButton={saveUa}
+          onEnter={saveUa}
+          buttonDisabled={uaDraft.trim() === (allLists.find((entry) => entry.id === list.id)?.userAgent ?? '')}
+          testId={`playlist-user-agent-${list.id}`}
         />
       ) : null}
       <EpgSourcesSection

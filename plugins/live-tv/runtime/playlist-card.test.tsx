@@ -214,3 +214,16 @@ describe('PlaylistCard: liveformat (Auto/TS/HLS)', () => {
     expect(screen.getByTestId('live-format-l1-auto')).toHaveTextContent(/^Auto$/)
   })
 })
+
+describe('PlaylistCard: User-Agent per spellista (2026-12-13)', () => {
+  it('fältet sparar listans egen sträng och tom sträng tömmer den', () => {
+    mount(m3u)
+    const row = screen.getByTestId(`playlist-user-agent-${m3u.id}`)
+    fireEvent.change(within(row).getByRole('textbox'), { target: { value: 'MyBox/1.0' } })
+    fireEvent.click(within(row).getByRole('button', { name: 'Save' }))
+    expect(getLiveTvLists()[0].userAgent).toBe('MyBox/1.0')
+    fireEvent.change(within(row).getByRole('textbox'), { target: { value: '' } })
+    fireEvent.click(within(row).getByRole('button', { name: 'Save' }))
+    expect(getLiveTvLists()[0].userAgent).toBeUndefined()
+  })
+})

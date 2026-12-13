@@ -137,6 +137,12 @@ export interface LiveTvList {
    * Frånvarande = på.
    */
   disabled?: boolean
+  /**
+   * Egen User-Agent för listan (2026-12-13): vissa paneler släpper bara in en
+   * viss klientsträng. Gäller hämtningen av listan och uppspelningen. Saknas =
+   * appens vanliga.
+   */
+  userAgent?: string
   /** Id in i `getXtreamLogins()`. Bara satt för `kind === 'xtream'`. */
   xtreamLoginId?: string
   /** Antal kanaler i indexet för den här listan — kvittots källa efter v2. */
@@ -365,7 +371,34 @@ function sanitizeListEntry(entry: Record<string, unknown>, xtreamLogins: XtreamL
     ...(sanitizeLiveFormat(entry.liveFormat) !== 'auto' ? { liveFormat: sanitizeLiveFormat(entry.liveFormat) } : {}),
     ...(entry.forceCatchup === true ? { forceCatchup: true } : {}),
     ...(entry.disabled === true ? { disabled: true } : {}),
+    ...(cleanUserAgent(entry.userAgent) ? { userAgent: cleanUserAgent(entry.userAgent)! } : {}),
   }
+}
+
+/** Trimmad sträng, eller null för tom/för lång/med styrtecken (ogiltig header). */
+export function cleanUserAgent(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const ua = raw.trim()
+  // eslint-disable-next-line no-control-regex
+  if (ua.length === 0 || ua.length > 512 || /[\u0000-\u001f\u007f]/.test(ua)) return null
+  return ua
+}
+
+/** Listans egen User-Agent, eller null. */
+export function listUserAgent(list: LiveTvList): string | null {
+  return cleanUserAgent(list.userAgent)
+}
+
+/** Sätt (eller töm, med tom/ogiltig sträng) listans User-Agent. */
+export function setLiveTvListUserAgent(listId: string, raw: string): void {
+  const ua = cleanUserAgent(raw)
+  writeLists(
+    readLists().map((list) => {
+      if (list.id !== listId) return list
+      const { userAgent: _dropped, ...rest } = list
+      return ua ? { ...rest, userAgent: ua } : rest
+    }),
+  )
 }
 
 /** Kurateringen ur lagringen: okänd form → ignoreras, tom → utelämnas. */

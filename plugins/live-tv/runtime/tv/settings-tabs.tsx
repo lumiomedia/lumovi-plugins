@@ -33,6 +33,7 @@ import {
   removeChannelFromLiveTvList,
   saveXtreamLogin,
   renameLiveTvList,
+  setLiveTvListUserAgent,
   setLiveTvListFormat,
   setForceCatchup,
   setLogoFallbackEnabled,
@@ -233,6 +234,7 @@ export const ListRow = memo(function ListRow({
   onEditChannels,
   onCategories,
   onRename,
+  onUserAgent,
   title,
   canMoveUp = false,
   canMoveDown = false,
@@ -249,6 +251,8 @@ export const ListRow = memo(function ListRow({
   title: string
   /** Byt namn. Saknas när enheten inte har någon textinmatning. */
   onRename?: (list: LiveTvList) => void
+  /** Egen User-Agent för listan (2026-12-13), via tangentbordet. */
+  onUserAgent?: (list: LiveTvList) => void
   tt: TT
   locale: string
   busy: ImportProgress | null
@@ -373,6 +377,7 @@ export const ListRow = memo(function ListRow({
         {importable ? <Action phone={phone} testId={`list-refetch-${list.id}`} label={busy ? tt('refetching') : tt('refetch')} onOk={() => onRefetch(list)} /> : null}
         {importable ? <Action phone={phone} testId={`list-categories-${list.id}`} label={tt('categories')} onOk={() => onCategories(list)} /> : null}
         {onRename ? <Action phone={phone} testId={`list-rename-${list.id}`} label={tt('rename')} onOk={() => onRename(list)} /> : null}
+        {importable && onUserAgent ? <Action phone={phone} testId={`list-user-agent-${list.id}`} label={list.userAgent ? tt('listUserAgentSet') : tt('listUserAgent')} onOk={() => onUserAgent(list)} /> : null}
         {/* Egna listor har inget att hämta — de fylls med kanalväljaren. */}
         {list.kind === 'custom' ? <Action phone={phone} testId={`list-channels-${list.id}`} label={tt('listChannels')} onOk={() => onEditChannels(list)} /> : null}
         {/* Inställning, inte handling: egen bakgrundston — samma TV.s06 som
@@ -696,6 +701,11 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
   renameRef.current = (list: LiveTvList) =>
     keyboard.ask(tt('renamePlaylist'), list.label ?? '', (value) => renameLiveTvList(list.id, value))
   const onRename = useCallback((list: LiveTvList) => renameRef.current(list), [])
+  // Tom sträng tömmer: appens vanliga gäller igen. Ny sträng gäller nästa hämtning och nästa kanal.
+  const userAgentRef = useRef<(list: LiveTvList) => void>(() => {})
+  userAgentRef.current = (list: LiveTvList) =>
+    keyboard.ask(tt('listUserAgentTitle'), list.userAgent ?? '', (value) => setLiveTvListUserAgent(list.id, value))
+  const onUserAgent = useCallback((list: LiveTvList) => userAgentRef.current(list), [])
 
   /**
    * EGNA LISTOR: kanalerna bockas i en flervalsväljare, och medlemskapet hålls
@@ -782,6 +792,7 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
           onEditChannels={openPicker}
           onCategories={onCategories}
           onRename={keyboard.available ? onRename : undefined}
+          onUserAgent={keyboard.available ? onUserAgent : undefined}
           title={playlistTitle(list, lists)}
           canMoveUp={lists.findIndex((entry) => entry.id === list.id) > 0}
           canMoveDown={lists.findIndex((entry) => entry.id === list.id) < lists.length - 1}

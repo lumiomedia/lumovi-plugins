@@ -1,3 +1,4 @@
+import { startListUserAgentSync } from './list-user-agents'
 import { gatedMount, installSupporterApi, type SupporterApiLike } from './supporter'
 import { createElement, type ComponentType } from 'react'
 import * as sdk from '@/lib/plugin-sdk'
@@ -120,6 +121,8 @@ export const LiveTvPlugin: LumioPlugin = {
     // Stalker-portaler: värdens brygga behöver portal + MAC på den här enheten
     // (stalker-logins.ts). Tyst om värden saknar bryggan (äldre app).
     if (typeof window !== 'undefined') void registerAllStalkerLogins()
+    // User-Agent per spellista: appens egna hämtningar behöver strängarna (list-user-agents.ts).
+    startListUserAgentSync()
     // Påminnelser om kommande program, oavsett var i appen man står.
     ctx.registerBootstrap({ id: 'live-tv-reminders', Mount: LiveTvRemindersMount })
     // Kanalspelaren ritas här, inte i skalet: minirutan spelar vidare när man

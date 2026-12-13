@@ -1,5 +1,6 @@
 'use client'
 
+import { resolveChannelUserAgent } from './list-user-agents'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getTvSettings, setTvSettings, useTvSettings } from './tv/tv-settings-store'
 import { bufferAheadSeconds, liveBufferOpenProps, liveBufferRefillSeconds, liveBufferRestartProps, nativeLiveOption } from './live-buffer'
@@ -408,6 +409,10 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       // HLS ur liveformatet går genom appens spellisteproxy när den finns
       // (hls-playlist-proxy.ts): varje omladdning mot den ursprungliga
       // `.m3u8`, aldrig mot adressen ffmpeg härleder och panelen 509:ar.
+      // Spellistans egna User-Agent (2026-12-13). Appens proxyer sätter den
+      // själva; en direktöppning måste skicka den som header.
+      const listUa = await resolveChannelUserAgent(url)
+      const uaHeaders = listUa ? { requestHeaders: { 'User-Agent': listUa } } : {}
       const direct = viaProxy ? url : nativeLiveOpenUrl(url, window.location.origin)
       const viaPlaylistProxy = direct !== url
       if (viaPlaylistProxy) logLiveTv(`HLS via app playlist proxy: ${redactLiveUrl(url)}`)
@@ -448,7 +453,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
             return openNativePlayer({ url: session.liveUrl, ...(liveIsHls ? { mimeType: HOST_PROXY_MIME } : {}), ...liveOpt })
           }
         }
-        return openNativePlayer({ url: target, ...(isHlsPlayUrl(url) ? { mimeType: HOST_PROXY_MIME } : {}), ...liveOpt })
+        return openNativePlayer({ url: target, ...(isHlsPlayUrl(url) ? { mimeType: HOST_PROXY_MIME } : {}), ...liveOpt, ...(viaPlaylistProxy ? {} : uaHeaders) })
       }
       // HLS-demuxern utan parallella anslutningar (hls-recovery.ts). Sätts
       // före VARJE öppning — tomt för allt annat — eftersom egenskapen lever
@@ -456,7 +461,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       await mpvSetPropertyStrings([{ name: 'demuxer-lavf-o', value: hlsDemuxerLavfO(isHlsPlayUrl(url), viaPlaylistProxy) }]).catch(() => {})
       return openMpvPlayer({
         url: target,
-        requestHeaders: /\.ts(?:[?#]|$)/i.test(target) ? undefined : { 'User-Agent': IPTV_USER_AGENT },
+        // Listans egen sträng gäller alltid (användarens val, även för rå TS).
+        requestHeaders: listUa && !viaPlaylistProxy ? { 'User-Agent': listUa } : /\.ts(?:[?#]|$)/i.test(target) ? undefined : { 'User-Agent': IPTV_USER_AGENT },
       })
     },
     [isDroidEngine, hostProxyUrl, endTimeshiftSession, onTimeshiftStatus],

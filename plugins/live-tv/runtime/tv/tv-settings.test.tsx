@@ -278,6 +278,14 @@ describe('TvSettingsView', () => {
     await waitFor(() => expect(getLiveTvLists()[0]?.label).toBe('Min IPTV'))
     expect(await screen.findByText('Min IPTV')).toBeInTheDocument()
   })
+  it('Spellistor: User-Agent sätter listans egen klientsträng', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [{ ...urlList, kind: 'm3u', url: 'http://iptv.example.com/list.m3u8', source: 'http://iptv.example.com/list.m3u8' }])
+    mount('playlists')
+    fireEvent.click(screen.getByTestId(`list-user-agent-${urlList.id}`))
+    fireEvent.change(await screen.findByTestId('tv-keyboard-input'), { target: { value: 'MyBox/1.0' } })
+    fireEvent.click(screen.getByText('Done'))
+    await waitFor(() => expect(getLiveTvLists()[0]?.userAgent).toBe('MyBox/1.0'))
+  })
   it('Spellistor: Remove tar även bort käll-URL:en ur m3u_urls', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [urlList])
     writePluginJson(LIVE_TV_PLUGIN_ID, 'm3u_urls', ['http://iptv.example.com/list.m3u8'])

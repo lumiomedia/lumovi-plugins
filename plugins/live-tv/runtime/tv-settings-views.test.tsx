@@ -175,6 +175,14 @@ describe('TV-sidan (handoff §4.2)', () => {
     fireEvent.click(within(panel('tv-playlist-panel')).getByTestId('tv-live-format'))
     expect(getLiveTvLists()[0].liveFormat).toBeUndefined()
   })
+  it('L:list har User-Agent som textrad; Klar sparar den på listan', () => {
+    render(<LiveTvSettingsSection />)
+    fireEvent.click(row(/^panel\.test/))
+    fireEvent.click(within(panel('tv-playlist-panel')).getByTestId('tv-list-user-agent'))
+    fireEvent.change(screen.getByTestId('tv-keyboard-input'), { target: { value: 'MyBox/1.0' } })
+    fireEvent.click(screen.getByText('Done'))
+    expect(getLiveTvLists()[0].userAgent).toBe('MyBox/1.0')
+  })
   it('OK på spellistan öppnar L:list med handoffens rader; Complete stänger', () => {
     render(<LiveTvSettingsSection />)
     fireEvent.click(row(/^panel\.test/))
