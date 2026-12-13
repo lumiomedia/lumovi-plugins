@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
+import { MiniPlayer } from '../mini-player'
+import { NowPlaying } from '../now-playing'
+import { QueuePanel } from '../queue-panel'
+import { MusicPage } from '../music-page'
+import { fakeClient, track } from './fake-client'
+import { useFakeAudio } from './player-fixture'
+
+const pushLayer = () => () => {}
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+
+beforeEach(() => {
+  __resetScopedStorage()
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', password: 'p' })
+  _setClientFactoryForTest(() => fakeClient())
+  useFakeAudio()
+})
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+describe('mini player', () => {
+  it('mini player hidden without current', () => {
+    const { container } = render(<MiniPlayer platform="desktop" onOpen={() => {}} />)
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('mini player opens now playing', async () => {
+    musicPlayer.play([track('1'), track('2')], 0, 'Kvällsljus')
+    await flush()
+    const onOpen = vi.fn()
+    render(<MiniPlayer platform="desktop" onOpen={onOpen} />)
+    expect(screen.getByText('Song 1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-mini-open'))
+    expect(onOpen).toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('music-mini-next'))
+    await flush()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('2')
+  })
+})
+
+describe('now playing', () => {
+  it('repeat button cycles off→all→one', async () => {
+    musicPlayer.play([track('1')], 0, 'Kvällsljus')
+    await flush()
+    render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
+    expect(screen.getByText('Song 1')).toBeTruthy()
+    expect(screen.getByText(/Kvällsljus/)).toBeTruthy()
+    const btn = screen.getByTestId('music-np-repeat')
+    fireEvent.click(btn); await flush()
+    expect(getPlayerSnapshot().queue.repeat).toBe('all')
+    expect(btn.getAttribute('aria-label')).toBe('Repeat all')
+    fireEvent.click(btn); await flush()
+    expect(getPlayerSnapshot().queue.repeat).toBe('one')
+    fireEvent.click(btn); await flush()
+    expect(getPlayerSnapshot().queue.repeat).toBe('off')
+  })
+
+  it('timeline arrow keys seek by 10 s', async () => {
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    const seek = vi.spyOn(musicPlayer, 'seek')
+    render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
+    fireEvent.keyDown(screen.getByTestId('music-np-timeline'), { key: 'ArrowRight' })
+    expect(seek).toHaveBeenCalledWith(10)
+  })
+})
+
+describe('queue panel', () => {
+  it('queue select then up moves row', async () => {
+    musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
+    await flush()
+    render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-queue-row-1'))
+    fireEvent.click(screen.getByTestId('music-queue-up'))
+    await flush()
+    expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['3', '2', '4'])
+  })
+
+  it('queue remove drops row', async () => {
+    musicPlayer.play([track('1'), track('2'), track('3')], 0)
+    await flush()
+    render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-queue-row-0'))
+    fireEvent.click(screen.getByTestId('music-queue-remove'))
+    await flush()
+    expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['3'])
+  })
+})
+
+describe('layers on the page', () => {
+  it('now playing closes itself when the queue runs out', async () => {
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    fireEvent.click(await screen.findByTestId('music-mini-open'))
+    expect(await screen.findByTestId('music-now-playing')).toBeTruthy()
+    act(() => musicPlayer.dispatch({ type: 'clear' }))
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    window.dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(false)
+  })
+
+  it('back closes queue before now playing', async () => {
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    await waitFor(() => expect(screen.getByTestId('music-mini-open')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-mini-open'))
+    expect(await screen.findByTestId('music-now-playing')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-np-queue'))
+    expect(await screen.findByTestId('music-queue')).toBeTruthy()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await waitFor(() => expect(screen.queryByTestId('music-queue')).toBeNull())
+    expect(screen.getByTestId('music-now-playing')).toBeTruthy()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+  })
+})

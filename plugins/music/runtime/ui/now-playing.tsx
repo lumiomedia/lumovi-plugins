@@ -1,0 +1,111 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
+import { useMusicText } from '../music-strings'
+import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { Cover, coverUrl, formatDuration, type Platform } from './cover'
+import { useCoverTone } from './cover-tone'
+import { SkipIcon } from './mini-player'
+
+const SEEK_STEP_SEC = 10
+
+/** Spelas nu (skärm 10, läget Omslag). Texter och lägesväxlaren kommer i en senare skiva. */
+export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platform: Platform; onClose(): void; onOpenQueue(): void; children?: ReactNode }) {
+  const { mt } = useMusicText()
+  const { queue, playing, positionSec, durationSec } = useMusicPlayer()
+  const t = queue.current
+  const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
+  if (!t) return null
+  const phone = platform === 'phone'
+  const total = durationSec || t.durationSec || 0
+  const progress = total > 0 ? Math.min(1, positionSec / total) : 0
+  const color = tone ?? 'rgb(var(--accent-500))'
+  const repeatLabel = queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff')
+
+  const seekKeys = (e: { key: string; preventDefault(): void; stopPropagation(): void }) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    e.stopPropagation()
+    musicPlayer.seek(Math.max(0, positionSec + (e.key === 'ArrowRight' ? SEEK_STEP_SEC : -SEEK_STEP_SEC)))
+  }
+  const seekClick = (e: { clientX: number; currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (r.width <= 0 || total <= 0) return
+    musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
+  }
+
+  const textBtn = (label: string, onPress: () => void, testId: string, active = false, ariaLabel?: string) => (
+    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': ariaLabel ?? label })}
+      style={{ minHeight: 44, padding: '8px 16px', borderRadius: 999, background: active ? TV.accMix(28) : TV.s10, color: active ? TV.accText : TV.text, fontSize: phone ? 14 : 16, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'center' }}>
+      {label}
+    </div>
+  )
+  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = 52, style?: CSSProperties) => (
+    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label })}
+      style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, ...style }}>
+      {child}
+    </div>
+  )
+
+  return (
+    <div
+      data-testid="music-now-playing"
+      style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: phone ? 'lumio-music-sheet 200ms ease-out' : 'lumio-music-fade 160ms ease-out' }}
+    >
+      {/* Radiella färgfält ur omslagets färg, suddade, under ett svart lager. */}
+      <div aria-hidden="true" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, filter: 'blur(90px)', opacity: 0.85 }} />
+      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)' }} />
+
+      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: phone ? '16px 20px calc(20px + env(safe-area-inset-bottom, 0px))' : '32px 48px 40px', gap: phone ? 16 : 24, boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          {round(<Icons.ChevronDown />, onClose, 'music-np-close', mt('close'), 48, { background: TV.s10 })}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{mt('nowPlaying').toUpperCase()}</div>
+            {queue.contextLabel ? <div style={{ fontSize: 14, color: TV.muted }}>{mt('fromContext', { label: queue.contextLabel })}</div> : null}
+          </div>
+        </div>
+
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: 'center', justifyContent: phone ? 'center' : 'flex-start', gap: phone ? 20 : 56, textAlign: phone ? 'center' : 'left' }}>
+          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 300 : platform === 'tv' ? 560 : 440} radius={18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)', maxWidth: '100%' }} />
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontSize: phone ? 26 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
+            <div style={{ fontSize: phone ? 17 : 28, color: TV.muted }}>{t.artist}</div>
+          </div>
+        </div>
+
+        <div>
+          <div
+            data-testid="music-np-timeline"
+            data-f=""
+            tabIndex={0}
+            role="slider"
+            aria-label={mt('seek')}
+            aria-valuemin={0}
+            aria-valuemax={Math.round(total)}
+            aria-valuenow={Math.round(positionSec)}
+            onKeyDown={seekKeys}
+            onClick={seekClick}
+            style={{ height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
+          >
+            <div style={{ position: 'relative', height: 4, width: '100%', borderRadius: 2, background: 'rgba(255,255,255,0.22)' }}>
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
+              <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 999, background: '#fff' }} />
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: phone ? 12 : 15, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
+            <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 10 : 18, flexWrap: 'wrap' }}>
+          {textBtn(mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), 'music-np-shuffle', queue.shuffle)}
+          {round(<SkipIcon dir="prev" size={28} />, () => musicPlayer.prev(), 'music-np-prev', mt('previous'))}
+          {round(playing ? <Icons.Pause size={34} /> : <Icons.Play size={34} />, () => musicPlayer.toggle(), 'music-np-toggle', playing ? mt('pause') : mt('play'), phone ? 68 : 80, { background: '#fff', color: '#000' })}
+          {round(<SkipIcon dir="next" size={28} />, () => musicPlayer.next(), 'music-np-next', mt('next'))}
+          {textBtn(mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), 'music-np-repeat', queue.repeat !== 'off', repeatLabel)}
+          {textBtn(mt('queue'), onOpenQueue, 'music-np-queue')}
+        </div>
+      </div>
+      {children}
+    </div>
+  )
+}

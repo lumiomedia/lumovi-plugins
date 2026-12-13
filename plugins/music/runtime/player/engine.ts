@@ -183,6 +183,15 @@ export function onPlayerChanged(cb: () => void): () => void {
   return () => { listeners.delete(cb) }
 }
 
+/**
+ * Ett fält ur tillståndet. Väljaren MÅSTE ge ett primitivt värde eller en
+ * referens som är stabil mellan uppdateringar (t.ex. `s.queue`) — så ritar
+ * spårlistan inte om vid varje tidsuppdatering.
+ */
+export function usePlayerField<T>(pick: (s: PlayerSnapshot) => T): T {
+  return useSyncExternalStore(onPlayerChanged, () => pick(snapshot), () => pick(snapshot))
+}
+
 export function useMusicPlayer(): PlayerSnapshot {
   return useSyncExternalStore(onPlayerChanged, getPlayerSnapshot, getPlayerSnapshot)
 }

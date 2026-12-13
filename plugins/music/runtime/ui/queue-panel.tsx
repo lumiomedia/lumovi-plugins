@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import { TV, station } from '../../../_shared/tv-kit/tv-ui'
+import type { Track } from '../model'
+import { useMusicText } from '../music-strings'
+import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { Cover, type Platform } from './cover'
+
+/**
+ * Kön (skärm 12). Välj en rad → Upp / Ned / Ta bort. Glaspanel till höger på
+ * TV/skrivbord, ark underifrån med "Klar" på telefon.
+ */
+export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void }) {
+  const { mt } = useMusicText()
+  const { queue } = useMusicPlayer()
+  const [sel, setSel] = useState<number | null>(null)
+  const phone = platform === 'phone'
+  // Valet följer med en flyttad rad och släpps när raden försvinner.
+  useEffect(() => { if (sel !== null && sel >= queue.upNext.length) setSel(null) }, [sel, queue.upNext.length])
+
+  const row = (t: Track, key: string, testId: string, selected: boolean, onPress?: () => void) => (
+    <div key={key} {...(onPress ? station(onPress, undefined, { 'data-testid': testId }) : { 'data-testid': testId })}
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 8, borderRadius: 12, border: `2px solid ${selected ? TV.acc : 'transparent'}`, cursor: onPress ? 'pointer' : 'default' }}>
+      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={52} radius={8} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: phone ? 15 : 18, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+        <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{t.artist}</div>
+      </div>
+    </div>
+  )
+  const label = (text: string) => <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim, margin: '14px 0 6px' }}>{text.toUpperCase()}</div>
+  const act = (text: string, testId: string, run: () => void) => (
+    <div {...station(run, undefined, { 'data-testid': testId })} style={{ minHeight: 44, padding: '8px 16px', borderRadius: 999, background: TV.s12, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
+  )
+
+  return (
+    <div
+      data-testid="music-queue"
+      data-panel-root=""
+      style={phone
+        ? { position: 'fixed', left: 0, right: 0, bottom: 0, maxHeight: '80%', zIndex: 70, background: 'rgba(38,39,45,0.98)', borderRadius: '26px 26px 0 0', padding: '10px 16px calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', animation: 'lumio-music-sheet 200ms ease-out' }
+        : { position: 'fixed', top: 0, right: 0, bottom: 0, width: 560, zIndex: 70, background: 'rgba(20,21,25,0.92)', backdropFilter: 'blur(30px)', borderLeft: `1px solid ${TV.line}`, padding: '28px 24px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-fade 160ms ease-out' }}
+    >
+      {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt('queue')}</div>
+        {act(mt('done'), 'music-queue-done', onClose)}
+      </div>
+      <div style={{ overflowY: 'auto', minHeight: 0 }}>
+        {queue.current ? <>{label(mt('nowPlaying'))}{row(queue.current, 'current', 'music-queue-current', false)}</> : null}
+        {label(mt('upNext'))}
+        {queue.upNext.length === 0 ? <div style={{ color: TV.dim, fontSize: 15, padding: 8 }}>{mt('queueEmpty')}</div> : null}
+        {queue.upNext.map((t, i) => (
+          <div key={`${t.sourceId}:${t.id}:${i}`}>
+            {row(t, `n${i}`, `music-queue-row-${i}`, sel === i, () => setSel(sel === i ? null : i))}
+            {sel === i ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 8px 10px' }}>
+                {act(mt('moveUp'), 'music-queue-up', () => { if (i > 0) { musicPlayer.dispatch({ type: 'move', index: i, delta: -1 }); setSel(i - 1) } })}
+                {act(mt('moveDown'), 'music-queue-down', () => { if (i < queue.upNext.length - 1) { musicPlayer.dispatch({ type: 'move', index: i, delta: 1 }); setSel(i + 1) } })}
+                {act(mt('remove'), 'music-queue-remove', () => { musicPlayer.dispatch({ type: 'remove', index: i }); setSel(null) })}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

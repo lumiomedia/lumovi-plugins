@@ -4,7 +4,7 @@ import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
 import type { Album, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
-import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { musicPlayer, usePlayerField } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
 import { Cover, formatDuration, type Platform } from './cover'
 import { errorKey } from './errors'
@@ -34,7 +34,8 @@ function shuffledCopy<T>(list: T[]): T[] {
 
 export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumViewProps) {
   const { mt } = useMusicText()
-  const player = useMusicPlayer()
+  const queue = usePlayerField((p) => p.queue)
+  const isPlaying = usePlayerField((p) => p.playing)
   const [menu, setMenu] = useState<{ title: string; element: HTMLElement | null; actions: TvGlassMenuAction[] } | null>(null)
   const load = useAsync<Loaded>(async () => {
     const src = listSources().find((s) => s.id === sourceId)
@@ -62,7 +63,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   const count = head.songCount ?? tracks.length
   const total = (isAlbum ? (head as Album).durationSec : undefined) ?? tracks.reduce((n, t) => n + (t.durationSec ?? 0), 0)
   const meta = [artist, year, mt('songs', { count }), total > 0 ? mt('minutes', { count: Math.round(total / 60) }) : ''].filter((x) => x !== '' && x !== undefined).join(' · ')
-  const current = player.queue.current
+  const current = queue.current
 
   const remember = () => rememberPlayed({ kind, id, sourceId, title: head.title, subtitle: isAlbum ? artist : mt('songs', { count }), coverId: head.coverId })
   const playFrom = (index: number) => { if (tracks.length === 0) return; musicPlayer.play(tracks, index, head.title); remember() }
@@ -104,7 +105,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
               style={{ display: 'flex', alignItems: 'center', gap: phone ? 12 : 18, padding: phone ? '10px 6px' : '12px 14px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }}
             >
               <div style={{ width: phone ? 28 : 36, textAlign: 'center', color: TV.dim, fontSize: phone ? 14 : 17, flexShrink: 0 }}>
-                {playing ? <Equalizer playing={player.playing} /> : (t.track ?? i + 1)}
+                {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
               </div>
               {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : 52} radius={8} /> : null}
               <div style={{ flex: 1, minWidth: 0 }}>

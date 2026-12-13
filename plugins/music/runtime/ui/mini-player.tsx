@@ -1,0 +1,74 @@
+import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
+import { useMusicText } from '../music-strings'
+import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { Cover, formatDuration, type Platform } from './cover'
+
+/**
+ * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
+ * TV, kort ovanför botten på telefon. Döljs när inget spelas.
+ */
+export function MiniPlayer({ platform, onOpen }: { platform: Platform; onOpen(): void }) {
+  const { mt } = useMusicText()
+  const { queue, playing, positionSec, durationSec } = useMusicPlayer()
+  const t = queue.current
+  if (!t) return null
+  const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
+  const playBtn = (size: number) => (
+    <div {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-mini-toggle', 'aria-label': playing ? mt('pause') : mt('play') })}
+      style={{ width: size, height: size, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+      {playing ? <Icons.Pause size={Math.round(size * 0.42)} /> : <Icons.Play size={Math.round(size * 0.42)} />}
+    </div>
+  )
+  const skip = (dir: 'prev' | 'next') => (
+    <div {...station(() => (dir === 'next' ? musicPlayer.next() : musicPlayer.prev()), undefined, { 'data-testid': `music-mini-${dir}`, 'aria-label': dir === 'next' ? mt('next') : mt('previous') })}
+      style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+      <SkipIcon dir={dir} />
+    </div>
+  )
+  const titleBlock = (big: boolean) => (
+    <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1, cursor: 'pointer' }}>
+      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={big ? 56 : 40} radius={8} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: big ? 17 : 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+        <div style={{ fontSize: big ? 14 : 13, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {t.artist}{big ? ` · ${formatDuration(positionSec)} / ${formatDuration(durationSec || t.durationSec)}` : ''}
+        </div>
+      </div>
+    </div>
+  )
+
+  if (platform === 'tv') {
+    return (
+      <div data-testid="music-mini" style={{ width: 470, height: 72, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}`, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 14px', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, height: 3, width: `${progress * 100}%`, background: TV.acc }} />
+        {titleBlock(false)}
+        {skip('prev')}{playBtn(48)}{skip('next')}
+      </div>
+    )
+  }
+  if (platform === 'phone') {
+    return (
+      <div data-testid="music-mini" style={{ position: 'fixed', left: 8, right: 8, bottom: 'calc(8px + max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)))', height: 60, borderRadius: 14, background: 'rgba(38,39,45,0.98)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
+        {titleBlock(false)}
+        {playBtn(40)}
+        <div style={{ position: 'absolute', left: 0, bottom: 0, height: 2, width: `${progress * 100}%`, background: TV.acc }} />
+      </div>
+    )
+  }
+  return (
+    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 16, margin: '0 40px 16px', height: 92, borderRadius: 18, background: TV.glass, border: `1px solid ${TV.lineCard}`, backdropFilter: 'blur(30px)', display: 'flex', alignItems: 'center', gap: 16, padding: '0 20px', overflow: 'hidden', zIndex: 20 }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, height: 3, width: `${progress * 100}%`, background: TV.acc }} />
+      {titleBlock(true)}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{skip('prev')}{playBtn(56)}{skip('next')}</div>
+      <div style={{ flex: 1 }} />
+    </div>
+  )
+}
+
+export function SkipIcon({ dir, size = 22 }: { dir: 'prev' | 'next'; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ transform: dir === 'prev' ? 'scaleX(-1)' : undefined }}>
+      <path d="M6 5v14l9-7z" /><rect x="16" y="5" width="2.4" height="14" rx="1" />
+    </svg>
+  )
+}

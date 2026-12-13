@@ -8,6 +8,10 @@ import type { Platform } from './cover'
 import { useLayers } from './layers'
 import { MusicHome } from './music-home'
 import { MusicStyles } from './music-styles'
+import { MiniPlayer } from './mini-player'
+import { NowPlaying } from './now-playing'
+import { QueuePanel } from './queue-panel'
+import { usePlayerField } from '../player/engine'
 
 type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
@@ -30,6 +34,23 @@ export function MusicPage(_props: BrowsePageProps) {
   const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId })
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
+
+  // Spelas nu och kön är egna lager ovanpå undersidorna (Bakåt: kö → Spelas nu).
+  const [npOpen, setNpOpen] = useState(false)
+  const [queueOpen, setQueueOpen] = useState(false)
+  const openLayer = (set: (v: boolean) => void) => {
+    set(true)
+    const off = pushLayer(() => { off(); set(false) })
+    return off
+  }
+  const layerOffs = useRef<{ np?: () => void; queue?: () => void }>({})
+  const openNowPlaying = () => { layerOffs.current.np = openLayer(setNpOpen) }
+  const closeNowPlaying = () => { layerOffs.current.queue?.(); setQueueOpen(false); layerOffs.current.np?.(); setNpOpen(false) }
+  const openQueue = () => { layerOffs.current.queue = openLayer(setQueueOpen) }
+  const closeQueue = () => { layerOffs.current.queue?.(); setQueueOpen(false) }
+  const hasCurrent = usePlayerField((p) => p.queue.current !== null)
+  useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
+  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} />
 
   // Nytt lager: fokus till dess data-init (TV), annars överst.
   useEffect(() => {
@@ -54,12 +75,19 @@ export function MusicPage(_props: BrowsePageProps) {
       <TvFocusStyle />
       <MusicStyles />
       {!top ? (
-        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} />
+        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
         <div data-testid="music-sources-placeholder" />
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} />
       )}
+      {platform !== 'tv' || top ? mini : null}
+      {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
+      {npOpen ? (
+        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue}>
+          {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} /> : null}
+        </NowPlaying>
+      ) : null}
     </div>
   )
 }
