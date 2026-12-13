@@ -386,7 +386,25 @@ export function cleanUserAgent(raw: unknown): string | null {
 
 /** Listans egen User-Agent, eller null. */
 export function listUserAgent(list: LiveTvList): string | null {
-  return cleanUserAgent(list.userAgent)
+  return cleanUserAgent(list.userAgent) ?? getDefaultUserAgent()
+}
+
+/**
+ * STANDARD-USER-AGENT (2026-12-13): gäller spellistor utan egen sträng och
+ * kanaler appen inte kan knyta till någon lista. Tom = spelarens vanliga.
+ */
+const DEFAULT_USER_AGENT_KEY = 'default_user_agent_v1'
+
+export function getDefaultUserAgent(): string | null {
+  return cleanUserAgent(readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, DEFAULT_USER_AGENT_KEY, null))
+}
+
+export function setDefaultUserAgent(raw: string): void {
+  writePluginJson(LIVE_TV_PLUGIN_ID, DEFAULT_USER_AGENT_KEY, cleanUserAgent(raw))
+}
+
+export function onDefaultUserAgentChanged(listener: () => void): () => void {
+  return onPluginStorageChanged(LIVE_TV_PLUGIN_ID, DEFAULT_USER_AGENT_KEY, listener)
 }
 
 /** Sätt (eller töm, med tom/ogiltig sträng) listans User-Agent. */

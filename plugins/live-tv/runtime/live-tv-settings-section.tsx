@@ -33,6 +33,9 @@ import {
   setLiveTvHideHero,
   parseXtreamSource,
   getAllLiveTvEpgUrls,
+  getDefaultUserAgent,
+  onDefaultUserAgentChanged,
+  setDefaultUserAgent,
 } from './live-tv-data'
 import type { ImportStatus } from './index-client'
 import { recordListImportOutcome } from './list-import-flags'
@@ -66,7 +69,7 @@ import { GUIDE_CATEGORY_LAYOUTS, HUB_LAYOUTS, LIVE_BACKGROUNDS, guideCategoryLay
 import { LIVE_SURFACE_DEFAULT, v2Bg } from './tv/v2-tokens'
 import { GROUP_ORDERS, groupOrderLabelKey, sanitizeGroupOrder } from './group-order'
 import { CHANNEL_SORTS, channelSortLabelKey, sanitizeChannelSort } from './channel-sort'
-import { useTvText } from './tv/tv-strings'
+import { useTvText, type TvStringKey } from './tv/tv-strings'
 import { PinGate, Btn } from './live-tv-ui'
 import { activeProfileHasPin, isSettingsUnlockedThisSession, markSettingsUnlockedThisSession, pinSupportAvailable, verifyActiveProfilePin } from './channel-locks'
 import { HubRowsDesktop } from './tv/hub-rows-settings'
@@ -485,6 +488,8 @@ function DesktopPage() {
           {isDesktopTauri() ? (
             <LtToggleRow first={false} testId="lt-audio-passthrough" label={tt('settingAudioPassthrough')} desc={tt('settingAudioPassthroughHint')} checked={tvSettings.audioPassthrough} onChange={(audioPassthrough) => setTvSettings({ audioPassthrough })} />
           ) : null}
+          {/* Standard-User-Agent (2026-12-13): sparas med knappen, inte per tangent. */}
+          <DefaultUserAgentRow tt={tt} />
           {/* Öppna alltid i annan spelare (external-player.ts); bara när värden har en. */}
           {externalPlayerAvailable() ? (
             <LtToggleRow first={false} testId="lt-always-external" label={tt('settingAlwaysExternal')} desc={tt('settingAlwaysExternalHint')} checked={tvSettings.alwaysExternal} onChange={(alwaysExternal) => setTvSettings({ alwaysExternal })} />
@@ -629,5 +634,26 @@ function DisplayMetricsCard({ bare = false }: { bare?: boolean } = {}) {
         </p>
       </LtCard>
     </div>
+  )
+}
+
+/** Standard-User-Agent för listor utan egen sträng (live-tv-data.ts). */
+function DefaultUserAgentRow({ tt }: { tt: (key: TvStringKey) => string }) {
+  const [saved, setSaved] = useState(() => getDefaultUserAgent() ?? '')
+  const [draft, setDraft] = useState(saved)
+  useEffect(() => onDefaultUserAgentChanged(() => { const next = getDefaultUserAgent() ?? ''; setSaved(next); setDraft(next) }), [])
+  const save = () => setDefaultUserAgent(draft)
+  return (
+    <LtTextRow
+      testId="lt-default-user-agent"
+      label={tt('defaultUserAgent')}
+      desc={tt('defaultUserAgentHint')}
+      value={draft}
+      onChange={setDraft}
+      placeholder="VLC/3.0.20 LibVLC/3.0.20"
+      button={tt('save')}
+      onButton={save}
+      buttonDisabled={draft.trim() === saved}
+    />
   )
 }

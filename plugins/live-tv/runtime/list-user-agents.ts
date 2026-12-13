@@ -14,7 +14,7 @@
  * för värdar som bara indexet känner till (CDN), se `resolveChannelUserAgent`.
  */
 
-import { getLiveTvLists, listUserAgent, onLiveTvListsChanged, type LiveTvList } from './live-tv-data'
+import { getDefaultUserAgent, getLiveTvLists, listUserAgent, onDefaultUserAgentChanged, onLiveTvListsChanged, type LiveTvList } from './live-tv-data'
 
 const ENDPOINT = '/api/live-tv/user-agents'
 
@@ -61,16 +61,17 @@ export function userAgentForChannelUrl(url: string, lists: LiveTvList[]): string
  * Frågar appen bara när någon lista alls har en egen sträng.
  */
 export async function resolveChannelUserAgent(url: string, lists: LiveTvList[] = getLiveTvLists()): Promise<string | null> {
-  if (!lists.some((list) => !list.disabled && listUserAgent(list))) return null
+  const fallback = getDefaultUserAgent()
+  if (!lists.some((list) => !list.disabled && listUserAgent(list))) return fallback
   const quick = userAgentForChannelUrl(url, lists)
   if (quick) return quick
   try {
     const res = await fetch(`${ENDPOINT}?url=${encodeURIComponent(url)}`, { cache: 'no-store' })
-    if (!res.ok) return null
+    if (!res.ok) return fallback
     const data = (await res.json()) as { userAgent?: string | null }
-    return typeof data.userAgent === 'string' && data.userAgent ? data.userAgent : null
+    return typeof data.userAgent === 'string' && data.userAgent ? data.userAgent : fallback
   } catch {
-    return null
+    return fallback
   }
 }
 
@@ -107,11 +108,13 @@ export function startListUserAgentSync(): void {
   if (subscription || typeof window === 'undefined') return
   void syncListUserAgents()
   const offLists = onLiveTvListsChanged(() => { void syncListUserAgents() })
+  const offDefault = onDefaultUserAgentChanged(() => { void syncListUserAgents() })
   const again = () => { void syncListUserAgents(getLiveTvLists(), { force: true }) }
   const timer = setInterval(again, RESYNC_MS)
   window.addEventListener('focus', again)
   subscription = () => {
     offLists()
+    offDefault()
     clearInterval(timer)
     window.removeEventListener('focus', again)
   }

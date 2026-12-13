@@ -34,6 +34,9 @@ import {
   saveXtreamLogin,
   renameLiveTvList,
   setLiveTvListUserAgent,
+  getDefaultUserAgent,
+  onDefaultUserAgentChanged,
+  setDefaultUserAgent,
   setLiveTvListFormat,
   setForceCatchup,
   setLogoFallbackEnabled,
@@ -706,6 +709,8 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
   userAgentRef.current = (list: LiveTvList) =>
     keyboard.ask(tt('listUserAgentTitle'), list.userAgent ?? '', (value) => setLiveTvListUserAgent(list.id, value))
   const onUserAgent = useCallback((list: LiveTvList) => userAgentRef.current(list), [])
+  const [defaultUa, setDefaultUa] = useState(getDefaultUserAgent)
+  useEffect(() => onDefaultUserAgentChanged(() => setDefaultUa(getDefaultUserAgent())), [])
 
   /**
    * EGNA LISTOR: kanalerna bockas i en flervalsväljare, och medlemskapet hålls
@@ -800,6 +805,8 @@ export function PlaylistsTab({ model, nav, lists, tt, locale, toast, phone = fal
           phone={phone}
         />
       ))}
+      {/* Standard-User-Agent (2026-12-13): för listor utan egen sträng. */}
+      {keyboard.available && importable.length > 0 ? <Row phone={phone} testId="default-user-agent" label={tt('defaultUserAgent')} right={defaultUa ?? tt('listRefreshOff')} onOk={() => keyboard.ask(tt('defaultUserAgentTitle'), defaultUa ?? '', (value) => setDefaultUserAgent(value))} /> : null}
       {!phone && phoneSupported ? <Row phone={phone} testId="add-from-phone" label={<span style={{ display: 'flex', flexDirection: 'column', gap: dp(4) }}><span>{tt('addFromPhone')}</span><span style={{ fontSize: dp(16), color: TV.muted, fontWeight: 400 }}>{tt('addFromPhoneHint')}</span></span>} right={plus} onOk={() => setPhoneForm(true)} /> : null}
       {keyboard.available ? <Row phone={phone} label={tt('addM3u')} right={plus} onOk={addUrl} /> : null}
       {fileSupported ? (

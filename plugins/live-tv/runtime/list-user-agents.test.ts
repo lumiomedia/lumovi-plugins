@@ -48,3 +48,37 @@ describe('omsynk efter att appens server startats om', () => {
     }
   })
 })
+
+describe('standard-User-Agent (2026-12-13)', () => {
+  it('en lista utan egen sträng får standardvärdet; en egen sträng vinner', async () => {
+    const { __resetForTests } = await import('@/lib/plugin-sdk')
+    const { setDefaultUserAgent, getDefaultUserAgent } = await import('./live-tv-data')
+    __resetForTests()
+    setDefaultUserAgent('  VLC/3.0  ')
+    expect(getDefaultUserAgent()).toBe('VLC/3.0')
+    expect(userAgentPayload(lists)).toEqual({
+      'http://p.example/get.php?u=1': 'MyBox/1.0',
+      'http://q.example/list.m3u': 'VLC/3.0',
+    })
+    expect(userAgentForChannelUrl('http://q.example/live/1.ts', lists)).toBe('VLC/3.0')
+    setDefaultUserAgent('')
+    expect(getDefaultUserAgent()).toBeNull()
+    expect(userAgentPayload(lists)).toEqual({ 'http://p.example/get.php?u=1': 'MyBox/1.0' })
+  })
+
+  it('spelaren får standardvärdet även för en kanal utan känd lista', async () => {
+    const { __resetForTests } = await import('@/lib/plugin-sdk')
+    const { setDefaultUserAgent } = await import('./live-tv-data')
+    const { resolveChannelUserAgent } = await import('./list-user-agents')
+    __resetForTests()
+    setDefaultUserAgent('VLC/3.0')
+    const { vi } = await import('vitest')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ userAgent: null }), { status: 200 })))
+    try {
+      expect(await resolveChannelUserAgent('http://elsewhere.example/1.ts', [])).toBe('VLC/3.0')
+    } finally {
+      vi.unstubAllGlobals()
+      setDefaultUserAgent('')
+    }
+  })
+})

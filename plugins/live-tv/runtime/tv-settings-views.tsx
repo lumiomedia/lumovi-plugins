@@ -41,6 +41,9 @@ import {
   markListCurationSeen,
   setForceCatchup,
   setLiveTvListUserAgent,
+  getDefaultUserAgent,
+  onDefaultUserAgentChanged,
+  setDefaultUserAgent,
   setLogoFallbackEnabled,
   updateLiveTvListCuration,
   updateLiveTvListEpg,
@@ -113,6 +116,8 @@ export function TvSettingsPage() {
   const tvSettings = useTvSettings()
   const form = useXtreamLoginForm({ onImported: (listId, existedBefore) => { if (!existedBefore) s.maybeOpenCurationAfterImport(listId) } })
   const [openList, setOpenList] = useState<string | null>(null)
+  const [defaultUa, setDefaultUa] = useState(getDefaultUserAgent)
+  useEffect(() => onDefaultUserAgentChanged(() => setDefaultUa(getDefaultUserAgent())), [])
   const [displayMetrics, setDisplayMetrics] = useState(() => readDisplayMetrics())
   useEffect(() => {
     const sync = () => setDisplayMetrics(readDisplayMetrics())
@@ -168,6 +173,7 @@ export function TvSettingsPage() {
       <TvRow testId="tv-history-limit" label={tt('settingHistoryLimit')} hint={tt('settingHistoryLimitHint')} value={String(tvSettings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) })} />
       <TvRow testId="tv-guide-history" label={tt('settingGuideHistory')} hint={tt('settingGuideHistoryHint')} value={tvSettings.guideHistoryDays > 0 ? tt('guideHistoryDays', { n: tvSettings.guideHistoryDays }) : tt('listRefreshOff')} onOk={() => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(tvSettings.guideHistoryDays) })} />
       <TvRow testId="tv-list-refresh" label={tt('settingListRefresh')} hint={tt('settingListRefreshHint')} value={tvSettings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: tvSettings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(tvSettings.listRefreshHours) })} />
+      <TvTextRow testId="tv-default-user-agent" label={tt('defaultUserAgent')} hint={tt('defaultUserAgentHint')} value={defaultUa ?? ''} placeholder="VLC/3.0.20 LibVLC/3.0.20" onChange={(value) => setDefaultUserAgent(value)} />
       <TvRow testId="tv-list-refresh-on-switch" label={tt('settingListRefreshOnSwitch')} hint={tt('settingListRefreshOnSwitchHint')} toggle={tvSettings.listRefreshOnSwitch} onToggle={(listRefreshOnSwitch) => setTvSettings({ listRefreshOnSwitch })} />
       <TvRow testId="tv-channel-sort" label={tt('settingChannelSort')} hint={tt('settingChannelSortHint')} value={tt(channelSortLabelKey(tvSettings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(tvSettings.channelSort) })} />
       <RecordingSettingsTvRows tvSettings={tvSettings} tt={tt} />
