@@ -156,4 +156,64 @@ describe('subsonic client', () => {
       vi.useRealTimers()
     }
   })
+
+  describe('M2: lyrics, radio and scrobbling', () => {
+    const song = (id: string) => ({ id, title: `Song ${id}`, artist: 'A', album: 'B', duration: 200 })
+
+    it('lyrics: the synced version wins, times come in seconds', async () => {
+      const { fetch, c } = client(ok({ lyricsList: { structuredLyrics: [
+        { synced: false, line: [{ value: 'plain one' }] },
+        { synced: true, line: [{ start: 2000, value: 'First' }, { start: 5500, value: 'Second' }] },
+      ] } }))
+      expect(await c.lyrics('t1')).toEqual({ synced: [{ timeSec: 2, text: 'First' }, { timeSec: 5.5, text: 'Second' }], plain: ['plain one'] })
+      const url = calledUrl(fetch)
+      expect(url.pathname).toBe('/api/music/rest/s1/getLyricsBySongId')
+      expect(url.searchParams.get('id')).toBe('t1')
+    })
+
+    it("lyrics: the server's own offset moves the lines (ms; positive = sooner, as in OpenSubsonic and LRC)", async () => {
+      const { c } = client(ok({ lyricsList: { structuredLyrics: [{ synced: true, offset: 500, line: [{ start: 2000, value: 'a' }] }] } }))
+      expect((await c.lyrics('t1'))!.synced).toEqual([{ timeSec: 1.5, text: 'a' }])
+    })
+
+    it('lyrics: only plain text, nothing at all, and a server without the call', async () => {
+      expect(await client(ok({ lyricsList: { structuredLyrics: [{ synced: false, line: [{ value: 'a' }, { value: 'b' }] }] } })).c.lyrics('t')).toEqual({ synced: null, plain: ['a', 'b'] })
+      expect(await client(ok({ lyricsList: {} })).c.lyrics('t')).toBeNull()
+      // An older Subsonic server answers "unknown method": that is "no lyrics", not an error.
+      const old = { ok: true, status: 200, json: async () => ({ 'subsonic-response': { status: 'failed', error: { code: 0, message: 'not implemented' } } }) }
+      expect(await client(old).c.lyrics('t')).toBeNull()
+      expect(await client({ ok: false, status: 404, json: async () => ({}) }).c.lyrics('t')).toBeNull()
+    })
+
+    it('similar songs for a track, top songs for an artist, and random songs', async () => {
+      const a = client(ok({ similarSongs2: { song: [song('1'), song('2')] } }))
+      expect((await a.c.similar('t9', 25)).map((t) => t.id)).toEqual(['1', '2'])
+      expect(calledUrl(a.fetch).pathname).toBe('/api/music/rest/s1/getSimilarSongs2')
+      expect(Object.fromEntries(calledUrl(a.fetch).searchParams)).toEqual({ id: 't9', count: '25' })
+
+      const b = client(ok({ topSongs: { song: [song('3')] } }))
+      expect((await b.c.topSongs('Lina Holm', 10)).map((t) => t.id)).toEqual(['3'])
+      expect(Object.fromEntries(calledUrl(b.fetch).searchParams)).toEqual({ artist: 'Lina Holm', count: '10' })
+
+      const r = client(ok({ randomSongs: { song: [song('4')] } }))
+      expect((await r.c.randomSongs(5)).map((t) => t.id)).toEqual(['4'])
+      expect(Object.fromEntries(calledUrl(r.fetch).searchParams)).toEqual({ size: '5' })
+    })
+
+    it('radio calls answer with an empty list when the server cannot', async () => {
+      const old = { ok: true, status: 200, json: async () => ({ 'subsonic-response': { status: 'failed', error: { code: 70, message: 'not found' } } }) }
+      expect(await client(old).c.similar('t', 10)).toEqual([])
+      expect(await client(old).c.topSongs('x', 10)).toEqual([])
+      expect(await client(old).c.randomSongs(10)).toEqual([])
+    })
+
+    it('scrobble: "now playing" and "played" with the time it started', async () => {
+      const a = client(ok({}))
+      await a.c.scrobble('t1', { submission: false })
+      expect(Object.fromEntries(calledUrl(a.fetch).searchParams)).toEqual({ id: 't1', submission: 'false' })
+      const b = client(ok({}))
+      await b.c.scrobble('t1', { submission: true, startedAtMs: 1_797_000_000_000 })
+      expect(Object.fromEntries(calledUrl(b.fetch).searchParams)).toEqual({ id: 't1', submission: 'true', time: '1797000000000' })
+    })
+  })
 })

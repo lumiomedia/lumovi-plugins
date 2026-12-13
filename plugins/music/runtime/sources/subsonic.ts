@@ -1,4 +1,5 @@
 import { SourceError, type Album, type MusicSource, type Playlist, type Track } from '../model'
+import type { ServerLyrics } from '../lyrics/lyrics-source'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
@@ -18,6 +19,14 @@ export interface SubsonicClient {
   search(query: string, size?: number): Promise<{ albums: Album[]; tracks: Track[] }>
   streamUrl(trackId: string): string
   coverUrl(coverId: string, size: number): string
+  /** Serverns egna texter (OpenSubsonic); `null` när de saknas eller servern inte kan frågan. */
+  lyrics(trackId: string): Promise<ServerLyrics | null>
+  /** Radio. Tom lista när servern inte kan frågan eller inget hittar. */
+  similar(trackId: string, count?: number): Promise<Track[]>
+  topSongs(artist: string, count?: number): Promise<Track[]>
+  randomSongs(count?: number): Promise<Track[]>
+  /** Anmäl till användarens egen server: "spelas nu" (`submission: false`) eller spelad. */
+  scrobble(trackId: string, options: { submission: boolean; startedAtMs?: number }): Promise<void>
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
@@ -138,5 +147,43 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     },
     streamUrl: (trackId) => url('stream', { id: trackId }),
     coverUrl: (coverId, size) => url('getCoverArt', { id: coverId, size }),
+    async lyrics(trackId) {
+      // Texter är en bonus: en äldre server, ett nätfel eller ett tomt svar är "ingen text".
+      let versions: Json[]
+      try {
+        versions = list(((await call('getLyricsBySongId', { id: trackId })).lyricsList as Json | undefined)?.structuredLyrics)
+      } catch {
+        return null
+      }
+      let synced: ServerLyrics['synced'] = null
+      let plain: ServerLyrics['plain'] = null
+      for (const v of versions) {
+        const lines = list(v.line)
+        if (lines.length === 0) continue
+        if (v.synced === true && !synced) {
+          // `offset` i ms: positivt = texten kommer tidigare (OpenSubsonic, som LRC).
+          const offsetSec = (num(v.offset) ?? 0) / 1000
+          synced = lines
+            .filter((l) => num(l.start) !== undefined)
+            .map((l) => ({ timeSec: Math.max(0, Math.round(((num(l.start) ?? 0) / 1000 - offsetSec) * 1000) / 1000), text: str(l.value).trim() }))
+          if (synced.length === 0) synced = null
+        } else if (v.synced !== true && !plain) {
+          plain = lines.map((l) => str(l.value).trim())
+        }
+      }
+      return synced || plain ? { synced, plain } : null
+    },
+    async similar(trackId, count = 30) {
+      try { return list(((await call('getSimilarSongs2', { id: trackId, count })).similarSongs2 as Json | undefined)?.song).map((t) => clean(toTrack(t))) } catch { return [] }
+    },
+    async topSongs(artist, count = 30) {
+      try { return list(((await call('getTopSongs', { artist, count })).topSongs as Json | undefined)?.song).map((t) => clean(toTrack(t))) } catch { return [] }
+    },
+    async randomSongs(count = 30) {
+      try { return list(((await call('getRandomSongs', { size: count })).randomSongs as Json | undefined)?.song).map((t) => clean(toTrack(t))) } catch { return [] }
+    },
+    async scrobble(trackId, { submission, startedAtMs }) {
+      await call('scrobble', { id: trackId, submission: String(submission), ...(submission && startedAtMs ? { time: startedAtMs } : {}) })
+    },
   }
 }
