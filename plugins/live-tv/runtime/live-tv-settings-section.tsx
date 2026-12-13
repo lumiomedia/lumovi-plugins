@@ -503,6 +503,8 @@ function DesktopPage() {
           ) : null}
           {/* Standard-User-Agent (2026-12-13): sparas med knappen, inte per tangent. */}
           <DefaultUserAgentRow tt={tt} />
+          {/* Byt till matchen vid avspark (sport/sport-auto-switch.ts). */}
+          <LtToggleRow first={false} testId="lt-sport-auto-switch" label={tt('settingSportAutoSwitch')} desc={tt('settingSportAutoSwitchHint')} checked={tvSettings.sportAutoSwitch} onChange={(sportAutoSwitch) => setTvSettings({ sportAutoSwitch })} />
           {/* Öppna alltid i annan spelare (external-player.ts); bara när värden har en. */}
           {externalPlayerAvailable() ? (
             <LtToggleRow first={false} testId="lt-always-external" label={tt('settingAlwaysExternal')} desc={tt('settingAlwaysExternalHint')} checked={tvSettings.alwaysExternal} onChange={(alwaysExternal) => setTvSettings({ alwaysExternal })} />

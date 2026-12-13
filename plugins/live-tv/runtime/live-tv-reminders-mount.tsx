@@ -3,7 +3,9 @@
 import { useEffect, useRef } from 'react'
 import { requestOpenBrowsePage, showSystemNotification } from '@/lib/plugin-sdk'
 import { encodeChannelParams } from './live-tv-shell'
-import { reminderToChannel, startReminderScheduler, tryNativeNotification, type Reminder } from './reminders'
+import { getReminders, reminderToChannel, startReminderScheduler, tryNativeNotification, type Reminder } from './reminders'
+import { startSportAutoSwitch } from './sport/sport-auto-switch'
+import { isLiveTvPlayerOpen } from './player-open'
 import { startEpgWatchSync } from './epg-watches'
 import { startSportAlertSync } from './sport/sport-alerts'
 import { useHubText } from './hub-strings'
@@ -55,6 +57,19 @@ export function LiveTvRemindersMount() {
         })
       }),
     [h],
+  )
+  // Byt till matchen vid avspark (sport-auto-switch.ts): bara medan en kanal spelas.
+  useEffect(
+    () =>
+      startSportAutoSwitch(
+        (reminder) => {
+          requestOpenBrowsePage(channelPage(reminder))
+          const lang = textRef.current.locale.slice(0, 2)
+          pushToast({ key: `autoswitch:${reminder.id}`, kicker: reminder.channelName, title: tvText(lang, 'sportAutoSwitched', { title: displayTitle(reminder.title) }), dismissLabel: textRef.current.h('back'), timeoutMs: 6_000 })
+        },
+        { reminders: () => getReminders(), enabled: () => getTvSettings().sportAutoSwitch, playerOpen: isLiveTvPlayerOpen },
+      ),
+    [],
   )
   // Avsparksnotisen: följda lags matcher blir påminnelser (spec: Följer).
   useEffect(() => startSportAlertSync(), [])

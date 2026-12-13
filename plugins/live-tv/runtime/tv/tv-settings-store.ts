@@ -100,6 +100,8 @@ export interface TvSettings {
   listRefreshOnSwitch: boolean
   /** Loopande listor: ▼ på guidens sista kanal går till första, ▲ på första till sista (guide-pin.tsx). */
   wrapLists: boolean
+  /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
+  sportAutoSwitch: boolean
   /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
   streamQuality: StreamQuality
   /** Tunnlad uppspelning på Android (stream-quality.ts). */
@@ -181,6 +183,7 @@ const DEFAULTS: TvSettings = {
   listRefreshHours: 24,
   listRefreshOnSwitch: false,
   wrapLists: false,
+  sportAutoSwitch: false,
   streamQuality: 'auto',
   tunneling: false,
   guideHistoryDays: 0,
@@ -239,6 +242,7 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
+    sportAutoSwitch: r.sportAutoSwitch === true,
     streamQuality: sanitizeStreamQuality(r.streamQuality),
     tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
