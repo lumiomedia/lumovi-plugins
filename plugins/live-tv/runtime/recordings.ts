@@ -53,6 +53,8 @@ export interface RecordingList {
   folder: string | null
   freeBytes: number | null
   keepFreeBytes: number
+  /** Autoradering i dagar (0 = aldrig). Saknas från äldre appar. */
+  keepDays?: number
 }
 
 export interface ScheduleBody {
@@ -127,7 +129,7 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({ method, head
 
 export async function listRecordings(): Promise<RecordingList> {
   const list = await request<RecordingList>(`${RECORD_API}/list`)
-  return { recordings: Array.isArray(list?.recordings) ? list.recordings : [], folder: list?.folder ?? null, freeBytes: typeof list?.freeBytes === 'number' ? list.freeBytes : null, keepFreeBytes: typeof list?.keepFreeBytes === 'number' ? list.keepFreeBytes : 0 }
+  return { recordings: Array.isArray(list?.recordings) ? list.recordings : [], folder: list?.folder ?? null, freeBytes: typeof list?.freeBytes === 'number' ? list.freeBytes : null, keepFreeBytes: typeof list?.keepFreeBytes === 'number' ? list.keepFreeBytes : 0, ...(typeof list?.keepDays === 'number' ? { keepDays: list.keepDays } : {}) }
 }
 
 /**
@@ -163,8 +165,11 @@ export async function deleteRecording(id: string): Promise<void> {
   void refreshRecordings({ afterWrite: true })
 }
 
-export async function saveRecordSettings(s: { folder?: string | null; keepFreeGb: number }): Promise<void> {
-  await request<unknown>(`${RECORD_API}/settings`, jsonInit('POST', { folder: s.folder ?? null, keepFreeGb: s.keepFreeGb }))
+/** `keepDays` skickas bara när den ändras: utan den behåller appen sitt val. */
+export async function saveRecordSettings(s: { folder?: string | null; keepFreeGb: number; keepDays?: number }): Promise<void> {
+  const body: Record<string, unknown> = { folder: s.folder ?? null, keepFreeGb: s.keepFreeGb }
+  if (typeof s.keepDays === 'number') body.keepDays = s.keepDays
+  await request<unknown>(`${RECORD_API}/settings`, jsonInit('POST', body))
   void refreshRecordings({ afterWrite: true })
 }
 

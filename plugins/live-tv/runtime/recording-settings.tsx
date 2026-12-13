@@ -10,7 +10,7 @@ import { useTvText, type TvStringKey } from './tv/tv-strings'
 import { openSupporterSettings, useFeatureLocked } from './supporter'
 import { showPlusLocked } from './tv/plus-lock'
 import { TIMESHIFT_MINUTE_OPTIONS, nextRecordEndLate, nextRecordStartEarly, nextTimeshiftMinutes, setTvSettings, type TimeshiftMinutesSetting, type TvSettings } from './tv/tv-settings-store'
-import { RECORD_END_LATE_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_START_EARLY_OPTIONS, type RecordEndLateMin, type RecordStartEarlyMin } from './recording-plan'
+import { RECORD_END_LATE_OPTIONS, RECORD_KEEP_DAYS_OPTIONS, RECORD_KEEP_FREE_OPTIONS, RECORD_START_EARLY_OPTIONS, nextRecordKeepDays, type RecordEndLateMin, type RecordStartEarlyMin } from './recording-plan'
 import { formatBytes, saveRecordSettings, useRecordings } from './recordings'
 import { LIVE_TV_BROWSE_PAGE_ID } from './live-tv-shell'
 import { setTimeshiftOnDevice, useTimeshiftOnDevice } from './timeshift-device'
@@ -71,6 +71,13 @@ function nextKeepFree(gb: number): number {
 function keepFreeGbOf(list: { keepFreeBytes: number } | null | undefined): number {
   return list ? Math.round(list.keepFreeBytes / 1_000_000_000) : 2
 }
+function keepDaysLabel(tt: TT, days: number): string {
+  return days === 0 ? tt('never') : tt('guideHistoryDays', { n: days })
+}
+/** Äldre appar saknar autoradering (ingen keepDays i listan): raden döljs. */
+function keepDaysOf(list: { keepDays?: number } | null | undefined): number | null {
+  return typeof list?.keepDays === 'number' ? list.keepDays : null
+}
 
 export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSettings; tt: TT }) {
   const [autoHere, setAutoHere] = useAutoRecordHere()
@@ -115,6 +122,16 @@ export function RecordingSettingsDesktop({ tvSettings, tt }: { tvSettings: TvSet
         value={String(keepFreeGb)}
         onChange={(key) => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: Number(key) }) }}
       />
+      {keepDaysOf(list) === null ? null : (
+        <LtChoiceRow
+          testId="lt-record-keep-days"
+          label={tt('settingRecordKeepDays')}
+          desc={tt('settingRecordKeepDaysHint')}
+          options={RECORD_KEEP_DAYS_OPTIONS.map((d) => ({ key: String(d), label: keepDaysLabel(tt, d) }))}
+          value={String(keepDaysOf(list))}
+          onChange={(key) => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: Number(key) }) }}
+        />
+      )}
       <LtChoiceRow
         testId="lt-record-start-early"
         label={tt('settingRecordStartEarly')}
@@ -178,6 +195,9 @@ export function RecordingSettingsRows({ settings, tt, phone = false, onOpen }: {
           <Row phone={phone} testId="setting-recordEndLateMin" label={tt('settingRecordEndLate')} right={minutesLabel(tt, settings.recordEndLateMin)} onOk={() => setTvSettings({ recordEndLateMin: nextRecordEndLate(settings.recordEndLateMin) })} />
           <Row phone={phone} testId="setting-recordNotify" label={tt('settingRecordNotify')} right={<Toggle on={settings.recordNotify} />} onOk={() => setTvSettings({ recordNotify: !settings.recordNotify })} />
           <Row phone={phone} testId="setting-recordKeepFree" label={tt('settingRecordKeepFree')} right={tt('gigabytes', { gb: keepFreeGb })} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: nextKeepFree(keepFreeGb) }) }} />
+          {keepDaysOf(list) === null ? null : (
+            <Row phone={phone} testId="setting-recordKeepDays" label={tt('settingRecordKeepDays')} right={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: nextRecordKeepDays(keepDaysOf(list) ?? 0) }) }} />
+          )}
           <Row phone={phone} testId="setting-recordFreeSpace" label={tt('settingRecordFreeSpace')} right={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} onOk={() => {}} />
         </>
       )}
@@ -220,6 +240,9 @@ export function RecordingSettingsTvRows({ tvSettings, tt }: { tvSettings: TvSett
           <TvRow testId="tv-record-end-late" label={tt('settingRecordEndLate')} value={minutesLabel(tt, tvSettings.recordEndLateMin)} onOk={() => setTvSettings({ recordEndLateMin: nextRecordEndLate(tvSettings.recordEndLateMin) })} />
           <TvRow testId="tv-record-notify" label={tt('settingRecordNotify')} toggle={tvSettings.recordNotify} onToggle={(recordNotify) => setTvSettings({ recordNotify })} />
           <TvRow testId="tv-record-keep-free" label={tt('settingRecordKeepFree')} hint={tt('settingRecordKeepFreeHint')} value={tt('gigabytes', { gb: keepFreeGb })} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb: nextKeepFree(keepFreeGb) }) }} />
+          {keepDaysOf(list) === null ? null : (
+            <TvRow testId="tv-record-keep-days" label={tt('settingRecordKeepDays')} hint={tt('settingRecordKeepDaysHint')} value={keepDaysLabel(tt, keepDaysOf(list) ?? 0)} onOk={() => { void saveRecordSettings({ folder: list?.folder ?? null, keepFreeGb, keepDays: nextRecordKeepDays(keepDaysOf(list) ?? 0) }) }} />
+          )}
           <TvRow testId="tv-record-free-space" label={tt('settingRecordFreeSpace')} value={typeof list?.freeBytes === 'number' ? formatBytes(list.freeBytes, 'en') : '–'} valueTone="muted" />
         </>
       )}

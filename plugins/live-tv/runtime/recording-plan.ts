@@ -12,6 +12,12 @@ export interface RecordMargins {
 export const RECORD_START_EARLY_OPTIONS = [0, 1, 2, 5] as const
 export const RECORD_END_LATE_OPTIONS = [0, 5, 10, 15] as const
 export const RECORD_KEEP_FREE_OPTIONS = [1, 2, 5, 10] as const
+/** Färdiga inspelningar raderas efter så många dagar; 0 = aldrig (appen: keep_days). */
+export const RECORD_KEEP_DAYS_OPTIONS = [0, 7, 14, 30, 90] as const
+export function nextRecordKeepDays(days: number): number {
+  const i = RECORD_KEEP_DAYS_OPTIONS.indexOf(days as (typeof RECORD_KEEP_DAYS_OPTIONS)[number])
+  return RECORD_KEEP_DAYS_OPTIONS[(i + 1) % RECORD_KEEP_DAYS_OPTIONS.length]
+}
 export type RecordStartEarlyMin = (typeof RECORD_START_EARLY_OPTIONS)[number]
 export type RecordEndLateMin = (typeof RECORD_END_LATE_OPTIONS)[number]
 /** Utan tablå spelas det in så här länge, tills man stoppar själv. */

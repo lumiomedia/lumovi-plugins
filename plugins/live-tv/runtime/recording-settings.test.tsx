@@ -59,3 +59,39 @@ describe('Spela in automatiskt på den här enheten', () => {
   })
 })
 
+
+describe('Radera inspelningar efter N dagar', () => {
+  it('finns på alla tre ytorna och skickar keepDays till appen', async () => {
+    const posts: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') posts.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify({ recordings: [], folder: '/r', freeBytes: 5_000_000_000, keepFreeBytes: 2_000_000_000, keepDays: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }))
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    const row = await screen.findByTestId('lt-record-keep-days')
+    expect(row).toHaveTextContent('Delete recordings after')
+    expect(screen.getByTestId('lt-record-keep-days-0')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('lt-record-keep-days-0')).toHaveTextContent('Never')
+    fireEvent.click(screen.getByTestId('lt-record-keep-days-30'))
+    await vi.waitFor(() => expect(posts).toContainEqual({ folder: '/r', keepFreeGb: 2, keepDays: 30 }))
+    cleanup()
+    render(<RecordingSettingsRows settings={getTvSettings()} tt={tt} phone onOpen={() => {}} />)
+    expect(await screen.findByTestId('setting-recordKeepDays')).toHaveTextContent('Delete recordings after')
+    cleanup()
+    render(<RecordingSettingsTvRows tvSettings={getTvSettings()} tt={tt} />)
+    expect(await screen.findByTestId('tv-record-keep-days')).toHaveTextContent('Never')
+  })
+
+  it('byte av "håll ledigt" skickar inte keepDays (appen behåller valet)', async () => {
+    const posts: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') posts.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify({ recordings: [], folder: '/r', freeBytes: 5, keepFreeBytes: 2_000_000_000, keepDays: 14 }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }))
+    render(<RecordingSettingsDesktop tvSettings={getTvSettings()} tt={tt} />)
+    await screen.findByTestId('lt-record-keep-days')
+    fireEvent.click(screen.getByTestId('lt-record-keep-free-5'))
+    await vi.waitFor(() => expect(posts.length).toBe(1))
+    expect(posts[0]).toEqual({ folder: '/r', keepFreeGb: 5 })
+  })
+})
