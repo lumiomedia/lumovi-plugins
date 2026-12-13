@@ -691,7 +691,10 @@ export function __setDesktopTauriEnvForTests(on: boolean): void {
 }
 export const isAndroidTauriEnv = false
 export const surfaceCalls: string[] = []
-export async function openMpvPlayer(args: { url: string }): Promise<void> { surfaceCalls.push(`mpv:open:${args.url}`) }
+export async function openMpvPlayer(args: { url: string; audioSpdif?: string }): Promise<void> {
+  surfaceCalls.push(`mpv:open:${args.url}`)
+  if (args.audioSpdif !== undefined) surfaceCalls.push(`mpv:open-arg:audioSpdif=${args.audioSpdif}`)
+}
 export async function closeMpvPlayer(): Promise<void> { surfaceCalls.push('mpv:close') }
 export function mpvSetBounds(_rect: { left: number; top: number; width: number; height: number }): void { surfaceCalls.push('mpv:bounds') }
 export async function mpvSetPropertyStrings(props: Array<{ name: string; value: string }>): Promise<void> { surfaceCalls.push(`mpv:prop:${props.map((p) => `${p.name}=${p.value}`).join(',')}`) }

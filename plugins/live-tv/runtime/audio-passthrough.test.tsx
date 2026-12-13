@@ -64,6 +64,12 @@ describe('surround till förstärkaren (2026-12-13)', () => {
     expect(prop).toBeGreaterThanOrEqual(0)
     expect(open).toBeGreaterThan(prop)
   })
+  it('värdet följer med i själva öppningen: mpv finns inte före första öppningen', async () => {
+    setTvSettings({ audioPassthrough: true })
+    render(<LiveTvPlayer channel={channel} onClose={() => {}} />)
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(surfaceCalls).toContain(`mpv:open-arg:audioSpdif=${AUDIO_PASSTHROUGH_CODECS}`)
+  })
   it('av (standard): egenskapen nollas', async () => {
     render(<LiveTvPlayer channel={channel} onClose={() => {}} />)
     await act(async () => { await new Promise((r) => setTimeout(r, 20)) })

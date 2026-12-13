@@ -461,9 +461,14 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       // kvar i mpv mellan filerna. Köas före loadfile i appens mpv-kö.
       await mpvSetPropertyStrings([{ name: 'demuxer-lavf-o', value: hlsDemuxerLavfO(isHlsPlayUrl(url), viaPlaylistProxy) }]).catch(() => {})
       // Surround till förstärkaren (audio-passthrough.ts): egen skrivning, värdet bär kommatecken.
-      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdifValue(getTvSettings().audioPassthrough) }]).catch(() => {})
+      // Skrivningen före öppningen når bara en redan skapad mpv (äldre värdar);
+      // `audioSpdif` sätts i själva öppningsjobbet och gäller också sessionens
+      // första kanal. Äldre värdar ignorerar fältet.
+      const audioSpdif = audioSpdifValue(getTvSettings().audioPassthrough)
+      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdif }]).catch(() => {})
       return openMpvPlayer({
         url: target,
+        audioSpdif,
         // Listans egen sträng gäller alltid (användarens val, även för rå TS).
         requestHeaders: listUa && !viaPlaylistProxy ? { 'User-Agent': listUa } : /\.ts(?:[?#]|$)/i.test(target) ? undefined : { 'User-Agent': IPTV_USER_AGENT },
       })
