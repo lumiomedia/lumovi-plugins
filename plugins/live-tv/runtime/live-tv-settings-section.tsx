@@ -66,6 +66,8 @@ import { LIVE_SURFACE_DEFAULT, v2Bg } from './tv/v2-tokens'
 import { GROUP_ORDERS, groupOrderLabelKey, sanitizeGroupOrder } from './group-order'
 import { CHANNEL_SORTS, channelSortLabelKey, sanitizeChannelSort } from './channel-sort'
 import { useTvText } from './tv/tv-strings'
+import { PinGate, Btn } from './live-tv-ui'
+import { activeProfileHasPin, isSettingsUnlockedThisSession, markSettingsUnlockedThisSession, pinSupportAvailable, verifyActiveProfilePin } from './channel-locks'
 import { HubRowsDesktop } from './tv/hub-rows-settings'
 
 const HOME_OVERRIDE_PLUGIN_ID = 'com.lumio.live-tv'
@@ -252,9 +254,45 @@ export function useLiveTvSettings() {
 export function LiveTvSettingsSection() {
   const isTv = useTvMode()
   return (
-    <ToastHost>
-      {isTv ? <TvSettingsPage /> : <DesktopPage />}
-    </ToastHost>
+    <SettingsPinGuard>
+      <ToastHost>
+        {isTv ? <TvSettingsPage /> : <DesktopPage />}
+      </ToastHost>
+    </SettingsPinGuard>
+  )
+}
+
+/**
+ * Samma PIN-grind som Live TV:s egna inställningar (tv-settings-store
+ * `pinForSettings`, tv-shell): appens Inställningar → Live TV är samma
+ * inställningar, och där går spellistor att ta bort. Upplåst en gång per
+ * session, delat med tv-shell. Stängd ruta lämnar en låst sida med en knapp.
+ */
+function SettingsPinGuard({ children }: { children: ReactNode }) {
+  const { tt } = useTvText()
+  const pinForSettings = useTvSettings().pinForSettings
+  const [unlocked, setUnlocked] = useState(isSettingsUnlockedThisSession)
+  const [askOpen, setAskOpen] = useState(true)
+  const gated = pinForSettings && !unlocked && pinSupportAvailable() && activeProfileHasPin()
+  if (!gated) return <>{children}</>
+  return (
+    <div data-testid="lt-settings-locked" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '8px 0' }}>
+      <LtNote>{tt('settingsLocked')}</LtNote>
+      <Btn variant="primary" small tvStation={{ "data-testid": "lt-settings-locked-unlock" }} onClick={() => setAskOpen(true)}>{tt('unlock')}</Btn>
+      {askOpen ? (
+        <PinGate
+          open
+          title={tt('enterPin')}
+          wrongText={tt('pinWrong')}
+          lockedOutText={tt('pinLockedOut')}
+          unlockLabel={tt('unlock')}
+          cancelLabel={tt('cancel')}
+          onVerify={verifyActiveProfilePin}
+          onClose={() => setAskOpen(false)}
+          onUnlocked={() => { markSettingsUnlockedThisSession(); setUnlocked(true) }}
+        />
+      ) : null}
+    </div>
   )
 }
 
