@@ -51,6 +51,7 @@ export function buildTvPlayerProps(args: {
     favourite: model.pinnedSet.has(channelKey(channel)),
     bannerHideMs: settings.bannerHideMs,
     infoNeighbours: settings.infoNeighbours,
+    playerMenuHidden: settings.playerMenuHidden,
     neighbours: guideNeighbours(model, channel, args.category ?? null),
     pinnedKeys: [...model.pinnedSet],
     nowFor: model.nowFor,

@@ -29,7 +29,7 @@ describe('tv-settings-store', () => {
       guideHistoryDays: 0,
       audioPassthrough: false,
       alwaysExternal: false,
-      listRefreshOnSwitch: false, wrapLists: false, sportAutoSwitch: false, groupCustomOrder: [], favouritesOnly: false, skipDescriptions: false, idOnlyMatch: false, infoNeighbours: true, compactPreview: false, streamQuality: 'auto', tunneling: false,
+      listRefreshOnSwitch: false, wrapLists: false, sportAutoSwitch: false, groupCustomOrder: [], favouritesOnly: false, skipDescriptions: false, idOnlyMatch: false, infoNeighbours: true, compactPreview: false, playerMenuHidden: [], streamQuality: 'auto', tunneling: false,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',

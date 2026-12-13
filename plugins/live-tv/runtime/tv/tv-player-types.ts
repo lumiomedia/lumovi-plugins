@@ -35,6 +35,8 @@ export interface LiveTvPlayerTvProps {
   bannerHideMs: number
   /** Föregående/nästa kanal i infofältet (inställningen). Saknas = av. */
   infoNeighbours?: boolean
+  /** Dolda poster i alternativmenyn (inställningen). */
+  playerMenuHidden?: readonly string[]
   neighbours: M3uChannel[]
   /** Favoriternas nycklar (`channelKey`): telefonens zap-lista lägger dem först. */
   pinnedKeys: string[]

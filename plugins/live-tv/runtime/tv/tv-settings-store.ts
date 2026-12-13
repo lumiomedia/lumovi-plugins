@@ -19,6 +19,7 @@ import { sanitizeRemoteBindings, type RemoteBinding } from './remote-keys'
 import { DEFAULT_LIVE_BUFFER, sanitizeLiveBuffer, type LiveBuffer } from '../live-buffer'
 import { sanitizeChannelSort, type ChannelSort } from '../channel-sort'
 import { sanitizeStreamQuality, type StreamQuality } from '../stream-quality'
+import { sanitizePlayerMenuHidden, type PlayerMenuKey } from './player-menu-items'
 
 export const TV_SETTINGS_KEY = 'live_tv_tv_settings_v1'
 export const GUIDE_MODE_KEY = 'live_tv_guide_mode_v1'
@@ -114,6 +115,8 @@ export interface TvSettings {
   infoNeighbours: boolean
   /** Mindre förhandsvisning överst i guiden, så fler rader får plats. */
   compactPreview: boolean
+  /** Poster som döljs i spelarens alternativmeny (⋯). */
+  playerMenuHidden: PlayerMenuKey[]
   /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
   streamQuality: StreamQuality
   /** Tunnlad uppspelning på Android (stream-quality.ts). */
@@ -202,6 +205,7 @@ const DEFAULTS: TvSettings = {
   idOnlyMatch: false,
   infoNeighbours: true,
   compactPreview: false,
+  playerMenuHidden: [],
   streamQuality: 'auto',
   tunneling: false,
   guideHistoryDays: 0,
@@ -267,6 +271,7 @@ function sanitize(raw: unknown): TvSettings {
     idOnlyMatch: r.idOnlyMatch === true,
     infoNeighbours: r.infoNeighbours !== false,
     compactPreview: r.compactPreview === true,
+    playerMenuHidden: sanitizePlayerMenuHidden(r.playerMenuHidden),
     streamQuality: sanitizeStreamQuality(r.streamQuality),
     tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

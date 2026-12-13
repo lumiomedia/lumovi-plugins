@@ -1,5 +1,6 @@
 'use client'
 
+import { filterPlayerMenu } from './player-menu-items'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getTvGlassMenu, useTvMode, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
@@ -298,7 +299,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
     setMenu({
       title: `${channel.name}${info.now ? ` · ${displayTitle(info.now.title)}` : ''}`,
       element,
-      actions: [
+      actions: filterPlayerMenu([
         { key: 'guide', label: tt('menuGuide'), run: () => { setGuideOpen(true); setVisible(true); clearTimer() } },
         ...(controls?.av ? [{ key: 'av', label: tt('audioSubs'), run: () => { setAvOpen(true); setVisible(true); clearTimer() } }] : []),
         { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
@@ -308,7 +309,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
         ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
         { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false); clearTimer() } },
         ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
-      ],
+      ], tv.playerMenuHidden ?? []),
     })
   }
   /** Håll OK / högerklick på ett favoritchip: lägg kanalen i multivyn. */

@@ -1,5 +1,6 @@
 'use client'
 
+import { PlayerMenuRow } from './player-menu-settings'
 import { externalPlayerAvailable } from '../external-player'
 import { GroupsSection } from './group-arrange'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
@@ -190,6 +191,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         {tvMode ? <Row testId="setting-railHidden" label={tt('settingRailHidden')} right={<Toggle on={settings.railHidden} />} onOk={() => setTvSettings({ railHidden: !settings.railHidden })} /> : null}
         {tvMode ? <Row testId="setting-heroFull" label={tt('settingHeroFull')} right={<Toggle on={settings.heroFull} />} onOk={() => setTvSettings({ heroFull: !settings.heroFull })} /> : null}
         <Row testId="setting-bannerHideMs" label={tt('settingBannerHide')} right={settings.bannerHideMs === 0 ? tt('never') : tt('seconds', { s: settings.bannerHideMs / 1000 })} onOk={() => setTvSettings({ bannerHideMs: nextBanner(settings.bannerHideMs) })} />
+        <PlayerMenuRow nav={nav} tt={tt} />
         <Row testId="setting-infoNeighbours" label={tt('settingInfoNeighbours')} right={<Toggle on={settings.infoNeighbours} />} onOk={() => setTvSettings({ infoNeighbours: !settings.infoNeighbours })} />
         <Row testId="setting-streamFallback" label={tt('settingStreamFallback')} right={<Toggle on={settings.streamFallback} />} onOk={() => setTvSettings({ streamFallback: !settings.streamFallback })} />
         {externalPlayerAvailable() ? <Row testId="setting-alwaysExternal" label={tt('settingAlwaysExternal')} right={<Toggle on={settings.alwaysExternal} />} onOk={() => setTvSettings({ alwaysExternal: !settings.alwaysExternal })} /> : null}

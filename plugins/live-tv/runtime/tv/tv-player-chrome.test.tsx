@@ -415,3 +415,19 @@ describe('föregående/nästa kanal i infofältet', () => {
     expect(screen.queryByTestId('neighbours-row')).toBeNull()
   })
 })
+
+describe('anpassad alternativmeny', () => {
+  it('dolda poster visas inte i ⋯-menyn', async () => {
+    render(<TvPlayerChrome channel={channels[1]} tv={tv({ playerMenuHidden: ['multi', 'info'] })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    vi.useFakeTimers()
+    const playPause = screen.getByLabelText('Pause')
+    fireEvent.keyDown(playPause, { key: 'Enter' })
+    vi.advanceTimersByTime(700)
+    fireEvent.keyUp(playPause, { key: 'Enter' })
+    vi.useRealTimers()
+    const menu = await screen.findByTestId('tv-glass-menu')
+    expect(menu).not.toHaveTextContent('Multiview')
+    expect(menu).not.toHaveTextContent('Channel details')
+    expect(menu).toHaveTextContent('Guide (now / next)')
+  })
+})
