@@ -41,7 +41,7 @@ vi.mock('@/lib/plugin-sdk', async () => {
     isDesktopTauriEnv: false,
     isAndroidTauriEnv: true,
     useNativePlayer: useEngine,
-    openNativePlayer: async (opts: { url: string; requestHeaders?: Record<string, string> }) => { engine.calls.push(`open:${opts.url}|ua=${opts.requestHeaders?.['User-Agent'] ?? '-'}`) },
+    openNativePlayer: async (opts: { url: string; requestHeaders?: Record<string, string>; live?: { quality?: string; tunneling?: boolean } }) => { engine.calls.push(`open:${opts.url}|ua=${opts.requestHeaders?.['User-Agent'] ?? '-'}|q=${opts.live?.quality ?? '-'}|tun=${opts.live?.tunneling ? 1 : 0}`) },
     closeNativePlayer: async () => { engine.calls.push('close') },
     switchNativeSource: async (opts: { url: string; paused: boolean; atEnd: boolean }) => { engine.calls.push(`switch:${opts.url}|${opts.paused}|${opts.atEnd}`) },
     nativeSetNowPlaying: async (title: string, subtitle: string) => { engine.calls.push(`nowPlaying:${title}|${subtitle}`) },
@@ -90,5 +90,20 @@ describe('User-Agent per spellista (2026-12-13)', () => {
     render(<LiveTvPlayer channel={channel} onClose={() => {}} tv={tv()} />)
     await waitFor(() => expect(engine.calls.some((c) => c.startsWith('open:'))).toBe(true))
     expect(engine.calls.find((c) => c.startsWith('open:'))).toContain('|ua=-')
+  })
+})
+
+describe('fast videokvalitet och tunnling (2026-12-13)', () => {
+  it('inställningarna följer med direktsändningens öppning', async () => {
+    setTvSettings({ streamQuality: 'best', tunneling: true })
+    render(<LiveTvPlayer channel={channel} onClose={() => {}} tv={tv()} />)
+    await waitFor(() => expect(engine.calls.some((c) => c.startsWith('open:'))).toBe(true))
+    expect(engine.calls.find((c) => c.startsWith('open:'))).toContain('|q=best|tun=1')
+  })
+  it('auto och av skickar inget extra', async () => {
+    setTvSettings({ streamQuality: 'auto', tunneling: false })
+    render(<LiveTvPlayer channel={channel} onClose={() => {}} tv={tv()} />)
+    await waitFor(() => expect(engine.calls.some((c) => c.startsWith('open:'))).toBe(true))
+    expect(engine.calls.find((c) => c.startsWith('open:'))).toContain('|q=-|tun=0')
   })
 })

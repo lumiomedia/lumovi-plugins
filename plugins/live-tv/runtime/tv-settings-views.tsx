@@ -23,7 +23,8 @@ import { TvVodCategoriesPanel, useSourceHasVod } from './vod-categories-picker'
 import { useTvText } from './tv/tv-strings'
 import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setTvSettings, useTvSettings } from './tv/tv-settings-store'
 import { liveBufferLabelKey, nextLiveBuffer } from './live-buffer'
-import { liveBufferSupported } from './tv/guide-surface'
+import { isAndroidApp, liveBufferSupported } from './tv/guide-surface'
+import { nextStreamQuality } from './stream-quality'
 import { RecordingSettingsTvRows } from './recording-settings'
 import { nextStartView, startViewLabelKey } from './tv/start-view'
 import { listGroups } from './index-client'
@@ -168,6 +169,8 @@ export function TvSettingsPage() {
       {externalPlayerAvailable() ? <TvRow testId="tv-always-external" label={tt('settingAlwaysExternal')} hint={tt('settingAlwaysExternalHint')} toggle={tvSettings.alwaysExternal} onToggle={(alwaysExternal) => setTvSettings({ alwaysExternal })} /> : null}
       <TvRow testId="tv-stream-fallback-after" label={tt('settingStreamFallbackAfter')} hint={tt('settingStreamFallbackAfterHint')} value={tvSettings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: tvSettings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(tvSettings.streamFallbackAfterS) })} />
       {liveBufferSupported() ? <TvRow testId="tv-live-buffer" label={tt('settingLiveBuffer')} hint={tt('settingLiveBufferHint')} value={tt(liveBufferLabelKey(tvSettings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(tvSettings.liveBuffer) })} /> : null}
+      <TvRow testId="tv-stream-quality" label={tt('settingStreamQuality')} hint={tt('settingStreamQualityHint')} value={tt(({ auto: 'streamQualityAuto', best: 'streamQualityBest', lowest: 'streamQualityLowest' } as const)[tvSettings.streamQuality])} onOk={() => setTvSettings({ streamQuality: nextStreamQuality(tvSettings.streamQuality) })} />
+      {isAndroidApp() ? <TvRow testId="tv-tunneling" label={tt('settingTunneling')} hint={tt('settingTunnelingHint')} toggle={tvSettings.tunneling} onToggle={(tunneling) => setTvSettings({ tunneling })} /> : null}
       <TvRow testId="tv-group-order" label={tt('settingGroupOrder')} hint={tt('settingGroupOrderHint')} value={tt(groupOrderLabelKey(tvSettings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(tvSettings.groupOrder) })} />
       <TvRow testId="tv-tidy-names" label={tt('settingTidyNames')} hint={tt('settingTidyNamesHint')} toggle={tvSettings.tidyNames} onToggle={(tidyNames) => setTvSettings({ tidyNames })} />
       <TvRow testId="tv-history-limit" label={tt('settingHistoryLimit')} hint={tt('settingHistoryLimitHint')} value={String(tvSettings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) })} />

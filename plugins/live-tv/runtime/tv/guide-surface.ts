@@ -7,6 +7,11 @@ import type { GuideMode } from './tv-settings-store'
  * Motorer som Livebufferten styr (`live-buffer.ts`): mpv på datorn och
  * ExoPlayer på Android. Webbklienten (`<video>`) buffrar själv.
  */
+/** Android-appen (ExoPlayer): tunnling och liknande motorval finns bara där. */
+export function isAndroidApp(): boolean {
+  return (sdk as { isAndroidTauriEnv?: boolean }).isAndroidTauriEnv === true
+}
+
 export function liveBufferSupported(): boolean {
   return isDesktopTauri() || (sdk as { isAndroidTauriEnv?: boolean }).isAndroidTauriEnv === true
 }

@@ -62,7 +62,8 @@ import { PlaylistCard, playlistHost } from './playlist-card'
 import { TvSettingsPage } from './tv-settings-views'
 import { FALLBACK_AFTER_OPTIONS, HISTORY_LIMIT_OPTIONS, type HistoryLimit, setTvSettings, useTvSettings, type FallbackAfterS } from './tv/tv-settings-store'
 import { LIVE_BUFFERS, liveBufferLabelKey, sanitizeLiveBuffer } from './live-buffer'
-import { isDesktopTauri, liveBufferSupported } from './tv/guide-surface'
+import { isAndroidApp, isDesktopTauri, liveBufferSupported } from './tv/guide-surface'
+import { STREAM_QUALITY_OPTIONS, sanitizeStreamQuality } from './stream-quality'
 import { RecordingSettingsDesktop, recordingSummary } from './recording-settings'
 import { START_VIEWS, startViewLabelKey } from './tv/start-view'
 import { GUIDE_CATEGORY_LAYOUTS, HUB_LAYOUTS, LIVE_BACKGROUNDS, guideCategoryLayoutLabelKey, hubLayoutLabelKey, liveBackgroundLabelKey, sanitizeHexColor } from './tv/v2-settings'
@@ -482,6 +483,18 @@ function DesktopPage() {
               value={tvSettings.liveBuffer}
               onChange={(key) => setTvSettings({ liveBuffer: sanitizeLiveBuffer(key) })}
             />
+          ) : null}
+          {/* Fast videokvalitet (stream-quality.ts): alla motorer. Tunnling bara Android. */}
+          <LtChoiceRow
+            testId="lt-stream-quality"
+            label={tt('settingStreamQuality')}
+            desc={tt('settingStreamQualityHint')}
+            options={STREAM_QUALITY_OPTIONS.map((key) => ({ key, label: tt(({ auto: 'streamQualityAuto', best: 'streamQualityBest', lowest: 'streamQualityLowest' } as const)[key]) }))}
+            value={tvSettings.streamQuality}
+            onChange={(key) => setTvSettings({ streamQuality: sanitizeStreamQuality(key) })}
+          />
+          {isAndroidApp() ? (
+            <LtToggleRow first={false} testId="lt-tunneling" label={tt('settingTunneling')} desc={tt('settingTunnelingHint')} checked={tvSettings.tunneling} onChange={(tunneling) => setTvSettings({ tunneling })} />
           ) : null}
           {/* Surround till förstärkaren (audio-passthrough.ts): bara mpv på
               datorn; Android skickar redan vidare via ExoPlayers ljudsänka. */}

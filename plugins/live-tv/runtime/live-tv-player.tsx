@@ -71,6 +71,7 @@ import { useOrientation } from './hooks/useOrientation'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useLiveAv, type LiveAvPlayer } from './use-live-av'
 import { usePlayerStats, type DroidStats, type HlsLevelInfo } from './player-stats'
+import { hlsJsLevel, mpvHlsBitrate, nativeQualityOption } from './stream-quality'
 import { LiveSubtitleOverlay } from './tv/live-subtitle-overlay'
 import { PlayerErrorActions, nextNeighbour } from './tv/player-error-actions'
 import type { M3uChannel as DataChannel } from './live-tv-data'
@@ -425,8 +426,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
         // Direktsändning: korta nättider, egen återanslutning av en löpande
         // ström och Livebuffertens påfyllning (LiveRecovery.kt i appen).
         // Läses i stunden — inställningen gäller nästa öppning.
-        const live = nativeLiveOption(url, getTvSettings().liveBuffer)
-        const liveOpt = live ? { live } : {}
+        const settingsNow = getTvSettings()
+        const live = nativeLiveOption(url, settingsNow.liveBuffer)
+        const liveOpt = live ? { live: { ...live, ...nativeQualityOption(settingsNow.streamQuality, settingsNow.tunneling) } } : {}
         if (viaProxy) {
           // Reservvägen öppnar en egen anslutning: sessionen bort FÖRST, annars ser panelen två.
           await endTimeshiftSession()
@@ -466,7 +468,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       // `audioSpdif` sätts i själva öppningsjobbet och gäller också sessionens
       // första kanal. Äldre värdar ignorerar fältet.
       const audioSpdif = audioSpdifValue(getTvSettings().audioPassthrough)
-      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdif }]).catch(() => {})
+      // Fast kvalitet (stream-quality.ts): mpv väljer HLS-variant vid öppning.
+      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdif }, { name: 'hls-bitrate', value: mpvHlsBitrate(getTvSettings().streamQuality) }]).catch(() => {})
       return openMpvPlayer({
         url: target,
         audioSpdif,
@@ -988,6 +991,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       hls.loadSource(playlistUrl)
       hls.attachMedia(media)
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        // Fast videokvalitet (stream-quality.ts): lås nivån innan första segmentet.
+        const locked = hlsJsLevel((hls as unknown as { levels?: Array<{ bitrate?: number }> }).levels ?? [], getTvSettings().streamQuality)
+        if (locked >= 0) (hls as unknown as { currentLevel: number }).currentLevel = locked
         if (!cancelled) {
           void media.play().then(() => {
             tryEnterMobileFullscreen()

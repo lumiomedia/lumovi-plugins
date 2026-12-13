@@ -18,6 +18,7 @@ import { sanitizeHubRows, type HubRowPref } from './hub-rows'
 import { sanitizeRemoteBindings, type RemoteBinding } from './remote-keys'
 import { DEFAULT_LIVE_BUFFER, sanitizeLiveBuffer, type LiveBuffer } from '../live-buffer'
 import { sanitizeChannelSort, type ChannelSort } from '../channel-sort'
+import { sanitizeStreamQuality, type StreamQuality } from '../stream-quality'
 
 export const TV_SETTINGS_KEY = 'live_tv_tv_settings_v1'
 export const GUIDE_MODE_KEY = 'live_tv_guide_mode_v1'
@@ -99,6 +100,10 @@ export interface TvSettings {
   listRefreshOnSwitch: boolean
   /** Loopande listor: ▼ på guidens sista kanal går till första, ▲ på första till sista (guide-pin.tsx). */
   wrapLists: boolean
+  /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
+  streamQuality: StreamQuality
+  /** Tunnlad uppspelning på Android (stream-quality.ts). */
+  tunneling: boolean
   /** Hur många dygn bakåt guiden visar (repriser), se GUIDE_HISTORY_DAYS_OPTIONS. */
   guideHistoryDays: GuideHistoryDays
   /** Surround till förstärkaren (mpv `audio-spdif`), se audio-passthrough.ts. */
@@ -176,6 +181,8 @@ const DEFAULTS: TvSettings = {
   listRefreshHours: 24,
   listRefreshOnSwitch: false,
   wrapLists: false,
+  streamQuality: 'auto',
+  tunneling: false,
   guideHistoryDays: 0,
   audioPassthrough: false,
   alwaysExternal: false,
@@ -232,6 +239,8 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
+    streamQuality: sanitizeStreamQuality(r.streamQuality),
+    tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),
     liveBufferHintDismissed: r.liveBufferHintDismissed === true,

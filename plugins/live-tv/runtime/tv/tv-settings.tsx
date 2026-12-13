@@ -8,7 +8,8 @@ import { TV, Toggle, dp, station } from './tv-ui'
 import { useRowNeighbours } from '../sport/row-nav'
 import { useTvText } from './tv-strings'
 import { liveBufferLabelKey, nextLiveBuffer } from '../live-buffer'
-import { liveBufferSupported } from './guide-surface'
+import { isAndroidApp, liveBufferSupported } from './guide-surface'
+import { nextStreamQuality } from '../stream-quality'
 import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings } from './tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, Heading, HelpTab, ParentalTab, PlaylistsTab, Row } from './settings-tabs'
 import { hubText } from '../hub-strings'
@@ -191,6 +192,8 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         {externalPlayerAvailable() ? <Row testId="setting-alwaysExternal" label={tt('settingAlwaysExternal')} right={<Toggle on={settings.alwaysExternal} />} onOk={() => setTvSettings({ alwaysExternal: !settings.alwaysExternal })} /> : null}
         <Row testId="setting-streamFallbackAfterS" label={tt('settingStreamFallbackAfter')} right={settings.streamFallbackAfterS === 0 ? tt('never') : tt('seconds', { s: settings.streamFallbackAfterS })} onOk={() => setTvSettings({ streamFallbackAfterS: nextFallbackAfter(settings.streamFallbackAfterS) })} />
         {liveBufferSupported() ? <Row testId="setting-liveBuffer" label={tt('settingLiveBuffer')} right={tt(liveBufferLabelKey(settings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) })} /> : null}
+        <Row testId="setting-streamQuality" label={tt('settingStreamQuality')} right={tt(({ auto: 'streamQualityAuto', best: 'streamQualityBest', lowest: 'streamQualityLowest' } as const)[settings.streamQuality])} onOk={() => setTvSettings({ streamQuality: nextStreamQuality(settings.streamQuality) })} />
+        {isAndroidApp() ? <Row testId="setting-tunneling" label={tt('settingTunneling')} right={<Toggle on={settings.tunneling} />} onOk={() => setTvSettings({ tunneling: !settings.tunneling })} /> : null}
         <Row testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
         <Row testId="setting-tidyNames" label={tt('settingTidyNames')} right={<Toggle on={settings.tidyNames} />} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
         <Row testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
