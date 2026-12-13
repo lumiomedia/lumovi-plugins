@@ -11,6 +11,7 @@ import { V2 } from './v2-tokens'
 import { railTintBackground, useRailTint } from './rail-tint'
 import { useFeatureLocked } from '../supporter'
 import { getCachedRecordings, onRecordingsChanged, showRecordingsTab } from '../recordings'
+import { usePluginPresent } from '../../../_shared/plugin-presence'
 
 /**
  * IKONRADENS MÅTT — allt på ETT ställe, i designpixlar.
@@ -52,7 +53,19 @@ const RAIL_ITEM_NARROW = 48
 
 export { RAIL_ITEM_NARROW, RAIL_ITEM_WIDE, RAIL_W_DESKTOP, RAIL_W_NARROW, RAIL_W_TV }
 
-export type RailKey = 'back' | 'search' | 'home' | 'hub' | 'guide' | 'sport' | 'library' | 'multi' | 'favs' | 'recordings' | 'settings'
+export type RailKey = 'back' | 'search' | 'home' | 'hub' | 'guide' | 'sport' | 'library' | 'multi' | 'favs' | 'music' | 'recordings' | 'settings'
+
+/** Musik-pluginet (com.lumio.music) — railposten finns bara när det är laddat. */
+export const MUSIC_PLUGIN_ID = 'com.lumio.music'
+
+/**
+ * Railposter som leder UT ur Live TV, till ett annat plugins sida. Ägaren
+ * (skalet, bibliotekets ram) skickar målet till värdens `onNavigate`, som slår
+ * upp sid-id:t globalt.
+ */
+export function externalRailTarget(key: RailKey): { pageId: string } | null {
+  return key === 'music' ? { pageId: 'music' } : null
+}
 
 export interface TvRailProps {
   active: RailKey | null
@@ -88,6 +101,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
   // Plus (supporter.ts): Sport döljs tyst när sportläget är låst; Inspelningar
   // bara om det inte finns några inspelningar kvar att titta på.
   const sportLocked = useFeatureLocked('sportsMode')
+  const musicPresent = usePluginPresent(MUSIC_PLUGIN_ID)
   const recordingsLocked = useFeatureLocked('liveTvRecording')
   const recordingList = useSyncExternalStore(onRecordingsChanged, getCachedRecordings, getCachedRecordings)
   const showRecordings = showRecordingsTab(recordingsEnabled, recordingsLocked, recordingList)
@@ -193,6 +207,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
     { key: 'library', label: tt('railLibrary'), icon: <Icons.FilmStrip /> },
     { key: 'multi', label: tt('railMultiview'), icon: <Icons.SquaresFour /> },
     { key: 'favs', label: tt('railFavourites'), icon: <Icons.Heart /> },
+    ...(musicPresent ? [{ key: 'music' as const, label: tt('railMusic'), icon: <Icons.Note /> }] : []),
     ...(showRecordings ? [{ key: 'recordings' as const, label: tt('railRecordings'), icon: <Icons.Record /> }] : []),
   ]
   const railItem = (item: RailItem, extraStyle?: CSSProperties) => {

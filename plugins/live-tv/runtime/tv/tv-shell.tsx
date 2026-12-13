@@ -16,7 +16,8 @@ import { useTvText, type TvStringKey } from './tv-strings'
 import { isDesktopTauri } from './guide-surface'
 import { TV, TvFocusStyle, dp, station, Icons } from './tv-ui'
 import { liveColorVars, liveColors } from './v2-tokens'
-import { TvRail, shellRailActive } from './tv-rail'
+import { TvRail, shellRailActive, externalRailTarget, MUSIC_PLUGIN_ID } from './tv-rail'
+import { usePluginPresent } from '../../../_shared/plugin-presence'
 import { TvHoldAffordance } from './tv-hold-affordance'
 import { getTvSettings, useTvSettings, type TvSettings } from './tv-settings-store'
 import { recordChannelWatch } from '../channel-history'
@@ -274,6 +275,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   // Plus (supporter.ts): sportläget och inspelning. Okänd status/äldre värd = öppet.
   const sportLocked = useFeatureLocked('sportsMode')
   const recordingsLocked = useFeatureLocked('liveTvRecording')
+  const musicPresent = usePluginPresent(MUSIC_PLUGIN_ID)
   // Hål i skalets bakgrund åt nativa videoytor (multivy, förhandsvisningar).
   // Tom lista = ingen nativ yta lever, och skalet målas precis som förut.
   const cutouts = useSurfaceCutouts()
@@ -1068,7 +1070,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           labels={railLabels}
           showRecordings={settings.recordingEnabled}
           onSelect={(key) => {
-            if (key === 'back') requestBrowseBack()
+            const external = externalRailTarget(key)
+            if (external) onNavigate(external)
+            else if (key === 'back') requestBrowseBack()
             else if (key === 'home') goVodHome()
             else go(key as TvView)
           }}
@@ -1107,6 +1111,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
             { key: 'favs', label: tt('sheetFavourites'), run: () => go('favs') },
             ...(showRecordingsTab(settings.recordingEnabled, recordingsLocked, recordingList) ? [{ key: 'recordings', label: tt('sheetRecordings'), run: () => go('recordings') }] : []),
             { key: 'multi', label: tt('sheetMultiview'), run: () => go('multi') },
+            ...(musicPresent ? [{ key: 'music', label: tt('sheetMusic'), run: () => onNavigate({ pageId: 'music' }) }] : []),
             { key: 'settings', label: tt('sheetSettings'), run: () => go('settings') },
           ]}
           onClose={() => setMoreOpen(false)}

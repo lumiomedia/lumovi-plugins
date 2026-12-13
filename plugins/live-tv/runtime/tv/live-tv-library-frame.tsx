@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTvMode, type LibraryFrameProps } from '@/lib/plugin-sdk'
-import { TvRail, type RailKey } from './tv-rail'
+import { TvRail, externalRailTarget, type RailKey } from './tv-rail'
 import { MobileCloseButton } from './mobile/mobile-header'
 import { MT } from './mobile/mobile-tokens'
 import { MobileSheet } from './mobile/mobile-sheet'
@@ -171,6 +171,8 @@ export function LiveTvLibraryFrame({ platform, onNavigate, onExit, onInset, onIn
   const select = (key: RailKey | 'hub' | 'guide' | 'sport' | 'search' | 'library' | 'home') => {
     if (key === 'back') { onExit(); return }
     if (key === 'home') return
+    const external = key === 'music' ? externalRailTarget(key) : null
+    if (external) { onNavigate(external); return }
     onNavigate({ pageId: LIVE_TV_BROWSE_PAGE_ID, params: { view: key } })
   }
 
