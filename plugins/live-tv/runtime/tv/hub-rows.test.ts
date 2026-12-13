@@ -9,11 +9,11 @@ describe('hemraderna i Upplevelse (Jerry 2026-10-31)', () => {
     const rows = sanitizeHubRows([{ id: 'yours', hidden: true }, { id: 'nope' }, { id: 'yours' }, { id: 'list:abc' }, { id: 'list:' }])
     expect(rows.slice(0, 3)).toEqual([{ id: 'yours', hidden: true }, { id: 'added', hidden: false }, { id: 'list:abc', hidden: false }])
     // Utan föregångare (onNow är först) sist, och resten efter den.
-    expect(rows.slice(3).map((r) => r.id)).toEqual(['onNow', 'sport', 'continue', 'soon', 'explore'])
+    expect(rows.slice(3).map((r) => r.id)).toEqual(['onNow', 'sport', 'continue', 'soon', 'justStarted', 'explore'])
   })
   it('en sparad ordning från före Nyligen tillagda får raden efter Dina kanaler', () => {
     const saved = [{ id: 'sport' }, { id: 'onNow' }, { id: 'continue' }, { id: 'yours' }, { id: 'soon', hidden: true }, { id: 'explore' }]
-    expect(sanitizeHubRows(saved).map((r) => r.id)).toEqual(['sport', 'onNow', 'continue', 'yours', 'added', 'soon', 'explore'])
+    expect(sanitizeHubRows(saved).map((r) => r.id)).toEqual(['sport', 'onNow', 'continue', 'yours', 'added', 'soon', 'justStarted', 'explore'])
   })
   it('dölj/visa växlar bara den raden', () => {
     const rows = toggleHubRow(sanitizeHubRows(undefined), 'sport')

@@ -5,11 +5,11 @@
  * listans kanaler. Sparas som en ordnad lista i TV-inställningarna
  * (`hubRows`); en lista som tagits bort hoppas över när raderna byggs.
  */
-export type BuiltinHubRow = 'onNow' | 'sport' | 'continue' | 'yours' | 'added' | 'soon' | 'explore'
+export type BuiltinHubRow = 'onNow' | 'sport' | 'continue' | 'yours' | 'added' | 'soon' | 'justStarted' | 'explore'
 export interface HubRowPref { id: string; hidden: boolean }
 
 /** Dagens ordning (hub-experience-data.ts `homeRows`). */
-export const BUILTIN_HUB_ROWS: readonly BuiltinHubRow[] = ['onNow', 'sport', 'continue', 'yours', 'added', 'soon', 'explore']
+export const BUILTIN_HUB_ROWS: readonly BuiltinHubRow[] = ['onNow', 'sport', 'continue', 'yours', 'added', 'soon', 'justStarted', 'explore']
 
 const LIST_PREFIX = 'list:'
 export const listRowId = (listId: string): string => `${LIST_PREFIX}${listId}`

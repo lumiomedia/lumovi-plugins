@@ -88,7 +88,7 @@ describe('buildExperienceRows', () => {
 
   it('utan vald chip: hemraderna, ofiltrerade (Jerry 2026-10-30: "Alla" ska inte vara aktiv)', () => {
     const out = buildExperienceRows(base({ chip: null }))
-    expect(ids(out)).toEqual(['onNow', 'continue', 'yours', 'soon', 'explore'])
+    expect(ids(out)).toEqual(['onNow', 'continue', 'yours', 'soon', 'justStarted', 'explore'])
     expect(out.rows.some((r) => r.id === 'grid')).toBe(false)
   })
 
@@ -304,5 +304,21 @@ describe('genrer utan genre i tablån (iptv-org och sportmärkningen)', () => {
   it('tablåns genre går före kanalens', () => {
     const nf = (c: M3uChannel) => ({ now: c === N1 ? { ...plain('Film'), genre: 'movie' as const } : null, next: null, later: null })
     expect(genresOnNow(base({ nowFor: nf, channelGenre }))).toEqual(['movie', 'kids'])
+  })
+})
+
+describe('Började nyss — radarn (2026-12-13)', () => {
+  it('kanaler vars program började de senaste 30 minuterna, senast startade först, favoriterna med', () => {
+    const at = (min: number) => ({ title: `T${min}`, start: now - min * 60_000, stop: now + 60 * 60_000 })
+    const starts: Record<string, number> = { S1: 5, S2: 45, N1: 20, K1: 29 }
+    const out = buildExperienceRows(base({ nowFor: (c) => ({ now: at(starts[c.name]!), next: null, later: null }) }))
+    const radar = out.rows.find((r) => r.id === 'justStarted')
+    expect(radar?.items.map((i) => i.channel?.name)).toEqual(['S1', 'N1', 'K1'])
+    expect(ids(out).indexOf('justStarted')).toBe(ids(out).indexOf('soon') + 1)
+  })
+
+  it('inte i kategoriläget', () => {
+    const out = buildExperienceRows(base({ chip: XP_ALL }))
+    expect(ids(out)).not.toContain('justStarted')
   })
 })

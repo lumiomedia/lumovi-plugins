@@ -540,7 +540,7 @@ describe('HubExperience', () => {
     it('jämnt 72 px mellan raderna: varje sektion är rubrik 64 + kort + 72; stegen ▼ följer de verkliga höjderna', async () => {
       await mount()
       const sections = Array.from(document.querySelectorAll<HTMLElement>('section[data-testid^="xp-row-"]'))
-      const h: Record<string, number> = { onNow: 248, sport: 248, continue: 236, yours: 236, soon: 210, explore: 210 }
+      const h: Record<string, number> = { onNow: 248, sport: 248, continue: 236, yours: 236, soon: 210, justStarted: 248, explore: 210 }
       for (const sec of sections) {
         const id = sec.getAttribute('data-testid')!.replace('xp-row-', '')
         expect(sec.style.height).toBe(`${64 + h[id]! + 72}px`)

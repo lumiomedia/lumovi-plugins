@@ -61,7 +61,7 @@ export type XpItem = {
   /** Nyligen tillagda: när kanalen först sågs (`null` = före baslinjen). */
   addedAt?: number | null
 }
-export type XpRowId = 'continue' | 'onNow' | 'sport' | 'yours' | 'added' | 'soon' | 'explore' | 'grid'
+export type XpRowId = 'continue' | 'onNow' | 'sport' | 'yours' | 'added' | 'soon' | 'justStarted' | 'explore' | 'grid'
 /** `total` = rutnätets kanaler i kategorin (bara på dess första rad, till rubriken). */
 /**
  * `key`: radens unika nyckel när `id` inte räcker — en egen listrad ritas som
@@ -88,6 +88,9 @@ const SOON_WINDOW_MS = 2 * 3_600_000
 /** Börjar snart hämtar tablå för högst så här många kanaler (favoriter + senast sedda). */
 const SOON_CHANNELS = 20
 const EXPLORE_MAX = 24
+/** Radarn (Började nyss): program som började inom så här lång tid. */
+const JUST_STARTED_WINDOW_MS = 30 * 60_000
+const JUST_STARTED_MAX = 24
 const REPLAY_DAYS = 3
 
 export interface XpInput {
@@ -257,8 +260,32 @@ function homeRows(input: XpInput, onNow: XpItem[], continueItems: XpItem[]): XpR
     { id: 'yours', items: yours },
     { id: 'added', items: (input.added ?? []).map(({ channel, addedAt }): XpItem => ({ ...liveItem('added', channel, nowFor), addedAt })) },
     { id: 'soon', items: upcoming },
+    { id: 'justStarted', items: justStartedItems(input) },
     { id: 'explore', items: explore },
   ]
+}
+
+/**
+ * RADARN (2026-12-13): kanaler vars pågående program började de senaste 30
+ * minuterna — "vad har just dragit igång?". Senast startade först;
+ * favoriterna och de senast sedda räknas före resten vid lika tid.
+ */
+function justStartedItems(input: XpInput): XpItem[] {
+  const { favourites, recent, channels, nowFor, nowMs } = input
+  const seen = new Set<string>()
+  const hits: { channel: M3uChannel; start: number; order: number }[] = []
+  for (const channel of [...favourites, ...recent, ...channels]) {
+    const key = channelKey(channel)
+    if (seen.has(key)) continue
+    seen.add(key)
+    const now = nowFor(channel).now
+    if (!now || now.start > nowMs || now.stop <= nowMs || nowMs - now.start > JUST_STARTED_WINDOW_MS) continue
+    hits.push({ channel, start: now.start, order: hits.length })
+  }
+  return hits
+    .sort((a, b) => b.start - a.start || a.order - b.order)
+    .slice(0, JUST_STARTED_MAX)
+    .map(({ channel }) => liveItem('started', channel, nowFor))
 }
 
 /**

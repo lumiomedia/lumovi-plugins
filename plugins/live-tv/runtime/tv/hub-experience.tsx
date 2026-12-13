@@ -62,6 +62,8 @@ const ROW: Record<XpRowId, { w: number; h: number; gap: number; extra: number; r
   // Nyligen tillagda: samma logokort som Dina kanaler.
   added: { w: 250, h: 160, gap: 18, extra: 76, radius: 16 },
   soon: { w: 380, h: 210, gap: 20, extra: 30, radius: 16 },
+  // Radarn (Började nyss): samma kort som Sänds nu.
+  justStarted: { w: 440, h: 248, gap: 20, extra: 46, radius: 16, poster: true },
   explore: { w: 320, h: 180, gap: 20, extra: 30, radius: 16 },
   // Rutnätets rad (TV): kortet 160 px yta + 64 px text, 14 px mellanrum.
   grid: { w: 0, h: 224, gap: 14, extra: 14, radius: 14 },
@@ -104,7 +106,7 @@ const YOURS_PLATE: [number, number] = [250 - 2 * YOURS_FRAME, 160 - 2 * YOURS_FR
  * Fortsätt titta, logon på bild i Sänds nu) tar den nere till höger, där
  * texten håller undan på skrivbordet (`HOLD_PAD`). Övriga behåller standarden.
  */
-const HOLD_CORNER: Record<XpRowId, 'tr' | 'br'> = { continue: 'br', onNow: 'br', sport: 'br', soon: 'br', yours: 'tr', added: 'br', explore: 'tr', grid: 'br' }
+const HOLD_CORNER: Record<XpRowId, 'tr' | 'br'> = { continue: 'br', onNow: 'br', sport: 'br', soon: 'br', justStarted: 'br', yours: 'tr', added: 'br', explore: 'tr', grid: 'br' }
 /** Knappens 36 px + 6 px inpass + luft: så långt håller texten undan från högerkanten på skrivbordet. */
 const HOLD_PAD = 52
 /** Rutnätskortets fasta ythöjd på TV (radernas toppar räknas; skrivbordet tar 16:9). */
@@ -693,6 +695,7 @@ function rowHead(id: XpRowId, chip: string | null, chipLabel: string | null, isT
   }
   if (id === 'added') return { title: tt('xpAdded'), sub: tt('xpAddedSub') }
   if (id === 'soon') return { title: tt('xpSoon'), sub: isTv ? tt('okRemind') : null }
+  if (id === 'justStarted') return { title: tt('xpJustStarted'), sub: tt('xpJustStartedSub') }
   return { title: tt('xpExplore'), sub: tt('categories') }
 }
 
@@ -802,7 +805,7 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
   const { tt, locale } = useTvText()
   const channel = item.channel ?? NO_CHANNEL
   const p = item.programme ?? null
-  const wantsArt = rowId === 'continue' || rowId === 'onNow' || rowId === 'sport'
+  const wantsArt = rowId === 'continue' || rowId === 'onNow' || rowId === 'sport' || rowId === 'justStarted'
   // Texten nertill håller undan för "…"-knappen nere till höger (bara skrivbordet).
   const textRight = (base: number) => dp(Math.max(base, holdPad))
   const { url } = useProgrammeArt(channel, item.channel && wantsArt ? p : null, { lookup: wantsArt && lookup })
@@ -885,7 +888,7 @@ const CardFace = memo(function CardFace({ rowId, item, nowMs, number, lookup, ho
   const plate = art ? null : <div style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translate(-50%, -50%)' }}><LogoPlate channel={channel} width={180} height={90} radius={10} /></div>
   const image = art ? <img src={art} alt="" onError={() => setBroken(art)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null
 
-  if (rowId === 'onNow' || rowId === 'sport') {
+  if (rowId === 'onNow' || rowId === 'sport' || rowId === 'justStarted') {
     const sport = item.sport
     return (
       <NoArt style={{ display: 'block' }}>
