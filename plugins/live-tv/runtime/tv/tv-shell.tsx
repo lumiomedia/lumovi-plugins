@@ -604,7 +604,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
     const model = modelRef.current
     const key = channelKey(channel)
     const pinned = model.pinnedSet.has(key)
-    const locked = model.locked.has(key)
+    // Hållmenyns Lås/Lås upp gäller kanalens eget lås, inte gruppens.
+    const locked = model.lockedChannels.has(key)
     setMenu({
       title: channel.name,
       element,

@@ -31,7 +31,7 @@ import { getChannelHistory, getChannelWatchCounts, onChannelHistoryChanged, type
 import { sortChannels } from './channel-sort'
 import { applyChannelOverrides, renameChannel, useChannelOverrides } from './channel-overrides'
 import { useReminders, type Reminder } from './reminders'
-import { useLockedChannelKeys } from './channel-locks'
+import { useLockedChannelKeys, useLockedGroups } from './channel-locks'
 import { applyCuration } from './list-curation'
 import {
   LIVE_TV_CHANNELS_PREFIX,
@@ -170,7 +170,10 @@ export interface LiveTvModel {
   appTooOld: boolean
   nowFor: (channel: M3uChannel) => NowNextLater
   reminders: Reminder[]
+  /** Låsta kanaler: egna kanallås plus alla kanaler i låsta grupper. */
   locked: Set<string>
+  /** Bara kanalernas egna lås (hållmenyns Lås/Lås upp). */
+  lockedChannels: Set<string>
   listFor: (channel: M3uChannel) => LiveTvList | null
 }
 
@@ -590,7 +593,8 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const history = useMemo(() => storedHistory.slice(0, historyLimit), [storedHistory, historyLimit])
   const [nowMs, setNowMs] = useState(() => Date.now())
   const reminders = useReminders()
-  const locked = useLockedChannelKeys()
+  const lockedChannels = useLockedChannelKeys()
+  const lockedGroups = useLockedGroups()
 
   useEffect(() => {
     const sync = () => setLists(getLiveTvLists())
@@ -744,6 +748,18 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     for (const channel of channels) map.set(channelKey(channel), channel)
     return map
   }, [channels, extrasWithLogoFallbackSwitch])
+  // Låsta grupper (channel-locks.ts) låser alla kanaler i gruppen — också
+  // favoriter/historik utanför den laddade listan. Nyckeln på kanallåsen som
+  // text: `useLockedChannelKeys` ger en ny Set per render.
+  const lockedChannelsSig = [...lockedChannels].join('\n')
+  const locked = useMemo(() => {
+    const own = new Set(lockedChannelsSig ? lockedChannelsSig.split('\n') : [])
+    if (lockedGroups.length === 0) return own
+    const groups = new Set(lockedGroups)
+    for (const channel of loaded) if (groups.has(channel.group)) own.add(channel.key)
+    for (const channel of Object.values(extras)) if (groups.has(channel.group)) own.add(channel.key)
+    return own
+  }, [lockedChannelsSig, lockedGroups, loaded, extras])
   const byUrl = useMemo(() => {
     const map = new Map<string, M3uChannel>()
     for (const channel of byKey.values()) if (!map.has(channel.url)) map.set(channel.url, channel)
@@ -1045,6 +1061,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     nowFor,
     reminders,
     locked,
+    lockedChannels,
     listFor: (channel) =>
       listByUrl.get(channel.url) ?? activeList ?? (lists.length === 1 ? lists[0] : null),
   }

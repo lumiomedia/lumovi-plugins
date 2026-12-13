@@ -541,3 +541,20 @@ describe('Eget kanalnummer (2026-12-13)', () => {
     expect(r.current.channels.map((c) => c.name)).toEqual(['Zeta', 'Alpha', 'Mid'])
   })
 })
+
+describe('Låsta grupper (2026-12-13)', () => {
+  const set = [ch('Kids1', 'Kids', 1), ch('Adult1', 'Adult', 2), ch('Adult2', 'Adult', 3)]
+  beforeEach(() => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [lists[0]])
+    vi.mocked(loadAllChannels).mockImplementation(async () => set)
+  })
+  it('en låst grupp låser alla dess kanaler; kanallåsen finns kvar för sig', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'locked_groups_v1', ['Adult'])
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'locked_channels_v1', [set[0].key])
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channels.length).toBe(3))
+    expect([...result.current.locked].sort()).toEqual([set[0].key, set[1].key, set[2].key].sort())
+    expect([...result.current.lockedChannels]).toEqual([set[0].key])
+  })
+})
+

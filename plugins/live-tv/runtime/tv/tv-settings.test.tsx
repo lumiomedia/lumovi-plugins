@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, getLiveTvLists, getM3uUrls, getXtreamLogins, isChannelInLiveTvList, type LiveTvList, type XtreamLogin } from '../live-tv-data'
-import { getLockedChannelKeys } from '../channel-locks'
+import { getLockedChannelKeys, getLockedGroups } from '../channel-locks'
 import { getTvSettings, getGuideMode } from './tv-settings-store'
 import { LIVE_BG_SWATCHES, LIVE_SURFACE_SWATCHES } from './v2-settings'
 
@@ -619,6 +619,20 @@ describe('TvSettingsView', () => {
     fireEvent.click(screen.getByText('A'))
     expect(screen.getByText('Enter PIN')).toBeInTheDocument()
     expect(getLockedChannelKeys()).toContain(key)
+  })
+  it('Föräldrakontroll: lås en hel grupp via väljaren (2026-12-13)', async () => {
+    mount('parental')
+    fireEvent.click(screen.getByTestId('lock-group'))
+    fireEvent.click(await screen.findByTestId('lock-group-Sport'))
+    expect(getLockedGroups()).toEqual(['Sport'])
+    expect(await screen.findByTestId('locked-group-Sport')).toBeInTheDocument()
+  })
+  it('Föräldrakontroll: en låst grupp låses upp först efter PIN', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'locked_groups_v1', ['Sport'])
+    mount('parental')
+    fireEvent.click(screen.getByTestId('locked-group-Sport'))
+    expect(screen.getByText('Enter PIN')).toBeInTheDocument()
+    expect(getLockedGroups()).toEqual(['Sport'])
   })
 })
 

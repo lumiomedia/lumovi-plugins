@@ -46,7 +46,7 @@ import { nextLiveFormat, type LiveFormat } from '../live-format'
 import { liveFormatOptionLabel } from '../live-format-resolve'
 import type { ImportStatus } from '../index-client'
 import { recordListImportOutcome } from '../list-import-flags'
-import { activeProfileHasPin, getLockedChannelKeys, onChannelLocksChanged, pinSupportAvailable, toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
+import { activeProfileHasPin, getLockedChannelKeys, onChannelLocksChanged, pinSupportAvailable, setGroupLocked, toggleChannelLock, useLockedGroups, verifyActiveProfilePin } from '../channel-locks'
 import { PinGate } from '../live-tv-ui'
 import { useEpgStatus } from '../hooks/useEpgStatus'
 import { useVodCategories } from '../hooks/useVodLibrary'
@@ -1285,7 +1285,7 @@ export function GuideAlertsTab({ nav, phone = false }: { nav: TvNav; phone?: boo
   )
 }
 
-export function ParentalTab({ model, tt, phone = false }: { model: TvViewProps['model']; tt: TT; phone?: boolean }) {
+export function ParentalTab({ model, nav, tt, phone = false }: { model: TvViewProps['model']; nav: Pick<TvNav, 'pushLayer'>; tt: TT; phone?: boolean }) {
   const [keys, setKeys] = useState(getLockedChannelKeys)
   useEffect(() => onChannelLocksChanged(() => setKeys(getLockedChannelKeys())), [])
   const channels = keys
@@ -1295,10 +1295,19 @@ export function ParentalTab({ model, tt, phone = false }: { model: TvViewProps['
   // profilen) finns inget att verifiera mot, så då låses kanalen upp direkt
   // i stället för att fastna bakom en grind ingen kan öppna.
   const lockAvailable = pinSupportAvailable() && activeProfileHasPin()
-  const [pinTarget, setPinTarget] = useState<M3uChannel | null>(null)
+  // Kanal eller grupp att låsa upp bakom grinden.
+  const [pinTarget, setPinTarget] = useState<{ channel: M3uChannel } | { group: string } | null>(null)
   const requestUnlock = (channel: M3uChannel) => {
     if (!lockAvailable) { toggleChannelLock(channel); return }
-    setPinTarget(channel)
+    setPinTarget({ channel })
+  }
+  // LÅSTA GRUPPER (2026-12-13): att låsa är fritt (det gör bara strängare),
+  // att låsa upp går via grinden som för kanalerna.
+  const lockedGroups = useLockedGroups()
+  const [groupPickerOpen, setGroupPickerOpen] = useState(false)
+  const requestGroupUnlock = (group: string) => {
+    if (!lockAvailable) { setGroupLocked(group, false); return }
+    setPinTarget({ group })
   }
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(10) }}>
@@ -1311,6 +1320,28 @@ export function ParentalTab({ model, tt, phone = false }: { model: TvViewProps['
         {lockAvailable ? tt(phone ? 'lockHowToPhone' : 'lockHowTo') : tt('lockNeedsPin')}
       </div>
       {channels.map((channel) => <Row phone={phone} key={channelKey(channel)} label={channel.name} right={tt('unlock')} onOk={() => requestUnlock(channel)} />)}
+      <Heading phone={phone} hint={tt('lockedGroupsHint')}>{tt('lockedGroups')}</Heading>
+      {lockedGroups.map((group) => <Row phone={phone} key={`g:${group}`} testId={`locked-group-${group}`} label={group} right={tt('unlock')} onOk={() => requestGroupUnlock(group)} />)}
+      <Row phone={phone} testId="lock-group" label={tt('lockGroup')} right={phone ? <PhoneCaret /> : '+'} onOk={() => setGroupPickerOpen(true)} />
+      {groupPickerOpen ? (
+        <PickerPanel
+          nav={nav}
+          title={tt('lockGroup')}
+          testId="lock-group-picker"
+          chips={<div style={{ fontSize: phone ? 14 : dp(17), color: TV.muted, lineHeight: 1.4 }}>{tt('lockedGroupsHint')}</div>}
+          onClose={() => setGroupPickerOpen(false)}
+          rows={(close) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(6) }}>
+              {model.groups.filter((group) => !lockedGroups.includes(group)).map((group, index) => (
+                <div key={group} data-testid={`lock-group-${group}`} {...station(() => { setGroupLocked(group, true); close() })} {...(index === 0 ? { 'data-init': '' } : {})}
+                  style={{ minHeight: phone ? 48 : dp(56), padding: phone ? '0 14px' : `0 ${dp(18)}px`, borderRadius: phone ? 0 : dp(10), display: 'flex', alignItems: 'center', fontSize: phone ? 15 : dp(19), cursor: 'pointer' }}>
+                  {group}
+                </div>
+              ))}
+            </div>
+          )}
+        />
+      ) : null}
       <PinGate
         open={pinTarget !== null}
         title={tt('enterPin')}
@@ -1320,9 +1351,11 @@ export function ParentalTab({ model, tt, phone = false }: { model: TvViewProps['
         onVerify={verifyActiveProfilePin}
         onClose={() => setPinTarget(null)}
         onUnlocked={() => {
-          const channel = pinTarget
+          const target = pinTarget
           setPinTarget(null)
-          if (channel) toggleChannelLock(channel)
+          if (!target) return
+          if ('group' in target) setGroupLocked(target.group, false)
+          else toggleChannelLock(target.channel)
         }}
       />
     </section>

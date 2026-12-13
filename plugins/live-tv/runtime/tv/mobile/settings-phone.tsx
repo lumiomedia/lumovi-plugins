@@ -77,7 +77,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           {params.tab === 'epg'
             ? <EpgTab lists={model.lists} nav={nav} tt={tt} locale={locale} phone />
             : params.tab === 'parental'
-              ? <ParentalTab model={model} tt={tt} phone />
+              ? <ParentalTab model={model} nav={nav} tt={tt} phone />
               : params.tab === 'sport' && sportLocked
                 ? <PlusLockedPanel feature="sportsMode" phone />
               : params.tab === 'sport'

@@ -78,6 +78,31 @@ export function useLockedChannelKeys(): Set<string> {
 }
 
 /**
+ * LÅSTA GRUPPER (2026-12-13): hela gruppen bakom PIN:en, också kanaler som
+ * kommer till i gruppen senare. Gruppens namn som i källan.
+ */
+export const LOCKED_GROUPS_KEY = 'locked_groups_v1'
+
+export function getLockedGroups(): string[] {
+  return [...new Set(sanitize(readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, LOCKED_GROUPS_KEY, [])))]
+}
+
+export function setGroupLocked(group: string, locked: boolean): void {
+  const rest = getLockedGroups().filter((g) => g !== group)
+  writePluginJson(LIVE_TV_PLUGIN_ID, LOCKED_GROUPS_KEY, locked ? [...rest, group] : rest)
+}
+
+export function onLockedGroupsChanged(listener: () => void): () => void {
+  return onPluginStorageChanged(LIVE_TV_PLUGIN_ID, LOCKED_GROUPS_KEY, listener)
+}
+
+export function useLockedGroups(): string[] {
+  const [groups, setGroups] = useState<string[]>(() => getLockedGroups())
+  useEffect(() => onLockedGroupsChanged(() => setGroups(getLockedGroups())), [])
+  return groups
+}
+
+/**
  * Upplåsning gäller sessionen: när PIN:en godkänts en gång behöver användaren
  * inte skriva den igen förrän appen startas om.
  */

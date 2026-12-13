@@ -108,7 +108,7 @@ function TvSettingsDesktop({ model, nav, params, settings }: TvViewProps) {
         {tab === 'playlists' ? <PlaylistsTab model={model} nav={nav} lists={model.lists} tt={tt} locale={locale} toast={nav.toast} /> : null}
         {tab === 'epg' ? <EpgTab lists={model.lists} nav={nav} tt={tt} locale={locale} /> : null}
         {tab === 'alerts' ? <GuideAlertsTab nav={nav} /> : null}
-        {tab === 'parental' ? <ParentalTab model={model} tt={tt} /> : null}
+        {tab === 'parental' ? <ParentalTab model={model} nav={nav} tt={tt} /> : null}
         {tab === 'remote' ? <RemoteTab bindings={settings.remoteKeys} nav={nav} tt={tt} /> : null}
         {tab === 'help' ? <HelpTab tt={tt} lang={lang} /> : null}
         {tab === 'sport' && sportLocked ? <PlusLockedPanel feature="sportsMode" /> : null}

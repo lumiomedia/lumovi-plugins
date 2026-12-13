@@ -107,7 +107,8 @@ export function useChannelDetail(model: LiveTvModel, nav: TvNav, params: Record<
   const reminded = channel && selected && kind === 'future' ? isReminded(channel, selected) : false
   const key = channel ? channelKey(channel) : ''
   const pinned = model.pinnedSet.has(key)
-  const locked = model.locked.has(key)
+  // Kanalens EGET lås — reglaget växlar det. En kanal i en låst grupp är låst ändå (channel-locks.ts).
+  const locked = model.lockedChannels.has(key)
   const lockAvailable = pinSupportAvailable() && activeProfileHasPin()
 
   // Bytt dag → rensa valet, men inte vid första monteringen: annars slår
