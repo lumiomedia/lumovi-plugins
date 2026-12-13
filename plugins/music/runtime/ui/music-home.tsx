@@ -9,6 +9,7 @@ import { usePageFill } from './page-fill'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
+import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 
 export interface MusicHomeProps {
@@ -47,6 +48,8 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
 
 export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topRight }: MusicHomeProps) {
   const fill = usePageFill()
+  // Lumovis egna spellistor (importerade) står först bland spellistorna.
+  const localPlaylists = useLocalPlaylists()
   const { mt, lang } = useMusicText()
   const sources = useSources()
   const [chip, setChip] = useState<string>('all')
@@ -153,11 +156,11 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
               </ScrollRow>
             </Section>
           ) : null}
-          {data && data.playlists.length > 0 ? (
+          {data && data.playlists.length + localPlaylists.length > 0 ? (
             <Section title={mt('yourPlaylists')} phone={phone}>
               <ScrollRow phone={phone}>
-                {data.playlists.map((p, i) => (
-                  <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)} />
+                {[...localPlaylists.map(asPlaylist), ...data.playlists].map((p, i) => (
+                  <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)} />
                 ))}
               </ScrollRow>
             </Section>

@@ -44,10 +44,15 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const [stack, setStack] = useState<Sub[]>([])
   const top = stack[stack.length - 1]
 
+  const closers = useRef<Array<() => void>>([])
   const open = (sub: Sub) => {
     setStack((s) => [...s, sub])
-    const off = pushLayer(() => { off(); setStack((s) => s.slice(0, -1)) })
+    const close = () => { off(); closers.current = closers.current.filter((c) => c !== close); setStack((s) => s.slice(0, -1)) }
+    const off = pushLayer(close)
+    closers.current.push(close)
   }
+  /** Stäng den översta undersidan (t.ex. när en spellista tagits bort). */
+  const closeTopPage = () => { closers.current[closers.current.length - 1]?.() }
   const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId })
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
@@ -116,7 +121,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'sources' ? (
         <SourcesSettings platform={platform} pushLayer={pushLayer} />
       ) : (
-        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} />
+        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} />
       )}
       {platform === 'tv' && top
         // TV, på en undersida: pillret står kvar uppe till höger. Sist i

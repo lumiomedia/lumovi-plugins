@@ -13,6 +13,7 @@ import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
+import { LOCAL_SOURCE_ID, asPlaylist, getLocalPlaylist, removeLocalPlaylist } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 
 export interface AlbumViewProps {
@@ -21,6 +22,8 @@ export interface AlbumViewProps {
   sourceId: string
   platform: Platform
   pushLayer: (close: () => void) => () => void
+  /** Stäng vyn (spellistan togs bort). */
+  onClose?: () => void
 }
 
 type Loaded = { head: Album | Playlist; tracks: Track[] }
@@ -34,7 +37,7 @@ function shuffledCopy<T>(list: T[]): T[] {
   return out
 }
 
-export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumViewProps) {
+export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: AlbumViewProps) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const queue = usePlayerField((p) => p.queue)
@@ -43,7 +46,15 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   // Radion startar först när servern svarat; ett tomt svar sägs ut i stället för tystnad.
   const [radioEmpty, setRadioEmpty] = useState(false)
   const radioOn = (t: Track) => { setRadioEmpty(false); void startRadio(t, mt('radioOf', { title: t.title })).then((ok) => { if (!ok) setRadioEmpty(true) }) }
+  const local = kind === 'playlist' && sourceId === LOCAL_SOURCE_ID
+  const [removing, setRemoving] = useState(false)
   const load = useAsync<Loaded>(async () => {
+    if (local) {
+      // Lumovis egen spellista: läses ur enheten, låtarna pekar på sina källor.
+      const p = getLocalPlaylist(id)
+      if (!p) throw new Error('Playlist not found')
+      return { head: asPlaylist(p), tracks: p.tracks }
+    }
     const src = listSources().find((s) => s.id === sourceId)
     if (!src) throw new Error('Source not found')
     const c = clientFor(src)
@@ -85,13 +96,14 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   })
 
   const coverSize = phone ? 230 : 400
+  const coverSource = ('coverSourceId' in head ? head.coverSourceId : undefined) ?? head.sourceId
   const GlassMenu = getTvGlassMenu()
 
   return (
     <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32, position: 'relative' }}>
-      <CoverBackdrop sourceId={head.sourceId} coverId={head.coverId} platform={platform} />
+      <CoverBackdrop sourceId={coverSource} coverId={head.coverId} platform={platform} />
       <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
-        <Cover sourceId={head.sourceId} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
+        <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
           <div style={{ fontSize: tvSize(platform, 12, 15, 19), fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
           <h1 style={{ margin: 0, fontSize: phone ? 28 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
@@ -101,6 +113,20 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
             <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
             {tracks.length > 0 ? <PillButton testId="music-radio" onPress={() => radioOn(tracks[0]!)}>{mt('radio')}</PillButton> : null}
           </div>
+          {local ? (
+            removing ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: phone ? 'center' : 'flex-start' }}>
+                <div style={{ fontSize: tvSize(platform, 16, 19, 23), fontWeight: 600 }}>{mt('removePlaylistConfirm', { name: head.title })}</div>
+                <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted }}>{mt('removePlaylistBody')}</div>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <PillButton testId="music-playlist-remove-confirm" accent onPress={() => { removeLocalPlaylist(id); onClose?.() }}>{mt('remove')}</PillButton>
+                  <PillButton testId="music-playlist-remove-cancel" onPress={() => setRemoving(false)}>{mt('cancel')}</PillButton>
+                </div>
+              </div>
+            ) : (
+              <div><PillButton testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton></div>
+            )
+          ) : null}
           {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
         </div>
       </div>

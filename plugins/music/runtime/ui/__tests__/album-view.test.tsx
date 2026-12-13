@@ -153,6 +153,42 @@ describe('AlbumView', () => {
     })
   })
 
+  describe("one of Lumovi's own playlists", () => {
+    it('is read from the device, plays like any playlist, and can be removed', async () => {
+      const { saveLocalPlaylist, listLocalPlaylists } = await import('../../playlists/local-playlists')
+      const client = fakeClient()
+      _setClientFactoryForTest(() => client)
+      const id = saveLocalPlaylist({ title: 'Imported mix', tracks: [track('1'), track('2')] })
+      const play = vi.spyOn(musicPlayer, 'play').mockImplementation(() => {})
+      const onClose = vi.fn()
+      render(<AlbumView kind="playlist" id={id} sourceId="local" platform="desktop" pushLayer={pushLayer} onClose={onClose} />)
+      expect(await screen.findByText('Imported mix')).toBeTruthy()
+      expect(client.playlist).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByTestId('music-track-1'))
+      expect(play.mock.calls[0]![0].map((t) => t.id)).toEqual(['1', '2'])
+      expect(play.mock.calls[0]![1]).toBe(1)
+      // Removing asks first.
+      fireEvent.click(screen.getByTestId('music-playlist-remove'))
+      expect(listLocalPlaylists().length).toBe(1)
+      fireEvent.click(screen.getByTestId('music-playlist-remove-confirm'))
+      expect(listLocalPlaylists().length).toBe(0)
+      expect(onClose).toHaveBeenCalled()
+    })
+
+    it("a server's playlist has no remove button", async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      render(<AlbumView kind="playlist" id="p1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('PLAYLIST')).toBeTruthy())
+      expect(screen.queryByTestId('music-playlist-remove')).toBeNull()
+    })
+
+    it('one that is gone says so instead of loading for ever', async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      render(<AlbumView kind="playlist" id="lp-gone" sourceId="local" platform="desktop" pushLayer={pushLayer} />)
+      expect(await screen.findByText('The server answered with an error')).toBeTruthy()
+    })
+  })
+
   it('playlist loads through playlist()', async () => {
     const client = fakeClient()
     _setClientFactoryForTest(() => client)

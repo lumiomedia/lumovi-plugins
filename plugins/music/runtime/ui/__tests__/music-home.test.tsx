@@ -4,7 +4,7 @@ import { __resetScopedStorage, __setLangForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { SourceError } from '../../model'
 import { MusicHome } from '../music-home'
-import { fakeClient } from './fake-client'
+import { fakeClient, track } from './fake-client'
 import { rememberPlayed } from '../recent'
 import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { useFakeAudio } from './player-fixture'
@@ -48,6 +48,23 @@ describe('MusicHome', () => {
     expect(n.openAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1', sourceId: 'src-1' }))
     fireEvent.click(screen.getByTestId('music-playlist-p1'))
     expect(n.openPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
+  })
+
+  it("Lumovi's own playlists come first among the playlists, with the cover of their first song", async () => {
+    const { saveLocalPlaylist } = await import('../../playlists/local-playlists')
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient())
+    const id = saveLocalPlaylist({ title: 'Imported mix', tracks: [track('1'), track('2')], origin: 'spotify' })
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    const card = await screen.findByTestId(`music-playlist-${id}`)
+    expect(card.textContent).toContain('Imported mix')
+    expect(card.textContent).toContain('2 songs')
+    expect(card.querySelector('img')!.getAttribute('src')).toContain('getCoverArt?id=al-a1')
+    const cards = [...document.querySelectorAll('[data-testid^="music-playlist-"]')].map((e) => e.getAttribute('data-testid'))
+    expect(cards[0]).toBe(`music-playlist-${id}`)
+    fireEvent.click(card)
+    expect(n.openPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id, sourceId: 'local' }))
   })
 
   it('empty rows are hidden', async () => {

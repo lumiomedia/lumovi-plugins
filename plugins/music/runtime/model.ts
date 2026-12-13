@@ -41,6 +41,8 @@ export interface Playlist {
   title: string
   songCount?: number
   coverId?: string
+  /** Källan omslaget hämtas från, när den inte är spellistans egen (Lumovis egna spellistor). */
+  coverSourceId?: string
 }
 
 export type SourceErrorKind = 'auth' | 'unreachable' | 'server'
