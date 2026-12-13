@@ -47,7 +47,7 @@ interface Form {
 
 const EMPTY_FORM: Form = { name: '', address: '', user: '', password: '', changePassword: true }
 
-export function SourcesSettings({ platform, pushLayer }: { platform: Platform; pushLayer: PushLayer }) {
+export function SourcesSettings({ platform, pushLayer, openImport }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void }) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
@@ -117,6 +117,16 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
         </div>
       ) : null}
       {!form ? <ScrobbleSettings platform={platform} /> : null}
+      {/* Spotify-import: en egen sida (skärm 16). */}
+      {!form && openImport ? (
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('importSpotify')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('importSpotifyHint')}</div>
+          </div>
+          <PillButton testId="music-open-import" onPress={openImport}>{mt('importSpotify')}</PillButton>
+        </div>
+      ) : null}
     </div>
   )
 }

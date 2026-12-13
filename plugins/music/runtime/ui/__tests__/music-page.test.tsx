@@ -82,6 +82,17 @@ describe('MusicPage', () => {
     })
   })
 
+  it('Sources leads to the Spotify import, and Back returns to Sources', async () => {
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-open-sources'))
+    fireEvent.click(await screen.findByTestId('music-open-import'))
+    expect(await screen.findByTestId('music-import')).toBeTruthy()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
+    expect(screen.queryByTestId('music-import')).toBeNull()
+  })
+
   it('marks its root for the shared focus styles', () => {
     const { container } = render(<MusicPage {...props} />)
     expect(container.querySelector('[data-live-tv-tv-root][data-music-root]')).not.toBeNull()
