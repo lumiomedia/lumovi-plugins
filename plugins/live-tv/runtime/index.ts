@@ -1,4 +1,5 @@
 import { startListUserAgentSync } from './list-user-agents'
+import { startAndroidTvChannelRow } from './android-tv-row'
 import { gatedMount, installSupporterApi, type SupporterApiLike } from './supporter'
 import { createElement, type ComponentType } from 'react'
 import * as sdk from '@/lib/plugin-sdk'
@@ -124,6 +125,9 @@ export const LiveTvPlugin: LumioPlugin = {
     if (typeof window !== 'undefined') void registerAllStalkerLogins()
     // User-Agent per spellista: appens egna hämtningar behöver strängarna (list-user-agents.ts).
     startListUserAgentSync()
+    // Favoritkanalerna som en kanal på Android TV:s startskärm (android-tv-row.ts).
+    // Värden gör ingenting utanför en Android TV; äldre värdar saknar bryggan.
+    startAndroidTvChannelRow()
     // Påminnelser om kommande program, oavsett var i appen man står.
     ctx.registerBootstrap({ id: 'live-tv-reminders', Mount: LiveTvRemindersMount })
     // Kanalspelaren ritas här, inte i skalet: minirutan spelar vidare när man
