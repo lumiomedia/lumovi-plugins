@@ -6,7 +6,7 @@ import type { Album, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
-import { Cover, formatDuration, pagePad, type Platform } from './cover'
+import { Cover, CoverBackdrop, formatDuration, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { Equalizer } from './music-styles'
 import { PillButton } from './music-home'
@@ -83,13 +83,14 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   const GlassMenu = getTvGlassMenu()
 
   return (
-    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
+    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32, position: 'relative' }}>
+      <CoverBackdrop sourceId={head.sourceId} coverId={head.coverId} platform={platform} />
       <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
         <Cover sourceId={head.sourceId} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
-          <div style={{ fontSize: phone ? 12 : 15, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
+          <div style={{ fontSize: tvSize(platform, 12, 15, 19), fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
           <h1 style={{ margin: 0, fontSize: phone ? 28 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
-          <div style={{ fontSize: phone ? 15 : 19, color: TV.muted }}>{meta}</div>
+          <div style={{ fontSize: tvSize(platform, 15, 19, 23), color: TV.muted }}>{meta}</div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', marginTop: 6 }}>
             <PillButton accent init testId="music-play-all" onPress={() => playFrom(0)}><Icons.Play size={20} />{mt('play')}</PillButton>
             <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
@@ -97,24 +98,27 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {/* Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13). */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10) }}>
         {tracks.map((t, i) => {
           const playing = current?.id === t.id && current.sourceId === t.sourceId
           return (
             <div
               key={`${t.sourceId}:${t.id}:${i}`}
               {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
-              style={{ display: 'flex', alignItems: 'center', gap: phone ? 12 : 18, padding: phone ? '10px 6px' : '12px 14px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }}
+              style={phone
+                ? { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }
+                : { display: 'flex', alignItems: 'center', gap: 18, padding: platform === 'tv' ? '14px 20px' : '12px 16px', minHeight: platform === 'tv' ? 76 : 64, boxSizing: 'border-box', borderRadius: 16, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
             >
-              <div style={{ width: phone ? 28 : 36, textAlign: 'center', color: TV.dim, fontSize: phone ? 14 : 17, flexShrink: 0 }}>
+              <div style={{ width: phone ? 28 : 36, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 17, 21), flexShrink: 0 }}>
                 {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
               </div>
               {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : 52} radius={8} /> : null}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
-                <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{t.artist}</div>
+                <div style={{ fontSize: tvSize(platform, 15, 19, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
+                <div style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim }}>{t.artist}</div>
               </div>
-              <div style={{ fontSize: phone ? 13 : 16, color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatDuration(t.durationSec)}</div>
+              <div style={{ fontSize: tvSize(platform, 13, 16, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatDuration(t.durationSec)}</div>
               {/* Egen station: raden under får varken klicket, OK-tangenten eller hållet. */}
               <div
                 data-f=""

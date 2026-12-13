@@ -26,6 +26,8 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(root.style.background).toBe('')
     expect(root.style.display).toBe('flex')
     expect(root.style.flexDirection).toBe('column')
+    // The album backdrop sits at z-index -1: it must stay above the app's own page.
+    expect(root.style.isolation).toBe('isolate')
   })
 
   it('no sources yet: the card stands in the middle with centred text', () => {

@@ -104,7 +104,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       // Ingen egen bakgrund: appens sida syns igenom, så det inte blir en skarv
       // under menyknappen. Flexkolumn: en vy med `margin: auto` hamnar mitt på
       // sidan, och faller tillbaka till toppen när den är högre än sidan.
-      style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative' }}
+      // `isolation`: albumsidans bakgrund (z-index -1) stannar ovanför appens sida.
+      style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate' }}
     >
       <TvFocusStyle />
       <MusicStyles />

@@ -87,3 +87,27 @@ export function Cover({ sourceId, coverId, title, size, radius = 14, style }: {
     </div>
   )
 }
+
+/**
+ * OMSLAGET SOM SIDANS BAKGRUND (Jerry 2026-12-13: albumsidan var "väldigt
+ * tom" — kan man få en bakgrundsbild som matchar musiken?). Albumets eget
+ * omslag, så det fungerar för varje server utan något extra API.
+ *
+ * TV: en 64 px-kopia som skalas upp över hela skärmen. Uppskalningen ÄR
+ * oskärpan; ett CSS-filter i helskärm är för tungt för Mi Box (samma skäl som
+ * Live TV:s räls saknar blur på TV). Skrivbordet har råd med riktig blur.
+ * Ovanpå ligger en mörk toning så texten alltid går att läsa. Telefonen har
+ * ingen bakgrund (omslaget fyller redan skärmens bredd där).
+ */
+export function CoverBackdrop({ sourceId, coverId, platform }: { sourceId: string; coverId?: string; platform: Platform }) {
+  if (platform === 'phone') return null
+  const src = coverUrl(sourceId, coverId, 64)
+  if (!src) return null
+  const tv = platform === 'tv'
+  return (
+    <div data-testid="music-backdrop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: tv ? 0 : -80, backgroundImage: `url("${src}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6, ...(tv ? null : { filter: 'blur(60px) saturate(125%)' }) }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.5) 0%, rgba(5,5,7,0.76) 45%, rgba(5,5,7,0.94) 100%)' }} />
+    </div>
+  )
+}

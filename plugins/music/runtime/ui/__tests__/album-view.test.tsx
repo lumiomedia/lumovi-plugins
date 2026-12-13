@@ -74,6 +74,49 @@ describe('AlbumView', () => {
     expect(screen.queryByTestId('tv-glass-menu')).toBeNull()
   })
 
+  describe('the look on TV (Jerry 2026-12-13: "very empty", small titles)', () => {
+    const open = async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    }
+
+    it("the album's own cover is the page backdrop — a tiny copy scaled up, no CSS blur on TV", async () => {
+      await open()
+      const backdrop = screen.getByTestId('music-backdrop')
+      const image = backdrop.firstElementChild as HTMLElement
+      expect(image.style.backgroundImage).toContain('getCoverArt?id=al-a1&size=64')
+      // A full-screen CSS blur is too heavy for the Mi Box; the upscaling is the blur.
+      expect(image.style.filter).toBe('')
+      expect(backdrop.getAttribute('aria-hidden')).toBe('true')
+    })
+
+    it('desktop blurs the backdrop properly', async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      expect((screen.getByTestId('music-backdrop').firstElementChild as HTMLElement).style.filter).toContain('blur')
+    })
+
+    it('the phone has no backdrop', async () => {
+      _setClientFactoryForTest(() => fakeClient())
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="phone" pushLayer={pushLayer} />)
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      expect(screen.queryByTestId('music-backdrop')).toBeNull()
+    })
+
+    it('every song is its own grey row with air between, in the TV text sizes', async () => {
+      await open()
+      const row = screen.getByTestId('music-track-0')
+      expect(row.style.background).not.toBe('')
+      expect(row.style.minHeight).toBe('76px')
+      expect((row.parentElement as HTMLElement).style.gap).toBe('10px')
+      expect(screen.getByText('Song 1').style.fontSize).toBe('23px')
+      expect(screen.getByText('ALBUM').style.fontSize).toBe('19px')
+      expect(screen.getByText(/Lina Holm · 2024/).style.fontSize).toBe('23px')
+    })
+  })
+
   it('playlist loads through playlist()', async () => {
     const client = fakeClient()
     _setClientFactoryForTest(() => client)

@@ -16,7 +16,7 @@ export function fakeClient(over: Partial<SubsonicClient> = {}): SubsonicClient {
     playlist: vi.fn(async (id: string) => ({ playlist: playlist(id), tracks: [track('1')] })),
     search: vi.fn(async () => ({ albums: [], tracks: [] })),
     streamUrl: (id: string) => `http://x/rest/stream?id=${id}`,
-    coverUrl: (id: string) => `http://x/rest/getCoverArt?id=${id}`,
+    coverUrl: (id: string, size?: number) => `http://x/rest/getCoverArt?id=${id}${size ? `&size=${size}` : ''}`,
     ...over,
   }
 }
