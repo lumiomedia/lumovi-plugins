@@ -81,11 +81,11 @@ describe('AlbumView', () => {
       await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     }
 
-    it("the album's own cover is the page backdrop — a tiny copy scaled up, no CSS blur on TV", async () => {
+    it("the album's own cover is the page backdrop — a tiny (24 px) copy scaled up, no CSS blur on TV", async () => {
       await open()
       const backdrop = screen.getByTestId('music-backdrop')
       const image = backdrop.firstElementChild as HTMLElement
-      expect(image.style.backgroundImage).toContain('getCoverArt?id=al-a1&size=64')
+      expect(image.style.backgroundImage).toContain('getCoverArt?id=al-a1&size=24')
       // A full-screen CSS blur is too heavy for the Mi Box; the upscaling is the blur.
       expect(image.style.filter).toBe('')
       expect(backdrop.getAttribute('aria-hidden')).toBe('true')

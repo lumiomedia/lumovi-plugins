@@ -5,12 +5,14 @@ import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { SkipIcon } from './mini-player'
+import { usePageFill } from './page-fill'
 
 const SEEK_STEP_SEC = 10
 
 /** Spelas nu (skärm 10, läget Omslag). Texter och lägesväxlaren kommer i en senare skiva. */
 export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platform: Platform; onClose(): void; onOpenQueue(): void; children?: ReactNode }) {
   const { mt } = useMusicText()
+  const fill = usePageFill()
   // Bara det som byts sällan: tiden lever i <Timeline>, så vyn (omslaget,
   // färgfälten med 90 px oskärpa) ritas inte om fyra gånger i sekunden.
   const queue = usePlayerField((s) => s.queue)
@@ -54,6 +56,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
     <div
       ref={rootRef}
       data-testid="music-now-playing"
+      data-beside-rail={fill ? '1' : undefined}
       data-panel-root=""
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: phone ? 'lumio-music-sheet 200ms ease-out' : 'lumio-music-fade 160ms ease-out' }}
     >

@@ -93,7 +93,7 @@ export function Cover({ sourceId, coverId, title, size, radius = 14, style }: {
  * tom" — kan man få en bakgrundsbild som matchar musiken?). Albumets eget
  * omslag, så det fungerar för varje server utan något extra API.
  *
- * TV: en 64 px-kopia som skalas upp över hela skärmen. Uppskalningen ÄR
+ * TV: en 24 px-kopia som skalas upp över hela skärmen. Uppskalningen ÄR
  * oskärpan; ett CSS-filter i helskärm är för tungt för Mi Box (samma skäl som
  * Live TV:s räls saknar blur på TV). Skrivbordet har råd med riktig blur.
  * Ovanpå ligger en mörk toning så texten alltid går att läsa. Telefonen har
@@ -101,7 +101,9 @@ export function Cover({ sourceId, coverId, title, size, radius = 14, style }: {
  */
 export function CoverBackdrop({ sourceId, coverId, platform }: { sourceId: string; coverId?: string; platform: Platform }) {
   if (platform === 'phone') return null
-  const src = coverUrl(sourceId, coverId, 64)
+  const tv0 = platform === 'tv'
+  // TV: 24 px — ju mindre kopia, desto mjukare yta (64 px lämnade synliga former).
+  const src = coverUrl(sourceId, coverId, tv0 ? 24 : 64)
   if (!src) return null
   const tv = platform === 'tv'
   return (

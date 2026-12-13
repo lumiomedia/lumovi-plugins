@@ -118,14 +118,18 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} />
       )}
-      </PageFill.Provider>
-      {platform !== 'tv' || top ? mini : null}
+      {platform === 'tv' && top
+        // TV, på en undersida: pillret står kvar uppe till höger. Sist i
+        // flödet hamnade det under låtlistan, utanför skärmen.
+        ? <div data-music-mini-corner="" style={{ position: 'fixed', top: fill ? 38 : 168, right: 48, zIndex: 20 }}>{mini}</div>
+        : platform !== 'tv' ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
       {npOpen ? (
         <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue}>
           {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} /> : null}
         </NowPlaying>
       ) : null}
+      </PageFill.Provider>
     </div>
   )
 }

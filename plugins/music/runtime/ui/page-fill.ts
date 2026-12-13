@@ -40,4 +40,6 @@ export function usePageFill(): boolean {
 }
 
 export const PAGE_FILL_ATTR = 'data-music-fill'
-export const PAGE_FILL_RULE = `[${PAGE_FILL_ATTR}="1"] { position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: var(${FRAME_INSET_VAR}, 0px) !important; width: auto !important; height: auto !important; margin: 0 !important; }`
+export const PAGE_FILL_RULE = `[${PAGE_FILL_ATTR}="1"] { position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: var(${FRAME_INSET_VAR}, 0px) !important; width: auto !important; height: auto !important; margin: 0 !important; }
+/* Helskärmslagren (Spelas nu) står BREDVID rälsen: ramen ligger över sidan och skar annars av omslaget. */
+[data-beside-rail="1"] { left: var(${FRAME_INSET_VAR}, 0px) !important; }`

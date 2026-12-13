@@ -120,6 +120,34 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(page.hasAttribute('data-music-fill')).toBe(false)
     })
 
+    it('now playing and the queue stand beside the rail, not under it', async () => {
+      // Seen in the TV-size review 2026-12-14: the rail covered the left edge and cut the cover.
+      frame(true)
+      saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+      musicPlayer.play([track('1'), track('2')], 0)
+      await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+      const { page } = mountInPage()
+      await waitFor(() => expect(page.getAttribute('data-music-fill')).toBe('1'))
+      fireEvent.click(await screen.findByTestId('music-mini-open'))
+      expect((await screen.findByTestId('music-now-playing')).getAttribute('data-beside-rail')).toBe('1')
+      expect(document.querySelector('[data-music-root] style[data-music-fill-rule]')!.textContent).toContain('[data-beside-rail="1"] { left: var(--library-frame-inset, 0px) !important; }')
+    })
+
+    it('on an album page the mini player stays in the top right corner instead of under the track list', async () => {
+      frame(true)
+      saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+      musicPlayer.play([track('1'), track('2')], 0)
+      await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+      mountInPage()
+      fireEvent.click(await screen.findByTestId('music-album-a1'))
+      await screen.findByText('Song 3')
+      const holder = screen.getByTestId('music-mini').parentElement as HTMLElement
+      expect(holder.getAttribute('data-music-mini-corner')).toBe('')
+      expect(holder.style.position).toBe('fixed')
+      expect(holder.style.top).toBe('38px')
+      expect(holder.style.right).toBe('48px')
+    })
+
     it('a centred view is centred in the page itself: no lift, and the header starts at the top', async () => {
       frame(true)
       mountInPage()
