@@ -334,7 +334,7 @@ export const ListRow = memo(function ListRow({
       data-testid={`list-row-${list.id}`}
       style={phone
         ? { padding: '10px 14px', borderBottom: `1px solid ${MT.line07}`, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 15 }
-        : { minHeight: dp(64), borderRadius: dp(12), background: TV.s06, padding: `${dp(12)}px ${dp(18)}px`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: dp(16), fontSize: dp(19) }}
+        : { minHeight: dp(64), borderRadius: dp(12), background: TV.s06, padding: `${dp(14)}px ${dp(18)}px`, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: dp(12), fontSize: dp(19) }}
     >
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: phone ? 4 : dp(4) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: phone ? 8 : dp(10), minWidth: 0 }}>
@@ -372,11 +372,14 @@ export const ListRow = memo(function ListRow({
         ) : null}
       </div>
       {/* Ordning: Hämta om, Logotyper, Komplettera, Ta bort — "Ta bort" sist
-          så fjärrkontrollen inte råkar landa på den. På telefon är det här en
-          egen rad UNDER texten (`data-list-actions`), aldrig bredvid namnet. */}
+          så fjärrkontrollen inte råkar landa på den. Knapparna är en egen rad
+          UNDER texten (`data-list-actions`) som radbryts, på telefon OCH TV:
+          bredvid namnet blev nio knappar 1742 designpx i ett 1332 px brett
+          kort, namnet trycktes bort och knapparna gick utanför kanten (Mi Box
+          2026-12-13). Förhandsvisad på TV:n och godkänd av Jerry. */}
       <div
-        {...(phone ? { 'data-list-actions': '' } : {})}
-        style={phone ? { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 } : { flexShrink: 0, display: 'flex', alignItems: 'center', gap: dp(10) }}
+        data-list-actions=""
+        style={phone ? { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 } : { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: dp(10) }}
       >
         {importable ? <Action phone={phone} testId={`list-refetch-${list.id}`} label={busy ? tt('refetching') : tt('refetch')} onOk={() => onRefetch(list)} /> : null}
         {importable ? <Action phone={phone} testId={`list-categories-${list.id}`} label={tt('categories')} onOk={() => onCategories(list)} /> : null}

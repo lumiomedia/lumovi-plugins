@@ -300,6 +300,18 @@ describe('TvSettingsView', () => {
     expect(screen.getByText(/fetched/)).toBeInTheDocument()
     expect(screen.getByText('Add M3U URL')).toBeInTheDocument()
   })
+  it('Spellistor på TV: knapparna ligger på en egen rad under namnet och radbryts (Mi Box 2026-12-13)', () => {
+    // Nio knappar bredvid namnet blev 1742 designpx i ett 1332 px brett kort:
+    // namnet trycktes bort och knapparna gick utanför kanten.
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [urlList])
+    mount('playlists')
+    const row = screen.getByTestId(`list-row-${urlList.id}`)
+    expect(row.style.flexDirection).toBe('column')
+    const actions = screen.getByTestId(`list-rename-${urlList.id}`).parentElement as HTMLElement
+    expect(actions).toHaveAttribute('data-list-actions')
+    expect(actions.style.flexWrap).toBe('wrap')
+    expect(actions.style.flexShrink).not.toBe('0')
+  })
   it('Spellistor: Byt namn ger listan ett eget namn', async () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [urlList])
     mount('playlists')
