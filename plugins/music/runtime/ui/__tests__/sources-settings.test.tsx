@@ -254,4 +254,17 @@ describe('SourcesSettings', () => {
     expect(listSources()).toHaveLength(0)
     await waitFor(() => expect(deletes()).toEqual(['/api/music/credentials/src-1']))
   })
+
+  it('online lyrics can be switched off, and the row says what is sent where', async () => {
+    const { isOnlineLyricsOn } = await import('../../lyrics/lyrics-source')
+    render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+    expect(screen.getByText(/title, artist, album and length of the song are sent to LRCLIB/)).toBeTruthy()
+    const toggle = screen.getByTestId('music-lyrics-online')
+    expect(toggle.textContent).toBe('On')
+    fireEvent.click(toggle)
+    expect(isOnlineLyricsOn()).toBe(false)
+    expect(screen.getByTestId('music-lyrics-online').textContent).toBe('Off')
+    fireEvent.click(screen.getByTestId('music-lyrics-online'))
+    expect(isOnlineLyricsOn()).toBe(true)
+  })
 })

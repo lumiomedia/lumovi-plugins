@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
@@ -6,6 +7,10 @@ import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { SkipIcon } from './mini-player'
 import { usePageFill } from './page-fill'
+import { LyricsView } from './lyrics-view'
+
+/** Textläget i Spelas nu följer med mellan låtar och omstarter. */
+const LYRICS_MODE_KEY = 'music_np_lyrics_v1'
 
 const SEEK_STEP_SEC = 10
 
@@ -21,6 +26,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
   const t = queue.current
   const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const [lyricsOn, setLyricsOn] = useState(() => getScopedStorageItem(LYRICS_MODE_KEY) === '1')
+  const toggleLyrics = () => setLyricsOn((on) => { try { setScopedStorageItem(LYRICS_MODE_KEY, on ? '0' : '1') } catch { /* fullt */ } return !on })
   const hasTrack = t !== null
   // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
   useEffect(() => {
@@ -74,6 +81,23 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
           </div>
         </div>
 
+        {lyricsOn ? (
+          // Textläget (skärm 11): omslaget till vänster, texten till höger.
+          // Telefonen: texten i stället för omslaget.
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: 'stretch', gap: phone ? 12 : 56 }}>
+            <div style={{ display: 'flex', flexDirection: phone ? 'row' : 'column', alignItems: phone ? 'center' : 'flex-start', justifyContent: 'center', gap: phone ? 12 : 18, flexShrink: 0, maxWidth: phone ? '100%' : tv ? 460 : 380, minWidth: 0 }}>
+              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 56 : tv ? 420 : 340} radius={phone ? 10 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)', maxWidth: '100%' }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: tvSize(platform, 18, 32, 40), fontWeight: 700, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
+                <div style={{ fontSize: tvSize(platform, 14, 20, 26), color: TV.muted, marginTop: 4 }}>{t.artist}</div>
+                {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
+              </div>
+            </div>
+            <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex' }}>
+              <LyricsView track={t} platform={platform} />
+            </div>
+          </div>
+        ) : (
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: 'center', justifyContent: phone ? 'center' : 'flex-start', gap: phone ? 20 : 56, textAlign: phone ? 'center' : 'left' }}>
           <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 300 : platform === 'tv' ? 560 : 440} radius={18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)', maxWidth: '100%' }} />
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -82,6 +106,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
             {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
           </div>
         </div>
+        )}
 
         <Timeline fallbackSec={t.durationSec} platform={platform} />
 
@@ -91,6 +116,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
           {round(playing ? <Icons.Pause size={34} /> : <Icons.Play size={34} />, () => musicPlayer.toggle(), 'music-np-toggle', playing ? mt('pause') : mt('play'), phone ? 68 : 80, { background: '#fff', color: '#000' }, { 'data-init': '' })}
           {round(<SkipIcon dir="next" size={28} />, () => musicPlayer.next(), 'music-np-next', mt('next'))}
           {textBtn(mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), 'music-np-repeat', queue.repeat !== 'off', repeatLabel)}
+          {textBtn(mt('lyrics'), toggleLyrics, 'music-np-lyrics', lyricsOn)}
           {textBtn(mt('queue'), onOpenQueue, 'music-np-queue')}
         </div>
       </div>

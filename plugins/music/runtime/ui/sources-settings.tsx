@@ -9,6 +9,7 @@ import { copyCredentials, draftCredentialId, forgetCredentials, registerCredenti
 import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
+import { isOnlineLyricsOn, setOnlineLyrics } from '../lyrics/lyrics-source'
 import { usePageFill } from './page-fill'
 import { useAsync } from './use-async'
 
@@ -52,6 +53,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
   const sources = useSources()
   const [form, setForm] = useState<Form | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [lyricsOnline, setLyricsOnline] = useState(isOnlineLyricsOn)
   const layerOff = useRef<{ form?: () => void; confirm?: () => void }>({})
 
   const openForm = (f: Form) => {
@@ -102,6 +104,17 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
       ) : (
         <div><PillButton testId="music-src-add" accent init={sources.length === 0} onPress={() => openForm(EMPTY_FORM)}>{mt('addSource')}</PillButton></div>
       )}
+
+      {/* Låttexter på nätet: säger vad som skickas vart, och går att stänga av. */}
+      {!form ? (
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('lyricsOnline')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('lyricsOnlineHint')}</div>
+          </div>
+          <PillButton testId="music-lyrics-online" onPress={() => { const next = !lyricsOnline; setOnlineLyrics(next); setLyricsOnline(next) }}>{lyricsOnline ? mt('on') : mt('off')}</PillButton>
+        </div>
+      ) : null}
     </div>
   )
 }
