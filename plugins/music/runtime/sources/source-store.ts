@@ -4,9 +4,10 @@ import type { MusicSource } from '../model'
 import { createSubsonicClient, type SubsonicClient } from './subsonic'
 
 /**
- * Musikkällorna, per profil. Här ligger bara namn, adress, användare och
- * värdens id för inloggningen — aldrig lösenord eller token (se
- * host-credentials.ts): profillagringen synkas till molnet.
+ * Musikkällorna, per profil. Här ligger bara namn, adress och användare —
+ * aldrig lösenord, token eller något inloggnings-id: profillagringen synkas
+ * till molnet. Inloggningen ligger hos värden under källans id, per enhet
+ * (host-credentials.ts).
  */
 export const SOURCES_KEY = 'music_sources_v1'
 
@@ -17,8 +18,7 @@ function isSource(v: unknown): v is MusicSource {
   if (!v || typeof v !== 'object') return false
   const s = v as Record<string, unknown>
   return typeof s.id === 'string' && s.kind === 'subsonic' && typeof s.url === 'string'
-    && typeof s.user === 'string' && typeof s.credentialId === 'string' && s.credentialId !== ''
-    && typeof s.label === 'string' && !('password' in s)
+    && typeof s.user === 'string' && typeof s.label === 'string' && !('password' in s)
 }
 
 export function listSources(): MusicSource[] {
@@ -42,13 +42,18 @@ function write(list: MusicSource[]): void {
   for (const l of listeners) l()
 }
 
-function newId(): string {
+/** Bara de kända fälten skrivs (inget som råkat följa med synkas). */
+function clean(s: MusicSource): MusicSource {
+  return { id: s.id, kind: s.kind, label: s.label, url: s.url, user: s.user }
+}
+
+export function newSourceId(): string {
   return `src-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 export function saveSource(input: Omit<MusicSource, 'id'> & { id?: string }): MusicSource {
-  const list = listSources()
-  const saved: MusicSource = { ...input, id: input.id ?? newId() } as MusicSource
+  const list = listSources().map(clean)
+  const saved: MusicSource = clean({ ...input, id: input.id ?? newSourceId() } as MusicSource)
   const i = list.findIndex((s) => s.id === saved.id)
   write(i >= 0 ? list.map((s, j) => (j === i ? saved : s)) : [...list, saved])
   return saved
@@ -81,7 +86,7 @@ export function _setClientFactoryForTest(f: ((src: MusicSource) => SubsonicClien
 /** En klient per källa; byts när adress, användare eller lösenord ändras. */
 export function clientFor(src: MusicSource): SubsonicClient {
   if (clientFactory) return clientFactory(src)
-  const key = `${src.url}\n${src.user}\n${src.credentialId}`
+  const key = `${src.url}\n${src.user}`
   const hit = clients.get(src.id)
   if (hit && hit.key === key) return hit.client
   const client = createSubsonicClient(src)

@@ -34,40 +34,58 @@ export function installMediaControls(player: MediaControlsDeps): () => void {
   if (typeof window === 'undefined') return () => {}
   const offs: Array<() => void> = []
 
+  // En hårdvaruknapp kan nå oss två vägar samtidigt (värdens brygga och
+  // mediesessionen): samma sorts åtgärd från den ANDRA vägen inom 400 ms är
+  // samma tryck. Upprepade tryck på samma väg räknas som vanligt.
+  let last: { kind: 'play' | 'skip'; path: 'key' | 'session'; at: number } | null = null
+  const once = (kind: 'play' | 'skip', path: 'key' | 'session', run: () => void) => {
+    const now = Date.now()
+    if (last && last.kind === kind && last.path !== path && now - last.at < 400) return
+    last = { kind, path, at: now }
+    run()
+  }
+
   const onKey = (action: string) => {
     if (!getPlayerSnapshot().queue.current || player.videoOpen()) return
     switch (action as MediaKeyAction) {
-      case 'playpause': player.toggle(); break
-      case 'play': if (!getPlayerSnapshot().playing) player.toggle(); break
-      case 'pause': case 'stop': player.pause(); break
-      case 'next': case 'fastforward': player.next(); break
-      case 'previous': case 'rewind': player.prev(); break
+      case 'playpause': once('play', 'key', () => player.toggle()); break
+      case 'play': once('play', 'key', () => { if (!getPlayerSnapshot().playing) player.toggle() }); break
+      case 'pause': case 'stop': once('play', 'key', () => player.pause()); break
+      case 'next': case 'fastforward': once('skip', 'key', () => player.next()); break
+      case 'previous': case 'rewind': once('skip', 'key', () => player.prev()); break
     }
   }
+
+  const session = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined
+  const sessionHandlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+    ['play', () => once('play', 'session', () => { if (!getPlayerSnapshot().playing && !player.videoOpen()) player.toggle() })],
+    ['pause', () => once('play', 'session', () => player.pause())],
+    ['nexttrack', () => once('skip', 'session', () => player.next())],
+    ['previoustrack', () => once('skip', 'session', () => player.prev())],
+    ['seekto', (d) => { if (typeof d.seekTime === 'number') player.seek(d.seekTime) }],
+  ]
+  const claimSession = () => {
+    if (!session) return
+    for (const [action, handler] of sessionHandlers) {
+      try { session.setActionHandler(action, handler) } catch { /* stöds inte här */ }
+    }
+  }
+  const releaseSession = () => {
+    if (!session) return
+    for (const [action] of sessionHandlers) { try { session.setActionHandler(action, null) } catch { /* */ } }
+  }
+
+  // Knapparna (värdens och systemets) är musikens bara medan något ligger i
+  // kön — annars går de till appens egna spelare.
   let offKeys: (() => void) | null = null
   const syncKeys = () => {
     const queued = !!getPlayerSnapshot().queue.current
-    if (queued && !offKeys) offKeys = onHostMediaKey(onKey)
-    else if (!queued && offKeys) { offKeys(); offKeys = null }
+    if (queued && !offKeys) { offKeys = onHostMediaKey(onKey); claimSession() }
+    else if (!queued && offKeys) { offKeys(); offKeys = null; releaseSession() }
   }
   syncKeys()
   offs.push(onPlayerChanged(syncKeys))
-  offs.push(() => { offKeys?.(); offKeys = null })
-
-  const session = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined
-  if (session) {
-    const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
-      ['play', () => { if (!getPlayerSnapshot().playing && !player.videoOpen()) player.toggle() }],
-      ['pause', () => player.pause()],
-      ['nexttrack', () => player.next()],
-      ['previoustrack', () => player.prev()],
-      ['seekto', (d) => { if (typeof d.seekTime === 'number') player.seek(d.seekTime) }],
-    ]
-    for (const [action, handler] of handlers) {
-      try { session.setActionHandler(action, handler) } catch { /* stöds inte här */ }
-    }
-    offs.push(() => { for (const [action] of handlers) { try { session.setActionHandler(action, null) } catch { /* */ } } })
-  }
+  offs.push(() => { if (offKeys) { offKeys(); offKeys = null; releaseSession() } })
 
   let lastId: string | null = null
   offs.push(onPlayerChanged(() => {

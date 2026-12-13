@@ -95,6 +95,12 @@ function stopAudio(): void {
   loadedId = null
 }
 
+/** Källa + id: två Subsonic-servrar kan ha samma numeriska id. */
+function trackKey(t: Track): string { return `${t.sourceId}:${t.id}` }
+
+/** Åtgärder som flyttar markören i kön: samma låt igen ska spelas från början. */
+const MOVES = new Set<QueueAction['type']>(['ended', 'next', 'prev'])
+
 /** Ladda om bara när den aktuella låten bytts. */
 function syncAudio(): void {
   const current = snapshot.queue.current
@@ -103,11 +109,11 @@ function syncAudio(): void {
     set({ playing: false, positionSec: 0, durationSec: 0 })
     return
   }
-  if (current.id === loadedId) return
+  if (trackKey(current) === loadedId) return
   const url = streamFor(current)
   if (!url) { failCurrent(); return }
   const a = el()
-  loadedId = current.id
+  loadedId = trackKey(current)
   a.src = url
   a.currentTime = 0
   set({ positionSec: 0, durationSec: current.durationSec ?? 0 })
@@ -123,6 +129,15 @@ function stopAndClear(): void {
 
 function apply(action: QueueAction): void {
   set({ queue: queueReducer(snapshot.queue, action) })
+  const current = snapshot.queue.current
+  // Upprepa alla med en låt, samma låt två gånger i rad: källan är redan
+  // laddad (och slut), så den spelas om i stället för att tystna.
+  if (MOVES.has(action.type) && current && audio && trackKey(current) === loadedId) {
+    audio.currentTime = 0
+    set({ positionSec: 0 })
+    void safePlay()
+    return
+  }
   syncAudio()
 }
 
@@ -188,7 +203,7 @@ export const musicPlayer = {
     const current = snapshot.queue.current
     if (!current) return
     // Stoppad efter fel (källan borttagen ur ljudelementet): försök igen.
-    if (current.id !== loadedId) {
+    if (trackKey(current) !== loadedId) {
       errorsInARow = 0
       set({ error: undefined })
       syncAudio()

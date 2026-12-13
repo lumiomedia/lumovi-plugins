@@ -2,10 +2,11 @@ import { md5 } from './md5'
 import { SourceError } from '../model'
 
 /**
- * Inloggningen hos värden (src-tauri/src/music_proxy.rs). Pluginet räknar ut
+ * Inloggningen hos värden (src-tauri/src/music_proxy.rs), per enhet och under
+ * källans eget id (eller ett utkast-id medan den testas). Pluginet räknar ut
  * Subsonic-token `md5(lösenord + salt)` här och skickar BARA token och salt;
- * lösenordet lämnar aldrig den här funktionen. Tillbaka kommer ett id som är
- * det enda pluginet sparar.
+ * lösenordet lämnar aldrig den här funktionen. Värden kopierar en inloggning
+ * bara till samma server — en ny server kräver lösenordet igen.
  */
 const BASE = '/api/music/credentials'
 
@@ -24,7 +25,7 @@ function randomSalt(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function post(body: Record<string, string>): Promise<string> {
+async function post(body: Record<string, string>): Promise<void> {
   let res: Response
   try {
     res = await doFetch(BASE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -32,20 +33,23 @@ async function post(body: Record<string, string>): Promise<string> {
     throw new SourceError('server', 'The app could not store the music login')
   }
   if (res.status === 404) throw new SourceError('auth', 'The saved music login is gone')
+  if (res.status === 403) throw new SourceError('auth', 'A new server needs the password again')
   if (!res.ok) throw new SourceError('server', 'The app could not store the music login')
-  const data = (await res.json().catch(() => null)) as { id?: unknown } | null
-  if (!data || typeof data.id !== 'string' || !data.id) throw new SourceError('server', 'The app could not store the music login')
-  return data.id
 }
 
-export function registerCredentials(input: { url: string; user: string; password: string }, salt: () => string = randomSalt): Promise<string> {
+/** Utkast-id för en inloggning som testas innan den ersätter källans. */
+export function draftCredentialId(): string {
+  return `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function registerCredentials(id: string, input: { url: string; user: string; password: string }, salt: () => string = randomSalt): Promise<void> {
   const s = salt()
-  return post({ url: input.url, user: input.user, token: md5(input.password + s), salt: s })
+  return post({ id, url: input.url, user: input.user, token: md5(input.password + s), salt: s })
 }
 
-/** Ny adress eller användare, samma lösenord: värden kopierar token + salt. */
-export function rebindCredentials(fromId: string, input: { url: string; user: string }): Promise<string> {
-  return post({ url: input.url, user: input.user, from: fromId })
+/** Samma server, samma lösenord: värden kopierar token + salt till ett annat id. */
+export function copyCredentials(fromId: string, toId: string, input: { url: string; user: string }): Promise<void> {
+  return post({ id: toId, from: fromId, url: input.url, user: input.user })
 }
 
 /** Glöm en inloggning hos värden. Fel sväljs: en kvarglömd post är ofarlig. */

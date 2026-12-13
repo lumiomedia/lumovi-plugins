@@ -14,7 +14,7 @@ const pageProps = { pageId: 'music', onNavigate: () => {}, onOpenDetails: () => 
 beforeEach(() => {
   __resetScopedStorage()
   __openedBrowsePages.length = 0
-  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' })
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
   _setClientFactoryForTest(() => fakeClient())
   useFakeAudio()
 })

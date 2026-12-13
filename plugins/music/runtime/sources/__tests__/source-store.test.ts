@@ -5,7 +5,7 @@ import { listSources, onSourcesChanged, removeSource, saveSource, SOURCES_KEY, u
 
 afterEach(() => __resetScopedStorage())
 
-const NEW = { kind: 'subsonic' as const, label: 'Hemma', url: 'http://nas.local:4533', user: 'jerry', credentialId: 'c1' }
+const NEW = { kind: 'subsonic' as const, label: 'Hemma', url: 'http://nas.local:4533', user: 'jerry' }
 
 describe('source store', () => {
   it('save assigns id and persists', () => {
@@ -71,5 +71,11 @@ describe('source store', () => {
       __fireProfileChanged()
     })
     expect(result.current).toEqual([])
+  })
+
+  it('the synced list never carries a device login id', () => {
+    saveSource({ ...NEW, credentialId: 'c-device-a' } as never)
+    expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('credentialId')
+    expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('c-device-a')
   })
 })

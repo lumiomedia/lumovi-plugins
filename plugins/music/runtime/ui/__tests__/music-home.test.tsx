@@ -9,7 +9,7 @@ import { rememberPlayed } from '../recent'
 import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { useFakeAudio } from './player-fixture'
 
-const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' }
+const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
 
 beforeEach(() => __resetScopedStorage())
 afterEach(() => { cleanup(); _setClientFactoryForTest(null) })

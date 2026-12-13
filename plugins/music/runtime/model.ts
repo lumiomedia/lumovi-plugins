@@ -7,12 +7,9 @@ export interface MusicSource {
   /** Serverns bas-URL, t.ex. http://nas.local:4533 */
   url: string
   user: string
-  /**
-   * Värdens id för inloggningen (music_proxy.rs). Lösenordet sparas ALDRIG i
-   * pluginet: profillagringen synkas och följer med vid enhetsöverföring.
-   * Värden håller token + salt i appens datamapp och lägger på dem på vägen ut.
-   */
-  credentialId: string
+  // Inget lösenord och inget inloggnings-id: värden (music_proxy.rs) håller
+  // token + salt per ENHET under källans id, i appens datamapp. Listan här
+  // synkas och följer med vid enhetsöverföring — en annan enhet loggar in själv.
 }
 
 export interface Track {

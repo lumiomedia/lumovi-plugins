@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { QRCodeSVG } from '@/lib/plugin-sdk'
+import { QRCodeSVG, onProfileChanged } from '@/lib/plugin-sdk'
 import { phoneFormSupported, usePhoneForm, type PhoneFormSpec, type PhoneValues } from '../../../_shared/phone-form'
 import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
 import { tableLang, useMusicText, type MusicStringKey } from '../music-strings'
-import { clientFor, removeSource, saveSource, useSources } from '../sources/source-store'
-import { forgetCredentials, rebindCredentials, registerCredentials } from '../sources/host-credentials'
+import { clientFor, newSourceId, removeSource, saveSource, useSources } from '../sources/source-store'
+import { copyCredentials, draftCredentialId, forgetCredentials, registerCredentials } from '../sources/host-credentials'
 import type { Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
@@ -20,6 +20,10 @@ export function normalizeAddress(raw: string): string {
   const s = raw.trim().replace(/\/+$/, '')
   if (!s) return ''
   return /^https?:\/\//i.test(s) ? s : `https://${s}`
+}
+
+function originOf(url: string): string {
+  try { return new URL(url).origin.toLowerCase() } catch { return url }
 }
 
 function hostOf(url: string): string {
@@ -78,7 +82,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
             confirming={confirmId === s.id}
             onEdit={() => openForm({ editingId: s.id, name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
             onRemove={() => askRemove(s.id)}
-            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void forgetCredentials(s.credentialId) }}
+            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void forgetCredentials(s.id) }}
             onCancelRemove={closeConfirm}
           />
         ))}
@@ -98,7 +102,7 @@ function SourceRow({ source, phone, confirming, onEdit, onRemove, onConfirmRemov
   onEdit(): void; onRemove(): void; onConfirmRemove(): void; onCancelRemove(): void
 }) {
   const { mt, lang } = useMusicText()
-  const ping = useAsync(() => clientFor(source).ping(), [source.url, source.user, source.credentialId])
+  const ping = useAsync(() => clientFor(source).ping(), [source.url, source.user])
   let status: string
   let ok = false
   if (ping.loading) status = mt('checking')
@@ -156,39 +160,73 @@ function SourceForm({ initial, existing, phone, tv, onDone }: { initial: Form; e
   const [error, setError] = useState<MusicStringKey | null>(null)
   const set = (patch: Partial<Form>) => { setF((x) => ({ ...x, ...patch })); setError(null) }
 
+  // Pågående försök: en ref, inte `busy` — två snabba tryck (eller en hållen
+  // OK-knapp) ser båda samma renderade `busy`.
+  const inFlight = useRef(false)
+  // Formuläret stängt eller profilen bytt medan testet pågick: resultatet slängs.
+  const alive = useRef(true)
+  const profileEpoch = useRef(0)
+  useEffect(() => {
+    alive.current = true
+    const off = onProfileChanged(() => { profileEpoch.current += 1 })
+    return () => { alive.current = false; off() }
+  }, [])
+
   const submit = async (f: Form, fromPhone = false) => {
-    if (busy) return
+    if (inFlight.current) return
     // Svaret från telefonen förbrukar koden: ett misslyckat försök får en ny QR.
-    const failed = (key: MusicStringKey) => { setBusy(false); setError(key); if (fromPhone) setPhoneRound((n) => n + 1) }
+    const failed = (key: MusicStringKey) => {
+      inFlight.current = false
+      if (!alive.current) return
+      setBusy(false); setError(key); if (fromPhone) setPhoneRound((n) => n + 1)
+    }
     const url = normalizeAddress(f.address)
     const user = f.user.trim()
     const keepLogin = Boolean(existing) && !f.changePassword
     if (!url || !user || (!keepLogin && !f.password)) { failed('fillAll'); return }
+    // Ett sparat lösenord följer aldrig med till en annan server.
+    if (existing && keepLogin && originOf(existing.url) !== originOf(url)) { failed('newServerPassword'); return }
+    inFlight.current = true
     setBusy(true)
     setError(null)
-    // Inloggningen hos värden: samma som förut, kopierad till ny adress/användare,
-    // eller ny med det nya lösenordet. En ny post raderas om pingen misslyckas.
-    let credentialId: string
-    let fresh = false
+    const epoch = profileEpoch.current
+    const id = existing?.id ?? newSourceId()
+    const unchanged = Boolean(existing) && keepLogin && existing!.url === url && existing!.user === user
+    // Ny källa: direkt under sitt id. En befintlig testas under ett utkast-id,
+    // så att den fungerande inloggningen bara byts när testet gått igenom.
+    const testId = unchanged ? id : existing ? draftCredentialId() : id
     try {
-      if (existing && keepLogin && existing.url === url && existing.user === user) credentialId = existing.credentialId
-      else if (existing && keepLogin) { credentialId = await rebindCredentials(existing.credentialId, { url, user }); fresh = true }
-      else { credentialId = await registerCredentials({ url, user, password: f.password }); fresh = true }
+      if (unchanged) { /* samma inloggning, inget att registrera */ }
+      else if (existing && keepLogin) await copyCredentials(id, testId, { url, user })
+      else await registerCredentials(testId, { url, user, password: f.password })
     } catch (e) {
       failed(errorKey(e))
       return
     }
-    const draft: MusicSource = { id: existing?.id ?? '__draft', kind: 'subsonic', label: f.name.trim() || hostOf(url), url, user, credentialId }
+    const label = f.name.trim() || hostOf(url)
+    const discard = () => { if (!unchanged) void forgetCredentials(testId) }
     try {
-      await clientFor(draft).ping()
+      await clientFor({ id: testId, kind: 'subsonic', label, url, user }).ping()
     } catch (e) {
-      if (fresh) void forgetCredentials(credentialId)
+      discard()
       failed(errorKey(e))
       return
     }
+    if (!alive.current || profileEpoch.current !== epoch) { inFlight.current = false; discard(); return }
+    if (testId !== id) {
+      try {
+        await copyCredentials(testId, id, { url, user })
+      } catch (e) {
+        discard()
+        failed(errorKey(e))
+        return
+      }
+      void forgetCredentials(testId)
+      if (!alive.current || profileEpoch.current !== epoch) { inFlight.current = false; return }
+    }
+    inFlight.current = false
     setBusy(false)
-    saveSource({ ...draft, id: existing?.id })
-    if (fresh && existing) void forgetCredentials(existing.credentialId)
+    saveSource({ id, kind: 'subsonic', label, url, user })
     onDone()
   }
 
@@ -204,6 +242,8 @@ function SourceForm({ initial, existing, phone, tv, onDone }: { initial: Form; e
     }
     setF(next)
     setError(null)
+    // Ett test pågår redan: fälten fylls, och en ny kod ges för nästa försök.
+    if (inFlight.current) { setPhoneRound((n) => n + 1); return }
     void submit(next, true)
   }
 

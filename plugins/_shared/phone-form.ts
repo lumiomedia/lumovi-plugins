@@ -92,7 +92,9 @@ export function usePhoneForm(active: boolean, spec: PhoneFormSpec, onValues: (va
       timer = setTimeout(() => void loop(), POLL_MS)
     }
     void startPhoneForm(specRef.current).then((h) => {
-      if (stopped) return
+      // Stängd innan värden svarade: koden finns ändå hos värden — avbryt den,
+      // så att ingen telefon kan skicka (med lösenord) till en ruta som ingen läser.
+      if (stopped) { if (h) void cancelPhoneForm(h.code); return }
       if (!h || !h.url) { setFailed(true); if (h) void cancelPhoneForm(h.code); return }
       code = h.code
       setUrl(h.url)

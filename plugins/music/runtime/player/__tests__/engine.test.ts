@@ -22,7 +22,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   __resetScopedStorage()
-  SRC_ID = saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' }).id
+  SRC_ID = saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' }).id
   audio = new FakeAudio()
   _setAudioFactoryForTest(() => audio as unknown as HTMLAudioElement)
 })
@@ -35,7 +35,7 @@ describe('music engine', () => {
   it('play sets src from streamUrl and calls play()', async () => {
     musicPlayer.play([t('1'), t('2')], 0)
     await flush()
-    expect(audio.src).toMatch(/^\/api\/music\/rest\/c1\/stream\?/)
+    expect(audio.src.startsWith(`/api/music/rest/${SRC_ID}/stream?`)).toBe(true)
     expect(new URL(audio.src, 'http://app.local').searchParams.get('id')).toBe('1')
     expect(audio.play).toHaveBeenCalled()
     expect(getPlayerSnapshot().playing).toBe(true)
@@ -214,5 +214,71 @@ describe('music engine', () => {
     musicPlayer.dispatch({ type: 'clear' })
     await flush()
     expect(__hostMediaKeyListenerCount()).toBe(0)
+  })
+
+  it('repeat all with a single track plays it again instead of going silent', async () => {
+    musicPlayer.play([t('1')], 0)
+    musicPlayer.dispatch({ type: 'cycleRepeat' })
+    expect(getPlayerSnapshot().queue.repeat).toBe('all')
+    await flush()
+    audio.currentTime = 199
+    audio.dispatchEvent(new Event('ended'))
+    await flush()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    expect(audio.currentTime).toBe(0)
+    expect(audio.play).toHaveBeenCalledTimes(2)
+  })
+
+  it('the same track twice in a row plays twice', async () => {
+    musicPlayer.play([t('1'), t('1'), t('2')], 0)
+    await flush()
+    audio.currentTime = 199
+    audio.dispatchEvent(new Event('ended'))
+    await flush()
+    expect(audio.currentTime).toBe(0)
+    expect(audio.play).toHaveBeenCalledTimes(2)
+  })
+
+  it('two sources with the same track id are different tracks', async () => {
+    const other = saveSource({ kind: 'subsonic', label: 'Cloud', url: 'https://music.example', user: 'u' }).id
+    musicPlayer.play([t('1'), { ...t('1'), sourceId: other }], 0)
+    await flush()
+    audio.dispatchEvent(new Event('ended'))
+    await flush()
+    expect(audio.src.startsWith(`/api/music/rest/${other}/stream?`)).toBe(true)
+  })
+
+  it('system media controls are only claimed while something is queued', async () => {
+    const handlers = new Map<string, unknown>()
+    const session = { metadata: null, playbackState: 'none', setActionHandler: (a: string, h: unknown) => { if (h) handlers.set(a, h); else handlers.delete(a) } }
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session })
+    try {
+      musicPlayer.play([t('1')], 0)
+      await flush()
+      expect(handlers.has('play')).toBe(true)
+      musicPlayer.dispatch({ type: 'clear' })
+      await flush()
+      expect(handlers.size).toBe(0)
+    } finally {
+      delete (navigator as { mediaSession?: unknown }).mediaSession
+    }
+  })
+
+  it('one key press reaching both the host bridge and the media session toggles once', async () => {
+    const handlers = new Map<string, () => void>()
+    const session = { metadata: null, playbackState: 'none', setActionHandler: (a: string, h: (() => void) | null) => { if (h) handlers.set(a, h); else handlers.delete(a) } }
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session })
+    try {
+      musicPlayer.play([t('1')], 0)
+      await flush()
+      expect(getPlayerSnapshot().playing).toBe(true)
+      window.dispatchEvent(new CustomEvent('lumio-media-key', { detail: { action: 'playpause' } }))
+      handlers.get('pause')?.()
+      handlers.get('play')?.()
+      await flush()
+      expect(getPlayerSnapshot().playing).toBe(false)
+    } finally {
+      delete (navigator as { mediaSession?: unknown }).mediaSession
+    }
   })
 })

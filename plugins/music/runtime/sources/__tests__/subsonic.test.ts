@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSubsonicClient } from '../subsonic'
 import { SourceError, type MusicSource } from '../../model'
 
-const SRC: MusicSource = { id: 's1', kind: 'subsonic', label: 'Hemma', url: 'http://nas.local:4533/', user: 'jerry', credentialId: 'c1' }
+const SRC: MusicSource = { id: 's1', kind: 'subsonic', label: 'Hemma', url: 'http://nas.local:4533/', user: 'jerry' }
 
 function ok(body: Record<string, unknown>) {
   return { ok: true, status: 200, json: async () => ({ 'subsonic-response': { status: 'ok', version: '1.16.1', ...body } }) }
@@ -22,7 +22,7 @@ describe('subsonic client', () => {
     const { fetch, c } = client(ok({}))
     await c.ping()
     const url = calledUrl(fetch)
-    expect(url.pathname).toBe('/api/music/rest/c1/ping')
+    expect(url.pathname).toBe('/api/music/rest/s1/ping')
     for (const k of ['u', 't', 's', 'p']) expect(url.searchParams.has(k)).toBe(false)
   })
 
@@ -53,12 +53,12 @@ describe('subsonic client', () => {
   })
 
   it('network failure is unreachable, message has no url', async () => {
-    const fetch = vi.fn(async () => { throw new TypeError('Failed to fetch /api/music/rest/c1/ping') }) as unknown as typeof globalThis.fetch
+    const fetch = vi.fn(async () => { throw new TypeError('Failed to fetch /api/music/rest/s1/ping') }) as unknown as typeof globalThis.fetch
     const c = createSubsonicClient(SRC, { fetch })
     const err = await c.ping().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(SourceError)
     expect((err as SourceError).kind).toBe('unreachable')
-    expect((err as SourceError).message).not.toMatch(/c1|api\/music/)
+    expect((err as SourceError).message).not.toMatch(/s1|api\/music/)
   })
 
   it('http 401 is auth', async () => {
@@ -97,7 +97,7 @@ describe('subsonic client', () => {
     const { fetch, c } = client(ok({ albumList2: { album: [{ id: 'a', name: 'A', artist: 'B' }] } }))
     const albums = await c.newestAlbums(12)
     const url = calledUrl(fetch)
-    expect(url.pathname).toBe('/api/music/rest/c1/getAlbumList2')
+    expect(url.pathname).toBe('/api/music/rest/s1/getAlbumList2')
     expect(url.searchParams.get('type')).toBe('newest')
     expect(url.searchParams.get('size')).toBe('12')
     expect(albums).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('subsonic client', () => {
   it('streamUrl is a host url with the id and no credentials', () => {
     const { c } = client(ok({}))
     const url = new URL(c.streamUrl('t 1&x'), 'http://app.local')
-    expect(url.pathname).toBe('/api/music/rest/c1/stream')
+    expect(url.pathname).toBe('/api/music/rest/s1/stream')
     expect(url.searchParams.get('id')).toBe('t 1&x')
     for (const k of ['u', 't', 's', 'p']) expect(url.searchParams.has(k)).toBe(false)
   })
@@ -129,7 +129,7 @@ describe('subsonic client', () => {
   it('coverUrl has size', () => {
     const { c } = client(ok({}))
     const url = new URL(c.coverUrl('al-al1', 512), 'http://app.local')
-    expect(url.pathname).toBe('/api/music/rest/c1/getCoverArt')
+    expect(url.pathname).toBe('/api/music/rest/s1/getCoverArt')
     expect(url.searchParams.get('id')).toBe('al-al1')
     expect(url.searchParams.get('size')).toBe('512')
   })

@@ -25,7 +25,7 @@ beforeEach(() => {
   __resetPhoneFormForTests()
   credPosts = []; formPosts = []; formDeletes = []; answer = null; supported = true
   _setHostFetchForTest((async (_url: string, init?: RequestInit) => {
-    if (init?.method === 'POST') { credPosts.push(JSON.parse(String(init.body))); return { ok: true, status: 200, json: async () => ({ id: `c-new${credPosts.length}` }) } }
+    if (init?.method === 'POST') { credPosts.push(JSON.parse(String(init.body))); return { ok: true, status: 200, json: async () => ({ id: credPosts[credPosts.length - 1].id }) } }
     return { ok: true, status: 204, json: async () => ({}) }
   }) as unknown as typeof globalThis.fetch)
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
@@ -65,7 +65,8 @@ describe('fill in the music source on the phone (TV)', () => {
     await waitFor(() => expect(formPosts).toHaveLength(1))
     answer = PHONE_VALUES
     await waitFor(() => expect(listSources()).toHaveLength(1), { timeout: 5000 })
-    expect(listSources()[0]).toMatchObject({ label: 'NAS', url: 'https://nas.local:4533', user: 'u', credentialId: 'c-new1' })
+    expect(listSources()[0]).toMatchObject({ label: 'NAS', url: 'https://nas.local:4533', user: 'u' })
+    expect(credPosts[0].id).toBe(listSources()[0].id)
     expect(credPosts[0]).toMatchObject({ url: 'https://nas.local:4533', user: 'u' })
     expect(JSON.stringify(credPosts)).not.toContain('secret')
     expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('secret')
@@ -110,5 +111,40 @@ describe('fill in the music source on the phone (TV)', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByTestId('music-src-phone')).toBeNull()
     expect(formPosts).toHaveLength(0)
+  })
+
+  it('closing before the app has handed out a code still cancels that code', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    let releasePost!: () => void
+    const gate = new Promise<void>((r) => { releasePost = r })
+    const real = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<unknown>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (i?.method === 'POST' && String(u).startsWith('/api/phone-form')) await gate
+      return real(u, i)
+    }))
+    render(<SourcesSettings platform="tv" pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-src-add'))
+    await new Promise((r) => setTimeout(r, 20))
+    fireEvent.click(screen.getByTestId('music-src-cancel'))
+    releasePost()
+    await waitFor(() => expect(formDeletes.some((u) => u.includes('code=k1'))).toBe(true))
+  })
+
+  it('an answer that arrives while a test is running fills the form and gets a fresh code', async () => {
+    let release!: () => void
+    _setClientFactoryForTest(() => fakeClient({ ping: vi.fn(() => new Promise<{ songCount?: number }>((r) => { release = () => r({}) })) }))
+    render(<SourcesSettings platform="tv" pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-src-add'))
+    await waitFor(() => expect(formPosts).toHaveLength(1))
+    fireEvent.change(screen.getByTestId('music-src-address'), { target: { value: 'typed.local' } })
+    fireEvent.change(screen.getByTestId('music-src-user'), { target: { value: 'u' } })
+    fireEvent.change(screen.getByTestId('music-src-password'), { target: { value: 'p' } })
+    fireEvent.click(screen.getByTestId('music-src-save'))
+    await waitFor(() => expect(credPosts).toHaveLength(1))
+    answer = PHONE_VALUES
+    await waitFor(() => expect((screen.getByTestId('music-src-address') as HTMLInputElement).value).toBe('nas.local:4533'), { timeout: 5000 })
+    await waitFor(() => expect(formPosts).toHaveLength(2))
+    expect(credPosts).toHaveLength(1)
+    release()
   })
 })

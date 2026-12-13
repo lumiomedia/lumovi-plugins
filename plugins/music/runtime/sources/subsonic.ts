@@ -30,7 +30,7 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
   // Allt går via värden (music_proxy.rs): den lägger på u/t/s/v/c/f, så inga
   // uppgifter finns i adresserna — inte i <audio>, <img> eller mediesessionen.
   // Samma låt ger alltid samma adress, så omslag cachas.
-  const base = `/api/music/rest/${encodeURIComponent(src.credentialId)}`
+  const base = `/api/music/rest/${encodeURIComponent(src.id)}`
 
   function url(method: string, params: Record<string, string | number> = {}): string {
     const q = new URLSearchParams()
