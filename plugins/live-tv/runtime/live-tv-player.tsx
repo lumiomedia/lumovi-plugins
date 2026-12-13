@@ -90,6 +90,7 @@ import { releaseAllSurfaces } from './tv/video-surface'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv/tv-player-types'
 import { deferMediaKeyToRemote } from './tv/use-remote-keys'
 import { useLiveSleep } from './use-live-sleep'
+import { getChannelAspect, setChannelAspect } from './channel-aspect'
 
 interface M3uChannel {
   name: string
@@ -508,7 +509,9 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     { aspectOverride: '4:3', panscan: 0, videoZoom: 0, label: '4:3', htmlFit: 'contain' },
     { aspectOverride: '2.35:1', panscan: 0, videoZoom: 0, label: '2.35:1', htmlFit: 'contain' },
   ]
-  const [aspectIndex, setAspectIndex] = useState(0)
+  // Bildformatet per kanal (channel-aspect.ts): kanalens sparade val.
+  const aspectKeyRef = useRef(channelKey(channel))
+  const [aspectIndex, setAspectIndex] = useState(() => getChannelAspect(channelKey(channel)))
   const [volumeLevel, setVolumeLevel] = useState(1)
   const [muted, setMutedState] = useState(false)
   const [desktopFullscreen, setDesktopFullscreen] = useState(false)
@@ -516,6 +519,7 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     const next = (aspectIndex + 1) % ASPECT_OPTIONS.length
     const option = ASPECT_OPTIONS[next]
     setAspectIndex(next)
+    setChannelAspect(aspectKeyRef.current, next)
     if (hasNativeSurface) {
       void engineSetGeometry({
         aspectOverride: option.aspectOverride,
@@ -526,6 +530,35 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     // Webbläsaren: objectFit läses ur ASPECT_OPTIONS i videons style-prop, så
     // valet överlever en omrendering (den imperativa skrivningen gjorde inte).
   }, [aspectIndex, hasNativeSurface])
+  // Kanalbyte: kanalens eget format. mpv behåller geometrin mellan filerna,
+  // så ett format som inte längre gäller nollas direkt.
+  const aspectIndexRef = useRef(aspectIndex)
+  aspectIndexRef.current = aspectIndex
+  useEffect(() => {
+    if (aspectKeyRef.current === playingKey) return
+    aspectKeyRef.current = playingKey
+    const index = getChannelAspect(playingKey)
+    const changed = index !== aspectIndexRef.current
+    setAspectIndex(index)
+    if (changed && hasNativeSurface) {
+      const option = ASPECT_OPTIONS[index]
+      void engineSetGeometry({ aspectOverride: option.aspectOverride, panscan: option.panscan, videoZoom: option.videoZoom })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ASPECT_OPTIONS byggs per render; bara nyckeln styr.
+  }, [playingKey, hasNativeSurface, engineSetGeometry])
+  // Första bilden på en kanal med eget format: lägg på det (Android-spelaren
+  // kan ha nollat geometrin när källan byttes). En gång per kanal.
+  const aspectAppliedForRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!hasNativeSurface || !(mpvFirstFrameRendered || mpvPlaybackRestarted)) return
+    if (aspectAppliedForRef.current === playingKey) return
+    aspectAppliedForRef.current = playingKey
+    const index = getChannelAspect(playingKey)
+    if (index === 0) return
+    const option = ASPECT_OPTIONS[index]
+    void engineSetGeometry({ aspectOverride: option.aspectOverride, panscan: option.panscan, videoZoom: option.videoZoom })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- se ovan.
+  }, [mpvFirstFrameRendered, mpvPlaybackRestarted, playingKey, hasNativeSurface, engineSetGeometry])
   const updateVolume = useCallback((next: number) => {
     const clamped = Math.max(0, Math.min(1, next))
     setVolumeLevel(clamped)
