@@ -29,7 +29,7 @@ export function formatClock(sec: number): string {
  *
  * Måtten på TV följer Live TV:s skala (rubrik 26, text 21/19, knappar 56).
  */
-export function PlayerFrame({ videoId, description, platform, onClose, onEnded, startSec, controllerFactory = createYtController, loadSegments = fetchSegments }: {
+export function PlayerFrame({ videoId, description, platform, onClose, onEnded, onProgress, startSec, controllerFactory = createYtController, loadSegments = fetchSegments }: {
   videoId: string
   /** Videons beskrivning, när den är känd: kapitlen läses ur den. */
   description?: string
@@ -37,6 +37,8 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
   onClose(): void
   /** Videon tog slut: anroparen väljer nästa i sitt sammanhang. */
   onEnded?(): void
+  /** Varje rapport från spelaren: anroparen minns titel och position. */
+  onProgress?(state: YtState): void
   startSec?: number
   controllerFactory?: typeof createYtController
   loadSegments?: (videoId: string) => Promise<SbSegment[]>
@@ -54,8 +56,10 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
   const actions = useMemo(() => getActions(), [])
   const src = useMemo(() => embedUrl(videoId, typeof window !== 'undefined' ? window.location.origin : '', startSec), [videoId, startSec])
 
+  const onProgressRef = useRef(onProgress)
+  onProgressRef.current = onProgress
   useEffect(() => {
-    const c = controllerFactory({ frameWindow: () => frameRef.current?.contentWindow ?? null, onState: setState })
+    const c = controllerFactory({ frameWindow: () => frameRef.current?.contentWindow ?? null, onState: (next) => { setState(next); onProgressRef.current?.(next) } })
     controller.current = c
     c.connect()
     return () => { c.dispose(); controller.current = null }
