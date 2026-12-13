@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { LIVE_TV_GLOBAL_EPG_ID } from '../live-tv-data'
-import { getEpgShiftMinutes } from '../epg-shift'
+import { channelEpgShiftMs, channelEpgShiftSignature, getChannelEpgShifts, getEpgShiftMinutes } from '../epg-shift'
 import { profileSourcesParam } from '../profile-sources'
 import type { SportDay, SportMatch } from './sport-model'
 
@@ -79,8 +79,11 @@ export function hostTzOffset(day: string, shiftMin: number = getEpgShiftMinutes(
   return tzOffsetFor(day) + shiftMin
 }
 
-function shiftDayTimes(d: SportDay, ms: number): SportDay {
-  if (ms === 0) return d
+function shiftDayTimes(d: SportDay, ms: number, shifts: Record<string, number> = {}): SportDay {
+  if (ms === 0 && Object.keys(shifts).length === 0) return d
+  // Kanalens egen förskjutning (2026-12-13) läggs på dess programtider, så
+  // sportkällan visar samma tid som guiden. Matchens tid är fixturens.
+  const sourceMs = (key: string | undefined) => ms + (key ? channelEpgShiftMs(key, shifts) : 0)
   return {
     ...d,
     from: d.from + ms,
@@ -89,7 +92,10 @@ function shiftDayTimes(d: SportDay, ms: number): SportDay {
       ...m,
       start: m.start + ms,
       stop: m.stop + ms,
-      sources: m.sources.map((s) => ({ ...s, programmeStart: s.programmeStart + ms, programmeStop: s.programmeStop + ms })),
+      sources: m.sources.map((s) => {
+        const sm = sourceMs(s.channelKey)
+        return { ...s, programmeStart: s.programmeStart + sm, programmeStop: s.programmeStop + sm }
+      }),
     })),
   }
 }
@@ -100,14 +106,15 @@ export function fetchSportDay(day: string, now: number = Date.now()): Promise<Sp
   // kanaler sportkandidater. Profilen ingår i nyckeln — ett profilbyte får
   // inte svara ur den förra profilens dag.
   const sources = profileSourcesParam()
-  const key = `${day}|${shiftMin}|${sources}`
+  const shifts = getChannelEpgShifts()
+  const key = `${day}|${shiftMin}|${channelEpgShiftSignature(shifts)}|${sources}`
   const hit = cache.get(key)
   if (hit && now - hit.at < TTL_MS) return hit.promise
   const qs = new URLSearchParams({ listId: LIVE_TV_GLOBAL_EPG_ID, day, tzOffset: String(hostTzOffset(day, shiftMin)), sources })
   const promise = fetch(`/api/live-tv/sport/day?${qs.toString()}`).then(async (res) => {
     if (res.status === 404) throw new SportEndpointMissing()
     if (!res.ok) throw new Error(`/api/live-tv/sport/day returned ${res.status}`)
-    return shiftDayTimes(sanitizeDay(await res.json(), day), shiftMin * 60_000)
+    return shiftDayTimes(sanitizeDay(await res.json(), day), shiftMin * 60_000, shifts)
   })
   cache.set(key, { at: now, promise })
   promise.catch(() => {

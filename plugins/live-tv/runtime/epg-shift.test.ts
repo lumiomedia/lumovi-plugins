@@ -68,6 +68,19 @@ describe('klienten mot värden', () => {
 })
 
 describe('förskjutning per kanal (2026-12-13)', () => {
+  it('sportdagens kanaltider får kanalens egen förskjutning, och cachen följer den (granskning)', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => json({ from: 0, to: 24 * H, at: 0, matches: [{ id: 'm', start: 10 * H, stop: 12 * H, sources: [
+      { channelKey: 'a', programmeStart: 10 * H, programmeStop: 12 * H },
+      { channelKey: 'b', programmeStart: 10 * H, programmeStop: 12 * H },
+    ] }] })))
+    const before = await fetchSportDay('2026-10-25', 0)
+    expect(before.matches[0].sources[1]).toMatchObject({ programmeStart: 10 * H })
+    setChannelEpgShift('b', 60)
+    const day = await fetchSportDay('2026-10-25', 0)
+    expect(day.matches[0].sources[0]).toMatchObject({ programmeStart: 10 * H, programmeStop: 12 * H })
+    expect(day.matches[0].sources[1]).toMatchObject({ programmeStart: 11 * H, programmeStop: 13 * H })
+  })
+
   it('sätts per nyckel, i halvtimmar inom ±12 h; 0 tar bort den', () => {
     setChannelEpgShift('k', 65)
     expect(getChannelEpgShifts()).toEqual({ k: 60 })
