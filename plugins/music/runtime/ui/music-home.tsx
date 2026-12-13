@@ -48,7 +48,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
   const sources = useSources()
   const [chip, setChip] = useState<string>('all')
   const active = useMemo(() => (chip === 'all' ? sources : sources.filter((s) => s.id === chip)), [chip, sources])
-  const activeKey = active.map((s) => `${s.id}:${s.url}:${s.user}:${s.password.length}`).join('|')
+  const activeKey = active.map((s) => `${s.id}:${s.url}:${s.user}:${s.credentialId}`).join('|')
   const home = useAsync(() => loadHome(active), [activeKey])
   const counts = useAsync(async () => {
     const entries = await Promise.all(sources.map(async (s) => [s.id, (await clientFor(s).ping().catch(() => ({}))) as { songCount?: number }] as const))

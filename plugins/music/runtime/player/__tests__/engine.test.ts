@@ -22,7 +22,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   __resetScopedStorage()
-  SRC_ID = saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', password: 'p' }).id
+  SRC_ID = saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' }).id
   audio = new FakeAudio()
   _setAudioFactoryForTest(() => audio as unknown as HTMLAudioElement)
 })
@@ -35,8 +35,8 @@ describe('music engine', () => {
   it('play sets src from streamUrl and calls play()', async () => {
     musicPlayer.play([t('1'), t('2')], 0)
     await flush()
-    expect(audio.src).toMatch(/^http:\/\/nas\.local:4533\/rest\/stream\?/)
-    expect(new URL(audio.src).searchParams.get('id')).toBe('1')
+    expect(audio.src).toMatch(/^\/api\/music\/rest\/c1\/stream\?/)
+    expect(new URL(audio.src, 'http://app.local').searchParams.get('id')).toBe('1')
     expect(audio.play).toHaveBeenCalled()
     expect(getPlayerSnapshot().playing).toBe(true)
     expect(getPlayerSnapshot().queue.current?.id).toBe('1')
@@ -48,7 +48,7 @@ describe('music engine', () => {
     audio.dispatchEvent(new Event('ended'))
     await flush()
     expect(getPlayerSnapshot().queue.current?.id).toBe('2')
-    expect(new URL(audio.src).searchParams.get('id')).toBe('2')
+    expect(new URL(audio.src, 'http://app.local').searchParams.get('id')).toBe('2')
   })
 
   it('ended with repeat one restarts the same track', async () => {

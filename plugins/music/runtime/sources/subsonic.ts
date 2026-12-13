@@ -1,16 +1,11 @@
-import { md5 } from './md5'
 import { SourceError, type Album, type MusicSource, type Playlist, type Track } from '../model'
 
-const API_VERSION = '1.16.1'
-const CLIENT = 'lumovi'
 const REQUEST_TIMEOUT_MS = 10_000
 
 type Json = Record<string, unknown>
 
 export interface SubsonicDeps {
   fetch?: typeof fetch
-  /** Saltet byts per API-anrop (medieadresser: ett per klient); testerna låser det. */
-  salt?: () => string
 }
 
 export interface SubsonicClient {
@@ -25,12 +20,6 @@ export interface SubsonicClient {
   coverUrl(coverId: string, size: number): string
 }
 
-function randomSalt(): string {
-  const bytes = new Uint8Array(6)
-  crypto.getRandomValues(bytes)
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 const list = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : [])
@@ -38,18 +27,16 @@ const opt = <T,>(v: T | undefined | ''): T | undefined => (v === '' ? undefined 
 
 export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}): SubsonicClient {
   const doFetch = deps.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args))
-  const salt = deps.salt ?? randomSalt
-  const base = src.url.trim().replace(/\/+$/, '')
+  // Allt går via värden (music_proxy.rs): den lägger på u/t/s/v/c/f, så inga
+  // uppgifter finns i adresserna — inte i <audio>, <img> eller mediesessionen.
+  // Samma låt ger alltid samma adress, så omslag cachas.
+  const base = `/api/music/rest/${encodeURIComponent(src.credentialId)}`
 
-  // Ström- och omslagsadresser får ETT salt per klient: samma låt/omslag ger
-  // samma adress, så <img> inte laddar om vid varje rendering och webbläsarens
-  // cache träffar. Subsonic tillåter att saltet återanvänds.
-  const mediaSalt = salt()
-
-  function url(method: string, params: Record<string, string | number> = {}, s: string = salt()): string {
-    const q = new URLSearchParams({ u: src.user, t: md5(src.password + s), s, v: API_VERSION, c: CLIENT, f: 'json' })
+  function url(method: string, params: Record<string, string | number> = {}): string {
+    const q = new URLSearchParams()
     for (const [k, v] of Object.entries(params)) q.set(k, String(v))
-    return `${base}/rest/${method}?${q.toString()}`
+    const qs = q.toString()
+    return `${base}/${method}${qs ? `?${qs}` : ''}`
   }
 
   async function call(method: string, params?: Record<string, string | number>): Promise<Json> {
@@ -65,6 +52,11 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
       clearTimeout(timer)
     }
     if (res.status === 401 || res.status === 403) throw new SourceError('auth', 'The music server rejected the login')
+    // Värden känner inte id:t (raderat, eller uppgifterna finns på en annan enhet).
+    if (res.status === 404 && (await res.json().catch(() => null) as Json | null)?.error === 'unknown_source') {
+      throw new SourceError('auth', 'The music login is missing on this device')
+    }
+    if (res.status === 502 || res.status === 504) throw new SourceError('unreachable', 'Could not reach the music server')
     if (!res.ok) throw new SourceError('server', `The music server answered with status ${res.status}`)
     let body: Json
     try {
@@ -144,7 +136,7 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
       const r = ((await call('search3', { query, albumCount: size, songCount: size, artistCount: 0 })).searchResult3 ?? {}) as Json
       return { albums: list(r.album).map((a) => clean(toAlbum(a))), tracks: list(r.song).map((t) => clean(toTrack(t))) }
     },
-    streamUrl: (trackId) => url('stream', { id: trackId }, mediaSalt),
-    coverUrl: (coverId, size) => url('getCoverArt', { id: coverId, size }, mediaSalt),
+    streamUrl: (trackId) => url('stream', { id: trackId }),
+    coverUrl: (coverId, size) => url('getCoverArt', { id: coverId, size }),
   }
 }

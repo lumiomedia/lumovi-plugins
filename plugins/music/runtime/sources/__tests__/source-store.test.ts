@@ -4,7 +4,7 @@ import { listSources, onSourcesChanged, removeSource, saveSource, SOURCES_KEY } 
 
 afterEach(() => __resetScopedStorage())
 
-const NEW = { kind: 'subsonic' as const, label: 'Hemma', url: 'http://nas.local:4533', user: 'jerry', password: 'hemligt' }
+const NEW = { kind: 'subsonic' as const, label: 'Hemma', url: 'http://nas.local:4533', user: 'jerry', credentialId: 'c1' }
 
 describe('source store', () => {
   it('save assigns id and persists', () => {
@@ -32,6 +32,22 @@ describe('source store', () => {
     expect(listSources()).toEqual([])
     setScopedStorageItem(SOURCES_KEY, '[{"id":1}]')
     expect(listSources()).toEqual([])
+  })
+
+  it('one bad entry does not take the others with it', () => {
+    const good = { id: 'src-a', ...NEW }
+    setScopedStorageItem(SOURCES_KEY, JSON.stringify([{ id: 1 }, good, null]))
+    expect(listSources()).toEqual([good])
+    // Nästa sparning skriver inte över den goda posten.
+    saveSource({ ...NEW, label: 'Andra' })
+    expect(listSources().map((s) => s.label)).toEqual(['Hemma', 'Andra'])
+  })
+
+  it('an entry holding a plaintext password is never kept or written back', () => {
+    setScopedStorageItem(SOURCES_KEY, JSON.stringify([{ id: 'old', kind: 'subsonic', label: 'Old', url: 'http://a', user: 'u', password: 'hemligt' }]))
+    expect(listSources()).toEqual([])
+    saveSource(NEW)
+    expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('hemligt')
   })
 
   it('listeners fire on save and remove', () => {

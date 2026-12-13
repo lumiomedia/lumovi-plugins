@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createSubsonicClient } from '../subsonic'
 import { SourceError, type MusicSource } from '../../model'
-import { md5 } from '../md5'
 
-const SRC: MusicSource = { id: 's1', kind: 'subsonic', label: 'Hemma', url: 'http://nas.local:4533/', user: 'jerry', password: 'pä&ss' }
+const SRC: MusicSource = { id: 's1', kind: 'subsonic', label: 'Hemma', url: 'http://nas.local:4533/', user: 'jerry', credentialId: 'c1' }
 
 function ok(body: Record<string, unknown>) {
   return { ok: true, status: 200, json: async () => ({ 'subsonic-response': { status: 'ok', version: '1.16.1', ...body } }) }
@@ -11,33 +10,27 @@ function ok(body: Record<string, unknown>) {
 
 function client(response: unknown, src = SRC) {
   const fetch = vi.fn(async () => response) as unknown as typeof globalThis.fetch
-  return { fetch, c: createSubsonicClient(src, { fetch, salt: () => 'abc' }) }
+  return { fetch, c: createSubsonicClient(src, { fetch }) }
 }
 
 function calledUrl(fetch: unknown): URL {
-  return new URL((fetch as ReturnType<typeof vi.fn>).mock.calls[0][0] as string)
+  return new URL((fetch as ReturnType<typeof vi.fn>).mock.calls[0][0] as string, 'http://app.local')
 }
 
 describe('subsonic client', () => {
-  it('token uses utf-8 password', async () => {
+  it('calls go through the host, without any credentials', async () => {
     const { fetch, c } = client(ok({}))
     await c.ping()
     const url = calledUrl(fetch)
-    expect(url.pathname).toBe('/rest/ping')
-    expect(url.searchParams.get('t')).toBe(md5('pä&ssabc'))
-    expect(url.searchParams.get('s')).toBe('abc')
-    expect(url.searchParams.get('u')).toBe('jerry')
-    expect(url.searchParams.get('v')).toBe('1.16.1')
-    expect(url.searchParams.get('c')).toBe('lumovi')
-    expect(url.searchParams.get('f')).toBe('json')
-    expect(url.searchParams.has('p')).toBe(false)
+    expect(url.pathname).toBe('/api/music/rest/c1/ping')
+    for (const k of ['u', 't', 's', 'p']) expect(url.searchParams.has(k)).toBe(false)
   })
 
   it('ping reports the song count when the server has getScanStatus', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(ok({}))
       .mockResolvedValueOnce(ok({ scanStatus: { scanning: false, count: 4812 } })) as unknown as typeof globalThis.fetch
-    const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+    const c = createSubsonicClient(SRC, { fetch })
     expect(await c.ping()).toEqual({ songCount: 4812 })
   })
 
@@ -45,7 +38,7 @@ describe('subsonic client', () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(ok({}))
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) }) as unknown as typeof globalThis.fetch
-    const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+    const c = createSubsonicClient(SRC, { fetch })
     expect(await c.ping()).toEqual({})
   })
 
@@ -60,17 +53,27 @@ describe('subsonic client', () => {
   })
 
   it('network failure is unreachable, message has no url', async () => {
-    const fetch = vi.fn(async () => { throw new TypeError('Failed to fetch http://nas.local:4533/rest/ping?t=deadbeef&s=abc') }) as unknown as typeof globalThis.fetch
-    const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+    const fetch = vi.fn(async () => { throw new TypeError('Failed to fetch /api/music/rest/c1/ping') }) as unknown as typeof globalThis.fetch
+    const c = createSubsonicClient(SRC, { fetch })
     const err = await c.ping().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(SourceError)
     expect((err as SourceError).kind).toBe('unreachable')
-    expect((err as SourceError).message).not.toMatch(/nas\.local|t=|s=abc|p=/)
+    expect((err as SourceError).message).not.toMatch(/c1|api\/music/)
   })
 
   it('http 401 is auth', async () => {
     const { c } = client({ ok: false, status: 401, json: async () => ({}) })
     await expect(c.ping()).rejects.toMatchObject({ kind: 'auth' })
+  })
+
+  it('a source the host does not know is a login error', async () => {
+    const { c } = client({ ok: false, status: 404, json: async () => ({ error: 'unknown_source' }) })
+    await expect(c.ping()).rejects.toMatchObject({ kind: 'auth' })
+  })
+
+  it('host 502 is unreachable', async () => {
+    const { c } = client({ ok: false, status: 502, json: async () => ({ error: 'unreachable' }) })
+    await expect(c.ping()).rejects.toMatchObject({ kind: 'unreachable' })
   })
 
   it('album maps tracks', async () => {
@@ -94,7 +97,7 @@ describe('subsonic client', () => {
     const { fetch, c } = client(ok({ albumList2: { album: [{ id: 'a', name: 'A', artist: 'B' }] } }))
     const albums = await c.newestAlbums(12)
     const url = calledUrl(fetch)
-    expect(url.pathname).toBe('/rest/getAlbumList2')
+    expect(url.pathname).toBe('/api/music/rest/c1/getAlbumList2')
     expect(url.searchParams.get('type')).toBe('newest')
     expect(url.searchParams.get('size')).toBe('12')
     expect(albums).toHaveLength(1)
@@ -115,34 +118,26 @@ describe('subsonic client', () => {
     expect(res.tracks).toHaveLength(1)
   })
 
-  it('streamUrl carries auth and id', () => {
+  it('streamUrl is a host url with the id and no credentials', () => {
     const { c } = client(ok({}))
-    const url = new URL(c.streamUrl('t1'))
-    expect(url.origin + url.pathname).toBe('http://nas.local:4533/rest/stream')
-    expect(url.searchParams.get('id')).toBe('t1')
-    expect(url.searchParams.get('t')).toBe(md5('pä&ssabc'))
+    const url = new URL(c.streamUrl('t 1&x'), 'http://app.local')
+    expect(url.pathname).toBe('/api/music/rest/c1/stream')
+    expect(url.searchParams.get('id')).toBe('t 1&x')
+    for (const k of ['u', 't', 's', 'p']) expect(url.searchParams.has(k)).toBe(false)
   })
 
   it('coverUrl has size', () => {
     const { c } = client(ok({}))
-    const url = new URL(c.coverUrl('al-al1', 512))
-    expect(url.pathname).toBe('/rest/getCoverArt')
+    const url = new URL(c.coverUrl('al-al1', 512), 'http://app.local')
+    expect(url.pathname).toBe('/api/music/rest/c1/getCoverArt')
     expect(url.searchParams.get('id')).toBe('al-al1')
     expect(url.searchParams.get('size')).toBe('512')
   })
 
-  it('base url with a path keeps the path', async () => {
-    const { fetch, c } = client(ok({}), { ...SRC, url: 'https://example.org/navidrome' })
-    await c.ping()
-    expect(calledUrl(fetch).pathname).toBe('/navidrome/rest/ping')
-  })
-
-  it('media urls are stable for the same item (real random salt)', () => {
-    const c = createSubsonicClient(SRC, { fetch: vi.fn() as unknown as typeof globalThis.fetch })
+  it('media urls are stable for the same item', () => {
+    const { c } = client(ok({}))
     expect(c.coverUrl('al-1', 100)).toBe(c.coverUrl('al-1', 100))
     expect(c.streamUrl('t1')).toBe(c.streamUrl('t1'))
-    const u = new URL(c.coverUrl('al-1', 100))
-    expect(u.searchParams.get('t')).toBe(md5(SRC.password + u.searchParams.get('s')))
   })
 
   it('a server that never answers times out as unreachable', async () => {
@@ -151,7 +146,7 @@ describe('subsonic client', () => {
       const fetch = vi.fn((_u: string, init?: RequestInit) => new Promise((_r, reject) => {
         init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
       })) as unknown as typeof globalThis.fetch
-      const c = createSubsonicClient(SRC, { fetch, salt: () => 'abc' })
+      const c = createSubsonicClient(SRC, { fetch })
       const p = c.ping().then(() => null, (e: unknown) => e)
       await vi.advanceTimersByTimeAsync(12_000)
       const err = await p

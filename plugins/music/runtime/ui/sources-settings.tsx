@@ -3,6 +3,7 @@ import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
 import { useMusicText, type MusicStringKey } from '../music-strings'
 import { clientFor, removeSource, saveSource, useSources } from '../sources/source-store'
+import { forgetCredentials, rebindCredentials, registerCredentials } from '../sources/host-credentials'
 import type { Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
@@ -75,7 +76,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
             confirming={confirmId === s.id}
             onEdit={() => openForm({ editingId: s.id, name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
             onRemove={() => askRemove(s.id)}
-            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id) }}
+            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void forgetCredentials(s.credentialId) }}
             onCancelRemove={closeConfirm}
           />
         ))}
@@ -95,7 +96,7 @@ function SourceRow({ source, phone, confirming, onEdit, onRemove, onConfirmRemov
   onEdit(): void; onRemove(): void; onConfirmRemove(): void; onCancelRemove(): void
 }) {
   const { mt, lang } = useMusicText()
-  const ping = useAsync(() => clientFor(source).ping(), [source.url, source.user, source.password])
+  const ping = useAsync(() => clientFor(source).ping(), [source.url, source.user, source.credentialId])
   let status: string
   let ok = false
   if (ping.loading) status = mt('checking')
@@ -148,20 +149,35 @@ function SourceForm({ initial, existing, phone, onDone }: { initial: Form; exist
     if (busy) return
     const url = normalizeAddress(f.address)
     const user = f.user.trim()
-    const password = existing && !f.changePassword ? existing.password : f.password
-    if (!url || !user || !password) { setError('fillAll'); return }
-    const draft: MusicSource = { id: existing?.id ?? '__draft', kind: 'subsonic', label: f.name.trim() || hostOf(url), url, user, password }
+    const keepLogin = Boolean(existing) && !f.changePassword
+    if (!url || !user || (!keepLogin && !f.password)) { setError('fillAll'); return }
     setBusy(true)
     setError(null)
+    // Inloggningen hos värden: samma som förut, kopierad till ny adress/användare,
+    // eller ny med det nya lösenordet. En ny post raderas om pingen misslyckas.
+    let credentialId: string
+    let fresh = false
+    try {
+      if (existing && keepLogin && existing.url === url && existing.user === user) credentialId = existing.credentialId
+      else if (existing && keepLogin) { credentialId = await rebindCredentials(existing.credentialId, { url, user }); fresh = true }
+      else { credentialId = await registerCredentials({ url, user, password: f.password }); fresh = true }
+    } catch (e) {
+      setBusy(false)
+      setError(errorKey(e))
+      return
+    }
+    const draft: MusicSource = { id: existing?.id ?? '__draft', kind: 'subsonic', label: f.name.trim() || hostOf(url), url, user, credentialId }
     try {
       await clientFor(draft).ping()
     } catch (e) {
+      if (fresh) void forgetCredentials(credentialId)
       setBusy(false)
       setError(errorKey(e))
       return
     }
     setBusy(false)
     saveSource({ ...draft, id: existing?.id })
+    if (fresh && existing) void forgetCredentials(existing.credentialId)
     onDone()
   }
 

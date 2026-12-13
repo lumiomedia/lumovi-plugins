@@ -6,7 +6,7 @@ import { musicPlayer } from '../../player/engine'
 import { AlbumView } from '../album-view'
 import { fakeClient, track } from './fake-client'
 
-const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', password: 'p' }
+const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', credentialId: 'c1' }
 const pushLayer = () => () => {}
 
 beforeEach(() => { __resetScopedStorage(); saveSource(SRC) })
