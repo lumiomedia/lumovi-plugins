@@ -23,6 +23,7 @@ describe('tv-settings-store', () => {
       startView: 'home',
       streamFallback: true,
       tidyNames: true,
+      historyLimit: 20,
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,

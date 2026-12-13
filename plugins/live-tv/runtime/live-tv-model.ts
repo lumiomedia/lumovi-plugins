@@ -580,7 +580,11 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const [activePlaylistId, setActivePlaylistIdState] = useState<string | null>(() => getActivePlaylistId())
   useEffect(() => onActivePlaylistChanged(() => setActivePlaylistIdState(getActivePlaylistId())), [])
   const [pinnedKeys, setPinnedKeys] = useState<string[]>(() => getPinnedLiveTvKeys())
-  const [history, setHistory] = useState<ChannelHistoryEntry[]>(() => getChannelHistory())
+  const [storedHistory, setHistory] = useState<ChannelHistoryEntry[]>(() => getChannelHistory())
+  // Senaste kanaler: så många som inställningen säger — även uppslagen nedan
+  // av kanaler utanför den laddade listan räknas på det, inte på lagringen.
+  const historyLimit = useTvSettings().historyLimit
+  const history = useMemo(() => storedHistory.slice(0, historyLimit), [storedHistory, historyLimit])
   const [nowMs, setNowMs] = useState(() => Date.now())
   const reminders = useReminders()
   const locked = useLockedChannelKeys()

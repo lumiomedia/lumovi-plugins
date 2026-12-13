@@ -20,7 +20,7 @@ import { EPG_WATCH_MIN_QUERY, addEpgWatch, epgWatchAction, nextEpgWatchAction, r
 import { useVodLibrarySources } from './hooks/useVodLibrarySources'
 import { TvVodCategoriesPanel, useSourceHasVod } from './vod-categories-picker'
 import { useTvText } from './tv/tv-strings'
-import { nextFallbackAfter, setTvSettings, useTvSettings } from './tv/tv-settings-store'
+import { nextFallbackAfter, nextHistoryLimit, setTvSettings, useTvSettings } from './tv/tv-settings-store'
 import { liveBufferLabelKey, nextLiveBuffer } from './live-buffer'
 import { liveBufferSupported } from './tv/guide-surface'
 import { RecordingSettingsTvRows } from './recording-settings'
@@ -160,6 +160,7 @@ export function TvSettingsPage() {
       {liveBufferSupported() ? <TvRow testId="tv-live-buffer" label={tt('settingLiveBuffer')} hint={tt('settingLiveBufferHint')} value={tt(liveBufferLabelKey(tvSettings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(tvSettings.liveBuffer) })} /> : null}
       <TvRow testId="tv-group-order" label={tt('settingGroupOrder')} hint={tt('settingGroupOrderHint')} value={tt(groupOrderLabelKey(tvSettings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(tvSettings.groupOrder) })} />
       <TvRow testId="tv-tidy-names" label={tt('settingTidyNames')} hint={tt('settingTidyNamesHint')} toggle={tvSettings.tidyNames} onToggle={(tidyNames) => setTvSettings({ tidyNames })} />
+      <TvRow testId="tv-history-limit" label={tt('settingHistoryLimit')} hint={tt('settingHistoryLimitHint')} value={String(tvSettings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) })} />
       <RecordingSettingsTvRows tvSettings={tvSettings} tt={tt} />
 
       {s.lists.length > 0 ? (

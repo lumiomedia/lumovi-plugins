@@ -8,7 +8,8 @@ import { LIVE_TV_PLUGIN_ID, channelKey, type M3uChannel } from './live-tv-data'
  * uppslag mot leverantörer. Senaste kanal först, max CHANNEL_HISTORY_LIMIT.
  */
 export const CHANNEL_HISTORY_KEY = 'channel_history_v1'
-export const CHANNEL_HISTORY_LIMIT = 20
+/** Lagringens tak = största valet i inställningen; vyn visar `historyLimit` av dem. */
+export const CHANNEL_HISTORY_LIMIT = 50
 
 export interface ChannelHistoryEntry {
   key: string

@@ -147,6 +147,14 @@ describe('LiveTvSettingsSection', () => {
     fireEvent.click(toggle)
     expect(getTvSettings().tidyNames).toBe(false)
   })
+  it('Senaste kanaler: fyra val på skrivbordskortet, 20 förvalt (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('lt-history-limit')
+    expect(row).toHaveTextContent('Recent channels')
+    expect(within(row).getByTestId('lt-history-limit-20')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(row).getByTestId('lt-history-limit-50'))
+    expect(getTvSettings().historyLimit).toBe(50)
+  })
   it('Gruppordning: tre val på skrivbordskortet, Spellistans ordning förvald, skriver till lagret', () => {
     render(<LiveTvSettingsSection />)
     const row = screen.getByTestId('lt-group-order')

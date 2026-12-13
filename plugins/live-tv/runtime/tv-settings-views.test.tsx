@@ -83,6 +83,17 @@ describe('TV-sidan (handoff §4.2)', () => {
     fireEvent.click(row)
     expect(getTvSettings().tidyNames).toBe(false)
   })
+  it('Senaste kanaler: antalet växlar 20 → 30 → 50 → 10 (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('tv-history-limit')
+    expect(row).toHaveTextContent('Recent channels')
+    expect(row).toHaveTextContent('20')
+    fireEvent.click(row)
+    expect(getTvSettings().historyLimit).toBe(30)
+    fireEvent.click(screen.getByTestId('tv-history-limit'))
+    fireEvent.click(screen.getByTestId('tv-history-limit'))
+    expect(getTvSettings().historyLimit).toBe(10)
+  })
   it('Gruppordning finns som TV-rad och växlar Spellistans ordning → A–Z → Flest kanaler', () => {
     render(<LiveTvSettingsSection />)
     const order = screen.getByTestId('tv-group-order')

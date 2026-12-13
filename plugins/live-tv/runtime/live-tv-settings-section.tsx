@@ -56,7 +56,7 @@ import { useVodLibrarySources } from './hooks/useVodLibrarySources'
 import { CategoriesDialog } from './category-curation-panel'
 import { PlaylistCard, playlistHost } from './playlist-card'
 import { TvSettingsPage } from './tv-settings-views'
-import { FALLBACK_AFTER_OPTIONS, setTvSettings, useTvSettings, type FallbackAfterS } from './tv/tv-settings-store'
+import { FALLBACK_AFTER_OPTIONS, HISTORY_LIMIT_OPTIONS, type HistoryLimit, setTvSettings, useTvSettings, type FallbackAfterS } from './tv/tv-settings-store'
 import { LIVE_BUFFERS, liveBufferLabelKey, sanitizeLiveBuffer } from './live-buffer'
 import { liveBufferSupported } from './tv/guide-surface'
 import { RecordingSettingsDesktop, recordingSummary } from './recording-settings'
@@ -450,6 +450,14 @@ function DesktopPage() {
             onChange={(key) => setTvSettings({ groupOrder: sanitizeGroupOrder(key) })}
           />
           <LtToggleRow first={false} testId="lt-tidy-names" label={tt('settingTidyNames')} desc={tt('settingTidyNamesHint')} checked={tvSettings.tidyNames} onChange={(tidyNames) => setTvSettings({ tidyNames })} />
+          <LtChoiceRow
+            testId="lt-history-limit"
+            label={tt('settingHistoryLimit')}
+            desc={tt('settingHistoryLimitHint')}
+            options={HISTORY_LIMIT_OPTIONS.map((n) => ({ key: String(n), label: String(n) }))}
+            value={String(tvSettings.historyLimit)}
+            onChange={(key) => setTvSettings({ historyLimit: Number(key) as HistoryLimit })}
+          />
         </LtRows>
       ))}
 

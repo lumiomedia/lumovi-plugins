@@ -214,6 +214,14 @@ describe('TvSettingsView', () => {
     fireEvent.click(row)
     expect(getTvSettings().tidyNames).toBe(false)
   })
+  it('Senaste kanaler: TV-rad som växlar antal (2026-12-13)', () => {
+    mount()
+    const row = screen.getByTestId('setting-historyLimit')
+    expect(row).toHaveAttribute('data-f')
+    expect(row).toHaveTextContent('Recent channels')
+    fireEvent.click(row)
+    expect(getTvSettings().historyLimit).toBe(30)
+  })
   it('Utseende: Gruppordning står under Beteende och växlar läge', () => {
     mount()
     const order = screen.getByTestId('setting-groupOrder')

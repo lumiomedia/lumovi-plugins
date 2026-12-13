@@ -438,3 +438,23 @@ describe('useLiveTvModel: gruppordningen', () => {
     await waitFor(() => expect(result.current.groups).toEqual(['Kids', 'News', 'Sport']))
   })
 })
+
+describe('Senaste kanaler: antalet går att ställa in (2026-12-13)', () => {
+  const entry = (i: number) => ({ key: `H${i}::http://x/H${i}`, name: `H${i}`, url: `http://x/H${i}`, group: 'G', logo: null, tvgId: null, listId: null, watchedAt: 1000 - i })
+  it('visar och slår bara upp så många som inställningen säger', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'channel_history_v1', Array.from({ length: 40 }, (_, i) => entry(i)))
+    setTvSettings({ historyLimit: 10 })
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channelsLoading).toBe(false))
+    expect(result.current.history.map((h) => h.name)).toEqual(Array.from({ length: 10 }, (_, i) => `H${i}`))
+    await waitFor(() => expect(vi.mocked(lookupChannels)).toHaveBeenCalled())
+    const looked = vi.mocked(lookupChannels).mock.calls.flatMap((call) => call[0] as string[]).filter((k) => k.startsWith('H'))
+    expect(looked).toHaveLength(10)
+  })
+  it('standard är 20', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'channel_history_v1', Array.from({ length: 40 }, (_, i) => entry(i)))
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channelsLoading).toBe(false))
+    expect(result.current.history).toHaveLength(20)
+  })
+})
