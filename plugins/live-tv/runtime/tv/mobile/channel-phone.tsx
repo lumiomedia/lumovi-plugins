@@ -10,7 +10,8 @@ import type { EpgProgramme } from '../../epg/types'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
-import { DAY_OFFSETS, kindOf, useChannelDetail, type ChannelDetailKind } from '../channel-detail'
+import { dayOffsetsFor, kindOf, useChannelDetail, type ChannelDetailKind } from '../channel-detail'
+import { useTvSettings } from '../tv-settings-store'
 import { MT, ellipsis, clamp2 } from './mobile-tokens'
 import { MIcons } from './mobile-icons'
 import { MobileHeader } from './mobile-header'
@@ -19,8 +20,6 @@ import { MobileLogo } from './mobile-logo'
 import { MobileChips } from './mobile-chips'
 import { displayTitle } from '../../display-title'
 
-/** Dagchipsens "Idag" (offset 0) är alltid vit; passerade dagar (< 0) dämpas. */
-const PAST_DAYS = DAY_OFFSETS.filter((o) => o < 0) as number[]
 
 /**
  * Kanaldetaljen på telefon (fas 3, Task 8, handoffen §5). En kolumn:
@@ -32,6 +31,7 @@ const PAST_DAYS = DAY_OFFSETS.filter((o) => o < 0) as number[]
  * `channel-detail.ts`) — den här filen äger bara layouten.
  */
 export function TvChannelPhone({ model, nav, params }: TvViewProps) {
+  const dayOffsets = dayOffsetsFor(useTvSettings().guideHistoryDays)
   const { tt, locale } = useTvText()
   const { channel, dayOffset, setDayOffset, rows, setSelectedStart, pinned, locked, lockAvailable, scheduleLoading, catchUpByStart, primary, primaryLabel, dayLabel } = useChannelDetail(model, nav, params)
   const [sheetProgramme, setSheetProgramme] = useState<EpgProgramme | null>(null)
@@ -118,11 +118,11 @@ export function TvChannelPhone({ model, nav, params }: TvViewProps) {
       {/* Dagchips */}
       <MobileChips
         testId="channel-days"
-        items={DAY_OFFSETS.map((o) => ({ key: o, id: String(o), label: dayLabel(o).top }))}
+        items={dayOffsets.map((o) => ({ key: o, id: String(o), label: dayLabel(o).top }))}
         value={dayOffset}
         onChange={setDayOffset}
         emphasisKey={0}
-        dimKeys={PAST_DAYS}
+        dimKeys={dayOffsets.filter((o) => o < 0)}
       />
 
       {/* Programlista */}

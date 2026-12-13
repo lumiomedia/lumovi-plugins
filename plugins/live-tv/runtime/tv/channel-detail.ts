@@ -22,6 +22,14 @@ import { displayTitle } from '../display-title'
  * importcykel. Ingen av vyerna importerar den andra — båda importerar hit.
  */
 export const DAY_OFFSETS = [-2, -1, 0, 1, 2] as const
+/**
+ * Dagarna kanalsidan visar: två bakåt som förut (repriser), fler när
+ * guidehistoriken (tv-settings-store `guideHistoryDays`) räcker längre.
+ */
+export function dayOffsetsFor(historyDays: number): number[] {
+  const back = Math.max(2, Math.floor(historyDays))
+  return Array.from({ length: back + 3 }, (_, i) => i - back)
+}
 const DAY_MS = 86_400_000
 
 /** Slår upp i model.byUrl först; sidans params är reservvägen. */

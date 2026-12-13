@@ -192,4 +192,10 @@ describe('GuideTimelineView (skrivbordsappen)', () => {
     expect(timelineFetchRange(t)).toEqual({ from: startOfLocalDay(t), to: startOfLocalDay(t, 2) })
     expect(timelineFetchRange(t + 3_600_000).from).toBe(startOfLocalDay(t + 3_600_000))
   })
+  it('med guidehistorik börjar räckvidden så många dygn bakåt (2026-12-13)', async () => {
+    const { timelineFetchRange } = await import('./guide-timeline-view')
+    const { startOfLocalDay } = await import('../live-tv-model')
+    const t = Date.now()
+    expect(timelineFetchRange(t, 3)).toEqual({ from: startOfLocalDay(t, -3), to: startOfLocalDay(t, 2) })
+  })
 })

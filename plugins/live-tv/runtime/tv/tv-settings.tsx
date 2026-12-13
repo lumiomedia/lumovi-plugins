@@ -8,7 +8,7 @@ import { useRowNeighbours } from '../sport/row-nav'
 import { useTvText } from './tv-strings'
 import { liveBufferLabelKey, nextLiveBuffer } from '../live-buffer'
 import { liveBufferSupported } from './guide-surface'
-import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings } from './tv-settings-store'
+import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings } from './tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, Heading, HelpTab, ParentalTab, PlaylistsTab, Row } from './settings-tabs'
 import { hubText } from '../hub-strings'
 import { HubRowsSection } from './hub-rows-settings'
@@ -192,6 +192,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
         <Row testId="setting-tidyNames" label={tt('settingTidyNames')} right={<Toggle on={settings.tidyNames} />} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
         <Row testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />
+        <Row testId="setting-guideHistory" label={tt('settingGuideHistory')} right={settings.guideHistoryDays > 0 ? tt('guideHistoryDays', { n: settings.guideHistoryDays }) : tt('listRefreshOff')} onOk={() => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(settings.guideHistoryDays) })} />
         <Row testId="setting-listRefresh" label={tt('settingListRefresh')} right={settings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: settings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(settings.listRefreshHours) })} />
         <Row testId="setting-channelSort" label={tt('settingChannelSort')} right={tt(channelSortLabelKey(settings.channelSort))} onOk={() => setTvSettings({ channelSort: nextChannelSort(settings.channelSort) })} />
       </section>

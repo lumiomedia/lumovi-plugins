@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls, getLiveTvLists, onLiveTvListsChanged, EPG_REFRESHED_EVENT } from '../live-tv-data'
 import { epgStatus, refreshEpg, waitForJob, type EpgStatus } from '../index-client'
+import { getTvSettings } from '../tv/tv-settings-store'
 
 /**
  * Tablåns tillstånd — EN gång för hela ytan, inte per spellista. Delad mellan
@@ -92,7 +93,9 @@ export function useEpgStatus(): {
       const current = getLiveTvLists()
       setLists(current)
       const sources = current.map((list) => list.source).filter((source): source is string => Boolean(source))
-      const job = await refreshEpg(LIVE_TV_GLOBAL_EPG_ID, getAllLiveTvEpgUrls(current), sources, true)
+      const historyDays = getTvSettings().guideHistoryDays
+      const urls = getAllLiveTvEpgUrls(current)
+      const job = await (historyDays > 0 ? refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true, historyDays) : refreshEpg(LIVE_TV_GLOBAL_EPG_ID, urls, sources, true))
       await waitForJob(job)
       // Samma signal som bakgrundshämtningen: guidens cache och övriga vyer
       // läser om (annars "ingen tablå" i upp till fem minuter).

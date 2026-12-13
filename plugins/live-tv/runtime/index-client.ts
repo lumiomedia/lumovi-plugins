@@ -309,8 +309,10 @@ export async function refreshEpg(
   urls: string[],
   sources: string[],
   force?: boolean,
+  /** Guidehistorik i dygn (tv-settings-store `guideHistoryDays`). Äldre appar ignorerar fältet. */
+  historyDays?: number,
 ): Promise<string> {
-  const data = await postJson<{ job: string }>('/api/live-tv/epg/refresh', { listId, urls, sources, force })
+  const data = await postJson<{ job: string }>('/api/live-tv/epg/refresh', { listId, urls, sources, force, ...(historyDays !== undefined ? { historyDays } : {}) })
   return data.job
 }
 

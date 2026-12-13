@@ -1,5 +1,6 @@
 'use client'
 
+import { useTvSettings } from './tv-settings-store'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { channelKey, type M3uChannel } from '../live-tv-data'
 import type { EpgProgramme } from '../epg/types'
@@ -40,13 +41,13 @@ const TICK_HIDE_MS = 12 * MIN
  * fönstret passerade morgondagens 06:00, tablån blev tom medan det nya
  * hämtades och fokus föll till body. Täcker hela `clampWindow`.
  */
-export function timelineFetchRange(nowMs: number): { from: number; to: number } {
-  return { from: startOfLocalDay(nowMs), to: startOfLocalDay(nowMs, 2) }
+export function timelineFetchRange(nowMs: number, historyDays = 0): { from: number; to: number } {
+  return { from: startOfLocalDay(nowMs, -historyDays), to: startOfLocalDay(nowMs, 2) }
 }
 
 /** Fönstrets gränser: från dagens början till och med morgondagens kväll. */
-function clampWindow(ms: number, nowMs: number): number {
-  return Math.max(startOfLocalDay(nowMs), Math.min(startOfLocalDay(nowMs, 2) - TL_SPAN_MS, ms))
+function clampWindow(ms: number, nowMs: number, historyDays = 0): number {
+  return Math.max(startOfLocalDay(nowMs, -historyDays), Math.min(startOfLocalDay(nowMs, 2) - TL_SPAN_MS, ms))
 }
 
 
@@ -74,7 +75,9 @@ export function GuideTimelineView({ model, nav, category, categoryLabel, windowS
   const focusProgramme = onFocusProgramme ?? onSelect
   const remindersVersion = useRemindersVersion()
   const windowEnd = windowStart + TL_SPAN_MS
-  const { from, to } = timelineFetchRange(nowMs)
+  // Guidehistoriken (2026-12-13): fönstret får gå så många dygn bakåt.
+  const historyDays = useTvSettings().guideHistoryDays
+  const { from, to } = timelineFetchRange(nowMs, historyDays)
 
   const [visibleRows, setVisibleRows] = useState(ROWS_STEP)
   const firstCategory = useRef(true)
@@ -149,7 +152,7 @@ export function GuideTimelineView({ model, nav, category, categoryLabel, windowS
     // Bakåt som prototypen: programmets start i bild, men högst en timme
     // före dess slut (ett långt program drar inte fönstret timmar bakåt).
     else if (target.start < ws) ws = Math.floor(Math.max(target.start, target.stop - 60 * MIN) / TICK_MS) * TICK_MS
-    ws = clampWindow(ws, nowMs)
+    ws = clampWindow(ws, nowMs, historyDays)
     const next = { key, start: target.start, pinned: inPinnedRow(origin) }
     if (ws === windowStart) return focusBlock(next) || true
     pending.current = next

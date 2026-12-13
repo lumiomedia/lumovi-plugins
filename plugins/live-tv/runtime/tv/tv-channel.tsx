@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { qualityFromName } from '../live-tv-model'
 import { PinGate, formatClock } from '../live-tv-ui'
 import { toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
-import { DAY_OFFSETS, kindOf, useChannelDetail } from './channel-detail'
+import { dayOffsetsFor, kindOf, useChannelDetail } from './channel-detail'
+import { useTvSettings } from './tv-settings-store'
 import type { TvViewProps } from './tv-shell'
 import { ChannelArt, Icons, RoundBtn, Tag, TV, Toggle, dp, station } from './tv-ui'
 import { useTvText } from './tv-strings'
@@ -64,7 +65,9 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
   const outerStyle = { flex: 1, minHeight: 0, display: 'flex' } as const
   const scheduleStyle = { flex: 1, minWidth: 0, borderRight: `1px solid ${TV.line}`, padding: `${dp(34)}px ${dp(40)}px 0 ${dp(48)}px`, display: 'flex', flexDirection: 'column' } as const
   const scheduleListStyle = { flex: 1, minHeight: 0, overflowY: 'auto' } as const
-  const dayPickerStyle = { width: dp(150), flexShrink: 0, padding: `${dp(120)}px ${dp(14)}px 0`, display: 'flex', flexDirection: 'column', gap: dp(10) } as const
+  // Guidehistoriken kan ge tio dagar: kolumnen rullar i stället för att växa ur bild.
+  const historyDays = useTvSettings().guideHistoryDays
+  const dayPickerStyle = { width: dp(150), flexShrink: 0, padding: `${dp(120)}px ${dp(14)}px ${dp(14)}px`, display: 'flex', flexDirection: 'column', gap: dp(10), overflowY: 'auto', minHeight: 0 } as const
   const detailStyle = { width: dp(560), flexShrink: 0, padding: `${dp(34)}px ${dp(48)}px ${dp(32)}px ${dp(36)}px`, display: 'flex', flexDirection: 'column', gap: dp(16) } as const
 
   return (
@@ -110,7 +113,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
 
       {/* Dagväljare */}
       <div data-testid="day-picker" style={dayPickerStyle}>
-        {DAY_OFFSETS.map((offset) => {
+        {dayOffsetsFor(historyDays).map((offset) => {
           const active = offset === dayOffset
           const label = dayLabel(offset)
           return (

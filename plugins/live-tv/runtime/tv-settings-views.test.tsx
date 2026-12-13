@@ -96,6 +96,13 @@ describe('TV-sidan (handoff §4.2)', () => {
     fireEvent.click(screen.getByTestId('tv-history-limit'))
     expect(getTvSettings().historyLimit).toBe(10)
   })
+  it('Guidehistorik växlar dygn (2026-12-13)', () => {
+    render(<LiveTvSettingsSection />)
+    const row = screen.getByTestId('tv-guide-history')
+    expect(row).toHaveTextContent('Guide history')
+    fireEvent.click(row)
+    expect(getTvSettings().guideHistoryDays).toBe(1)
+  })
   it('Uppdatera spellistor växlar intervall (2026-12-13)', () => {
     render(<LiveTvSettingsSection />)
     const row = screen.getByTestId('tv-list-refresh')

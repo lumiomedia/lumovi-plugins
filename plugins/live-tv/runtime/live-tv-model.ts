@@ -839,6 +839,26 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     [lists],
   )
   const sourcesId = sources.join('|')
+  // Guidehistorik (2026-12-13): ett nytt antal dygn skickas till appen, som
+  // hämtar om bara om listans butik har färre dygn än så. Inte vid montering:
+  // där bär det vanliga anropet nedan värdet när det behövs.
+  const guideHistoryDays = useTvSettings().guideHistoryDays
+  const historyRef = useRef(guideHistoryDays)
+  useEffect(() => {
+    if (historyRef.current === guideHistoryDays) return
+    historyRef.current = guideHistoryDays
+    if (!epgListId || epgUrls.length === 0) return
+    let live = true
+    void (async () => {
+      try {
+        const job = await refreshEpg(epgListId, epgUrls, sources, false, guideHistoryDays)
+        await waitForJob(job)
+        if (live) try { window.dispatchEvent(new Event(EPG_REFRESHED_EVENT)) } catch { /* ingen DOM */ }
+      } catch { /* nästa vanliga hämtning försöker igen */ }
+    })()
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideHistoryDays])
   // En ny förskjutning (global eller per kanal) läser om nu/nästa direkt.
   const epgShiftSig = useEpgShiftSignature()
   const [snapshot, setSnapshot] = useState<NowSnapshot | null>(() =>
@@ -961,7 +981,8 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
          */
         epgRefreshRequested.add(listId)
         try {
-          const job = await refreshEpg(listId, epgUrls, sources)
+          const historyDays = getTvSettings().guideHistoryDays
+          const job = await (historyDays > 0 ? refreshEpg(listId, epgUrls, sources, false, historyDays) : refreshEpg(listId, epgUrls, sources))
           await waitForJob(job)
           // Inställningarnas EPG-status läser om på den här: annars stod den på
           // "aldrig hämtad" tills vyn öppnades om, fast tablån fanns.

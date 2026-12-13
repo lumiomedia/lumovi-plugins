@@ -253,6 +253,12 @@ describe('refreshEpg', () => {
       force: true,
     })
   })
+  it('skickar guidehistoriken (dygn) när den anges', async () => {
+    const fetchMock = mockFetch()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ job: 'epg-job' }))
+    await refreshEpg('list1', ['https://x/epg.xml'], ['src1'], false, 7)
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).historyDays).toBe(7)
+  })
 })
 
 describe('epgNow', () => {

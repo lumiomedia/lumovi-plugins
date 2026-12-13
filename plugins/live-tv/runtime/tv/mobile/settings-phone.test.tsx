@@ -73,6 +73,12 @@ describe('Inställningar på telefon', () => {
     fireEvent.click(row)
     expect(getTvSettings().historyLimit).toBe(30)
   })
+  it('Guidehistorik: rad som växlar dygn (2026-12-13)', async () => {
+    mountPhone({ view: 'settings' })
+    const row = await screen.findByTestId('setting-guideHistory')
+    fireEvent.click(row)
+    expect(getTvSettings().guideHistoryDays).toBe(1)
+  })
   it('Spellistor uppdateras: rad som växlar intervall, Av sist (2026-12-13)', async () => {
     mountPhone({ view: 'settings' })
     const row = await screen.findByTestId('setting-listRefresh')

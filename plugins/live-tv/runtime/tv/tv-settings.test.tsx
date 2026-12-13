@@ -222,6 +222,17 @@ describe('TvSettingsView', () => {
     fireEvent.click(row)
     expect(getTvSettings().historyLimit).toBe(30)
   })
+  it('Guidehistorik: rad som växlar Av → 1 → 3 → 7 dygn (2026-12-13)', () => {
+    mount()
+    const row = screen.getByTestId('setting-guideHistory')
+    expect(row).toHaveTextContent('Guide history')
+    expect(row).toHaveTextContent('Off')
+    fireEvent.click(row)
+    expect(getTvSettings().guideHistoryDays).toBe(1)
+    fireEvent.click(row)
+    expect(getTvSettings().guideHistoryDays).toBe(3)
+    expect(row).toHaveTextContent('3 days')
+  })
   it('Spellistor uppdateras: rad som växlar intervall, Av sist (2026-12-13)', () => {
     mount()
     const row = screen.getByTestId('setting-listRefresh')

@@ -408,6 +408,14 @@ describe('useLiveTvModel: EPG ur appen', () => {
     renderHook(() => useLiveTvModel())
     await waitFor(() => expect(refreshEpg).toHaveBeenCalledWith('global', ['http://epg/1.xml'], ['s1', 's2']))
   })
+  it('ny guidehistorik ber appen om EPG:t med de dygnen (appen avgör om den måste hämta)', async () => {
+    vi.mocked(epgNow).mockResolvedValue({ at: Date.now(), fetchedAt: Date.now() - 60_000, items: {} })
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.epgLoading).toBe(false))
+    expect(refreshEpg).not.toHaveBeenCalled()
+    act(() => setTvSettings({ guideHistoryDays: 3 }))
+    await waitFor(() => expect(refreshEpg).toHaveBeenCalledWith('global', ['http://epg/1.xml'], ['s1', 's2'], false, 3))
+  })
   it('hämtar inte om när appens EPG är färskt', async () => {
     vi.mocked(epgNow).mockResolvedValue({ at: Date.now(), fetchedAt: Date.now() - 60_000, items: {} })
     const { result } = renderHook(() => useLiveTvModel())

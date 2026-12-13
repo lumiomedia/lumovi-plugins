@@ -3,7 +3,7 @@ import { BUILTIN_HUB_ROWS } from './hub-rows'
 import { DEFAULT_REMOTE_BINDINGS } from './remote-keys'
 import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from '../live-tv-data'
-import { FALLBACK_AFTER_OPTIONS, nextFallbackAfter, TV_SETTINGS_KEY, getTvSettings, setTvSettings, getGuideMode, setGuideMode, getActivePlaylistId, setActivePlaylistId, nextRecordEndLate, nextRecordStartEarly, recordMargins, nextListRefreshHours } from './tv-settings-store'
+import { FALLBACK_AFTER_OPTIONS, nextFallbackAfter, TV_SETTINGS_KEY, getTvSettings, setTvSettings, getGuideMode, setGuideMode, getActivePlaylistId, setActivePlaylistId, nextRecordEndLate, nextRecordStartEarly, recordMargins, nextListRefreshHours, nextGuideHistoryDays } from './tv-settings-store'
 
 beforeEach(() => __resetForTests())
 
@@ -26,6 +26,7 @@ describe('tv-settings-store', () => {
       pinForSettings: false,
       historyLimit: 20,
       listRefreshHours: 24,
+      guideHistoryDays: 0,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
@@ -77,6 +78,15 @@ describe('tv-settings-store', () => {
     expect(nextFallbackAfter(5)).toBe(10)
     expect(nextFallbackAfter(15)).toBe(0)
     expect(nextFallbackAfter(0)).toBe(3)
+  })
+  it('guidehistorik: av som standard, går runt 0 → 1 → 3 → 7 → 0, ogiltigt faller tillbaka', () => {
+    expect(nextGuideHistoryDays(0)).toBe(1)
+    expect(nextGuideHistoryDays(3)).toBe(7)
+    expect(nextGuideHistoryDays(7)).toBe(0)
+    setTvSettings({ guideHistoryDays: 3 })
+    expect(getTvSettings().guideHistoryDays).toBe(3)
+    setTvSettings({ guideHistoryDays: 5 as never })
+    expect(getTvSettings().guideHistoryDays).toBe(0)
   })
   it('spellistornas uppdateringsintervall: 24 h som standard, går runt 6 → 12 → 24 → 48 → Av, ogiltigt faller tillbaka', () => {
     expect(nextListRefreshHours(6)).toBe(12)

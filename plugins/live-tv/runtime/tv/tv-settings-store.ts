@@ -44,6 +44,12 @@ export function nextHistoryLimit(current: HistoryLimit): HistoryLimit {
 }
 
 /** Hur ofta spellistorna hämtas om i bakgrunden, i timmar; 0 = aldrig (2026-12-13). */
+/** Guidehistorik i dygn (2026-12-13): 0 = bara de senaste sex timmarna, som förut. */
+export const GUIDE_HISTORY_DAYS_OPTIONS = [0, 1, 3, 7] as const
+export type GuideHistoryDays = (typeof GUIDE_HISTORY_DAYS_OPTIONS)[number]
+export function nextGuideHistoryDays(current: GuideHistoryDays): GuideHistoryDays {
+  return GUIDE_HISTORY_DAYS_OPTIONS[(GUIDE_HISTORY_DAYS_OPTIONS.indexOf(current) + 1) % GUIDE_HISTORY_DAYS_OPTIONS.length]
+}
 export const LIST_REFRESH_HOURS_OPTIONS = [6, 12, 24, 48, 0] as const
 export type ListRefreshHours = (typeof LIST_REFRESH_HOURS_OPTIONS)[number]
 export function nextListRefreshHours(current: ListRefreshHours): ListRefreshHours {
@@ -89,6 +95,8 @@ export interface TvSettings {
   /** Hur många kanaler Senaste kanaler visar (och slår upp utanför den laddade listan). */
   historyLimit: HistoryLimit
   listRefreshHours: ListRefreshHours
+  /** Hur många dygn bakåt guiden visar (repriser), se GUIDE_HISTORY_DAYS_OPTIONS. */
+  guideHistoryDays: GuideHistoryDays
   /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
   channelSort: ChannelSort
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
@@ -158,6 +166,7 @@ const DEFAULTS: TvSettings = {
   pinForSettings: false,
   historyLimit: 20,
   listRefreshHours: 24,
+  guideHistoryDays: 0,
   channelSort: 'playlist',
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
@@ -205,6 +214,7 @@ function sanitize(raw: unknown): TvSettings {
     pinForSettings: typeof r.pinForSettings === 'boolean' ? r.pinForSettings : DEFAULTS.pinForSettings,
     channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
+    guideHistoryDays: (GUIDE_HISTORY_DAYS_OPTIONS as readonly number[]).includes(r.guideHistoryDays as number) ? (r.guideHistoryDays as GuideHistoryDays) : DEFAULTS.guideHistoryDays,
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,
     liveBuffer: sanitizeLiveBuffer(r.liveBuffer),
