@@ -8,6 +8,7 @@ import { __resetForTests, __setTvModeForTests, writePluginJson } from '@/lib/plu
 import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
 import { getChannelOverrides, setChannelName, setChannelNumber } from '../channel-overrides'
+import { getChannelEpgShifts, setChannelEpgShift } from '../epg-shift'
 import { LiveTvTvShell } from './tv-shell'
 
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -124,3 +125,39 @@ describe('eget kanalnummer (2026-12-13)', () => {
     expect(getChannelOverrides().numbers).toEqual({})
   })
 })
+
+describe('guidens tid per kanal (2026-12-13)', () => {
+  afterEach(() => setChannelEpgShift(channelKey(ch('A')), 0))
+  const openPicker = async () => {
+    mount({ view: 'favs' })
+    await waitFor(() => expect(screen.getAllByTestId('fav-card')).toHaveLength(2))
+    holdFirstCard()
+    fireEvent.click(await screen.findByText('Guide time for this channel'))
+    return screen.findByTestId('channel-epg-shift-picker')
+  }
+
+  it('hållmenyn öppnar väljaren; ett val sparas på kanalen', async () => {
+    await openPicker()
+    fireEvent.click(screen.getByTestId('channel-epg-shift-60'))
+    expect(getChannelEpgShifts()).toEqual({ [channelKey(ch('A'))]: 60 })
+    await waitFor(() => expect(screen.queryByTestId('channel-epg-shift-picker')).toBeNull())
+  })
+
+  it('nuvarande värde är markerat; 0 tar bort förskjutningen', async () => {
+    setChannelEpgShift(channelKey(ch('A')), -90)
+    await openPicker()
+    expect(screen.getByTestId('channel-epg-shift--90')).toHaveTextContent('✓')
+    fireEvent.click(screen.getByTestId('channel-epg-shift-0'))
+    expect(getChannelEpgShifts()).toEqual({})
+  })
+
+  it('Inställningar → Innehåll listar kanaler med egen tid; raden tar bort den', async () => {
+    setChannelEpgShift(channelKey(ch('A')), 60)
+    mount({ view: 'settings', tab: 'content' })
+    const row = await screen.findByTestId(`shifted-channel-${channelKey(ch('A'))}`)
+    expect(row).toHaveTextContent('+1 h')
+    fireEvent.click(row)
+    expect(getChannelEpgShifts()).toEqual({})
+  })
+})
+

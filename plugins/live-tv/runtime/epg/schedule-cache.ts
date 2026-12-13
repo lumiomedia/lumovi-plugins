@@ -18,7 +18,7 @@
  */
 
 import { epgSchedule } from '../index-client'
-import { getEpgShiftMinutes } from '../epg-shift'
+import { getChannelEpgShifts, getEpgShiftMinutes } from '../epg-shift'
 import { epgStoreId } from './store-id'
 import { EPG_REFRESHED_EVENT } from '../live-tv-data'
 import type { EpgProgramme } from './types'
@@ -128,7 +128,7 @@ function queueBatch(
 function entryKey(listId: string, key: string, from: number, to: number): string {
   // Alla list-id pekar på samma EPG-store, se epg/store-id.ts.
   // Förskjutningen i nyckeln: ändras den gäller inga gamla svar (epg-shift.ts).
-  return `${epgStoreId(listId)}|${key}|${from}|${to}|${getEpgShiftMinutes()}`
+  return `${epgStoreId(listId)}|${key}|${from}|${to}|${getEpgShiftMinutes()}|${getChannelEpgShifts()[key] ?? 0}`
 }
 
 /** Kastar utgångna poster, och de äldsta om taket är nått. */

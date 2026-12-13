@@ -42,6 +42,8 @@ import { VOD_READY_EVENT, maybeAutoScanVod, vodHomeStatus, type VodHomeState } f
 import { onVodCategoryChoiceChanged } from '../vod-category-filter'
 import { hasVodIndex, markVodHomeRedirect, shouldRedirectToVodHome, vodHiddenForActivePlaylist, vodHomeTarget } from '../vod-home'
 import { MobileSheet } from './mobile/mobile-sheet'
+import { PickerPanel } from './picker-panel'
+import { formatEpgShift, getChannelEpgShifts, setChannelEpgShift } from '../epg-shift'
 import { shellToastStyle } from './shell-toast'
 
 /**
@@ -97,6 +99,9 @@ function SurfaceBackdrop({ cutouts, background }: { cutouts: SurfaceCutout[]; ba
     />
   )
 }
+
+/** Per kanal räcker ±3 h i halvtimmar — hela ±12 h finns i den globala inställningen. */
+const CHANNEL_EPG_SHIFT_CHOICES: number[] = Array.from({ length: 13 }, (_, i) => -180 + i * 30)
 
 export type TvView = 'hub' | 'guide' | 'favs' | 'channel' | 'search' | 'multi' | 'library' | 'title' | 'cast' | 'settings' | 'sport' | 'recordings' | 'preparing'
 const VIEWS: TvView[] = ['hub', 'guide', 'favs', 'channel', 'search', 'multi', 'library', 'title', 'cast', 'settings', 'sport', 'recordings', 'preparing']
@@ -316,6 +321,8 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   const [StreamPlayer, setStreamPlayer] = useState<ComponentType<Record<string, unknown>> | null>(null)
   const [pending, setPending] = useState<PendingGate | null>(null)
   const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
+  // Guidens tid för EN kanal (epg-shift.ts): hållmenyn öppnar väljaren.
+  const [epgShiftFor, setEpgShiftFor] = useState<{ key: string; name: string; element: HTMLElement } | null>(null)
   const [zapDigits, setZapDigits] = useState('')
   const [toastText, setToastText] = useState<string | null>(null)
   const layersRef = useRef<Array<() => void>>([])
@@ -623,6 +630,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
               }, 'number') },
             ]
           : []),
+        { key: 'epg-shift', label: tt('menuChannelEpgShift'), run: () => setEpgShiftFor({ key, name: channel.name, element }) },
         { key: 'hide', label: tt('menuHideChannel'), run: () => { setChannelHidden(key, true); toast(tt('channelHiddenToast', { name: channel.name })) } },
         ...(pinSupportAvailable() && activeProfileHasPin()
           ? [{ key: 'lock', label: locked ? tt('menuUnlock') : tt('menuLock'), run: () => requestLockToggle(channel) }]
@@ -1122,6 +1130,30 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           : TvGlassMenu ? <TvGlassMenu target={menu} onClose={() => setMenu(null)} /> : null
       ) : null}
       {/* Sifferzappningens ruta hör till fjärr/tangentbord — inte telefonen. */}
+      {epgShiftFor ? (() => {
+        const current = getChannelEpgShifts()[epgShiftFor.key] ?? 0
+        return (
+          <PickerPanel
+            nav={{ pushLayer }}
+            title={`${tt('menuChannelEpgShift')} · ${epgShiftFor.name}`}
+            testId="channel-epg-shift-picker"
+            opener={epgShiftFor.element}
+            chips={<div style={{ fontSize: phone ? 14 : dp(17), color: TV.muted, lineHeight: 1.4 }}>{tt('channelEpgShiftHint')}</div>}
+            onClose={() => setEpgShiftFor(null)}
+            rows={(close) => (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(6) }}>
+                {CHANNEL_EPG_SHIFT_CHOICES.map((min) => (
+                  <div key={min} data-testid={`channel-epg-shift-${min}`} {...station(() => { setChannelEpgShift(epgShiftFor.key, min); close() })} {...(min === current ? { 'data-init': '' } : {})}
+                    style={{ minHeight: phone ? 48 : dp(56), padding: phone ? '0 14px' : `0 ${dp(18)}px`, borderRadius: phone ? 0 : dp(10), background: min === current ? TV.s06 : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: phone ? 15 : dp(19), cursor: 'pointer' }}>
+                    <span>{min === 0 ? tt('channelEpgShiftNone') : formatEpgShift(min)}</span>
+                    {min === current ? <span style={{ color: TV.acc }}>✓</span> : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          />
+        )
+      })() : null}
       {zapDigits && !phone ? (
         <div data-testid="zap-digits" style={{ position: 'fixed', top: dp(36), right: dp(48), zIndex: 80, padding: `${dp(10)}px ${dp(22)}px`, borderRadius: dp(12), background: TV.glass, fontSize: dp(34), fontWeight: 600, letterSpacing: '0.1em' }}>{zapDigits}</div>
       ) : null}

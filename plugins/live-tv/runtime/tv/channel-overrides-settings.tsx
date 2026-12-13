@@ -1,6 +1,7 @@
 'use client'
 
 import { setChannelHidden, setChannelName, setChannelNumber, useChannelOverrides } from '../channel-overrides'
+import { formatEpgShift, setChannelEpgShift, useChannelEpgShifts } from '../epg-shift'
 import { Heading, Row } from './settings-tabs'
 import { TV, dp } from './tv-ui'
 import { MT } from './mobile/mobile-tokens'
@@ -20,7 +21,9 @@ export function ChannelOverridesSection({ tt, phone = false }: { tt: TT; phone?:
   const { hidden, names, numbers } = useChannelOverrides()
   const renamed = Object.entries(names)
   const numbered = Object.entries(numbers).filter(([key]) => !hidden.includes(key)).sort((a, b) => a[1] - b[1])
-  const empty = hidden.length === 0 && renamed.length === 0 && numbered.length === 0
+  const shifts = useChannelEpgShifts()
+  const shifted = Object.entries(shifts).filter(([key]) => !hidden.includes(key))
+  const empty = hidden.length === 0 && renamed.length === 0 && numbered.length === 0 && shifted.length === 0
   return (
     <section data-testid="channel-overrides" style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(10) }}>
       <Heading phone={phone} hint={tt('hiddenChannelsHint')}>{tt('hiddenChannelsHeading')}</Heading>
@@ -47,6 +50,17 @@ export function ChannelOverridesSection({ tt, phone = false }: { tt: TT; phone?:
           label={<span><span style={{ color: phone ? MT.dim : TV.dim, marginRight: phone ? 8 : dp(12), fontVariantNumeric: 'tabular-nums' }}>{number}</span>{names[key] ?? nameOfKey(key)}</span>}
           right={tt('channelNumberReset')}
           onOk={() => setChannelNumber(key, null)}
+        />
+      ))}
+      {/* Guidens tid per kanal (epg-shift.ts). Sätts i hållmenyn. */}
+      {shifted.map(([key, min]) => (
+        <Row
+          phone={phone}
+          key={`s:${key}`}
+          testId={`shifted-channel-${key}`}
+          label={<span>{names[key] ?? nameOfKey(key)}<span style={{ color: phone ? MT.dim : TV.dim, marginLeft: phone ? 8 : dp(12), fontSize: phone ? 13 : dp(17) }}>{`${tt('menuChannelEpgShift')} ${formatEpgShift(min)}`}</span></span>}
+          right={tt('channelEpgShiftReset')}
+          onOk={() => setChannelEpgShift(key, 0)}
         />
       ))}
     </section>

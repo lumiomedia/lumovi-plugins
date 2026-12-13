@@ -1,4 +1,5 @@
-import { readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
+import { useEffect, useState } from 'react'
+import { onPluginStorageChanged, readPluginJson, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID } from './live-tv-data'
 
 /**
@@ -34,6 +35,63 @@ export function setEpgShiftMinutes(min: number): void {
 }
 
 export const epgShiftMs = (): number => getEpgShiftMinutes() * 60_000
+
+/**
+ * FÖRSKJUTNING PER KANAL (2026-12-13). Ibland är bara EN kanals tablå fel
+ * (en annan zon, en "+1"-kanal som delar tablå med originalet). Läggs ovanpå
+ * den globala, per kanalnyckel; samma steg och gräns. Klienten frågar värden
+ * med varje kanals eget fönster (index-client.ts).
+ */
+const CHANNEL_KEY = 'live_tv_epg_channel_shift_v1'
+
+export function getChannelEpgShifts(): Record<string, number> {
+  const raw = readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, CHANNEL_KEY, null)
+  const out: Record<string, number> = {}
+  if (raw && typeof raw === 'object') {
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      const min = typeof value === 'number' ? clamp(value) : 0
+      if (key && min !== 0) out[key] = min
+    }
+  }
+  return out
+}
+
+/** 0 tar bort kanalens egen förskjutning. */
+export function setChannelEpgShift(key: string, min: number): void {
+  const next = getChannelEpgShifts()
+  const clamped = clamp(min)
+  if (clamped === 0) delete next[key]
+  else next[key] = clamped
+  writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_KEY, next)
+}
+
+export function useChannelEpgShifts(): Record<string, number> {
+  const [value, setValue] = useState(getChannelEpgShifts)
+  useEffect(() => onPluginStorageChanged(LIVE_TV_PLUGIN_ID, CHANNEL_KEY, () => setValue(getChannelEpgShifts())), [])
+  return value
+}
+
+/** Kanalens totala förskjutning (global + egen) i ms. */
+export function channelEpgShiftMs(key: string, shifts: Record<string, number> = getChannelEpgShifts()): number {
+  return (getEpgShiftMinutes() + (shifts[key] ?? 0)) * 60_000
+}
+
+/** Kort signatur av kanalernas förskjutningar — för cachenycklar. */
+export function channelEpgShiftSignature(shifts: Record<string, number> = getChannelEpgShifts()): string {
+  return Object.keys(shifts).sort().map((key) => `${key}=${shifts[key]}`).join(',')
+}
+
+/** Nycklarna grupperade per total förskjutning (ms), i ursprunglig ordning. */
+export function groupKeysByShift(keys: readonly string[], shifts: Record<string, number> = getChannelEpgShifts()): Map<number, string[]> {
+  const groups = new Map<number, string[]>()
+  for (const key of keys) {
+    const ms = channelEpgShiftMs(key, shifts)
+    const group = groups.get(ms)
+    if (group) group.push(key)
+    else groups.set(ms, [key])
+  }
+  return groups
+}
 
 /** Nästa steg uppåt eller nedåt, inom gränsen. */
 export function stepEpgShift(min: number, dir: 1 | -1): number {

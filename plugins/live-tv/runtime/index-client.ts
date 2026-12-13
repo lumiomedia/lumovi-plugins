@@ -8,7 +8,7 @@
  * memory (spec 2026-09-14-live-tv-storage-v2-design.md, sections 3.1–3.3).
  */
 
-import { epgShiftMs, shiftTimes } from './epg-shift'
+import { channelEpgShiftMs, epgShiftMs, getChannelEpgShifts, groupKeysByShift, shiftTimes } from './epg-shift'
 import type { M3uChannel } from './live-tv-data'
 import { profileSourcesParam } from './profile-sources'
 import type { EpgProgramme, NowNextLater } from './epg/types'
@@ -372,7 +372,28 @@ export async function epgNow(opts: {
     /** Källorna butiken scopas till (tomt = oscopad eller ingen butik). */
     sources?: string[]
   }>(`/api/live-tv/epg/now${qs}`)
-  return { at: data.at + shift, fetchedAt: data.fetchedAt ?? null, items: shiftedNow(data.items, shift), sources: data.sources ?? [] }
+  const items = shiftedNow(data.items, shift)
+  // Kanaler med egen förskjutning (epg-shift.ts): bulken svarade för den
+  // globala tidpunkten. Fråga om dem på sin egen; går inte det (äldre app
+  // utan POST-vägen) flyttas åtminstone tiderna.
+  const own = getChannelEpgShifts()
+  const ownKeys = Object.keys(own).filter((key) => key in items)
+  if (ownKeys.length > 0) {
+    try {
+      const fixed = await epgNowForKeys({ listId: opts.listId, keys: ownKeys, at: opts.at })
+      for (const key of ownKeys) {
+        if (fixed.items[key]) items[key] = fixed.items[key]
+        else delete items[key]
+      }
+    } catch {
+      for (const key of ownKeys) {
+        const extra = own[key] * 60_000
+        const value = items[key]
+        items[key] = { now: shiftTimes(value.now, extra), next: shiftTimes(value.next, extra), later: shiftTimes(value.later, extra) }
+      }
+    }
+  }
+  return { at: data.at + shift, fetchedAt: data.fetchedAt ?? null, items, sources: data.sources ?? [] }
 }
 
 /**
@@ -385,17 +406,24 @@ export async function epgNowForKeys(opts: {
   keys: string[]
   at?: number
 }): Promise<{ at: number; fetchedAt: number | null; items: Record<string, NowNextLater> }> {
-  const data = await postJson<{
-    at: number
-    fetchedAt?: number | null
-    items?: Record<string, Partial<NowNextLater>>
-  }>('/api/live-tv/epg/now', { listId: opts.listId, keys: opts.keys, at: atHost(opts.at) })
-  return { at: data.at + epgShiftMs(), fetchedAt: data.fetchedAt ?? null, items: shiftedNow(data.items, epgShiftMs()) }
+  // En fråga per förskjutning (global + kanalens egen, epg-shift.ts).
+  const items: Record<string, NowNextLater> = {}
+  let at = opts.at ?? Date.now()
+  let fetchedAt: number | null = null
+  for (const [shift, keys] of groupKeysByShift(opts.keys)) {
+    const data = await postJson<{
+      at: number
+      fetchedAt?: number | null
+      items?: Record<string, Partial<NowNextLater>>
+    }>('/api/live-tv/epg/now', { listId: opts.listId, keys, at: atHost(opts.at, shift) })
+    Object.assign(items, shiftedNow(data.items, shift))
+    if (shift === epgShiftMs() || fetchedAt === null) { at = data.at + shift; fetchedAt = data.fetchedAt ?? null }
+  }
+  return { at, fetchedAt, items }
 }
 
 /** `at` i värdens (oförskjutna) tid; utan förskjutning oförändrat (värden tar då sin egen klocka). */
-function atHost(at: number | undefined): number | undefined {
-  const shift = epgShiftMs()
+function atHost(at: number | undefined, shift: number = epgShiftMs()): number | undefined {
   return shift ? (at ?? Date.now()) - shift : at
 }
 
@@ -420,15 +448,17 @@ export async function epgSchedule(
   to: number,
 ): Promise<Record<string, EpgProgramme[]>> {
   const merged: Record<string, EpgProgramme[]> = {}
-  const shift = epgShiftMs()
-  for (const group of chunk(keys, EPG_SCHEDULE_CHUNK_SIZE)) {
-    const data = await postJson<{ items?: Record<string, EpgProgramme[]> }>('/api/live-tv/epg/schedule', {
-      listId,
-      keys: group,
-      from: from - shift,
-      to: to - shift,
-    })
-    for (const [key, list] of Object.entries(data.items ?? {})) merged[key] = shift ? list.map((p) => shiftTimes(p, shift)) : list
+  // Ett fönster per förskjutning (global + kanalens egen, epg-shift.ts).
+  for (const [shift, shiftKeys] of groupKeysByShift(keys)) {
+    for (const group of chunk(shiftKeys, EPG_SCHEDULE_CHUNK_SIZE)) {
+      const data = await postJson<{ items?: Record<string, EpgProgramme[]> }>('/api/live-tv/epg/schedule', {
+        listId,
+        keys: group,
+        from: from - shift,
+        to: to - shift,
+      })
+      for (const [key, list] of Object.entries(data.items ?? {})) merged[key] = shift ? list.map((p) => shiftTimes(p, shift)) : list
+    }
   }
   return merged
 }
@@ -447,5 +477,11 @@ export async function epgSearch(
   const data = await requestJson<{ items?: { key: string; programme: EpgProgramme }[] }>(
     `/api/live-tv/epg/search${qs}`,
   )
-  return (data.items ?? []).map((hit) => (shift ? { ...hit, programme: shiftTimes(hit.programme, shift) } : hit))
+  // Fönstret följer den globala förskjutningen; en kanal med egen får sina
+  // träffars tider flyttade med sin totala (kanterna kan skilja en timme eller två).
+  const own = getChannelEpgShifts()
+  return (data.items ?? []).map((hit) => {
+    const total = own[hit.key] ? channelEpgShiftMs(hit.key, own) : shift
+    return total ? { ...hit, programme: shiftTimes(hit.programme, total) } : hit
+  })
 }
