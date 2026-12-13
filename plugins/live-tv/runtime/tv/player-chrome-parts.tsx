@@ -179,7 +179,7 @@ export function PlayerNextUpCard({ channel, next, nowMs, locale, ps }: {
   const reminded = useReminded(channel, next)
   if (!next) return null
   return (
-    <div data-testid="next-up" style={{ display: 'flex', alignItems: 'center', gap: ps(12), padding: `${ps(8)}px ${ps(10)}px ${ps(8)}px ${ps(12)}px`, borderRadius: ps(12), background: 'rgba(8,12,24,0.78)', border: `1px solid ${TV.line}`, boxShadow: '0 12px 40px rgba(0,0,0,0.45)', maxWidth: ps(360), minWidth: 0 }}>
+    <div data-testid="next-up" style={{ display: 'flex', alignItems: 'center', gap: ps(12), padding: `${ps(8)}px ${ps(10)}px ${ps(8)}px ${ps(12)}px`, borderRadius: ps(12), background: 'rgba(0,0,0,0.78)', border: `1px solid ${TV.line}`, boxShadow: '0 12px 40px rgba(0,0,0,0.45)', maxWidth: ps(360), minWidth: 0 }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: ps(11), color: TV.dim }}>{tt('nextLabel')}</div>
         <div style={{ fontSize: ps(13), fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={displayTitle(next.title)}>

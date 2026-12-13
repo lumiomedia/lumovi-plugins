@@ -13,7 +13,9 @@ import { clockFormat } from './intl-cache'
  * verktygsklasser appen själv använder finns att lita på.
  */
 export const LT = {
-  bg: '#050816',
+  bg: '#000',
+  /** Solid panel/dialog surface: neutral black, same as `TV.panel` (never the old navy). */
+  panel: '#141519',
   /* Glas utan blur (Jerry 2026-09-02): samma yta som strömraderna på
      detaljsidan. Ljusare än de solida panelerna och utan backdrop-filter,
      som är dyrt på telefon och TV. */
@@ -290,7 +292,7 @@ export function PinGate({
       style={{ position: 'fixed', inset: 0, zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)' }}
       onClick={onClose}
     >
-      <div style={{ ...surfaceCard, background: '#111b2f', padding: 20, width: 300, display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(event) => event.stopPropagation()}>
+      <div style={{ ...surfaceCard, background: LT.panel, padding: 20, width: 300, display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(event) => event.stopPropagation()}>
         <div style={{ fontSize: 15, fontWeight: 600, color: LT.text }}>{title}</div>
         <input
           ref={inputRef}

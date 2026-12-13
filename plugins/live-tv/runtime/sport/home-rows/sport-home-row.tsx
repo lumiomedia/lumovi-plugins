@@ -147,7 +147,7 @@ const twoLines: CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, We
  * startsida ligger raden över herons bild, och sportsidans glasyta (7 %) gick
  * inte att läsa där. Samma täta mörka ton som appens kort på alla ytor.
  */
-const CARD_BG = 'rgba(17, 20, 32, 0.94)'
+const CARD_BG = 'rgba(20, 21, 25, 0.94)'
 
 export function SportRowCard({ match: m, now, locale, tt, overrides, hideScore, width, mirror, onOpen }: {
   match: SportMatch

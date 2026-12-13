@@ -14,7 +14,7 @@ export function ResultsPagination({ currentPage, totalPages, onPageChange }: Res
   if (totalPages <= 1) return null
 
   return (
-    <div className="flex items-center justify-center rounded-[1.75rem] border border-white/10 bg-slate-950/60 px-4 py-4">
+    <div className="flex items-center justify-center rounded-[1.75rem] border border-white/10 px-4 py-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
       <SimplePagination
         total={totalPages}
         page={currentPage}

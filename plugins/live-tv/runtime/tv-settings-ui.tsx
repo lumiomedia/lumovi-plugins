@@ -18,7 +18,7 @@ import { useBackLayer } from './settings-ui'
  * accenten alltid via `--color-accent*`.
  */
 export const TVS = {
-  bg: '#161826',
+  bg: '#141519',
   text: '#e9e9ed',
   accent: 'var(--color-accent)',
   accent100: 'var(--color-accent-100)',
@@ -34,7 +34,7 @@ export const TVS = {
   n800: '#3f424d',
   n900: '#292b31',
   danger: '#e0776a',
-  scrim: 'rgba(10,11,18,.66)',
+  scrim: 'rgba(0,0,0,.66)',
 } as const
 
 export type TvSize = 'page' | 'panel'

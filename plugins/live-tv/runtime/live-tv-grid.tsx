@@ -1123,7 +1123,8 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
               // data-scroll: TV-fokusmotorn rullar in raden man står på.
               <div
                 {...(isTv ? { 'data-scroll': '' } : {})}
-                className="absolute left-0 top-full z-50 mt-2 max-h-[min(60vh,360px)] min-w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#080c1a] py-2 shadow-2xl"
+                className="absolute left-0 top-full z-50 mt-2 max-h-[min(60vh,360px)] min-w-full overflow-y-auto overscroll-contain rounded-2xl border border-white/10 py-2 shadow-2xl"
+                style={{ background: '#141519' }}
               >
                 <button
                   type="button"
@@ -1456,7 +1457,7 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
                       event.stopPropagation()
                       event.currentTarget.querySelector<HTMLElement>('[data-card-play]')?.focus()
                     } : undefined}
-                    className={`${isTv ? 'focus-card-ring ' : ''}group relative flex min-h-[10.5rem] flex-col items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/95 p-4 ${isTauriEnv ? '' : 'transition hover:-translate-y-0.5 hover:border-accent-400/30 hover:bg-slate-800'}`}
+                    className={`${isTv ? 'focus-card-ring ' : ''}group relative flex min-h-[10.5rem] flex-col items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 ${isTauriEnv ? '' : 'transition hover:-translate-y-0.5 hover:border-accent-400/30 hover:bg-slate-800'}`}
                   >
                     {/* De absoluta hörnknapparna (nåla, plus) är skrivbordets.
                         TV får i stället en rad av tre runda stationer nedanför
@@ -1500,7 +1501,7 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
                       </svg>
                     </button>}
                     {!isTv && isListPickerOpen ? (
-                      <div data-testid="list-picker" className="absolute left-2 top-11 z-20 min-w-44 rounded-2xl border border-white/10 bg-slate-950/95 p-2 shadow-2xl backdrop-blur">
+                      <div data-testid="list-picker" className="absolute left-2 top-11 z-20 min-w-44 rounded-2xl border border-white/10 p-2 shadow-2xl backdrop-blur" style={{ background: 'rgba(20,21,25,0.97)' }}>
                         <div className="flex flex-col gap-1">
                           {customLists.map((list) => {
                             const isInList = isChannelInLiveTvList(list.id, channel)
@@ -1673,12 +1674,13 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
         // paddingTop lägger tillbaka innehållet nedanför listen.
         <div {...{ 'data-panel-root': '' }} className="fixed inset-x-0 bottom-0 z-[110]" style={{ top: -64 }}>
           <div
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+            className="absolute inset-0 backdrop-blur-sm"
+            style={{ background: 'rgba(0,0,0,0.6)' }}
             onClick={() => closeTvMenu()}
           />
           <div
-            className="absolute inset-y-0 right-0 flex w-[420px] max-w-[90vw] flex-col border-l border-white/10 bg-[#080c1a]/[0.97] shadow-[0_0_80px_rgba(0,0,0,0.6)]"
-            style={{ paddingTop: 64 }}
+            className="absolute inset-y-0 right-0 flex w-[420px] max-w-[90vw] flex-col border-l border-white/10 shadow-[0_0_80px_rgba(0,0,0,0.6)]"
+            style={{ paddingTop: 64, background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}
           >
             <div className="flex items-center justify-between gap-4 border-b border-white/5 px-6 py-5">
               <div className="min-w-0">
@@ -1876,7 +1878,8 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
 
       {createListOpen ? (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-[120] flex items-center justify-center px-4 backdrop-blur-md"
+          style={{ background: 'rgba(0,0,0,0.7)' }}
           onClick={() => {
             setCreateListOpen(false)
             setCreateListName('')
@@ -1884,7 +1887,8 @@ export function LiveTvGrid({ initialChannel = null, tvCompactTop = false, onNavi
           }}
         >
           <div
-            className="w-full max-w-md rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(15,23,42,0.96),rgba(2,6,23,0.96))] p-6 shadow-[0_30px_120px_rgba(0,0,0,0.45)]"
+            className="w-full max-w-md rounded-[2rem] border border-white/10 p-6 shadow-[0_30px_120px_rgba(0,0,0,0.45)]"
+            style={{ background: '#141519' }}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-5 space-y-2">
