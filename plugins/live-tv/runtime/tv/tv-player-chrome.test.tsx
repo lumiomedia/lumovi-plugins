@@ -47,6 +47,13 @@ function tv(overrides: Partial<LiveTvPlayerTvProps> = {}): LiveTvPlayerTvProps {
 afterEach(cleanup)
 // Default utanför TV-läget om inget test säger annat (stubbens egen default).
 afterEach(() => { __setTvModeForTests(false) })
+/**
+ * Testets klocka står på dagens 12:00 (`now`), men påminnelserna läser
+ * Date.now(). Tester som sätter påminnelser låser därför Date (bara Date,
+ * timers är äkta) — annars föll de varje eftermiddag.
+ */
+const pinDate = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(now) }
+afterEach(() => { vi.useRealTimers() })
 beforeEach(() => {
   __resetForTests()
   writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [list])
@@ -74,6 +81,7 @@ describe('TvPlayerChrome', () => {
   })
 
   it('Påminn mig på Sen-kortet togglar påminnelsen', () => {
+    pinDate()
     render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByTestId('next-up-remind'))
     expect(screen.getByTestId('next-up-remind')).toHaveTextContent('Reminder set')
@@ -146,6 +154,7 @@ describe('TvPlayerChrome', () => {
     vi.useRealTimers()
   })
   it('Guide öppnar EPG-överlägget med dagens tablå och favoritraden; Guide igen stänger', async () => {
+    pinDate()
     const props = tv()
     render(<TvPlayerChrome channel={epgChannel} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByLabelText('Guide'))
