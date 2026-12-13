@@ -1,4 +1,4 @@
-import { isAndroidTauriEnv, nativeSetNowPlaying } from '@/lib/plugin-sdk'
+import { isAndroidTauriEnv, nativeSetNowPlaying, onHostMediaKey } from '@/lib/plugin-sdk'
 import type { Track } from '../model'
 import type { QueueState } from './queue'
 
@@ -22,7 +22,9 @@ type MediaKeyAction = 'playpause' | 'play' | 'pause' | 'stop' | 'rewind' | 'fast
  * Systemets mediakontroller:
  * - `navigator.mediaSession` (låsskärm, macOS Spelas nu, tangentbordets
  *   medietangenter i webbvyn),
- * - appens `lumio-media-key`-händelse (Android TV-fjärrens knappar),
+ * - värdens medietangenter via `onHostMediaKey` (Android TV-fjärrens
+ *   knappar) — bara registrerad medan något ligger i kön, så att knappen
+ *   annars går vidare till appens egna spelare,
  * - Androids notistitel via `nativeSetNowPlaying`.
  */
 export function installMediaControls(player: MediaControlsDeps): () => void {
@@ -32,10 +34,9 @@ export function installMediaControls(player: MediaControlsDeps): () => void {
   if (typeof window === 'undefined') return () => {}
   const offs: Array<() => void> = []
 
-  const onKey = (e: Event) => {
-    const action = (e as CustomEvent<{ action?: MediaKeyAction }>).detail?.action
+  const onKey = (action: string) => {
     if (!getPlayerSnapshot().queue.current || player.videoOpen()) return
-    switch (action) {
+    switch (action as MediaKeyAction) {
       case 'playpause': player.toggle(); break
       case 'play': if (!getPlayerSnapshot().playing) player.toggle(); break
       case 'pause': case 'stop': player.pause(); break
@@ -43,8 +44,15 @@ export function installMediaControls(player: MediaControlsDeps): () => void {
       case 'previous': case 'rewind': player.prev(); break
     }
   }
-  window.addEventListener('lumio-media-key', onKey)
-  offs.push(() => window.removeEventListener('lumio-media-key', onKey))
+  let offKeys: (() => void) | null = null
+  const syncKeys = () => {
+    const queued = !!getPlayerSnapshot().queue.current
+    if (queued && !offKeys) offKeys = onHostMediaKey(onKey)
+    else if (!queued && offKeys) { offKeys(); offKeys = null }
+  }
+  syncKeys()
+  offs.push(onPlayerChanged(syncKeys))
+  offs.push(() => { offKeys?.(); offKeys = null })
 
   const session = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined
   if (session) {

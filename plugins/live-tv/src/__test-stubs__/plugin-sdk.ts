@@ -231,6 +231,20 @@ export function onProfileChanged(listener: () => void): () => void {
   return () => { profileListeners.delete(listener) }
 }
 export function __fireProfileChanged(): void { for (const l of [...profileListeners]) l() }
+// Värdens medietangenter (onHostMediaKey): räknar registreringar, och
+// fönsterhändelsen 'lumio-media-key' når de registrerade lyssnarna.
+const hostMediaKeyListeners = new Set<(action: string) => void>()
+export function onHostMediaKey(listener: (action: string) => void): () => void {
+  hostMediaKeyListeners.add(listener)
+  return () => { hostMediaKeyListeners.delete(listener) }
+}
+export function __hostMediaKeyListenerCount(): number { return hostMediaKeyListeners.size }
+if (typeof window !== 'undefined') {
+  window.addEventListener('lumio-media-key', (e) => {
+    const action = (e as CustomEvent<{ action?: string }>).detail?.action
+    if (action) for (const l of [...hostMediaKeyListeners]) l(action)
+  })
+}
 
 export function useLang() {
   return {

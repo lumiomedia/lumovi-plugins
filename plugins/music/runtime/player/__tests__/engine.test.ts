@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __fireProfileChanged, __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __fireProfileChanged, __hostMediaKeyListenerCount, __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource } from '../../sources/source-store'
 import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest, _setAudioFactoryForTest } from '../engine'
 import type { Track } from '../../model'
@@ -204,5 +204,15 @@ describe('music engine', () => {
     loud.dispatchEvent(new Event('play'))
     expect(audio.pause).toHaveBeenCalledTimes(2)
     loud.remove()
+  })
+
+  it('media keys are registered with the host only while something is queued', async () => {
+    expect(__hostMediaKeyListenerCount()).toBe(0)
+    musicPlayer.play([t('1')], 0)
+    await flush()
+    expect(__hostMediaKeyListenerCount()).toBe(1)
+    musicPlayer.dispatch({ type: 'clear' })
+    await flush()
+    expect(__hostMediaKeyListenerCount()).toBe(0)
   })
 })
