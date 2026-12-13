@@ -38,4 +38,18 @@ describe('MusicPage', () => {
     const { container } = render(<MusicPage {...props} />)
     expect(container.querySelector('[data-live-tv-tv-root][data-music-root]')).not.toBeNull()
   })
+
+  it('Sources opens settings; Back closes the form before the page', async () => {
+    render(<MusicPage {...props} />)
+    fireEvent.click(screen.getByTestId('music-open-sources'))
+    await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-src-add'))
+    expect(screen.getByTestId('music-src-form')).toBeTruthy()
+    const back = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    back()
+    await waitFor(() => expect(screen.queryByTestId('music-src-form')).toBeNull())
+    expect(screen.getByTestId('music-sources')).toBeTruthy()
+    back()
+    await waitFor(() => expect(screen.queryByTestId('music-sources')).toBeNull())
+  })
 })

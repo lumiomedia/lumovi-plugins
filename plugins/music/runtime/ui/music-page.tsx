@@ -11,6 +11,7 @@ import { MusicStyles } from './music-styles'
 import { MiniPlayer } from './mini-player'
 import { NowPlaying } from './now-playing'
 import { QueuePanel } from './queue-panel'
+import { SourcesSettings } from './sources-settings'
 import { usePlayerField } from '../player/engine'
 
 type Sub =
@@ -77,7 +78,7 @@ export function MusicPage(_props: BrowsePageProps) {
       {!top ? (
         <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
-        <div data-testid="music-sources-placeholder" />
+        <SourcesSettings platform={platform} pushLayer={pushLayer} />
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} />
       )}
