@@ -144,6 +144,8 @@ export interface LiveTvModel {
   setActivePlaylist: (id: string | null) => void
   /** Kanalens nummer ur indexet (aktiv källa), annars dess plats i den laddade listan. */
   channelNumber: (channel: M3uChannel) => number | null
+  /** Bara det egna numret (channel-overrides.ts), annars null. */
+  ownChannelNumber: (channel: M3uChannel) => number | null
   /** Favoriter i sparad ordning; nycklar utanför den laddade listan slås upp mot indexet. */
   favouriteChannels: M3uChannel[]
   history: ChannelHistoryEntry[]
@@ -703,8 +705,14 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     if (channelSort === 'watched') setWatchCounts(getChannelWatchCounts())
   }, [channelSort])
   const channels = useMemo(
-    () => sortChannels(playlistOrder, channelSort, { numberOf: (channel) => numberByKey.get(channelKey(channel)) ?? null, watchCounts }),
-    [playlistOrder, channelSort, numberByKey, watchCounts],
+    () => sortChannels(playlistOrder, channelSort, {
+      numberOf: (channel) => {
+        const key = channelKey(channel)
+        return overrides.numbers[key] ?? numberByKey.get(key) ?? null
+      },
+      watchCounts,
+    }),
+    [playlistOrder, channelSort, numberByKey, watchCounts, overrides],
   )
   /**
    * Listan en kanal kom från. Efter v2 bär listorna inga kanaler, så kopplingen
@@ -1015,9 +1023,13 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     },
     channelNumber: (channel) => {
       const key = channelKey(channel)
+      // Ett eget nummer (hållmenyn) vinner över källans och positionen.
+      const own = overrides.numbers[key]
+      if (own) return own
       if (activeSource) return numberByKey.get(key) ?? null
       return positionByKey.get(key) ?? null
     },
+    ownChannelNumber: (channel) => overrides.numbers[channelKey(channel)] ?? null,
     favouriteChannels,
     history: visibleHistory,
     nowMs,

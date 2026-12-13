@@ -11,7 +11,7 @@ import { TvKeyboard } from './tv-keyboard'
  * tangentbordspanel har en egen inmatning och tar inget typargument, så
  * TV-grenen ignorerar `kind` medvetet.
  */
-export type TextPromptKind = 'text' | 'password' | 'url' | 'username'
+export type TextPromptKind = 'text' | 'password' | 'url' | 'username' | 'number'
 
 /**
  * Enter mitt i en IME-komposition (japanska, kinesiska, koreanska) bekräftar
@@ -157,10 +157,11 @@ function TextPromptDialog({ title, initial, kind, pushLayer, onDone, onCancel }:
   // `type="password"` maskerar, `url`/`username` stänger av rättstavning och
   // versalisering — ett Xtream-användarnamn som mobilen inledde med versal
   // gav "Could not sign in to the panel" utan något synligt fel i fältet.
-  const field: { type: string; inputMode?: 'url' | 'text'; autoCapitalize?: string; autoCorrect?: string; spellCheck?: boolean } =
+  const field: { type: string; inputMode?: 'url' | 'text' | 'numeric'; autoCapitalize?: string; autoCorrect?: string; spellCheck?: boolean } =
     kind === 'password' ? { type: 'password', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
       : kind === 'url' ? { type: 'url', inputMode: 'url', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
         : kind === 'username' ? { type: 'text', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
+          : kind === 'number' ? { type: 'text', inputMode: 'numeric', autoCorrect: 'off', spellCheck: false }
           : { type: 'text' }
   return (
     <div

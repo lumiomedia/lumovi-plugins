@@ -1,6 +1,6 @@
 'use client'
 
-import { setChannelHidden, setChannelName, useChannelOverrides } from '../channel-overrides'
+import { setChannelHidden, setChannelName, setChannelNumber, useChannelOverrides } from '../channel-overrides'
 import { Heading, Row } from './settings-tabs'
 import { TV, dp } from './tv-ui'
 import { MT } from './mobile/mobile-tokens'
@@ -17,9 +17,10 @@ const nameOfKey = (key: string): string => key.slice(0, Math.max(0, key.lastInde
  * dölj/byt namn finns i kanalens hållmeny.
  */
 export function ChannelOverridesSection({ tt, phone = false }: { tt: TT; phone?: boolean }) {
-  const { hidden, names } = useChannelOverrides()
+  const { hidden, names, numbers } = useChannelOverrides()
   const renamed = Object.entries(names)
-  const empty = hidden.length === 0 && renamed.length === 0
+  const numbered = Object.entries(numbers).filter(([key]) => !hidden.includes(key)).sort((a, b) => a[1] - b[1])
+  const empty = hidden.length === 0 && renamed.length === 0 && numbered.length === 0
   return (
     <section data-testid="channel-overrides" style={{ display: 'flex', flexDirection: 'column', gap: phone ? 0 : dp(10) }}>
       <Heading phone={phone} hint={tt('hiddenChannelsHint')}>{tt('hiddenChannelsHeading')}</Heading>
@@ -35,6 +36,17 @@ export function ChannelOverridesSection({ tt, phone = false }: { tt: TT; phone?:
           label={<span>{name}<span style={{ color: phone ? MT.dim : TV.dim, marginLeft: phone ? 8 : dp(12), fontSize: phone ? 13 : dp(17) }}>{tt('channelRenamedFrom', { name: nameOfKey(key) })}</span></span>}
           right={tt('channelResetName')}
           onOk={() => setChannelName(key, null)}
+        />
+      ))}
+      {/* Egna kanalnummer (2026-12-13), lägst först. Själva numret sätts i hållmenyn. */}
+      {numbered.map(([key, number]) => (
+        <Row
+          phone={phone}
+          key={`no:${key}`}
+          testId={`numbered-channel-${key}`}
+          label={<span><span style={{ color: phone ? MT.dim : TV.dim, marginRight: phone ? 8 : dp(12), fontVariantNumeric: 'tabular-nums' }}>{number}</span>{names[key] ?? nameOfKey(key)}</span>}
+          right={tt('channelNumberReset')}
+          onOk={() => setChannelNumber(key, null)}
         />
       ))}
     </section>

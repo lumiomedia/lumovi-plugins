@@ -508,3 +508,36 @@ describe('Kanalsortering (2026-12-13)', () => {
     expect(r.current.channelNumber(zeta)).toBe(1)
   })
 })
+
+describe('Eget kanalnummer (2026-12-13)', () => {
+  const x = (name: string, number: number, id: number): IndexChannel => ({
+    name, logo: null, group: 'G', url: `http://prov/live/u/p/${id}.ts`, tvgId: null, key: `${name}::http://prov/live/u/p/${id}.ts`, number, tvgIdResolved: null,
+  })
+  const set = [x('Zeta', 3, 50), x('Alpha', 1, 10), x('Mid', 2, 30)]
+  beforeEach(() => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', [lists[0]])
+    vi.mocked(loadAllChannels).mockImplementation(async () => set)
+  })
+  const mount = async () => {
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.channels.length).toBe(3))
+    return result
+  }
+  it('det egna numret visas i stället för listans', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'channel_overrides_v1', { numbers: { [set[2].key]: 101 } })
+    const r = await mount()
+    const mid = r.current.channels.find((c) => c.name === 'Mid')!
+    const alpha = r.current.channels.find((c) => c.name === 'Alpha')!
+    expect(r.current.channelNumber(mid)).toBe(101)
+    expect(r.current.channelNumber(alpha)).toBe(2)
+    expect(r.current.ownChannelNumber(mid)).toBe(101)
+    expect(r.current.ownChannelNumber(alpha)).toBeNull()
+  })
+  it('sortering efter nummer följer det egna numret', async () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, 'channel_overrides_v1', { numbers: { [set[0].key]: 1 } })
+    setTvSettings({ channelSort: 'number' })
+    const r = await mount()
+    // Zeta har eget nummer 1 och går före Alpha (källans nummer 1) — stabil sortering.
+    expect(r.current.channels.map((c) => c.name)).toEqual(['Zeta', 'Alpha', 'Mid'])
+  })
+})

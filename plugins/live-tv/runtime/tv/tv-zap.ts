@@ -1,10 +1,28 @@
 import type { M3uChannel } from '../live-tv-data'
 
-/** Nummertangent → kanal: favoriter 1–N först, därefter listnummer. */
-export function resolveZap(digits: string, favourites: M3uChannel[], channels: M3uChannel[]): M3uChannel | null {
+type NumberOf = (channel: M3uChannel) => number | null
+
+/**
+ * Nummertangent → kanal: ett eget kanalnummer först, sedan favoriter 1–N,
+ * därefter listnumret. Med `numberOf` slås numret upp — listan kan visas
+ * sorterad (channel-sort.ts) och då är platsen inte numret.
+ */
+export function resolveZap(
+  digits: string,
+  favourites: M3uChannel[],
+  channels: M3uChannel[],
+  opts?: { numberOf?: NumberOf; ownNumberOf?: NumberOf },
+): M3uChannel | null {
   const n = Number.parseInt(digits, 10)
   if (!Number.isFinite(n) || n <= 0) return null
+  const ownNumberOf = opts?.ownNumberOf
+  if (ownNumberOf) {
+    const own = channels.find((channel) => ownNumberOf(channel) === n)
+    if (own) return own
+  }
   if (n <= favourites.length) return favourites[n - 1] ?? null
+  const numberOf = opts?.numberOf
+  if (numberOf) return channels.find((channel) => numberOf(channel) === n) ?? null
   return channels[n - 1] ?? null
 }
 

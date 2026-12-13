@@ -17,13 +17,18 @@ import { tidyChannelName } from './channel-name-tidy'
  */
 export const CHANNEL_OVERRIDES_KEY = 'channel_overrides_v1'
 
-export interface ChannelOverrides { hidden: string[]; names: Record<string, string> }
+/** `numbers`: eget kanalnummer per nyckel (2026-12-13) — visas och zappas till. */
+export interface ChannelOverrides { hidden: string[]; names: Record<string, string>; numbers: Record<string, number> }
 
-const EMPTY: ChannelOverrides = { hidden: [], names: {} }
+const EMPTY: ChannelOverrides = { hidden: [], names: {}, numbers: {} }
+
+export const CHANNEL_NUMBER_MAX = 9999
+const validNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CHANNEL_NUMBER_MAX
 
 function sanitize(raw: unknown): ChannelOverrides {
   if (!raw || typeof raw !== 'object') return EMPTY
-  const r = raw as { hidden?: unknown; names?: unknown }
+  const r = raw as { hidden?: unknown; names?: unknown; numbers?: unknown }
   const hidden = Array.isArray(r.hidden) ? [...new Set(r.hidden.filter((k): k is string => typeof k === 'string' && k.length > 0))] : []
   const names: Record<string, string> = {}
   if (r.names && typeof r.names === 'object') {
@@ -31,7 +36,13 @@ function sanitize(raw: unknown): ChannelOverrides {
       if (key && typeof value === 'string' && value.trim()) names[key] = value.trim().slice(0, 120)
     }
   }
-  return { hidden, names }
+  const numbers: Record<string, number> = {}
+  if (r.numbers && typeof r.numbers === 'object') {
+    for (const [key, value] of Object.entries(r.numbers as Record<string, unknown>)) {
+      if (key && validNumber(value)) numbers[key] = value
+    }
+  }
+  return { hidden, names, numbers }
 }
 
 export function getChannelOverrides(): ChannelOverrides {
@@ -56,6 +67,20 @@ export function setChannelName(key: string, name: string | null): void {
   if (trimmed) names[key] = trimmed.slice(0, 120)
   else delete names[key]
   write({ ...current, names })
+}
+
+/**
+ * Eget kanalnummer; null tar bort det. Ett nummer som redan sitter på en annan
+ * kanal flyttas hit — två kanaler delar aldrig ett nummer (zappen vore tvetydig).
+ */
+export function setChannelNumber(key: string, number: number | null): void {
+  const current = getChannelOverrides()
+  const numbers: Record<string, number> = {}
+  for (const [k, n] of Object.entries(current.numbers)) {
+    if (k !== key && n !== number) numbers[k] = n
+  }
+  if (number !== null && validNumber(number)) numbers[key] = number
+  write({ ...current, numbers })
 }
 
 export function onChannelOverridesChanged(listener: () => void): () => void {

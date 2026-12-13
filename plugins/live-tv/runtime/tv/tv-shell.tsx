@@ -23,7 +23,7 @@ import { addToFirstFree, getMultiviewState, setMultiviewState, useMultiviewImmer
 import { createZapBuffer, resolveZap } from './tv-zap'
 import { useRemoteKeys, type RemoteKeysState } from './use-remote-keys'
 import { useTextPrompt } from './tv-text-entry'
-import { setChannelHidden, setChannelName, sourceName } from '../channel-overrides'
+import { CHANNEL_NUMBER_MAX, setChannelHidden, setChannelName, setChannelNumber, sourceName } from '../channel-overrides'
 import { releaseAllSurfaces } from './video-surface'
 import { cutoutClipPath, useSurfaceCutouts, type SurfaceCutout } from './surface-cutouts'
 import { buildTvPlayerProps } from './tv-player-props'
@@ -610,7 +610,18 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         // Dölj och byt namn (channel-overrides.ts). Visa igen och återställ
         // namnet under Inställningar → Innehåll.
         ...(keyboardRef.current.available
-          ? [{ key: 'rename', label: tt('menuRenameChannel'), run: () => keyboardRef.current.ask(tt('renameChannelTitle'), channel.name, (value) => setChannelName(key, value.trim() === sourceName(channel) ? null : value)) }]
+          ? [
+              { key: 'rename', label: tt('menuRenameChannel'), run: () => keyboardRef.current.ask(tt('renameChannelTitle'), channel.name, (value) => setChannelName(key, value.trim() === sourceName(channel) ? null : value)) },
+              // Eget kanalnummer (2026-12-13): visas i stället för listans och
+              // zappas till med sifferknapparna. Tomt fält tar bort det.
+              { key: 'number', label: tt('menuChannelNumber'), run: () => keyboardRef.current.ask(tt('channelNumberTitle'), String(model.ownChannelNumber(channel) ?? ''), (value) => {
+                const trimmed = value.trim()
+                if (!trimmed) { setChannelNumber(key, null); return }
+                const n = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN
+                if (!Number.isInteger(n) || n < 1 || n > CHANNEL_NUMBER_MAX) { toast(tt('channelNumberInvalid')); return }
+                setChannelNumber(key, n)
+              }, 'number') },
+            ]
           : []),
         { key: 'hide', label: tt('menuHideChannel'), run: () => { setChannelHidden(key, true); toast(tt('channelHiddenToast', { name: channel.name })) } },
         ...(pinSupportAvailable() && activeProfileHasPin()
@@ -787,7 +798,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       onChange: setZapDigits,
       onCommit: (digits) => {
         const { favourites, channels, play, toast, tt } = zapDepsRef.current
-        const hit = resolveZap(digits, favourites, channels)
+        const model = modelRef.current
+        // Numret slås upp — listan kan visas sorterad (channel-sort.ts).
+        const hit = resolveZap(digits, favourites, channels, { numberOf: model.channelNumber, ownNumberOf: model.ownChannelNumber })
         if (hit) play({ channel: hit })
         else toast(tt('zapMiss', { n: digits }))
       },

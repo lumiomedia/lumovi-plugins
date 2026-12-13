@@ -16,6 +16,19 @@ describe('resolveZap', () => {
   it('utan favoriter räknas listan från 1', () => {
     expect(resolveZap('1', [], all)?.name).toBe('A')
   })
+  it('med numberOf: numret, inte platsen i en sorterad lista (2026-12-13)', () => {
+    // Listan visas sorterad (C, B, A) men numren är spellistans.
+    const sorted = [ch('C'), ch('B'), ch('A')]
+    const numberOf = (c: { name: string }) => ({ A: 1, B: 2, C: 3 } as Record<string, number>)[c.name] ?? null
+    expect(resolveZap('3', [], sorted, { numberOf })?.name).toBe('C')
+    expect(resolveZap('1', [], sorted, { numberOf })?.name).toBe('A')
+    expect(resolveZap('4', [], sorted, { numberOf })).toBeNull()
+  })
+  it('eget kanalnummer vinner över favoritplatsen', () => {
+    const ownNumberOf = (c: { name: string }) => (c.name === 'C' ? 1 : null)
+    expect(resolveZap('1', favs, all, { ownNumberOf })?.name).toBe('C')
+    expect(resolveZap('2', favs, all, { ownNumberOf })?.name).toBe('F2')
+  })
   it('miss ger null', () => {
     expect(resolveZap('9', favs, all)).toBeNull()
     expect(resolveZap('0', favs, all)).toBeNull()

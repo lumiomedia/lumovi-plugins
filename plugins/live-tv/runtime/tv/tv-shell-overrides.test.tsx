@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 
-vi.mock('../live-tv-player', () => ({ LiveTvPlayer: () => <div data-testid="player" /> }))
+vi.mock('../live-tv-player', () => ({ LiveTvPlayer: (props: { channel?: { name: string } }) => <div data-testid="player">{props.channel?.name}</div> }))
 
 import { __resetForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex } from '../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
-import { getChannelOverrides, setChannelName } from '../channel-overrides'
+import { getChannelOverrides, setChannelName, setChannelNumber } from '../channel-overrides'
 import { LiveTvTvShell } from './tv-shell'
 
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -67,5 +67,60 @@ describe('dölj och byt namn i kanalens hållmeny', () => {
     expect(row).toHaveTextContent('A')
     fireEvent.click(row)
     expect(getChannelOverrides().hidden).toEqual([])
+  })
+})
+
+describe('eget kanalnummer (2026-12-13)', () => {
+  const openNumberPrompt = async () => {
+    mount({ view: 'favs' })
+    await waitFor(() => expect(screen.getAllByTestId('fav-card')).toHaveLength(2))
+    holdFirstCard()
+    fireEvent.click(await screen.findByText('Channel number'))
+    return screen.findByTestId('tv-keyboard-input')
+  }
+  const done = () => fireEvent.click(screen.getByText('Done'))
+
+  it('hållmenyn sätter numret på kanalen', async () => {
+    const input = await openNumberPrompt()
+    fireEvent.change(input, { target: { value: ' 42 ' } })
+    done()
+    expect(getChannelOverrides().numbers).toEqual({ [channelKey(ch('A'))]: 42 })
+  })
+
+  it('tomt fält tar bort numret', async () => {
+    setChannelNumber(channelKey(ch('A')), 42)
+    const input = await openNumberPrompt()
+    expect(input).toHaveValue('42')
+    fireEvent.change(input, { target: { value: '' } })
+    done()
+    expect(getChannelOverrides().numbers).toEqual({})
+  })
+
+  it('ogiltigt nummer sparas inte och ger ett besked', async () => {
+    const input = await openNumberPrompt()
+    fireEvent.change(input, { target: { value: 'abc' } })
+    done()
+    expect(getChannelOverrides().numbers).toEqual({})
+    expect(screen.getByTestId('shell-toast')).toHaveTextContent('Enter a number from 1 to 9999')
+  })
+
+  it('sifferknapparna zappar till det egna numret, före favoritplatsen', async () => {
+    setChannelNumber(channelKey(ch('B')), 1)
+    mount({ view: 'favs' })
+    await waitFor(() => expect(screen.getAllByTestId('fav-card')).toHaveLength(2))
+    fireEvent.keyDown(window, { key: '1' })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByTestId('player')).toHaveTextContent('B'))
+  })
+
+  it('Inställningar → Innehåll listar egna nummer; raden tar bort numret', async () => {
+    setChannelNumber(channelKey(ch('B')), 42)
+    mount({ view: 'settings', tab: 'content' })
+    const row = await screen.findByTestId(`numbered-channel-${channelKey(ch('B'))}`)
+    expect(row).toHaveTextContent('42')
+    expect(row).toHaveTextContent('B')
+    expect(screen.queryByText('No hidden or renamed channels')).toBeNull()
+    fireEvent.click(row)
+    expect(getChannelOverrides().numbers).toEqual({})
   })
 })

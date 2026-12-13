@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { LIVE_TV_PLUGIN_ID, channelKey, type M3uChannel } from './live-tv-data'
 import {
-  CHANNEL_OVERRIDES_KEY, applyChannelOverrides, getChannelOverrides, renameChannel, setChannelHidden, setChannelName, sourceName,
+  CHANNEL_OVERRIDES_KEY, applyChannelOverrides, getChannelOverrides, renameChannel, setChannelHidden, setChannelName, setChannelNumber, sourceName,
 } from './channel-overrides'
 
 const ch = (name: string): M3uChannel => ({ name, logo: null, group: 'G', url: `http://x/${name}`, tvgId: null })
@@ -41,7 +41,7 @@ describe('dolda och omdöpta kanaler (Jerry 2026-10-31)', () => {
 
   it('sanering: skräp i lagringen ger tomma värden', () => {
     writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_OVERRIDES_KEY, { hidden: [1, 'k', ''], names: { k: 'N', x: 3, y: '' } })
-    expect(getChannelOverrides()).toEqual({ hidden: ['k'], names: { k: 'N' } })
+    expect(getChannelOverrides()).toEqual({ hidden: ['k'], names: { k: 'N' }, numbers: {} })
   })
 
   it('namnstädning: städat visningsnamn, samma nyckel, eget namn vinner (2026-12-13)', () => {
@@ -57,5 +57,25 @@ describe('dolda och omdöpta kanaler (Jerry 2026-10-31)', () => {
   it('namnstädning av: källnamnen orörda', () => {
     const a = ch('SE: TV4 Hits FHD')
     expect(applyChannelOverrides([a], getChannelOverrides(), { tidyNames: false })[0]).toBe(a)
+  })
+
+  it('eget kanalnummer: sätt, byt, ta bort — per nyckel (2026-12-13)', () => {
+    const a = ch('SVT1 HD')
+    const b = ch('TV4 HD')
+    setChannelNumber(channelKey(a), 1)
+    expect(getChannelOverrides().numbers).toEqual({ [channelKey(a)]: 1 })
+    // Samma nummer på en annan kanal flyttar det — två kanaler delar aldrig ett nummer.
+    setChannelNumber(channelKey(b), 1)
+    expect(getChannelOverrides().numbers).toEqual({ [channelKey(b)]: 1 })
+    setChannelNumber(channelKey(b), null)
+    expect(getChannelOverrides().numbers).toEqual({})
+  })
+
+  it('eget kanalnummer: bara heltal 1–9999 överlever saneringen', () => {
+    writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_OVERRIDES_KEY, { numbers: { a: 3, b: 0, c: -1, d: 1.5, e: '7', f: 10000, g: 9999 } })
+    expect(getChannelOverrides().numbers).toEqual({ a: 3, g: 9999 })
+    // Äldre lagring utan nummer.
+    writePluginJson(LIVE_TV_PLUGIN_ID, CHANNEL_OVERRIDES_KEY, { hidden: [], names: {} })
+    expect(getChannelOverrides().numbers).toEqual({})
   })
 })
