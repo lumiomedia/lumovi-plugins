@@ -97,6 +97,8 @@ export interface TvSettings {
   listRefreshHours: ListRefreshHours
   /** Hur många dygn bakåt guiden visar (repriser), se GUIDE_HISTORY_DAYS_OPTIONS. */
   guideHistoryDays: GuideHistoryDays
+  /** Surround till förstärkaren (mpv `audio-spdif`), se audio-passthrough.ts. */
+  audioPassthrough: boolean
   /** Kanalernas visningsordning (`channel-sort.ts`); numren ändras inte. */
   channelSort: ChannelSort
   /** Sekunder innan förslaget byter självt; 0 = Aldrig. */
@@ -167,6 +169,7 @@ const DEFAULTS: TvSettings = {
   historyLimit: 20,
   listRefreshHours: 24,
   guideHistoryDays: 0,
+  audioPassthrough: false,
   channelSort: 'playlist',
   streamFallbackAfterS: 5,
   liveBuffer: DEFAULT_LIVE_BUFFER,
@@ -214,6 +217,7 @@ function sanitize(raw: unknown): TvSettings {
     pinForSettings: typeof r.pinForSettings === 'boolean' ? r.pinForSettings : DEFAULTS.pinForSettings,
     channelSort: sanitizeChannelSort(r.channelSort),
     historyLimit: (HISTORY_LIMIT_OPTIONS as readonly number[]).includes(r.historyLimit as number) ? (r.historyLimit as HistoryLimit) : DEFAULTS.historyLimit,
+    audioPassthrough: r.audioPassthrough === true,
     guideHistoryDays: (GUIDE_HISTORY_DAYS_OPTIONS as readonly number[]).includes(r.guideHistoryDays as number) ? (r.guideHistoryDays as GuideHistoryDays) : DEFAULTS.guideHistoryDays,
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

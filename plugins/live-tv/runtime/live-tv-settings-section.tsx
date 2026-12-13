@@ -58,7 +58,7 @@ import { PlaylistCard, playlistHost } from './playlist-card'
 import { TvSettingsPage } from './tv-settings-views'
 import { FALLBACK_AFTER_OPTIONS, HISTORY_LIMIT_OPTIONS, type HistoryLimit, setTvSettings, useTvSettings, type FallbackAfterS } from './tv/tv-settings-store'
 import { LIVE_BUFFERS, liveBufferLabelKey, sanitizeLiveBuffer } from './live-buffer'
-import { liveBufferSupported } from './tv/guide-surface'
+import { isDesktopTauri, liveBufferSupported } from './tv/guide-surface'
 import { RecordingSettingsDesktop, recordingSummary } from './recording-settings'
 import { START_VIEWS, startViewLabelKey } from './tv/start-view'
 import { GUIDE_CATEGORY_LAYOUTS, HUB_LAYOUTS, LIVE_BACKGROUNDS, guideCategoryLayoutLabelKey, hubLayoutLabelKey, liveBackgroundLabelKey, sanitizeHexColor } from './tv/v2-settings'
@@ -478,6 +478,11 @@ function DesktopPage() {
               value={tvSettings.liveBuffer}
               onChange={(key) => setTvSettings({ liveBuffer: sanitizeLiveBuffer(key) })}
             />
+          ) : null}
+          {/* Surround till förstärkaren (audio-passthrough.ts): bara mpv på
+              datorn; Android skickar redan vidare via ExoPlayers ljudsänka. */}
+          {isDesktopTauri() ? (
+            <LtToggleRow first={false} testId="lt-audio-passthrough" label={tt('settingAudioPassthrough')} desc={tt('settingAudioPassthroughHint')} checked={tvSettings.audioPassthrough} onChange={(audioPassthrough) => setTvSettings({ audioPassthrough })} />
           ) : null}
           {/* Gruppordningen (2026-10-14). Samma lager som TV:ns och telefonens rader. */}
           <LtChoiceRow

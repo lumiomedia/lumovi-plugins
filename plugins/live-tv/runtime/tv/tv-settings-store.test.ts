@@ -27,6 +27,7 @@ describe('tv-settings-store', () => {
       historyLimit: 20,
       listRefreshHours: 24,
       guideHistoryDays: 0,
+      audioPassthrough: false,
       channelSort: 'playlist',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',

@@ -1,5 +1,6 @@
 'use client'
 
+import { audioSpdifValue } from './audio-passthrough'
 import { resolveChannelUserAgent } from './list-user-agents'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getTvSettings, setTvSettings, useTvSettings } from './tv/tv-settings-store'
@@ -459,6 +460,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       // före VARJE öppning — tomt för allt annat — eftersom egenskapen lever
       // kvar i mpv mellan filerna. Köas före loadfile i appens mpv-kö.
       await mpvSetPropertyStrings([{ name: 'demuxer-lavf-o', value: hlsDemuxerLavfO(isHlsPlayUrl(url), viaPlaylistProxy) }]).catch(() => {})
+      // Surround till förstärkaren (audio-passthrough.ts): egen skrivning, värdet bär kommatecken.
+      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdifValue(getTvSettings().audioPassthrough) }]).catch(() => {})
       return openMpvPlayer({
         url: target,
         // Listans egen sträng gäller alltid (användarens val, även för rå TS).
@@ -468,7 +471,10 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     [isDroidEngine, hostProxyUrl, endTimeshiftSession, onTimeshiftStatus],
   )
   const engineClose = useCallback(
-    (): Promise<void> => (isDroidEngine ? endTimeshiftSession().then(() => closeNativePlayer()) : closeMpvPlayer()),
+    (): Promise<void> => (isDroidEngine
+      ? endTimeshiftSession().then(() => closeNativePlayer())
+      // Filmspelaren delar mpv: släpp passthrough när Live TV stänger.
+      : closeMpvPlayer().then(() => mpvSetPropertyStrings([{ name: 'audio-spdif', value: '' }]).catch(() => {}))),
     [isDroidEngine, endTimeshiftSession],
   )
   const engineSetBounds = useCallback(

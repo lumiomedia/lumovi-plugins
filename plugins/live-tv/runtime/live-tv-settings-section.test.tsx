@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { __resetForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
+import { __resetForTests, __setDesktopTauriEnvForTests, __setTvModeForTests, writePluginJson } from '@/lib/plugin-sdk'
 
 // Hem-övertagandet och profilbytet är app-API:er som teststubben inte har —
 // sektionen importerar dem på modulnivå, så de måste finnas för att den ska
@@ -14,6 +14,9 @@ vi.mock('@/lib/plugin-sdk', async (importOriginal) => {
     onProfileChanged: () => () => {},
     tryEnableHomeOverridePlugin: () => ({ ok: true }),
     disableHomeOverridePlugin: () => {},
+    // Levande läsning: spridningen ovan fryser flaggan, och surroundraden
+    // finns bara i skrivbordsappen.
+    get isDesktopTauriEnv() { return actual.isDesktopTauriEnv },
   }
 })
 
@@ -146,6 +149,21 @@ describe('LiveTvSettingsSection', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(toggle)
     expect(getTvSettings().tidyNames).toBe(false)
+  })
+  it('Surround till förstärkaren: växel bara i skrivbordsappen, av som standard', () => {
+    render(<LiveTvSettingsSection />)
+    expect(screen.queryByTestId('lt-audio-passthrough')).toBeNull()
+    cleanup()
+    __setDesktopTauriEnvForTests(true)
+    try {
+      render(<LiveTvSettingsSection />)
+      const toggle = within(screen.getByTestId('lt-audio-passthrough')).getByRole('switch', { name: 'Surround to receiver' })
+      expect(toggle).toHaveAttribute('aria-checked', 'false')
+      fireEvent.click(toggle)
+      expect(getTvSettings().audioPassthrough).toBe(true)
+    } finally {
+      __setDesktopTauriEnvForTests(false)
+    }
   })
   it('Senaste kanaler: fyra val på skrivbordskortet, 20 förvalt (2026-12-13)', () => {
     render(<LiveTvSettingsSection />)
