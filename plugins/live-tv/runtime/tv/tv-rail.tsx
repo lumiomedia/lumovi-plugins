@@ -60,6 +60,9 @@ const RAIL_ITEM_NARROW = 48
 
 export { RAIL_ITEM_NARROW, RAIL_ITEM_WIDE, RAIL_W_DESKTOP, RAIL_W_NARROW, RAIL_W_TV }
 
+/** Ramens id hos värden (samma som LIVE_TV_FRAME_ID i vod-home.ts; inget import hit, rälsen ska inte dra in VOD-hemmet). */
+const MUSIC_FRAME_ID = 'live-tv'
+
 export type RailKey = 'back' | 'search' | 'home' | 'hub' | 'guide' | 'sport' | 'library' | 'multi' | 'favs' | 'music' | 'recordings' | 'settings'
 
 /** Musik-pluginet (com.lumio.music) — railposten finns bara när det är laddat. */
@@ -70,10 +73,13 @@ export const MUSIC_PLUGIN_ID = 'com.lumio.music'
  * (skalet, bibliotekets ram) skickar målet till värdens `onNavigate`, som slår
  * upp sid-id:t globalt.
  */
-export function externalRailTarget(key: RailKey): { pageId: string; params?: Record<string, string> } | null {
-  // `from`: målsidans Bakåt på TV går tillbaka hit i stället för till appens
-  // startsida (musiksidan läser den).
-  return key === 'music' ? { pageId: 'music', params: { from: 'live-tv-browse' } } : null
+export function externalRailTarget(key: RailKey, origin: 'shell' | 'frame' = 'shell'): { pageId: string; params?: Record<string, string> } | null {
+  if (key !== 'music') return null
+  // `frame`: värden ritar samma räls runt målsidan och döljer sin egen meny
+  // (Jerry 2026-12-13: i Live TV och Musik är rälsen menyn, aldrig menypillret).
+  // `from`: bara ur Live TV:s eget skal — målsidans Bakåt går då tillbaka in
+  // hit. Ur ramen runt hemmet går Bakåt hem (värdens bläddringsbakåt).
+  return { pageId: 'music', params: { ...(origin === 'shell' ? { from: 'live-tv-browse' } : {}), frame: MUSIC_FRAME_ID } }
 }
 
 export interface TvRailProps {

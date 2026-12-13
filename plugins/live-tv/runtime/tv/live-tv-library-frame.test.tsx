@@ -31,6 +31,34 @@ describe('LiveTvLibraryFrame', () => {
     fireEvent.click(getByTestId('rail-guide'))
     expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'live-tv-browse', params: { view: 'guide' } })
   })
+  describe('ramen runt musiksidan (värden skickar activePageId)', () => {
+    afterEach(() => { delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence })
+    const around = () => {
+      announcePlugin('com.lumio.music')
+      const props = { ...base, platform: 'tv' as const, onNavigate: vi.fn(), onExit: vi.fn(), activePageId: 'music' }
+      return { props, ...render(<LiveTvLibraryFrame {...props} />) }
+    }
+    it('Musik är den markerade posten, inte Hem', () => {
+      const { getByTestId } = around()
+      expect(getByTestId('rail-music').hasAttribute('data-current')).toBe(true)
+      expect(getByTestId('rail-home').hasAttribute('data-current')).toBe(false)
+    })
+    it('Hem och Tillbaka lämnar musiksidan', () => {
+      const { getByTestId, props } = around()
+      fireEvent.click(getByTestId('rail-home'))
+      expect(props.onExit).toHaveBeenCalledTimes(1)
+      fireEvent.click(getByTestId('rail-back'))
+      expect(props.onExit).toHaveBeenCalledTimes(2)
+      expect(props.onNavigate).not.toHaveBeenCalled()
+    })
+    it('Musik en gång till gör ingenting; andra poster går in i Live TV', () => {
+      const { getByTestId, props } = around()
+      fireEvent.click(getByTestId('rail-music'))
+      expect(props.onNavigate).not.toHaveBeenCalled()
+      fireEvent.click(getByTestId('rail-guide'))
+      expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'live-tv-browse', params: { view: 'guide' } })
+    })
+  })
   it('Tillbaka lämnar biblioteksvyn', () => {
     const props = { ...base, platform: 'desktop' as const, onExit: vi.fn() }
     const { getByTestId } = render(<LiveTvLibraryFrame {...props} />)
@@ -331,7 +359,7 @@ describe('Musik från VOD-ramen', () => {
     fireEvent.click(getByTestId('tab-more'))
     await findByTestId('more-sheet')
     fireEvent.click(getByText('Music'))
-    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse' } })
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { frame: 'live-tv' } })
   })
   it('telefon: utan pluginet finns ingen Musik i Mer-arket', async () => {
     const props = { ...base, platform: 'phone' as const, onNavigate: vi.fn() }
@@ -346,6 +374,6 @@ describe('Musik från VOD-ramen', () => {
     const { getByTestId } = render(<LiveTvLibraryFrame {...props} />)
     fireEvent.click(getByTestId('rail-music'))
     // `from`: musiksidans Bakåt på TV leder tillbaka hit, inte till startsidan.
-    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse' } })
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { frame: 'live-tv' } })
   })
 })
