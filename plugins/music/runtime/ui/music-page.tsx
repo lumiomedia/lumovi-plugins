@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
+import { requestBrowseBack, useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
 import { TV, TvFocusStyle } from '../../../_shared/tv-kit/tv-ui'
 import { usePhoneSurface } from '../../../_shared/tv-kit/hooks/usePhoneSurface'
 import type { Album, Playlist } from '../model'
@@ -19,12 +19,16 @@ type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
 
-export function MusicPage({ params }: BrowsePageProps) {
+export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const isTv = useTvMode()
   const phone = usePhoneSurface(rootRef) && !isTv
   const platform: Platform = isTv ? 'tv' : phone ? 'phone' : 'desktop'
-  const { pushLayer } = useLayers(rootRef)
+  // TV: Bakåt på hemvyn lämnar sidan — tillbaka till sidan man kom ifrån
+  // (`from`, t.ex. Live TV:s räls), annars till appens startsida.
+  const from = params?.from
+  const leave = () => { if (from) onNavigate({ pageId: from }); else requestBrowseBack() }
+  const { pushLayer } = useLayers(rootRef, isTv ? leave : undefined)
   // Undersidor som en stack: varje öppnad sida är ett lager, så Bakåt går ett steg.
   const [stack, setStack] = useState<Sub[]>([])
   const top = stack[stack.length - 1]

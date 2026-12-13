@@ -6,11 +6,19 @@ const HOST_OPEN_MENU_EVENT = 'lumio-tv-open-menu'
 
 /**
  * Musiksidans lagerstack: Bakåt stänger översta lagret (ark → kö → Spelas nu →
- * undersida). Utan lager rörs inte tangenten — då är det värdens Bakåt, som
- * lämnar sidan.
+ * undersida). Utan lager rörs inte tangenten utanför TV — då är det värdens
+ * Bakåt, som lämnar sidan.
+ *
+ * PÅ TV LÄMNAR BAKÅT SIDAN SJÄLV (`onRootBack`). Värdens fokusmotor flyttar
+ * annars fokus till sidomenyn, och Android-bryggan ber om menyn
+ * (`lumio-tv-open-menu`) när den inte ser en öppen yta — Bakåt öppnade alltså
+ * sidomenyn i stället för att gå tillbaka dit man kom ifrån (Jerry 2026-12-13).
+ * Regeln: Bakåt backar hela vägen; sidomenyn hör till vänsterpilen vid kanten.
  */
-export function useLayers(rootRef: { current: HTMLElement | null }) {
+export function useLayers(rootRef: { current: HTMLElement | null }, onRootBack?: () => void) {
   const layers = useRef<Array<() => void>>([])
+  const rootBack = useRef(onRootBack)
+  rootBack.current = onRootBack
 
   const pushLayer = useCallback((close: () => void) => {
     layers.current.push(close)
@@ -30,17 +38,17 @@ export function useLayers(rootRef: { current: HTMLElement | null }) {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && event.key === 'Backspace') return
       // Värdens egna paneler (glasmenyn, tangentbordet) stänger sig själva.
       if (target?.closest?.('[data-panel-root]') && !rootRef.current?.contains(target)) return
-      if (layers.current.length === 0) return
+      if (layers.current.length === 0 && !rootBack.current) return
       event.preventDefault()
       event.stopPropagation()
-      closeTop()
+      if (!closeTop()) rootBack.current?.()
     }
     const onOpenMenu = (event: Event) => {
-      if (layers.current.length === 0) return
+      if (layers.current.length === 0 && !rootBack.current) return
       const root = rootRef.current
       if (!root || !root.isConnected) return
       event.stopImmediatePropagation()
-      closeTop()
+      if (!closeTop()) rootBack.current?.()
     }
     window.addEventListener('keydown', onKey, true)
     window.addEventListener(HOST_OPEN_MENU_EVENT, onOpenMenu, true)

@@ -331,7 +331,7 @@ describe('Musik från VOD-ramen', () => {
     fireEvent.click(getByTestId('tab-more'))
     await findByTestId('more-sheet')
     fireEvent.click(getByText('Music'))
-    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse' } })
   })
   it('telefon: utan pluginet finns ingen Musik i Mer-arket', async () => {
     const props = { ...base, platform: 'phone' as const, onNavigate: vi.fn() }
@@ -345,6 +345,7 @@ describe('Musik från VOD-ramen', () => {
     const props = { ...base, platform: 'desktop' as const, onNavigate: vi.fn() }
     const { getByTestId } = render(<LiveTvLibraryFrame {...props} />)
     fireEvent.click(getByTestId('rail-music'))
-    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music' })
+    // `from`: musiksidans Bakåt på TV leder tillbaka hit, inte till startsidan.
+    expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse' } })
   })
 })

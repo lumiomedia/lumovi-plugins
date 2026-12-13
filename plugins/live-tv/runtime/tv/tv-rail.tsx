@@ -63,8 +63,10 @@ export const MUSIC_PLUGIN_ID = 'com.lumio.music'
  * (skalet, bibliotekets ram) skickar målet till värdens `onNavigate`, som slår
  * upp sid-id:t globalt.
  */
-export function externalRailTarget(key: RailKey): { pageId: string } | null {
-  return key === 'music' ? { pageId: 'music' } : null
+export function externalRailTarget(key: RailKey): { pageId: string; params?: Record<string, string> } | null {
+  // `from`: målsidans Bakåt på TV går tillbaka hit i stället för till appens
+  // startsida (musiksidan läser den).
+  return key === 'music' ? { pageId: 'music', params: { from: 'live-tv-browse' } } : null
 }
 
 export interface TvRailProps {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, __setTvModeForTests, BROWSE_BACK_EVENT } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, _resetPlayerForTest } from '../../player/engine'
 import { track } from './fake-client'
@@ -15,7 +15,7 @@ beforeEach(() => {
   saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
   _setClientFactoryForTest(() => fakeClient())
 })
-afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest(); __setTvModeForTests(false) })
 
 describe('MusicPage', () => {
   it('opens an album and Back returns home', async () => {
@@ -35,6 +35,51 @@ describe('MusicPage', () => {
     const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     window.dispatchEvent(ev)
     expect(ev.defaultPrevented).toBe(false)
+  })
+
+  describe('Back on the home view on TV leaves the page (never the side menu)', () => {
+    const backs = vi.fn()
+    beforeEach(() => { backs.mockClear(); __setTvModeForTests(true); window.addEventListener(BROWSE_BACK_EVENT, backs) })
+    afterEach(() => window.removeEventListener(BROWSE_BACK_EVENT, backs))
+
+    it('the Back key asks the host to go back and is not passed on', async () => {
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      window.dispatchEvent(ev)
+      expect(ev.defaultPrevented).toBe(true)
+      expect(backs).toHaveBeenCalledTimes(1)
+    })
+
+    it("the Android remote's Back (the host asking for its menu) goes back instead of opening the menu", async () => {
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      const hostMenu = vi.fn()
+      window.addEventListener('lumio-tv-open-menu', hostMenu)
+      window.dispatchEvent(new CustomEvent('lumio-tv-open-menu'))
+      window.removeEventListener('lumio-tv-open-menu', hostMenu)
+      expect(hostMenu).not.toHaveBeenCalled()
+      expect(backs).toHaveBeenCalledTimes(1)
+    })
+
+    it('with an album open, Back closes the album first and stays on the page', async () => {
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-album-a1'))
+      await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      expect(backs).not.toHaveBeenCalled()
+    })
+
+    it('opened from Live TV, Back returns to Live TV', async () => {
+      const onNavigate = vi.fn()
+      render(<MusicPage {...props} onNavigate={onNavigate} params={{ from: 'live-tv-browse' }} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      expect(onNavigate).toHaveBeenCalledWith({ pageId: 'live-tv-browse' })
+      expect(backs).not.toHaveBeenCalled()
+    })
   })
 
   it('marks its root for the shared focus styles', () => {
