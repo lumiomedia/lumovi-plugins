@@ -23,6 +23,7 @@
  */
 
 import { lookupChannels, type IndexChannel } from './index-client'
+import { profileSourcesParam } from './profile-sources'
 
 /**
  * Tak för memot. Favoriter + historik + synliga sökträffar är i praktiken
@@ -32,6 +33,18 @@ import { lookupChannels, type IndexChannel } from './index-client'
 const MAX_ENTRIES = 1000
 
 const memo = new Map<string, IndexChannel | null>()
+/**
+ * Urvalet (påslagna listor) memot fylldes under. Appen svarar bara ur de
+ * listorna, så ett annat urval gör både träffar och nej-svar opålitliga.
+ */
+let memoScope: string | null = null
+
+function syncScope(): void {
+  const scope = profileSourcesParam()
+  if (scope === memoScope) return
+  memo.clear()
+  memoScope = scope
+}
 
 function remember(key: string, value: IndexChannel | null): void {
   memo.set(key, value)
@@ -44,6 +57,7 @@ function remember(key: string, value: IndexChannel | null): void {
 
 /** Redan uppslagna nycklar, utan nätverk — för synkron rendering före svaret. */
 export function getResolvedChannels(keys: readonly string[]): Record<string, IndexChannel> {
+  syncScope()
   const out: Record<string, IndexChannel> = {}
   for (const key of keys) {
     const hit = memo.get(key)
@@ -57,6 +71,7 @@ export function getResolvedChannels(keys: readonly string[]): Record<string, Ind
  * känner till utelämnas.
  */
 export async function resolveChannelKeys(keys: readonly string[]): Promise<IndexChannel[]> {
+  syncScope()
   const wanted = [...new Set(keys.filter((key) => key.length > 0))]
   const missing = wanted.filter((key) => !memo.has(key))
   if (missing.length > 0) {
@@ -74,4 +89,5 @@ export function clearResolvedChannels(): void {
 
 export function __resetChannelResolverForTests(): void {
   memo.clear()
+  memoScope = null
 }

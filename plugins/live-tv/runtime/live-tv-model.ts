@@ -26,6 +26,7 @@ import {
   type IndexChannel,
 } from './index-client'
 import { clearResolvedChannels, getResolvedChannels, resolveChannelKeys } from './channel-resolver'
+import { profileIndexSources } from './profile-sources'
 import { migrateStorageV2 } from './storage-v2-migration'
 import { getChannelHistory, getChannelWatchCounts, onChannelHistoryChanged, type ChannelHistoryEntry } from './channel-history'
 import { sortChannels } from './channel-sort'
@@ -635,6 +636,15 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   const [reloadToken, setReloadToken] = useState(0)
   /** Kanaler utanför den laddade uppsättningen (favoriter/historik i andra källor). */
   const [extras, setExtras] = useState<Record<string, IndexChannel>>({})
+  // Påslagna källor. Uppslaget svarar bara ur dem, så när en lista stängs av
+  // (eller slås på) är de extra kanalerna inaktuella: kasta och slå upp igen.
+  const scopeSig = useMemo(() => profileIndexSources(lists).join(','), [lists])
+  const scopeRef = useRef(scopeSig)
+  useEffect(() => {
+    if (scopeRef.current === scopeSig) return
+    scopeRef.current = scopeSig
+    setExtras({})
+  }, [scopeSig])
 
   useEffect(() => {
     let live = true
@@ -817,7 +827,7 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinnedId, historyId, loadedKeys, channelsLoading, overrides])
+  }, [pinnedId, historyId, loadedKeys, channelsLoading, overrides, scopeSig])
 
   // ---- EPG ur appen -------------------------------------------------------
 

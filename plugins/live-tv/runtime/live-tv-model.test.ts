@@ -141,6 +141,19 @@ describe('useLiveTvModel: kanaler ur indexet', () => {
     expect(lookupChannels).toHaveBeenCalledWith(['C::http://x/C'])
   })
 
+  it('en favorit ur en lista som stängs av försvinner ur favoriterna', async () => {
+    // C hör till l2. Appen svarar bara ur påslagna listor, så när l2 stängs
+    // av får uppslaget inget — och den redan uppslagna C ska inte hänga kvar.
+    vi.mocked(lookupChannels).mockResolvedValue([C])
+    writePluginJson(LIVE_TV_PLUGIN_ID, ACTIVE_PLAYLIST_KEY, 'l1')
+    const { result } = renderHook(() => useLiveTvModel())
+    await waitFor(() => expect(result.current.favouriteChannels.map((c) => c.name)).toEqual(['C', 'A']))
+
+    vi.mocked(lookupChannels).mockResolvedValue([])
+    await act(async () => setLiveTvListDisabled('l2', true))
+    await waitFor(() => expect(result.current.favouriteChannels.map((c) => c.name)).toEqual(['A']))
+  })
+
   it('en favorit ur en ANNAN lista vars switch är av visas utan reserven, trots TV-skopningen', async () => {
     // C hör till l2/s2 (se `loadAllChannels`-mocken ovan). Aktiv spellista är
     // l1/s1 — precis den TV-skopning som gör C till en "extra" via

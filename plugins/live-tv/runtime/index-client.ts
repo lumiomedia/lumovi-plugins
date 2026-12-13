@@ -165,8 +165,11 @@ export async function loadAllChannels(
 /** Chunks into batches of 200 keys per request (favourites, history, reminders). */
 export async function lookupChannels(keys: string[]): Promise<IndexChannel[]> {
   const results: IndexChannel[] = []
+  // Bara profilens påslagna listor: en avstängd spellista ska inte ge
+  // tillbaka sina favoriter eller sin historik. Äldre appar ignorerar fältet.
+  const sources = profileSourcesParam()
   for (const group of chunk(keys, LOOKUP_CHUNK_SIZE)) {
-    const data = await postJson<{ items?: IndexChannel[] }>('/api/live-tv/lookup', { keys: group })
+    const data = await postJson<{ items?: IndexChannel[] }>('/api/live-tv/lookup', { keys: group, sources })
     results.push(...(data.items ?? []))
   }
   return results

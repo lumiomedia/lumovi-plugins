@@ -131,6 +131,16 @@ describe('lookupChannels', () => {
     expect(items).toEqual([channel('k0'), channel('k200')])
   })
 
+  it('scopes the lookup to the profile\'s enabled lists', async () => {
+    // En avstängd spellista ska inte ge tillbaka sina favoriter/historik.
+    // Testmiljön har inga listor, så urvalet skickas tomt — inte utelämnat.
+    const fetchMock = mockFetch()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ items: [] }))
+    await lookupChannels(['k0'])
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+    expect(body.sources).toBe('')
+  })
+
   it('makes no request for an empty key list', async () => {
     const fetchMock = mockFetch()
     const items = await lookupChannels([])
