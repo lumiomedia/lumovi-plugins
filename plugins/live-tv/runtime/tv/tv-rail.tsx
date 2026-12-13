@@ -244,12 +244,9 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
         onFocus={overlay ? () => setOpen(true) : undefined}
         style={{ width: dp(railWidth), flexShrink: 0, borderRight: `1px solid ${TV.line}`, background: railBg, transition: overlay ? 'background 600ms ease, transform 220ms ease, box-shadow 220ms ease' : 'background 600ms ease', padding: `${belowTitleBar(dp(narrow ? 16 : 36))} 0 ${dp(narrow ? 16 : 32)}px`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(narrow ? 8 : 8), ...(overlay ? { backgroundColor: 'var(--lt-bg, #0d0e12)', position: 'absolute', left: 0, top: 0, bottom: 0, zIndex: 45, transform: open ? 'none' : 'translateX(-100%)', boxShadow: open ? '12px 0 40px rgba(0,0,0,0.55)' : 'none' } : null) }}
       >
-        {/* Märket är ren dekor och det enda "etiketten" raden har. På en smal
-            yta går den bort tillsammans med luften ovanför — posterna ska nå
-            ner i skärmen, inte trängas under en logotyp. */}
-        {narrow || tvBig ? null : (
-          <div data-live-tv-rail-badge="" aria-hidden="true" style={{ width: dp(44), height: dp(44), borderRadius: dp(12), background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: dp(22), marginBottom: dp(24) }}>L</div>
-        )}
+        {/* Ingen L-bricka överst längre, inte heller på skrivbordet: den var
+            ren dekor, och platsen behövs för posterna (Musik m.fl.) — Jerry
+            2026-12-13. */}
         {/* Bakåt-pilen i ikonraden lämnar Live TV DIREKT (Jerry 2026-09-17) —
             inte ett steg i taget genom lager/vy/hubb som tangenten gör.
             Även på TV (Jerry 2026-09-28): fjärrens Bakåt finns, men många
