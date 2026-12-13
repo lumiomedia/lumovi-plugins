@@ -64,6 +64,16 @@ describe('surround till förstärkaren (2026-12-13)', () => {
     expect(prop).toBeGreaterThanOrEqual(0)
     expect(open).toBeGreaterThan(prop)
   })
+  it('fast kvalitet Lägsta: hls-bitrate=min sätts i ett eget anrop före öppningen', async () => {
+    setTvSettings({ streamQuality: 'lowest' })
+    render(<LiveTvPlayer channel={channel} onClose={() => {}} />)
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    const prop = surfaceCalls.indexOf('mpv:prop:hls-bitrate=min')
+    const open = surfaceCalls.findIndex((c) => c.startsWith('mpv:open:'))
+    expect(prop).toBeGreaterThanOrEqual(0)
+    expect(open).toBeGreaterThan(prop)
+    setTvSettings({ streamQuality: 'auto' })
+  })
   it('värdet följer med i själva öppningen: mpv finns inte före första öppningen', async () => {
     setTvSettings({ audioPassthrough: true })
     render(<LiveTvPlayer channel={channel} onClose={() => {}} />)

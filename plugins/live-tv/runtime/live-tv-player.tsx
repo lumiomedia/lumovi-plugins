@@ -468,8 +468,10 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
       // `audioSpdif` sätts i själva öppningsjobbet och gäller också sessionens
       // första kanal. Äldre värdar ignorerar fältet.
       const audioSpdif = audioSpdifValue(getTvSettings().audioPassthrough)
+      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdif }]).catch(() => {})
       // Fast kvalitet (stream-quality.ts): mpv väljer HLS-variant vid öppning.
-      await mpvSetPropertyStrings([{ name: 'audio-spdif', value: audioSpdif }, { name: 'hls-bitrate', value: mpvHlsBitrate(getTvSettings().streamQuality) }]).catch(() => {})
+      // Eget anrop: ett avvisat värde här ska inte ta passthrough med sig.
+      await mpvSetPropertyStrings([{ name: 'hls-bitrate', value: mpvHlsBitrate(getTvSettings().streamQuality) }]).catch(() => {})
       return openMpvPlayer({
         url: target,
         audioSpdif,
