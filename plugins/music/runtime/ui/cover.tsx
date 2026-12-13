@@ -4,6 +4,29 @@ import { clientFor, listSources } from '../sources/source-store'
 
 export type Platform = 'tv' | 'desktop' | 'phone'
 
+/**
+ * Ett mått per yta. TV-värdet följer Live TV:s godkända TV-skala
+ * (live-tv/runtime/tv/tv-type-scale.ts, Mi Box 2026-10-31): radtext 23,
+ * knappar 21 på 56 höjd, mindre text 19, ledtext 22, rader 72.
+ */
+export function tvSize(platform: Platform, phone: number, desktop: number, tv: number): number {
+  return platform === 'phone' ? phone : platform === 'tv' ? tv : desktop
+}
+
+/**
+ * En centrerad vy på TV lyfts så att den står mitt på SKÄRMEN, inte mitt i
+ * värdens sidlåda: lådan börjar 136 px under överkanten (under menyknappen)
+ * och slutar 16 px ovanför nederkanten, alltså 60 px för lågt.
+ */
+export function centredOnScreen(platform: Platform): { position?: 'relative'; top?: number } {
+  return platform === 'tv' ? { position: 'relative', top: -60 } : {}
+}
+
+/** Sidans luft utanför telefonen. TV: 48 i sidled, i linje med menyknappen. */
+export function pagePad(platform: Platform): string {
+  return platform === 'tv' ? '32px 48px 40px' : '32px 40px 40px'
+}
+
 /** m:ss, eller "–:–" när längden saknas. */
 export function formatDuration(sec?: number): string {
   if (sec === undefined || !Number.isFinite(sec) || sec < 0) return '–:–'

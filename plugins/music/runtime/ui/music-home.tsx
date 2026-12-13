@@ -4,7 +4,8 @@ import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer } from '../player/engine'
 import { clientFor, listSources, useSources } from '../sources/source-store'
-import { Cover, type Platform } from './cover'
+import { useTvMode } from '@/lib/plugin-sdk'
+import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
 import { useAsync } from './use-async'
@@ -77,12 +78,15 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
 
   if (sources.length === 0) {
     return (
-      <div style={{ padding: phone ? 16 : 40 }}>
+      <div style={phone ? { padding: 16 } : { padding: pagePad(platform), flex: '1 0 auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         <HomeTop title={mt('music')} phone={phone} topRight={topRight} />
-        <div style={{ ...cardStyle, padding: phone ? 20 : 36, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt('emptyTitle')}</div>
-          <div style={{ fontSize: phone ? 15 : 18, color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
-          <PillButton accent testId="music-empty-sources" init onPress={openSources}>{mt('sources')}</PillButton>
+        {/* Mitt på sidan, inte uppe i hörnet (Jerry 2026-12-13). */}
+        <div data-testid="music-empty-card" style={phone
+          ? { ...cardStyle, padding: 20, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }
+          : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform) }}>
+          <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
+          <div style={{ fontSize: tvSize(platform, 15, 18, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
+          <PillButton accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
         </div>
       </div>
     )
@@ -92,7 +96,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
   const failed = home.error ?? data?.failed ?? null
 
   return (
-    <div style={{ padding: phone ? '0 16px 24px' : '32px 40px 40px', display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
+    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
       <HomeTop title={mt('music')} phone={phone} topRight={topRight}>
         <input
           data-testid="music-search"
@@ -187,12 +191,14 @@ function HomeTop({ title, phone, topRight, children }: { title: string; phone: b
 }
 
 export function PillButton({ children, onPress, accent = false, testId, init = false, style }: { children: ReactNode; onPress(): void; accent?: boolean; testId?: string; init?: boolean; style?: CSSProperties }) {
+  // TV: Live TV:s knappmått (56 hög, 21 px text, 26 i sidled).
+  const tv = useTvMode()
   return (
     <div
       {...station(onPress, undefined, { ...(testId ? { 'data-testid': testId } : {}), ...(init ? { 'data-init': '' } : {}) })}
       style={{
-        minHeight: 52, padding: '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: 18, fontWeight: 600, cursor: 'pointer',
+        minHeight: tv ? 56 : 52, padding: tv ? '8px 26px' : '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: tv ? 21 : 18, fontWeight: 600, cursor: 'pointer',
         border: `1px solid ${accent ? 'transparent' : TV.lineCard}`, textAlign: 'center', lineHeight: 1.2, ...style,
       }}
     >

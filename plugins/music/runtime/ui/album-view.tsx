@@ -6,7 +6,7 @@ import type { Album, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
-import { Cover, formatDuration, type Platform } from './cover'
+import { Cover, formatDuration, pagePad, type Platform } from './cover'
 import { errorKey } from './errors'
 import { Equalizer } from './music-styles'
 import { PillButton } from './music-home'
@@ -81,7 +81,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer }: AlbumView
   const GlassMenu = getTvGlassMenu()
 
   return (
-    <div style={{ padding: phone ? '12px 16px 24px' : '32px 40px 40px', display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
+    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32 }}>
       <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
         <Cover sourceId={head.sourceId} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>

@@ -90,7 +90,10 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       data-music-root=""
       data-live-tv-tv-root=""
       data-lt-phone={phone ? '1' : undefined}
-      style={{ minHeight: '100%', background: TV.bg, color: TV.text, fontFamily: TV.font, position: 'relative' }}
+      // Ingen egen bakgrund: appens sida syns igenom, så det inte blir en skarv
+      // under menyknappen. Flexkolumn: en vy med `margin: auto` hamnar mitt på
+      // sidan, och faller tillbaka till toppen när den är högre än sidan.
+      style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative' }}
     >
       <TvFocusStyle />
       <MusicStyles />
