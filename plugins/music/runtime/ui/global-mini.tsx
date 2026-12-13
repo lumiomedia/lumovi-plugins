@@ -7,6 +7,7 @@ import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 import { MUSIC_PAGE_ID } from '../ids'
 import { musicPlayer, usePlayerField } from '../player/engine'
+import { CornerSign, useCornerSlot } from './corner-sign'
 import { Cover } from './cover'
 import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer } from './mini-player'
 import { useMusicPageOpen } from './page-presence'
@@ -22,9 +23,10 @@ const PHONE_PLACEMENT_CSS = '[data-music-global-mini-phone]{bottom:calc(8px + va
  * - skrivbord: pillen nere till höger, med knappar;
  * - telefon: kortet ovanför Live TV:s flikrad när den syns
  *   (`--lumio-phone-tab-bar`), annars ovanför skärmkanten;
- * - TV: en tyst skylt utan fokusstopp. Fjärrens fokus är geometriskt — ett
- *   fast element i hörnet hade dykt upp som mål från varje sida. Spela/pausa
- *   tar medietangenterna, resten finns på musiksidan (räls och meny).
+ * - TV: skylten på klockans plats (corner-sign.tsx) där sidan har en klocka —
+ *   ▴ till toppmenyn, ▸ förbi sista posten. På sidor utan klocka en tyst skylt
+ *   utan fokusstopp nere till höger: fjärrens fokus är geometriskt, och ett
+ *   fast element i hörnet hade dykt upp som mål från varje sida.
  * Döljs medan musiksidan är öppen (den har sin egen) och medan en video spelar.
  *
  * Avmonteras den har pluginet stängts av: då tystnar musiken och kön töms.
@@ -40,10 +42,13 @@ export function GlobalMiniPlayer() {
   const pageOpen = useMusicPageOpen()
   const videoOpen = useVideoOpen()
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
-  if (!hasCurrent || pageOpen || videoOpen || typeof document === 'undefined') return null
+  const shown = hasCurrent && !pageOpen && !videoOpen
+  // TV: sidor med klocka lånar ut hörnet uppe till höger; skylten bor där.
+  const cornerSlot = useCornerSlot(isTv && shown)
+  if (!shown || typeof document === 'undefined') return null
   const open = () => requestOpenBrowsePage({ pageId: MUSIC_PAGE_ID, params: { np: '1' } })
 
-  if (isTv) return createPortal(<TvIndicator />, document.body)
+  if (isTv) return cornerSlot ? <CornerSign slot={cornerSlot} /> : createPortal(<TvIndicator />, document.body)
   if (phone) {
     return createPortal(
       <div data-testid="music-global-mini" data-music-global-mini-phone="" style={{ position: 'fixed', left: 8, right: 8, zIndex: 60, color: TV.text, fontFamily: TV.font }}>

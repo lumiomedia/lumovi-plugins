@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
+import { useMusicText } from '../music-strings'
+import { musicPlayer, usePlayerField } from '../player/engine'
+import { SkipIcon } from './mini-player'
+
+/** Värdens plats uppe till höger på TV (klockans hörn); klockan viker medan den är upptagen. */
+export const CORNER_SLOT_SELECTOR = '[data-tv-corner-slot]'
+/** Så länge står knapparna kvar efter att fokus lämnat dem ("ca 3–5 s", Jerry 2026-12-14). */
+export const CORNER_SIGN_REST_MS = 4000
+/** ▾ leder dit toppmenyns poster leder: herons knappar, annars stationen ▴ kom ifrån. */
+const DOWN_SELECTOR = '[data-zone="hero-buttons"] [data-f], [data-qm-return]'
+
+/*
+  Fokus är en ljus glasplatta utan ram (Jerry: "ta bort border, kanske ha glass
+  som bakgrund"). Värdens fokusring är en global regel på `[data-fcur]`, så
+  reglerna här måste vara `!important` för att ersätta den.
+*/
+const SIGN_CSS = [
+  '[data-music-corner] [data-f]{outline:none;transition:background .15s}',
+  '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible{background:rgba(255,255,255,0.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 6px 20px rgba(0,0,0,0.35) !important;outline:none !important;border:0 !important}',
+].join('')
+
+/**
+ * Platsen i hörnet, om sidan har en. Appen muterar DOM oavbrutet medan bilder
+ * laddas, så läsningen är strypt och tittar bara på barnlistor.
+ */
+export function useCornerSlot(enabled: boolean): HTMLElement | null {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!enabled || typeof document === 'undefined') { setSlot(null); return }
+    const read = () => {
+      const all = document.querySelectorAll<HTMLElement>(CORNER_SLOT_SELECTOR)
+      setSlot(all.length ? all[all.length - 1] : null)
+    }
+    read()
+    if (typeof MutationObserver === 'undefined') return
+    let wait = 0
+    const observer = new MutationObserver(() => {
+      if (wait) return
+      wait = window.setTimeout(() => { wait = 0; read() }, 200)
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => { if (wait) window.clearTimeout(wait); observer.disconnect() }
+  }, [enabled])
+  return slot
+}
+
+/**
+ * SKYLTEN PÅ KLOCKANS PLATS (TV, Jerry på Mi Box 2026-12-14).
+ *
+ * Låt och artist i klockans stil — högerställd vit text utan bakgrund och utan
+ * omslag — med en tunn tidslinje under. Skylten är ETT fjärrstopp: ▴ till
+ * toppmenyn, ▸ förbi sista posten. OK byter texten på plats mot föregående /
+ * paus / nästa med fokus på paus. Föregående och nästa byter direkt tillbaka
+ * till texten så att den nya låten syns; efter paus står knapparna kvar tills
+ * fokus lämnat dem i några sekunder.
+ *
+ * Skylten står kvar medan musiken är pausad (annars gick den inte att starta
+ * igen härifrån) och försvinner när kön stängs.
+ */
+export function CornerSign({ slot }: { slot: HTMLElement }) {
+  const { mt } = useMusicText()
+  const t = usePlayerField((p) => p.queue.current)
+  const playing = usePlayerField((p) => p.playing)
+  const [controls, setControls] = useState(false)
+  const textRef = useRef<HTMLDivElement | null>(null)
+  const toggleRef = useRef<HTMLDivElement | null>(null)
+  const restTimer = useRef(0)
+  /** Fokus flyttas bara när bytet kom från ett tryck här, aldrig när vilotiden gick ut. */
+  const focusNext = useRef<'toggle' | 'text' | null>(null)
+
+  const clearRest = () => { if (restTimer.current) { window.clearTimeout(restTimer.current); restTimer.current = 0 } }
+  useEffect(() => clearRest, [])
+  useEffect(() => {
+    const want = focusNext.current
+    focusNext.current = null
+    if (want === 'toggle') toggleRef.current?.focus({ preventScroll: true })
+    else if (want === 'text') textRef.current?.focus({ preventScroll: true })
+  }, [controls])
+
+  if (!t) return null
+  const openControls = () => { clearRest(); focusNext.current = 'toggle'; setControls(true) }
+  const step = (dir: 'prev' | 'next') => {
+    clearRest()
+    if (dir === 'next') musicPlayer.next(); else musicPlayer.prev()
+    focusNext.current = 'text'
+    setControls(false)
+  }
+  const onBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!controls) return
+    const to = e.relatedTarget as Node | null
+    if (to && e.currentTarget.contains(to)) return
+    clearRest()
+    restTimer.current = window.setTimeout(() => { restTimer.current = 0; setControls(false) }, CORNER_SIGN_REST_MS)
+  }
+  const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
+
+  return createPortal(
+    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest}
+      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
+      <style>{SIGN_CSS}</style>
+      {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
+      <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
+        <div ref={textRef} {...station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })}
+          style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: 230, maxWidth: 340, boxSizing: 'border-box', cursor: 'pointer' }}>
+          <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+          <div style={{ fontSize: 19, lineHeight: 1.2, marginTop: 5, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
+        </div>
+        {controls ? null : <ProgressLine />}
+      </div>
+      {controls ? (
+        <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
+          <div {...station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="prev" size={24} /></div>
+          <div ref={toggleRef} {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}>
+            {playing ? <Icons.Pause size={24} /> : <Icons.Play size={24} />}
+          </div>
+          <div {...station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="next" size={24} /></div>
+        </div>
+      ) : null}
+    </div>,
+    slot,
+  )
+}
+
+/** Egen komponent: tiden tickar flera gånger i sekunden och ska inte rita om texten. */
+function ProgressLine() {
+  const positionSec = usePlayerField((p) => p.positionSec)
+  const durationSec = usePlayerField((p) => p.durationSec || p.queue.current?.durationSec || 0)
+  const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
+  return (
+    <div data-testid="music-corner-progress" style={{ margin: '4px 0 0 14px', height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+      <div style={{ height: '100%', width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
+    </div>
+  )
+}

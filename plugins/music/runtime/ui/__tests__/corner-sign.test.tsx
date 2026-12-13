@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { musicPlayer, _resetPlayerForTest, getPlayerSnapshot } from '../../player/engine'
+import { GlobalMiniPlayer } from '../global-mini'
+import { CORNER_SIGN_REST_MS } from '../corner-sign'
+import { fakeClient, track } from './fake-client'
+import { useFakeAudio } from './player-fixture'
+
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+let slot: HTMLElement
+
+/**
+ * Skylten på klockans plats (Jerry på Mi Box 2026-12-14): låt och artist i
+ * klockans stil; OK byter texten mot föregående / paus / nästa.
+ */
+beforeEach(() => {
+  __resetScopedStorage()
+  __setTvModeForTests(true)
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+  _setClientFactoryForTest(() => fakeClient())
+  useFakeAudio()
+  slot = document.createElement('div')
+  slot.setAttribute('data-tv-corner-slot', '')
+  document.body.appendChild(slot)
+})
+afterEach(() => { vi.useRealTimers(); cleanup(); slot.remove(); __setTvModeForTests(false); _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+async function start() {
+  render(<GlobalMiniPlayer />)
+  musicPlayer.play([track('1'), track('2'), track('3')], 0)
+  await flush()
+}
+
+describe('the now-playing sign in the clock corner', () => {
+  it('takes the corner slot with song and artist, no cover, and the bottom indicator stays away', async () => {
+    await start()
+    const sign = screen.getByTestId('music-corner-sign')
+    expect(slot.contains(sign)).toBe(true)
+    expect(sign.textContent).toContain('Song 1')
+    expect(sign.querySelector('img')).toBeNull()
+    expect(screen.queryByTestId('music-global-mini')).toBeNull()
+    expect((screen.getByText('Song 1') as HTMLElement).style.fontSize).toBe('23px')
+    expect(screen.getByTestId('music-corner-progress')).toBeTruthy()
+  })
+
+  it('without a corner slot (pages with no clock) the quiet indicator is used as before', async () => {
+    slot.remove()
+    await start()
+    expect(screen.queryByTestId('music-corner-sign')).toBeNull()
+    expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+  })
+
+  it('the text is one remote stop that leads down to the hero and does not mirror into it', async () => {
+    await start()
+    const text = screen.getByTestId('music-corner-text')
+    expect(text.hasAttribute('data-f')).toBe(true)
+    expect(text.getAttribute('data-f-down')).toContain('[data-zone="hero-buttons"]')
+    expect(text.hasAttribute('data-tv-no-mirror')).toBe(true)
+    expect(text.closest('[aria-hidden="true"]')).toBeNull()
+  })
+
+  it('OK swaps the text for previous / pause / next with focus on pause, and hides the time line', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    expect(screen.getByTestId('music-corner-prev')).toBeTruthy()
+    expect(screen.getByTestId('music-corner-next')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByTestId('music-corner-toggle'))
+    expect(screen.queryByTestId('music-corner-progress')).toBeNull()
+    // Texten ligger kvar som breddmall men är inte längre ett fjärrstopp.
+    expect(screen.getByTestId('music-corner-text').closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('pause keeps the controls up and the sign stays while paused', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    fireEvent.click(screen.getByTestId('music-corner-toggle'))
+    await flush()
+    expect(getPlayerSnapshot().playing).toBe(false)
+    expect(screen.getByTestId('music-corner-toggle')).toBeTruthy()
+    expect(screen.getByTestId('music-corner-sign')).toBeTruthy()
+  })
+
+  it('next switches straight back to the text with the new song, focus on the text', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    fireEvent.click(screen.getByTestId('music-corner-next'))
+    await flush()
+    expect(screen.queryByTestId('music-corner-next')).toBeNull()
+    expect(screen.getByTestId('music-corner-sign').textContent).toContain('Song 2')
+    expect(document.activeElement).toBe(screen.getByTestId('music-corner-text'))
+  })
+
+  it('after focus leaves the controls the text returns a few seconds later, without pulling focus back', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    vi.useFakeTimers()
+    const elsewhere = document.createElement('button')
+    document.body.appendChild(elsewhere)
+    try {
+      act(() => { elsewhere.focus() })
+      act(() => { vi.advanceTimersByTime(CORNER_SIGN_REST_MS - 100) })
+      expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
+      act(() => { vi.advanceTimersByTime(200) })
+      expect(screen.queryByTestId('music-corner-toggle')).toBeNull()
+      expect(document.activeElement).toBe(elsewhere)
+    } finally { elsewhere.remove() }
+  })
+
+  it('coming back to the controls before the rest time is up keeps them', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    await flush()
+    vi.useFakeTimers()
+    const elsewhere = document.createElement('button')
+    document.body.appendChild(elsewhere)
+    try {
+      act(() => { elsewhere.focus() })
+      act(() => { vi.advanceTimersByTime(1000) })
+      act(() => { screen.getByTestId('music-corner-toggle').focus() })
+      act(() => { vi.advanceTimersByTime(CORNER_SIGN_REST_MS + 500) })
+      expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
+    } finally { elsewhere.remove() }
+  })
+
+  it('the sign leaves the corner when the queue is closed', async () => {
+    await start()
+    act(() => { musicPlayer.stop() })
+    await flush()
+    expect(slot.childElementCount).toBe(0)
+  })
+})
