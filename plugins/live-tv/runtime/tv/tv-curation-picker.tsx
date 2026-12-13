@@ -141,6 +141,8 @@ export function TvCurationPicker({ nav, list, mode, keyboard, onClose }: {
           <div data-testid="curation-skip" {...station(dismiss)} style={rowStyle}>{mode === 'after-import' ? tt('skip') : tt('cancel')}</div>
           <div {...station(() => setDraft((d) => ({ ...d, hidden: [] })))} style={rowStyle}>{tt('showAll')}</div>
           <div {...station(() => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name) })))} style={rowStyle}>{tt('hideAll')}</div>
+          {/* Invertera: dolda blir synliga och tvärtom (bara grupper utanför ihopslagningar). */}
+          <div data-testid="curation-invert" {...station(() => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name).filter((name) => !d.hidden.includes(name)) })))} style={rowStyle}>{tt('invertVisibility')}</div>
           <div
             data-testid="curation-merge-mode"
             {...station(() => { setMergeMode((m) => !m); setMarked(new Set()); setError(null) })}

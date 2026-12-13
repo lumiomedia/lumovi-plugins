@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { matchChannelGenre, sharedGenreIndex, type GenreIndex } from '../epg/channel-genres'
 import { useFeatureLocked } from '../supporter'
 import { channelKey, type M3uChannel } from '../live-tv-data'
-import { catchUpAcross, type CatchUpItem } from '../catch-up'
+import { catchUpAcross, channelSupportsCatchUp, type CatchUpItem } from '../catch-up'
 import { EPG_GENRES, type EpgGenre, type EpgProgramme, type NowNextLater } from '../epg/types'
 import { pickReplayChannels } from '../view-helpers'
 import { startOfLocalDay, type LiveTvModel } from '../live-tv-model'
 import { useSchedules } from '../hooks/useSchedules'
 import { groupCounts } from './group-chips'
-import { FAVS_GROUP } from './tv-guide-shared'
+import { CATCHUP_GROUP, FAVS_GROUP } from './tv-guide-shared'
 import { listIdOf, type HubRowPref } from './hub-rows'
 import { useTvSettings } from './tv-settings-store'
 import { matchTitle, type SportMatch } from '../sport/sport-model'
@@ -143,6 +143,7 @@ function chipScope(chip: string | null, favourites: readonly M3uChannel[]): (c: 
     const favKeys = new Set(favourites.map(channelKey))
     return (c) => favKeys.has(channelKey(c))
   }
+  if (chip === CATCHUP_GROUP) return channelSupportsCatchUp
   return (c) => c.group === chip
 }
 
@@ -361,7 +362,7 @@ function liveSportItems(input: XpInput): XpItem[] {
 function categoryRows(input: XpInput, onNow: XpItem[]): XpRow[] {
   const { channels, favourites, nowFor, chip } = input
   const limit = Math.max(XP_GRID_STEP, input.limit ?? XP_GRID_STEP)
-  const scoped = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : channels.filter((c) => c.group === chip)
+  const scoped = chip === XP_ALL ? channels : chip === FAVS_GROUP ? favourites : chip === CATCHUP_GROUP ? channels.filter(channelSupportsCatchUp) : channels.filter((c) => c.group === chip)
   const all = input.genre ? scoped.filter((c) => genreNow(input, c) === input.genre) : scoped
   const items: XpItem[] = all.slice(0, limit).map((c) => liveItem('grid', c, nowFor))
   if (all.length > limit) items.push({ kind: 'more', key: 'grid:more', count: all.length - limit })

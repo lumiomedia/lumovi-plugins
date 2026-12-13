@@ -5,7 +5,7 @@ import { channelKey, type M3uChannel } from '../live-tv-data'
 import type { LiveTvModel } from '../live-tv-model'
 import type { EpgRow } from '../epg-rows'
 import { useSchedules } from '../hooks/useSchedules'
-import { FAVS_GROUP } from './tv-guide-shared'
+import { CATCHUP_GROUP, FAVS_GROUP } from './tv-guide-shared'
 
 /**
  * Egen modul av samma skäl som `hub-data.ts` (Task 4): hade hooken bott i
@@ -63,6 +63,7 @@ export function useGridRows(model: LiveTvModel, group: string | null, visibleRow
    */
   const eligible = useMemo(() => {
     if (group === FAVS_GROUP) return model.favouriteChannels
+    if (group === CATCHUP_GROUP) return model.catchUpChannels ?? []
     if (group) return ordered.filter((channel) => channel.group === group)
     return ordered
   }, [ordered, group, model.favouriteChannels])

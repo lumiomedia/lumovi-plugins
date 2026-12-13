@@ -10,7 +10,7 @@ import { useTvText } from './tv-strings'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { getTvSettings, setGuideMode, setTvSettings, useGuideMode, type GuideMode } from './tv-settings-store'
 import { blockGeometry, nowLinePct, scheduleWindow, timeTicks } from './tv-schedule-window'
-import { ChannelCell, FAVS_GROUP, MORE_GROUPS, channelColumnStyle, filterByGroup, useDebouncedChannel, useGuideGroups } from './tv-guide-shared'
+import { CATCHUP_GROUP, ChannelCell, FAVS_GROUP, MORE_GROUPS, channelColumnStyle, filterByGroup, useDebouncedChannel, useGuideGroups } from './tv-guide-shared'
 import { groupCounts } from './group-chips'
 import { useGroupPicker } from './tv-group-picker'
 import { TvPreview } from './tv-preview'
@@ -152,6 +152,7 @@ function TvGuideStandard({ model, nav, params, settings, mode, onModeChange }: T
     const raw = params.group
     if (!raw || raw === 'all') return null
     if (raw === FAVS_GROUP) return FAVS_GROUP
+    if (raw === CATCHUP_GROUP) return CATCHUP_GROUP
     return model.groups.includes(raw) ? raw : null
   })
   const groups = useGuideGroups(model, tt, group)

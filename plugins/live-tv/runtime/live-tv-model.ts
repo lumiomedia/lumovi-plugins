@@ -60,6 +60,7 @@ import {
 import { useEpgShiftSignature } from './epg-shift'
 import { getActivePlaylistId, getTvSettings, onActivePlaylistChanged, setActivePlaylistId, useTvSettings } from './tv/tv-settings-store'
 import { orderedGroups, recordRawGroupOrder } from './group-order'
+import { channelSupportsCatchUp } from './catch-up'
 
 /**
  * Delad datamodell för Live TV-sidorna (lagring v2, spec 4.2).
@@ -129,6 +130,8 @@ export interface LiveTvModel {
   /** Alla laddade kanaler (aktiv källa när en spellista är vald, annars hela indexet). */
   allChannels: M3uChannel[]
   channels: M3uChannel[]
+  /** Kanalerna med arkiv (catch-up), för den virtuella gruppen Catch-up. */
+  catchUpChannels: M3uChannel[]
   byKey: Map<string, M3uChannel>
   byUrl: Map<string, M3uChannel>
   /** Alla kuraterade gruppnamn i inställningens gruppordning (chipraden tar de första). */
@@ -793,8 +796,17 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
   // Kanalerna är redan kuraterade (loadChannelsShared), så dolda grupper
   // saknas och ihopslagna bär sitt nya namn på sin första förekomst.
   // Chipraden tar de första själv (group-chips.ts).
-  const groupOrder = useTvSettings().groupOrder
-  const groupCounts = useMemo(() => orderedGroups(channels, groupOrder), [channels, groupOrder])
+  const { groupOrder, groupCustomOrder, favouritesOnly } = useTvSettings()
+  // Visa bara favoriter (inställningen): guide, zapp och hubb ser bara
+  // favoriterna — men bara när någon av dem finns i listan, annars blev allt tomt.
+  const shownChannels = useMemo(() => {
+    if (!favouritesOnly || pinnedKeys.length === 0) return channels
+    const pins = new Set(pinnedKeys)
+    const only = channels.filter((channel) => pins.has(channelKey(channel)))
+    return only.length > 0 ? only : channels
+  }, [channels, favouritesOnly, pinnedKeys])
+  const catchUpChannels = useMemo(() => shownChannels.filter(channelSupportsCatchUp), [shownChannels])
+  const groupCounts = useMemo(() => orderedGroups(shownChannels, groupOrder, groupCustomOrder), [shownChannels, groupOrder, groupCustomOrder])
   const groups = useMemo(() => groupCounts.map((g) => g.name), [groupCounts])
   const playlists = useMemo(
     () => lists.map((list) => ({ id: list.id, name: playlistTitle(list, lists), count: list.channelCount ?? list.channels?.length ?? 0 })),
@@ -1068,7 +1080,8 @@ export function useLiveTvModel(tickMs = 60_000): LiveTvModel {
     lists,
     allLists,
     allChannels: channels,
-    channels,
+    channels: shownChannels,
+    catchUpChannels,
     byKey,
     byUrl,
     groups,

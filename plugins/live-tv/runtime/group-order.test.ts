@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  GROUP_ORDERS,
   __resetGroupOrderForTests,
   collectGroups,
+  groupOrderLabelKey,
+  moveGroup,
   nextGroupOrder,
   orderedGroups,
   rawGroupOrderFor,
@@ -125,6 +128,31 @@ describe('inställningsvärdet', () => {
     expect(sanitizeGroupOrder(undefined)).toBe('playlist')
     expect(nextGroupOrder('playlist')).toBe('name')
     expect(nextGroupOrder('name')).toBe('count')
-    expect(nextGroupOrder('count')).toBe('playlist')
+    expect(nextGroupOrder('count')).toBe('custom')
+    expect(nextGroupOrder('custom')).toBe('playlist')
+  })
+})
+
+describe('egen gruppordning (2026-12-13)', () => {
+  const groups = [
+    { name: 'News', count: 3, firstIndex: 0 },
+    { name: 'Sport', count: 5, firstIndex: 3 },
+    { name: 'Kids', count: 2, firstIndex: 8 },
+  ]
+  it("'custom': de ordnade först i sin ordning, resten i spellistans", () => {
+    expect(sortGroups(groups, 'custom', ['Kids', 'Sport']).map((g) => g.name)).toEqual(['Kids', 'Sport', 'News'])
+    expect(sortGroups(groups, 'custom', []).map((g) => g.name)).toEqual(['News', 'Sport', 'Kids'])
+  })
+  it('flytta en grupp upp eller ner utgår från den ordning som visas', () => {
+    const shown = ['News', 'Sport', 'Kids']
+    expect(moveGroup(shown, 'Kids', -1)).toEqual(['News', 'Kids', 'Sport'])
+    expect(moveGroup(shown, 'News', -1)).toEqual(['News', 'Sport', 'Kids'])
+    expect(moveGroup(shown, 'News', 1)).toEqual(['Sport', 'News', 'Kids'])
+    expect(moveGroup(shown, 'Okänd', 1)).toEqual(shown)
+  })
+  it('läget finns i växlingen och saneras', () => {
+    expect(GROUP_ORDERS).toContain('custom')
+    expect(sanitizeGroupOrder('custom')).toBe('custom')
+    expect(groupOrderLabelKey('custom')).toBe('groupOrderCustom')
   })
 })

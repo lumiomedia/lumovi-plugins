@@ -102,6 +102,10 @@ export interface TvSettings {
   wrapLists: boolean
   /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
   sportAutoSwitch: boolean
+  /** Egen gruppordning (gruppordningen 'custom', group-order.ts). */
+  groupCustomOrder: string[]
+  /** Visa bara favoriter: guide, zapp och hubb visar bara favoritkanalerna (när det finns några). */
+  favouritesOnly: boolean
   /** Fast videokvalitet för HLS-kanaler (stream-quality.ts). */
   streamQuality: StreamQuality
   /** Tunnlad uppspelning på Android (stream-quality.ts). */
@@ -184,6 +188,8 @@ const DEFAULTS: TvSettings = {
   listRefreshOnSwitch: false,
   wrapLists: false,
   sportAutoSwitch: false,
+  groupCustomOrder: [],
+  favouritesOnly: false,
   streamQuality: 'auto',
   tunneling: false,
   guideHistoryDays: 0,
@@ -243,6 +249,8 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
     sportAutoSwitch: r.sportAutoSwitch === true,
+    groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
+    favouritesOnly: r.favouritesOnly === true,
     streamQuality: sanitizeStreamQuality(r.streamQuality),
     tunneling: r.tunneling === true,
     streamFallbackAfterS: (FALLBACK_AFTER_OPTIONS as readonly number[]).includes(r.streamFallbackAfterS as number) ? (r.streamFallbackAfterS as FallbackAfterS) : DEFAULTS.streamFallbackAfterS,

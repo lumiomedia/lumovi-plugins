@@ -2,7 +2,8 @@ import { channelKey, type M3uChannel } from '../live-tv-data'
 import { qualityFromName, type LiveTvModel } from '../live-tv-model'
 import type { TvSettings } from './tv-settings-store'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from './tv-player-types'
-import { FAVS_GROUP, filterByGroup, resolveGuideCategory } from './tv-guide-shared'
+import { CATCHUP_GROUP, FAVS_GROUP, filterByGroup, resolveGuideCategory } from './tv-guide-shared'
+import { channelSupportsCatchUp } from '../catch-up'
 
 /**
  * TV-kromets props, byggda ur modellen.
@@ -78,6 +79,6 @@ export function buildTvPlayerProps(args: {
 function guideNeighbours(model: LiveTvModel, channel: M3uChannel, stored: string | null): M3uChannel[] {
   const category = resolveGuideCategory(model, stored)
   if (category === null) return model.channels
-  const inside = category === FAVS_GROUP ? model.favouriteChannels.some((c) => c.name === channel.name && c.group === channel.group) : channel.group === category
+  const inside = category === FAVS_GROUP ? model.favouriteChannels.some((c) => c.name === channel.name && c.group === channel.group) : category === CATCHUP_GROUP ? channelSupportsCatchUp(channel) : channel.group === category
   return inside ? filterByGroup(model, category) : model.channels
 }

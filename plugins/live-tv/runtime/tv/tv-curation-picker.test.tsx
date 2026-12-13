@@ -29,6 +29,15 @@ describe('TvCurationPicker', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(getLiveTvLists()[0].curation).toEqual({ hidden: ['News'], merges: [] })
   })
+  it('Invertera: dolda blir synliga och synliga dolda', async () => {
+    const onClose = vi.fn()
+    render(<TvCurationPicker nav={nav} list={list} mode="settings" keyboard={keyboard} onClose={onClose} />)
+    fireEvent.click(await screen.findByTestId('curation-row-News'))
+    fireEvent.click(screen.getByTestId('curation-invert'))
+    fireEvent.click(screen.getByTestId('curation-save'))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(getLiveTvLists()[0].curation).toEqual({ hidden: ['Sport'], merges: [] })
+  })
   it('Slå ihop-läge: markera två, Klar frågar efter namn och skapar mergen', async () => {
     render(<TvCurationPicker nav={nav} list={list} mode="settings" keyboard={keyboard} onClose={() => {}} />)
     fireEvent.click(await screen.findByTestId('curation-merge-mode'))

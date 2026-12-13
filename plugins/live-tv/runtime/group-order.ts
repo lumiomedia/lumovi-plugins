@@ -11,12 +11,15 @@
  *   första förekomsten ger spellistans ordning och sedan gruppens plats i den.
  * - `'name'`: A–Ö efter språket, siffror som tal ("Kanal 2" före "Kanal 10").
  * - `'count'`: det gamla beteendet — flest kanaler först, sedan namn.
+ * - `'custom'` (2026-12-13): användarens egen ordning (`groupCustomOrder` i
+ *   inställningarna, ordnas i "Ordna grupper"); grupper utanför den hamnar
+ *   efter, i spellistans ordning.
  *
  * Ren modul utan React: kurateringen, modellen och vyerna delar den.
  */
 
-export type GroupOrder = 'playlist' | 'name' | 'count'
-export const GROUP_ORDERS: readonly GroupOrder[] = ['playlist', 'name', 'count']
+export type GroupOrder = 'playlist' | 'name' | 'count' | 'custom'
+export const GROUP_ORDERS: readonly GroupOrder[] = ['playlist', 'name', 'count', 'custom']
 export const DEFAULT_GROUP_ORDER: GroupOrder = 'playlist'
 
 export function sanitizeGroupOrder(raw: unknown): GroupOrder {
@@ -28,8 +31,22 @@ export function nextGroupOrder(current: GroupOrder): GroupOrder {
 }
 
 /** Strängnyckeln (tv-strings) för ett läge. */
-export function groupOrderLabelKey(mode: GroupOrder): 'groupOrderPlaylist' | 'groupOrderName' | 'groupOrderCount' {
-  return mode === 'name' ? 'groupOrderName' : mode === 'count' ? 'groupOrderCount' : 'groupOrderPlaylist'
+export function groupOrderLabelKey(mode: GroupOrder): 'groupOrderPlaylist' | 'groupOrderName' | 'groupOrderCount' | 'groupOrderCustom' {
+  return mode === 'name' ? 'groupOrderName' : mode === 'count' ? 'groupOrderCount' : mode === 'custom' ? 'groupOrderCustom' : 'groupOrderPlaylist'
+}
+
+/**
+ * Flytta `name` ett steg (`delta` −1 upp, +1 ner) i den ordning som VISAS.
+ * Resultatet är hela den nya ordningen — den sparas som `groupCustomOrder`.
+ */
+export function moveGroup(shown: readonly string[], name: string, delta: -1 | 1): string[] {
+  const out = [...shown]
+  const from = out.indexOf(name)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= out.length) return out
+  out[from] = out[to]!
+  out[to] = name
+  return out
 }
 
 export interface OrderedGroup {
@@ -53,8 +70,13 @@ function indexOf(group: OrderedGroup): number {
 }
 
 /** Sorterar en kopia; indata lämnas orörd. */
-export function sortGroups<T extends OrderedGroup>(groups: readonly T[], mode: GroupOrder): T[] {
+export function sortGroups<T extends OrderedGroup>(groups: readonly T[], mode: GroupOrder, custom: readonly string[] = []): T[] {
   const out = [...groups]
+  if (mode === 'custom') {
+    const rank = new Map(custom.map((name, i) => [name, i]))
+    const playlist = sortGroups(out, 'playlist')
+    return playlist.sort((a, b) => (rank.get(a.name) ?? Number.POSITIVE_INFINITY) - (rank.get(b.name) ?? Number.POSITIVE_INFINITY))
+  }
   if (mode === 'count') return out.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   if (mode === 'name') return out.sort((a, b) => compareNames(a.name, b.name) || indexOf(a) - indexOf(b) || a.name.localeCompare(b.name))
   return out.sort((a, b) => {
@@ -91,8 +113,8 @@ export function collectGroups(channels: readonly { group?: string | null }[]): R
 }
 
 /** Grupperna i en kanallista, sorterade efter `mode`. */
-export function orderedGroups(channels: readonly { group?: string | null }[], mode: GroupOrder): { name: string; count: number }[] {
-  return sortGroups(collectGroups(channels), mode).map(({ name, count }) => ({ name, count }))
+export function orderedGroups(channels: readonly { group?: string | null }[], mode: GroupOrder, custom: readonly string[] = []): { name: string; count: number }[] {
+  return sortGroups(collectGroups(channels), mode, custom).map(({ name, count }) => ({ name, count }))
 }
 
 /*

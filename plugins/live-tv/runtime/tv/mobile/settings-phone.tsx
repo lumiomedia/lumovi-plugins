@@ -1,6 +1,7 @@
 'use client'
 
 import { externalPlayerAvailable } from '../../external-player'
+import { GroupsSection } from '../group-arrange'
 import type { ReactNode } from 'react'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
@@ -84,7 +85,7 @@ export function TvSettingsPhone(props: TvViewProps) {
                 ? <PlusLockedPanel feature="sportsMode" phone />
               : params.tab === 'sport'
                 ? <><SportKeySettingsTv phone pushLayer={nav.pushLayer} /><SportBackdropSettingsTv phone pushLayer={nav.pushLayer} /><SportSpoilerSettingsTv phone /></>
-                : <><ContentTab model={model} nav={nav} tt={tt} phone /><ChannelOverridesSection tt={tt} phone /></>}
+                : <><ContentTab model={model} nav={nav} tt={tt} phone /><GroupsSection model={model} nav={nav} tt={tt} phone /><ChannelOverridesSection tt={tt} phone /></>}
         </Card>
       </PhonePage>
     )

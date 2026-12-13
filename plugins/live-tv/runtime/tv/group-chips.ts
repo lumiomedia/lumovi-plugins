@@ -25,6 +25,9 @@ export const MORE_GROUPS = '__more_groups'
 /** Samma värde som `FAVS_GROUP` i `tv-guide-shared.tsx` (ingen import: modulen ska vara fri från React). */
 const FAVS = '__favs'
 
+/** Den virtuella gruppen Catch-up (kanaler med arkiv). Samma värde som `CATCHUP_GROUP` i tv-guide-shared.tsx. */
+export const CATCHUP_GROUP_KEY = '__catchup'
+
 export interface GroupChipPlan {
   /** Grupperna som får en egen chip, i modellens ordning. */
   chips: string[]
@@ -38,7 +41,7 @@ export interface GroupChipPlan {
 
 export function planGroupChips(groups: readonly string[], selected: string | null, max = MAX_GROUP_CHIPS): GroupChipPlan {
   const chips = groups.slice(0, max)
-  const extra = selected !== null && selected !== FAVS && !chips.includes(selected) && groups.includes(selected) ? selected : null
+  const extra = selected !== null && selected !== FAVS && selected !== CATCHUP_GROUP_KEY && !chips.includes(selected) && groups.includes(selected) ? selected : null
   return { chips, extra, more: groups.length > max, total: groups.length }
 }
 
@@ -55,17 +58,20 @@ export interface GroupChipItem { key: string | null; label: string; id: string }
  * Chipraden som data: Alla, Favoriter (om några), en ev. extra vald grupp,
  * de kapade grupperna och sist "Alla grupper (N)".
  */
-export function buildGroupChips({ groups, selected, hasFavourites, labels, max }: {
+export function buildGroupChips({ groups, selected, hasFavourites, hasCatchUp = false, labels, max }: {
   groups: readonly string[]
   selected: string | null
   hasFavourites: boolean
-  labels: { all: string; favourites: string; more: (count: number) => string }
+  /** Kanaler med arkiv finns: chippen Catch-up efter Favoriter. */
+  hasCatchUp?: boolean
+  labels: { all: string; favourites: string; catchUp?: string; more: (count: number) => string }
   max?: number
 }): GroupChipItem[] {
   const plan = planGroupChips(groups, selected, max)
   return [
     { key: null, label: labels.all, id: 'all' },
     ...(hasFavourites ? [{ key: FAVS, label: labels.favourites, id: 'favs' }] : []),
+    ...(hasCatchUp && labels.catchUp ? [{ key: CATCHUP_GROUP_KEY, label: labels.catchUp, id: 'catchup' }] : []),
     ...(plan.extra !== null ? [{ key: plan.extra, label: plan.extra, id: plan.extra }] : []),
     ...plan.chips.map((g) => ({ key: g, label: g, id: g })),
     ...(plan.more ? [{ key: MORE_GROUPS, label: labels.more(plan.total), id: 'more-groups' }] : []),

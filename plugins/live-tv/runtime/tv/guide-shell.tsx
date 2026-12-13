@@ -9,7 +9,7 @@ import { useTvText } from './tv-strings'
 import { getTvSettings, setGuideMode, setTvSettings, useGuideMode, useTvSettings } from './tv-settings-store'
 import { desktopGuideMode, type DesktopGuideMode } from './guide-surface'
 import { guideWindowStart } from './epg-grid-geometry'
-import { FAVS_GROUP, MORE_GROUPS, useGuideGroups } from './tv-guide-shared'
+import { CATCHUP_GROUP, FAVS_GROUP, MORE_GROUPS, useGuideGroups } from './tv-guide-shared'
 import { groupCounts } from './group-chips'
 import { TvGroupPanel } from './tv-group-picker'
 import { TvChoicePanel, type ChoiceOption } from './tv-list-picker'
@@ -74,8 +74,9 @@ export function TvGuideShell({ model, nav, params }: TvViewProps) {
     const stored = settings.guideCategory
     if (stored === null) return null
     if (stored === FAVS_GROUP) return model.favouriteChannels.length > 0 ? stored : null
+    if (stored === CATCHUP_GROUP) return (model.catchUpChannels?.length ?? 0) > 0 ? stored : null
     return model.groups.includes(stored) ? stored : null
-  }, [settings.guideCategory, model.groups, model.favouriteChannels.length])
+  }, [settings.guideCategory, model.groups, model.favouriteChannels.length, model.catchUpChannels])
   const groups = useGuideGroups(model, tt, category)
 
   // `params.group` (hubbens kategorikort och djuplänkar) skriver kategorin EN
@@ -99,7 +100,7 @@ export function TvGuideShell({ model, nav, params }: TvViewProps) {
     deepLinkChecked.current = true
     const stored = getTvSettings().guideCategory
     if (stored === null) return
-    const inside = stored === FAVS_GROUP ? model.pinnedSet.has(focusChannelKey) : target.group === stored
+    const inside = stored === FAVS_GROUP ? model.pinnedSet.has(focusChannelKey) : stored === CATCHUP_GROUP ? (model.catchUpChannels ?? []).some((c) => channelKey(c) === focusChannelKey) : target.group === stored
     if (!inside) setTvSettings({ guideCategory: null })
   }, [focusChannelKey, groupParam, model.channels, model.pinnedSet])
 
@@ -131,8 +132,8 @@ export function TvGuideShell({ model, nav, params }: TvViewProps) {
   const categoryItems: GuideCategoryItem[] = useMemo(() => groups.map((g) => ({
     key: g.key,
     label: g.label,
-    count: g.key === null ? model.channels.length : g.key === FAVS_GROUP ? model.favouriteChannels.length : g.key === MORE_GROUPS ? undefined : perGroup.get(g.key) ?? 0,
-  })), [groups, perGroup, model.channels.length, model.favouriteChannels.length])
+    count: g.key === null ? model.channels.length : g.key === FAVS_GROUP ? model.favouriteChannels.length : g.key === CATCHUP_GROUP ? (model.catchUpChannels?.length ?? 0) : g.key === MORE_GROUPS ? undefined : perGroup.get(g.key) ?? 0,
+  })), [groups, perGroup, model.channels.length, model.favouriteChannels.length, model.catchUpChannels])
   const categoryLabel = category === null ? tt('categoryAll') : groups.find((g) => g.key === category)?.label ?? category
   const pickCategory = (key: string | null) => {
     if (key === MORE_GROUPS) {

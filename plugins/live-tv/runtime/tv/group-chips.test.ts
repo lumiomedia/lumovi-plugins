@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_GROUP_CHIPS, MORE_GROUPS, buildGroupChips, filterGroupNames, groupCounts, planGroupChips } from './group-chips'
+import { CATCHUP_GROUP_KEY, MAX_GROUP_CHIPS, MORE_GROUPS, buildGroupChips, filterGroupNames, groupCounts, planGroupChips } from './group-chips'
 
 const many = (n: number) => Array.from({ length: n }, (_, i) => `Grupp ${i + 1}`)
 const labels = { all: 'Alla', favourites: 'Favoriter', more: (n: number) => `Alla grupper (${n})` }
@@ -104,5 +104,17 @@ describe('groupCounts', () => {
     expect(counts.get('A')).toBe(2)
     expect(counts.get('B')).toBe(1)
     expect(counts.get('C')).toBeUndefined()
+  })
+})
+
+describe('Catch-up som egen grupp (2026-12-13)', () => {
+  it('chippen står efter Favoriter när det finns kanaler med arkiv', () => {
+    const items = buildGroupChips({ groups: ['News'], selected: null, hasFavourites: true, hasCatchUp: true, labels: { all: 'All', favourites: 'Favs', catchUp: 'Catch-up', more: (n) => `More ${n}` } })
+    expect(items.map((i) => i.id)).toEqual(['all', 'favs', 'catchup', 'News'])
+    expect(items[2]!.key).toBe(CATCHUP_GROUP_KEY)
+  })
+  it('utan arkivkanaler ingen chip, och vald Catch-up räknas inte som extra grupp', () => {
+    const items = buildGroupChips({ groups: ['News'], selected: CATCHUP_GROUP_KEY, hasFavourites: false, hasCatchUp: false, labels: { all: 'All', favourites: 'Favs', catchUp: 'Catch-up', more: (n) => `More ${n}` } })
+    expect(items.map((i) => i.id)).toEqual(['all', 'News'])
   })
 })

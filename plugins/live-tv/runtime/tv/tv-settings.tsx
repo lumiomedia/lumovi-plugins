@@ -1,6 +1,7 @@
 'use client'
 
 import { externalPlayerAvailable } from '../external-player'
+import { GroupsSection } from './group-arrange'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import * as sdk from '@/lib/plugin-sdk'
 import type { TvViewProps } from './tv-shell'
@@ -106,7 +107,7 @@ function TvSettingsDesktop({ model, nav, params, settings }: TvViewProps) {
       </div>
       <div ref={contentRef} data-live-tv-settings-content="" data-scroll="" style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: `${dp(40)}px ${dp(48)}px`, display: 'flex', flexDirection: 'column', gap: dp(36) }}>
         {tab === 'appearance' ? <AppearanceTab settings={settings} tt={tt} nav={nav} /> : null}
-        {tab === 'content' ? <><ContentTab model={model} nav={nav} tt={tt} /><ChannelOverridesSection tt={tt} /></> : null}
+        {tab === 'content' ? <><ContentTab model={model} nav={nav} tt={tt} /><GroupsSection model={model} nav={nav} tt={tt} /><ChannelOverridesSection tt={tt} /></> : null}
         {tab === 'playlists' ? <PlaylistsTab model={model} nav={nav} lists={model.allLists} tt={tt} locale={locale} toast={nav.toast} /> : null}
         {tab === 'epg' ? <EpgTab lists={model.allLists} nav={nav} tt={tt} locale={locale} /> : null}
         {tab === 'alerts' ? <GuideAlertsTab nav={nav} /> : null}

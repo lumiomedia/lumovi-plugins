@@ -20,6 +20,9 @@ export function useDebouncedChannel(channel: M3uChannel | null, ms = 300): M3uCh
 }
 
 export const FAVS_GROUP = '__favs'
+/** Virtuella gruppen Catch-up: kanaler med arkiv (live-tv-model `catchUpChannels`). */
+export { CATCHUP_GROUP_KEY as CATCHUP_GROUP } from './group-chips'
+import { CATCHUP_GROUP_KEY } from './group-chips'
 export { MORE_GROUPS } from './group-chips'
 
 /**
@@ -33,8 +36,9 @@ export function useGuideGroups(model: LiveTvModel, tt: (key: TvStringKey, vars?:
     groups: model.groups,
     selected,
     hasFavourites: model.favouriteChannels.length > 0,
-    labels: { all: tt('allGroups'), favourites: tt('favourites'), more: (count) => tt('moreGroups', { count }) },
-  }), [model.favouriteChannels.length, model.groups, selected, tt])
+    hasCatchUp: (model.catchUpChannels?.length ?? 0) > 0,
+    labels: { all: tt('allGroups'), favourites: tt('favourites'), catchUp: tt('catchUpGroup'), more: (count) => tt('moreGroups', { count }) },
+  }), [model.favouriteChannels.length, model.catchUpChannels?.length, model.groups, selected, tt])
 }
 
 /**
@@ -42,9 +46,10 @@ export function useGuideGroups(model: LiveTvModel, tt: (key: TvStringKey, vars?:
  * som inte längre finns — eller Favoriter utan favoriter — blir Alla (`null`)
  * i stället för en tom vy. Samma regel som TV-guidens (`guide-shell.tsx`).
  */
-export function resolveGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'>, stored: string | null): string | null {
+export function resolveGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'> & { catchUpChannels?: M3uChannel[] }, stored: string | null): string | null {
   if (stored === null) return null
   if (stored === FAVS_GROUP) return model.favouriteChannels.length > 0 ? stored : null
+  if (stored === CATCHUP_GROUP_KEY) return (model.catchUpChannels?.length ?? 0) > 0 ? stored : null
   return model.groups.includes(stored) ? stored : null
 }
 
@@ -60,21 +65,22 @@ export function resolveGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favour
  * vid inträde — `'all'` = Alla — innan första ritningen, så att vyn inte
  * blinkar förbi den gamla kategorin.
  */
-export function useGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'>, groupParam?: string): [string | null, (key: string | null) => void] {
+export function useGuideCategory(model: Pick<LiveTvModel, 'groups' | 'favouriteChannels'> & { catchUpChannels?: M3uChannel[] }, groupParam?: string): [string | null, (key: string | null) => void] {
   useState(() => {
     if (!groupParam) return
     const next = groupParam === 'all' ? null : groupParam
     if (next !== getTvSettings().guideCategory) setTvSettings({ guideCategory: next })
   })
   const stored = useTvSettings().guideCategory
-  const category = useMemo(() => resolveGuideCategory(model, stored), [model.groups, model.favouriteChannels.length, stored]) // eslint-disable-line react-hooks/exhaustive-deps
+  const category = useMemo(() => resolveGuideCategory(model, stored), [model.groups, model.favouriteChannels.length, model.catchUpChannels?.length, stored]) // eslint-disable-line react-hooks/exhaustive-deps
   const setCategory = useCallback((key: string | null) => { setTvSettings({ guideCategory: key }) }, [])
   return [category, setCategory]
 }
 
 /** Tar bara de två fälten så att vyer kan memoisera på dem (modellobjektet byter identitet varje minut). */
-export function filterByGroup(model: Pick<LiveTvModel, 'channels' | 'favouriteChannels'>, group: string | null): M3uChannel[] {
+export function filterByGroup(model: Pick<LiveTvModel, 'channels' | 'favouriteChannels'> & { catchUpChannels?: M3uChannel[] }, group: string | null): M3uChannel[] {
   if (group === FAVS_GROUP) return model.favouriteChannels
+  if (group === CATCHUP_GROUP_KEY) return model.catchUpChannels ?? []
   if (group) return model.channels.filter((c) => c.group === group)
   return model.channels
 }
