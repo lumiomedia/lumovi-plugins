@@ -1,5 +1,6 @@
 'use client'
 
+import { addRecentSearch, clearRecentSearches, useRecentSearches } from '../../recent-searches'
 import { useMemo, useState } from 'react'
 import { channelKey } from '../../live-tv-data'
 import { startOfLocalDay } from '../../live-tv-model'
@@ -31,6 +32,7 @@ import { displayTitle } from '../../display-title'
 export function TvSearchPhone({ model, nav }: TvViewProps) {
   const { tt, locale } = useTvText()
   const [query, setQuery] = useState('')
+  const recent = useRecentSearches()
   const [focused, setFocused] = useState(false)
   // Röstsökning (Android): systemets röstdialog fyller fältet.
   const canVoice = useVoiceAvailable()
@@ -95,6 +97,15 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
         <div data-testid="search-empty" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center', padding: 24 }}>
           <span style={{ color: MT.faint, display: 'inline-flex' }}><MIcons.MagnifyingGlass size={32} /></span>
           <span style={{ fontSize: 15, color: MT.muted }}>{tt('searchEmptyHint')}</span>
+          {/* Senaste sökningarna (recent-searches.ts): ett tryck söker igen. */}
+          {recent.length > 0 ? (
+            <div data-testid="search-recent-list" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 }}>
+              {recent.map((q) => (
+                <div key={q} data-testid={`search-recent-${q}`} {...station(() => setQuery(q))} style={{ minHeight: 36, padding: '0 14px', borderRadius: 999, background: MT.s10, display: 'inline-flex', alignItems: 'center', fontSize: 14, cursor: 'pointer' }}>{q}</div>
+              ))}
+              <div data-testid="search-recent-clear" {...station(clearRecentSearches)} style={{ minHeight: 36, padding: '0 14px', display: 'inline-flex', alignItems: 'center', fontSize: 14, color: MT.dim, cursor: 'pointer' }}>{tt('clearRecentSearches')}</div>
+            </div>
+          ) : null}
         </div>
       ) : isEmptyResult ? (
         <div data-testid="search-no-results" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 24, fontSize: 15, color: MT.dim }}>
@@ -112,7 +123,7 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
                 <div
                   key={item.key}
                   data-testid="search-vod-row"
-                  {...station(() => nav.go('title', { key: item.key }))}
+                  {...station(() => { addRecentSearch(query); nav.go('title', { key: item.key }) })}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, cursor: 'pointer' }}
                 >
                   <div style={{ width: 36, height: 54, borderRadius: 6, background: MT.s10, overflow: 'hidden', flexShrink: 0 }}>
@@ -148,7 +159,7 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
                     locale={locale}
                     variant="search"
                     noProgrammeLabel={noProgrammeLabel}
-                    onPress={() => nav.openChannel(channel)}
+                    onPress={() => { addRecentSearch(query); nav.openChannel(channel) }}
                     onLongPress={(el) => nav.channelMenu(channel, el)}
                   />
                 )
@@ -170,7 +181,7 @@ export function TvSearchPhone({ model, nav }: TvViewProps) {
                 <div
                   key={`${channelKey(hit.channel)}:${hit.programme.start}`}
                   data-testid="search-programme-row"
-                  {...station(() => nav.openChannel(hit.channel, hit.programme.start))}
+                  {...station(() => { addRecentSearch(query); nav.openChannel(hit.channel, hit.programme.start) })}
                   style={{ minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: 'pointer' }}
                 >
                   <span style={{ width: 46, flexShrink: 0, fontSize: 14, color: MT.dim, fontVariantNumeric: 'tabular-nums' }}>{formatClock(hit.programme.start, locale)}</span>

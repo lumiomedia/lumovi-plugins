@@ -1,5 +1,6 @@
 'use client'
 
+import { addRecentSearch, clearRecentSearches, useRecentSearches } from '../recent-searches'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../live-tv-data'
@@ -38,6 +39,8 @@ type SearchScope = 'all' | 'ch' | 'vod'
  * separata komponenter monteras om rent, och grenen själv anropar inga krokar
  * — så kan ingen krok hamna före returen och ge "rendered more/fewer hooks".
  */
+const chipStyle = { height: dp(44), minHeight: dp(44), padding: `0 ${dp(18)}px`, borderRadius: 999, background: TV.s08, display: 'inline-flex', alignItems: 'center', fontSize: dp(18), whiteSpace: 'nowrap', cursor: 'pointer' } as const
+
 export function TvSearch(props: TvViewProps) {
   return props.phone ? <TvSearchPhone {...props} /> : <TvSearchDesktop {...props} />
 }
@@ -77,6 +80,12 @@ function TvSearchDesktop(props: TvViewProps) {
   // när pluginet inte har någon EPG-URL i lagringen (Xtream-härledd källa).
   const { hits: programmes, loading: programmesLoading } = useProgrammeSearch(query, day.start, day.end)
   const hints = useMemo(() => suggestions(query, model.channels, programmes.map((p) => p.programme.title)), [query, model.channels, programmes])
+  const recent = useRecentSearches()
+  const showRecent = query.trim() === '' && recent.length > 0
+  const queryRef = useRef(query)
+  queryRef.current = query
+  // Sökningen sparas när man öppnar en träff ur den.
+  const remember = useCallback(() => addRecentSearch(queryRef.current), [])
   const focusFirstResult = () => {
     const first = document.querySelector<HTMLElement>('[data-live-tv-search-results] [data-f]')
     first?.focus({ preventScroll: true })
@@ -153,6 +162,15 @@ function TvSearchDesktop(props: TvViewProps) {
           </div>
         ) : field}
         <div data-row="" style={{ display: 'flex', gap: dp(8), overflowX: 'auto', minHeight: dp(44) }}>
+          {/* Tomt fält: senaste sökningarna (recent-searches.ts) i förslagens ställe. */}
+          {showRecent ? (
+            <>
+              {recent.map((q) => (
+                <div key={q} data-testid="search-recent" {...station(() => setQuery(q))} style={chipStyle}>{q}</div>
+              ))}
+              <div data-testid="search-recent-clear" {...station(clearRecentSearches)} style={{ ...chipStyle, background: 'transparent', color: TV.dim }}>{tt('clearRecentSearches')}</div>
+            </>
+          ) : null}
           {hints.map((hint) => (
             <div key={hint} data-testid="search-suggestion" {...station(() => setQuery(hint))} style={{ height: dp(44), minHeight: dp(44), padding: `0 ${dp(18)}px`, borderRadius: 999, background: TV.s08, display: 'inline-flex', alignItems: 'center', fontSize: dp(18), whiteSpace: 'nowrap', cursor: 'pointer' }}>{hint}</div>
           ))}
@@ -190,7 +208,7 @@ function TvSearchDesktop(props: TvViewProps) {
               {vod.items.map((item) => (
                 // Samma väg som Biblioteket och hubbens rad: Live TV:s egen
                 // detaljvy, inte appens sida.
-                <VodHit key={item.key} item={item} onOpen={() => nav.go('title', { key: item.key })} />
+                <VodHit key={item.key} item={item} onOpen={() => { remember(); nav.go('title', { key: item.key }) }} />
               ))}
             </div>
           </section>
@@ -200,7 +218,7 @@ function TvSearchDesktop(props: TvViewProps) {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: dp(12) }}><span style={{ fontSize: dp(24), fontWeight: 600 }}>{tt('searchChannels')}</span><span style={{ fontSize: dp(16), color: 'rgba(243,244,248,0.5)' }}>{tt('hits', { count: channels.length })}</span></div>
           {query && channels.length === 0 ? <div style={{ color: TV.dim, fontSize: dp(18) }}>{model.channelsLoading ? tt('loadingChannels') : tt('noResults')}</div> : null}
           {channels.map((channel) => (
-            <ChannelHit key={channelKey(channel)} channel={channel} model={model} nav={nav} />
+            <ChannelHit key={channelKey(channel)} channel={channel} model={model} nav={nav} onOpen={remember} />
           ))}
         </section>
         ) : null}
@@ -211,7 +229,7 @@ function TvSearchDesktop(props: TvViewProps) {
               svaret kommit, inte "inga träffar". */}
           {query && programmes.length === 0 ? <div data-testid="search-programmes-empty" style={{ color: TV.dim, fontSize: dp(18) }}>{programmesLoading ? tt('loadingGuide') : tt('noResults')}</div> : null}
           {programmes.map((hit) => (
-            <ProgrammeHit key={`${channelKey(hit.channel)}:${hit.programme.start}`} hit={hit} model={model} nav={nav} />
+            <ProgrammeHit key={`${channelKey(hit.channel)}:${hit.programme.start}`} hit={hit} model={model} nav={nav} onOpen={remember} />
           ))}
         </section>
         ) : null}
@@ -228,12 +246,12 @@ function TvSearchDesktop(props: TvViewProps) {
  * en station (som i guiden); OK går till guiden fokuserad på kanalen, håll
  * ger programmenyn (påminnelse / starta om / repris).
  */
-function ProgrammeHit({ hit, model, nav }: { hit: ProgrammeSearchHit; model: LiveTvModel; nav: TvNav }) {
+function ProgrammeHit({ hit, model, nav, onOpen }: { hit: ProgrammeSearchHit; model: LiveTvModel; nav: TvNav; onOpen: () => void }) {
   const { tt, locale } = useTvText()
   const { channel, programme } = hit
   const { nowMs } = model
   const props = station(
-    () => nav.go('guide', { channel: channelKey(channel) }),
+    () => { onOpen(); nav.go('guide', { channel: channelKey(channel) }) },
     (element) => holdMenu({ channel, programme, nav, nowMs, element, tt, locale }),
     { 'data-v2f': 'inset', 'data-testid': 'search-programme-cell' },
   )
@@ -252,11 +270,11 @@ function ProgrammeHit({ hit, model, nav }: { hit: ProgrammeSearchHit; model: Liv
  * programinformation". OK går till guiden fokuserad på kanalen, håll ger
  * kanalmenyn som förut — träffen är en kanal, inte ett program.
  */
-function ChannelHit({ channel, model, nav }: { channel: M3uChannel; model: LiveTvModel; nav: TvNav }) {
+function ChannelHit({ channel, model, nav, onOpen }: { channel: M3uChannel; model: LiveTvModel; nav: TvNav; onOpen: () => void }) {
   const { tt, locale } = useTvText()
   const info = model.nowFor(channel)
   const props = station(
-    () => nav.go('guide', { channel: channelKey(channel) }),
+    () => { onOpen(); nav.go('guide', { channel: channelKey(channel) }) },
     (element) => nav.channelMenu(channel, element),
     { 'data-v2f': 'inset', 'data-testid': 'search-channel-now-cell' },
   )

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { mountPhone } from './__phone-mount'
+import { mountPhone, phoneChannel, phoneList } from './__phone-mount'
 import { TV_SCENE_PHONE_ATTR } from '@/lib/plugin-sdk'
+import { addRecentSearch, getRecentSearches } from '../../recent-searches'
 
 // Spelaren (runtime/live-tv-player, två steg upp) mockas till en markör —
 // sök öppnar kanaldetalj/spelare via `nav.openChannel`, inte direkt play.
@@ -33,6 +34,23 @@ describe('Sök på telefon', () => {
     await settle()
     const rows = screen.getAllByTestId('mobile-channel-row')
     expect(rows.some((row) => row.textContent?.includes('A'))).toBe(true)
+  })
+
+  it('senaste sökningar: sparas när en kanal öppnas och visas i tomt läge (2026-12-13)', async () => {
+    mountPhone({ view: 'search' }, { lists: [{ ...phoneList, channels: [phoneChannel('Channel One', 'Sport')] }] })
+    const input = await screen.findByTestId('search-input')
+    fireEvent.change(input, { target: { value: 'Chan' } })
+    await settle()
+    fireEvent.click(await screen.findByTestId('mobile-channel-row'))
+    expect(getRecentSearches()).toEqual(['Chan'])
+  })
+
+  it('senaste sökningar: tomt läge visar dem; ett tryck söker', async () => {
+    mountPhone({ view: 'search' })
+    act(() => addRecentSearch('golf'))
+    const chip = await screen.findByTestId('search-recent-golf')
+    fireEvent.click(chip)
+    expect(screen.getByTestId('search-input')).toHaveValue('golf')
   })
 
   it('Cancel ropar skalets back (till hub)', async () => {

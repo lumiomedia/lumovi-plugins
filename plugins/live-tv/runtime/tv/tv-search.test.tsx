@@ -9,6 +9,7 @@ import type { EpgCacheEntry } from '../epg/types'
 vi.mock('../live-tv-player', () => ({ LiveTvPlayer: () => <div data-testid="player" /> }))
 import { LiveTvTvShell } from './tv-shell'
 import { SEARCH_POSTERS_VISIBLE, VodHit } from './tv-search'
+import { addRecentSearch, getRecentSearches } from '../recent-searches'
 import { dp } from './tv-ui'
 
 const now = Date.now()
@@ -116,6 +117,29 @@ describe('TvSearch: sökraden överst, resultaten under', () => {
     expect(input).not.toBeNull()
     fireEvent.change(input, { target: { value: 'sky' } })
     expect(within(screen.getByTestId('search-results')).getByTestId('search-channels')).toHaveTextContent('Sky Sports')
+  })
+  it('senaste sökningar: sparas när en träff öppnas, visas när fältet är tomt (2026-12-13)', async () => {
+    const { unmount } = render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'search' }} onNavigate={() => {}} onOpenDetails={() => {}} />)
+    for (const key of ['e', 's', 'p']) fireEvent.click(screen.getByText(key))
+    await settle()
+    fireEvent.click(screen.getAllByTestId('search-channel-now-cell')[0])
+    expect(getRecentSearches()).toEqual(['esp'])
+    unmount()
+    render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'search' }} onNavigate={() => {}} onOpenDetails={() => {}} />)
+    const recent = screen.getAllByTestId('search-recent')
+    expect(recent.map((el) => el.textContent)).toEqual(['esp'])
+    fireEvent.click(recent[0])
+    await settle()
+    expect(within(screen.getByTestId('search-channels')).getByText('ESPN')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('w')) // fältet: espw — inga senaste medan man skriver
+    expect(screen.queryByTestId('search-recent')).toBeNull()
+  })
+  it('senaste sökningar: Rensa tömmer listan', async () => {
+    addRecentSearch('golf')
+    render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'search' }} onNavigate={() => {}} onOpenDetails={() => {}} />)
+    fireEvent.click(screen.getByTestId('search-recent-clear'))
+    expect(getRecentSearches()).toEqual([])
+    expect(screen.queryByTestId('search-recent')).toBeNull()
   })
 })
 
