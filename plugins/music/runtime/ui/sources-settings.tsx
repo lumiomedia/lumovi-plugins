@@ -10,6 +10,7 @@ import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
 import { isOnlineLyricsOn, setOnlineLyrics } from '../lyrics/lyrics-source'
+import { ScrobbleSettings } from './scrobble-settings'
 import { usePageFill } from './page-fill'
 import { useAsync } from './use-async'
 
@@ -115,6 +116,7 @@ export function SourcesSettings({ platform, pushLayer }: { platform: Platform; p
           <PillButton testId="music-lyrics-online" onPress={() => { const next = !lyricsOnline; setOnlineLyrics(next); setLyricsOnline(next) }}>{lyricsOnline ? mt('on') : mt('off')}</PillButton>
         </div>
       ) : null}
+      {!form ? <ScrobbleSettings platform={platform} /> : null}
     </div>
   )
 }

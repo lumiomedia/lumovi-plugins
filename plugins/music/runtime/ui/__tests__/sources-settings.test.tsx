@@ -267,4 +267,63 @@ describe('SourcesSettings', () => {
     fireEvent.click(screen.getByTestId('music-lyrics-online'))
     expect(isOnlineLyricsOn()).toBe(true)
   })
+
+  describe('scrobbling', () => {
+    let lbCalls: Array<{ method: string; url: string; body?: Record<string, unknown> }> = []
+    let connectStatus = 200
+    beforeEach(async () => {
+      lbCalls = []
+      connectStatus = 200
+      const { _setScrobbleFetchForTest } = await import('../../scrobble/targets')
+      _setScrobbleFetchForTest((async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET'
+        lbCalls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+        if (method === 'GET') return { ok: true, status: 200, json: async () => ({ connected: false }) }
+        if (url.endsWith('/connect')) return { ok: connectStatus === 200, status: connectStatus, json: async () => ({ user: 'jerry' }) }
+        return { ok: true, status: 204, json: async () => ({}) }
+      }) as unknown as typeof globalThis.fetch)
+    })
+    afterEach(async () => { (await import('../../scrobble/targets'))._setScrobbleFetchForTest(null) })
+
+    it('reporting plays to the own server is on, and can be switched off', async () => {
+      const { isServerScrobblingOn } = await import('../../scrobble/targets')
+      render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+      const toggle = screen.getByTestId('music-scrobble-server')
+      expect(toggle.textContent).toBe('On')
+      fireEvent.click(toggle)
+      expect(isServerScrobblingOn()).toBe(false)
+      expect(screen.getByTestId('music-scrobble-server').textContent).toBe('Off')
+    })
+
+    it('ListenBrainz: the token goes to the host, the field is emptied, and the row shows who is connected', async () => {
+      render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+      const field = await screen.findByTestId('music-lb-token') as HTMLInputElement
+      fireEvent.change(field, { target: { value: '  abc-123  ' } })
+      fireEvent.click(screen.getByTestId('music-lb-connect'))
+      expect(await screen.findByText('Connected as jerry')).toBeTruthy()
+      expect(lbCalls.find((c) => c.url.endsWith('/connect'))!.body).toEqual({ token: 'abc-123' })
+      expect(screen.queryByTestId('music-lb-token')).toBeNull()
+      // Nothing of it is kept in the profile storage (it is synced).
+      expect(JSON.stringify(getScopedStorageItem(SOURCES_KEY) ?? '')).not.toContain('abc-123')
+      fireEvent.click(screen.getByTestId('music-lb-disconnect'))
+      expect(await screen.findByTestId('music-lb-token')).toBeTruthy()
+      expect(lbCalls.some((c) => c.method === 'DELETE')).toBe(true)
+    })
+
+    it('ListenBrainz: a token that is refused says so, in words', async () => {
+      connectStatus = 401
+      render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+      fireEvent.change(await screen.findByTestId('music-lb-token'), { target: { value: 'nope' } })
+      fireEvent.click(screen.getByTestId('music-lb-connect'))
+      expect((await screen.findByRole('alert')).textContent).toBe('ListenBrainz did not accept the token')
+    })
+
+    it('ListenBrainz: an app without the route says a newer app is needed', async () => {
+      connectStatus = 404
+      render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+      fireEvent.change(await screen.findByTestId('music-lb-token'), { target: { value: 'x' } })
+      fireEvent.click(screen.getByTestId('music-lb-connect'))
+      expect((await screen.findByRole('alert')).textContent).toBe('This needs a newer version of the app')
+    })
+  })
 })

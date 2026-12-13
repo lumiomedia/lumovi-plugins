@@ -1,5 +1,6 @@
 import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import type { Track } from '../model'
+import { isIncognito } from '../incognito'
 import { parseLrc, plainLines, type LyricLine } from './lrc'
 
 /**
@@ -114,12 +115,15 @@ export async function loadLyrics(track: Track, deps: LyricsDeps): Promise<Lyrics
   if (server?.synced && server.synced.length > 0) {
     found = { kind: 'synced', lines: server.synced, source: 'server' }
   } else {
-    const online = isOnlineLyricsOn() && track.title.trim() !== '' && track.artist.trim() !== ''
+    // Inkognito: inget om vad som spelas lämnar enheten.
+    const incognito = isIncognito()
+    const online = !incognito && isOnlineLyricsOn() && track.title.trim() !== '' && track.artist.trim() !== ''
     if (online) found = await fromLrclib(track, deps.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args)))
     // Serverns osynkade text slår en miss, men inte LRCLIB:s synkade.
     if (found.kind !== 'synced' && server?.plain && server.plain.length > 0) found = { kind: 'plain', lines: server.plain, source: 'server' }
   }
-  remember(key, found)
+  // En miss i inkognito sparas inte: utanför läget ska låten få sitt uppslag.
+  if (!(found.kind === 'none' && isIncognito())) remember(key, found)
   return found
 }
 

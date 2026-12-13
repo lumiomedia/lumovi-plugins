@@ -56,6 +56,20 @@ describe('loadLyrics: server first, then LRCLIB, then plain text', () => {
     expect(fetched).toEqual([])
   })
 
+  it('in incognito nothing is looked up online either, and the miss is not remembered', async () => {
+    const g = globalThis as unknown as { __lumioIncognitoSession?: { on: boolean; since: number | null } }
+    g.__lumioIncognitoSession = { on: true, since: 1 }
+    const fetch = lrclib({ syncedLyrics: '[00:01.00]x' })
+    try {
+      expect(await loadLyrics(track, { server: async () => null, fetch })).toEqual({ kind: 'none' })
+      expect(fetched).toEqual([])
+    } finally {
+      g.__lumioIncognitoSession = { on: false, since: null }
+    }
+    // Back out of incognito: the same track is looked up now.
+    expect((await loadLyrics(track, { server: async () => null, fetch })).kind).toBe('synced')
+  })
+
   it('a track without a title or artist is never looked up online', async () => {
     const fetch = lrclib({ syncedLyrics: '[00:01.00]x' })
     expect(await loadLyrics({ ...track, artist: '' }, { server: async () => null, fetch })).toEqual({ kind: 'none' })
