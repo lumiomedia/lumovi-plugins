@@ -80,6 +80,24 @@ describe('queue panel', () => {
     expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['3', '2', '4'])
   })
 
+  it('moving a row keeps focus on the move button (TV)', async () => {
+    musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
+    await flush()
+    render(<QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} />)
+    fireEvent.click(screen.getByTestId('music-queue-row-2'))
+    const up = screen.getByTestId('music-queue-up')
+    up.focus()
+    fireEvent.click(up)
+    await flush()
+    expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['2', '4', '3'])
+    expect(up.isConnected).toBe(true)
+    expect(document.activeElement).toBe(up)
+    fireEvent.click(up)
+    await flush()
+    expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['4', '2', '3'])
+    expect(document.activeElement).toBe(up)
+  })
+
   it('queue remove drops row', async () => {
     musicPlayer.play([track('1'), track('2'), track('3')], 0)
     await flush()

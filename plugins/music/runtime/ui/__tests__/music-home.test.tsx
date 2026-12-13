@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, __setLangForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { SourceError } from '../../model'
 import { MusicHome } from '../music-home'
@@ -111,5 +111,46 @@ describe('Continue listening card', () => {
     fireEvent.keyUp(btn, { key: 'Enter' })
     await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
     expect(n.openAlbum).not.toHaveBeenCalled()
+  })
+})
+
+describe('home details', () => {
+  afterEach(() => { _resetPlayerForTest(); __setLangForTests('en') })
+
+  it('song counts on the chips follow the app language', async () => {
+    __setLangForTests('sv')
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    render(<MusicHome platform="desktop" {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-chip-src-1').textContent).toContain(`4${'\u00a0'}812`))
+  })
+
+  it('search shows the source error when every source fails', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    const err = new SourceError('unreachable', 'Could not reach the music server')
+    _setClientFactoryForTest(() => fakeClient({ search: vi.fn(async () => { throw err }) }))
+    render(<MusicHome platform="desktop" {...nav()} />)
+    fireEvent.change(screen.getByTestId('music-search'), { target: { value: 'hamn' } })
+    await waitFor(() => expect(screen.getByText('Can’t reach the server')).toBeTruthy(), { timeout: 2000 })
+    expect(screen.queryByText('Nothing found')).toBeNull()
+  })
+
+  it('TV focus starts on the first Continue card when there is one', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    rememberPlayed({ kind: 'album', id: 'a1', sourceId: 'src-1', title: 'Kvällsljus', subtitle: 'Lina Holm' })
+    render(<MusicHome platform="tv" {...nav()} />)
+    const card = await screen.findByTestId('music-continue-a1')
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    expect(card.hasAttribute('data-init')).toBe(true)
+    expect(document.querySelectorAll('[data-init]')).toHaveLength(1)
+  })
+
+  it('TV focus starts on the first playlist when there are only playlists', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient({ newestAlbums: vi.fn(async () => []) }))
+    render(<MusicHome platform="tv" {...nav()} />)
+    const p = await screen.findByTestId('music-playlist-p1')
+    expect(p.hasAttribute('data-init')).toBe(true)
   })
 })

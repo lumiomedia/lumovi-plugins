@@ -33,6 +33,15 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
     <div {...station(run, undefined, { 'data-testid': testId })} style={{ minHeight: 44, padding: '8px 16px', borderRadius: 999, background: TV.s12, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
   )
 
+  // Samma låt kan ligga två gånger: numrera förekomsterna.
+  const seen = new Map<string, number>()
+  const rowKeys = queue.upNext.map((t) => {
+    const base = `${t.sourceId}:${t.id}`
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    return `${base}#${n}`
+  })
+
   return (
     <div
       data-testid="music-queue"
@@ -51,7 +60,9 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
         {label(mt('upNext'))}
         {queue.upNext.length === 0 ? <div style={{ color: TV.dim, fontSize: 15, padding: 8 }}>{mt('queueEmpty')}</div> : null}
         {queue.upNext.map((t, i) => (
-          <div key={`${t.sourceId}:${t.id}:${i}`}>
+          // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina
+          // element, så fokus står kvar på Upp/Ned på TV.
+          <div key={rowKeys[i]}>
             {row(t, `n${i}`, `music-queue-row-${i}`, sel === i, () => setSel(sel === i ? null : i))}
             {sel === i ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 8px 10px' }}>

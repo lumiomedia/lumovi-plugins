@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
-import { musicPlayer, useMusicPlayer } from '../player/engine'
+import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, coverUrl, formatDuration, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { SkipIcon } from './mini-player'
@@ -11,7 +11,11 @@ const SEEK_STEP_SEC = 10
 /** Spelas nu (skärm 10, läget Omslag). Texter och lägesväxlaren kommer i en senare skiva. */
 export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platform: Platform; onClose(): void; onOpenQueue(): void; children?: ReactNode }) {
   const { mt } = useMusicText()
-  const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
+  // Bara det som byts sällan: tiden lever i <Timeline>, så vyn (omslaget,
+  // färgfälten med 90 px oskärpa) ritas inte om fyra gånger i sekunden.
+  const queue = usePlayerField((s) => s.queue)
+  const playing = usePlayerField((s) => s.playing)
+  const error = usePlayerField((s) => s.error)
   const t = queue.current
   const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -28,22 +32,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
   }, [platform, hasTrack])
   if (!t) return null
   const phone = platform === 'phone'
-  const total = durationSec || t.durationSec || 0
-  const progress = total > 0 ? Math.min(1, positionSec / total) : 0
   const color = tone ?? 'rgb(var(--accent-500))'
   const repeatLabel = queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff')
-
-  const seekKeys = (e: { key: string; preventDefault(): void; stopPropagation(): void }) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    e.stopPropagation()
-    musicPlayer.seek(Math.max(0, positionSec + (e.key === 'ArrowRight' ? SEEK_STEP_SEC : -SEEK_STEP_SEC)))
-  }
-  const seekClick = (e: { clientX: number; currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    if (r.width <= 0 || total <= 0) return
-    musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
-  }
 
   const textBtn = (label: string, onPress: () => void, testId: string, active = false, ariaLabel?: string) => (
     <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': ariaLabel ?? label })}
@@ -87,29 +77,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
           </div>
         </div>
 
-        <div>
-          <div
-            data-testid="music-np-timeline"
-            data-f=""
-            tabIndex={0}
-            role="slider"
-            aria-label={mt('seek')}
-            aria-valuemin={0}
-            aria-valuemax={Math.round(total)}
-            aria-valuenow={Math.round(positionSec)}
-            onKeyDown={seekKeys}
-            onClick={seekClick}
-            style={{ height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
-          >
-            <div style={{ position: 'relative', height: 4, width: '100%', borderRadius: 2, background: 'rgba(255,255,255,0.22)' }}>
-              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
-              <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 999, background: '#fff' }} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: phone ? 12 : 15, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
-            <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
-          </div>
-        </div>
+        <Timeline fallbackSec={t.durationSec} phone={phone} />
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 10 : 18, flexWrap: 'wrap' }}>
           {textBtn(mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), 'music-np-shuffle', queue.shuffle)}
@@ -121,6 +89,51 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
         </div>
       </div>
       {children}
+    </div>
+  )
+}
+
+/** Tidslinjen och tiderna: det enda i Spelas nu som följer positionen. */
+function Timeline({ fallbackSec, phone }: { fallbackSec?: number; phone: boolean }) {
+  const { mt } = useMusicText()
+  const positionSec = usePlayerField((s) => s.positionSec)
+  const durationSec = usePlayerField((s) => s.durationSec)
+  const total = durationSec || fallbackSec || 0
+  const progress = total > 0 ? Math.min(1, positionSec / total) : 0
+  const seekKeys = (e: { key: string; preventDefault(): void; stopPropagation(): void }) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    e.stopPropagation()
+    musicPlayer.seek(Math.max(0, positionSec + (e.key === 'ArrowRight' ? SEEK_STEP_SEC : -SEEK_STEP_SEC)))
+  }
+  const seekClick = (e: { clientX: number; currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (r.width <= 0 || total <= 0) return
+    musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
+  }
+  return (
+    <div>
+      <div
+        data-testid="music-np-timeline"
+        data-f=""
+        tabIndex={0}
+        role="slider"
+        aria-label={mt('seek')}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(total)}
+        aria-valuenow={Math.round(positionSec)}
+        onKeyDown={seekKeys}
+        onClick={seekClick}
+        style={{ height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
+      >
+        <div style={{ position: 'relative', height: 4, width: '100%', borderRadius: 2, background: 'rgba(255,255,255,0.22)' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
+          <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 999, background: '#fff' }} />
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: phone ? 12 : 15, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
+        <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
+      </div>
     </div>
   )
 }
