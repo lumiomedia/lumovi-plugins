@@ -29,6 +29,21 @@ afterEach(cleanup)
 beforeEach(() => __setTvModeForTests(false))
 
 describe('TvPlayerChrome: pekarkontroller', () => {
+  it('sömntimern har en knapp i raden som visar minuter kvar (2026-12-13)', () => {
+    const onCycle = vi.fn()
+    const { rerender } = render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'off', remainingMin: null, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const button = screen.getByTestId('player-sleep')
+    expect(screen.getByTestId('control-row')).toContainElement(button)
+    expect(button).toHaveAttribute('aria-label', 'Sleep timer: Off')
+    fireEvent.click(button)
+    expect(onCycle).toHaveBeenCalled()
+    rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 30, remainingMin: 27, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    expect(screen.getByTestId('player-sleep')).toHaveTextContent('27 min')
+    expect(screen.getByTestId('player-sleep')).toHaveAttribute('aria-pressed', 'true')
+    rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'programme', remainingMin: 12, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    expect(screen.getByTestId('player-sleep')).toHaveAttribute('aria-label', 'Sleep timer: End of programme · 12 min')
+  })
+
   it('Ljud & text har en egen knapp i raden, inte bara i hållmenyn (Mi Box 2026-12-12)', () => {
     const av = { available: true, audio: [{ id: 1, lang: 'eng', title: null, channels: 2, codec: 'aac', selected: true }, { id: 2, lang: 'swe', title: null, channels: 2, codec: 'aac', selected: false }], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() }
     render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ av })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)

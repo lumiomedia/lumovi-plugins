@@ -85,6 +85,8 @@ export interface LiveTvPlayerControls {
   av?: import('../use-live-av').LiveAv
   /** Bild-i-bild (telefon). Saknas när plattformen inte kan. */
   onEnterPip?(): void
+  /** Sömntimern (use-live-sleep.ts). Saknas = ingen knapp. */
+  sleep?: import('../use-live-sleep').LiveSleepControl
   /**
    * Timeshift (mpv-motorn med bufferten på): det sökbara intervallet i
    * sekunder, var vi är, och hur man flyttar sig. Saknas = som i dag.

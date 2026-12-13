@@ -1,5 +1,6 @@
 'use client'
 
+import { liveSleepLabel } from '../../use-live-sleep'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { TvGlassMenuAction } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../../live-tv-data'
@@ -201,6 +202,7 @@ export function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePau
     { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
     { key: 'fav', label: favLabel, run: tv.onToggleFavourite },
     { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+    ...(controls?.sleep ? [{ key: 'sleep', label: `${tt('playerSleep')}: ${liveSleepLabel(controls.sleep, tt)}`, run: controls.sleep.onCycle }] : []),
     ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
   ]
   // Matchen som spelar och dess källor — ur dagens redan hämtade matcher, inga anrop.

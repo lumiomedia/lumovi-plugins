@@ -12,6 +12,7 @@ import { isReminded, onRemindersChanged, toggleReminder } from '../reminders'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv-player-types'
 import { Icons, Progress, TV, Tag, station } from './tv-ui'
 import { useTvText } from './tv-strings'
+import { liveSleepLabel } from '../use-live-sleep'
 import { displayTitle } from '../display-title'
 import { formatBehind, timeshiftModel } from '../timeshift'
 
@@ -62,6 +63,8 @@ const GuideIcon = ({ size }: { size: number }) => <CtlIcon size={size}><rect x="
 const SpeakerOn = ({ size, level }: { size: number; level: number }) => <CtlIcon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z" />{level > 0.33 ? <path d="M15.5 8.5a5 5 0 0 1 0 7" /> : null}{level > 0.66 ? <path d="M19 4.5a10 10 0 0 1 0 15" /> : null}</CtlIcon>
 const SpeakerOff = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m22 9-6 6M16 9l6 6" /></CtlIcon>
 const AspectIcon = ({ size }: { size: number }) => <CtlIcon size={size}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18M9 5v14" /></CtlIcon>
+/** Sömntimern (use-live-sleep.ts): en måne. */
+const MoonIcon = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></CtlIcon>
 const CloseIcon = ({ size }: { size: number }) => <CtlIcon size={size}><path d="M6 6l12 12M18 6 6 18" /></CtlIcon>
 
 /** Liten kanalbild (logotyp → initialer) i äkta px — `ChannelArt` ritar initialer i dp(22) och passar inte en 32 px-ruta. */
@@ -320,6 +323,12 @@ export function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onToggle
           <div {...station(controls.onCycleAspect, undefined, { 'aria-label': tt('playerAspect'), title: `${tt('playerAspect')}: ${controls.aspectLabel}`, 'data-guide-row': '' })} style={ctlStyle(ps)}>
             <AspectIcon size={ps(16)} />
             <span style={{ fontSize: ps(11), fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{controls.aspectLabel}</span>
+          </div>
+        ) : null}
+        {controls?.sleep ? (
+          <div data-testid="player-sleep" {...station(controls.sleep.onCycle, undefined, { 'aria-label': `${tt('playerSleep')}: ${liveSleepLabel(controls.sleep, tt)}`, 'aria-pressed': controls.sleep.mode === 'off' ? 'false' : 'true', 'data-guide-row': '' })} style={ctlStyle(ps, controls.sleep.mode !== 'off')}>
+            <MoonIcon size={ps(16)} />
+            {controls.sleep.remainingMin != null ? <span style={{ fontSize: ps(12), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{tt('playerSleepMin', { min: controls.sleep.remainingMin })}</span> : null}
           </div>
         ) : null}
         {/* Infoblocket har ett golv: `flex: 1` krymper till noll i en överfull rad och namnet försvann. */}

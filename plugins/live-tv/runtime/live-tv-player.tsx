@@ -89,6 +89,7 @@ import { registerSurfaceCutout, unregisterSurfaceCutout } from './tv/surface-cut
 import { releaseAllSurfaces } from './tv/video-surface'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv/tv-player-types'
 import { deferMediaKeyToRemote } from './tv/use-remote-keys'
+import { useLiveSleep } from './use-live-sleep'
 
 interface M3uChannel {
   name: string
@@ -1319,6 +1320,11 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     }
   }, [onClose, hasNativeSurface])
 
+  // Sömntimern (2026-12-13): stänger spelaren när tiden gått ut. "När
+  // programmet slutar" låses till programmets sluttid när den väljs.
+  const sleepProgrammeStop = tv ? tv.nowFor(channel).now?.stop ?? null : null
+  const sleep = useLiveSleep({ programmeStop: sleepProgrammeStop, onDue: handleClose })
+
   // Sync the forward-declared ref so the keyboard effect always invokes
   // the latest handleClose without needing it as an effect dep (avoids TDZ).
   useEffect(() => {
@@ -1642,6 +1648,8 @@ function LiveTvPlayerInner({ channel, onClose, listId = null, epgUrls = [], tv, 
     onVolume: updateVolume,
     onToggleFullscreen: toggleFullscreen,
     onCycleAspect: cycleAspect,
+    // Bara i skalen (TV, telefon): den fristående spelaren har ingen kontrollrad för den.
+    sleep: tv ? sleep : undefined,
     // Telefonen i Live TV: knappen krymper till minispelaren I appen, så man
     // kan bläddra medan kanalen spelar (Jerry 2026-12-09). Androids PiP lämnar
     // appen och kommer ändå av sig själv när man går ut med hemgesten.

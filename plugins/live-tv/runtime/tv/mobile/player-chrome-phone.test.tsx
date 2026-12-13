@@ -170,6 +170,14 @@ describe('TvPlayerChromePhone · liggande', () => {
     const progress = screen.getByTestId('phone-landscape-progress')
     expect(row.nextElementSibling).toBe(progress)
   })
+  it('··· har sömntimern, som stegar läget (2026-12-13)', () => {
+    const onCycle = vi.fn()
+    mount({ landscape: true, controls: controls({ sleep: { mode: 60, remainingMin: 41, onCycle } }) })
+    fireEvent.click(screen.getByLabelText('More'))
+    fireEvent.click(screen.getByText('Sleep timer: 41 min'))
+    expect(onCycle).toHaveBeenCalled()
+  })
+
   it('kontrollerna: Auto-pill visar kvalitet, Guide öppnar guiden, ··· öppnar ark utan Guide-post', () => {
     const t = tv({ quality: 'HD' })
     mount({ landscape: true, tv: t })
