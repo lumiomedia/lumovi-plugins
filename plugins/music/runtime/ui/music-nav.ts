@@ -1,0 +1,53 @@
+import { useSyncExternalStore } from 'react'
+
+/**
+ * MUSIKENS NAVIGERING (egen sidomeny, Jerry 2026-12-14).
+ *
+ * Ramen (rälsen/flikraden) och sidan är två skilda React-träd som värden ritar
+ * var för sig, men samma pluginbunt — så de delar den här lilla butiken.
+ * `seq` ökar vid varje val, också av samma sektion: sidan tömmer då sin stack
+ * av undersidor (ett tryck på Album när en albumsida står öppen går till listan).
+ * `from` är sidan man kom ifrån (Live TV), så Tillbaka hittar hem.
+ */
+
+export const MUSIC_SECTIONS = ['home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'downloads', 'audio', 'sources'] as const
+export type MusicSection = (typeof MUSIC_SECTIONS)[number]
+
+export interface MusicNav { section: MusicSection; from: string | null; seq: number }
+
+const INITIAL: MusicNav = { section: 'home', from: null, seq: 0 }
+let state: MusicNav = INITIAL
+const listeners = new Set<() => void>()
+const queueListeners = new Set<() => void>()
+const notify = () => { for (const l of listeners) l() }
+
+export const isMusicSection = (v: unknown): v is MusicSection => typeof v === 'string' && (MUSIC_SECTIONS as readonly string[]).includes(v)
+
+export function getMusicNav(): MusicNav { return state }
+
+export function setMusicSection(section: MusicSection): void {
+  state = { ...state, section, seq: state.seq + 1 }
+  notify()
+}
+
+export function setMusicFrom(from: string | null): void {
+  if (state.from === from) return
+  state = { ...state, from }
+  notify()
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => { listeners.delete(cb) }
+}
+
+export function useMusicNav(): MusicNav { return useSyncExternalStore(subscribe, getMusicNav, getMusicNav) }
+
+/** Ramens Kö: sidan öppnar Spelas nu med kön. */
+export function requestMusicQueue(): void { for (const l of queueListeners) l() }
+export function onMusicQueueRequest(cb: () => void): () => void {
+  queueListeners.add(cb)
+  return () => { queueListeners.delete(cb) }
+}
+
+export function _resetMusicNavForTest(): void { state = INITIAL; notify() }
