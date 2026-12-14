@@ -116,4 +116,54 @@ describe('PlayerFrame', () => {
     unmount()
     expect(c.calls).toContain('dispose')
   })
+  it('tells the rest of the app a video is open, and that it closed (music pauses on that)', async () => {
+    const c = fakeController()
+    const seen: boolean[] = []
+    const onOpen = (e: Event) => seen.push(Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open))
+    window.addEventListener('lumio-player-open', onOpen)
+    try {
+      const { unmount } = render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="tv" onClose={() => {}} controllerFactory={c.factory} loadSegments={noSegments} />)
+      await flush()
+      expect(seen).toEqual([true])
+      unmount()
+      expect(seen).toEqual([true, false])
+    } finally { window.removeEventListener('lumio-player-open', onOpen) }
+  })
+
+  it('arrows on the player are ours alone: the app\'s focus engine never sees them', async () => {
+    const c = fakeController()
+    render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="tv" onClose={() => {}} controllerFactory={c.factory} loadSegments={noSegments} />)
+    await flush()
+    c.state({ positionSec: 100 })
+    let leaked = 0
+    const onWin = () => { leaked++ }
+    window.addEventListener('keydown', onWin)
+    try {
+      fireEvent.keyDown(screen.getByTestId('tube-player'), { key: 'ArrowLeft' })
+      fireEvent.keyDown(screen.getByTestId('tube-player'), { key: 'ArrowRight' })
+      expect(leaked).toBe(0)
+    } finally { window.removeEventListener('keydown', onWin) }
+  })
+
+  it('a step right after an automatic skip counts from where the skip landed', async () => {
+    const c = fakeController()
+    const segments: SbSegment[] = [{ startSec: 55, endSec: 120, category: 'sponsor', uuid: 's1' }]
+    render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="tv" onClose={() => {}} controllerFactory={c.factory} loadSegments={async () => segments} />)
+    await flush()
+    c.state({ positionSec: 50 })
+    const root = screen.getByTestId('tube-player')
+    fireEvent.keyDown(root, { key: 'ArrowRight' })
+    c.state({ positionSec: 60 })
+    expect(c.calls).toContain('seek:120')
+    fireEvent.keyDown(root, { key: 'ArrowRight' })
+    expect(c.calls[c.calls.length - 1]).toBe('seek:130')
+  })
+
+  it('a video that cannot be played says so, in English', async () => {
+    const c = fakeController()
+    render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="tv" onClose={() => {}} controllerFactory={c.factory} loadSegments={noSegments} />)
+    await flush()
+    c.state({ status: 'error', title: '', durationSec: 0 })
+    expect(screen.getByRole('alert').textContent).toBe('This video can’t be played here')
+  })
 })

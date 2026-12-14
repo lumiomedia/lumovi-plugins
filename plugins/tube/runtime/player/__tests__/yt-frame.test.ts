@@ -77,6 +77,13 @@ describe('the player in the frame', () => {
     controller.dispose()
   })
 
+  it('a video that cannot be played (removed, private, embedding off) is reported as an error', () => {
+    const { from, states, controller } = harness()
+    controller.connect()
+    from({ event: 'onError', info: 150 })
+    expect(states[states.length - 1]!.status).toBe('error')
+  })
+
   it('play, pause and seek are sent as player commands to the player only', () => {
     const { sent, controller } = harness()
     controller.connect()

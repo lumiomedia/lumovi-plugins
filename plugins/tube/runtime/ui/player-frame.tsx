@@ -53,6 +53,7 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
   const [skipped, setSkipped] = useState<SbSegment | null>(null)
   const [controlsShown, setControlsShown] = useState(true)
   const done = useRef(new Set<string>())
+  const lastSeek = useRef<{ to: number; at: number } | null>(null)
   const actions = useMemo(() => getActions(), [])
   const src = useMemo(() => embedUrl(videoId, typeof window !== 'undefined' ? window.location.origin : '', startSec), [videoId, startSec])
 
@@ -79,6 +80,8 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
     if (!hit) return
     done.current.add(hit.uuid)
     controller.current?.seek(hit.endSec)
+    // Ett spoltryck strax efter räknas från hoppets mål, inte från trycket före.
+    lastSeek.current = { to: hit.endSec, at: Date.now() }
     setSkipped(hit)
   }, [segments, actions, state.positionSec])
   useEffect(() => {
@@ -91,6 +94,14 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
   useEffect(() => { if (ended) onEndedRef.current?.() }, [ended])
+
+  // En video är öppen: resten av appen får veta (musiken pausar, mini-spelare
+  // viker), samma signal som Live TV:s spelare skickar.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(new CustomEvent('lumio-player-open', { detail: { open: true } }))
+    return () => { window.dispatchEvent(new CustomEvent('lumio-player-open', { detail: { open: false } })) }
+  }, [])
 
   // Fokus in i ramen, och kontrollerna vilar när inget händer medan det spelar.
   useEffect(() => { rootRef.current?.focus({ preventScroll: true }) }, [])
@@ -107,7 +118,6 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
   const toggle = () => { if (playing) controller.current?.pause(); else controller.current?.play() }
   // Spelaren rapporterar positionen några gånger i sekunden. Flera tryck i
   // följd räknas därför från dit vi senast spolade, inte från en gammal rapport.
-  const lastSeek = useRef<{ to: number; at: number } | null>(null)
   const seekBy = (delta: number) => {
     const max = state.durationSec > 0 ? state.durationSec - 1 : Number.MAX_SAFE_INTEGER
     const recent = lastSeek.current && Date.now() - lastSeek.current.at < SEEK_SETTLE_MS ? lastSeek.current.to : null
@@ -119,9 +129,11 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
     wake()
     if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopPropagation(); onClose(); return }
     if ((e.target as HTMLElement).closest('[data-f]')) return // knapparna sköter OK själva
-    if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-STEP_SEC) }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(STEP_SEC) }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() }
+    // stopPropagation: appens fokusmotor lyssnar på window och hade annars
+    // flyttat fokus till en knapp på första trycket — sedan gick det inte att spola.
+    if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); seekBy(-STEP_SEC) }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); seekBy(STEP_SEC) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle() }
   }
 
   const chapters = useMemo(() => parseChapters(description ?? '', state.durationSec || undefined), [description, state.durationSec])
@@ -139,6 +151,10 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
       <iframe ref={frameRef} data-testid="tube-frame" src={src} title={state.title || 'YouTube'} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
         // Ramen tar aldrig fokus eller pekare: fjärren och klicken är våra.
         tabIndex={-1} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: 'none' }} />
+
+      {state.status === 'error' ? (
+        <div role="alert" style={{ position: 'absolute', left: 0, right: 0, top: '42%', textAlign: 'center', fontSize: size(16, 18, 23), color: '#e5a03a' }}>{tt('cantPlay')}</div>
+      ) : null}
 
       {skipped ? (
         <div data-testid="tube-skipped" role="status" style={{ position: 'absolute', top: size(16, 24, 40), right: size(16, 24, 48), padding: tv ? '14px 26px' : '10px 18px', borderRadius: 999, background: 'rgba(8,8,10,0.82)', border: '1px solid rgba(255,255,255,0.14)', fontSize: size(14, 15, 21) }}>

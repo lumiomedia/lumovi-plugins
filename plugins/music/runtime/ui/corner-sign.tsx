@@ -104,12 +104,20 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     e.preventDefault()
     e.stopPropagation()
   }
+  // Ett hållet OK upprepas av fjärren. Bytet text → knappar flyttar fokus i
+  // samma tryck, så upprepningen hade träffat paus (och nästa: hopp, sedan
+  // knappar, sedan paus). Bara det första trycket gäller.
+  const onKeyDownCapture = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
   // Paus ritas här: kitets ikon har 2 px mellan staplarna och läses som en
   // fyrkant (stopp) i den här storleken (granskning i TV-storlek 2026-12-14).
   const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
-    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest} onKeyDown={onKeyDown}
+    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}

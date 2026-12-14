@@ -158,4 +158,17 @@ describe('the now-playing sign in the clock corner', () => {
     await flush()
     expect(slot.childElementCount).toBe(0)
   })
+  it('a held OK does not act twice: the repeat that lands on pause after the swap is ignored', async () => {
+    await start()
+    fireEvent.keyDown(screen.getByTestId('music-corner-text'), { key: 'Enter' })
+    await flush()
+    const toggle = screen.getByTestId('music-corner-toggle')
+    fireEvent.keyDown(toggle, { key: 'Enter', repeat: true })
+    await flush()
+    expect(getPlayerSnapshot().playing).toBe(true)
+    // Ett nytt, eget tryck gäller som vanligt.
+    fireEvent.keyDown(toggle, { key: 'Enter' })
+    await flush()
+    expect(getPlayerSnapshot().playing).toBe(false)
+  })
 })

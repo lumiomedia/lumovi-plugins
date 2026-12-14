@@ -74,4 +74,33 @@ describe('TubePage', () => {
     expect(field.style.height).toBe('72px')
     expect(screen.getByTestId('tube-open').style.height).toBe('56px')
   })
+  it('leaving the page while a video plays still remembers it', async () => {
+    const { unmount } = render(<TubePage {...props} {...test} />)
+    fireEvent.change(screen.getByTestId('tube-link'), { target: { value: 'dQw4w9WgXcQ' } })
+    fireEvent.click(screen.getByTestId('tube-open'))
+    await flush()
+    act(() => push({ positionSec: 77, durationSec: 600, status: 'playing', title: 'A talk', author: 'Channel' }))
+    unmount()
+    expect(listRecents()[0]).toMatchObject({ id: 'dQw4w9WgXcQ', positionSec: 77 })
+  })
+
+  it('a video that could not be played is not remembered', async () => {
+    render(<TubePage {...props} {...test} />)
+    fireEvent.change(screen.getByTestId('tube-link'), { target: { value: 'dQw4w9WgXcQ' } })
+    fireEvent.click(screen.getByTestId('tube-open'))
+    await flush()
+    act(() => push({ positionSec: 0, durationSec: 0, status: 'error', title: '', author: '' }))
+    fireEvent.click(screen.getByTestId('tube-close'))
+    expect(listRecents()).toEqual([])
+  })
+
+  it('backing out before the video has started keeps the place you had', async () => {
+    rememberVideo({ id: 'dQw4w9WgXcQ', title: 'A talk', author: 'Channel', positionSec: 1800, durationSec: 3600 }, 1)
+    render(<TubePage {...props} {...test} />)
+    fireEvent.click(screen.getByTestId('tube-recent-dQw4w9WgXcQ'))
+    await flush()
+    act(() => push({ positionSec: 0, durationSec: 3600, status: 'buffering', title: 'A talk', author: 'Channel' }))
+    fireEvent.click(screen.getByTestId('tube-close'))
+    expect(listRecents()[0]!.positionSec).toBe(1800)
+  })
 })

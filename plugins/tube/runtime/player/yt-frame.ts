@@ -48,7 +48,7 @@ export function embedUrl(videoId: string, pageOrigin: string, startSec?: number)
   return `${YT_ORIGIN}/embed/${encodeURIComponent(videoId)}?${q.toString()}`
 }
 
-export type YtStatus = 'loading' | 'playing' | 'paused' | 'buffering' | 'ended'
+export type YtStatus = 'loading' | 'playing' | 'paused' | 'buffering' | 'ended' | 'error'
 export interface YtState {
   positionSec: number
   durationSec: number
@@ -87,6 +87,15 @@ export function createYtController(deps: { frameWindow: () => Window | null; hos
     let data: { event?: unknown; info?: Record<string, unknown> | null }
     try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
     if (!data || typeof data !== 'object') return
+    // Borttagen, privat eller ej inbäddningsbar video: spelaren säger onError
+    // (2, 5, 100, 101, 150) och ingenting mer. Utan detta stod ramen på "laddar".
+    if (data.event === 'onError') {
+      answered = true
+      stopHello()
+      state = { ...state, status: 'error' }
+      deps.onState(state)
+      return
+    }
     if (data.event !== 'onReady' && data.event !== 'initialDelivery' && data.event !== 'infoDelivery') return
     answered = true
     stopHello()

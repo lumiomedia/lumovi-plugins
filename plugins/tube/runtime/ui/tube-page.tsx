@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
 import { TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
@@ -41,18 +41,30 @@ export function TubePage({ controllerFactory, loadSegments }: BrowsePageProps & 
   const last = useRef<YtState | null>(null)
   const gate = useTvTextGate(tv, 'url')
 
-  const open = (id: string, startSec = 0) => { last.current = null; setBad(false); setPlaying({ id, startSec }) }
+  const open = (id: string, startSec = 0) => { last.current = null; started.current = false; setBad(false); setPlaying({ id, startSec }) }
   const submit = () => {
     const id = videoIdFromLink(link)
     if (!id) { setBad(true); return }
     open(id, listRecents().find((r) => r.id === id)?.positionSec ?? 0)
   }
+  // Minns videon: vid Stäng, och när sidan lämnas på annat sätt (appens meny,
+  // Bakåt i värden). En video som inte gick att spela minns vi inte, och
+  // platsen man hade skrivs inte över av en spelare som aldrig hann starta.
+  const started = useRef(false)
+  const playingRef = useRef(playing)
+  playingRef.current = playing
+  const remember = () => {
+    const now = playingRef.current
+    const s = last.current
+    if (!now || s?.status === 'error') return
+    const positionSec = s && started.current ? s.positionSec : now.startSec
+    rememberVideo({ id: now.id, title: s?.title ?? '', author: s?.author ?? '', positionSec, durationSec: s?.durationSec ?? 0 })
+  }
+  useEffect(() => () => remember(), [])
   const close = () => {
-    if (playing) {
-      const s = last.current
-      rememberVideo({ id: playing.id, title: s?.title ?? '', author: s?.author ?? '', positionSec: s?.positionSec ?? playing.startSec, durationSec: s?.durationSec ?? 0 })
-      setRecents(listRecents())
-    }
+    remember()
+    setRecents(listRecents())
+    playingRef.current = null
     setPlaying(null)
   }
   const stepAction = (c: SbCategory) => { setAction(c, NEXT_ACTION[actions[c]]); setActions(getActions()) }
@@ -107,7 +119,7 @@ export function TubePage({ controllerFactory, loadSegments }: BrowsePageProps & 
 
       {playing ? (
         <PlayerFrame key={playing.id} videoId={playing.id} startSec={playing.startSec} platform={platform} onClose={close} onEnded={close}
-          onProgress={(s) => { last.current = s }}
+          onProgress={(s) => { last.current = s; if (s.status === 'playing') started.current = true }}
           {...(controllerFactory ? { controllerFactory } : {})} {...(loadSegments ? { loadSegments } : { loadSegments: fetchSegments })} />
       ) : null}
     </div>
