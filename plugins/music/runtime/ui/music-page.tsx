@@ -13,6 +13,7 @@ import { NowPlaying } from './now-playing'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
 import { SpotifyImport } from './spotify-import'
+import { PartyView } from './party-view'
 import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
@@ -22,6 +23,7 @@ type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
   | { view: 'import' }
+  | { view: 'party' }
 
 export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -60,6 +62,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
   const openImport = () => open({ view: 'import' })
+  const openParty = () => open({ view: 'party' })
   // Importen klar: importsidan byts mot den nya spellistan (Bakåt går till Källor).
   const openImported = (id: string) => { closeTopPage(); open({ view: 'playlist', id, sourceId: LOCAL_SOURCE_ID }) }
 
@@ -124,9 +127,11 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {!top ? (
-        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} topRight={platform === 'tv' ? mini : undefined} />
+        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
         <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} />
+      ) : top.view === 'party' ? (
+        <PartyView platform={platform} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : (

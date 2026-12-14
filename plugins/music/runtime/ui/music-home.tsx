@@ -21,6 +21,8 @@ export interface MusicHomeProps {
   openSources(): void
   /** Mini-spelaren uppe till höger (TV) — skalet skickar in den. */
   topRight?: ReactNode
+  /** Festläget (egen sida). */
+  openParty?: () => void
 }
 
 type HomeData = { albums: Album[]; playlists: Playlist[]; failed: unknown | null }
@@ -48,7 +50,7 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
   }
 }
 
-export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topRight }: MusicHomeProps) {
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight }: MusicHomeProps) {
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
   const localPlaylists = useLocalPlaylists()
@@ -117,6 +119,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
           style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 40, 52, 56), borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 18, 21), fontFamily: 'inherit' }}
         />
         <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
+        {openParty ? <PillButton testId="music-open-party" onPress={openParty}>{mt('party')}</PillButton> : null}
       </HomeTop>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

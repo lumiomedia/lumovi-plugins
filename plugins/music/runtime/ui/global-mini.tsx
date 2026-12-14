@@ -7,6 +7,7 @@ import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 import { MUSIC_PAGE_ID } from '../ids'
 import { musicPlayer, usePlayerField } from '../player/engine'
+import { resumeParty } from '../party/party-controller'
 import { CornerSign, useCornerSlot } from './corner-sign'
 import { Cover } from './cover'
 import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
@@ -33,6 +34,9 @@ const PHONE_PLACEMENT_CSS = `[data-music-global-mini-phone]{bottom:calc(8px + ${
  */
 export function GlobalMiniPlayer() {
   useEffect(() => () => musicPlayer.stop(), [])
+  // En fest som var öppen före omladdningen: TV:ns ström tas upp igen, annars
+  // stänger värden rummet efter 90 s.
+  useEffect(() => { void resumeParty() }, [])
   // Radion fylls på så länge pluginet är på (bootstrapen lever med appen).
   useEffect(() => mountRadioRefill(), [])
   // ... och uppspelningar anmäls (egen server, ListenBrainz) med samma livslängd.
