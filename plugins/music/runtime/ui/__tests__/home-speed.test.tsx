@@ -7,7 +7,7 @@ import { _setSourceDeadlineForTest } from '../../sources/deadline'
 import { MusicHome, _resetHomeCacheForTest } from '../music-home'
 import { album, fakeClient } from './fake-client'
 
-const never = <T,>() => new Promise<T>(() => {})
+const never = (): Promise<never> => new Promise<never>(() => {})
 const nav = () => ({ openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() })
 
 beforeEach(() => { __resetScopedStorage(); _resetPoolForTest(); _resetHomeCacheForTest(); _setSourceDeadlineForTest(30) })
@@ -18,7 +18,7 @@ describe('a source that never answers', () => {
     saveSource({ kind: 'subsonic', label: 'Up', url: 'http://up', user: 'u' })
     saveSource({ kind: 'jellyfin' as never, label: 'Gone', url: 'http://gone', user: 'u' })
     _setClientFactoryForTest((src) => src.label === 'Gone'
-      ? fakeClient({ ping: vi.fn(never), newestAlbums: vi.fn(never), playlists: vi.fn(never), randomSongs: vi.fn(never) })
+      ? fakeClient({ ping: vi.fn(() => never()), newestAlbums: vi.fn(() => never()), playlists: vi.fn(() => never()), randomSongs: vi.fn(() => never()) })
       : fakeClient({ newestAlbums: vi.fn(async () => [album('up1', { title: 'Svarar' })]) }))
     render(<MusicHome platform="desktop" {...nav()} />)
     expect(await screen.findByTestId('music-album-up1', undefined, { timeout: 1000 })).toBeTruthy()
@@ -38,7 +38,7 @@ describe('coming back to Music', () => {
   it('shows the last home straight away while it refreshes', async () => {
     saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas', user: 'u' })
     let calls = 0
-    _setClientFactoryForTest(() => fakeClient({ newestAlbums: vi.fn(async () => (++calls === 1 ? [album('a1')] : never<never>())) }))
+    _setClientFactoryForTest(() => fakeClient({ newestAlbums: vi.fn(async () => (++calls === 1 ? [album('a1')] : never())) }))
     const first = render(<MusicHome platform="desktop" {...nav()} />)
     await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
     first.unmount()
