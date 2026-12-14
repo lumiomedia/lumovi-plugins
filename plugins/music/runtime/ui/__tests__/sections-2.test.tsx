@@ -41,6 +41,22 @@ describe('music sections, step 2', () => {
     expect(n.openAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: 'a0' }))
   })
 
+  it('Albums: a source that timed out is asked again from its start on Load more, not skipped ahead', async () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://a', user: 'u' })
+    const calls: number[] = []
+    let first = true
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (offset: number) => {
+      calls.push(offset)
+      if (first) { first = false; throw new Error('timeout') }
+      return [album('late1', { title: 'Late' })]
+    }) }))
+    render(<AlbumsSection {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-albums-more')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-albums-more'))
+    await waitFor(() => expect(screen.getByTestId('music-album-late1')).toBeTruthy())
+    expect(calls).toEqual([0, 0])
+  })
+
   it('Albums: a source that cannot list is named', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient())

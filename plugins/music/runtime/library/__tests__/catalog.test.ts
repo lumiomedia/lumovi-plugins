@@ -21,7 +21,7 @@ describe('library catalog', () => {
         ? Array.from({ length: ALBUM_PAGE }, (_, i) => album(`n${i}`, { title: `Zeta ${i}` }))
         : [album('b1', { sourceId: 'src-2', title: 'Alfa' })]),
     }))
-    const r = await loadAlbums(listSources(), 0)
+    const r = await loadAlbums(listSources())
     expect(r.items[0]!.title).toBe('Alfa')
     expect(r.items.length).toBe(ALBUM_PAGE + 1)
     expect(r.more).toBe(true)
@@ -31,24 +31,36 @@ describe('library catalog', () => {
   it('a source that hangs is skipped after the deadline and named', async () => {
     _setSourceDeadlineForTest(20)
     _setClientFactoryForTest((s: MusicSource) => fakeClient({ albums: vi.fn(() => (s.id === 'src-1' ? never() : Promise.resolve([album('b1', { sourceId: 'src-2' })]))) }))
-    const r = await loadAlbums(listSources(), 0)
+    const r = await loadAlbums(listSources())
     expect(r.items.map((a) => a.id)).toEqual(['b1'])
     expect(r.missing).toEqual(['NAS'])
-    expect(r.more).toBe(false)
+    // NAS kan svara nästa gång: den har kvar sin plats, så det finns mer.
+    expect(r.more).toBe(true)
+    expect(r.next).toEqual({ 'src-1': 0, 'src-2': 'done' })
   })
 
   it('a source without the method is named, not an error', async () => {
     _setClientFactoryForTest((s: MusicSource) => fakeClient(s.id === 'src-1' ? {} : { songs: vi.fn(async () => [track('1', { sourceId: 'src-2' })]) }))
-    const r = await loadSongs(listSources(), 1)
+    const r = await loadSongs(listSources())
     expect(r.items.length).toBe(1)
     expect(r.missing).toEqual(['NAS'])
   })
 
-  it('songs ask each source for the right offset', async () => {
-    const songs = vi.fn(async () => [])
-    _setClientFactoryForTest(() => fakeClient({ songs }))
-    await loadSongs(listSources(), 2)
-    expect(songs).toHaveBeenCalledWith(2 * SONG_PAGE, SONG_PAGE)
+  it('each source pages from its own offset', async () => {
+    const asked: Array<[string, number, number]> = []
+    _setClientFactoryForTest((s: MusicSource) => fakeClient({ songs: vi.fn(async (o: number, n: number) => { asked.push([s.id, o, n]); return [] }) }))
+    await loadSongs(listSources(), { 'src-1': 2 * SONG_PAGE, 'src-2': 40 })
+    expect(asked.sort()).toEqual([['src-1', 2 * SONG_PAGE, SONG_PAGE], ['src-2', 40, SONG_PAGE]])
+  })
+
+  it('the next cursor: a full page moves on, a short page is done, a missing method is done', async () => {
+    _setClientFactoryForTest((s: MusicSource) => fakeClient(s.id === 'src-1'
+      ? { albums: vi.fn(async () => Array.from({ length: ALBUM_PAGE }, (_, i) => album(`n${i}`))) }
+      : {}))
+    const r = await loadAlbums(listSources(), { 'src-1': ALBUM_PAGE })
+    expect(r.next).toEqual({ 'src-1': 2 * ALBUM_PAGE, 'src-2': 'done' })
+    expect(r.missing).toEqual(['Laptop'])
+    expect(r.more).toBe(true)
   })
 
   it('artists with the same name across sources become one, album counts add up', async () => {
