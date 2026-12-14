@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { requestBrowseBack, useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
-import { TV, TvFocusStyle } from '../../../_shared/tv-kit/tv-ui'
+import { Icons, TV, TvFocusStyle, station } from '../../../_shared/tv-kit/tv-ui'
+import { useMusicText } from '../music-strings'
 import { usePhoneSurface } from '../../../_shared/tv-kit/hooks/usePhoneSurface'
 import type { Album, Playlist } from '../model'
 import { AlbumView } from './album-view'
@@ -30,6 +31,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const isTv = useTvMode()
   const phone = usePhoneSurface(rootRef) && !isTv
+  const { mt } = useMusicText()
   const platform: Platform = isTv ? 'tv' : phone ? 'phone' : 'desktop'
   // TV: Bakåt på hemvyn lämnar sidan — tillbaka till sidan man kom ifrån
   // (`from`, t.ex. Live TV:s räls), annars till appens startsida.
@@ -127,6 +129,14 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
+      {top && platform !== 'tv' ? (
+        // Mus och pekskärm: en synlig väg tillbaka (TV har fjärrens Bakåt).
+        <div {...station(closeTopPage, undefined, { 'data-testid': 'music-sub-back', 'aria-label': mt('back') })}
+          style={{ position: 'absolute', top: phone ? 12 : 24, left: phone ? 12 : 24, zIndex: 6, height: 44, padding: '0 16px 0 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+            background: 'rgba(20,20,24,0.55)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: `1px solid ${TV.lineCard}`, color: TV.text, fontSize: 15, fontWeight: 600 }}>
+          <Icons.ChevronLeft size={20} />{mt('back')}
+        </div>
+      ) : null}
       {!top ? (
         <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (

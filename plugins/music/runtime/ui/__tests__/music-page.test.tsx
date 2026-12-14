@@ -163,6 +163,27 @@ describe('MusicPage', () => {
     expect(screen.queryByTestId('music-import')).toBeNull()
   })
 
+  it('a sub page has a visible Back button on the desktop that goes one step back', async () => {
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    expect(screen.queryByTestId('music-sub-back')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-open-sources'))
+    fireEvent.click(await screen.findByTestId('music-open-import'))
+    fireEvent.click(screen.getByTestId('music-sub-back'))
+    await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-sub-back'))
+    await waitFor(() => expect(screen.queryByTestId('music-sources')).toBeNull())
+    expect(screen.queryByTestId('music-sub-back')).toBeNull()
+  })
+
+  it('on the TV the remote Back does it, so no Back button on the page', async () => {
+    __setTvModeForTests(true)
+    render(<MusicPage {...props} />)
+    fireEvent.click(await screen.findByTestId('music-open-sources'))
+    await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
+    expect(screen.queryByTestId('music-sub-back')).toBeNull()
+  })
+
   it('marks its root for the shared focus styles', () => {
     const { container } = render(<MusicPage {...props} />)
     expect(container.querySelector('[data-live-tv-tv-root][data-music-root]')).not.toBeNull()
