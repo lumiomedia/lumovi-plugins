@@ -106,6 +106,29 @@ describe('queue v2', () => {
   })
 })
 
+describe('now playing with the queue docked (desktop)', () => {
+  it('cover, title, timeline and controls stack in a left column; the queue is a column beside it, not over it', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const left = screen.getByTestId('music-np-docked-left')
+    const side = screen.getByTestId('music-np-side')
+    expect(left.contains(screen.getByTestId('music-np-timeline'))).toBe(true)
+    expect(left.contains(screen.getByTestId('music-np-toggle'))).toBe(true)
+    expect(side.contains(screen.getByTestId('music-queue'))).toBe(true)
+    expect(screen.getByTestId('music-queue').style.position).not.toBe('fixed')
+  })
+
+  it('the side column has Queue and Lyrics tabs', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    fireEvent.click(screen.getByTestId('music-np-tab-lyrics'))
+    expect(screen.queryByTestId('music-queue')).toBeNull()
+    expect(screen.getByTestId('music-np-side').querySelector('[data-testid="music-lyrics"]')).not.toBeNull()
+    fireEvent.click(screen.getByTestId('music-np-tab-queue'))
+    expect(screen.getByTestId('music-queue')).toBeTruthy()
+  })
+})
+
 describe('mini player v2', () => {
   it('desktop: heart, shuffle, lyrics and queue in the bar', async () => {
     const { MiniPlayer } = await import('../mini-player')

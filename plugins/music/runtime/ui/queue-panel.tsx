@@ -9,7 +9,7 @@ import { Cover, type Platform, tvSize } from './cover'
  * Kön (skärm 12). Välj en rad → Upp / Ned / Ta bort. Glaspanel till höger på
  * TV/skrivbord, ark underifrån med "Klar" på telefon.
  */
-export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void }) {
+export function QueuePanel({ platform, onClose, docked = false }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void; /** Skrivbord: en kolumn i Spelas nu (flikarna står ovanför), inte en panel över. */ docked?: boolean }) {
   const { mt } = useMusicText()
   // Bara kön: listan ska inte ritas om vid varje tidsuppdatering (Mi Box).
   const queue = usePlayerField((s) => s.queue)
@@ -31,7 +31,7 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
   )
   const label = (text: string) => <div style={{ fontSize: tv ? 19 : 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim, margin: '14px 0 6px' }}>{text.toUpperCase()}</div>
   const act = (text: string, testId: string, run: () => void) => (
-    <div {...station(run, undefined, { 'data-testid': testId })} style={{ minHeight: tv ? 56 : 44, padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: TV.s12, fontSize: tv ? 21 : 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
+    <div {...station(run, undefined, { 'data-testid': testId })} style={{ minHeight: tv ? 56 : 44, boxSizing: 'border-box', padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: TV.s12, fontSize: tv ? 21 : 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
   )
 
   // Samma låt kan ligga två gånger: numrera förekomsterna.
@@ -47,7 +47,9 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
     <div
       data-testid="music-queue"
       data-panel-root=""
-      style={phone
+      style={docked
+        ? { position: 'relative', flex: 1, minHeight: 0, padding: '16px 24px 24px', display: 'flex', flexDirection: 'column' }
+        : phone
         ? { position: 'fixed', left: 0, right: 0, bottom: 0, maxHeight: '80%', zIndex: 70, background: 'rgba(38,39,45,0.98)', borderRadius: '26px 26px 0 0', padding: '10px 16px calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', animation: 'lumio-music-sheet 200ms ease-out' }
         : tv
           // TV: ingen oskärpa bakom panelen (Mi Box) — tätare yta i stället.
@@ -55,8 +57,9 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
           : { position: 'fixed', top: 0, right: 0, bottom: 0, width: 560, zIndex: 70, background: 'rgba(20,21,25,0.92)', backdropFilter: 'blur(30px)', borderLeft: `1px solid ${TV.line}`, padding: '28px 24px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-fade 160ms ease-out' }}
     >
       {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>
+      {/* Dockad: Rensa/Klar på flikradens höjd (flikarna står ovanför panelen). */}
+      <div style={docked ? { position: 'absolute', top: -44, right: 24, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        {docked ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
         {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }) : null}
         {act(mt('done'), 'music-queue-done', onClose)}
       </div>

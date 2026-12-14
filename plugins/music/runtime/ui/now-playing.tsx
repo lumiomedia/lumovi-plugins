@@ -45,6 +45,8 @@ export interface NowPlayingProps {
   onClose(): void
   onOpenQueue(): void
   children?: ReactNode
+  /** Skrivbord: kön (children) står som en kolumn bredvid i stället för över vyn. */
+  queueOpen?: boolean
   /** Lager för valmenyer och ark (sömntimer, övergång, "…"). */
   pushLayer?: (close: () => void) => () => void
   onGoToAlbum?: (t: Track) => void
@@ -54,7 +56,7 @@ export interface NowPlayingProps {
 const NO_LAYER = () => () => {}
 
 /** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
-export function NowPlaying({ platform, onClose, onOpenQueue, children, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
+export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
   const { mt, lang } = useMusicText()
   const fill = usePageFill()
   useFavorites()
@@ -72,6 +74,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, pushLayer
   const [mode, setModeState] = useState<NpMode>(storedMode)
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
+  const [sideTab, setSideTab] = useState<'queue' | 'lyrics'>('queue')
   const hasTrack = t !== null
   // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
   useEffect(() => {
@@ -185,6 +188,60 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, pushLayer
         </div>
         {menu.node}
         {children}
+      </div>
+    )
+  }
+
+  /*
+    KÖN DOCKAD (skrivbord, Jerry 2026-12-14 med en förebild): vänster en smal
+    kolumn — omslag, titel, tidslinje, knappar — och till höger kön eller
+    texten under flikar. Kön lägger sig inte längre över vyn.
+  */
+  if (queueOpen && platform === 'desktop' && children) {
+    const tab = (key: 'queue' | 'lyrics', text: string) => (
+      <div {...station(() => setSideTab(key), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': sideTab === key ? 'true' : 'false' })}
+        style={{ minHeight: 36, padding: '4px 16px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600,
+          background: sideTab === key ? 'rgba(255,255,255,0.18)' : 'transparent', color: sideTab === key ? TV.text : TV.muted }}>{text}</div>
+    )
+    return (
+      <div ref={rootRef} data-testid="music-now-playing" data-beside-rail={fill ? '1' : undefined} data-panel-root=""
+        style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', display: 'flex' }}>
+        {backdrop}
+        <div data-testid="music-np-docked-left" style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '28px 44px 32px', boxSizing: 'border-box' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
+            <div>{closeBtn}</div>
+            {contextBlock}
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{moreBtn}</div>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', maxHeight: '46vh', maxWidth: '46vh', height: 'auto', aspectRatio: '1', alignSelf: 'center' }} />
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
+                  <div style={{ fontSize: 17, color: TV.muted, marginTop: 4 }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+                  {errorNote}
+                </div>
+                {format ? <span data-testid="music-np-format" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', flexShrink: 0 }}>{format}</span> : null}
+                {heartBtn(40)}
+              </div>
+              <WaveformWithTimes track={t} platform={platform} bars={64} />
+              {center}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
+            </div>
+          </div>
+        </div>
+        <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(520px, 42%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
+          <div role="tablist" style={{ display: 'flex', gap: 4, padding: '28px 24px 0' }}>
+            <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
+              {tab('queue', mt('queue'))}{tab('lyrics', mt('lyrics'))}
+            </div>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            {sideTab === 'queue' ? children : <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '16px 24px 24px' }}><LyricsView track={t} platform={platform} /></div>}
+          </div>
+        </div>
+        {menu.node}
       </div>
     )
   }

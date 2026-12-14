@@ -162,10 +162,10 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         : platform !== 'tv' ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
       {npOpen ? (
-        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue} pushLayer={pushLayer}
+        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue} queueOpen={queueOpen} pushLayer={pushLayer}
           onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}
           onStartParty={() => { closeNowPlaying(); openParty() }}>
-          {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} /> : null}
+          {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={platform === 'desktop'} /> : null}
         </NowPlaying>
       ) : null}
       <MusicToast tv={isTv} />
