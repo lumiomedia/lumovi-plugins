@@ -19,7 +19,8 @@ describe('AlbumView', () => {
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     expect(screen.getByText('Album a1')).toBeTruthy()
     expect(screen.getByText('ALBUM')).toBeTruthy()
-    expect(screen.getByText(/Lina Holm · 2024 · 3 songs · 10 min/)).toBeTruthy()
+    expect(screen.getByTestId('music-album-meta').textContent).toContain('Lina Holm')
+    expect(screen.getByText(/2024 · 3 songs · 10 min/)).toBeTruthy()
   })
 
   it('album click on track plays from that index', async () => {
@@ -113,7 +114,7 @@ describe('AlbumView', () => {
       expect((row.parentElement as HTMLElement).style.gap).toBe('10px')
       expect(screen.getByText('Song 1').style.fontSize).toBe('23px')
       expect(screen.getByText('ALBUM').style.fontSize).toBe('19px')
-      expect(screen.getByText(/Lina Holm · 2024/).style.fontSize).toBe('23px')
+      expect(screen.getByTestId('music-album-meta').style.fontSize).toBe('23px')
     })
   })
 

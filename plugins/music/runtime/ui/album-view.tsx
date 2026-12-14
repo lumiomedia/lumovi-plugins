@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
@@ -18,6 +18,10 @@ import { useAsync } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
 import type { MusicStringKey } from '../music-strings'
+import { isFavoriteAlbum, isFavoriteTrack, toggleFavoriteAlbum, toggleFavoriteTrack, useFavorites } from '../library/favorites'
+import { HeartIcon, formatLabel, sizeLabel } from './v2-parts'
+import { showMusicToast } from './toast'
+import { LyricsCard } from './lyrics-card'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -27,6 +31,8 @@ export interface AlbumViewProps {
   pushLayer: (close: () => void) => () => void
   /** Stäng vyn (spellistan togs bort). */
   onClose?: () => void
+  /** Textkortet: öppna Spelas nu i läget Delad. */
+  openLyrics?: () => void
 }
 
 type Loaded = { head: Album | Playlist; tracks: Track[] }
@@ -40,17 +46,40 @@ function shuffledCopy<T>(list: T[]): T[] {
   return out
 }
 
-export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: AlbumViewProps) {
+/** Egen station i en rad: raden under får varken klicket, OK-tangenten eller hållet. */
+function rowStop(run: (el: HTMLElement) => void) {
+  return {
+    'data-f': '',
+    tabIndex: 0,
+    role: 'button' as const,
+    onClick: (e: { stopPropagation(): void; currentTarget: HTMLElement }) => { e.stopPropagation(); run(e.currentTarget) },
+    onKeyDown: (e: { key: string; preventDefault(): void; stopPropagation(): void; currentTarget: HTMLElement }) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      e.stopPropagation()
+      run(e.currentTarget)
+    },
+    onKeyUp: (e: { stopPropagation(): void }) => e.stopPropagation(),
+    onPointerDown: (e: { stopPropagation(): void }) => e.stopPropagation(),
+    onPointerUp: (e: { stopPropagation(): void }) => e.stopPropagation(),
+    onContextMenu: (e: { stopPropagation(): void }) => e.stopPropagation(),
+  }
+}
+
+export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, openLyrics }: AlbumViewProps) {
   const fill = usePageFill()
-  const { mt } = useMusicText()
+  const { mt, lang } = useMusicText()
+  useFavorites()
   const queue = usePlayerField((p) => p.queue)
   const isPlaying = usePlayerField((p) => p.playing)
   const [menu, setMenu] = useState<{ title: string; element: HTMLElement | null; actions: TvGlassMenuAction[] } | null>(null)
+  const [find, setFind] = useState('')
   // Radion startar först när servern svarat; ett tomt svar sägs ut i stället för tystnad.
   const [radioEmpty, setRadioEmpty] = useState(false)
   const radioOn = (t: Track) => { setRadioEmpty(false); void startRadio(t, mt('radioOf', { title: t.title })).then((ok) => { if (!ok) setRadioEmpty(true) }) }
   const local = kind === 'playlist' && sourceId === LOCAL_SOURCE_ID
   const [removing, setRemoving] = useState(false)
+  const moreRef = useRef<HTMLDivElement | null>(null)
   const load = useAsync<Loaded>(async () => {
     if (local) {
       // Lumovis egen spellista: läses ur enheten, låtarna pekar på sina källor.
@@ -77,6 +106,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
   }, [kind, id, sourceId])
 
   const phone = platform === 'phone'
+  const tv = platform === 'tv'
   if (load.error) {
     return (
       <div style={{ padding: phone ? 16 : 40, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>
@@ -93,12 +123,22 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
   const year = isAlbum ? (head as Album).year : undefined
   const count = head.songCount ?? tracks.length
   const total = (isAlbum ? (head as Album).durationSec : undefined) ?? tracks.reduce((n, t) => n + (t.durationSec ?? 0), 0)
-  const meta = [artist, year, mt('songs', { count }), total > 0 ? mt('minutes', { count: Math.round(total / 60) }) : ''].filter((x) => x !== '' && x !== undefined).join(' · ')
+  const format = tracks[0] ? formatLabel(tracks[0], lang) : ''
+  const meta = [year, mt('songs', { count }), total > 0 ? mt('minutes', { count: Math.round(total / 60) }) : '', format].filter((x) => x !== '' && x !== undefined).join(' · ')
   const current = queue.current
+  const isCurrent = (t: Track) => current?.id === t.id && current.sourceId === t.sourceId
+  const playingHere = current ? tracks.find(isCurrent) ?? null : null
+  const albumHead: Album | null = isAlbum ? (head as Album) : null
+  const albumOn = albumHead ? isFavoriteAlbum(albumHead) : false
 
   const remember = () => rememberPlayed({ kind, id, sourceId, title: head.title, subtitle: isAlbum ? artist : mt('songs', { count }), coverId: head.coverId })
   const playFrom = (index: number) => { if (tracks.length === 0) return; musicPlayer.play(tracks, index, head.title); remember() }
   const playShuffled = () => { if (tracks.length === 0) return; musicPlayer.play(shuffledCopy(tracks), 0, head.title); remember() }
+  const enqueueAll = () => { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }) }
+  const heartAlbum = () => {
+    if (!albumHead) return
+    void toggleFavoriteAlbum(albumHead).then((on) => showMusicToast(mt(on ? 'savedToFavorites' : 'removedFromFavorites')))
+  }
   const openMenu = (t: Track, element: HTMLElement | null) => setMenu({
     title: t.title,
     element,
@@ -108,91 +148,172 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
       { key: 'radio', label: mt('startRadio'), run: () => radioOn(t) },
     ],
   })
+  const collection: OfflineCollection = { kind, id, sourceId, title: head.title, ...(artist ? { artist } : {}), ...(head.coverId ? { coverId: head.coverId } : {}) }
+  const openMore = () => {
+    const state = collectionState(collection, tracks.length)
+    setMenu({
+      title: head.title,
+      element: moreRef.current,
+      actions: [
+        { key: 'queue', label: mt('addToQueue'), run: enqueueAll },
+        ...(tracks.length > 0 ? [{ key: 'radio', label: mt('startRadio'), run: () => radioOn(tracks[0]!) }] : []),
+        ...(tracks.length > 0 && state.done >= tracks.length ? [{ key: 'rm-dl', label: mt('removeDownload'), run: () => { void removeCollection(collection) } }] : []),
+        ...(local ? [{ key: 'rm-pl', label: mt('removePlaylist'), run: () => setRemoving(true) }] : []),
+      ],
+    })
+  }
 
-  const coverSize = phone ? 230 : 400
+  const needle = find.trim().toLowerCase()
+  const shown = tracks.map((t, i) => ({ t, i })).filter(({ t }) => !needle || t.title.toLowerCase().includes(needle) || t.artist.toLowerCase().includes(needle))
+
+  const coverSize = phone ? 236 : tv ? 340 : 340
   const coverSource = ('coverSourceId' in head ? head.coverSourceId : undefined) ?? head.sourceId
   const GlassMenu = getTvGlassMenu()
+  const roundSize = phone ? 44 : tv ? 64 : 58
+
+  const round = (testId: string, label: string, onPress: () => void, child: ReactNode, active = false, ref?: (el: HTMLDivElement | null) => void) => (
+    <div ref={ref} {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...(active ? { 'aria-pressed': 'true' } : {}) })}
+      style={{ width: roundSize, height: roundSize, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, background: active ? TV.accMix(25) : TV.s10, color: active ? TV.acc : TV.text, border: `1px solid ${TV.lineCard}` }}>
+      {child}
+    </div>
+  )
+  const iconSize = phone ? 20 : tv ? 26 : 22
+  const shuffleIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
+  const radioIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><circle cx="12" cy="12" r="2" /><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></svg>
+  const dotsIcon = <Icons.Dots />
+
+  const findField = (
+    <div style={{ position: 'relative', flex: phone ? '1 1 100%' : '0 1 380px', minWidth: phone ? 0 : 240, marginLeft: phone ? 0 : 'auto' }}>
+      <input
+        data-testid="music-album-find"
+        data-f=""
+        type="search"
+        value={find}
+        placeholder={isAlbum ? mt('findInAlbum') : mt('findInPlaylist')}
+        onChange={(e) => setFind(e.target.value)}
+        style={{ width: '100%', boxSizing: 'border-box', height: tvSize(platform, 40, 46, 56), borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 56px 0 24px' : '0 44px 0 18px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
+      />
+      {find ? (
+        <div {...station(() => setFind(''), undefined, { 'data-testid': 'music-album-find-clear', 'aria-label': mt('clear') })}
+          style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 34, height: 34, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: TV.muted, fontSize: 20 }}>×</div>
+      ) : null}
+    </div>
+  )
+
+  const playPill = (
+    <div {...station(() => playFrom(0), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': mt('play') })}
+      style={phone
+        ? { width: 56, height: 56, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: `0 10px 28px ${TV.accMix(45)}`, flexShrink: 0 }
+        : { height: tv ? 64 : 60, padding: tv ? '0 34px' : '0 30px', borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: tv ? 23 : 19, fontWeight: 700, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>
+      <Icons.Play size={phone ? 24 : 22} />{phone ? null : mt('play')}
+    </div>
+  )
+  const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
+  const download = tracks.length > 0 ? <DownloadButton tracks={tracks} collection={collection} platform={platform} /> : null
+  const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el })
+
+  const trackList = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10), flex: 1, minWidth: 0 }}>
+      {shown.length === 0 ? <div style={{ color: TV.dim, fontSize: tvSize(platform, 15, 18, 21), padding: 8 }}>{mt('noResults')}</div> : null}
+      {shown.map(({ t, i }) => {
+        const playing = isCurrent(t)
+        const fav = isFavoriteTrack(t)
+        return (
+          <div
+            key={`${t.sourceId}:${t.id}:${i}`}
+            {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
+            style={phone
+              ? { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }
+              // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
+              : { display: 'grid', gridTemplateColumns: `${tv ? 56 : 48}px ${isAlbum ? '' : `${tv ? 52 : 52}px `}minmax(0, 1fr) ${tv ? 56 : 48}px ${tv ? 92 : 84}px ${tv ? 56 : 48}px`, alignItems: 'center', columnGap: tv ? 14 : 12, padding: tv ? '10px 14px' : '8px 12px', minHeight: tv ? 76 : 64, boxSizing: 'border-box', borderRadius: 16, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
+          >
+            <div style={{ width: phone ? 26 : undefined, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 17, 21), flexShrink: 0 }}>
+              {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
+            </div>
+            {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : 52} radius={8} /> : null}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: tvSize(platform, 15, 19, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
+              <div style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim }}>{t.artist}</div>
+            </div>
+            <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
+              style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
+              <HeartIcon on={fav} size={tv ? 24 : 20} />
+            </div>
+            <div style={{ fontSize: tvSize(platform, 13, 16, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
+            <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
+              style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
+              <Icons.Dots />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
 
   return (
-    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 32, position: 'relative' }}>
+    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 16 : 28, position: 'relative' }}>
       <CoverBackdrop sourceId={coverSource} coverId={head.coverId} platform={platform} />
-      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 16 : 40, textAlign: phone ? 'center' : 'left' }}>
+      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : 40, textAlign: phone ? 'center' : 'left' }}>
         <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 8 : 14, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
-          <div style={{ fontSize: tvSize(platform, 12, 15, 19), fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
-          <h1 style={{ margin: 0, fontSize: phone ? 28 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
-          <div style={{ fontSize: tvSize(platform, 15, 19, 23), color: TV.muted }}>{meta}</div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', marginTop: 6 }}>
-            <PillButton accent init testId="music-play-all" onPress={() => playFrom(0)}><Icons.Play size={20} />{mt('play')}</PillButton>
-            <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
-            {tracks.length > 0 ? <PillButton testId="music-radio" onPress={() => radioOn(tracks[0]!)}>{mt('radio')}</PillButton> : null}
-            {tracks.length > 0 ? <DownloadButton tracks={tracks} collection={{ kind, id, sourceId, title: head.title, ...(artist ? { artist } : {}), ...(head.coverId ? { coverId: head.coverId } : {}) }} platform={platform} /> : null}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
+          <div style={{ fontSize: tvSize(platform, 11, 14, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
+          <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
+          <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 17, 23), color: TV.muted }}>
+            {artist ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
+                <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 28} radius={999} />
+                {artist}
+              </span>
+            ) : null}
+            <span>{meta}</span>
           </div>
-          {local ? (
-            removing ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: phone ? 'center' : 'flex-start' }}>
-                <div style={{ fontSize: tvSize(platform, 16, 19, 23), fontWeight: 600 }}>{mt('removePlaylistConfirm', { name: head.title })}</div>
-                <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted }}>{mt('removePlaylistBody')}</div>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <PillButton testId="music-playlist-remove-confirm" accent onPress={() => { removeLocalPlaylist(id); onClose?.() }}>{mt('remove')}</PillButton>
-                  <PillButton testId="music-playlist-remove-cancel" onPress={() => setRemoving(false)}>{mt('cancel')}</PillButton>
-                </div>
-              </div>
-            ) : (
-              <div><PillButton testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton></div>
-            )
-          ) : null}
-          {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
         </div>
       </div>
 
-      {/* Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13). */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10) }}>
-        {tracks.map((t, i) => {
-          const playing = current?.id === t.id && current.sourceId === t.sourceId
-          return (
-            <div
-              key={`${t.sourceId}:${t.id}:${i}`}
-              {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
-              style={phone
-                ? { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }
-                : { display: 'flex', alignItems: 'center', gap: 18, padding: platform === 'tv' ? '14px 20px' : '12px 16px', minHeight: platform === 'tv' ? 76 : 64, boxSizing: 'border-box', borderRadius: 16, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
-            >
-              <div style={{ width: phone ? 28 : 36, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 17, 21), flexShrink: 0 }}>
-                {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
-              </div>
-              {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : 52} radius={8} /> : null}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: tvSize(platform, 15, 19, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
-                <div style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim }}>{t.artist}</div>
-              </div>
-              <div style={{ fontSize: tvSize(platform, 13, 16, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatDuration(t.durationSec)}</div>
-              {/* Egen station: raden under får varken klicket, OK-tangenten eller hållet. */}
-              <div
-                data-f=""
-                tabIndex={0}
-                role="button"
-                data-testid={`music-track-dots-${i}`}
-                aria-label={mt('more')}
-                onClick={(e) => { e.stopPropagation(); openMenu(t, e.currentTarget) }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  openMenu(t, e.currentTarget)
-                }}
-                onKeyUp={(e) => e.stopPropagation()}
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
-                onContextMenu={(e) => e.stopPropagation()}
-                style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer' }}
-              >
-                <Icons.Dots />
-              </div>
-            </div>
-          )
-        })}
-      </div>
+      {phone ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {download}
+          {heart}
+          {tracks.length > 0 ? round('music-radio', mt('radio'), () => radioOn(tracks[0]!), radioIcon) : null}
+          {more}
+          <div style={{ flex: 1 }} />
+          {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
+          {playPill}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 12, flexWrap: 'wrap' }}>
+          {playPill}
+          {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
+          {tracks.length > 0 ? round('music-radio', mt('radio'), () => radioOn(tracks[0]!), radioIcon) : null}
+          {heart}
+          {download}
+          {more}
+          {findField}
+        </div>
+      )}
+      {phone ? findField : null}
+      {removing ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: phone ? 'center' : 'flex-start' }}>
+          <div style={{ fontSize: tvSize(platform, 16, 19, 23), fontWeight: 600 }}>{mt('removePlaylistConfirm', { name: head.title })}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted }}>{mt('removePlaylistBody')}</div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <PillButton testId="music-playlist-remove-confirm" accent onPress={() => { removeLocalPlaylist(id); onClose?.() }}>{mt('remove')}</PillButton>
+            <PillButton testId="music-playlist-remove-cancel" onPress={() => setRemoving(false)}>{mt('cancel')}</PillButton>
+          </div>
+        </div>
+      ) : local ? (
+        <div><PillButton testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton></div>
+      ) : null}
+      {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
+
+      {!phone && playingHere && openLyrics ? (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: tv ? 32 : 28 }}>
+          {trackList}
+          <div style={{ width: tv ? 480 : 460, flexShrink: 0, position: 'sticky', top: 24 }}>
+            <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} />
+          </div>
+        </div>
+      ) : trackList}
 
       {menu && phone ? (
         <MobileSheet title={menu.title} items={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} cancelLabel={mt('cancel')} testId="music-track-sheet" />
@@ -203,9 +324,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
   )
 }
 
-/** Ladda ner samlingen (Plus): förlopp medan den laddas, sedan "Ta bort nedladdning". */
+/** Ladda ner samlingen (Plus): storleken, förlopp medan den laddas, sedan "Nedladdat". */
 function DownloadButton({ tracks, collection, platform }: { tracks: Track[]; collection: OfflineCollection; platform: Platform }) {
-  const { mt } = useMusicText()
+  const { mt, lang } = useMusicText()
   useMusicOffline()
   const unlocked = useMusicFeature('musicOffline')
   const [note, setNote] = useState<MusicStringKey | null>(null)
@@ -213,17 +334,29 @@ function DownloadButton({ tracks, collection, platform }: { tracks: Track[]; col
   // Musik som redan ligger på enheten har inget att ladda ner.
   const kinds = new Map(listSources().map((s) => [s.id, s.kind]))
   if (kinds.get(collection.sourceId) === 'local' || tracks.every((t) => kinds.get(t.sourceId) === 'local')) return null
+  const tv = platform === 'tv'
+  const bytes = tracks.reduce((n, t) => n + (t.sizeBytes ?? 0), 0)
+  const size = sizeLabel(bytes, lang)
+  const arrow = <svg width={tv ? 22 : 18} height={tv ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" /></svg>
+  const tick = <svg width={tv ? 22 : 18} height={tv ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  const pill = (testId: string, onPress: () => void, children: ReactNode, done = false) => (
+    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': mt('download') })}
+      style={{ minHeight: platform === 'phone' ? 44 : tv ? 64 : 58, padding: tv ? '0 24px' : '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tvSize(platform, 14, 16, 21), fontWeight: 600,
+        background: done ? TV.accMix(25) : TV.s10, color: done ? TV.accText : TV.text, border: `1px solid ${TV.lineCard}`, flexShrink: 0 }}>
+      {children}
+    </div>
+  )
   const noteEl = note ? <div role="status" style={{ flexBasis: '100%', fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt(note)}</div> : null
   if (!unlocked) {
-    return <><PillButton testId="music-download" onPress={() => setNote('offlinePlus')}>{mt('download')} · Plus</PillButton>{noteEl}</>
+    return <>{pill('music-download', () => setNote('offlinePlus'), <>{arrow}{size || mt('download')} · Plus</>)}{noteEl}</>
   }
   if (state.done >= tracks.length) {
-    return <PillButton testId="music-download-remove" onPress={() => { void removeCollection(collection) }}>{mt('removeDownload')}</PillButton>
+    return pill('music-download-done', () => {}, <>{tick}{mt('downloadedDone')}</>, true)
   }
   const start = () => {
     setNote(null)
     void downloadCollection(tracks, collection).then((r) => { if (r.error) setNote(r.error === 'disk_full' ? 'offlineDiskFull' : 'offlineError') })
   }
-  const label = state.active > 0 ? mt('downloadingOf', { done: state.done, total: tracks.length }) : mt('download')
-  return <><PillButton testId="music-download" onPress={start}>{label}</PillButton>{noteEl}</>
+  const label = state.active > 0 ? mt('downloadingOf', { done: state.done, total: tracks.length }) : (size || mt('download'))
+  return <>{pill('music-download', start, <>{arrow}{label}</>)}{noteEl}</>
 }

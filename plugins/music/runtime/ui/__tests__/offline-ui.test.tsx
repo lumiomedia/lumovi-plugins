@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _setOfflineFetchForTest(null); setMusicSupporter(undefined); vi.restoreAllMocks() })
 
 describe('offline music in the album view', () => {
-  it('Download queues every track; progress, then "Remove download" when all are done', async () => {
+  it('Download queues every track; progress, then "Downloaded", removable from the … menu', async () => {
     _setClientFactoryForTest(() => fakeClient())
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
     fireEvent.click(await screen.findByTestId('music-download'))
@@ -44,7 +44,9 @@ describe('offline music in the album view', () => {
     await waitFor(() => expect(screen.getByTestId('music-download').textContent).toContain('0 of 3'))
     for (const i of items) i.status = 'done'
     await refreshMusicOffline()
-    await waitFor(() => expect(screen.getByTestId('music-download-remove')).toBeTruthy())
+    await waitFor(() => expect(screen.getByTestId('music-download-done').textContent).toContain('Downloaded'))
+    fireEvent.click(screen.getByTestId('music-album-more'))
+    expect(await screen.findByText('Remove download')).toBeTruthy()
   })
 
   it('music already on the device has no Download button', async () => {
