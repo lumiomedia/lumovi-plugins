@@ -56,12 +56,14 @@ export function QueuePanel({ platform, onClose }: { platform: Platform; onClose(
     >
       {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('queue')}</div>
+        <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>
+        {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }) : null}
         {act(mt('done'), 'music-queue-done', onClose)}
       </div>
       <div style={{ overflowY: 'auto', minHeight: 0 }}>
         {queue.current ? <>{label(mt('nowPlaying'))}{row(queue.current, 'current', 'music-queue-current', false)}</> : null}
         {label(mt('upNext'))}
+        {queue.contextLabel && queue.upNext.length > 0 ? <div data-testid="music-queue-from" style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.muted, margin: '-2px 0 6px' }}>{mt('fromAlbum', { album: queue.contextLabel })}</div> : null}
         {queue.upNext.length === 0 ? <div style={{ color: TV.dim, fontSize: tv ? 21 : 15, padding: 8 }}>{mt('queueEmpty')}</div> : null}
         {queue.upNext.map((t, i) => (
           // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina

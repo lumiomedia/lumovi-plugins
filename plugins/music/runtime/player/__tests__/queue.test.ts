@@ -94,3 +94,15 @@ describe('queueReducer', () => {
     expect(s.upNext[248].id).toBe('249')
   })
 })
+
+describe('clearUpNext (v2 queue "Clear")', () => {
+  it('empties what is waiting but keeps the song that plays and the history', async () => {
+    const { queueReducer, EMPTY_QUEUE } = await import('../queue')
+    const tr = (id: string) => ({ id, sourceId: 's', title: id, artist: 'a', album: 'b' })
+    const s = queueReducer(EMPTY_QUEUE, { type: 'playList', tracks: [tr('1'), tr('2'), tr('3')], index: 1 })
+    const out = queueReducer(s, { type: 'clearUpNext' })
+    expect(out.current?.id).toBe('2')
+    expect(out.upNext).toEqual([])
+    expect(out.history.map((t) => t.id)).toEqual(['1'])
+  })
+})

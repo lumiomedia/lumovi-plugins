@@ -48,7 +48,7 @@ describe('now playing', () => {
     await flush()
     render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
     expect(screen.getByText('Song 1')).toBeTruthy()
-    expect(screen.getByText(/Kvällsljus/)).toBeTruthy()
+    expect(screen.getAllByText(/Kvällsljus/).length).toBeGreaterThan(0)
     const btn = screen.getByTestId('music-np-repeat')
     fireEvent.click(btn); await flush()
     expect(getPlayerSnapshot().queue.repeat).toBe('all')

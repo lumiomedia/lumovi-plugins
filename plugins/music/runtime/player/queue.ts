@@ -30,6 +30,8 @@ export type QueueAction =
   | { type: 'toggleShuffle' }
   | { type: 'cycleRepeat' }
   | { type: 'clear' }
+  /** Kön "Rensa": det som väntar försvinner, låten som spelas fortsätter. */
+  | { type: 'clearUpNext' }
 
 const keyOf = (t: Track) => `${t.sourceId}:${t.id}`
 
@@ -124,6 +126,8 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
       return { ...s, shuffle: !s.shuffle, upNext: s.shuffle ? s.upNext : shuffled(s.upNext, rng) }
     case 'cycleRepeat':
       return { ...s, repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }
+    case 'clearUpNext':
+      return s.upNext.length === 0 ? s : { ...s, upNext: [] }
     case 'clear':
       return { ...s, current: null, upNext: [], history: [], contextLabel: undefined, radio: undefined }
   }

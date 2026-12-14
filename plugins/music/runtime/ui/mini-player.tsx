@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, useMusicPlayer } from '../player/engine'
-import { Cover, formatDuration, tvSize, type Platform } from './cover'
+import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
+import { useCoverTone } from './cover-tone'
+import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
+import { HeartIcon, RoundButton, Waveform, formatLabel } from './v2-parts'
 
 /** Svart glas (Jerry 2026-12-13): inte den gamla grå plattan. TV får ingen oskärpa, den kostar för mycket där. */
 /**
@@ -31,10 +35,16 @@ export const MINI_GLASS_LINE = 'rgba(255,255,255,0.14)'
  * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
  * TV, kort ovanför botten på telefon. Döljs när inget spelas.
  */
-export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Platform; onOpen(): void; /** Den globala spelaren placerar själv: ingen fixed/sticky här. */ inline?: boolean }) {
-  const { mt } = useMusicText()
+export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onOpenQueue }: {
+  platform: Platform; onOpen(): void
+  /** Den globala spelaren placerar själv: ingen fixed/sticky här. */ inline?: boolean
+  /** Skrivbordets list: Texter och Kö till höger. */ onOpenLyrics?: () => void; onOpenQueue?: () => void
+}) {
+  const { mt, lang } = useMusicText()
+  useFavorites()
   const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
   const t = queue.current
+  const tone = useCoverTone(t && platform === 'phone' ? coverUrl(t.sourceId, t.coverId, 64) : null)
   if (!t) return error ? <PlaybackErrorNotice platform={platform} /> : null
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
   const tv = platform === 'tv'
@@ -76,24 +86,69 @@ export function MiniPlayer({ platform, onOpen, inline = false }: { platform: Pla
       </div>
     )
   }
+  const fav = isFavoriteTrack(t)
+  const heart = (size: number) => (
+    <div {...station(() => { void toggleFavoriteTrack(t) }, undefined, { 'data-testid': 'music-mini-heart', 'aria-label': mt('favorite'), 'aria-pressed': fav ? 'true' : 'false' })}
+      style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, color: fav ? TV.acc : TV.muted }}>
+      <HeartIcon on={fav} size={Math.round(size * 0.5)} />
+    </div>
+  )
+
   if (platform === 'phone') {
+    // Toning från omslagets färg till svart glas (skärm 13 v2).
+    const bg = tone ? `linear-gradient(90deg, ${tone} 0%, rgba(30,30,34,0.97) 70%)` : 'rgba(38,39,45,0.98)'
     return (
-      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 60, borderRadius: 14, background: 'rgba(38,39,45,0.98)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
+      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 64, borderRadius: 16, background: bg, border: `1px solid ${MINI_GLASS_LINE}`, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
         {titleBlock(false)}
+        {heart(40)}
         {playBtn(40)}
         <div style={{ position: 'absolute', left: 0, bottom: 0, height: 2, width: `${progress * 100}%`, background: TV.acc }} />
       </div>
     )
   }
+  // Skrivbordet (skärm 13 v2): bottenlist i tre zoner.
+  const format = formatLabel(t, lang)
+  const small = (testId: string, label: string, run: () => void, child: ReactNode, active = false) => (
+    <RoundButton testId={testId} label={label} size={40} active={active} onPress={run} style={active ? undefined : { background: 'transparent' }}>{child}</RoundButton>
+  )
   return (
-    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 16, margin: '0 40px 16px', height: 92, borderRadius: 18, background: MINI_GLASS, border: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'flex', alignItems: 'center', gap: 16, padding: '0 20px', overflow: 'hidden', zIndex: 20 }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, height: 3, width: `${progress * 100}%`, background: TV.acc }} />
-      {titleBlock(true)}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{skip('prev')}{playBtn(56)}{skip('next')}</div>
-      <div style={{ flex: 1 }} />
+    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 16, margin: '0 40px 16px', height: 100, borderRadius: 22, background: MINI_GLASS, border: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr)', alignItems: 'center', gap: 20, padding: '0 20px', zIndex: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, cursor: 'pointer' }}>
+          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={72} radius={12} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+            <div style={{ fontSize: 14, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
+            {error ? <div role="alert" style={{ fontSize: 13, color: '#e5a03a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mt('playbackError')}</div> : null}
+          </div>
+        </div>
+        {heart(40)}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          {small('music-mini-shuffle', mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), <ShuffleIcon />, queue.shuffle)}
+          {skip('prev')}{playBtn(52)}{skip('next')}
+          {small('music-mini-repeat', queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), <RepeatIcon />, queue.repeat !== 'off')}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
+          <span>{formatDuration(positionSec)}</span>
+          <div style={{ flex: 1, minWidth: 0 }}><Waveform track={t} bars={80} platform={platform} height={20} accent testId="music-mini-wave" /></div>
+          <span>{formatDuration(durationSec || t.durationSec)}</span>
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+        {format ? <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 9px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+        {onOpenLyrics ? small('music-mini-lyrics', mt('lyrics'), onOpenLyrics, <LyricsIcon />) : null}
+        {onOpenQueue ? small('music-mini-queue', mt('queue'), onOpenQueue, <QueueIcon />) : null}
+      </div>
     </div>
   )
 }
+
+const ShuffleIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
+const RepeatIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" /></svg>
+const LyricsIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>
+const QueueIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>
 
 export function SkipIcon({ dir, size = 22 }: { dir: 'prev' | 'next'; size?: number }) {
   return (

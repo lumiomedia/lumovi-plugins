@@ -164,14 +164,15 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
     }
 
-    it('now playing: 56 px buttons with 21 px text, a taller timeline, and no full-screen blur', async () => {
+    it('now playing (v2): big round controls, 56 px chips with 21 px text, a tall waveform, and no full-screen blur', async () => {
       await start()
       render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
-      const shuffle = screen.getByTestId('music-np-shuffle')
-      expect(shuffle.style.minHeight).toBe('56px')
-      expect(shuffle.style.fontSize).toBe('21px')
-      expect(screen.getByTestId('music-np-timeline').style.height).toBe('32px')
-      expect(screen.getByTestId('music-np-next').style.width).toBe('64px')
+      expect(screen.getByTestId('music-np-shuffle').style.width).toBe('60px')
+      expect(screen.getByTestId('music-np-toggle').style.width).toBe('96px')
+      expect(screen.getByTestId('music-np-sleep').style.minHeight).toBe('56px')
+      expect(screen.getByTestId('music-np-sleep').style.fontSize).toBe('21px')
+      expect(screen.getByTestId('music-np-timeline').style.height).toBe('64px')
+      expect(screen.getByTestId('music-np-next').style.width).toBe('72px')
       // 90 px of blur over the whole screen is too heavy for the Mi Box.
       expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toBe('')
     })
@@ -181,7 +182,7 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       await start()
       render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
       expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toContain('blur')
-      expect(screen.getByTestId('music-np-shuffle').style.minHeight).toBe('44px')
+      expect(screen.getByTestId('music-np-shuffle').style.width).toBe('52px')
     })
 
     it('the queue: row text 23/19, 56 px actions, and no backdrop blur', async () => {

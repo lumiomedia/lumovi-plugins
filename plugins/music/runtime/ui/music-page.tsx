@@ -9,7 +9,8 @@ import { useLayers } from './layers'
 import { MusicHome } from './music-home'
 import { MusicStyles } from './music-styles'
 import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
-import { NowPlaying } from './now-playing'
+import { NowPlaying, setNowPlayingMode } from './now-playing'
+import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
 import { SpotifyImport } from './spotify-import'
@@ -81,7 +82,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const closeQueue = () => { layerOffs.current.queue?.(); setQueueOpen(false) }
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
-  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} />
+  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} onOpenQueue={() => { openNowPlaying(); openQueue() }} />
   useEffect(() => markMusicPageMounted(), [])
 
   // Länk in (global mini-spelare, djuplänk): ?album=&source= / ?playlist=&source=
@@ -135,7 +136,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : (
-        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} />
+        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} />
       )}
       {platform === 'tv' && top
         // TV, på en undersida: pillret står kvar uppe till höger. Sist i
@@ -144,10 +145,13 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         : platform !== 'tv' ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
       {npOpen ? (
-        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue}>
+        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue} pushLayer={pushLayer}
+          onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}
+          onStartParty={() => { closeNowPlaying(); openParty() }}>
           {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} /> : null}
         </NowPlaying>
       ) : null}
+      <MusicToast tv={isTv} />
       </PageFill.Provider>
     </div>
   )

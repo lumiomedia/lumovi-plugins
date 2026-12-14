@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
+import { isFavoriteTrack } from '../../library/favorites'
+import { recordPlay } from '../../library/play-stats'
+import { NowPlaying } from '../now-playing'
+import { fakeClient, track } from './fake-client'
+import { useFakeAudio } from './player-fixture'
+
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+const song = track('1', { suffix: 'flac', bitDepth: 16, sampleRate: 44100, playCount: 3 })
+
+beforeEach(async () => {
+  __resetScopedStorage()
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+  _setClientFactoryForTest(() => fakeClient())
+  useFakeAudio()
+})
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}) => {
+  musicPlayer.play([song, track('2')], 0, 'Kvällsljus')
+  await flush()
+  return render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} {...props} />)
+}
+
+describe('now playing v2', () => {
+  it('shows the format and how many times the song was played', async () => {
+    recordPlay(song); recordPlay(song); recordPlay(song); recordPlay(song)
+    await open()
+    expect(screen.getByTestId('music-np-format').textContent).toBe('FLAC 16/44.1')
+    expect(screen.getByTestId('music-np-plays').textContent).toBe('Played 4 times')
+  })
+
+  it('the heart saves the song', async () => {
+    await open()
+    fireEvent.click(screen.getByTestId('music-np-heart'))
+    await flush()
+    expect(isFavoriteTrack(song)).toBe(true)
+  })
+
+  it('the mode switcher changes the view and is remembered', async () => {
+    const view = await open()
+    fireEvent.click(screen.getByTestId('music-np-mode-lyrics'))
+    expect(screen.getByTestId('music-np-mode-lyrics').getAttribute('aria-checked')).toBe('true')
+    view.unmount()
+    render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
+    expect(screen.getByTestId('music-np-mode-lyrics').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('the sleep timer menu starts a timer and the chip says how long is left', async () => {
+    await open()
+    fireEvent.click(screen.getByTestId('music-np-sleep'))
+    fireEvent.click(await screen.findByText('30 min'))
+    expect(getPlayerSnapshot().sleep.mode).toBe('30')
+    expect(screen.getByTestId('music-np-sleep').textContent).toContain('30 min left')
+  })
+
+  it('the transition menu marks the current choice and changes it', async () => {
+    await open()
+    fireEvent.click(screen.getByTestId('music-np-transition'))
+    expect(await screen.findByText('✓ None')).toBeTruthy()
+    fireEvent.click(screen.getByText('Smart mix'))
+    expect(getPlayerSnapshot().transition).toBe('smart')
+    expect(screen.getByTestId('music-np-transition').textContent).toContain('Smart mix')
+  })
+
+  it('… offers Go to the album and Start party mode', async () => {
+    const onGoToAlbum = vi.fn(); const onStartParty = vi.fn()
+    await open({ onGoToAlbum, onStartParty })
+    fireEvent.click(screen.getByTestId('music-np-more'))
+    fireEvent.click(await screen.findByText('Go to the album'))
+    expect(onGoToAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }))
+    fireEvent.click(screen.getByTestId('music-np-more'))
+    fireEvent.click(await screen.findByText('Start party mode'))
+    expect(onStartParty).toHaveBeenCalled()
+  })
+})
+
+describe('queue v2', () => {
+  it('says where the songs come from, and Clear empties what is waiting', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Kvällsljus')
+    await flush()
+    render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={() => () => {}} />)
+    expect(screen.getByTestId('music-queue-from').textContent).toBe('From Kvällsljus')
+    fireEvent.click(screen.getByTestId('music-queue-clear'))
+    await flush()
+    expect(getPlayerSnapshot().queue.upNext).toEqual([])
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+  })
+})
+
+describe('mini player v2', () => {
+  it('desktop: heart, shuffle, lyrics and queue in the bar', async () => {
+    const { MiniPlayer } = await import('../mini-player')
+    musicPlayer.play([song, track('2')], 0)
+    await flush()
+    const onOpenLyrics = vi.fn(); const onOpenQueue = vi.fn()
+    render(<MiniPlayer platform="desktop" onOpen={() => {}} onOpenLyrics={onOpenLyrics} onOpenQueue={onOpenQueue} />)
+    fireEvent.click(screen.getByTestId('music-mini-heart'))
+    expect(isFavoriteTrack(song)).toBe(true)
+    fireEvent.click(screen.getByTestId('music-mini-shuffle'))
+    expect(getPlayerSnapshot().queue.shuffle).toBe(true)
+    fireEvent.click(screen.getByTestId('music-mini-lyrics'))
+    fireEvent.click(screen.getByTestId('music-mini-queue'))
+    expect(onOpenLyrics).toHaveBeenCalled()
+    expect(onOpenQueue).toHaveBeenCalled()
+    expect(screen.getByTestId('music-mini').textContent).toContain('FLAC 16/44.1')
+  })
+})

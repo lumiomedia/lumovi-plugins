@@ -1,33 +1,77 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
-import { useMusicText } from '../music-strings'
-import { musicPlayer, usePlayerField } from '../player/engine'
+import type { Track } from '../model'
+import { useMusicText, type MusicStringKey } from '../music-strings'
+import { musicPlayer, usePlayerField, type SleepMode, type Transition } from '../player/engine'
+import { startRadio } from '../player/radio'
+import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
+import { playCountOf, usePlayStats } from '../library/play-stats'
 import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { SkipIcon } from './mini-player'
 import { usePageFill } from './page-fill'
 import { LyricsView } from './lyrics-view'
+import { useLyricWindow, useTrackLyrics } from './lyrics-card'
+import { ChipButton, HeartIcon, RoundButton, Waveform, checked, formatLabel, useChoiceMenu } from './v2-parts'
+import { showMusicToast } from './toast'
 
-/** Textläget i Spelas nu följer med mellan låtar och omstarter. */
-const LYRICS_MODE_KEY = 'music_np_lyrics_v1'
+/** Läget i Spelas nu följer med mellan låtar och omstarter. */
+const MODE_KEY = 'music_np_mode_v1'
+/** Det äldre textläget (på/av) läses en gång: på = Delad. */
+const OLD_LYRICS_KEY = 'music_np_lyrics_v1'
 
-const SEEK_STEP_SEC = 10
+export type NpMode = 'cover' | 'split' | 'lyrics'
+const MODES: NpMode[] = ['cover', 'split', 'lyrics']
 
-/** Spelas nu (skärm 10, läget Omslag). Texter och lägesväxlaren kommer i en senare skiva. */
-export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platform: Platform; onClose(): void; onOpenQueue(): void; children?: ReactNode }) {
-  const { mt } = useMusicText()
+function storedMode(): NpMode {
+  try {
+    const v = getScopedStorageItem(MODE_KEY) as NpMode | null
+    if (v && MODES.includes(v)) return v
+    return getScopedStorageItem(OLD_LYRICS_KEY) === '1' ? 'split' : 'cover'
+  } catch { return 'cover' }
+}
+
+/** Öppna Spelas nu i ett visst läge (textkortet på albumsidan). */
+export function setNowPlayingMode(mode: NpMode): void {
+  try { setScopedStorageItem(MODE_KEY, mode) } catch { /* fullt */ }
+}
+
+const SLEEP_LABEL: Record<Exclude<SleepMode, 'off'>, MusicStringKey> = { '15': 'sleep15', '30': 'sleep30', '60': 'sleep60', track: 'sleepTrack' }
+const TRANSITION_LABEL: Record<Transition, MusicStringKey> = { none: 'transNone', crossfade: 'transCrossfade', smart: 'transSmart', gapless: 'transGapless' }
+
+export interface NowPlayingProps {
+  platform: Platform
+  onClose(): void
+  onOpenQueue(): void
+  children?: ReactNode
+  /** Lager för valmenyer och ark (sömntimer, övergång, "…"). */
+  pushLayer?: (close: () => void) => () => void
+  onGoToAlbum?: (t: Track) => void
+  onStartParty?: () => void
+}
+
+const NO_LAYER = () => () => {}
+
+/** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
+export function NowPlaying({ platform, onClose, onOpenQueue, children, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
+  const { mt, lang } = useMusicText()
   const fill = usePageFill()
-  // Bara det som byts sällan: tiden lever i <Timeline>, så vyn (omslaget,
-  // färgfälten med 90 px oskärpa) ritas inte om fyra gånger i sekunden.
+  useFavorites()
+  usePlayStats()
+  // Bara det som byts sällan: tiden lever i vågformen och textrutan, så vyn
+  // (omslaget, färgfälten) ritas inte om fyra gånger i sekunden.
   const queue = usePlayerField((s) => s.queue)
   const playing = usePlayerField((s) => s.playing)
   const error = usePlayerField((s) => s.error)
+  const transition = usePlayerField((s) => s.transition)
+  const sleep = usePlayerField((s) => s.sleep)
   const t = queue.current
   const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const [lyricsOn, setLyricsOn] = useState(() => getScopedStorageItem(LYRICS_MODE_KEY) === '1')
-  const toggleLyrics = () => setLyricsOn((on) => { try { setScopedStorageItem(LYRICS_MODE_KEY, on ? '0' : '1') } catch { /* fullt */ } return !on })
+  const [mode, setModeState] = useState<NpMode>(storedMode)
+  const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
+  const menu = useChoiceMenu(platform, pushLayer)
   const hasTrack = t !== null
   // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
   useEffect(() => {
@@ -41,132 +85,249 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children }: { platf
   }, [platform, hasTrack])
   if (!t) return null
   const phone = platform === 'phone'
-  // TV: Live TV:s mått (knappar 56/21) och inga helskärmsfilter (Mi Box).
+  // TV: Live TV:s mått och inga helskärmsfilter (Mi Box).
   const tv = platform === 'tv'
-  const color = tone ?? 'rgb(var(--accent-500))'
+  const fav = isFavoriteTrack(t)
+  const format = formatLabel(t, lang)
+  const plays = playCountOf(t)
   const repeatLabel = queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff')
+  const heart = () => { void toggleFavoriteTrack(t).then((on) => showMusicToast(mt(on ? 'savedToFavorites' : 'removedFromFavorites'))) }
+  const effectiveMode: NpMode = phone && mode === 'split' ? 'lyrics' : mode
 
-  const textBtn = (label: string, onPress: () => void, testId: string, active = false, ariaLabel?: string) => (
-    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': ariaLabel ?? label })}
-      style={{ minHeight: tv ? 56 : 44, padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: active ? TV.accMix(28) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tvSize(platform, 14, 16, 21), fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', textAlign: 'center' }}>
-      {label}
+  const openSleep = (el: HTMLElement | null) => menu.open(mt('sleepTimer'), el, (['off', '15', '30', '60', 'track'] as SleepMode[]).map((m) => ({
+    key: m, label: checked(m === 'off' ? mt('off') : mt(SLEEP_LABEL[m]), sleep.mode === m), run: () => musicPlayer.setSleep(m),
+  })))
+  const openTransition = (el: HTMLElement | null) => menu.open(mt('transition'), el, (['none', 'crossfade', 'smart', 'gapless'] as Transition[]).map((m) => ({
+    key: m, label: checked(mt(TRANSITION_LABEL[m]), transition === m), run: () => musicPlayer.setTransition(m),
+  })))
+  const openMore = (el: HTMLElement | null) => menu.open(t.title, el, [
+    { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
+    ...(onGoToAlbum && t.albumId ? [{ key: 'album', label: mt('goToAlbum'), run: () => onGoToAlbum(t) }] : []),
+    ...(onStartParty ? [{ key: 'party', label: mt('startParty'), run: onStartParty }] : []),
+  ])
+
+  const iconSize = tv ? 26 : phone ? 22 : 22
+  const shuffleIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
+  const repeatIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" /></svg>
+  const moonIcon = <svg width={tv ? 22 : 18} height={tv ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
+  const fadeIcon = <svg width={tv ? 22 : 18} height={tv ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 18L20 6M4 6l16 12" /></svg>
+  const lyricsIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>
+  const queueIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>
+
+  const center = (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 12 : tv ? 22 : 18 }}>
+      <RoundButton testId="music-np-shuffle" label={mt('shuffle')} size={phone ? 44 : tv ? 60 : 52} active={queue.shuffle} onPress={() => musicPlayer.dispatch({ type: 'toggleShuffle' })} style={queue.shuffle ? undefined : { background: 'transparent' }}>{shuffleIcon}</RoundButton>
+      <RoundButton testId="music-np-prev" label={mt('previous')} size={phone ? 52 : tv ? 72 : 64} onPress={() => musicPlayer.prev()} style={{ background: 'transparent' }}><SkipIcon dir="prev" size={phone ? 26 : 30} /></RoundButton>
+      <RoundButton testId="music-np-toggle" label={playing ? mt('pause') : mt('play')} size={phone ? 72 : tv ? 96 : 88} solid init onPress={() => musicPlayer.toggle()}>{playing ? <Icons.Pause size={phone ? 30 : 36} /> : <Icons.Play size={phone ? 30 : 36} />}</RoundButton>
+      <RoundButton testId="music-np-next" label={mt('next')} size={phone ? 52 : tv ? 72 : 64} onPress={() => musicPlayer.next()} style={{ background: 'transparent' }}><SkipIcon dir="next" size={phone ? 26 : 30} /></RoundButton>
+      <RoundButton testId="music-np-repeat" label={repeatLabel} size={phone ? 44 : tv ? 60 : 52} active={queue.repeat !== 'off'} onPress={() => musicPlayer.dispatch({ type: 'cycleRepeat' })} style={queue.repeat !== 'off' ? undefined : { background: 'transparent' }}>
+        {repeatIcon}
+        {queue.repeat === 'one' ? <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 16, height: 16, borderRadius: 999, background: TV.acc, color: TV.onAcc, fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span> : null}
+      </RoundButton>
     </div>
   )
-  const round = (child: ReactNode, onPress: () => void, testId: string, label: string, size = tv ? 64 : 52, style?: CSSProperties, extra?: Record<string, string>) => (
-    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...extra })}
-      style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, ...style }}>
-      {child}
+  const sleepChip = <SleepChip platform={platform} onPress={openSleep} icon={moonIcon} />
+  const transitionChip = <ChipButton platform={platform} testId="music-np-transition" icon={fadeIcon} label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition} />
+  const lyricsBtn = <RoundButton testId="music-np-lyrics" label={mt('lyrics')} size={phone ? 44 : tv ? 56 : 48} active={effectiveMode !== 'cover'} onPress={() => setMode(effectiveMode === 'cover' ? (phone ? 'lyrics' : 'split') : 'cover')}>{lyricsIcon}</RoundButton>
+  const queueBtn = <RoundButton testId="music-np-queue" label={mt('queue')} size={phone ? 44 : tv ? 56 : 48} onPress={onOpenQueue}>{queueIcon}</RoundButton>
+  const moreBtn = <RoundButton testId="music-np-more" label={mt('more')} size={tv ? 56 : 48} onPress={openMore} style={{ background: phone ? 'rgba(20,20,24,0.55)' : TV.s10, backdropFilter: phone ? 'blur(20px)' : undefined }}><Icons.Dots /></RoundButton>
+  const closeBtn = <RoundButton testId="music-np-close" label={mt('close')} size={tv ? 56 : 48} onPress={onClose} style={{ background: phone ? 'rgba(20,20,24,0.55)' : TV.s10, backdropFilter: phone ? 'blur(20px)' : undefined }}><Icons.ChevronDown /></RoundButton>
+  const contextBlock = (
+    <div style={{ textAlign: 'center', minWidth: 0 }}>
+      <div style={{ fontSize: tvSize(platform, 10, 12, 17), fontWeight: 700, letterSpacing: '0.16em', color: TV.dim }}>{mt('playingFrom').toUpperCase()}</div>
+      <div style={{ fontSize: tvSize(platform, 13, 15, 21), fontWeight: 600, color: TV.text, overflowWrap: 'anywhere' }}>{queue.contextLabel ?? t.album}</div>
     </div>
   )
+  const errorNote = error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null
+  const heartBtn = (size: number) => (
+    <RoundButton testId="music-np-heart" label={mt('favorite')} size={size} active={fav} onPress={heart} style={{ color: fav ? TV.acc : TV.text, background: fav ? TV.accMix(22) : TV.s10 }}><HeartIcon on={fav} size={Math.round(size * 0.46)} /></RoundButton>
+  )
 
+  const backdrop = <NpBackdrop track={t} platform={platform} tone={tone} />
+
+  if (phone) {
+    return (
+      <div ref={rootRef} data-testid="music-now-playing" data-panel-root="" style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-sheet 200ms ease-out' }}>
+        {backdrop}
+        <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', overflowY: 'auto' }}>
+          <div style={{ position: 'relative', height: 430, flexShrink: 0 }}>
+            {effectiveMode === 'cover' ? (
+              <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)' }}>
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={430} radius={0} style={{ width: '100%', height: '100%' }} />
+              </div>
+            ) : (
+              <div style={{ position: 'absolute', inset: '72px 16px 0', display: 'flex', WebkitMaskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)' }}>
+                <LyricsView track={t} platform={platform} />
+              </div>
+            )}
+            <div style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 16, right: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              {closeBtn}
+              {contextBlock}
+              {moreBtn}
+            </div>
+          </div>
+          <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
+                <div style={{ fontSize: 15, color: TV.muted, marginTop: 2 }}>{t.artist}</div>
+                <div style={{ fontSize: 13, color: TV.dim, marginTop: 2 }}>{[t.album, format].filter(Boolean).join(' · ')}</div>
+                {errorNote}
+              </div>
+              {heartBtn(44)}
+            </div>
+            <WaveformWithTimes track={t} platform={platform} bars={60} />
+            {center}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              {lyricsBtn}{sleepChip}{transitionChip}{queueBtn}
+            </div>
+          </div>
+        </div>
+        {menu.node}
+        {children}
+      </div>
+    )
+  }
+
+  const coverSize = tv ? 520 : 480
   return (
     <div
       ref={rootRef}
       data-testid="music-now-playing"
       data-beside-rail={fill ? '1' : undefined}
       data-panel-root=""
-      style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: phone ? 'lumio-music-sheet 200ms ease-out' : 'lumio-music-fade 160ms ease-out' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-fade 160ms ease-out' }}
     >
-      {/* Radiella färgfält ur omslagets färg, suddade, under ett svart lager. */}
-      {/* TV: toningarna är redan mjuka; 90 px oskärpa över hela skärmen är för tungt för Mi Box. */}
-      <div aria-hidden="true" data-music-np-glow="" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, opacity: tv ? 0.7 : 0.85, ...(tv ? null : { filter: 'blur(90px)' }) }} />
-      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)' }} />
-
-      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: phone ? '16px 20px calc(20px + env(safe-area-inset-bottom, 0px))' : '32px 48px 40px', gap: phone ? 16 : 24, boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {round(<Icons.ChevronDown />, onClose, 'music-np-close', mt('close'), tv ? 56 : 48, { background: TV.s10 })}
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: tv ? 19 : 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim }}>{mt('nowPlaying').toUpperCase()}</div>
-            {queue.contextLabel ? <div style={{ fontSize: tv ? 21 : 14, color: TV.muted }}>{mt('fromContext', { label: queue.contextLabel })}</div> : null}
+      {backdrop}
+      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? '32px 56px 40px' : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
+          <div>{closeBtn}</div>
+          {contextBlock}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
+            <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
+              {MODES.map((m) => (
+                <div key={m} {...station(() => setMode(m), undefined, { 'data-testid': `music-np-mode-${m}`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
+                  style={{ minHeight: tv ? 48 : 36, padding: tv ? '6px 20px' : '4px 14px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tv ? 19 : 14, fontWeight: 600,
+                    background: mode === m ? 'rgba(255,255,255,0.18)' : 'transparent', color: mode === m ? TV.text : TV.muted }}>
+                  {mt(m === 'cover' ? 'modeCover' : m === 'split' ? 'modeSplit' : 'modeLyrics')}
+                </div>
+              ))}
+            </div>
+            {moreBtn}
           </div>
         </div>
 
-        {lyricsOn ? (
-          // Textläget (skärm 11): omslaget till vänster, texten till höger.
-          // Telefonen: texten i stället för omslaget.
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: 'stretch', gap: phone ? 12 : 56 }}>
-            <div style={{ display: 'flex', flexDirection: phone ? 'row' : 'column', alignItems: phone ? 'center' : 'flex-start', justifyContent: 'center', gap: phone ? 12 : 18, flexShrink: 0, maxWidth: phone ? '100%' : tv ? 460 : 380, minWidth: 0 }}>
-              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 56 : tv ? 420 : 340} radius={phone ? 10 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)', maxWidth: '100%' }} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: tvSize(platform, 18, 32, 40), fontWeight: 700, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
-                <div style={{ fontSize: tvSize(platform, 14, 20, 26), color: TV.muted, marginTop: 4 }}>{t.artist}</div>
-                {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
-              </div>
-            </div>
-            <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex' }}>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
+          {mode === 'lyrics' ? (
+            <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
               <LyricsView track={t} platform={platform} />
             </div>
-          </div>
-        ) : (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: 'center', justifyContent: phone ? 'center' : 'flex-start', gap: phone ? 20 : 56, textAlign: phone ? 'center' : 'left' }}>
-          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 300 : platform === 'tv' ? 560 : 440} radius={18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)', maxWidth: '100%' }} />
-          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: phone ? 26 : 64, fontWeight: 700, lineHeight: 1.05, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
-            <div style={{ fontSize: phone ? 17 : 28, color: TV.muted }}>{t.artist}</div>
-            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null}
-          </div>
+          ) : mode === 'split' ? (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flexShrink: 0, width: tv ? 420 : 360, maxWidth: '36%' }}>
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
+                <div>
+                  <div style={{ fontSize: tv ? 40 : 34, fontWeight: 800, lineHeight: 1.08, overflowWrap: 'anywhere' }}>{t.title}</div>
+                  <div style={{ fontSize: tv ? 26 : 20, color: TV.muted, marginTop: 4 }}>{t.artist}</div>
+                  {errorNote}
+                </div>
+              </div>
+              <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
+                <LyricsView track={t} platform={platform} />
+              </div>
+            </>
+          ) : (
+            <>
+              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={coverSize} radius={20} style={{ boxShadow: '0 40px 100px rgba(0,0,0,0.65)', maxWidth: '42%', maxHeight: '100%', height: 'auto', aspectRatio: '1' }} />
+              <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: tv ? 14 : 12 }}>
+                <div style={{ fontSize: tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
+                <div style={{ fontSize: tv ? 30 : 30, fontWeight: 600, color: TV.muted }}>{t.artist}</div>
+                <div style={{ fontSize: tv ? 21 : 17, color: TV.dim }}>{[t.album, t.year].filter(Boolean).join(' · ')}</div>
+                {errorNote}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
+                  {heartBtn(tv ? 52 : 44)}
+                  {format ? <span data-testid="music-np-format" style={{ fontSize: tv ? 17 : 13, fontWeight: 700, letterSpacing: '0.04em', padding: tv ? '6px 12px' : '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)' }}>{format}</span> : null}
+                  {plays > 0 ? <span data-testid="music-np-plays" style={{ fontSize: tv ? 19 : 15, color: TV.dim }}>{mt('playedTimes', { count: plays })}</span> : null}
+                </div>
+                <LyricBox track={t} platform={platform} onOpen={() => setMode('split')} />
+              </div>
+            </>
+          )}
         </div>
-        )}
 
-        <Timeline fallbackSec={t.durationSec} platform={platform} />
+        <WaveformWithTimes track={t} platform={platform} bars={120} />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 10 : 18, flexWrap: 'wrap' }}>
-          {textBtn(mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), 'music-np-shuffle', queue.shuffle)}
-          {round(<SkipIcon dir="prev" size={28} />, () => musicPlayer.prev(), 'music-np-prev', mt('previous'))}
-          {round(playing ? <Icons.Pause size={34} /> : <Icons.Play size={34} />, () => musicPlayer.toggle(), 'music-np-toggle', playing ? mt('pause') : mt('play'), phone ? 68 : 80, { background: '#fff', color: '#000' }, { 'data-init': '' })}
-          {round(<SkipIcon dir="next" size={28} />, () => musicPlayer.next(), 'music-np-next', mt('next'))}
-          {textBtn(mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), 'music-np-repeat', queue.repeat !== 'off', repeatLabel)}
-          {textBtn(mt('lyrics'), toggleLyrics, 'music-np-lyrics', lyricsOn)}
-          {textBtn(mt('queue'), onOpenQueue, 'music-np-queue')}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
+          {center}
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>{lyricsBtn}{queueBtn}</div>
         </div>
       </div>
+      {menu.node}
       {children}
     </div>
   )
 }
 
-/** Tidslinjen och tiderna: det enda i Spelas nu som följer positionen. */
-function Timeline({ fallbackSec, platform }: { fallbackSec?: number; platform: Platform }) {
+/** Omslagets färger suddade över hela ytan, med en toning mot svart nedåt. TV: ingen oskärpa (Mi Box). */
+function NpBackdrop({ track, platform, tone }: { track: Track; platform: Platform; tone: string | null }) {
   const tv = platform === 'tv'
-  const { mt } = useMusicText()
+  const img = coverUrl(track.sourceId, track.coverId, tv ? 24 : 96)
+  const color = tone ?? 'rgb(var(--accent-500))'
+  return (
+    <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      {img
+        ? <div data-music-np-glow="" style={{ position: 'absolute', inset: tv ? 0 : '-15%', backgroundImage: `url("${img}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.9, ...(tv ? null : { filter: 'blur(110px) saturate(1.2)' }) }} />
+        : <div data-music-np-glow="" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, opacity: 0.8, ...(tv ? null : { filter: 'blur(90px)' }) }} />}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.78) 100%)' }} />
+    </div>
+  )
+}
+
+/** Vågformen och tiderna: det enda i Spelas nu (utom texten) som följer positionen. */
+function WaveformWithTimes({ track, platform, bars }: { track: Track; platform: Platform; bars: number }) {
   const positionSec = usePlayerField((s) => s.positionSec)
   const durationSec = usePlayerField((s) => s.durationSec)
-  const total = durationSec || fallbackSec || 0
-  const progress = total > 0 ? Math.min(1, positionSec / total) : 0
-  const seekKeys = (e: { key: string; preventDefault(): void; stopPropagation(): void }) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    e.stopPropagation()
-    musicPlayer.seek(Math.max(0, positionSec + (e.key === 'ArrowRight' ? SEEK_STEP_SEC : -SEEK_STEP_SEC)))
-  }
-  const seekClick = (e: { clientX: number; currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    if (r.width <= 0 || total <= 0) return
-    musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
-  }
+  const total = durationSec || track.durationSec || 0
   return (
     <div>
-      <div
-        data-testid="music-np-timeline"
-        data-f=""
-        tabIndex={0}
-        role="slider"
-        aria-label={mt('seek')}
-        aria-valuemin={0}
-        aria-valuemax={Math.round(total)}
-        aria-valuenow={Math.round(positionSec)}
-        onKeyDown={seekKeys}
-        onClick={seekClick}
-        style={{ height: tv ? 32 : 24, display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8 }}
-      >
-        <div style={{ position: 'relative', height: tv ? 6 : 4, width: '100%', borderRadius: 3, background: 'rgba(255,255,255,0.22)' }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
-          <div style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: tv ? 18 : 14, height: tv ? 18 : 14, marginLeft: tv ? -9 : -7, marginTop: tv ? -9 : -7, borderRadius: 999, background: '#fff' }} />
-        </div>
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 15, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
+      <Waveform track={track} bars={bars} platform={platform} height={platform === 'phone' ? 44 : platform === 'tv' ? 64 : 56} testId="music-np-timeline" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums', marginTop: 6 }}>
         <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
       </div>
     </div>
   )
+}
+
+/** Textrutan i omslagsläget: raden som sjungs och nästa. Klick öppnar Delad. */
+function LyricBox({ track, platform, onOpen }: { track: Track; platform: Platform; onOpen(): void }) {
+  const { mt } = useMusicText()
+  const lyrics = useTrackLyrics(track)
+  const win = useLyricWindow(track, lyrics, 0, 1)
+  if (!win || lyrics?.kind !== 'synced') return null
+  const tv = platform === 'tv'
+  return (
+    <div data-testid="music-np-lyricbox" {...station(onOpen, undefined, { 'aria-label': mt('lyrics') })}
+      style={{ marginTop: tv ? 16 : 14, maxWidth: 640, padding: tv ? '20px 24px' : '16px 20px', borderRadius: 16, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.lineCard}`, cursor: 'pointer' }}>
+      <div style={{ fontSize: tv ? 15 : 11, fontWeight: 700, letterSpacing: '0.14em', color: TV.dim, marginBottom: 6 }}>{mt('lyrics').toUpperCase()}</div>
+      <div style={{ fontSize: tv ? 30 : 26, fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{win.lines[0] ?? ''}</div>
+      {win.lines[1] ? <div style={{ fontSize: tv ? 24 : 20, fontWeight: 700, lineHeight: 1.25, color: 'rgba(255,255,255,0.42)', marginTop: 4, overflowWrap: 'anywhere' }}>{win.lines[1]}</div> : null}
+    </div>
+  )
+}
+
+/** Sömntimern: "Sömntimer", eller tiden kvar / "När låten är slut" när den går. */
+function SleepChip({ platform, onPress, icon }: { platform: Platform; onPress(el: HTMLElement | null): void; icon: ReactNode }) {
+  const { mt } = useMusicText()
+  const sleep = usePlayerField((s) => s.sleep)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!sleep.endsAt) return
+    const id = setInterval(() => tick((n) => n + 1), 15_000)
+    return () => clearInterval(id)
+  }, [sleep.endsAt])
+  let label = mt('sleepTimer')
+  if (sleep.mode === 'track') label = mt('sleepTrack')
+  else if (sleep.endsAt) label = mt('sleepLeft', { time: `${Math.max(1, Math.ceil((sleep.endsAt - Date.now()) / 60_000))} min` })
+  return <ChipButton platform={platform} testId="music-np-sleep" icon={icon} label={label} active={sleep.mode !== 'off'} onPress={onPress} />
 }
