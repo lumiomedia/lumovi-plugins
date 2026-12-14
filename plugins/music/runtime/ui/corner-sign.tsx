@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTvMode } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
@@ -19,6 +20,21 @@ const LEFT_SELECTOR = '[data-quick-menu] [data-qm-from-corner]'
   som bakgrund"). Värdens fokusring är en global regel på `[data-fcur]`, så
   reglerna här måste vara `!important` för att ersätta den.
 */
+/**
+ * SAMMA STORLEK SOM KLOCKAN (Jerry 2026-12-14: "ska ju vara exakt samma font
+ * storlek"). Skylten ersätter klockan, så den bär klockans två rader: 13 och
+ * 11 enheter (värdens tv-clock.tsx). På TV är enheten `--tv-u`; på skrivbordet
+ * finns den inte i hörnet, och reserven 1/16 rem ger klockans 0.8125rem och
+ * 0.6875rem. Förut stod här TV:ns 23/19 px rakt av — nästan dubbelt så stort
+ * som klockan på skrivbordet.
+ */
+export const CORNER_TITLE_FONT = 'calc(13 * var(--tv-u, 0.0625rem))'
+export const CORNER_SUB_FONT = 'calc(11 * var(--tv-u, 0.0625rem))'
+/** Knappar och bredd: TV:ns mått, och samma delat med 1,54 på skrivbordet. */
+export function cornerSignSizes(tv: boolean): { button: number; icon: number; minWidth: number; maxWidth: number } {
+  return tv ? { button: 52, icon: 24, minWidth: 230, maxWidth: 340 } : { button: 34, icon: 16, minWidth: 150, maxWidth: 220 }
+}
+
 const SIGN_CSS = [
   '[data-music-corner] [data-f]{outline:none;transition:background .15s}',
   '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible{background:rgba(255,255,255,0.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 6px 20px rgba(0,0,0,0.35) !important;outline:none !important;border:0 !important}',
@@ -80,6 +96,7 @@ function slotUsable(el: HTMLElement): boolean {
  */
 export function CornerSign({ slot }: { slot: HTMLElement }) {
   const { mt } = useMusicText()
+  const sz = cornerSignSizes(useTvMode())
   const t = usePlayerField((p) => p.queue.current)
   const playing = usePlayerField((p) => p.playing)
   const [controls, setControls] = useState(false)
@@ -161,7 +178,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     const { ['data-f']: _mark, ...rest } = props
     return { ...rest, 'data-corner-stop': '' } as unknown as T
   }
-  const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
+  const button = { width: sz.button, height: sz.button, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
     <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
@@ -170,19 +187,19 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
         <div ref={textRef} {...stop(station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-corner-entry': '', 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))}
-          style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: 230, maxWidth: 340, boxSizing: 'border-box', cursor: 'pointer' }}>
-          <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-          <div style={{ fontSize: 19, lineHeight: 1.2, marginTop: 5, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
+          style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: sz.minWidth, maxWidth: sz.maxWidth, boxSizing: 'border-box', cursor: 'pointer' }}>
+          <div style={{ fontSize: CORNER_TITLE_FONT, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+          <div style={{ fontSize: CORNER_SUB_FONT, lineHeight: 1.2, marginTop: 3, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
         </div>
         {controls ? null : <ProgressLine />}
       </div>
       {controls ? (
         <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
-          <div {...stop(station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="prev" size={24} /></div>
+          <div {...stop(station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="prev" size={sz.icon} /></div>
           <div ref={toggleRef} {...stop(station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}>
-            {playing ? <svg width={24} height={24} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={24} />}
+            {playing ? <svg width={sz.icon} height={sz.icon} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={sz.icon} />}
           </div>
-          <div {...stop(station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="next" size={24} /></div>
+          <div {...stop(station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="next" size={sz.icon} /></div>
         </div>
       ) : null}
     </div>,

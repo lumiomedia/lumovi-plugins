@@ -4,7 +4,7 @@ import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, _resetPlayerForTest, getPlayerSnapshot } from '../../player/engine'
 import { GlobalMiniPlayer } from '../global-mini'
-import { CORNER_SIGN_REST_MS } from '../corner-sign'
+import { CORNER_SIGN_REST_MS, CORNER_SUB_FONT, CORNER_TITLE_FONT, cornerSignSizes } from '../corner-sign'
 import { fakeClient, track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
 
@@ -41,8 +41,16 @@ describe('the now-playing sign in the clock corner', () => {
     expect(sign.textContent).toContain('Song 1')
     expect(sign.querySelector('img')).toBeNull()
     expect(screen.queryByTestId('music-global-mini')).toBeNull()
-    expect((screen.getByText('Song 1') as HTMLElement).style.fontSize).toBe('23px')
     expect(screen.getByTestId('music-corner-progress')).toBeTruthy()
+  })
+
+  it('uses exactly the clock\'s type sizes: 13 and 11 units, real pixels on the desktop and TV units on TV', () => {
+    // Klockan (värdens tv-clock.tsx): rad 1 0.8125rem / calc(13 * var(--tv-u)), rad 2 0.6875rem / calc(11 * var(--tv-u)).
+    // Ett uttryck för båda: utan --tv-u (skrivbordet) är enheten 1/16 rem = 1 px.
+    expect(CORNER_TITLE_FONT).toBe('calc(13 * var(--tv-u, 0.0625rem))')
+    expect(CORNER_SUB_FONT).toBe('calc(11 * var(--tv-u, 0.0625rem))')
+    expect(cornerSignSizes(true)).toEqual({ button: 52, icon: 24, minWidth: 230, maxWidth: 340 })
+    expect(cornerSignSizes(false)).toEqual({ button: 34, icon: 16, minWidth: 150, maxWidth: 220 })
   })
 
   it('without a corner slot (pages with no clock) nothing is shown — the clock corner is its only place', async () => {
