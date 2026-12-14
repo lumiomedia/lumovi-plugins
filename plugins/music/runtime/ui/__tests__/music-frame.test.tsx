@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { announcePlugin } from '../../../../_shared/plugin-presence'
+import { MusicFrame, musicBack } from '../music-frame'
+import { _resetMusicNavForTest, getMusicNav, onMusicQueueRequest, setMusicFrom } from '../music-nav'
+
+const props = (over: Record<string, unknown> = {}) => ({ platform: 'desktop' as const, onNavigate: vi.fn(), onExit: vi.fn(), onInset: vi.fn(), onInsetBottom: vi.fn(), activePageId: 'music', ...over })
+
+afterEach(() => {
+  cleanup()
+  _resetMusicNavForTest()
+  delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence
+})
+
+const RAIL = ['back', 'home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'queue', 'downloads', 'audio', 'sources']
+
+describe('music rail (desktop and TV)', () => {
+  it('has every entry in order, Back first and Sources last', () => {
+    render(<MusicFrame {...props()} />)
+    const ids = [...document.querySelectorAll('[data-testid^="music-rail-"]')].map((e) => e.getAttribute('data-testid')!.replace('music-rail-', ''))
+    expect(ids).toEqual(RAIL)
+  })
+
+  it('an entry picks the section and marks itself current', () => {
+    render(<MusicFrame {...props()} />)
+    fireEvent.click(screen.getByTestId('music-rail-albums'))
+    expect(getMusicNav().section).toBe('albums')
+    expect(screen.getByTestId('music-rail-albums').getAttribute('aria-current')).toBe('page')
+    expect(screen.getByTestId('music-rail-home').getAttribute('aria-current')).toBeNull()
+  })
+
+  it('Queue asks the page to open the queue instead of changing section', () => {
+    const cb = vi.fn()
+    const off = onMusicQueueRequest(cb)
+    render(<MusicFrame {...props()} />)
+    fireEvent.click(screen.getByTestId('music-rail-queue'))
+    off()
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(getMusicNav().section).toBe('home')
+  })
+
+  it('Back goes to Live TV when the page came from there', () => {
+    announcePlugin('com.lumio.live-tv')
+    setMusicFrom('live-tv-browse')
+    const p = props()
+    render(<MusicFrame {...p} />)
+    fireEvent.click(screen.getByTestId('music-rail-back'))
+    expect(p.onNavigate).toHaveBeenCalledWith({ pageId: 'live-tv-browse' })
+    expect(p.onExit).not.toHaveBeenCalled()
+  })
+
+  it('reports its width as the inset', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 240, height: 800, top: 0, left: 0, right: 240, bottom: 800, x: 0, y: 0, toJSON: () => ({}) })
+    const p = props()
+    render(<MusicFrame {...p} />)
+    spy.mockRestore()
+    expect(p.onInset).toHaveBeenCalledWith(240)
+  })
+
+  it('TV: Back on the remote inside the rail leaves; outside the rail it is not ours', () => {
+    const p = props({ platform: 'tv' })
+    render(<><MusicFrame {...p} /><button data-testid="outside">x</button></>)
+    fireEvent.keyDown(screen.getByTestId('outside'), { key: 'Escape' })
+    expect(p.onExit).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByTestId('music-rail-albums'), { key: 'Escape' })
+    expect(p.onExit).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('musicBack', () => {
+  const run = (from: string | null, present: boolean) => {
+    const onNavigate = vi.fn(); const onExit = vi.fn()
+    musicBack(onNavigate, onExit, from, () => present)
+    return { onNavigate, onExit }
+  }
+  it('no origin: leave through the host', () => { expect(run(null, true).onExit).toHaveBeenCalled() })
+  it('from Live TV with Live TV gone: leave through the host, never to a missing page', () => {
+    const r = run('live-tv-browse', false)
+    expect(r.onExit).toHaveBeenCalled()
+    expect(r.onNavigate).not.toHaveBeenCalled()
+  })
+  it('from the frame around the library home: the host lands there by itself', () => {
+    const r = run('live-tv-library', true)
+    expect(r.onExit).toHaveBeenCalled()
+    expect(r.onNavigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('music tab bar (phone)', () => {
+  it('five tabs: Home, Search, Library, Queue, Back', () => {
+    render(<MusicFrame {...props({ platform: 'phone' })} />)
+    const ids = [...document.querySelectorAll('[data-testid^="music-tab-"]')].map((e) => e.getAttribute('data-testid')!.replace('music-tab-', ''))
+    expect(ids).toEqual(['home', 'search', 'library', 'queue', 'back'])
+    expect(screen.queryByTestId('music-rail-home')).toBeNull()
+  })
+
+  it('Library opens a sheet; a choice picks the section and closes it', () => {
+    render(<MusicFrame {...props({ platform: 'phone' })} />)
+    fireEvent.click(screen.getByTestId('music-tab-library'))
+    const sheet = screen.getByTestId('music-library-sheet')
+    for (const k of ['albums', 'artists', 'songs', 'playlists', 'radio', 'stats', 'downloads', 'audio', 'sources']) expect(sheet.querySelector(`[data-testid="music-sheet-${k}"]`)).not.toBeNull()
+    fireEvent.click(screen.getByTestId('music-sheet-artists'))
+    expect(getMusicNav().section).toBe('artists')
+    expect(screen.queryByTestId('music-library-sheet')).toBeNull()
+  })
+
+  it('reports its height to the host, and 0 when it goes away', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 400, height: 72, top: 0, left: 0, right: 400, bottom: 72, x: 0, y: 0, toJSON: () => ({}) })
+    const p = props({ platform: 'phone' })
+    const view = render(<MusicFrame {...p} />)
+    spy.mockRestore()
+    expect(p.onInsetBottom).toHaveBeenCalledWith(72)
+    expect(p.onInset).toHaveBeenCalledWith(0)
+    view.unmount()
+    expect(p.onInsetBottom).toHaveBeenLastCalledWith(0)
+  })
+
+  it('Back on the tab bar leaves', () => {
+    const p = props({ platform: 'phone' })
+    render(<MusicFrame {...p} />)
+    fireEvent.click(screen.getByTestId('music-tab-back'))
+    expect(p.onExit).toHaveBeenCalled()
+  })
+})
