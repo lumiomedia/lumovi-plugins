@@ -50,7 +50,7 @@ export function RoundButton({ children, onPress, label, testId, size, active = f
 }
 
 /** Pill med ikon och text (Sömntimer, Övergång, Spela på). */
-export function ChipButton({ icon, label, onPress, testId, active = false, platform }: { icon?: ReactNode; label: string; onPress(el: HTMLElement | null): void; testId: string; active?: boolean; platform: Platform }) {
+export function ChipButton({ icon, label, onPress, testId, active = false, platform, grow = true }: { icon?: ReactNode; label: string; onPress(el: HTMLElement | null): void; testId: string; active?: boolean; platform: Platform; grow?: boolean }) {
   const tv = platform === 'tv'
   // Telefon: chipsen delar raden med knapparna bredvid; en lång etikett
   // (fr "Minuterie de sommeil") kortas hellre än att raden bryts.
@@ -59,7 +59,7 @@ export function ChipButton({ icon, label, onPress, testId, active = false, platf
   return (
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label })}
       style={{ minHeight: tv ? 56 : 44, boxSizing: 'border-box', padding: tv ? '8px 22px' : phone ? '8px 10px' : '8px 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 6 : 8, cursor: 'pointer',
-        ...(phone ? { flex: '1 1 0px', minWidth: 0 } : {}),
+        ...(phone && grow ? { flex: '1 1 0px', minWidth: 0 } : {}),
         background: active ? TV.accMix(32) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tv ? 21 : 15, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>
       {icon}
       {phone ? <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span> : label}
