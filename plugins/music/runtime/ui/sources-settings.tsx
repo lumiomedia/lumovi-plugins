@@ -4,7 +4,8 @@ import { phoneFormSupported, usePhoneForm, type PhoneFormSpec, type PhoneValues 
 import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
 import { tableLang, useMusicText, type MusicStringKey } from '../music-strings'
-import { clientFor, newSourceId, removeSource, saveSource, useSources } from '../sources/source-store'
+import { clientFor, newSourceId, removeSource, saveSource, useLinkedSources, useSources } from '../sources/source-store'
+import { setLinkedEnabled, type LinkedEntry, type LinkedKind } from '../sources/linked-sources'
 import { copyCredentials, draftCredentialId, forgetCredentials, registerCredentials } from '../sources/host-credentials'
 import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
@@ -52,7 +53,10 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
-  const sources = useSources()
+  const allSources = useSources()
+  // De egna (Navidrome/Subsonic) redigeras här; de kopplade har en egen lista.
+  const sources = useMemo(() => allSources.filter((s) => s.kind === 'subsonic'), [allSources])
+  const linked = useLinkedSources()
   const [form, setForm] = useState<Form | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [lyricsOnline, setLyricsOnline] = useState(isOnlineLyricsOn)
@@ -84,7 +88,7 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
       <h1 style={{ margin: 0, fontSize: phone ? 24 : 34, fontWeight: 600 }}>{mt('sources')}</h1>
       {/* Flikraden (Scrobbling, Offline, Spotify-import) kommer med de flikarna — en ensam flik vore en död kontroll. */}
 
-      {sources.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: tvSize(platform, 15, 18, 22) }}>{mt('noSources')}</p> : null}
+      {sources.length === 0 && linked.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: tvSize(platform, 15, 18, 22) }}>{mt('noSources')}</p> : null}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
         {sources.map((s) => (
@@ -100,6 +104,16 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
           />
         ))}
       </div>
+
+      {linked.length > 0 && !form ? (
+        <div data-testid="music-linked" style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+          <div>
+            <div style={{ fontSize: tvSize(platform, 17, 21, 24), fontWeight: 600 }}>{mt('linkedHeading')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('linkedHint')}</div>
+          </div>
+          {linked.map((entry) => <LinkedRow key={entry.source.id} entry={entry} platform={platform} />)}
+        </div>
+      ) : null}
 
       {form ? (
         <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} platform={platform} onDone={(added) => { closeForm(); if (added) onSourceAdded?.() }} />
@@ -128,6 +142,39 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
           <PillButton testId="music-open-import" onPress={openImport}>{mt('importSpotify')}</PillButton>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+const LINKED_TYPE: Record<string, string> = { jellyfin: 'Jellyfin', emby: 'Emby', plex: 'Plex' }
+
+/** En inloggad media-server: namn, status och en av/på-knapp för musiken. */
+function LinkedRow({ entry, platform }: { entry: LinkedEntry; platform: Platform }) {
+  const { mt, lang } = useMusicText()
+  const phone = platform === 'phone'
+  const { source, enabled } = entry
+  const ping = useAsync(() => (enabled ? clientFor(source).ping() : Promise.resolve(null)), [source.id, source.url, enabled])
+  let status: string
+  let ok = false
+  if (!enabled) status = mt('off')
+  else if (ping.loading) status = mt('checking')
+  else if (ping.error !== undefined) status = mt(errorKey(ping.error))
+  else {
+    ok = true
+    const n = ping.data?.songCount
+    status = n === undefined ? mt('connectedPlain') : mt('connected', { count: n.toLocaleString(lang) })
+  }
+  return (
+    <div data-testid={`music-linked-row-${source.id}`} style={{ ...cardStyle, padding: phone ? 14 : 20, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+      <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+        <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
+        <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{LINKED_TYPE[source.kind] ?? source.kind} · {hostOf(source.url)}</div>
+        <div style={{ fontSize: tvSize(platform, 13, 16, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: !enabled ? TV.s16 : ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
+          <span>{status}</span>
+        </div>
+      </div>
+      <PillButton testId={`music-linked-toggle-${source.id}`} onPress={() => setLinkedEnabled(source.kind as LinkedKind, !enabled)}>{enabled ? mt('on') : mt('off')}</PillButton>
     </div>
   )
 }

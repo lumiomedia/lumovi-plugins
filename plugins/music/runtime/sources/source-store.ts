@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { getScopedStorageItem, onProfileChanged, setScopedStorageItem } from '@/lib/plugin-sdk'
 import type { MusicSource } from '../model'
 import { createSubsonicClient, type SubsonicClient } from './subsonic'
-import { LINKED_CHANGE_EVENTS, LINKED_TOGGLE_EVENT, isLinkedKind, linkedCredentials, linkedStorageSignature, listLinkedSources } from './linked-sources'
+import { LINKED_CHANGE_EVENTS, LINKED_TOGGLE_EVENT, isLinkedKind, linkedCredentials, linkedSourcesSnapshot, linkedStorageSignature, listLinkedSources, type LinkedEntry } from './linked-sources'
 import { createMediaServerClient } from './media-server'
 import { createPlexClient } from './plex'
 import { SourceError } from '../model'
@@ -95,6 +95,11 @@ export function onSourcesChanged(cb: () => void): () => void {
 
 export function useSources(): MusicSource[] {
   return useSyncExternalStore(onSourcesChanged, listSources, listSources)
+}
+
+/** Inloggade media-servrar, också avslagna (för inställningarna). */
+export function useLinkedSources(): LinkedEntry[] {
+  return useSyncExternalStore(onSourcesChanged, linkedSourcesSnapshot, linkedSourcesSnapshot)
 }
 
 const clients = new Map<string, { key: string; client: SubsonicClient }>()

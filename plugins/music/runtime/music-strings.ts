@@ -128,6 +128,8 @@ const EN = {
   removeBody: 'The music from this source leaves your library. Nothing on the server is touched.',
   fillAll: 'Fill in address, user and password',
   noSources: 'No sources yet',
+  linkedHeading: 'From your media servers',
+  linkedHint: 'Uses the sign-in from the Jellyfin, Emby and Plex plugins. Sign out there to remove a server.',
   playbackError: 'Couldn’t play the music. Check the source in Sources.',
 }
 
@@ -260,6 +262,8 @@ const SV: Table = {
   removeBody: 'Musiken från källan försvinner ur biblioteket. Inget på servern rörs.',
   fillAll: 'Fyll i adress, användare och lösenord',
   noSources: 'Inga källor ännu',
+  linkedHeading: 'Från dina mediaservrar',
+  linkedHint: 'Använder inloggningen i Jellyfin-, Emby- och Plex-pluginen. Logga ut där för att ta bort en server.',
   playbackError: 'Musiken gick inte att spela. Kontrollera källan under Källor.',
 }
 
@@ -390,6 +394,8 @@ const DE: Table = {
   removeBody: 'Die Musik dieser Quelle verschwindet aus deiner Bibliothek. Auf dem Server wird nichts verändert.',
   fillAll: 'Adresse, Benutzer und Passwort ausfüllen',
   noSources: 'Noch keine Quellen',
+  linkedHeading: 'Von deinen Medienservern',
+  linkedHint: 'Nutzt die Anmeldung der Jellyfin-, Emby- und Plex-Plugins. Melde dich dort ab, um einen Server zu entfernen.',
   playbackError: 'Die Musik konnte nicht abgespielt werden. Prüfe die Quelle unter Quellen.',
 }
 
@@ -520,6 +526,8 @@ const FR: Table = {
   removeBody: 'La musique de cette source quitte votre bibliothèque. Rien n’est modifié sur le serveur.',
   fillAll: 'Renseignez l’adresse, l’utilisateur et le mot de passe',
   noSources: 'Aucune source pour l’instant',
+  linkedHeading: 'Depuis vos serveurs multimédias',
+  linkedHint: 'Utilise la connexion des plugins Jellyfin, Emby et Plex. Déconnectez-vous là-bas pour retirer un serveur.',
   playbackError: 'Impossible de lire la musique. Vérifiez la source dans Sources.',
 }
 
@@ -650,6 +658,8 @@ const ES: Table = {
   removeBody: 'La música de esta fuente sale de tu biblioteca. No se toca nada en el servidor.',
   fillAll: 'Completa la dirección, el usuario y la contraseña',
   noSources: 'Aún no hay fuentes',
+  linkedHeading: 'De tus servidores multimedia',
+  linkedHint: 'Usa el inicio de sesión de los plugins de Jellyfin, Emby y Plex. Cierra sesión allí para quitar un servidor.',
   playbackError: 'No se pudo reproducir la música. Revisa la fuente en Fuentes.',
 }
 

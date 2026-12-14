@@ -113,6 +113,16 @@ export function listLinkedSources(): LinkedEntry[] {
   return out
 }
 
+let snapshot: { sig: string; list: LinkedEntry[] } | null = null
+
+/** Samma som `listLinkedSources`, men samma referens så länge inget ändrats (för React). */
+export function linkedSourcesSnapshot(): LinkedEntry[] {
+  const sig = linkedStorageSignature()
+  if (snapshot && snapshot.sig === sig) return snapshot.list
+  snapshot = { sig, list: listLinkedSources() }
+  return snapshot.list
+}
+
 /** Inloggningen för en kopplad källa, eller `null` när den inte finns (längre). */
 export function linkedCredentials(kind: LinkedKind): LinkedCredentials | null {
   return read(kind)?.creds ?? null
