@@ -166,4 +166,22 @@ describe('PlayerFrame', () => {
     c.state({ status: 'error', title: '', durationSec: 0 })
     expect(screen.getByRole('alert').textContent).toBe('This video can’t be played here')
   })
+  it('on a phone the frame can be tapped until the video has started (consent, tap to play), then the controls are ours', async () => {
+    const c = fakeController()
+    render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="phone" onClose={() => {}} controllerFactory={c.factory} loadSegments={noSegments} />)
+    await flush()
+    const frame = () => screen.getByTestId('tube-frame') as HTMLIFrameElement
+    expect(frame().style.pointerEvents).toBe('auto')
+    c.state({ status: 'playing', positionSec: 1 })
+    expect(frame().style.pointerEvents).toBe('none')
+    c.state({ status: 'paused', positionSec: 5 })
+    expect(frame().style.pointerEvents).toBe('none')
+  })
+
+  it('on TV the frame never takes the pointer', async () => {
+    const c = fakeController()
+    render(<PlayerFrame videoId="dQw4w9WgXcQ" platform="tv" onClose={() => {}} controllerFactory={c.factory} loadSegments={noSegments} />)
+    await flush()
+    expect((screen.getByTestId('tube-frame') as HTMLIFrameElement).style.pointerEvents).toBe('none')
+  })
 })

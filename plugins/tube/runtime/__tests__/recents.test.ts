@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { MAX_RECENTS, listRecents, rememberVideo, removeRecent } from '../recents'
 
 beforeEach(() => __resetScopedStorage())
@@ -31,5 +31,9 @@ describe('recently played videos', () => {
     rememberVideo({ id: 'aaaaaaaaaaa', title: 'A', author: 'X', positionSec: 1, durationSec: 100 }, 1)
     __resetScopedStorage()
     expect(listRecents()).toEqual([])
+  })
+  it('entries with the wrong kind of fields are repaired, not trusted', () => {
+    setScopedStorageItem('tube_recents_v1', JSON.stringify([{ id: 'aaaaaaaaaaa', at: 5, title: 42, author: null, positionSec: 'x', durationSec: -3 }, { id: 7, at: 1 }, 'junk']))
+    expect(listRecents()).toEqual([{ id: 'aaaaaaaaaaa', at: 5, title: '', author: '', positionSec: 0, durationSec: 0 }])
   })
 })

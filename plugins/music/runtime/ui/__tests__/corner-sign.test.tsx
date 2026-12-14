@@ -55,7 +55,7 @@ describe('the now-playing sign in the clock corner', () => {
   it('the text is one remote stop that leads down to the hero and does not mirror into it', async () => {
     await start()
     const text = screen.getByTestId('music-corner-text')
-    expect(text.hasAttribute('data-f')).toBe(true)
+    expect(text.hasAttribute('data-corner-entry')).toBe(true)
     expect(text.getAttribute('data-f-down')).toContain('[data-zone="hero-buttons"]')
     expect(text.hasAttribute('data-tv-no-mirror')).toBe(true)
     expect(text.closest('[aria-hidden="true"]')).toBeNull()
@@ -170,5 +170,56 @@ describe('the now-playing sign in the clock corner', () => {
     fireEvent.keyDown(toggle, { key: 'Enter' })
     await flush()
     expect(getPlayerSnapshot().playing).toBe(false)
+  })
+  it('is a remote stop only while focus is inside it, so arrows from the page content never land on it by geometry', async () => {
+    await start()
+    const text = () => screen.getByTestId('music-corner-text')
+    expect(text().hasAttribute('data-f')).toBe(false)
+    act(() => { text().focus() })
+    expect(text().hasAttribute('data-f')).toBe(true)
+    const elsewhere = document.createElement('button')
+    document.body.appendChild(elsewhere)
+    try {
+      act(() => { elsewhere.focus() })
+      expect(text().hasAttribute('data-f')).toBe(false)
+    } finally { elsewhere.remove() }
+  })
+
+  it('a corner slot that is hidden is not used', async () => {
+    const hidden = document.createElement('div')
+    hidden.setAttribute('aria-hidden', 'true')
+    slot.remove()
+    hidden.appendChild(slot)
+    document.body.appendChild(hidden)
+    try {
+      await start()
+      expect(screen.queryByTestId('music-corner-sign')).toBeNull()
+      expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+    } finally { hidden.remove() }
+  })
+
+  it('a corner slot that appears is taken at once, not a beat later', async () => {
+    slot.remove()
+    await start()
+    expect(screen.queryByTestId('music-corner-sign')).toBeNull()
+    // Väl under de 200 ms som den gamla strypningen väntade före första läsningen.
+    await act(async () => { document.body.appendChild(slot); await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.getByTestId('music-corner-sign')).toBeTruthy()
+  })
+
+  it('if the sign goes away while it has focus, focus moves to the menu item beside it', async () => {
+    const nav = document.createElement('nav')
+    nav.setAttribute('data-quick-menu', '')
+    const item = document.createElement('button')
+    item.setAttribute('data-qm-from-corner', '')
+    nav.appendChild(item)
+    document.body.appendChild(nav)
+    try {
+      await start()
+      act(() => { screen.getByTestId('music-corner-text').focus() })
+      act(() => { musicPlayer.stop() })
+      await flush()
+      expect(document.activeElement).toBe(item)
+    } finally { nav.remove() }
   })
 })

@@ -103,4 +103,11 @@ describe('TubePage', () => {
     fireEvent.click(screen.getByTestId('tube-close'))
     expect(listRecents()[0]!.positionSec).toBe(1800)
   })
+  it('Enter in the link field plays, on desktop', async () => {
+    render(<TubePage {...props} {...test} />)
+    fireEvent.change(screen.getByTestId('tube-link'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
+    fireEvent.keyDown(screen.getByTestId('tube-link'), { key: 'Enter' })
+    await flush()
+    expect(screen.getByTestId('tube-frame')).toBeTruthy()
+  })
 })

@@ -82,6 +82,8 @@ export function TubePage({ controllerFactory, loadSegments }: BrowsePageProps & 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <input id="tube-link" data-testid="tube-link" data-f="" {...gate} value={link} placeholder={tt('linkPlaceholder')} autoComplete="off" spellCheck={false}
               onChange={(e) => { setLink(e.target.value); setBad(false) }}
+              // TV: OK öppnar och stänger fältet (grinden ovan). Annars spelar Enter länken.
+              {...(tv ? {} : { onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); submit() } } })}
               style={{ flex: 1, minWidth: 0, height: size(44, 48, 72), fontSize: size(16, 16, 23), padding: tv ? '0 24px' : '0 14px', borderRadius: 14, border: `1px solid ${TV.lineCard}`, background: 'rgba(255,255,255,0.06)', color: TV.text, outline: 'none', boxSizing: 'border-box' }} />
             <div {...station(submit, undefined, { 'data-testid': 'tube-open', 'data-init': '' })}
               style={{ height: size(44, 48, 56), padding: tv ? '0 26px' : '0 18px', borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', fontSize: size(15, 16, 21), fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>

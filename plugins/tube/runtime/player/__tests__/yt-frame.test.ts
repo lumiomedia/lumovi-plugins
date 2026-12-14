@@ -23,6 +23,11 @@ describe('embedUrl', () => {
     expect(url.origin + url.pathname).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
     expect(Object.fromEntries(url.searchParams)).toMatchObject({ enablejsapi: '1', controls: '0', autoplay: '1', playsinline: '1', rel: '0', origin: 'http://127.0.0.1:3011' })
   })
+  it('names our origin only when it is a web origin (a tauri:// or file:// page has none YouTube accepts)', () => {
+    expect(new URL(embedUrl('dQw4w9WgXcQ', 'tauri://localhost')).searchParams.has('origin')).toBe(false)
+    expect(new URL(embedUrl('dQw4w9WgXcQ', 'null')).searchParams.has('origin')).toBe(false)
+    expect(new URL(embedUrl('dQw4w9WgXcQ', 'https://app.example')).searchParams.get('origin')).toBe('https://app.example')
+  })
   it('can start at a position', () => {
     expect(new URL(embedUrl('dQw4w9WgXcQ', 'http://x', 95.7)).searchParams.get('start')).toBe('95')
   })

@@ -90,6 +90,8 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
     return () => clearTimeout(timer)
   }, [skipped])
 
+  const [started, setStarted] = useState(false)
+  useEffect(() => { if (state.status === 'playing') setStarted(true) }, [state.status])
   const ended = state.status === 'ended'
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
@@ -149,8 +151,10 @@ export function PlayerFrame({ videoId, description, platform, onClose, onEnded, 
     <div ref={rootRef} data-testid="tube-player" data-panel-root="" tabIndex={-1} onKeyDown={onKeyDown} onMouseMove={wake}
       style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#000', color: TV.text, fontFamily: TV.font, outline: 'none' }}>
       <iframe ref={frameRef} data-testid="tube-frame" src={src} title={state.title || 'YouTube'} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
-        // Ramen tar aldrig fokus eller pekare: fjärren och klicken är våra.
-        tabIndex={-1} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: 'none' }} />
+        // Ramen tar aldrig fokus, och på TV aldrig pekaren. Med pekskärm eller mus går
+        // den att trycka i TILLS videon startat: YouTube kan kräva ett eget tryck
+        // (blockerad autostart, samtycke, åldersspärr) som vi inte kan ge åt den.
+        tabIndex={-1} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: tv || started ? 'none' : 'auto' }} />
 
       {state.status === 'error' ? (
         <div role="alert" style={{ position: 'absolute', left: 0, right: 0, top: '42%', textAlign: 'center', fontSize: size(16, 18, 23), color: '#e5a03a' }}>{tt('cantPlay')}</div>

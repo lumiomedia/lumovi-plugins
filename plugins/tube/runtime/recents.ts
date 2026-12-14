@@ -22,7 +22,17 @@ export function listRecents(): RecentVideo[] {
   try {
     const raw: unknown = JSON.parse(getScopedStorageItem(KEY) ?? '[]')
     if (!Array.isArray(raw)) return []
-    return raw.filter((v): v is RecentVideo => !!v && typeof v === 'object' && typeof (v as RecentVideo).id === 'string' && typeof (v as RecentVideo).at === 'number')
+    // Lagringen synkas mellan enheter och versioner: varje fält lagas, inget litas på.
+    const text = (v: unknown) => (typeof v === 'string' ? v : '')
+    const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+    const out: RecentVideo[] = []
+    for (const v of raw) {
+      if (!v || typeof v !== 'object') continue
+      const r = v as Record<string, unknown>
+      if (typeof r.id !== 'string' || typeof r.at !== 'number') continue
+      out.push({ id: r.id, at: r.at, title: text(r.title), author: text(r.author), positionSec: count(r.positionSec), durationSec: count(r.durationSec) })
+    }
+    return out
   } catch {
     return []
   }

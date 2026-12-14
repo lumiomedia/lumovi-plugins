@@ -42,8 +42,10 @@ export function embedUrl(videoId: string, pageOrigin: string, startSec?: number)
     iv_load_policy: '3',
     disablekb: '1',
     fs: '0',
-    origin: pageOrigin,
   })
+  // Bara en webb-origin: en sida på tauri:// eller file:// har ingen som YouTube godtar,
+  // och en felaktig `origin` får spelaren att vägra svara.
+  if (/^https?:\/\//.test(pageOrigin)) q.set('origin', pageOrigin)
   if (startSec && startSec > 1) q.set('start', String(Math.floor(startSec)))
   return `${YT_ORIGIN}/embed/${encodeURIComponent(videoId)}?${q.toString()}`
 }

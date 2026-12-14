@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
@@ -33,20 +33,36 @@ export function useCornerSlot(enabled: boolean): HTMLElement | null {
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') { setSlot(null); return }
     const read = () => {
+      // Den sista SYNLIGA platsen: en klocka som ligger kvar monterad under
+      // ett dolt lager får inte svälja skylten.
       const all = document.querySelectorAll<HTMLElement>(CORNER_SLOT_SELECTOR)
-      setSlot(all.length ? all[all.length - 1] : null)
+      let found: HTMLElement | null = null
+      for (let i = all.length - 1; i >= 0 && !found; i--) if (slotUsable(all[i]!)) found = all[i]!
+      setSlot(found)
     }
     read()
     if (typeof MutationObserver === 'undefined') return
+    // Första ändringen läses direkt (platsen kommer tillbaka när en panel
+    // stängs, och klockan ska inte hinna blinka till); sedan högst en läsning
+    // per 200 ms medan appen fortsätter mutera.
     let wait = 0
+    let again = false
     const observer = new MutationObserver(() => {
-      if (wait) return
-      wait = window.setTimeout(() => { wait = 0; read() }, 200)
+      if (wait) { again = true; return }
+      read()
+      wait = window.setTimeout(() => { wait = 0; if (again) { again = false; read() } }, 200)
     })
     observer.observe(document.body, { childList: true, subtree: true })
     return () => { if (wait) window.clearTimeout(wait); observer.disconnect() }
   }, [enabled])
   return slot
+}
+
+function slotUsable(el: HTMLElement): boolean {
+  if (!el.isConnected || el.closest('[aria-hidden="true"], [hidden], [inert]')) return false
+  if (typeof getComputedStyle !== 'function') return true
+  const cs = getComputedStyle(el)
+  return cs.display !== 'none' && cs.visibility !== 'hidden'
 }
 
 /**
@@ -67,6 +83,22 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   const t = usePlayerField((p) => p.queue.current)
   const playing = usePlayerField((p) => p.playing)
   const [controls, setControls] = useState(false)
+  /*
+    FJÄRRSTOPP BARA MEDAN FOKUS STÅR HÄR. Motorns pilar är geometriska: en
+    station i hörnet hade annars varit närmaste mål uppåt/åt höger från
+    innehåll längst till höger på sidan. Vägen in är menyns ▸ (värden letar
+    upp `data-corner-entry`); väl inne bär stoppen `data-f` så att pilarna
+    fungerar, och när fokus lämnat tas märket bort igen.
+  */
+  const [inside, setInside] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  // Försvinner skylten medan den har fokus (kön tog slut, en video öppnades)
+  // lämnas fokus över till menyposten bredvid i stället för att falla till body.
+  useLayoutEffect(() => () => {
+    const root = rootRef.current
+    if (!root || typeof document === 'undefined' || !root.contains(document.activeElement)) return
+    document.querySelector<HTMLElement>(LEFT_SELECTOR)?.focus({ preventScroll: true })
+  }, [])
   const textRef = useRef<HTMLDivElement | null>(null)
   const toggleRef = useRef<HTMLDivElement | null>(null)
   const restTimer = useRef(0)
@@ -91,9 +123,10 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     setControls(false)
   }
   const onBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    if (!controls) return
     const to = e.relatedTarget as Node | null
     if (to && e.currentTarget.contains(to)) return
+    setInside(false)
+    if (!controls) return
     clearRest()
     restTimer.current = window.setTimeout(() => { restTimer.current = 0; setControls(false) }, CORNER_SIGN_REST_MS)
   }
@@ -114,15 +147,21 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   }
   // Paus ritas här: kitets ikon har 2 px mellan staplarna och läses som en
   // fyrkant (stopp) i den här storleken (granskning i TV-storlek 2026-12-14).
+  /** Stoppets egenskaper, med `data-f` bara medan fokus står i skylten. */
+  const stop = <T extends Record<string, unknown>>(props: T): T => {
+    if (inside) return props
+    const { ['data-f']: _mark, ...rest } = props
+    return rest as T
+  }
   const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
-    <div data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={clearRest} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
+    <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={() => { clearRest(); setInside(true) }} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
-        <div ref={textRef} {...station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' })}
+        <div ref={textRef} {...stop(station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-corner-entry': '', 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))}
           style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: 230, maxWidth: 340, boxSizing: 'border-box', cursor: 'pointer' }}>
           <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
           <div style={{ fontSize: 19, lineHeight: 1.2, marginTop: 5, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
@@ -131,11 +170,11 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
       </div>
       {controls ? (
         <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
-          <div {...station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="prev" size={24} /></div>
-          <div ref={toggleRef} {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}>
+          <div {...stop(station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="prev" size={24} /></div>
+          <div ref={toggleRef} {...stop(station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}>
             {playing ? <svg width={24} height={24} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={24} />}
           </div>
-          <div {...station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' })} style={button}><SkipIcon dir="next" size={24} /></div>
+          <div {...stop(station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="next" size={24} /></div>
         </div>
       ) : null}
     </div>,
