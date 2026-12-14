@@ -30,6 +30,8 @@ export interface MusicHomeProps {
   openParty?: () => void
   /** Lager för menyer och ark (tidsmaskinens årsval). */
   pushLayer?: (close: () => void) => () => void
+  /** Musikens egen meny står runt sidan: sök och källor bor där, inte i rubrikraden. */
+  framed?: boolean
 }
 
 const NO_LAYER = () => () => {}
@@ -67,7 +69,7 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
 const homeCache = new Map<string, { home: HomeData; counts: Record<string, { songCount?: number }> }>()
 export function _resetHomeCacheForTest(): void { homeCache.clear() }
 
-export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER }: MusicHomeProps) {
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER, framed = false }: MusicHomeProps) {
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
   const localPlaylists = useLocalPlaylists()
@@ -132,7 +134,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   return (
     <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
       <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
-        <input
+        {framed ? null : <input
           data-testid="music-search"
           data-f=""
           {...searchGate}
@@ -141,8 +143,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           placeholder={mt('search')}
           onChange={(e) => setQuery(e.target.value)}
           style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
-        />
-        <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />
+        />}
+        {framed ? null : <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />}
         {openParty ? <ChipButton platform={platform} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
       </HomeTop>
 

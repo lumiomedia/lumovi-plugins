@@ -36,4 +36,17 @@ describe('music plugin', () => {
     MusicPlugin.register(ctx as never)
     expect(ctx.registerBootstrap).toHaveBeenCalledWith(expect.objectContaining({ id: 'music-mini' }))
   })
+
+  it('registers its own menu as a frame and asks for it around the page', () => {
+    const ctx = { ...ctxSpy(), registerLibraryFrame: vi.fn() }
+    MusicPlugin.register(ctx as never)
+    expect(ctx.registerLibraryFrame).toHaveBeenCalledWith(expect.objectContaining({ id: 'music' }))
+    expect(ctx.registerBrowsePage).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', frame: 'music' }))
+  })
+
+  it('an older host without frames still gets the page', () => {
+    const ctx = ctxSpy()
+    expect(() => MusicPlugin.register(ctx as never)).not.toThrow()
+    expect(ctx.registerBrowsePage).toHaveBeenCalled()
+  })
 })

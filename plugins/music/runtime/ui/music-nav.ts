@@ -50,4 +50,23 @@ export function onMusicQueueRequest(cb: () => void): () => void {
   return () => { queueListeners.delete(cb) }
 }
 
-export function _resetMusicNavForTest(): void { state = INITIAL; notify() }
+/**
+ * Står musikens egen meny runt sidan just nu? (Ramen anmäler sig vid
+ * montering.) Bara då flyttar sök och källor ut ur hemmets rubrikrad — i en
+ * äldre app utan ramstöd står hemmet som förut.
+ */
+let frameActive = false
+const frameListeners = new Set<() => void>()
+export function setMusicFrameActive(on: boolean): void {
+  if (frameActive === on) return
+  frameActive = on
+  for (const l of frameListeners) l()
+}
+const getFrameActive = () => frameActive
+function subscribeFrame(cb: () => void): () => void {
+  frameListeners.add(cb)
+  return () => { frameListeners.delete(cb) }
+}
+export function useMusicFrameActive(): boolean { return useSyncExternalStore(subscribeFrame, getFrameActive, getFrameActive) }
+
+export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; notify(); for (const l of frameListeners) l() }

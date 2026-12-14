@@ -4,7 +4,7 @@ import { Icons, TV, belowTitleBar, dp, station } from '../../../_shared/tv-kit/t
 import { useNarrowSurface } from '../../../_shared/tv-kit/hooks/useNarrowSurface'
 import { isPluginPresent } from '../../../_shared/plugin-presence'
 import { useMusicText, type MusicStringKey } from '../music-strings'
-import { requestMusicQueue, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
+import { requestMusicQueue, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
  * MUSIKENS EGEN MENY (Jerry 2026-12-14, alternativ 1): ersätter Live TV:s
@@ -82,6 +82,9 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     else if (key === 'queue') requestMusicQueue()
     else setMusicSection(key)
   }
+
+  // Sidan vet att menyn står runt den (sök och källor flyttar hit).
+  useEffect(() => { setMusicFrameActive(true); return () => setMusicFrameActive(false) }, [])
 
   // Rälsens bredd (skärmpixlar efter skalning) är värdens inset; telefonen har ingen räls.
   useEffect(() => {

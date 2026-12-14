@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import type { BrowsePageProps, LumioPlugin } from '@/lib/plugin-sdk'
 import { announcePlugin } from '../../_shared/plugin-presence'
-import { MUSIC_PAGE_ID, MUSIC_PLUGIN_ID } from './ids'
+import { MUSIC_FRAME_ID, MUSIC_PAGE_ID, MUSIC_PLUGIN_ID } from './ids'
+import { MusicFrame } from './ui/music-frame'
 import { GlobalMiniPlayer } from './ui/global-mini'
 import { MusicPage } from './ui/music-page'
 import { setMusicSupporter } from './plus'
@@ -32,10 +33,13 @@ const MusicPlugin: LumioPlugin = {
       // Ingen filmhjälte ovanför musiken — på telefonen sköt den ner sidan under
       // flikraden (Jerry 2026-12-14). Samma flagga som Live TV.
       ...({ hideHero: true } as Record<string, unknown>),
-      // Live TV:s räls runt musiken, också ur appens meny (värden 0.1.658+;
-      // utan Live TV står sidan som vanligt). Typen saknar fältet i äldre SDK.
-      ...({ frame: 'live-tv' } as Record<string, unknown>),
+      // Musikens egen meny runt sidan, också ur appens meny (Jerry 2026-12-14:
+      // ersätter Live TV:s räls i Musik). Värden 0.1.658+; äldre värdar visar
+      // sidan som förut. Typen saknar fältet i äldre SDK.
+      ...({ frame: MUSIC_FRAME_ID } as Record<string, unknown>),
     })
+    const registerFrame = (ctx as unknown as { registerLibraryFrame?: (frame: { id: string; Frame: unknown; pluginId?: string }) => void }).registerLibraryFrame
+    if (typeof registerFrame === 'function') registerFrame.call(ctx, { id: MUSIC_FRAME_ID, Frame: MusicFrame, pluginId: MUSIC_PLUGIN_ID })
     ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
     // Mini-spelaren i resten av appen; avmonteras när pluginet stängs av,
     // och tar då musiken med sig.

@@ -249,3 +249,63 @@ describe('MusicPage', () => {
     await waitFor(() => expect(screen.getByText('Song 1')).toBeTruthy())
   })
 })
+
+describe('MusicPage with its own menu', () => {
+  afterEach(async () => { const nav = await import('../music-nav'); nav._resetMusicNavForTest() })
+
+  it('shows the section the menu picked, and a pick closes an open album', async () => {
+    const nav = await import('../music-nav')
+    act(() => nav.setMusicFrameActive(true))
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-album-a1'))
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    act(() => nav.setMusicSection('playlists'))
+    await waitFor(() => expect(screen.getByTestId('music-section-playlists')).toBeTruthy())
+    expect(screen.queryByText('Song 3')).toBeNull()
+  })
+
+  it('the menu Queue opens Now Playing with the queue', async () => {
+    useFakeAudio()
+    const nav = await import('../music-nav')
+    render(<MusicPage {...props} />)
+    act(() => { musicPlayer.play([track('1'), track('2')], 0) })
+    act(() => nav.requestMusicQueue())
+    await waitFor(() => expect(screen.getByTestId('music-now-playing')).toBeTruthy())
+    expect(screen.getByTestId('music-queue')).toBeTruthy()
+  })
+
+  it('remembers where it was opened from, and a section in the link opens it', async () => {
+    const nav = await import('../music-nav')
+    render(<MusicPage {...props} params={{ from: 'live-tv-browse', section: 'stats' }} />)
+    expect(nav.getMusicNav().from).toBe('live-tv-browse')
+    await waitFor(() => expect(screen.getByTestId('music-section-stats')).toBeTruthy())
+  })
+
+  it('with the menu, home has no search field or sources button (they live in the menu)', async () => {
+    const nav = await import('../music-nav')
+    act(() => nav.setMusicFrameActive(true))
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    expect(screen.queryByTestId('music-search')).toBeNull()
+    expect(screen.queryByTestId('music-source-menu')).toBeNull()
+  })
+
+  it('without the menu, home keeps them as today', async () => {
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-search')).toBeTruthy())
+    expect(screen.getByTestId('music-source-menu')).toBeTruthy()
+  })
+
+  it('TV: Back on a section goes home first, then leaves', async () => {
+    __setTvModeForTests(true)
+    const nav = await import('../music-nav')
+    const onNavigate = vi.fn()
+    render(<MusicPage {...props} onNavigate={onNavigate} params={{ from: 'live-tv-browse' }} />)
+    act(() => nav.setMusicSection('stats'))
+    await waitFor(() => expect(screen.getByTestId('music-section-stats')).toBeTruthy())
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    await waitFor(() => expect(nav.getMusicNav().section).toBe('home'))
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+})

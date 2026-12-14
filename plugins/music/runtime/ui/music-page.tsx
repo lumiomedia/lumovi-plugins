@@ -20,12 +20,26 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
+import type { ArtistEntry } from '../library/catalog'
+import { ArtistView } from './artist-view'
+import { SearchSection } from './sections/search-page'
+import type { SectionProps } from './sections/section-shell'
+import { StatsSection } from './sections/stats-page'
+import { PlaylistsSection } from './sections/playlists-page'
+import { RadioSection } from './sections/radio-page'
+import { DownloadsSection } from './sections/downloads-page'
+import { AudioSection } from './sections/audio-page'
+import { AlbumsSection } from './sections/albums-page'
+import { ArtistsSection } from './sections/artists-page'
+import { SongsSection } from './sections/songs-page'
 
 type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
   | { view: 'import' }
   | { view: 'party' }
+  | { view: 'artist'; entry: ArtistEntry }
 
 export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -37,7 +51,14 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // (`from`, t.ex. Live TV:s räls), annars till appens startsida.
   const from = params?.from
   const leave = () => { if (from) onNavigate({ pageId: from }); else requestBrowseBack() }
-  const { pushLayer } = useLayers(rootRef, isTv ? leave : undefined)
+  // Musikens meny (ramen) väljer sektion; sidan visar den. Bakåt på TV går
+  // från en sektion till Hem först, sedan ut.
+  const nav = useMusicNav()
+  const frameActive = useMusicFrameActive()
+  const sectionRef = useRef(nav.section)
+  sectionRef.current = nav.section
+  const rootBack = () => { if (sectionRef.current !== 'home') setMusicSection('home'); else leave() }
+  const { pushLayer } = useLayers(rootRef, isTv ? rootBack : undefined)
   // TV i ramen (Live TV:s räls runt sidan): sidan fyller skärmen bredvid
   // rälsen. Värdens låda märks medan sidan visas, som Live TV:s `data-lt-bleed`.
   const framed = useHostFrame()
@@ -72,6 +93,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const openSources = () => open({ view: 'sources' })
   const openImport = () => open({ view: 'import' })
   const openParty = () => open({ view: 'party' })
+  const openArtist = (entry: ArtistEntry) => open({ view: 'artist', entry })
   // Importen klar: importsidan byts mot den nya spellistan (Bakåt går till Källor).
   const openImported = (id: string) => { closeTopPage(); open({ view: 'playlist', id, sourceId: LOCAL_SOURCE_ID }) }
 
@@ -92,6 +114,28 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
   const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} onOpenQueue={() => { openNowPlaying(); openQueue() }} />
   useEffect(() => markMusicPageMounted(), [])
+
+  // Varifrån sidan öppnades (Tillbaka i menyn) och en sektion i länken.
+  useEffect(() => {
+    setMusicFrom(params?.from ?? null)
+    if (isMusicSection(params?.section)) setMusicSection(params.section)
+  }, [params?.from, params?.section]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Ett val i menyn tömmer stacken: Album när en albumsida står öppen går till listan.
+  const seenSeq = useRef(nav.seq)
+  useEffect(() => {
+    if (nav.seq === seenSeq.current) return
+    seenSeq.current = nav.seq
+    if (npOpen) closeNowPlaying()
+    for (const close of [...closers.current].reverse()) close()
+  }, [nav.seq]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Menyns Kö: Spelas nu med kön.
+  const queueReq = useRef<() => void>(() => {})
+  queueReq.current = () => {
+    if (!getPlayerSnapshot().queue.current) return
+    if (!npOpen) openNowPlaying()
+    if (!queueOpen) openQueue()
+  }
+  useEffect(() => onMusicQueueRequest(() => queueReq.current()), [])
 
   // Länk in (global mini-spelare, djuplänk): ?album=&source= / ?playlist=&source=
   // öppnar den sidan som ett lager ovanpå hemmet; ?np=1 öppnar Spelas nu om
@@ -145,13 +189,21 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         </div>
       ) : null}
       {!top ? (
-        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' ? mini : undefined} />
+        nav.section === 'home' ? (
+          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' ? mini : undefined} />
+        ) : nav.section === 'sources' ? (
+          <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} />
+        ) : (
+          <Section section={nav.section} props={{ platform, openAlbum, openPlaylist, openSources, pushLayer }} openArtist={openArtist} />
+        )
       ) : top.view === 'sources' ? (
-        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} />
+        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
       ) : top.view === 'party' ? (
         <PartyView platform={platform} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
+      ) : top.view === 'artist' ? (
+        <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} />
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} />
       )}
@@ -172,4 +224,19 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       </PageFill.Provider>
     </div>
   )
+}
+
+/** Menyns sektioner utom Hem och Källor. */
+function Section({ section, props, openArtist }: { section: Exclude<MusicSection, 'home' | 'sources'>; props: SectionProps; openArtist(a: ArtistEntry): void }) {
+  switch (section) {
+    case 'search': return <SearchSection {...props} />
+    case 'stats': return <StatsSection {...props} />
+    case 'albums': return <AlbumsSection {...props} />
+    case 'artists': return <ArtistsSection {...props} openArtist={openArtist} />
+    case 'songs': return <SongsSection {...props} />
+    case 'playlists': return <PlaylistsSection {...props} />
+    case 'radio': return <RadioSection {...props} />
+    case 'downloads': return <DownloadsSection {...props} />
+    case 'audio': return <AudioSection {...props} />
+  }
 }
