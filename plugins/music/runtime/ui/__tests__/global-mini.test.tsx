@@ -124,6 +124,8 @@ describe('global mini player', () => {
       musicPlayer.play([track('1')], 0)
       await flush()
       expect(screen.getByTestId('music-global-mini').querySelector('style')?.textContent).toContain('var(--lumio-phone-tab-bar')
+      // Live TV-ramens flikrad (värden skriver dess höjd) — annars hamnade spelaren bakom den.
+      expect(screen.getByTestId('music-global-mini').querySelector('style')?.textContent).toContain('var(--library-frame-inset-bottom')
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
     }

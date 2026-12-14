@@ -8,7 +8,7 @@ import type { Platform } from './cover'
 import { useLayers } from './layers'
 import { MusicHome } from './music-home'
 import { MusicStyles } from './music-styles'
-import { MiniPlayer } from './mini-player'
+import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
 import { NowPlaying } from './now-playing'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
@@ -120,6 +120,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     >
       <TvFocusStyle />
       <MusicStyles />
+      {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {!top ? (

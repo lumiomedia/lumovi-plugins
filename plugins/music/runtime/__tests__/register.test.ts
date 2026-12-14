@@ -20,6 +20,12 @@ describe('music plugin', () => {
     expect(ctx.registerMainMenuItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', target: { pageId: 'music' }, defaultEnabled: true }))
   })
 
+  it('hides the film hero above the music page (phone showed it on top)', () => {
+    const ctx = ctxSpy()
+    MusicPlugin.register(ctx as never)
+    expect(ctx.registerBrowsePage).toHaveBeenCalledWith(expect.objectContaining({ id: 'music', hideHero: true }))
+  })
+
   it('announces presence on register', () => {
     MusicPlugin.register(ctxSpy() as never)
     expect(isPluginPresent('com.lumio.music')).toBe(true)

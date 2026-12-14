@@ -26,6 +26,9 @@ const MusicPlugin: LumioPlugin = {
       Page: (props: BrowsePageProps) => createElement(MusicPage, props),
       // Värdens scenlåda: ger telefon-/smalattributen som skalet läser.
       tvSceneBox: true,
+      // Ingen filmhjälte ovanför musiken — på telefonen sköt den ner sidan under
+      // flikraden (Jerry 2026-12-14). Samma flagga som Live TV.
+      ...({ hideHero: true } as Record<string, unknown>),
       // Live TV:s räls runt musiken, också ur appens meny (värden 0.1.658+;
       // utan Live TV står sidan som vanligt). Typen saknar fältet i äldre SDK.
       ...({ frame: 'live-tv' } as Record<string, unknown>),

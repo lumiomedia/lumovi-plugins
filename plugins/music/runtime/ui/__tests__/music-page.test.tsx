@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage, __setTvModeForTests, BROWSE_BACK_EVENT } from '@/lib/plugin-sdk'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { __resetScopedStorage, __setTvModeForTests, BROWSE_BACK_EVENT, TV_SCENE_BOX_ATTR, TV_SCENE_PHONE_ATTR } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, _resetPlayerForTest } from '../../player/engine'
 import { track } from './fake-client'
@@ -16,6 +16,34 @@ beforeEach(() => {
   _setClientFactoryForTest(() => fakeClient())
 })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest(); __setTvModeForTests(false) })
+
+describe('MusicPage on the phone', () => {
+  function renderInPhoneBox() {
+    const box = document.createElement('div')
+    box.setAttribute(TV_SCENE_BOX_ATTR, '1')
+    box.setAttribute(TV_SCENE_PHONE_ATTR, '1')
+    document.body.appendChild(box)
+    return render(<MusicPage {...props} />, { container: box })
+  }
+
+  it('scrolls by itself inside the host box and ends above the Live TV tab bar', async () => {
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    const css = document.querySelector('style[data-music-phone-layout]')?.textContent ?? ''
+    expect(css).toContain('[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:max(var(--library-frame-inset-bottom, 0px), var(--lumio-phone-tab-bar, 0px)')
+  })
+
+  it('the phone mini player sits above the tab bar', async () => {
+    useFakeAudio()
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    act(() => { musicPlayer.play([track('1')], 0) })
+    const mini = await waitFor(() => { const m = screen.getByTestId('music-mini'); return m })
+    expect(mini.hasAttribute('data-music-mini-phone')).toBe(true)
+    const css = document.querySelector('style[data-music-phone-layout]')?.textContent ?? ''
+    expect(css).toContain('[data-music-mini-phone]{bottom:calc(8px + max(var(--library-frame-inset-bottom, 0px)')
+  })
+})
 
 describe('MusicPage', () => {
   it('opens an album and Back returns home', async () => {

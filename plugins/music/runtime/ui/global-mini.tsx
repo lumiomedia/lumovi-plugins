@@ -9,13 +9,13 @@ import { MUSIC_PAGE_ID } from '../ids'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { CornerSign, useCornerSlot } from './corner-sign'
 import { Cover } from './cover'
-import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer } from './mini-player'
+import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
 import { useMusicPageOpen } from './page-presence'
 
 /** Värdens telefongräns (TV_SCENE_PHONE_PX): kortaste sidan under 640 css-px. */
 const PHONE_PX = 640
 /** Ovanför Live TV:s flikrad när den syns, annars ovanför skärmkanten. */
-const PHONE_PLACEMENT_CSS = '[data-music-global-mini-phone]{bottom:calc(8px + var(--lumio-phone-tab-bar, max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px))))}'
+const PHONE_PLACEMENT_CSS = `[data-music-global-mini-phone]{bottom:calc(8px + ${PHONE_BOTTOM_INSET})}`
 
 /**
  * Mini-spelaren utanför musiksidan (skärm 13, "följer med i hela appen").
