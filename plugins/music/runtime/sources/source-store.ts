@@ -2,6 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { getScopedStorageItem, onProfileChanged, setScopedStorageItem } from '@/lib/plugin-sdk'
 import type { MusicSource } from '../model'
 import { createSubsonicClient, type SubsonicClient } from './subsonic'
+import { LINKED_CHANGE_EVENTS, LINKED_TOGGLE_EVENT, isLinkedKind, linkedCredentials, linkedStorageSignature, listLinkedSources } from './linked-sources'
+import { createMediaServerClient } from './media-server'
+import { createPlexClient } from './plex'
+import { SourceError } from '../model'
 
 /**
  * Musikkällorna, per profil. Här ligger bara namn, adress och användare —
@@ -12,7 +16,7 @@ import { createSubsonicClient, type SubsonicClient } from './subsonic'
 export const SOURCES_KEY = 'music_sources_v1'
 
 const listeners = new Set<() => void>()
-let cache: { raw: string | null; list: MusicSource[] } | null = null
+let cache: { raw: string | null; linked: string; list: MusicSource[] } | null = null
 
 function isSource(v: unknown): v is MusicSource {
   if (!v || typeof v !== 'object') return false
@@ -21,9 +25,9 @@ function isSource(v: unknown): v is MusicSource {
     && typeof s.user === 'string' && typeof s.label === 'string' && !('password' in s)
 }
 
-export function listSources(): MusicSource[] {
+/** Musikens egna källor (sparade här), utan de kopplade. */
+export function listOwnSources(): MusicSource[] {
   const raw = getScopedStorageItem(SOURCES_KEY)
-  if (cache && cache.raw === raw) return cache.list
   let list: MusicSource[] = []
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : []
@@ -33,7 +37,19 @@ export function listSources(): MusicSource[] {
   } catch {
     list = []
   }
-  cache = { raw, list }
+  return list
+}
+
+/**
+ * Alla musikkällor: de egna först, sedan påslagna kopplade (Jellyfin, Emby,
+ * Plex). Samma lista (samma referens) så länge inget ändrats.
+ */
+export function listSources(): MusicSource[] {
+  const raw = getScopedStorageItem(SOURCES_KEY)
+  const linked = linkedStorageSignature()
+  if (cache && cache.raw === raw && cache.linked === linked) return cache.list
+  const list = [...listOwnSources(), ...listLinkedSources().filter((l) => l.enabled).map((l) => l.source)]
+  cache = { raw, linked, list }
   return list
 }
 
@@ -52,7 +68,7 @@ export function newSourceId(): string {
 }
 
 export function saveSource(input: Omit<MusicSource, 'id'> & { id?: string }): MusicSource {
-  const list = listSources().map(clean)
+  const list = listOwnSources().map(clean)
   const saved: MusicSource = clean({ ...input, id: input.id ?? newSourceId() } as MusicSource)
   const i = list.findIndex((s) => s.id === saved.id)
   write(i >= 0 ? list.map((s, j) => (j === i ? saved : s)) : [...list, saved])
@@ -60,14 +76,21 @@ export function saveSource(input: Omit<MusicSource, 'id'> & { id?: string }): Mu
 }
 
 export function removeSource(id: string): void {
-  write(listSources().filter((s) => s.id !== id))
+  write(listOwnSources().filter((s) => s.id !== id))
 }
 
 /** Ändrade källor — också när profilen byts (lagringen är profilens). */
 export function onSourcesChanged(cb: () => void): () => void {
   listeners.add(cb)
   const offProfile = onProfileChanged(() => { clients.clear(); cb() })
-  return () => { listeners.delete(cb); offProfile() }
+  // Inloggning i Jellyfin/Emby/Plex, eller av/på för en kopplad källa.
+  const events = [...LINKED_CHANGE_EVENTS, LINKED_TOGGLE_EVENT]
+  const onLinked = () => cb()
+  if (typeof window !== 'undefined') for (const e of events) window.addEventListener(e, onLinked)
+  return () => {
+    listeners.delete(cb); offProfile()
+    if (typeof window !== 'undefined') for (const e of events) window.removeEventListener(e, onLinked)
+  }
 }
 
 export function useSources(): MusicSource[] {
@@ -83,13 +106,33 @@ export function _setClientFactoryForTest(f: ((src: MusicSource) => SubsonicClien
   clients.clear()
 }
 
-/** En klient per källa; byts när adress, användare eller lösenord ändras. */
+/**
+ * En klient för en kopplad källa vars inloggning inte finns längre (utloggad
+ * i Jellyfin/Emby/Plex efter att kön byggdes): allt blir ett inloggningsfel,
+ * radio blir tom, och ingen ström — inget kastar när klienten byggs.
+ */
+function signedOutClient(): SubsonicClient {
+  const fail = async (): Promise<never> => { throw new SourceError('auth', 'The media server login is missing') }
+  return {
+    ping: fail, newestAlbums: fail, recentAlbums: fail, album: fail, playlists: fail, playlist: fail, search: fail,
+    streamUrl: () => '', coverUrl: () => '', lyrics: async () => null,
+    similar: async () => [], topSongs: async () => [], randomSongs: async () => [],
+    scrobble: async () => undefined,
+  }
+}
+
+/** En klient per källa; byts när adress, användare, lösenord eller token ändras. */
 export function clientFor(src: MusicSource): SubsonicClient {
   if (clientFactory) return clientFactory(src)
-  const key = `${src.url}\n${src.user}`
+  const creds = isLinkedKind(src.kind) ? linkedCredentials(src.kind) : null
+  const key = creds ? `${src.kind}\n${creds.base}\n${creds.userId}\n${creds.token}` : `${src.kind}\n${src.url}\n${src.user}`
   const hit = clients.get(src.id)
   if (hit && hit.key === key) return hit.client
-  const client = createSubsonicClient(src)
+  let client: SubsonicClient
+  if (src.kind === 'subsonic') client = createSubsonicClient(src)
+  else if (!creds) return signedOutClient()
+  else if (src.kind === 'plex') client = createPlexClient(src, creds)
+  else client = createMediaServerClient(src, creds)
   clients.set(src.id, { key, client })
   return client
 }

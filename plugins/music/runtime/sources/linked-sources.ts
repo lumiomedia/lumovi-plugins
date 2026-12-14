@@ -1,0 +1,137 @@
+import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
+import type { MusicSource } from '../model'
+
+/**
+ * KOPPLADE KÄLLOR — musik från servrar appen redan är inloggad på.
+ *
+ * Jellyfin-, Emby- och Plex-pluginen sparar sin inloggning i profilens lagring
+ * (nycklarna nedan). Musiken LÄSER dem, skriver aldrig: inloggning, utloggning
+ * och serverbyte sköts av respektive plugin, och musiken följer med.
+ *
+ * Källan som visas och sparas i köer bär ingen token. Token läses med
+ * `linkedCredentials` först när en klient byggs, och hamnar aldrig i fel,
+ * loggar eller toasts.
+ *
+ * Användaren kan slå av en kopplad källa för musiken (`LINKED_OFF_KEY`); den
+ * står då kvar i inställningslistan men är ingen musikkälla.
+ */
+
+export type LinkedKind = 'jellyfin' | 'emby' | 'plex'
+
+export const LINKED_KINDS: readonly LinkedKind[] = ['jellyfin', 'emby', 'plex']
+export const LINKED_OFF_KEY = 'music_linked_off_v1'
+
+/** Fönsterhändelserna media-pluginen skickar när inloggningen ändras. */
+export const LINKED_CHANGE_EVENTS = [
+  'lumio-jellyfin-settings-changed',
+  'lumio-emby-settings-changed',
+  'lumio-plex-auth-changed',
+  'lumio-plex-settings-changed',
+] as const
+
+/** Skickas när musikens egna av/på-val för en kopplad källa ändras. */
+export const LINKED_TOGGLE_EVENT = 'lumio-music-linked-changed'
+
+export interface LinkedCredentials {
+  /** API-roten anropen går till (Emby: `apiBase`). */
+  base: string
+  userId: string
+  token: string
+  /** Pluginets enhets-id (Plex: klientidentiteten), om det finns. */
+  deviceId: string | null
+}
+
+export interface LinkedEntry {
+  source: MusicSource
+  enabled: boolean
+}
+
+type Json = Record<string, unknown>
+
+function readJson(key: string): Json | null {
+  const raw = getScopedStorageItem(key)
+  if (!raw) return null
+  try {
+    const v: unknown = JSON.parse(raw)
+    return v && typeof v === 'object' ? (v as Json) : null
+  } catch {
+    return null
+  }
+}
+
+const s = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+const DEFAULT_LABEL: Record<LinkedKind, string> = { jellyfin: 'Jellyfin', emby: 'Emby', plex: 'Plex' }
+
+interface Read { creds: LinkedCredentials; label: string; url: string; user: string }
+
+function read(kind: LinkedKind): Read | null {
+  if (kind === 'plex') {
+    const settings = readJson('plex_settings')
+    const auth = readJson('plex_auth')
+    const base = s(settings?.serverUri).replace(/\/+$/, '')
+    const token = s(settings?.serverAccessToken)
+    if (!base || !token) return null
+    return {
+      creds: { base, userId: '', token, deviceId: getScopedStorageItem('plex_client_identifier') || null },
+      label: s(settings?.serverName) || DEFAULT_LABEL.plex,
+      url: base,
+      user: s(auth?.username) || s(auth?.title),
+    }
+  }
+  const settings = readJson(kind === 'jellyfin' ? 'jellyfin_settings' : 'emby_settings')
+  const serverUrl = s(settings?.serverUrl).replace(/\/+$/, '')
+  const base = kind === 'emby' ? (s(settings?.apiBase) || serverUrl).replace(/\/+$/, '') : serverUrl
+  const userId = s(settings?.userId)
+  const token = s(settings?.accessToken)
+  if (!base || !userId || !token) return null
+  return {
+    creds: { base, userId, token, deviceId: getScopedStorageItem(kind === 'jellyfin' ? 'jellyfin_device_id' : 'emby_device_id') || null },
+    label: s(settings?.serverName) || DEFAULT_LABEL[kind],
+    url: serverUrl || base,
+    user: s(settings?.userName),
+  }
+}
+
+function offList(): LinkedKind[] {
+  try {
+    const v: unknown = JSON.parse(getScopedStorageItem(LINKED_OFF_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((k): k is LinkedKind => LINKED_KINDS.includes(k as LinkedKind)) : []
+  } catch {
+    return []
+  }
+}
+
+/** Alla inloggade media-servrar, också de som är avslagna för musiken. */
+export function listLinkedSources(): LinkedEntry[] {
+  const off = offList()
+  const out: LinkedEntry[] = []
+  for (const kind of LINKED_KINDS) {
+    const r = read(kind)
+    if (!r) continue
+    out.push({ source: { id: kind, kind, label: r.label, url: r.url, user: r.user }, enabled: !off.includes(kind) })
+  }
+  return out
+}
+
+/** Inloggningen för en kopplad källa, eller `null` när den inte finns (längre). */
+export function linkedCredentials(kind: LinkedKind): LinkedCredentials | null {
+  return read(kind)?.creds ?? null
+}
+
+/** Nyckeln allt som påverkar de kopplade källorna läses ur — för cachning. */
+export function linkedStorageSignature(): string {
+  return [
+    LINKED_OFF_KEY, 'jellyfin_settings', 'emby_settings', 'plex_settings', 'plex_auth',
+  ].map((k) => getScopedStorageItem(k) ?? '').join('\u0001')
+}
+
+export function isLinkedKind(kind: string): kind is LinkedKind {
+  return LINKED_KINDS.includes(kind as LinkedKind)
+}
+
+/** Slå på/av en kopplad källa för musiken. Påverkar inte media-pluginet. */
+export function setLinkedEnabled(kind: LinkedKind, enabled: boolean): void {
+  const off = offList().filter((k) => k !== kind)
+  setScopedStorageItem(LINKED_OFF_KEY, JSON.stringify(enabled ? off : [...off, kind]))
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LINKED_TOGGLE_EVENT))
+}

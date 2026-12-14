@@ -39,7 +39,7 @@ function set(patch: Partial<PlayerSnapshot>): void {
 
 function streamFor(track: Track): string | null {
   const src = listSources().find((s) => s.id === track.sourceId)
-  return src ? clientFor(src).streamUrl(track.id) : null
+  return src ? clientFor(src).streamUrl(track.id, track.stream) : null
 }
 
 export function coverFor(track: Track | null, size: number): string | null {

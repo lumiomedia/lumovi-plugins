@@ -17,6 +17,11 @@ describe("Lumovi's own playlists (made by an import)", () => {
     expect(a).not.toBe(b)
   })
 
+  it('keeps a song’s stream hint (Plex part key) so it plays without a lookup', () => {
+    const id = saveLocalPlaylist({ title: 'Plex', tracks: [t('9', { stream: '/library/parts/1/file.flac' })] })
+    expect(getLocalPlaylist(id)!.tracks[0].stream).toBe('/library/parts/1/file.flac')
+  })
+
   it('shows up as a playlist of the local source, with the cover of its first song', () => {
     const id = saveLocalPlaylist({ title: 'Road trip', tracks: [t('1'), t('2', { sourceId: 'src-2' })] })
     expect(asPlaylist(getLocalPlaylist(id)!)).toEqual({ id, sourceId: LOCAL_SOURCE_ID, title: 'Road trip', songCount: 2, coverId: 'c1', coverSourceId: 'src-1' })

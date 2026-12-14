@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __fireProfileChanged, __hostMediaKeyListenerCount, __resetScopedStorage } from '@/lib/plugin-sdk'
-import { saveSource } from '../../sources/source-store'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest, _setAudioFactoryForTest } from '../engine'
 import type { Track } from '../../model'
 
@@ -40,6 +40,18 @@ describe('music engine', () => {
     expect(audio.play).toHaveBeenCalled()
     expect(getPlayerSnapshot().playing).toBe(true)
     expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+  })
+
+  it('the stream address gets the song’s stream hint (Plex part key)', async () => {
+    const streamUrl = vi.fn((id: string, hint?: string) => `http://x/${id}?h=${hint ?? ''}`)
+    _setClientFactoryForTest(() => ({ streamUrl, coverUrl: () => '' }) as never)
+    try {
+      musicPlayer.play([{ ...t('1'), stream: '/library/parts/7/file.flac' }], 0)
+      await flush()
+      expect(streamUrl).toHaveBeenCalledWith('1', '/library/parts/7/file.flac')
+    } finally {
+      _setClientFactoryForTest(null)
+    }
   })
 
   it('ended advances', async () => {

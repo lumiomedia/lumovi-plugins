@@ -33,6 +33,7 @@ function ref(t: Track): Track {
     ...(typeof t.durationSec === 'number' ? { durationSec: t.durationSec } : {}),
     ...(typeof t.coverId === 'string' ? { coverId: t.coverId } : {}),
     ...(typeof t.track === 'number' ? { track: t.track } : {}),
+    ...(typeof t.stream === 'string' ? { stream: t.stream } : {}),
   }
 }
 

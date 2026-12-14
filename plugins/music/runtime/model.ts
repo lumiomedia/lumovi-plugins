@@ -1,4 +1,9 @@
-export type SourceKind = 'subsonic'
+/**
+ * `subsonic`: egen källa (Navidrome m.fl.), sparad i musikens lista.
+ * `jellyfin` | `emby` | `plex`: kopplad källa, härledd ur media-pluginets
+ * inloggning (sources/linked-sources.ts) — id:t är samma som sorten.
+ */
+export type SourceKind = 'subsonic' | 'jellyfin' | 'emby' | 'plex'
 
 export interface MusicSource {
   id: string
@@ -22,6 +27,11 @@ export interface Track {
   durationSec?: number
   coverId?: string
   track?: number
+  /**
+   * Källans egen ledtråd till strömmen (ogenomskinlig), t.ex. Plex part-nyckel.
+   * Följer med låten i kön så uppspelningen inte behöver slå upp den igen.
+   */
+  stream?: string
 }
 
 export interface Album {

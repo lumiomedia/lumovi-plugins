@@ -9,7 +9,11 @@ export interface SubsonicDeps {
   fetch?: typeof fetch
 }
 
-export interface SubsonicClient {
+/**
+ * Det en musikkälla kan. Navidrome/Subsonic, Jellyfin/Emby och Plex har var
+ * sin klient med samma form (media-server.ts, plex.ts).
+ */
+export interface MusicClient {
   ping(): Promise<{ songCount?: number }>
   newestAlbums(size?: number): Promise<Album[]>
   recentAlbums(size?: number): Promise<Album[]>
@@ -17,7 +21,8 @@ export interface SubsonicClient {
   playlists(): Promise<Playlist[]>
   playlist(id: string): Promise<{ playlist: Playlist; tracks: Track[] }>
   search(query: string, size?: number): Promise<{ albums: Album[]; tracks: Track[] }>
-  streamUrl(trackId: string): string
+  /** `hint`: låtens `stream` (källans egen ledtråd, t.ex. Plex part-nyckel). */
+  streamUrl(trackId: string, hint?: string): string
   coverUrl(coverId: string, size: number): string
   /** Serverns egna texter (OpenSubsonic); `null` när de saknas eller servern inte kan frågan. */
   lyrics(trackId: string): Promise<ServerLyrics | null>
@@ -28,6 +33,9 @@ export interface SubsonicClient {
   /** Anmäl till användarens egen server: "spelas nu" (`submission: false`) eller spelad. */
   scrobble(trackId: string, options: { submission: boolean; startedAtMs?: number }): Promise<void>
 }
+
+/** Det äldre namnet; samma form. */
+export type SubsonicClient = MusicClient
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
