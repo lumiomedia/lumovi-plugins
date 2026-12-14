@@ -210,6 +210,28 @@
       "minAppVersion": "0.1.658"
     },
     {
+      "id": "com.lumio.tube",
+      "slug": "tube",
+      "name": {
+        "en": "YouTube",
+        "sv": "YouTube"
+      },
+      "version": "0.1.0",
+      "description": {
+        "en": "Play YouTube videos in Lumovi’s own frame, with remote controls, chapters and SponsorBlock.",
+        "sv": "Spela YouTube-videor i Lumovis egen ram, med fjärrkontroll, kapitel och SponsorBlock."
+      },
+      "path": "plugins/tube",
+      "runtimeBundlePath": "dist/runtime.js",
+      "readmePath": "plugins/tube/README.md",
+      "changelogPath": "plugins/tube/CHANGELOG.md",
+      "official": true,
+      "bundled": true,
+      "removable": true,
+      "repoPath": "plugins/tube",
+      "minAppVersion": "0.1.658"
+    },
+    {
       "id": "com.lumio.wetrakr",
       "slug": "wetrakr",
       "name": {
