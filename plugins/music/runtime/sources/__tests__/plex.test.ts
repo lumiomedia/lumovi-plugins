@@ -152,4 +152,10 @@ describe('Plex music client', () => {
     expect(err).toMatchObject({ kind: 'auth' })
     expect(String((err as Error).message)).not.toMatch(/tok-plex|plex\.local/)
   })
+
+  it('songs carry year, play count, bitrate and size (v2)', async () => {
+    const { c } = client({ '/library/sections': SECTIONS, '/library/sections/3/all': { MediaContainer: { Metadata: [trackMeta('1', { parentYear: 2018, viewCount: 3, Genre: [{ tag: 'Folk' }], Media: [{ container: 'flac', bitrate: 900, Part: [{ key: '/p/1', size: 30_000_000 }] }] })] } } })
+    const [t] = await c.randomSongs(1)
+    expect(t).toMatchObject({ year: 2018, playCount: 3, genre: 'Folk', bitRate: 900, sizeBytes: 30_000_000 })
+  })
 })

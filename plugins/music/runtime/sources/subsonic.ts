@@ -32,6 +32,8 @@ export interface MusicClient {
   randomSongs(count?: number): Promise<Track[]>
   /** Anmäl till användarens egen server: "spelas nu" (`submission: false`) eller spelad. */
   scrobble(trackId: string, options: { submission: boolean; startedAtMs?: number }): Promise<void>
+  /** Spara favoriten hos källan. Saknas när källan inte har favoriter (de sparas då bara i appen). */
+  setFavorite?(id: string, kind: 'track' | 'album', on: boolean): Promise<void>
 }
 
 /** Det äldre namnet; samma form. */
@@ -100,6 +102,8 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     coverId: opt(str(a.coverArt)),
     songCount: num(a.songCount),
     durationSec: num(a.duration),
+    genre: opt(str(a.genre)),
+    starred: a.starred ? true : undefined,
   })
   const toTrack = (t: Json): Track => ({
     id: str(t.id),
@@ -112,6 +116,14 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     coverId: opt(str(t.coverArt)),
     track: num(t.track),
     suffix: opt(str(t.suffix).toLowerCase()),
+    year: num(t.year),
+    genre: opt(str(t.genre)),
+    starred: t.starred ? true : undefined,
+    playCount: num(t.playCount),
+    bitDepth: num(t.bitDepth),
+    sampleRate: num(t.samplingRate),
+    bitRate: num(t.bitRate),
+    sizeBytes: num(t.size),
   })
   const toPlaylist = (p: Json): Playlist => ({
     id: str(p.id),
@@ -190,6 +202,9 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     },
     async randomSongs(count = 30) {
       try { return list(((await call('getRandomSongs', { size: count })).randomSongs as Json | undefined)?.song).map((t) => clean(toTrack(t))) } catch { return [] }
+    },
+    async setFavorite(id, kind, on) {
+      await call(on ? 'star' : 'unstar', kind === 'album' ? { albumId: id } : { id })
     },
     async scrobble(trackId, { submission, startedAtMs }) {
       await call('scrobble', { id: trackId, submission: String(submission), ...(submission && startedAtMs ? { time: startedAtMs } : {}) })

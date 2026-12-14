@@ -161,4 +161,18 @@ describe('Jellyfin/Emby music client', () => {
     const c = createMediaServerClient(JF, CREDS, { fetch: (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch })
     await expect(c.ping()).rejects.toMatchObject({ kind: 'unreachable' })
   })
+
+  it('songs carry year, genre, favourite, play count and size (v2)', async () => {
+    const { c } = client({ '/Users/u1/Items': { Items: [audio('1', { ProductionYear: 2019, Genres: ['Rock'], UserData: { IsFavorite: true, PlayCount: 7 }, MediaSources: [{ Size: 9_000_000, Bitrate: 320000 }] })] } })
+    const [t] = await c.randomSongs(1)
+    expect(t).toMatchObject({ year: 2019, genre: 'Rock', starred: true, playCount: 7, sizeBytes: 9_000_000, bitRate: 320 })
+  })
+
+  it('setFavorite adds and removes the item from the user’s favourites', async () => {
+    const { c, calls } = client({ '/Users/u1/FavoriteItems/t1': {} })
+    await c.setFavorite!('t1', 'track', true)
+    await c.setFavorite!('t1', 'track', false)
+    expect(calls[0]).toMatch(/^POST \/Users\/u1\/FavoriteItems\/t1/)
+    expect(calls[1]).toMatch(/^DELETE \/Users\/u1\/FavoriteItems\/t1/)
+  })
 })

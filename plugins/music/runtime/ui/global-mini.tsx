@@ -1,4 +1,5 @@
 import { mountScrobbler } from '../scrobble/scrobbler'
+import { statsTarget } from '../library/play-stats'
 import { activeTargets } from '../scrobble/targets'
 import { mountRadioRefill } from '../player/radio'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -40,7 +41,7 @@ export function GlobalMiniPlayer() {
   // Radion fylls på så länge pluginet är på (bootstrapen lever med appen).
   useEffect(() => mountRadioRefill(), [])
   // ... och uppspelningar anmäls (egen server, ListenBrainz) med samma livslängd.
-  useEffect(() => mountScrobbler(() => activeTargets()), [])
+  useEffect(() => mountScrobbler(async () => [statsTarget, ...(await activeTargets())]), [])
   const isTv = useTvMode()
   const phone = usePhoneViewport() && !isTv
   const pageOpen = useMusicPageOpen()

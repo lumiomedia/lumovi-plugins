@@ -35,6 +35,7 @@ const secs = (ticks: unknown): number | undefined => {
   const t = num(ticks)
   return t === undefined ? undefined : Math.round(t / TICKS_PER_SEC)
 }
+const kbps = (bps: number | undefined): number | undefined => (bps ? Math.round(bps / 1000) : undefined)
 const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T
 
 export function createMediaServerClient(src: MusicSource, creds: LinkedCredentials, deps: MediaServerDeps = {}): MusicClient {
@@ -51,7 +52,7 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
     return `${base}${path}${qs ? `?${qs}` : ''}`
   }
 
-  async function request(path: string, params?: Record<string, string | number | undefined>, method: 'GET' | 'POST' = 'GET', body?: Json): Promise<Response> {
+  async function request(path: string, params?: Record<string, string | number | undefined>, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: Json): Promise<Response> {
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS)
     try {
@@ -79,7 +80,7 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
   }
 
   const userItems = (params: Record<string, string | number | undefined>) =>
-    get(`/Users/${user}/Items`, { Recursive: 'true', ...params })
+    get(`/Users/${user}/Items`, { Recursive: 'true', Fields: 'Genres,MediaSources,ProductionYear', ...params })
 
   const toAlbum = (a: Json): Album => clean({
     id: str(a.Id),
@@ -90,6 +91,8 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
     coverId: (a.ImageTags as Json | undefined)?.Primary ? str(a.Id) : undefined,
     songCount: num(a.ChildCount) ?? num(a.SongCount),
     durationSec: secs(a.RunTimeTicks),
+    genre: str((a.Genres as unknown[] | undefined)?.[0]) || undefined,
+    starred: (a.UserData as Json | undefined)?.IsFavorite === true ? true : undefined,
   })
   const toTrack = (t: Json): Track => clean({
     id: str(t.Id),
@@ -103,6 +106,12 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
     coverId: (t.ImageTags as Json | undefined)?.Primary ? str(t.Id) : t.AlbumPrimaryImageTag && t.AlbumId ? str(t.AlbumId) : undefined,
     track: num(t.IndexNumber),
     suffix: str(t.Container).split(',')[0]?.trim().toLowerCase() || undefined,
+    year: num(t.ProductionYear),
+    genre: str((t.Genres as unknown[] | undefined)?.[0]) || undefined,
+    starred: (t.UserData as Json | undefined)?.IsFavorite === true ? true : undefined,
+    playCount: num((t.UserData as Json | undefined)?.PlayCount) || undefined,
+    sizeBytes: num((t.MediaSources as Json[] | undefined)?.[0]?.Size),
+    bitRate: kbps(num((t.MediaSources as Json[] | undefined)?.[0]?.Bitrate)),
   }) as Track
   const toPlaylist = (p: Json): Playlist => clean({
     id: str(p.Id),
@@ -208,6 +217,12 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
     similar: (trackId, count = 20) => soft(async () => tracksOf(await get(`/Items/${encodeURIComponent(trackId)}/InstantMix`, { UserId: creds.userId, Limit: count }))),
     topSongs: (artist, count = 20) => soft(async () => tracksOf(await userItems({ IncludeItemTypes: 'Audio', Artists: artist, SortBy: 'PlayCount', SortOrder: 'Descending', Limit: count }))),
     randomSongs: (count = 30) => soft(async () => tracksOf(await userItems({ IncludeItemTypes: 'Audio', SortBy: 'Random', Limit: count }))),
+    async setFavorite(id, _kind, on) {
+      const res = await request(`/Users/${user}/FavoriteItems/${encodeURIComponent(id)}`, undefined, on ? 'POST' : 'DELETE')
+      // Nyare Jellyfin (10.9+) har flyttat vägen.
+      if (res.status === 404 && !emby) await request(`/UserFavoriteItems/${encodeURIComponent(id)}`, { userId: creds.userId }, on ? 'POST' : 'DELETE')
+      else if (!res.ok) throw new SourceError('server', `The media server answered with status ${res.status}`)
+    },
     async scrobble(trackId, { submission }) {
       if (!submission) {
         await request('/Sessions/Playing', undefined, 'POST', { ItemId: trackId, CanSeek: true, PlayMethod: 'DirectStream' })

@@ -37,6 +37,18 @@ export interface Track {
   stream?: string
   /** Filändelsen (flac, mp3 …) när källan vet den: nedladdningen får rätt filtyp. */
   suffix?: string
+  year?: number
+  genre?: string
+  /** Favorit hos källan (Subsonic `starred`, Jellyfin `IsFavorite`). Appens eget val går före (favorites.ts). */
+  starred?: boolean
+  /** Källans spelräknare. Appen räknar också själv (play-stats.ts). */
+  playCount?: number
+  bitDepth?: number
+  /** Hz, t.ex. 44100. */
+  sampleRate?: number
+  /** kbit/s. */
+  bitRate?: number
+  sizeBytes?: number
 }
 
 export interface Album {
@@ -48,6 +60,8 @@ export interface Album {
   coverId?: string
   songCount?: number
   durationSec?: number
+  genre?: string
+  starred?: boolean
 }
 
 export interface Playlist {

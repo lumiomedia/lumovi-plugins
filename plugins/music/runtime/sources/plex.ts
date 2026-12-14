@@ -107,6 +107,11 @@ export function createPlexClient(src: MusicSource, creds: LinkedCredentials, dep
       track: num(t.index),
       stream: str(part?.key) || undefined,
       suffix: str(media?.container).toLowerCase() || undefined,
+      year: num(t.parentYear) ?? num(t.year),
+      genre: str((Array.isArray(t.Genre) ? (t.Genre as Json[])[0] : undefined)?.tag) || undefined,
+      playCount: num(t.viewCount),
+      bitRate: num(media?.bitrate),
+      sizeBytes: num(part?.size),
     }) as Track
   }
   const toPlaylist = (p: Json): Playlist => clean({

@@ -216,4 +216,26 @@ describe('subsonic client', () => {
       expect(Object.fromEntries(calledUrl(b.fetch).searchParams)).toEqual({ id: 't1', submission: 'true', time: '1797000000000' })
     })
   })
+
+  describe('library details (v2)', () => {
+    it('a song carries year, genre, favourite, play count, format and size', async () => {
+      const { c } = client(ok({ album: { id: 'al', name: 'K', song: [{ id: 't1', title: 'G', artist: 'L', album: 'K', year: 2024, genre: 'Pop', starred: '2026-01-02T10:00:00Z', playCount: 14, bitDepth: 16, samplingRate: 44100, bitRate: 980, size: 31_000_000, suffix: 'FLAC' }] } }))
+      const { tracks } = await c.album('al')
+      expect(tracks[0]).toMatchObject({ year: 2024, genre: 'Pop', starred: true, playCount: 14, bitDepth: 16, sampleRate: 44100, bitRate: 980, sizeBytes: 31_000_000, suffix: 'flac' })
+    })
+    it('an album carries its genre and favourite', async () => {
+      const { c } = client(ok({ album: { id: 'al', name: 'K', genre: 'Jazz', starred: '2026-01-02T10:00:00Z', song: [] } }))
+      expect((await c.album('al')).album).toMatchObject({ genre: 'Jazz', starred: true })
+    })
+    it('setFavorite stars and unstars songs and albums', async () => {
+      const a = client(ok({}))
+      await a.c.setFavorite!('t1', 'track', true)
+      expect(calledUrl(a.fetch).pathname).toBe('/api/music/rest/s1/star')
+      expect(calledUrl(a.fetch).searchParams.get('id')).toBe('t1')
+      const b = client(ok({}))
+      await b.c.setFavorite!('al', 'album', false)
+      expect(calledUrl(b.fetch).pathname).toBe('/api/music/rest/s1/unstar')
+      expect(calledUrl(b.fetch).searchParams.get('albumId')).toBe('al')
+    })
+  })
 })
