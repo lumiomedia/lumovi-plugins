@@ -29,9 +29,10 @@ describe('Musik i railen', () => {
     const { getByTestId } = render(<TvRail active={null} onSelect={onSelect} isTv={false} narrow={false} labels />)
     fireEvent.click(getByTestId('rail-music'))
     expect(onSelect).toHaveBeenCalledWith('music')
-    expect(externalRailTarget('music')).toEqual({ pageId: 'music', params: { from: 'live-tv-browse', frame: 'live-tv' } })
-    // Ur ramen runt hemmet: ingen `from` — Bakåt i Musik går då hem, inte in i Live TV.
-    expect(externalRailTarget('music', 'frame')).toEqual({ pageId: 'music', params: { frame: 'live-tv' } })
+    expect(externalRailTarget('music')).toEqual({ pageId: 'music', params: { from: 'live-tv-browse', frame: 'music' } })
+    // Musik har en egen meny (2026-12-14). Ur ramen runt hemmet: `from` säger
+    // det, och musikens Tillbaka låter värden landa på VOD-hemmet.
+    expect(externalRailTarget('music', 'frame')).toEqual({ pageId: 'music', params: { from: 'live-tv-library', frame: 'music' } })
     expect(externalRailTarget('favs')).toBeNull()
   })
 })

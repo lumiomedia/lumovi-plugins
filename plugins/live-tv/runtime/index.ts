@@ -28,6 +28,7 @@ import { detectHlsPlaylistProxy } from './hls-playlist-proxy'
 import { ensureVodChoiceMigrated } from './vod-category-filter'
 import { vodStatus } from './vod-client'
 import { registerAllStalkerLogins } from './stalker-logins'
+import { announcePlugin } from '../../_shared/plugin-presence'
 
 declare global {
   interface Window {
@@ -112,6 +113,8 @@ export const LiveTvPlugin: LumioPlugin = {
   preinstalled: true,
 
   register(ctx) {
+    // Musik frågar om Live TV finns innan Tillbaka går hit (music-frame.tsx).
+    announcePlugin('com.lumio.live-tv')
     // Supporternivån (Lumovi): inspelning och sport är Plus. Saknas fältet
     // (äldre värd) är allt öppet — supporter.ts.
     installSupporterApi((ctx as unknown as { supporter?: SupporterApiLike }).supporter)

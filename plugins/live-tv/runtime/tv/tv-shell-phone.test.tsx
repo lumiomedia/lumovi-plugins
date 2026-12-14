@@ -170,6 +170,6 @@ describe('Musik från Live TV-skalet', () => {
     announcePlugin('com.lumio.music')
     const { onNavigate } = mount()
     fireEvent.click(screen.getByTestId('rail-music'))
-    expect(onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse', frame: 'live-tv' } })
+    expect(onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-browse', frame: 'music' } })
   })
 })
