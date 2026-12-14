@@ -61,11 +61,11 @@ describe('Jellyfin/Emby music client', () => {
   it('an album: its tracks in disc/track order, cover from the album image tag', async () => {
     const { c, calls } = client({
       '/Users/u1/Items/al1': albumItem('al1'),
-      '/Users/u1/Items': { Items: [audio('1'), audio('2', { AlbumPrimaryImageTag: undefined, ImageTags: {} })] },
+      '/Users/u1/Items': { Items: [audio('1', { Container: 'flac' }), audio('2', { AlbumPrimaryImageTag: undefined, ImageTags: {} })] },
     })
     const { album, tracks } = await c.album('al1')
     expect(album.title).toBe('Album al1')
-    expect(tracks[0]).toEqual({ id: '1', sourceId: 'jellyfin', title: 'Song 1', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', durationSec: 198, coverId: 'al1', track: 1 })
+    expect(tracks[0]).toEqual({ id: '1', sourceId: 'jellyfin', title: 'Song 1', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', durationSec: 198, coverId: 'al1', track: 1, suffix: 'flac' })
     expect(tracks[1].coverId).toBeUndefined()
     expect(calls[1]).toMatch(/ParentId=al1/)
     expect(calls[1]).toMatch(/SortBy=ParentIndexNumber%2CIndexNumber/)

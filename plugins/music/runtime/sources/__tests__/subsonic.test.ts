@@ -78,12 +78,12 @@ describe('subsonic client', () => {
 
   it('album maps tracks', async () => {
     const { c } = client(ok({ album: { id: 'al1', name: 'Kvällsljus', artist: 'Lina Holm', year: 2024, coverArt: 'al-al1', songCount: 2, duration: 400, song: [
-      { id: 't1', title: 'Gator i november', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', duration: 198, coverArt: 'al-al1', track: 1 },
+      { id: 't1', title: 'Gator i november', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', duration: 198, coverArt: 'al-al1', track: 1, suffix: 'flac' },
       { id: 't2', title: 'Utan längd', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', track: 2 },
     ] } }))
     const { album, tracks } = await c.album('al1')
     expect(album).toMatchObject({ id: 'al1', sourceId: 's1', title: 'Kvällsljus', artist: 'Lina Holm', year: 2024, coverId: 'al-al1', songCount: 2, durationSec: 400 })
-    expect(tracks[0]).toEqual({ id: 't1', sourceId: 's1', title: 'Gator i november', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', durationSec: 198, coverId: 'al-al1', track: 1 })
+    expect(tracks[0]).toEqual({ id: 't1', sourceId: 's1', title: 'Gator i november', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', durationSec: 198, coverId: 'al-al1', track: 1, suffix: 'flac' })
   })
 
   it('missing duration stays undefined', async () => {

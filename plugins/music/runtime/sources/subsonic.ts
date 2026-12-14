@@ -111,6 +111,7 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     durationSec: num(t.duration),
     coverId: opt(str(t.coverArt)),
     track: num(t.track),
+    suffix: opt(str(t.suffix).toLowerCase()),
   })
   const toPlaylist = (p: Json): Playlist => ({
     id: str(p.id),

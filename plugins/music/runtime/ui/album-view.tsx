@@ -15,6 +15,9 @@ import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
 import { LOCAL_SOURCE_ID, asPlaylist, getLocalPlaylist, removeLocalPlaylist } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
+import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
+import { useMusicFeature } from '../plus'
+import type { MusicStringKey } from '../music-strings'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -55,11 +58,22 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
       if (!p) throw new Error('Playlist not found')
       return { head: asPlaylist(p), tracks: p.tracks }
     }
-    const src = listSources().find((s) => s.id === sourceId)
-    if (!src) throw new Error('Source not found')
-    const c = clientFor(src)
-    if (kind === 'album') { const r = await c.album(id); return { head: r.album, tracks: r.tracks } }
-    const r = await c.playlist(id); return { head: r.playlist, tracks: r.tracks }
+    try {
+      const src = listSources().find((s) => s.id === sourceId)
+      if (!src) throw new Error('Source not found')
+      const c = clientFor(src)
+      if (kind === 'album') { const r = await c.album(id); return { head: r.album, tracks: r.tracks } }
+      const r = await c.playlist(id); return { head: r.playlist, tracks: r.tracks }
+    } catch (e) {
+      // Utan nät (eller utan källan): det nedladdade räcker för att lyssna.
+      const offline = offlineTracksOf({ kind, id, sourceId, title: '' })
+      if (offline.length === 0) throw e
+      const first = offline[0]!
+      const head = kind === 'album'
+        ? { id, sourceId, title: first.album, artist: first.artist, coverId: first.coverId, songCount: offline.length }
+        : { id, sourceId, title: first.album, songCount: offline.length }
+      return { head, tracks: offline }
+    }
   }, [kind, id, sourceId])
 
   const phone = platform === 'phone'
@@ -112,6 +126,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
             <PillButton accent init testId="music-play-all" onPress={() => playFrom(0)}><Icons.Play size={20} />{mt('play')}</PillButton>
             <PillButton testId="music-shuffle" onPress={playShuffled}>{mt('shuffle')}</PillButton>
             {tracks.length > 0 ? <PillButton testId="music-radio" onPress={() => radioOn(tracks[0]!)}>{mt('radio')}</PillButton> : null}
+            {tracks.length > 0 ? <DownloadButton tracks={tracks} collection={{ kind, id, sourceId, title: head.title, ...(artist ? { artist } : {}), ...(head.coverId ? { coverId: head.coverId } : {}) }} platform={platform} /> : null}
           </div>
           {local ? (
             removing ? (
@@ -186,4 +201,26 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose }: 
       ) : null}
     </div>
   )
+}
+
+/** Ladda ner samlingen (Plus): förlopp medan den laddas, sedan "Ta bort nedladdning". */
+function DownloadButton({ tracks, collection, platform }: { tracks: Track[]; collection: OfflineCollection; platform: Platform }) {
+  const { mt } = useMusicText()
+  useMusicOffline()
+  const unlocked = useMusicFeature('musicOffline')
+  const [note, setNote] = useState<MusicStringKey | null>(null)
+  const state = collectionState(collection, tracks.length)
+  const noteEl = note ? <div role="status" style={{ flexBasis: '100%', fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt(note)}</div> : null
+  if (!unlocked) {
+    return <><PillButton testId="music-download" onPress={() => setNote('offlinePlus')}>{mt('download')} · Plus</PillButton>{noteEl}</>
+  }
+  if (state.done >= tracks.length) {
+    return <PillButton testId="music-download-remove" onPress={() => { void removeCollection(collection) }}>{mt('removeDownload')}</PillButton>
+  }
+  const start = () => {
+    setNote(null)
+    void downloadCollection(tracks, collection).then((r) => { if (r.error) setNote(r.error === 'disk_full' ? 'offlineDiskFull' : 'offlineError') })
+  }
+  const label = state.active > 0 ? mt('downloadingOf', { done: state.done, total: tracks.length }) : mt('download')
+  return <><PillButton testId="music-download" onPress={start}>{label}</PillButton>{noteEl}</>
 }

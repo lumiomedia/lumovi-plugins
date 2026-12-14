@@ -54,6 +54,26 @@ describe('music engine', () => {
     }
   })
 
+  it('a downloaded song plays from the device, also when its source is gone', async () => {
+    const { _setOfflineFetchForTest, refreshMusicOffline } = await import('../../offline/music-offline')
+    const meta = (trackId: string, sourceId: string) => ({ kind: 'music', title: 'x', artist: 'a', album: 'b', sourceId, trackId, position: 0, collection: { kind: 'album', id: 'al', sourceId, title: 'b' } })
+    _setOfflineFetchForTest((async () => ({ ok: true, status: 200, json: async () => ({ items: [
+      { id: 'o1', key: `music:${SRC_ID}:1`, file: 'o1.flac', status: 'done', meta: meta('1', SRC_ID) },
+      { id: 'o2', key: 'music:gone:2', file: 'o2.mp3', status: 'done', meta: meta('2', 'gone') },
+    ] }) })) as unknown as typeof fetch)
+    try {
+      await refreshMusicOffline()
+      musicPlayer.play([t('1'), { ...t('2'), sourceId: 'gone' }], 0)
+      await flush()
+      expect(audio.src).toBe('/api/offline/file/o1.flac')
+      musicPlayer.dispatch({ type: 'next' })
+      await flush()
+      expect(audio.src).toBe('/api/offline/file/o2.mp3')
+    } finally {
+      _setOfflineFetchForTest(null)
+    }
+  })
+
   it('ended advances', async () => {
     musicPlayer.play([t('1'), t('2')], 0)
     await flush()

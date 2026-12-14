@@ -1,3 +1,4 @@
+import { offlineUrlFor } from '../offline/music-offline'
 import { useSyncExternalStore } from 'react'
 import { onProfileChanged } from '@/lib/plugin-sdk'
 import { listSources, clientFor, onSourcesChanged } from '../sources/source-store'
@@ -38,6 +39,9 @@ function set(patch: Partial<PlayerSnapshot>): void {
 }
 
 function streamFor(track: Track): string | null {
+  // Nedladdad: från enheten, också utan nät eller när källan är borta.
+  const local = offlineUrlFor(track)
+  if (local) return local
   const src = listSources().find((s) => s.id === track.sourceId)
   return src ? clientFor(src).streamUrl(track.id, track.stream) : null
 }

@@ -9,7 +9,7 @@ const SECTIONS = { MediaContainer: { Directory: [{ key: '3', type: 'artist', tit
 const trackMeta = (id: string, extra: Record<string, unknown> = {}) => ({
   ratingKey: id, type: 'track', title: `Song ${id}`, grandparentTitle: 'Lina Holm', parentTitle: 'Kvällsljus', parentRatingKey: 'al1',
   duration: 198_000, index: Number(id), parentThumb: '/library/metadata/al1/thumb/1',
-  Media: [{ Part: [{ key: `/library/parts/${id}0/1700/file.flac` }] }], ...extra,
+  Media: [{ container: 'flac', Part: [{ key: `/library/parts/${id}0/1700/file.flac` }] }], ...extra,
 })
 const albumMeta = (id: string, extra: Record<string, unknown> = {}) => ({
   ratingKey: id, type: 'album', title: `Album ${id}`, parentTitle: 'Lina Holm', year: 2021, thumb: `/library/metadata/${id}/thumb/1`,
@@ -68,7 +68,7 @@ describe('Plex music client', () => {
     expect(album.title).toBe('Album al1')
     expect(tracks[0]).toEqual({
       id: '1', sourceId: 'plex', title: 'Song 1', artist: 'Lina Holm', album: 'Kvällsljus', albumId: 'al1', durationSec: 198,
-      coverId: '/library/metadata/al1/thumb/1', track: 1, stream: '/library/parts/10/1700/file.flac',
+      coverId: '/library/metadata/al1/thumb/1', track: 1, stream: '/library/parts/10/1700/file.flac', suffix: 'flac',
     })
   })
 

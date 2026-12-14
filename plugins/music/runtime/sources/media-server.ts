@@ -102,6 +102,7 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
     // Låtens egen bild om den har en, annars albumets.
     coverId: (t.ImageTags as Json | undefined)?.Primary ? str(t.Id) : t.AlbumPrimaryImageTag && t.AlbumId ? str(t.AlbumId) : undefined,
     track: num(t.IndexNumber),
+    suffix: str(t.Container).split(',')[0]?.trim().toLowerCase() || undefined,
   }) as Track
   const toPlaylist = (p: Json): Playlist => clean({
     id: str(p.Id),

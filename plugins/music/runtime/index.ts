@@ -4,6 +4,7 @@ import { announcePlugin } from '../../_shared/plugin-presence'
 import { MUSIC_PAGE_ID, MUSIC_PLUGIN_ID } from './ids'
 import { GlobalMiniPlayer } from './ui/global-mini'
 import { MusicPage } from './ui/music-page'
+import { setMusicSupporter } from './plus'
 
 const NAME = { en: 'Music', sv: 'Musik', de: 'Musik', fr: 'Musique', es: 'Música' }
 
@@ -20,6 +21,8 @@ const MusicPlugin: LumioPlugin = {
   },
 
   register(ctx) {
+    // Plus-frågorna (offline, festläge) går genom värdens supportermodul.
+    setMusicSupporter((ctx as { supporter?: Parameters<typeof setMusicSupporter>[0] }).supporter)
     ctx.registerBrowsePage({
       id: MUSIC_PAGE_ID,
       label: NAME,

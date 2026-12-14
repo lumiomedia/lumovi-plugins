@@ -34,6 +34,8 @@ export interface Track {
    * Följer med låten i kön så uppspelningen inte behöver slå upp den igen.
    */
   stream?: string
+  /** Filändelsen (flac, mp3 …) när källan vet den: nedladdningen får rätt filtyp. */
+  suffix?: string
 }
 
 export interface Album {

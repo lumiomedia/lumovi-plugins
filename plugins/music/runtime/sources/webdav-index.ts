@@ -168,6 +168,8 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
       album: tag.album || parsed.album,
       albumId,
     }
+    const ext = nameOf(file.path).split('.').pop()?.toLowerCase()
+    if (ext) track.suffix = ext
     const durationSec = tag.durationSec
     if (durationSec !== undefined) track.durationSec = durationSec
     if (coverId) track.coverId = coverId

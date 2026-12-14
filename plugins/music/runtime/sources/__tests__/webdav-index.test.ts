@@ -72,7 +72,7 @@ describe('the music index from a WebDAV file list', () => {
     }
     const idx = buildWebdavIndex('dav1', files, tags)
     const t = idx.tracks.find((x) => x.id === '/Other/Album/01 - X.mp3')!
-    expect(t).toMatchObject({ title: 'Riktig titel', artist: 'Riktig artist', album: 'Riktigt album', track: 4, durationSec: 201 })
+    expect(t).toMatchObject({ title: 'Riktig titel', artist: 'Riktig artist', album: 'Riktigt album', track: 4, durationSec: 201, suffix: 'mp3' })
     expect(idx.albums.find((a) => a.id === '/Other/Album')).toMatchObject({ title: 'Riktigt album', artist: 'Riktig artist', year: 2001, durationSec: 201 })
   })
 

@@ -12,6 +12,7 @@ import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
 import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
+import { listOfflineCollections, useMusicOffline } from '../offline/music-offline'
 
 export interface MusicHomeProps {
   platform: Platform
@@ -137,7 +138,9 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, topR
         ) : (
           <SearchResults results={results.data ?? null} loading={results.loading} phone={phone} coverSize={coverSize} openAlbum={openAlbum} />
         )
-      ) : failed && !home.loading ? (
+      ) : null}
+      {!debounced ? <DownloadedShelf phone={phone} coverSize={coverSize} openAlbum={openAlbum} openPlaylist={openPlaylist} /> : null}
+      {debounced ? null : failed && !home.loading ? (
         <ErrorCard error={failed} phone={phone} openSources={openSources} retry={home.reload} />
       ) : home.loading && !data ? (
         <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
@@ -325,5 +328,23 @@ function SearchResults({ results, loading, phone, coverSize, openAlbum }: { resu
         </Section>
       ) : null}
     </>
+  )
+}
+
+/** Hyllan "Nedladdat": syns också när servern inte svarar. */
+function DownloadedShelf({ phone, coverSize, openAlbum, openPlaylist }: { phone: boolean; coverSize: number; openAlbum(a: Album): void; openPlaylist(p: Playlist): void }) {
+  const { mt } = useMusicText()
+  useMusicOffline()
+  const shelf = listOfflineCollections()
+  if (shelf.length === 0) return null
+  return (
+    <Section title={mt('downloaded')} phone={phone}>
+      <ScrollRow phone={phone}>
+        {shelf.map(({ collection: c, count }) => (
+          <SquareCard key={`${c.kind}:${c.sourceId}:${c.id}`} testId={`music-offline-${c.id}`} sourceId={c.sourceId} coverId={c.coverId} title={c.title} sub={mt('songs', { count })} size={coverSize}
+            onPress={() => (c.kind === 'album' ? openAlbum({ id: c.id, sourceId: c.sourceId, title: c.title, artist: c.artist ?? '', coverId: c.coverId }) : openPlaylist({ id: c.id, sourceId: c.sourceId, title: c.title, coverId: c.coverId }))} />
+        ))}
+      </ScrollRow>
+    </Section>
   )
 }
