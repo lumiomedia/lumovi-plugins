@@ -107,6 +107,8 @@ describe('MusicPage', () => {
     })
 
     it('opened from Live TV, Back returns to Live TV', async () => {
+      const { announcePlugin } = await import('../../../../_shared/plugin-presence')
+      announcePlugin('com.lumio.live-tv')
       const onNavigate = vi.fn()
       render(<MusicPage {...props} onNavigate={onNavigate} params={{ from: 'live-tv-browse' }} />)
       await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
@@ -307,5 +309,34 @@ describe('MusicPage with its own menu', () => {
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
     await waitFor(() => expect(nav.getMusicNav().section).toBe('home'))
     expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('TV: Back with focus in the menu runs only the menu Back, not the page Back too', async () => {
+    __setTvModeForTests(true)
+    const nav = await import('../music-nav')
+    const { MusicFrame } = await import('../music-frame')
+    const { announcePlugin } = await import('../../../../_shared/plugin-presence')
+    announcePlugin('com.lumio.live-tv')
+    const onNavigate = vi.fn()
+    render(<><MusicFrame platform="tv" onNavigate={onNavigate} onExit={vi.fn()} onInset={vi.fn()} /><MusicPage {...props} onNavigate={onNavigate} params={{ from: 'live-tv-browse' }} /></>)
+    act(() => nav.setMusicSection('albums'))
+    await waitFor(() => expect(screen.getByTestId('music-section-albums')).toBeTruthy())
+    const item = screen.getByTestId('music-rail-albums')
+    act(() => { item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+    expect(onNavigate).toHaveBeenCalledWith({ pageId: 'live-tv-browse' })
+    expect(nav.getMusicNav().section).toBe('albums')
+  })
+
+  it('TV: Back on home after opening from the Live TV library frame leaves through the host, never to a missing page', async () => {
+    __setTvModeForTests(true)
+    const backs = vi.fn()
+    window.addEventListener(BROWSE_BACK_EVENT, backs)
+    const onNavigate = vi.fn()
+    render(<MusicPage {...props} onNavigate={onNavigate} params={{ from: 'live-tv-library' }} />)
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    window.removeEventListener(BROWSE_BACK_EVENT, backs)
+    expect(onNavigate).not.toHaveBeenCalled()
+    expect(backs).toHaveBeenCalledTimes(1)
   })
 })

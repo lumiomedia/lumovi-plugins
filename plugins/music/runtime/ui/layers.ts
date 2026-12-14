@@ -40,6 +40,9 @@ export function useLayers(rootRef: { current: HTMLElement | null }, onRootBack?:
       if (target?.closest?.('[data-editing="1"]')) return
       // Värdens egna paneler (glasmenyn, tangentbordet) stänger sig själva.
       if (target?.closest?.('[data-panel-root]') && !rootRef.current?.contains(target)) return
+      // Musikens meny (ramen) har sitt eget Tillbaka; samma tryck får inte
+      // också stänga ett lager eller gå ut via sidan (music-frame.tsx).
+      if (target?.closest?.('[data-music-frame]')) return
       if (layers.current.length === 0 && !rootBack.current) return
       event.preventDefault()
       event.stopPropagation()

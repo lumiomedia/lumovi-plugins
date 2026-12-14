@@ -21,6 +21,7 @@ import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 import { isMusicSection, type MusicSection, onMusicQueueRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
+import { musicBack } from './music-frame'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
 import { SearchSection } from './sections/search-page'
@@ -50,7 +51,9 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // TV: Bakåt på hemvyn lämnar sidan — tillbaka till sidan man kom ifrån
   // (`from`, t.ex. Live TV:s räls), annars till appens startsida.
   const from = params?.from
-  const leave = () => { if (from) onNavigate({ pageId: from }); else requestBrowseBack() }
+  // Samma regel som menyns Tillbaka (musicBack): ramen runt bibliotekshemmet
+  // och en Live TV som saknas går ut via värden.
+  const leave = () => musicBack(onNavigate, requestBrowseBack, from ?? null)
   // Musikens meny (ramen) väljer sektion; sidan visar den. Bakåt på TV går
   // från en sektion till Hem först, sedan ut.
   const nav = useMusicNav()
