@@ -1,5 +1,6 @@
 import type { MusicSource, Track } from '../model'
 import { clientFor } from '../sources/source-store'
+import { withSourceDeadline } from '../sources/deadline'
 
 /**
  * Ett slumpat urval ur biblioteket (underlaget till mixar, stämningar,
@@ -16,7 +17,7 @@ export function loadPool(sources: MusicSource[]): Promise<Track[]> {
   if (cached && cached.key === key) return cached.tracks
   const tracks = (async () => {
     const per = await Promise.all(sources.map((s) => {
-      try { return clientFor(s).randomSongs(PER_SOURCE).catch(() => [] as Track[]) } catch { return Promise.resolve([] as Track[]) }
+      try { return withSourceDeadline(clientFor(s).randomSongs(PER_SOURCE)).catch(() => [] as Track[]) } catch { return Promise.resolve([] as Track[]) }
     }))
     const out: Track[] = []
     for (let i = 0; per.some((l) => i < l.length); i++) for (const l of per) if (i < l.length) out.push(l[i]!)

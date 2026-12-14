@@ -112,7 +112,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
     <RoundButton testId={testId} label={label} size={40} active={active} onPress={run} style={active ? undefined : { background: 'transparent' }}>{child}</RoundButton>
   )
   return (
-    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 16, margin: '0 40px 16px', height: 100, borderRadius: 22, background: MINI_GLASS, border: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr)', alignItems: 'center', gap: 20, padding: '0 20px', zIndex: 20 }}>
+    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 0, margin: 0, height: 96, borderRadius: 0, background: MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr)', alignItems: 'center', gap: 20, padding: '0 20px', zIndex: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, cursor: 'pointer' }}>
           <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={72} radius={12} />
@@ -168,7 +168,7 @@ function PlaybackErrorNotice({ platform }: { platform: Platform }) {
         ? { position: 'fixed' as const, left: 8, right: 8, zIndex: 40, borderRadius: 14, background: 'rgba(38,39,45,0.98)' }
         : platform === 'tv'
           ? { width: 600, borderRadius: 999, background: TV.glass, border: `1px solid ${TV.lineCard}` }
-          : { position: 'sticky' as const, bottom: 16, margin: '0 40px 16px', borderRadius: 18, background: TV.glass, border: `1px solid ${TV.lineCard}`, zIndex: 20 }),
+          : { position: 'sticky' as const, bottom: 0, margin: 0, borderRadius: 0, background: TV.glass, borderTop: `1px solid ${TV.lineCard}`, zIndex: 20 }),
       minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 18px',
     }}>
       <div role="alert" style={{ flex: 1, minWidth: 0, fontSize: tvSize(platform, 14, 16, 21), color: '#e5a03a' }}>{mt('playbackError')}</div>

@@ -3,6 +3,7 @@ import { Chip, Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer } from '../player/engine'
+import { withSourceDeadline } from '../sources/deadline'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
@@ -33,6 +34,7 @@ export interface MusicHomeProps {
 const NO_LAYER = () => () => {}
 
 type HomeData = { albums: Album[]; playlists: Playlist[]; failed: unknown | null }
+const EMPTY_HOME: HomeData = { albums: [], playlists: [], failed: null }
 
 /** Varva källornas listor, så en stor källa inte trycker undan de andra. */
 function interleave<T>(lists: T[][]): T[] {
@@ -44,7 +46,7 @@ function interleave<T>(lists: T[][]): T[] {
 async function loadHome(sources: MusicSource[]): Promise<HomeData> {
   const per = await Promise.all(sources.map(async (src) => {
     const c = clientFor(src)
-    const [albums, playlists] = await Promise.allSettled([c.newestAlbums(30), c.playlists()])
+    const [albums, playlists] = await Promise.allSettled([withSourceDeadline(c.newestAlbums(30)), withSourceDeadline(c.playlists())])
     return { albums, playlists }
   }))
   const ok = per.filter((p) => p.albums.status === 'fulfilled' || p.playlists.status === 'fulfilled')
@@ -57,6 +59,13 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
   }
 }
 
+/**
+ * Senaste hemmet per källuppsättning, bara i minnet: tillbaka till Musik visar
+ * det direkt medan det hämtas på nytt (förut "Laddar…" varje besök).
+ */
+const homeCache = new Map<string, { home: HomeData; counts: Record<string, { songCount?: number }> }>()
+export function _resetHomeCacheForTest(): void { homeCache.clear() }
+
 export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER }: MusicHomeProps) {
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
@@ -67,16 +76,25 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   const [chip, setChip] = useState<string>('all')
   const active = useMemo(() => (chip === 'all' ? sources : sources.filter((s) => s.id === chip)), [chip, sources])
   const activeKey = active.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
-  const home = useAsync(() => loadHome(active), [activeKey])
+  const countsKey = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
+  const home = useAsync(async () => {
+    const data = await loadHome(active)
+    if (!data.failed) homeCache.set(activeKey, { counts: homeCache.get(activeKey)?.counts ?? {}, home: data })
+    return data
+  }, [activeKey])
   const counts = useAsync(async () => {
-    const entries = await Promise.all(sources.map(async (s) => [s.id, (await clientFor(s).ping().catch(() => ({}))) as { songCount?: number }] as const))
-    return Object.fromEntries(entries)
-  }, [sources.map((s) => s.id).join('|')])
+    const entries = await Promise.all(sources.map(async (s) => [s.id, (await withSourceDeadline(clientFor(s).ping()).catch(() => ({}))) as { songCount?: number }] as const))
+    const out = Object.fromEntries(entries)
+    homeCache.set(`counts|${countsKey}`, { home: EMPTY_HOME, counts: out })
+    return out
+  }, [countsKey])
+  const cachedHome = homeCache.get(activeKey)?.home
+  const countsData = counts.data ?? homeCache.get(`counts|${countsKey}`)?.counts
   const recent = useRecent().filter((r) => sources.some((s) => s.id === r.sourceId))
   const pool = useAsync(() => loadPool(active), [activeKey])
   const poolTracks = pool.data ?? EMPTY_TRACKS
   const mixes = useMixes(poolTracks)
-  const songTotal = Object.values(counts.data ?? {}).reduce((n, c) => n + (c?.songCount ?? 0), 0) || undefined
+  const songTotal = Object.values(countsData ?? {}).reduce((n, c) => n + (c?.songCount ?? 0), 0) || undefined
 
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -113,7 +131,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
     )
   }
 
-  const data = home.data
+  const data = home.data ?? cachedHome
   const offlineKeys = new Set(listOfflineCollections().map(({ collection: c }) => `${c.kind}:${c.sourceId}:${c.id}`))
   const failed = home.error ?? data?.failed ?? null
 
@@ -137,7 +155,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <Chip active={chip === 'all'} {...station(() => setChip('all'), undefined, { 'data-testid': 'music-chip-all' })}>{mt('all')}</Chip>
         {sources.map((s) => {
-          const n = counts.data?.[s.id]?.songCount
+          const n = countsData?.[s.id]?.songCount
           return (
             <Chip key={s.id} active={chip === s.id} {...station(() => setChip(s.id), undefined, { 'data-testid': `music-chip-${s.id}` })}>
               {s.label}{n !== undefined ? <span style={{ marginLeft: 8, opacity: 0.6, fontSize: '0.8em' }}>{n.toLocaleString(lang)}</span> : null}
@@ -155,7 +173,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
         )
       ) : null}
       {!debounced ? <DownloadedShelf phone={phone} coverSize={coverSize} openAlbum={openAlbum} openPlaylist={openPlaylist} /> : null}
-      {debounced ? null : failed && !home.loading ? (
+      {debounced ? null : failed && !home.loading && !cachedHome ? (
         <ErrorCard error={failed} phone={phone} openSources={openSources} retry={home.reload} />
       ) : home.loading && !data ? (
         <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>

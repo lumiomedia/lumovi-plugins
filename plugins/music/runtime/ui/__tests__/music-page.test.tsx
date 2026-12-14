@@ -184,6 +184,21 @@ describe('MusicPage', () => {
     expect(screen.queryByTestId('music-sub-back')).toBeNull()
   })
 
+  it('on the desktop beside the host rail the page scrolls by itself, edge to edge beside the rail', async () => {
+    document.documentElement.style.setProperty('--library-frame-inset', '120px')
+    try {
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(document.querySelector<HTMLElement>('[data-music-root]')?.style.position).toBe('fixed'))
+      const root = document.querySelector<HTMLElement>('[data-music-root]')!
+      expect(root.style.overflowY).toBe('auto')
+      // left: var(--library-frame-inset) — happy-dom tappar var() i inline-stilar.
+      expect(root.style.top).toBe('0px')
+      expect(root.style.bottom).toBe('0px')
+    } finally {
+      document.documentElement.style.removeProperty('--library-frame-inset')
+    }
+  })
+
   it('marks its root for the shared focus styles', () => {
     const { container } = render(<MusicPage {...props} />)
     expect(container.querySelector('[data-live-tv-tv-root][data-music-root]')).not.toBeNull()

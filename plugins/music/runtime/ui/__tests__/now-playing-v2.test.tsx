@@ -123,4 +123,16 @@ describe('mini player v2', () => {
     expect(onOpenQueue).toHaveBeenCalled()
     expect(screen.getByTestId('music-mini').textContent).toContain('FLAC 16/44.1')
   })
+
+  it('desktop: the bar is anchored to the bottom, edge to edge, square corners', async () => {
+    const { MiniPlayer } = await import('../mini-player')
+    musicPlayer.play([song], 0)
+    await flush()
+    render(<MiniPlayer platform="desktop" onOpen={() => {}} />)
+    const bar = screen.getByTestId('music-mini')
+    expect(bar.style.position).toBe('sticky')
+    expect(bar.style.bottom).toBe('0px')
+    expect(bar.style.margin).toBe('0px')
+    expect(bar.style.borderRadius).toBe('0px')
+  })
 })

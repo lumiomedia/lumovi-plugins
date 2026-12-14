@@ -40,7 +40,13 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const { pushLayer } = useLayers(rootRef, isTv ? leave : undefined)
   // TV i ramen (Live TV:s räls runt sidan): sidan fyller skärmen bredvid
   // rälsen. Värdens låda märks medan sidan visas, som Live TV:s `data-lt-bleed`.
-  const fill = useHostFrame() && isTv
+  const framed = useHostFrame()
+  const fill = framed && isTv
+  // Skrivbord i värdens ram (rälsen till vänster): dokumentet rullar inte där,
+  // så sidan blev orullbar och minispelaren fastnade mitt i bilden (Jerry
+  // 2026-12-14). Sidan står då fast bredvid rälsen och rullar själv — samma
+  // som TV:ns PAGE_FILL, men på roten eftersom skrivbordet saknar TV:ns sidlåda.
+  const selfScroll = framed && !isTv && !phone
   useLayoutEffect(() => {
     if (!fill) return
     const page = rootRef.current?.closest<HTMLElement>('[data-tv-browse-page]')
@@ -122,7 +128,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       // under menyknappen. Flexkolumn: en vy med `margin: auto` hamnar mitt på
       // sidan, och faller tillbaka till toppen när den är högre än sidan.
       // `isolation`: albumsidans bakgrund (z-index -1) stannar ovanför appens sida.
-      style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate' }}
+      style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate',
+        ...(selfScroll ? { position: 'fixed', top: 0, right: 0, bottom: 0, left: 'var(--library-frame-inset, 0px)', minHeight: 0, overflowY: 'auto' } : null) }}
     >
       <TvFocusStyle />
       <MusicStyles />

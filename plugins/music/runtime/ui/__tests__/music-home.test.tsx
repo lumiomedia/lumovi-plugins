@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { __resetScopedStorage, __setLangForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { SourceError } from '../../model'
-import { MusicHome } from '../music-home'
+import { MusicHome, _resetHomeCacheForTest } from '../music-home'
 import { fakeClient, track } from './fake-client'
 import { rememberPlayed } from '../recent'
 import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
@@ -11,7 +11,7 @@ import { useFakeAudio } from './player-fixture'
 
 const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
 
-beforeEach(() => __resetScopedStorage())
+beforeEach(() => { __resetScopedStorage(); _resetHomeCacheForTest() })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null) })
 
 const nav = () => ({ openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() })
