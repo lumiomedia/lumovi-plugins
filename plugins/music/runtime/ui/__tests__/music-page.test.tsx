@@ -10,6 +10,12 @@ import { fakeClient } from './fake-client'
 
 const props = { pageId: 'music', onNavigate: vi.fn(), onOpenDetails: vi.fn() }
 
+/** Källor nås via källmenyn på hemmet (en knapp i stället för en rad chips). */
+async function openSourcesPage() {
+  fireEvent.click(await screen.findByTestId('music-source-menu'))
+  fireEvent.click(await screen.findByText('Manage sources'))
+}
+
 beforeEach(() => {
   __resetScopedStorage()
   saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
@@ -141,7 +147,7 @@ describe('MusicPage', () => {
     try {
       render(<MusicPage {...props} />)
       await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
-      fireEvent.click(screen.getByTestId('music-open-sources'))
+      await openSourcesPage()
       fireEvent.click(await screen.findByTestId('music-src-edit-src-1'))
       fireEvent.change(screen.getByTestId('music-src-name'), { target: { value: 'Renamed' } })
       fireEvent.click(screen.getByTestId('music-src-save'))
@@ -155,7 +161,7 @@ describe('MusicPage', () => {
   it('Sources leads to the Spotify import, and Back returns to Sources', async () => {
     render(<MusicPage {...props} />)
     await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
-    fireEvent.click(screen.getByTestId('music-open-sources'))
+    await openSourcesPage()
     fireEvent.click(await screen.findByTestId('music-open-import'))
     expect(await screen.findByTestId('music-import')).toBeTruthy()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
@@ -167,7 +173,7 @@ describe('MusicPage', () => {
     render(<MusicPage {...props} />)
     await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
     expect(screen.queryByTestId('music-sub-back')).toBeNull()
-    fireEvent.click(screen.getByTestId('music-open-sources'))
+    await openSourcesPage()
     fireEvent.click(await screen.findByTestId('music-open-import'))
     fireEvent.click(screen.getByTestId('music-sub-back'))
     await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
@@ -179,7 +185,7 @@ describe('MusicPage', () => {
   it('on the TV the remote Back does it, so no Back button on the page', async () => {
     __setTvModeForTests(true)
     render(<MusicPage {...props} />)
-    fireEvent.click(await screen.findByTestId('music-open-sources'))
+    await openSourcesPage()
     await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
     expect(screen.queryByTestId('music-sub-back')).toBeNull()
   })
@@ -206,7 +212,7 @@ describe('MusicPage', () => {
 
   it('Sources opens settings; Back closes the form before the page', async () => {
     render(<MusicPage {...props} />)
-    fireEvent.click(screen.getByTestId('music-open-sources'))
+    await openSourcesPage()
     await waitFor(() => expect(screen.getByTestId('music-sources')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-src-add'))
     expect(screen.getByTestId('music-src-form')).toBeTruthy()

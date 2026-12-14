@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Chip, Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
+import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer } from '../player/engine'
 import { withSourceDeadline } from '../sources/deadline'
+import { ChipButton, checked, useChoiceMenu } from './v2-parts'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
@@ -146,24 +147,11 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           value={query}
           placeholder={mt('search')}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 40, 52, 56), borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 18, 21), fontFamily: 'inherit' }}
+          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
         />
-        {openParty ? <PillButton testId="music-open-party" onPress={openParty}>{mt('party')}</PillButton> : null}
-        <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
+        <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />
+        {openParty ? <ChipButton platform={platform} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
       </HomeTop>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <Chip active={chip === 'all'} {...station(() => setChip('all'), undefined, { 'data-testid': 'music-chip-all' })}>{mt('all')}</Chip>
-        {sources.map((s) => {
-          const n = countsData?.[s.id]?.songCount
-          return (
-            <Chip key={s.id} active={chip === s.id} {...station(() => setChip(s.id), undefined, { 'data-testid': `music-chip-${s.id}` })}>
-              {s.label}{n !== undefined ? <span style={{ marginLeft: 8, opacity: 0.6, fontSize: '0.8em' }}>{n.toLocaleString(lang)}</span> : null}
-            </Chip>
-          )
-        })}
-        <Chip active={false} {...station(openSources, undefined, { 'data-testid': 'music-chip-add' })}>{mt('addSource')}</Chip>
-      </div>
 
       {debounced ? (
         results.data?.failed ? (
@@ -410,3 +398,36 @@ function DownloadedShelf({ phone, coverSize, openAlbum, openPlaylist }: { phone:
     </Section>
   )
 }
+
+/**
+ * KÄLLORNA I EN KNAPP (Jerry 2026-12-14: "sources i en knapp som öppnar en
+ * undermeny … så man inte har dom i rad"). Knappen visar valet (Källor = alla);
+ * menyn: Alla, varje källa med antal låtar, Lägg till, Hantera.
+ */
+function SourceMenuButton({ platform, chip, sources, counts, lang, onPick, onAdd, onManage, pushLayer }: {
+  platform: Platform; chip: string; sources: MusicSource[]; counts: Record<string, { songCount?: number }> | undefined; lang: string
+  onPick(id: string): void; onAdd(): void; onManage(): void; pushLayer: (close: () => void) => () => void
+}) {
+  const { mt } = useMusicText()
+  const menu = useChoiceMenu(platform, pushLayer)
+  const current = chip === 'all' ? null : sources.find((s) => s.id === chip) ?? null
+  const label = current ? current.label : mt('sources')
+  const open = (el: HTMLElement | null) => menu.open(mt('sources'), el, [
+    { key: 'all', label: checked(mt('all'), chip === 'all'), run: () => onPick('all') },
+    ...sources.map((s) => {
+      const n = counts?.[s.id]?.songCount
+      const text = n !== undefined ? `${s.label} · ${n.toLocaleString(lang)}` : s.label
+      return { key: `src-${s.id}`, label: checked(text, chip === s.id), run: () => onPick(s.id) }
+    }),
+    { key: 'add', label: mt('addSource'), run: onAdd },
+    { key: 'manage', label: mt('manageSources'), run: onManage },
+  ])
+  return (
+    <>
+      <ChipButton platform={platform} testId="music-source-menu" label={label} active={current !== null} onPress={open}
+        icon={<svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ order: 2 }}><path d="M6 9l6 6 6-6" /></svg>} />
+      {menu.node}
+    </>
+  )
+}
+

@@ -76,14 +76,25 @@ describe('MusicHome', () => {
     expect(screen.queryByText('Continue listening')).toBeNull()
   })
 
-  it('source chips list each source plus add', async () => {
+  it('one Sources button opens a menu with All, each source, Add and Manage (no row of chips)', async () => {
     saveSource({ ...SRC, id: 'src-1' })
+    saveSource({ ...SRC, id: 'src-2', label: 'Plex' })
     _setClientFactoryForTest(() => fakeClient())
     const n = nav()
     render(<MusicHome platform="desktop" {...n} />)
-    await waitFor(() => expect(screen.getByTestId('music-chip-src-1').textContent).toMatch(/NAS/))
-    expect(screen.getByTestId('music-chip-all')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('music-chip-add'))
+    expect(screen.queryByTestId('music-chip-src-1')).toBeNull()
+    const button = await screen.findByTestId('music-source-menu')
+    expect(button.textContent).toContain('Sources')
+    fireEvent.click(button)
+    const menu = () => screen.getByTestId('tv-glass-menu')
+    await waitFor(() => expect(menu().textContent).toMatch(/NAS/))
+    expect(menu().textContent).toContain('✓ All')
+    expect(menu().textContent).toContain('Plex')
+    expect(menu().textContent).toContain('+ Add source')
+    fireEvent.click(screen.getByText(/^Plex/))
+    expect(screen.getByTestId('music-source-menu').textContent).toContain('Plex')
+    fireEvent.click(screen.getByTestId('music-source-menu'))
+    fireEvent.click(screen.getByText('Manage sources'))
     expect(n.openSources).toHaveBeenCalled()
   })
 
@@ -134,12 +145,14 @@ describe('Continue listening card', () => {
 describe('home details', () => {
   afterEach(() => { _resetPlayerForTest(); __setLangForTests('en') })
 
-  it('song counts on the chips follow the app language', async () => {
+  it('song counts in the sources menu follow the app language', async () => {
     __setLangForTests('sv')
     saveSource({ ...SRC, id: 'src-1' })
     _setClientFactoryForTest(() => fakeClient())
     render(<MusicHome platform="desktop" {...nav()} />)
-    await waitFor(() => expect(screen.getByTestId('music-chip-src-1').textContent).toContain(`4${'\u00a0'}812`))
+    await waitFor(() => expect(screen.getByTestId('music-stats').textContent).toContain(`4${'\u00a0'}812`))
+    fireEvent.click(screen.getByTestId('music-source-menu'))
+    expect(screen.getByTestId('tv-glass-menu').textContent).toContain(`NAS · 4${'\u00a0'}812`)
   })
 
   it('search shows the source error when every source fails', async () => {
