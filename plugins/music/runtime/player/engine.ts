@@ -1,6 +1,6 @@
 import { offlineUrlFor } from '../offline/music-offline'
 import { useSyncExternalStore } from 'react'
-import { onProfileChanged } from '@/lib/plugin-sdk'
+import { getScopedStorageItem, onProfileChanged, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { listSources, clientFor, onSourcesChanged } from '../sources/source-store'
 import type { Track } from '../model'
 import { EMPTY_QUEUE, queueReducer, type QueueAction, type QueueState } from './queue'
@@ -18,14 +18,56 @@ export interface PlayerSnapshot {
   durationSec: number
   /** Felets sort; UI:t visar den översatt. Aldrig adresser eller hemligheter. */
   error?: 'playback'
+  transition: Transition
+  sleep: SleepState
+}
+
+/** Övergången mellan låtar (skärm 10). Sparas per profil. */
+export type Transition = 'none' | 'crossfade' | 'smart' | 'gapless'
+export type SleepMode = 'off' | '15' | '30' | '60' | 'track'
+export interface SleepState { mode: SleepMode; /** ms-tid då musiken pausas (minutlägena). */ endsAt?: number }
+
+const TRANSITION_KEY = 'music_transition_v1'
+const TRANSITIONS: Transition[] = ['none', 'crossfade', 'smart', 'gapless']
+const CROSSFADE_SEC = 4
+const SMART_FADE_SEC = 6
+/** Så långt före slutet laddas nästa låt (gapless och smart mix). */
+const PRELOAD_SEC = 20
+const FADE_STEP_MS = 100
+
+function storedTransition(): Transition {
+  try {
+    const v = getScopedStorageItem(TRANSITION_KEY) as Transition | null
+    return v && TRANSITIONS.includes(v) ? v : 'none'
+  } catch { return 'none' }
+}
+
+/**
+ * Hur många sekunder två låtar ska tona i varandra. Smart mix: låtar i följd
+ * från samma skiva (liveskivor, ihopmixade album) spelas utan glapp och utan
+ * toning; mellan olika skivor tonas det.
+ */
+export function fadeSecondsFor(mode: Transition, current: Track, next: Track): number {
+  if (mode === 'crossfade') return CROSSFADE_SEC
+  if (mode !== 'smart') return 0
+  const sameAlbum = !!current.albumId && current.albumId === next.albumId && current.sourceId === next.sourceId
+  const inOrder = current.track !== undefined && next.track === current.track + 1
+  return sameAlbum && inOrder ? 0 : SMART_FADE_SEC
 }
 
 const MAX_ERRORS_IN_A_ROW = 3
 const RESTART_THRESHOLD_SEC = 3
 
-let snapshot: PlayerSnapshot = { queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0 }
+const initialSnapshot = (): PlayerSnapshot => ({ queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0, transition: storedTransition(), sleep: { mode: 'off' } })
+let snapshot: PlayerSnapshot = initialSnapshot()
 const listeners = new Set<() => void>()
 let audio: HTMLAudioElement | null = null
+/** Det andra elementet: nästa låt laddas här i förväg, eller den gamla tonas ut. */
+let spare: HTMLAudioElement | null = null
+/** Låten som ligger laddad i `spare` (nyckel), när den är förberedd. */
+let spareId: string | null = null
+let fade: { from: HTMLAudioElement; timer: ReturnType<typeof setInterval> } | null = null
+let sleepTimer: ReturnType<typeof setTimeout> | null = null
 let audioFactory: () => HTMLAudioElement = () => new Audio()
 let loadedId: string | null = null
 let errorsInARow = 0
@@ -52,15 +94,21 @@ export function coverFor(track: Track | null, size: number): string | null {
   return src ? clientFor(src).coverUrl(track.coverId, size) : null
 }
 
-function el(): HTMLAudioElement {
-  if (audio) return audio
-  const a = audioFactory()
+function wire(a: HTMLAudioElement): HTMLAudioElement {
   a.preload = 'auto'
-  a.addEventListener('playing', () => { errorsInARow = 0; set({ playing: true, error: undefined }) })
-  a.addEventListener('pause', () => set({ playing: false }))
-  a.addEventListener('timeupdate', () => set({ positionSec: a.currentTime || 0 }))
-  a.addEventListener('durationchange', () => set({ durationSec: Number.isFinite(a.duration) ? a.duration : 0 }))
+  // Bara det spelande elementet styr tillståndet; det som tonas ut eller
+  // ligger förberett är tyst för resten av appen.
+  a.addEventListener('playing', () => { if (a !== audio) return; errorsInARow = 0; set({ playing: true, error: undefined }) })
+  a.addEventListener('pause', () => { if (a === audio) set({ playing: false }) })
+  a.addEventListener('timeupdate', () => { if (a !== audio) return; set({ positionSec: a.currentTime || 0 }); maybeTransition(a) })
+  a.addEventListener('durationchange', () => { if (a === audio) set({ durationSec: Number.isFinite(a.duration) ? a.duration : 0 }) })
   a.addEventListener('ended', () => {
+    if (a !== audio) return
+    if (snapshot.sleep.mode === 'track') {
+      clearSleep()
+      set({ playing: false, sleep: { mode: 'off' } })
+      return
+    }
     if (snapshot.queue.repeat === 'one' && snapshot.queue.current) {
       a.currentTime = 0
       void safePlay()
@@ -68,10 +116,98 @@ function el(): HTMLAudioElement {
     }
     apply({ type: 'ended' })
   })
-  a.addEventListener('error', () => { if (a.src) failCurrent() })
-  audio = a
-  installGuards()
+  a.addEventListener('error', () => {
+    if (a === spare) { spareId = null; return }
+    if (a === audio && a.src) failCurrent()
+  })
   return a
+}
+
+function el(): HTMLAudioElement {
+  if (audio) return audio
+  audio = wire(audioFactory())
+  installGuards()
+  return audio
+}
+
+function spareEl(): HTMLAudioElement {
+  if (!spare) spare = wire(audioFactory())
+  return spare
+}
+
+/** Låten som kommer efter den aktuella när den tar slut (null = ingen). */
+function upcoming(): Track | null {
+  const q = snapshot.queue
+  if (!q.current || q.repeat === 'one') return null
+  if (q.upNext.length > 0) return q.upNext[0]!
+  if (q.repeat === 'all' && q.history.length > 0) return q.history[0]!
+  return null
+}
+
+/** Förbered nästa låt i reservelementet (inget spelas). */
+function prepare(next: Track): HTMLAudioElement | null {
+  const key = trackKey(next)
+  if (spareId === key && spare) return spare
+  const url = streamFor(next)
+  if (!url) return null
+  const b = spareEl()
+  b.src = url
+  b.currentTime = 0
+  spareId = key
+  return b
+}
+
+function maybeTransition(a: HTMLAudioElement): void {
+  const mode = snapshot.transition
+  if (mode === 'none' || fade || snapshot.sleep.mode === 'track') return
+  const current = snapshot.queue.current
+  const next = upcoming()
+  if (!current || !next || trackKey(next) === trackKey(current)) return
+  const total = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : current.durationSec ?? 0
+  if (total <= 0) return
+  const remaining = total - (a.currentTime || 0)
+  const fadeSec = fadeSecondsFor(mode, current, next)
+  if (fadeSec > 0 && remaining <= fadeSec && total > fadeSec * 3) { startCrossfade(next, fadeSec); return }
+  if (remaining <= PRELOAD_SEC) prepare(next)
+}
+
+function startCrossfade(next: Track, fadeSec: number): void {
+  const incoming = prepare(next)
+  if (!incoming || !audio) return
+  const outgoing = audio
+  incoming.volume = 0
+  // Byt först, spela sedan: 'playing' från det nya elementet ska räknas.
+  audio = incoming
+  spare = outgoing
+  spareId = null
+  loadedId = trackKey(next)
+  set({ queue: queueReducer(snapshot.queue, { type: 'ended' }), positionSec: 0, durationSec: next.durationSec ?? 0 })
+  void safePlay()
+  const started = Date.now()
+  const timer = setInterval(() => {
+    const p = Math.min(1, (Date.now() - started) / (fadeSec * 1000))
+    try { incoming.volume = p; outgoing.volume = 1 - p } catch { /* iOS: volymen är skrivskyddad, bytet blir direkt */ }
+    if (p >= 1) finishFade()
+  }, FADE_STEP_MS)
+  fade = { from: outgoing, timer }
+}
+
+/** Avsluta en pågående toning direkt: den gamla låten tystnar. */
+function finishFade(): void {
+  if (!fade) return
+  clearInterval(fade.timer)
+  const old = fade.from
+  fade = null
+  old.pause()
+  old.removeAttribute('src')
+  old.load()
+  try { old.volume = 1 } catch { /* skrivskyddad */ }
+  if (audio) try { audio.volume = 1 } catch { /* skrivskyddad */ }
+}
+
+function clearSleep(): void {
+  if (sleepTimer) clearTimeout(sleepTimer)
+  sleepTimer = null
 }
 
 async function safePlay(): Promise<void> {
@@ -97,6 +233,7 @@ function stopAudio(): void {
   a.removeAttribute('src')
   a.load()
   loadedId = null
+  if (spare && spareId) { spare.removeAttribute('src'); spare.load(); spareId = null }
 }
 
 /** Källa + id: två Subsonic-servrar kan ha samma numeriska id. */
@@ -114,6 +251,21 @@ function syncAudio(): void {
     return
   }
   if (trackKey(current) === loadedId) return
+  // Förberedd i reservelementet (gapless, eller Nästa strax före slutet): byt element.
+  if (spare && spareId === trackKey(current) && audio) {
+    const old = audio
+    audio = spare
+    spare = old
+    spareId = null
+    old.pause()
+    old.removeAttribute('src')
+    old.load()
+    loadedId = trackKey(current)
+    try { audio.volume = 1 } catch { /* skrivskyddad */ }
+    set({ positionSec: 0, durationSec: current.durationSec ?? 0 })
+    void safePlay()
+    return
+  }
   const url = streamFor(current)
   if (!url) { failCurrent(); return }
   const a = el()
@@ -126,12 +278,16 @@ function syncAudio(): void {
 
 /** Stoppa ljudet och töm kön (profilbyte, pluginet avstängt). */
 function stopAndClear(): void {
+  finishFade()
+  clearSleep()
+  if (snapshot.sleep.mode !== 'off') set({ sleep: { mode: 'off' } })
   if (audio) stopAudio()
   errorsInARow = 0
   set({ queue: queueReducer(snapshot.queue, { type: 'clear' }), playing: false, positionSec: 0, durationSec: 0, error: undefined })
 }
 
 function apply(action: QueueAction): void {
+  finishFade()
   set({ queue: queueReducer(snapshot.queue, action) })
   const current = snapshot.queue.current
   // Upprepa alla med en låt, samma låt två gånger i rad: källan är redan
@@ -233,6 +389,7 @@ export const musicPlayer = {
     else a.pause()
   },
   pause(): void {
+    finishFade()
     if (audio && !audio.paused) audio.pause()
   },
   next(): void { apply({ type: 'next' }) },
@@ -260,6 +417,23 @@ export const musicPlayer = {
     apply({ type: 'playList', tracks, index: 0, contextLabel, radio: true })
   },
   dispatch(action: QueueAction): void { apply(action) },
+  setTransition(mode: Transition): void {
+    if (!TRANSITIONS.includes(mode)) return
+    try { setScopedStorageItem(TRANSITION_KEY, mode) } catch { /* fullt: gäller sessionen ut */ }
+    set({ transition: mode })
+  },
+  /** Sömntimern: minuter, när låten är slut, eller av. */
+  setSleep(mode: SleepMode): void {
+    clearSleep()
+    if (mode === 'off' || mode === 'track') { set({ sleep: { mode } }); return }
+    const ms = Number(mode) * 60_000
+    set({ sleep: { mode, endsAt: Date.now() + ms } })
+    sleepTimer = setTimeout(() => {
+      sleepTimer = null
+      musicPlayer.pause()
+      set({ sleep: { mode: 'off' } })
+    }, ms)
+  },
   clearError(): void { if (snapshot.error) set({ error: undefined }) },
   /** Stoppa och töm kön (pluginet stängdes av). */
   stop(): void { stopAndClear() },
@@ -292,9 +466,14 @@ export function _setAudioFactoryForTest(f: () => HTMLAudioElement): void { audio
 export function _resetPlayerForTest(): void {
   for (const off of teardown) off()
   teardown = []
+  if (fade) clearInterval(fade.timer)
+  fade = null
+  clearSleep()
   audio = null
+  spare = null
+  spareId = null
   loadedId = null
   errorsInARow = 0
   videoOpen = false
-  snapshot = { queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0 }
+  snapshot = initialSnapshot()
 }
