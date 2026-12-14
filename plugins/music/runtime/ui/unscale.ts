@@ -19,9 +19,15 @@
  * förut. TV och telefon bär inte attributet.
  */
 export const UNSCALED_ATTR = 'data-music-unscaled'
+/** Sidans rullande lager (skrivbordet). Utan scenlåda är det `display: contents`. */
+export const SCROLL_ATTR = 'data-music-scroll'
 const S = 'var(--tv-scene-box-scale, 1)'
 export const UNSCALE_CSS =
-  `[data-tv-scene-box="1"] [${UNSCALED_ATTR}="page"]{position:absolute!important;top:0;left:0;width:var(--tv-scene-box-vw);height:var(--tv-scene-box-vh);min-height:0!important;transform:scale(calc(1 / ${S}));transform-origin:0 0;overflow-y:auto}` +
+  `[data-tv-scene-box="1"] [${UNSCALED_ATTR}="page"]{position:absolute!important;top:0;left:0;width:var(--tv-scene-box-vw);height:var(--tv-scene-box-vh);min-height:0!important;transform:scale(calc(1 / ${S}));transform-origin:0 0;overflow:hidden}` +
+  // Rullningen bor i ett inre lager. Roten är ankare för `fixed`-barnen, och
+  // ett ankare som själv rullar tar dem med sig: Spelas nu åkte upp ur bild
+  // när man rullade över den (Jerry 2026-12-14).
+  `[data-tv-scene-box="1"] [${UNSCALED_ATTR}="page"]>[${SCROLL_ATTR}]{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain}` +
   // Menyn: platsen (slot) håller layoutbredden i designpixlar så värdens
   // mätning ger rätt skärmbredd; själva menyn ritas i riktiga pixlar ovanpå.
   `[data-tv-scene-box="frame"] [${UNSCALED_ATTR}="rail-slot"]{position:relative;height:100%;width:calc(var(--music-rail-w) / ${S})}` +

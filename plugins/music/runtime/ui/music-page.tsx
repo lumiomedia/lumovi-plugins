@@ -22,7 +22,7 @@ import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 import { isMusicSection, type MusicSection, onMusicQueueRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
 import { musicBack } from './music-frame'
-import { UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
+import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
 import { SearchSection } from './sections/search-page'
@@ -163,6 +163,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       const init = root.querySelector<HTMLElement>('[data-init]')
       if (isTv && init) init.focus({ preventScroll: false })
       root.scrollTo?.({ top: 0 })
+      root.querySelector<HTMLElement>(`:scope > [${SCROLL_ATTR}]`)?.scrollTo?.({ top: 0 })
     }, 0)
     return () => clearTimeout(t)
   }, [stack.length, isTv])
@@ -195,6 +196,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           <Icons.ChevronLeft size={20} />{mt('back')}
         </div>
       ) : null}
+      <div {...{ [SCROLL_ATTR]: '' }} style={{ display: 'contents' }}>
       {/* Rotvyn står kvar (dold) under en undersida, så sökningen, laddade
           sidor och platsen finns kvar när man går tillbaka. */}
       <div data-music-root-view="" style={{ display: top ? 'none' : 'contents' }}>
@@ -223,6 +225,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         ? <div data-music-mini-corner="" style={{ position: 'fixed', top: fill ? 38 : 168, right: 48, zIndex: 20 }}>{mini}</div>
         : platform !== 'tv' ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
+      </div>
       {npOpen ? (
         <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
           onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}

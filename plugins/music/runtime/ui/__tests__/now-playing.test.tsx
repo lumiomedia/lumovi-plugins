@@ -123,6 +123,21 @@ describe('layers on the page', () => {
     expect(ev.defaultPrevented).toBe(false)
   })
 
+  it('desktop: Now Playing stands outside the page scroller, so scrolling over it never scrolls it away', async () => {
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    fireEvent.click(await screen.findByTestId('music-mini-open'))
+    const np = await screen.findByTestId('music-now-playing')
+    const scroller = document.querySelector('[data-music-scroll]')!
+    expect(scroller).toBeTruthy()
+    expect(scroller.contains(np)).toBe(false)
+    expect(scroller.contains(screen.getByTestId('music-mini'))).toBe(true)
+    const css = [...document.querySelectorAll('style')].map((el) => el.textContent ?? '').join('\n')
+    expect(css).toContain('[data-music-unscaled="page"]>[data-music-scroll]')
+    expect(css).toMatch(/\[data-music-unscaled="page"\]\{[^}]*overflow:hidden/)
+  })
+
   it('desktop: Now Playing is one view with the queue beside it; Back closes it in one step', async () => {
     musicPlayer.play([track('1'), track('2')], 0)
     await flush()
