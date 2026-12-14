@@ -164,14 +164,14 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
     }
 
-    it('now playing (v2): big round controls, 56 px chips with 21 px text, a tall waveform, and no full-screen blur', async () => {
+    it('now playing (v2): big round controls, 56 px chips with 21 px text, a 40 px timeline line, and no full-screen blur', async () => {
       await start()
       render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
       expect(screen.getByTestId('music-np-shuffle').style.width).toBe('60px')
       expect(screen.getByTestId('music-np-toggle').style.width).toBe('96px')
       expect(screen.getByTestId('music-np-sleep').style.minHeight).toBe('56px')
       expect(screen.getByTestId('music-np-sleep').style.fontSize).toBe('21px')
-      expect(screen.getByTestId('music-np-timeline').style.height).toBe('64px')
+      expect(screen.getByTestId('music-np-timeline').style.height).toBe('40px')
       expect(screen.getByTestId('music-np-next').style.width).toBe('72px')
       // 90 px of blur over the whole screen is too heavy for the Mi Box.
       expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toBe('')

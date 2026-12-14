@@ -19,19 +19,24 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
   // Valet följer med en flyttad rad och släpps när raden försvinner.
   useEffect(() => { if (sel !== null && sel >= queue.upNext.length) setSel(null) }, [sel, queue.upNext.length])
 
-  const row = (t: Track, key: string, testId: string, selected: boolean, onPress?: () => void) => (
-    <div key={key} {...(onPress ? station(onPress, undefined, { 'data-testid': testId }) : { 'data-testid': testId })}
+  const row = (t: Track, key: string, testId: string, selected: boolean, onPress?: () => void, playing = false) => (
+    <div key={key} {...(onPress ? station(onPress, undefined, { 'data-testid': testId }) : { 'data-testid': testId, ...(playing ? { 'data-playing': '1' } : {}) })}
       style={{ display: 'flex', alignItems: 'center', gap: tv ? 16 : 12, padding: tv ? 10 : 8, borderRadius: 12, border: `2px solid ${selected ? TV.acc : 'transparent'}`, cursor: onPress ? 'pointer' : 'default' }}>
-      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 64 : 52} radius={8} />
+      <div style={{ position: 'relative', flexShrink: 0 }}>
+        <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 64 : 52} radius={8} />
+        {playing ? <PlayingBars size={tv ? 64 : 52} /> : null}
+      </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: tvSize(platform, 15, 18, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
-        <div style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim }}>{t.artist}</div>
+        <div style={{ fontSize: tvSize(platform, 15, 18, 23), fontWeight: 600, overflowWrap: 'anywhere', color: playing ? TV.acc : undefined }}>{t.title}</div>
+        <div style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
       </div>
     </div>
   )
   const label = (text: string) => <div style={{ fontSize: tv ? 19 : 12, fontWeight: 600, letterSpacing: '0.14em', color: TV.dim, margin: '14px 0 6px' }}>{text.toUpperCase()}</div>
-  const act = (text: string, testId: string, run: () => void) => (
-    <div {...station(run, undefined, { 'data-testid': testId })} style={{ minHeight: tv ? 56 : 44, boxSizing: 'border-box', padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: TV.s12, fontSize: tv ? 21 : 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
+  const act = (text: string, testId: string, run: () => void, plain = false) => (
+    <div {...station(run, undefined, { 'data-testid': testId })} style={plain
+      ? { minHeight: 44, boxSizing: 'border-box', padding: '8px 12px', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: TV.text }
+      : { minHeight: tv ? 56 : 44, boxSizing: 'border-box', padding: tv ? '8px 26px' : '8px 16px', borderRadius: 999, background: TV.s12, fontSize: tv ? 21 : 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
   )
 
   // Samma låt kan ligga två gånger: numrera förekomsterna.
@@ -58,13 +63,13 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
     >
       {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
       {/* Dockad: Rensa/Klar på flikradens höjd (flikarna står ovanför panelen). */}
-      <div style={docked ? { position: 'absolute', top: -44, right: 24, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <div style={docked ? { position: 'absolute', top: -52, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         {docked ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
-        {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }) : null}
-        {act(mt('done'), 'music-queue-done', onClose)}
+        {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, docked) : null}
+        {act(mt('done'), 'music-queue-done', onClose, docked)}
       </div>
       <div style={{ overflowY: 'auto', minHeight: 0 }}>
-        {queue.current ? <>{label(mt('nowPlaying'))}{row(queue.current, 'current', 'music-queue-current', false)}</> : null}
+        {queue.current ? <>{label(mt('nowPlaying'))}{row(queue.current, 'current', 'music-queue-current', false, undefined, true)}</> : null}
         {label(mt('upNext'))}
         {queue.contextLabel && queue.upNext.length > 0 ? <div data-testid="music-queue-from" style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.muted, margin: '-2px 0 6px' }}>{mt('fromAlbum', { album: queue.contextLabel })}</div> : null}
         {queue.upNext.length === 0 ? <div style={{ color: TV.dim, fontSize: tv ? 21 : 15, padding: 8 }}>{mt('queueEmpty')}</div> : null}
@@ -83,6 +88,16 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+/** Tre staplar över omslaget på låten som spelas. */
+function PlayingBars({ size }: { size: number }) {
+  const h = Math.round(size * 0.36)
+  return (
+    <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 8, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+      {[0.55, 1, 0.75].map((f, i) => <div key={i} style={{ width: 4, height: Math.round(h * f), borderRadius: 2, background: TV.acc }} />)}
     </div>
   )
 }

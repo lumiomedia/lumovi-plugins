@@ -13,7 +13,7 @@ import { SkipIcon } from './mini-player'
 import { usePageFill } from './page-fill'
 import { LyricsView } from './lyrics-view'
 import { useLyricWindow, useTrackLyrics } from './lyrics-card'
-import { ChipButton, HeartIcon, RoundButton, Waveform, checked, formatLabel, useChoiceMenu } from './v2-parts'
+import { ChipButton, HeartIcon, RoundButton, checked, formatLabel, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
 
 /** Läget i Spelas nu följer med mellan låtar och omstarter. */
@@ -179,7 +179,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
               </div>
               {heartBtn(44)}
             </div>
-            <WaveformWithTimes track={t} platform={platform} bars={60} />
+            <TimelineWithTimes track={t} platform={platform} />
             {center}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
               {lyricsBtn}{sleepChip}{transitionChip}{queueBtn}
@@ -198,44 +198,45 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     texten under flikar. Kön lägger sig inte längre över vyn.
   */
   if (queueOpen && platform === 'desktop' && children) {
-    const tab = (key: 'queue' | 'lyrics', text: string) => (
+    const tab = (key: 'queue' | 'lyrics', text: string, icon: ReactNode) => (
       <div {...station(() => setSideTab(key), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': sideTab === key ? 'true' : 'false' })}
-        style={{ minHeight: 36, padding: '4px 16px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600,
-          background: sideTab === key ? 'rgba(255,255,255,0.18)' : 'transparent', color: sideTab === key ? TV.text : TV.muted }}>{text}</div>
+        style={{ minHeight: 44, padding: '4px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600,
+          color: sideTab === key ? TV.acc : TV.muted }}>{icon}{text}</div>
     )
+    const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={44} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={22} /></RoundButton>
     return (
       <div ref={rootRef} data-testid="music-now-playing" data-beside-rail={fill ? '1' : undefined} data-panel-root=""
         style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', display: 'flex' }}>
         {backdrop}
         <div data-testid="music-np-docked-left" style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '28px 44px 32px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
-            <div>{closeBtn}</div>
-            {contextBlock}
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{moreBtn}</div>
-          </div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>{backBtn}</div>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', maxHeight: '46vh', maxWidth: '46vh', height: 'auto', aspectRatio: '1', alignSelf: 'center' }} />
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+            <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={14} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', maxHeight: '48vh', maxWidth: '48vh', height: 'auto', aspectRatio: '1', alignSelf: 'center' }} />
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
-                  <div style={{ fontSize: 17, color: TV.muted, marginTop: 4 }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+                  <div style={{ fontSize: 16, color: TV.muted, marginTop: 4, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
                   {errorNote}
                 </div>
-                {format ? <span data-testid="music-np-format" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', flexShrink: 0 }}>{format}</span> : null}
-                {heartBtn(40)}
+                {format ? <span data-testid="music-np-format" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', flexShrink: 0, marginBottom: 4 }}>{format}</span> : null}
               </div>
-              <WaveformWithTimes track={t} platform={platform} bars={64} />
+              <TimelineWithTimes track={t} platform={platform} />
               {center}
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
+              <div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 }}>
+                {heartBtn(44)}
+                <SleepTool onPress={openSleep} icon={moonIcon} />
+                <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
+                  text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
+                <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={20} /></ToolButton>
+              </div>
             </div>
           </div>
         </div>
         <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(520px, 42%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
-          <div role="tablist" style={{ display: 'flex', gap: 4, padding: '28px 24px 0' }}>
-            <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
-              {tab('queue', mt('queue'))}{tab('lyrics', mt('lyrics'))}
-            </div>
+          <div role="tablist" style={{ display: 'flex', gap: 8, padding: '28px 18px 0' }}>
+            {tab('lyrics', mt('lyrics'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>)}
+            {tab('queue', mt('queue'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>)}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             {sideTab === 'queue' ? children : <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '16px 24px 24px' }}><LyricsView track={t} platform={platform} /></div>}
@@ -312,7 +313,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           )}
         </div>
 
-        <WaveformWithTimes track={t} platform={platform} bars={120} />
+        <TimelineWithTimes track={t} platform={platform} />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
@@ -343,15 +344,49 @@ function NpBackdrop({ track, platform, tone }: { track: Track; platform: Platfor
   )
 }
 
-/** Vågformen och tiderna: det enda i Spelas nu (utom texten) som följer positionen. */
-function WaveformWithTimes({ track, platform, bars }: { track: Track; platform: Platform; bars: number }) {
+/**
+ * Tidslinjen och tiderna: det enda i Spelas nu (utom texten) som följer
+ * positionen. En tunn linje med en prick (Jerry 2026-12-14: "bort med
+ * vågform"); hela raden är träffytan, så den är lätt att klicka.
+ */
+function TimelineWithTimes({ track, platform }: { track: Track; platform: Platform }) {
+  const { mt } = useMusicText()
   const positionSec = usePlayerField((s) => s.positionSec)
   const durationSec = usePlayerField((s) => s.durationSec)
   const total = durationSec || track.durationSec || 0
+  const progress = total > 0 ? Math.min(1, positionSec / total) : 0
+  const tv = platform === 'tv'
+  const thick = tv ? 6 : 4
+  const dot = tv ? 16 : 12
   return (
     <div>
-      <Waveform track={track} bars={bars} platform={platform} height={platform === 'phone' ? 44 : platform === 'tv' ? 64 : 56} testId="music-np-timeline" />
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums', marginTop: 6 }}>
+      <div
+        data-testid="music-np-timeline"
+        data-timeline="line"
+        data-f=""
+        tabIndex={0}
+        role="slider"
+        aria-label={mt('seek')}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(total)}
+        aria-valuenow={Math.round(positionSec)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+          e.preventDefault(); e.stopPropagation()
+          musicPlayer.seek(Math.max(0, positionSec + (e.key === 'ArrowRight' ? 10 : -10)))
+        }}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          if (r.width > 0 && total > 0) musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
+        }}
+        style={{ position: 'relative', height: tvSize(platform, 24, 24, 40), display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8, width: '100%' }}
+      >
+        <div style={{ position: 'relative', width: '100%', height: thick, borderRadius: thick, background: 'rgba(255,255,255,0.22)' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, borderRadius: thick, background: '#fff' }} />
+          <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: dot, height: dot, marginLeft: -dot / 2, marginTop: -dot / 2, borderRadius: 999, background: TV.acc, boxShadow: '0 0 0 3px rgba(0,0,0,0.25)' }} />
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
         <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
       </div>
     </div>
@@ -375,8 +410,8 @@ function LyricBox({ track, platform, onOpen }: { track: Track; platform: Platfor
   )
 }
 
-/** Sömntimern: "Sömntimer", eller tiden kvar / "När låten är slut" när den går. */
-function SleepChip({ platform, onPress, icon }: { platform: Platform; onPress(el: HTMLElement | null): void; icon: ReactNode }) {
+/** Sömntimerns text: "Sömntimer", eller tiden kvar / "När låten är slut" när den går. */
+function useSleepLabel(): { label: string; on: boolean; short: string | null } {
   const { mt } = useMusicText()
   const sleep = usePlayerField((s) => s.sleep)
   const [, tick] = useState(0)
@@ -385,8 +420,33 @@ function SleepChip({ platform, onPress, icon }: { platform: Platform; onPress(el
     const id = setInterval(() => tick((n) => n + 1), 15_000)
     return () => clearInterval(id)
   }, [sleep.endsAt])
-  let label = mt('sleepTimer')
-  if (sleep.mode === 'track') label = mt('sleepTrack')
-  else if (sleep.endsAt) label = mt('sleepLeft', { time: `${Math.max(1, Math.ceil((sleep.endsAt - Date.now()) / 60_000))} min` })
-  return <ChipButton platform={platform} testId="music-np-sleep" icon={icon} label={label} active={sleep.mode !== 'off'} onPress={onPress} />
+  if (sleep.mode === 'track') return { label: mt('sleepTrack'), on: true, short: mt('sleepTrack') }
+  if (sleep.endsAt) {
+    const time = `${Math.max(1, Math.ceil((sleep.endsAt - Date.now()) / 60_000))} min`
+    return { label: mt('sleepLeft', { time }), on: true, short: time }
+  }
+  return { label: mt('sleepTimer'), on: sleep.mode !== 'off', short: null }
+}
+
+/** Ikonknapp i verktygsraden (dockad Spelas nu). Med `text` blir den ett litet piller. */
+function ToolButton({ testId, label, active = false, text, onPress, children }: { testId: string; label: string; active?: boolean; text?: string; onPress(el: HTMLElement | null): void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  return (
+    <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label, title: label })}
+      style={{ minWidth: 44, height: 44, boxSizing: 'border-box', padding: text ? '0 14px' : 0, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
+        fontSize: 14, fontWeight: 600, color: active ? TV.accText : TV.text, background: active ? TV.accMix(32) : TV.s10 }}>
+      {children}{text ? <span style={{ whiteSpace: 'nowrap' }}>{text}</span> : null}
+    </div>
+  )
+}
+
+function SleepTool({ onPress, icon }: { onPress(el: HTMLElement | null): void; icon: ReactNode }) {
+  const s = useSleepLabel()
+  return <ToolButton testId="music-np-sleep" label={s.label} active={s.on} text={s.short ?? undefined} onPress={onPress}>{icon}</ToolButton>
+}
+
+/** Sömntimern: "Sömntimer", eller tiden kvar / "När låten är slut" när den går. */
+function SleepChip({ platform, onPress, icon }: { platform: Platform; onPress(el: HTMLElement | null): void; icon: ReactNode }) {
+  const s = useSleepLabel()
+  return <ChipButton platform={platform} testId="music-np-sleep" icon={icon} label={s.label} active={s.on} onPress={onPress} />
 }

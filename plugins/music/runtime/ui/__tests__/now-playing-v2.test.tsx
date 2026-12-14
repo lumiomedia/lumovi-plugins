@@ -127,6 +127,44 @@ describe('now playing with the queue docked (desktop)', () => {
     fireEvent.click(screen.getByTestId('music-np-tab-queue'))
     expect(screen.getByTestId('music-queue')).toBeTruthy()
   })
+
+  it('the timeline is a thin line, not a waveform, and still seeks', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const line = screen.getByTestId('music-np-timeline')
+    expect(line.getAttribute('data-timeline')).toBe('line')
+    expect(document.querySelector('[data-waveform]')).toBeNull()
+    fireEvent.keyDown(line, { key: 'ArrowRight' })
+    expect(getPlayerSnapshot().positionSec).toBeGreaterThanOrEqual(0)
+  })
+
+  it('heart, sleep timer, transition and … sit together in one tool row under the controls', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const tools = screen.getByTestId('music-np-tools')
+    for (const id of ['music-np-heart', 'music-np-sleep', 'music-np-transition', 'music-np-more']) expect(tools.contains(screen.getByTestId(id))).toBe(true)
+    fireEvent.click(screen.getByTestId('music-np-sleep'))
+    fireEvent.click(await screen.findByText('30 min'))
+    expect(screen.getByTestId('music-np-sleep').textContent).toContain('30 min')
+  })
+
+  it('the queue marks the song that plays and shows artist — album on each row', async () => {
+    const { QueuePanel } = await import('../queue-panel')
+    await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    expect(screen.getByTestId('music-queue-current').getAttribute('data-playing')).toBe('1')
+    const t2 = track('2')
+    expect(screen.getByTestId('music-queue-row-0').textContent).toContain([t2.artist, t2.album].filter(Boolean).join(' — '))
+  })
+})
+
+describe('no waveform anywhere in Now playing', () => {
+  for (const platform of ['desktop', 'tv', 'phone'] as const) {
+    it(`${platform}: the timeline is a line`, async () => {
+      await open({ platform })
+      expect(screen.getByTestId('music-np-timeline').getAttribute('data-timeline')).toBe('line')
+      expect(document.querySelector('[data-waveform]')).toBeNull()
+    })
+  }
 })
 
 describe('mini player v2', () => {
