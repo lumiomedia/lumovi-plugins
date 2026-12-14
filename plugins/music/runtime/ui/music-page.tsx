@@ -22,6 +22,7 @@ import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 import { isMusicSection, type MusicSection, onMusicQueueRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
 import { musicBack } from './music-frame'
+import { UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
 import { SearchSection } from './sections/search-page'
@@ -66,11 +67,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // rälsen. Värdens låda märks medan sidan visas, som Live TV:s `data-lt-bleed`.
   const framed = useHostFrame()
   const fill = framed && isTv
-  // Skrivbord i värdens ram (rälsen till vänster): dokumentet rullar inte där,
-  // så sidan blev orullbar och minispelaren fastnade mitt i bilden (Jerry
-  // 2026-12-14). Sidan står då fast bredvid rälsen och rullar själv — samma
-  // som TV:ns PAGE_FILL, men på roten eftersom skrivbordet saknar TV:ns sidlåda.
-  const selfScroll = framed && !isTv && !phone
+  // Skrivbordet ritas i riktiga pixlar och rullar själv (unscale.ts).
+  const unscaled = !isTv && !phone
   useLayoutEffect(() => {
     if (!fill) return
     const page = rootRef.current?.closest<HTMLElement>('[data-tv-browse-page]')
@@ -115,7 +113,12 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const closeQueue = () => { layerOffs.current.queue?.(); setQueueOpen(false) }
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
-  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} onOpenQueue={() => { openNowPlaying(); openQueue() }} />
+  // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
+  const desktop = platform === 'desktop'
+  const [npSide, setNpSide] = useState<'queue' | 'lyrics'>('queue')
+  const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
+  const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
+  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
   useEffect(() => markMusicPageMounted(), [])
 
   // Varifrån sidan öppnades (Tillbaka i menyn) och en sektion i länken.
@@ -135,8 +138,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const queueReq = useRef<() => void>(() => {})
   queueReq.current = () => {
     if (!getPlayerSnapshot().queue.current) return
-    if (!npOpen) openNowPlaying()
-    if (!queueOpen) openQueue()
+    showQueue()
   }
   useEffect(() => onMusicQueueRequest(() => queueReq.current()), [])
 
@@ -171,15 +173,17 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       data-music-root=""
       data-live-tv-tv-root=""
       data-lt-phone={phone ? '1' : undefined}
+      {...(unscaled ? { [UNSCALED_ATTR]: 'page' } : null)}
       // Ingen egen bakgrund: appens sida syns igenom, så det inte blir en skarv
       // under menyknappen. Flexkolumn: en vy med `margin: auto` hamnar mitt på
       // sidan, och faller tillbaka till toppen när den är högre än sidan.
       // `isolation`: albumsidans bakgrund (z-index -1) stannar ovanför appens sida.
       style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate',
-        ...(selfScroll ? { position: 'fixed', top: 0, right: 0, bottom: 0, left: 'var(--library-frame-inset, 0px)', minHeight: 0, overflowY: 'auto' } : null) }}
+      }}
     >
       <TvFocusStyle />
       <MusicStyles />
+      {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
@@ -211,7 +215,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'artist' ? (
         <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} />
       ) : (
-        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={() => { setNowPlayingMode('split'); openNowPlaying() }} />
+        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} />
       )}
       {platform === 'tv' && top
         // TV, på en undersida: pillret står kvar uppe till höger. Sist i
@@ -220,10 +224,10 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         : platform !== 'tv' ? mini : null}
       {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
       {npOpen ? (
-        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={openQueue} queueOpen={queueOpen} pushLayer={pushLayer}
+        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
           onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}
           onStartParty={() => { closeNowPlaying(); openParty() }}>
-          {queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={platform === 'desktop'} /> : null}
+          {desktop || queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={desktop} /> : null}
         </NowPlaying>
       ) : null}
       <MusicToast tv={isTv} />

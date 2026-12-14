@@ -192,19 +192,22 @@ describe('MusicPage', () => {
     expect(screen.queryByTestId('music-sub-back')).toBeNull()
   })
 
-  it('on the desktop beside the host rail the page scrolls by itself, edge to edge beside the rail', async () => {
-    document.documentElement.style.setProperty('--library-frame-inset', '120px')
-    try {
-      render(<MusicPage {...props} />)
-      await waitFor(() => expect(document.querySelector<HTMLElement>('[data-music-root]')?.style.position).toBe('fixed'))
-      const root = document.querySelector<HTMLElement>('[data-music-root]')!
-      expect(root.style.overflowY).toBe('auto')
-      // left: var(--library-frame-inset) — happy-dom tappar var() i inline-stilar.
-      expect(root.style.top).toBe('0px')
-      expect(root.style.bottom).toBe('0px')
-    } finally {
-      document.documentElement.style.removeProperty('--library-frame-inset')
-    }
+  it('desktop draws in real pixels inside the host scene box: the root takes the scale back and scrolls itself', async () => {
+    render(<MusicPage {...props} />)
+    const root = document.querySelector<HTMLElement>('[data-music-root]')!
+    expect(root.getAttribute('data-music-unscaled')).toBe('page')
+    const css = [...document.querySelectorAll('style')].map((el) => el.textContent ?? '').join('\n')
+    expect(css).toContain('[data-tv-scene-box="1"] [data-music-unscaled="page"]')
+    expect(css).toContain('scale(calc(1 / var(--tv-scene-box-scale, 1)))')
+    expect(css).toContain('width:var(--tv-scene-box-vw)')
+    // Indraget för menyn ligger redan i värdens <main>; sidan lägger inte på det igen.
+    expect(root.style.position).not.toBe('fixed')
+  })
+
+  it('TV keeps the scene as it is: no unscaling', async () => {
+    __setTvModeForTests(true)
+    render(<MusicPage {...props} />)
+    expect(document.querySelector('[data-music-root]')!.hasAttribute('data-music-unscaled')).toBe(false)
   })
 
   it('marks its root for the shared focus styles', () => {

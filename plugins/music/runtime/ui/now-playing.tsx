@@ -44,6 +44,9 @@ export interface NowPlayingProps {
   platform: Platform
   onClose(): void
   onOpenQueue(): void
+  /** Skrivbord: fliken till höger (Kö/Text), ägd av sidan så minispelarens knappar kan välja den. */
+  side?: 'queue' | 'lyrics'
+  onSide?(tab: 'queue' | 'lyrics'): void
   children?: ReactNode
   /** Skrivbord: kön (children) står som en kolumn bredvid i stället för över vyn. */
   queueOpen?: boolean
@@ -56,7 +59,7 @@ export interface NowPlayingProps {
 const NO_LAYER = () => () => {}
 
 /** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
-export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
+export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
   const { mt, lang } = useMusicText()
   const fill = usePageFill()
   useFavorites()
@@ -74,7 +77,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const [mode, setModeState] = useState<NpMode>(storedMode)
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
-  const [sideTab, setSideTab] = useState<'queue' | 'lyrics'>('queue')
+  const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
+  const sideTab = side ?? ownTab
+  const setSideTab = (tab: 'queue' | 'lyrics') => { setOwnTab(tab); onSide?.(tab) }
   const hasTrack = t !== null
   // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
   useEffect(() => {
@@ -197,7 +202,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     kolumn — omslag, titel, tidslinje, knappar — och till höger kön eller
     texten under flikar. Kön lägger sig inte längre över vyn.
   */
-  if (queueOpen && platform === 'desktop' && children) {
+  // Skrivbordet har EN vy (Jerry 2026-12-14, "typ 1:1" med förebilden): den
+  // dockade. Lägesknapparna Omslag/Delad/Text finns bara på TV och telefon.
+  if (platform === 'desktop' && children) {
     const tab = (key: 'queue' | 'lyrics', text: string, icon: ReactNode) => (
       <div {...station(() => setSideTab(key), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': sideTab === key ? 'true' : 'false' })}
         style={{ minHeight: 44, padding: '4px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600,
@@ -211,8 +218,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         <div data-testid="music-np-docked-left" style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '28px 44px 32px', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>{backBtn}</div>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={14} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', maxHeight: '48vh', maxWidth: '48vh', height: 'auto', aspectRatio: '1', alignSelf: 'center' }} />
+            {/* Kolumnen är lika bred som omslaget, så titel, tidslinje och knappar
+                står kant i kant med det. Bredden följer fönstrets höjd. */}
+            <div data-testid="music-np-column" style={{ width: 'max(240px, min(520px, calc(100vh - 430px)))', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={14} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', height: 'auto', aspectRatio: '1' }} />
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>

@@ -4,6 +4,7 @@ import { Icons, TV, belowTitleBar, dp, station } from '../../../_shared/tv-kit/t
 import { useNarrowSurface } from '../../../_shared/tv-kit/hooks/useNarrowSurface'
 import { isPluginPresent } from '../../../_shared/plugin-presence'
 import { useMusicText, type MusicStringKey } from '../music-strings'
+import { UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import { requestMusicQueue, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
@@ -121,14 +122,18 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
 
   const width = isTv ? RAIL_W_TV : narrow ? RAIL_W_NARROW : RAIL_W_DESKTOP
   const blur = platform === 'desktop' && !tvMode
-  return (
+  // Skrivbordet: riktiga pixlar i värdens skalade ramlåda (unscale.ts). Mac-
+  // titelraden är då också i skärmpixlar (--tv-top-inset), inte scenens.
+  const real = !isTv
+  const rail = (
     <nav
       ref={rootRef}
       data-testid="music-rail"
       data-music-frame=""
+      {...(real ? { [UNSCALED_ATTR]: 'rail' } : null)}
       style={{
         width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: dp(2),
-        padding: `${belowTitleBar(dp(isTv ? 36 : 28))} ${dp(narrow ? 8 : 14)}px ${dp(24)}px`, overflowY: 'auto',
+        padding: `${real ? 'calc(28px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(36))} ${dp(narrow ? 8 : 14)}px ${dp(24)}px`, overflowY: 'auto',
         color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`,
         // TV: platt (ingen oskärpa på Mi Box). Skrivbord: glas.
         background: blur ? 'rgba(14,14,18,0.62)' : 'rgba(10,10,12,0.94)',
@@ -147,6 +152,13 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         <RailItem item={{ key: 'sources', label: 'navSources', icon: ICON.sources }} active={nav.section === 'sources'} isTv={isTv} narrow={narrow} onPick={pick} />
       </div>
     </nav>
+  )
+  if (!real) return rail
+  return (
+    <div {...{ [UNSCALED_ATTR]: 'rail-slot' }} style={{ height: '100%', ['--music-rail-w' as string]: `${width}px` }}>
+      <style data-music-unscale="">{UNSCALE_CSS}</style>
+      {rail}
+    </div>
   )
 }
 

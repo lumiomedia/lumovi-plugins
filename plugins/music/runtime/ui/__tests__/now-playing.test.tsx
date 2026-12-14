@@ -123,18 +123,19 @@ describe('layers on the page', () => {
     expect(ev.defaultPrevented).toBe(false)
   })
 
-  it('back closes queue before now playing', async () => {
+  it('desktop: Now Playing is one view with the queue beside it; Back closes it in one step', async () => {
     musicPlayer.play([track('1'), track('2')], 0)
     await flush()
     render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
     await waitFor(() => expect(screen.getByTestId('music-mini-open')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-mini-open'))
-    expect(await screen.findByTestId('music-now-playing')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('music-np-queue'))
-    expect(await screen.findByTestId('music-queue')).toBeTruthy()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-    await waitFor(() => expect(screen.queryByTestId('music-queue')).toBeNull())
-    expect(screen.getByTestId('music-now-playing')).toBeTruthy()
+    expect(await screen.findByTestId('music-np-docked-left')).toBeTruthy()
+    expect(screen.getByTestId('music-queue')).toBeTruthy()
+    // Ingen lägesväljare (Omslag/Delad/Text) och ingen Klar-knapp på skrivbordet.
+    expect(screen.queryByTestId('music-np-mode-split')).toBeNull()
+    expect(screen.queryByTestId('music-queue-done')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-np-tab-lyrics'))
+    expect(screen.queryByTestId('music-queue')).toBeNull()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
   })

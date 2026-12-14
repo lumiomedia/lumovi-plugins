@@ -124,7 +124,7 @@ function PlainLyrics({ lines, platform, source }: { lines: string[]; platform: P
   }
   return (
     <div data-testid="music-lyrics" style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, height: '100%', width: '100%' }}>
-      <div ref={boxRef} data-f="" tabIndex={0} onKeyDown={onKeyDown} style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: tv ? 12 : 8, paddingRight: 8 }}>
+      <div ref={boxRef} {...(tv ? { 'data-f': '', tabIndex: 0, onKeyDown } : null)} style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: tv ? 12 : 8, paddingRight: 8 }}>
         {lines.map((line, i) => (
           <div key={i} style={{ fontSize: tvSize(platform, 17, 22, 28), lineHeight: 1.3, overflowWrap: 'anywhere', minHeight: tvSize(platform, 12, 14, 18) }}>{line}</div>
         ))}
