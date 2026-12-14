@@ -191,15 +191,18 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           <Icons.ChevronLeft size={20} />{mt('back')}
         </div>
       ) : null}
-      {!top ? (
-        nav.section === 'home' ? (
-          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' ? mini : undefined} />
+      {/* Rotvyn står kvar (dold) under en undersida, så sökningen, laddade
+          sidor och platsen finns kvar när man går tillbaka. */}
+      <div data-music-root-view="" style={{ display: top ? 'none' : 'contents' }}>
+        {nav.section === 'home' ? (
+          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
         ) : nav.section === 'sources' ? (
           <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} />
         ) : (
           <Section section={nav.section} props={{ platform, openAlbum, openPlaylist, openSources, pushLayer }} openArtist={openArtist} />
-        )
-      ) : top.view === 'sources' ? (
+        )}
+      </div>
+      {!top ? null : top.view === 'sources' ? (
         <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
       ) : top.view === 'party' ? (
         <PartyView platform={platform} />

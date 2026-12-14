@@ -267,6 +267,22 @@ describe('MusicPage with its own menu', () => {
     expect(screen.queryByText('Song 3')).toBeNull()
   })
 
+  it('a section keeps its place after an album: Back returns to the loaded list, not a fresh load', async () => {
+    const nav = await import('../music-nav')
+    const { album } = await import('./fake-client')
+    const albums = vi.fn(async () => [album('z1', { title: 'Zebra' })])
+    _setClientFactoryForTest(() => fakeClient({ albums }))
+    act(() => nav.setMusicFrameActive(true))
+    render(<MusicPage {...props} />)
+    act(() => nav.setMusicSection('albums'))
+    fireEvent.click(await screen.findByTestId('music-album-z1'))
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    await waitFor(() => expect(screen.queryByText('Song 3')).toBeNull())
+    expect(screen.getByTestId('music-album-z1')).toBeTruthy()
+    expect(albums).toHaveBeenCalledTimes(1)
+  })
+
   it('the menu Queue opens Now Playing with the queue', async () => {
     useFakeAudio()
     const nav = await import('../music-nav')
