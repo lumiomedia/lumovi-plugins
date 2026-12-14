@@ -5,6 +5,7 @@ import { createSubsonicClient, type SubsonicClient } from './subsonic'
 import { LINKED_CHANGE_EVENTS, LINKED_TOGGLE_EVENT, isLinkedKind, linkedCredentials, linkedSourcesSnapshot, linkedStorageSignature, listLinkedSources, type LinkedEntry } from './linked-sources'
 import { createMediaServerClient } from './media-server'
 import { createPlexClient } from './plex'
+import { createWebdavClient } from './webdav'
 import { SourceError } from '../model'
 
 /**
@@ -21,7 +22,7 @@ let cache: { raw: string | null; linked: string; list: MusicSource[] } | null = 
 function isSource(v: unknown): v is MusicSource {
   if (!v || typeof v !== 'object') return false
   const s = v as Record<string, unknown>
-  return typeof s.id === 'string' && s.kind === 'subsonic' && typeof s.url === 'string'
+  return typeof s.id === 'string' && (s.kind === 'subsonic' || s.kind === 'webdav') && typeof s.url === 'string'
     && typeof s.user === 'string' && typeof s.label === 'string' && !('password' in s)
 }
 
@@ -135,6 +136,7 @@ export function clientFor(src: MusicSource): SubsonicClient {
   if (hit && hit.key === key) return hit.client
   let client: SubsonicClient
   if (src.kind === 'subsonic') client = createSubsonicClient(src)
+  else if (src.kind === 'webdav') client = createWebdavClient(src)
   else if (!creds) return signedOutClient()
   else if (src.kind === 'plex') client = createPlexClient(src, creds)
   else client = createMediaServerClient(src, creds)

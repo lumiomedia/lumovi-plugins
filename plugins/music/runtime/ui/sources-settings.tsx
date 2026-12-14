@@ -7,6 +7,8 @@ import { tableLang, useMusicText, type MusicStringKey } from '../music-strings'
 import { clientFor, newSourceId, removeSource, saveSource, useLinkedSources, useSources } from '../sources/source-store'
 import { setLinkedEnabled, type LinkedEntry, type LinkedKind } from '../sources/linked-sources'
 import { copyCredentials, draftCredentialId, forgetCredentials, registerCredentials } from '../sources/host-credentials'
+import { removeWebdavSource, saveWebdavSource, testWebdav } from '../sources/webdav-host'
+import { isWebdavTagsOn, setWebdavTagsOn } from '../sources/webdav'
 import { centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { PillButton } from './music-home'
@@ -37,8 +39,12 @@ function hostOf(url: string): string {
 
 type PushLayer = (close: () => void) => () => void
 
+type OwnKind = 'subsonic' | 'webdav'
+
 interface Form {
   editingId?: string
+  /** Navidrome/Subsonic eller en WebDAV-mapp; väljs bara för en ny källa. */
+  kind: OwnKind
   name: string
   address: string
   user: string
@@ -47,15 +53,17 @@ interface Form {
   changePassword: boolean
 }
 
-const EMPTY_FORM: Form = { name: '', address: '', user: '', password: '', changePassword: true }
+const EMPTY_FORM: Form = { kind: 'subsonic', name: '', address: '', user: '', password: '', changePassword: true }
 
 export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void }) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
   const allSources = useSources()
-  // De egna (Navidrome/Subsonic) redigeras här; de kopplade har en egen lista.
-  const sources = useMemo(() => allSources.filter((s) => s.kind === 'subsonic'), [allSources])
+  // De egna (Navidrome/Subsonic, WebDAV) redigeras här; de kopplade har en egen lista.
+  const sources = useMemo(() => allSources.filter((s) => s.kind === 'subsonic' || s.kind === 'webdav'), [allSources])
+  const hasWebdav = sources.some((s) => s.kind === 'webdav')
+  const [webdavTags, setWebdavTags] = useState(isWebdavTagsOn)
   const linked = useLinkedSources()
   const [form, setForm] = useState<Form | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -97,9 +105,9 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
             source={s}
             platform={platform}
             confirming={confirmId === s.id}
-            onEdit={() => openForm({ editingId: s.id, name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
+            onEdit={() => openForm({ editingId: s.id, kind: s.kind === 'webdav' ? 'webdav' : 'subsonic', name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
             onRemove={() => askRemove(s.id)}
-            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void forgetCredentials(s.id) }}
+            onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void (s.kind === 'webdav' ? removeWebdavSource(s.id) : forgetCredentials(s.id)) }}
             onCancelRemove={closeConfirm}
           />
         ))}
@@ -129,6 +137,16 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
             <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('lyricsOnlineHint')}</div>
           </div>
           <PillButton testId="music-lyrics-online" onPress={() => { const next = !lyricsOnline; setOnlineLyrics(next); setLyricsOnline(next) }}>{lyricsOnline ? mt('on') : mt('off')}</PillButton>
+        </div>
+      ) : null}
+      {/* Taggläsning för WebDAV: säger vad den kostar i nedladdning, och går att stänga av. */}
+      {!form && hasWebdav ? (
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('webdavTags')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('webdavTagsHint')}</div>
+          </div>
+          <PillButton testId="music-webdav-tags" onPress={() => { const next = !webdavTags; setWebdavTagsOn(next); setWebdavTags(next) }}>{webdavTags ? mt('on') : mt('off')}</PillButton>
         </div>
       ) : null}
       {!form ? <ScrobbleSettings platform={platform} /> : null}
@@ -200,7 +218,7 @@ function SourceRow({ source, platform, confirming, onEdit, onRemove, onConfirmRe
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{mt('sourceType')} · {hostOf(source.url)}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : mt('sourceType')} · {hostOf(source.url)}</div>
           <div style={{ fontSize: tvSize(platform, 13, 16, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
             <span>{status}</span>
@@ -271,6 +289,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     if (!url || !user || (!keepLogin && !f.password)) { failed('fillAll'); return }
     // Ett sparat lösenord följer aldrig med till en annan server.
     if (existing && keepLogin && originOf(existing.url) !== originOf(url)) { failed('newServerPassword'); return }
+    if (f.kind === 'webdav') { await submitWebdav(f, url, user, keepLogin, failed); return }
     inFlight.current = true
     setBusy(true)
     setError(null)
@@ -315,6 +334,32 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     onDone(!existing)
   }
 
+  // WebDAV: värden provar och sparar inloggningen (lösenordet stannar där);
+  // pluginens lista får värdens id. Tomt lösenord vid redigering = det sparade.
+  const submitWebdav = async (f: Form, url: string, user: string, keepLogin: boolean, failed: (key: MusicStringKey) => void) => {
+    inFlight.current = true
+    setBusy(true)
+    setError(null)
+    const epoch = profileEpoch.current
+    const login = { ...(existing ? { id: existing.id } : {}), url, user, password: keepLogin ? '' : f.password }
+    const label = f.name.trim() || hostOf(url)
+    let id: string
+    try {
+      await testWebdav(login)
+      if (!alive.current || profileEpoch.current !== epoch) { inFlight.current = false; return }
+      id = await saveWebdavSource({ ...login, name: label })
+    } catch (e) {
+      failed(errorKey(e))
+      return
+    }
+    inFlight.current = false
+    if (!alive.current || profileEpoch.current !== epoch) return
+    setBusy(false)
+    if (existing && existing.id !== id) removeSource(existing.id)
+    saveSource({ id, kind: 'webdav', label, url, user })
+    onDone(!existing)
+  }
+
   // Telefonens svar fyller formuläret och kör Testa och spara. Tomt lösenord
   // vid redigering = behåll inloggningen.
   const fromPhone = (v: PhoneValues) => {
@@ -336,15 +381,22 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 24, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: tvSize(platform, 18, 26, 28), fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
-        <span style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint }}>{mt('sourceType')}</span>
+        {existing ? <span style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : mt('sourceType')}</span> : null}
       </div>
+      {!existing ? (
+        <div role="radiogroup" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {(['subsonic', 'webdav'] as const).map((k) => (
+            <PillButton key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : mt('kindNavidrome')}</PillButton>
+          ))}
+        </div>
+      ) : null}
       <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20) }}>
           <Field label={mt('fieldName')} platform={platform}>
             <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address ? hostOf(normalizeAddress(f.address)) : ''} platform={platform} init />
           </Field>
           <Field label={mt('fieldAddress')} platform={platform}>
-            <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder="http://nas.local:4533" platform={platform} inputMode="url" />
+            <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder={f.kind === 'webdav' ? 'https://nas.local/dav/Music' : 'http://nas.local:4533'} platform={platform} inputMode="url" />
           </Field>
           <Field label={mt('fieldUser')} platform={platform}>
             <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} platform={platform} />

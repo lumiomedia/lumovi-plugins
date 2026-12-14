@@ -1,9 +1,11 @@
 /**
  * `subsonic`: egen källa (Navidrome m.fl.), sparad i musikens lista.
+ * `webdav`: egen källa, en mapp på en WebDAV-server (inloggningen hos värden,
+ * id:t är värdens).
  * `jellyfin` | `emby` | `plex`: kopplad källa, härledd ur media-pluginets
  * inloggning (sources/linked-sources.ts) — id:t är samma som sorten.
  */
-export type SourceKind = 'subsonic' | 'jellyfin' | 'emby' | 'plex'
+export type SourceKind = 'subsonic' | 'webdav' | 'jellyfin' | 'emby' | 'plex'
 
 export interface MusicSource {
   id: string

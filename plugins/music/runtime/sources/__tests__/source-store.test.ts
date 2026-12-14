@@ -78,4 +78,11 @@ describe('source store', () => {
     expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('credentialId')
     expect(getScopedStorageItem(SOURCES_KEY)).not.toContain('c-device-a')
   })
+
+  it('a WebDAV folder is an own source too, with the WebDAV client', async () => {
+    const { clientFor } = await import('../source-store')
+    const saved = saveSource({ id: 'dav-9', kind: 'webdav', label: 'NAS-musik', url: 'https://nas.local/dav/Music', user: 'jerry' })
+    expect(listSources()).toEqual([saved])
+    expect(clientFor(saved).streamUrl('/a.flac')).toBe('/api/webdav-library/stream?source=dav-9&path=%2Fa.flac')
+  })
 })

@@ -19,6 +19,11 @@ function doFetch(url: string, init: RequestInit): Promise<Response> {
   return (hostFetch ?? ((u: string, i: RequestInit) => fetch(u, i)))(url, init)
 }
 
+/** POST med JSON till värden (samma utbytbara fetch som inloggningarna). */
+export function hostPost(url: string, payload: unknown): Promise<Response> {
+  return doFetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+}
+
 function randomSalt(): string {
   const bytes = new Uint8Array(6)
   crypto.getRandomValues(bytes)
