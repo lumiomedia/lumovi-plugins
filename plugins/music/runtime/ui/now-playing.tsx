@@ -45,8 +45,8 @@ export interface NowPlayingProps {
   onClose(): void
   onOpenQueue(): void
   /** Skrivbord: fliken till höger (Kö/Text), ägd av sidan så minispelarens knappar kan välja den. */
-  side?: 'queue' | 'lyrics'
-  onSide?(tab: 'queue' | 'lyrics'): void
+  side?: 'queue' | 'lyrics' | 'closed'
+  onSide?(tab: 'queue' | 'lyrics' | 'closed'): void
   children?: ReactNode
   /** Skrivbord: kön (children) står som en kolumn bredvid i stället för över vyn. */
   queueOpen?: boolean
@@ -78,7 +78,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
-  const sideTab = side ?? ownTab
+  // Stängd panel minns sin flik, så den öppnas där den stod.
+  const sideClosed = side === 'closed'
+  const sideTab = side && side !== 'closed' ? side : ownTab
+  useEffect(() => { if (side && side !== 'closed') setOwnTab(side) }, [side])
   const setSideTab = (tab: 'queue' | 'lyrics') => { setOwnTab(tab); onSide?.(tab) }
   const hasTrack = t !== null
   // TV: fokus till Spela/Paus när lagret öppnas, tillbaka dit det var när det stängs.
@@ -206,9 +209,15 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   // dockade. Lägesknapparna Omslag/Delad/Text finns bara på TV och telefon.
   if (platform === 'desktop' && children) {
     const tab = (key: 'queue' | 'lyrics', text: string, icon: ReactNode) => (
-      <div {...station(() => setSideTab(key), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': sideTab === key ? 'true' : 'false' })}
+      <div {...station(() => (!sideClosed && sideTab === key ? onSide?.('closed') : setSideTab(key)), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': !sideClosed && sideTab === key ? 'true' : 'false' })}
         style={{ minHeight: 44, padding: '4px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600,
-          color: sideTab === key ? TV.acc : TV.muted }}>{icon}{text}</div>
+          color: !sideClosed && sideTab === key ? TV.acc : TV.muted }}>{icon}{text}</div>
+    )
+    const tabs = (
+      <div role="tablist" style={{ display: 'flex', gap: 8 }}>
+            {tab('lyrics', mt('lyrics'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>)}
+            {tab('queue', mt('queue'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>)}
+      </div>
     )
     const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={44} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={22} /></RoundButton>
     return (
@@ -242,15 +251,21 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             </div>
           </div>
         </div>
+        {sideClosed ? (
+          // Stängd (Jerry 2026-12-14: "sidobaren borde gå att stänga"): flikarna
+          // står kvar uppe till höger och öppnar panelen igen.
+          <div style={{ position: 'absolute', top: 28, right: 24, zIndex: 2 }}>{tabs}</div>
+        ) : (
         <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(520px, 42%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
-          <div role="tablist" style={{ display: 'flex', gap: 8, padding: '28px 18px 0' }}>
-            {tab('lyrics', mt('lyrics'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>)}
-            {tab('queue', mt('queue'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>)}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '28px 18px 0 10px' }}>
+            <RoundButton testId="music-np-side-close" label={mt('npHideSide')} size={36} onPress={() => onSide?.('closed')} style={{ background: 'transparent' }}><svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg></RoundButton>
+            {tabs}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             {sideTab === 'queue' ? children : <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '16px 24px 24px' }}><LyricsView track={t} platform={platform} /></div>}
           </div>
         </div>
+        )}
         {menu.node}
       </div>
     )

@@ -66,7 +66,8 @@ const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
   { key: 'downloads', label: 'navDownloads' }, { key: 'audio', label: 'navAudio' }, { key: 'sources', label: 'navSources' },
 ]
 
-const RAIL_W_DESKTOP = 248
+// 200 sedan 2026-12-14 (Jerry: "sidobaren kan bli smalare"); längsta posten (Nedladdningar, Wiedergabelisten) ryms.
+const RAIL_W_DESKTOP = 200
 const RAIL_W_TV = 300
 const RAIL_W_NARROW = 72
 
@@ -133,7 +134,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       {...(real ? { [UNSCALED_ATTR]: 'rail' } : null)}
       style={{
         width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: dp(2),
-        padding: `${real ? 'calc(28px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(36))} ${dp(narrow ? 8 : 14)}px ${dp(24)}px`, overflowY: 'auto',
+        padding: `${real ? 'calc(28px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(36))} ${dp(narrow ? 8 : real ? 10 : 14)}px ${dp(24)}px`, overflowY: 'auto',
         color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`,
         // TV: platt (ingen oskärpa på Mi Box). Skrivbord: glas.
         background: blur ? 'rgba(14,14,18,0.62)' : 'rgba(10,10,12,0.94)',

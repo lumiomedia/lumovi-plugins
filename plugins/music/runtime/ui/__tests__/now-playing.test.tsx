@@ -138,6 +138,24 @@ describe('layers on the page', () => {
     expect(css).toMatch(/\[data-music-unscaled="page"\]\{[^}]*overflow:hidden/)
   })
 
+  it('desktop: the side panel closes and opens again (its own button, or the active tab)', async () => {
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    fireEvent.click(await screen.findByTestId('music-mini-open'))
+    expect(await screen.findByTestId('music-np-side')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-np-side-close'))
+    expect(screen.queryByTestId('music-np-side')).toBeNull()
+    expect(screen.queryByTestId('music-queue')).toBeNull()
+    // Stängd: flikarna står kvar uppe till höger och öppnar panelen igen.
+    fireEvent.click(screen.getByTestId('music-np-tab-queue'))
+    expect(screen.getByTestId('music-np-side')).toBeTruthy()
+    expect(screen.getByTestId('music-queue')).toBeTruthy()
+    // Den aktiva fliken en gång till stänger också.
+    fireEvent.click(screen.getByTestId('music-np-tab-queue'))
+    expect(screen.queryByTestId('music-np-side')).toBeNull()
+  })
+
   it('desktop: Now Playing is one view with the queue beside it; Back closes it in one step', async () => {
     musicPlayer.play([track('1'), track('2')], 0)
     await flush()

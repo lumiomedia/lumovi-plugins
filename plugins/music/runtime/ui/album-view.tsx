@@ -307,11 +307,21 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
 
       {!phone && playingHere && openLyrics ? (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: tv ? 32 : 28 }}>
+        <div style={{ display: 'flex', alignItems: tv ? 'flex-start' : 'stretch', gap: tv ? 32 : 28 }}>
           {trackList}
-          <div style={{ width: tv ? 480 : 460, flexShrink: 0, position: 'sticky', top: 24 }}>
-            <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} />
-          </div>
+          {tv ? (
+            <div style={{ width: 480, flexShrink: 0, position: 'sticky', top: 24 }}>
+              <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} />
+            </div>
+          ) : (
+            // Skrivbordet: kolumnen är lika hög som låtlistan; kortet följer med
+            // när man rullar och blir aldrig högre än fönstret (minus minispelaren).
+            <div style={{ width: 460, flexShrink: 0 }}>
+              <div style={{ position: 'sticky', top: 24, height: 'min(100%, calc(100vh - 168px))', minHeight: 260 }}>
+                <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} fill />
+              </div>
+            </div>
+          )}
         </div>
       ) : trackList}
 

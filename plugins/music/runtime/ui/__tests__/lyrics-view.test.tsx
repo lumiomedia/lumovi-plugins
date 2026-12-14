@@ -5,6 +5,7 @@ import { saveSource, _setClientFactoryForTest } from '../../sources/source-store
 import { getPlayerSnapshot, musicPlayer, _resetPlayerForTest } from '../../player/engine'
 import { getLyricsNudge, _resetLyricsForTest, setOnlineLyrics } from '../../lyrics/lyrics-source'
 import { LyricsView } from '../lyrics-view'
+import { LyricsCard } from '../lyrics-card'
 import { NowPlaying } from '../now-playing'
 import { fakeClient, track } from './fake-client'
 import { useFakeAudio, type FakeAudio } from './player-fixture'
@@ -98,5 +99,27 @@ describe('lyrics in Now Playing', () => {
     expect(await screen.findByTestId('music-lyrics')).toBeTruthy()
     fireEvent.click(screen.getByTestId('music-np-lyrics'))
     expect(screen.queryByTestId('music-lyrics')).toBeNull()
+  })
+})
+
+describe('the lyrics card on the album page', () => {
+  const LONG = { synced: Array.from({ length: 30 }, (_, i) => ({ timeSec: 2 + i * 4, text: `Line ${i + 1}` })), plain: null }
+
+  it('desktop: runs the full height beside the track list, with the lines that follow', async () => {
+    await start(LONG)
+    render(<LyricsCard track={track('1')} platform="desktop" onOpen={() => {}} fill />)
+    const card = await screen.findByTestId('music-lyrics-card')
+    await waitFor(() => expect(card.textContent).toContain('Line 20'))
+    expect(card.getAttribute('data-fill')).toBe('1')
+    // WebKit klipper inte ett suddat barn med overflow + border-radius; clip-path gör det.
+    expect(card.style.clipPath).toContain('round')
+  })
+
+  it('without fill it stays the short five-line card', async () => {
+    await start(LONG)
+    render(<LyricsCard track={track('1')} platform="tv" onOpen={() => {}} />)
+    const card = await screen.findByTestId('music-lyrics-card')
+    await waitFor(() => expect(card.textContent).toContain('Line 3'))
+    expect(card.textContent).not.toContain('Line 4')
   })
 })

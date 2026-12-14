@@ -115,7 +115,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
-  const [npSide, setNpSide] = useState<'queue' | 'lyrics'>('queue')
+  const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
   const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
