@@ -210,6 +210,9 @@ function DownloadButton({ tracks, collection, platform }: { tracks: Track[]; col
   const unlocked = useMusicFeature('musicOffline')
   const [note, setNote] = useState<MusicStringKey | null>(null)
   const state = collectionState(collection, tracks.length)
+  // Musik som redan ligger på enheten har inget att ladda ner.
+  const kinds = new Map(listSources().map((s) => [s.id, s.kind]))
+  if (kinds.get(collection.sourceId) === 'local' || tracks.every((t) => kinds.get(t.sourceId) === 'local')) return null
   const noteEl = note ? <div role="status" style={{ flexBasis: '100%', fontSize: tvSize(platform, 14, 17, 21), color: TV.muted }}>{mt(note)}</div> : null
   if (!unlocked) {
     return <><PillButton testId="music-download" onPress={() => setNote('offlinePlus')}>{mt('download')} · Plus</PillButton>{noteEl}</>

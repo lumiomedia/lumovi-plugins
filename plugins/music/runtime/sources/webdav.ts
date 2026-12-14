@@ -60,7 +60,31 @@ export function streamPath(sourceId: string, path: string): string {
   return `/api/webdav-library/stream?${q.toString()}`
 }
 
+/**
+ * Vägarna en mappkälla läser genom. WebDAV går via webdav_library.rs; en
+ * mapp på enheten via local_music.rs (samma index, samma taggläsare).
+ */
+export interface FolderEndpoints {
+  files: string
+  tags: string
+  stream(path: string): string
+  /** Lokala taggar kostar ingen nedladdning: läses alltid. */
+  tagsAlways?: boolean
+}
+
+export function webdavEndpoints(sourceId: string): FolderEndpoints {
+  return {
+    files: `/api/webdav-library/files?${new URLSearchParams({ source: sourceId, kind: 'audio' }).toString()}`,
+    tags: `/api/webdav-library/tags?${new URLSearchParams({ source: sourceId }).toString()}`,
+    stream: (path) => streamPath(sourceId, path),
+  }
+}
+
 export function createWebdavClient(src: MusicSource, deps: WebdavDeps = {}): MusicClient {
+  return createFolderClient(src, webdavEndpoints(src.id), deps)
+}
+
+export function createFolderClient(src: MusicSource, ep: FolderEndpoints, deps: WebdavDeps = {}): MusicClient {
   const doFetch = deps.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args))
   const pollMs = deps.pollMs ?? 1000
   const state = (): State => {
@@ -75,6 +99,7 @@ export function createWebdavClient(src: MusicSource, deps: WebdavDeps = {}): Mus
   function failFor(status: number, body: Json | null): SourceError {
     if (status === 401 || status === 403) return new SourceError('auth', 'The WebDAV server rejected the login')
     if (status === 404 && body?.error === 'unknown_source') return new SourceError('auth', 'The WebDAV login is missing on this device')
+    if (status === 404 && body?.error === 'folder_missing') return new SourceError('unreachable', 'The music folder is not on this device')
     if (status === 502 || status === 504) return new SourceError('unreachable', 'Could not reach the WebDAV server')
     if (status === 413) return new SourceError('server', 'The music folder is too large to scan')
     return new SourceError('server', `The WebDAV folder answered with status ${status}`)
@@ -92,7 +117,7 @@ export function createWebdavClient(src: MusicSource, deps: WebdavDeps = {}): Mus
   }
 
   async function walk(): Promise<DavFile[]> {
-    const url = `/api/webdav-library/files?${new URLSearchParams({ source: src.id, kind: 'audio' }).toString()}`
+    const url = ep.files
     const started = Date.now()
     for (;;) {
       const { status, body } = await getJson(url)
@@ -110,12 +135,12 @@ export function createWebdavClient(src: MusicSource, deps: WebdavDeps = {}): Mus
   }
 
   async function refreshTags(s: State): Promise<void> {
-    if (!isWebdavTagsOn()) return
+    if (!ep.tagsAlways && !isWebdavTagsOn()) return
     const fresh = Date.now() - s.tagsAt < TAG_REFRESH_MS
     if (s.tagsAt && (fresh || s.pending === 0)) return
     s.tagsAt = Date.now()
     try {
-      const { status, body } = await getJson(`/api/webdav-library/tags?${new URLSearchParams({ source: src.id }).toString()}`)
+      const { status, body } = await getJson(ep.tags)
       if (status !== 200 || !body) return
       if (body.tags && typeof body.tags === 'object') s.tags = body.tags as Record<string, DavTags>
       s.pending = typeof body.pending === 'number' ? body.pending : 0
@@ -179,16 +204,16 @@ export function createWebdavClient(src: MusicSource, deps: WebdavDeps = {}): Mus
       return (await index()).search(query, size)
     },
     streamUrl(trackId) {
-      return streamPath(src.id, trackId)
+      return ep.stream(trackId)
     },
     coverUrl(coverId) {
-      return streamPath(src.id, coverId)
+      return ep.stream(coverId)
     },
     async lyrics(trackId): Promise<ServerLyrics | null> {
       try {
         const file = (await index()).lyricsFile(trackId)
         if (!file) return null
-        const res = await doFetch(streamPath(src.id, file))
+        const res = await doFetch(ep.stream(file))
         if (!res.ok) return null
         const text = await res.text()
         const synced = parseLrc(text)

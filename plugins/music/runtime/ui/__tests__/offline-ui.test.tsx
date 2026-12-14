@@ -47,6 +47,14 @@ describe('offline music in the album view', () => {
     await waitFor(() => expect(screen.getByTestId('music-download-remove')).toBeTruthy())
   })
 
+  it('music already on the device has no Download button', async () => {
+    saveSource({ id: 'loc-1', kind: 'local', label: 'Musik', url: '/m', user: '' })
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="loc-1" platform="desktop" pushLayer={pushLayer} />)
+    await screen.findByTestId('music-play-all')
+    expect(screen.queryByTestId('music-download')).toBeNull()
+  })
+
   it('without Plus the button says so and downloads nothing', async () => {
     plus = false
     _setClientFactoryForTest(() => fakeClient())

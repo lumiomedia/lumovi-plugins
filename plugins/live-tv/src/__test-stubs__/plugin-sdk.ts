@@ -1159,5 +1159,11 @@ export function isPluginDesktopHost(): boolean {
 export async function pickPluginFolder(): Promise<string | null> {
   return null
 }
+/** Mappen på alla plattformar (app 2026-12-14). Testerna väljer med `__setPickedFolder`. */
+let pickedFolder: string | null = null
+export function __setPickedFolder(path: string | null): void { pickedFolder = path }
+export async function pickPluginFolderAnywhere(): Promise<string | null> {
+  return pickedFolder
+}
 /** Värdens externa spelare (app 2026-12-13). Stubben gör ingenting. */
 export async function openStreamInExternalPlayer(_url: string): Promise<void> {}

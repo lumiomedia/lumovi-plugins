@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { QRCodeSVG, onProfileChanged } from '@/lib/plugin-sdk'
+import { QRCodeSVG, onProfileChanged, pickPluginFolderAnywhere } from '@/lib/plugin-sdk'
 import { phoneFormSupported, usePhoneForm, type PhoneFormSpec, type PhoneValues } from '../../../_shared/phone-form'
 import { TV, cardStyle } from '../../../_shared/tv-kit/tv-ui'
 import type { MusicSource } from '../model'
@@ -39,7 +39,7 @@ function hostOf(url: string): string {
 
 type PushLayer = (close: () => void) => () => void
 
-type OwnKind = 'subsonic' | 'webdav'
+type OwnKind = 'subsonic' | 'webdav' | 'local'
 
 interface Form {
   editingId?: string
@@ -61,7 +61,7 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
   const phone = platform === 'phone'
   const allSources = useSources()
   // De egna (Navidrome/Subsonic, WebDAV) redigeras här; de kopplade har en egen lista.
-  const sources = useMemo(() => allSources.filter((s) => s.kind === 'subsonic' || s.kind === 'webdav'), [allSources])
+  const sources = useMemo(() => allSources.filter((s) => s.kind === 'subsonic' || s.kind === 'webdav' || s.kind === 'local'), [allSources])
   const hasWebdav = sources.some((s) => s.kind === 'webdav')
   const [webdavTags, setWebdavTags] = useState(isWebdavTagsOn)
   const linked = useLinkedSources()
@@ -105,7 +105,7 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
             source={s}
             platform={platform}
             confirming={confirmId === s.id}
-            onEdit={() => openForm({ editingId: s.id, kind: s.kind === 'webdav' ? 'webdav' : 'subsonic', name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
+            onEdit={() => openForm({ editingId: s.id, kind: s.kind === 'webdav' || s.kind === 'local' ? s.kind : 'subsonic', name: s.label, address: s.url, user: s.user, password: '', changePassword: false })}
             onRemove={() => askRemove(s.id)}
             onConfirmRemove={() => { closeConfirm(); if (form?.editingId === s.id) closeForm(); removeSource(s.id); void (s.kind === 'webdav' ? removeWebdavSource(s.id) : forgetCredentials(s.id)) }}
             onCancelRemove={closeConfirm}
@@ -218,7 +218,7 @@ function SourceRow({ source, platform, confirming, onEdit, onRemove, onConfirmRe
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : mt('sourceType')} · {hostOf(source.url)}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : source.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')} · {source.kind === 'local' ? source.url : hostOf(source.url)}</div>
           <div style={{ fontSize: tvSize(platform, 13, 16, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
             <span>{status}</span>
@@ -283,6 +283,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
       if (!alive.current) return
       setBusy(false); setError(key); if (fromPhone) setPhoneRound((n) => n + 1)
     }
+    if (f.kind === 'local') { await submitLocal(f, failed); return }
     const url = normalizeAddress(f.address)
     const user = f.user.trim()
     const keepLogin = Boolean(existing) && !f.changePassword
@@ -334,6 +335,29 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     onDone(!existing)
   }
 
+  // En mapp på enheten: läses direkt (ingen inloggning); sparas när den gick att läsa.
+  const submitLocal = async (f: Form, failed: (key: MusicStringKey) => void) => {
+    const folder = f.address.trim()
+    if (!folder) { failed('fillFolder'); return }
+    inFlight.current = true
+    setBusy(true)
+    setError(null)
+    const epoch = profileEpoch.current
+    const id = existing?.id ?? newSourceId()
+    const label = f.name.trim() || folder.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || folder
+    try {
+      await clientFor({ id, kind: 'local', label, url: folder, user: '' }).ping()
+    } catch (e) {
+      failed(errorKey(e))
+      return
+    }
+    inFlight.current = false
+    if (!alive.current || profileEpoch.current !== epoch) return
+    setBusy(false)
+    saveSource({ id, kind: 'local', label, url: folder, user: '' })
+    onDone(!existing)
+  }
+
   // WebDAV: värden provar och sparar inloggningen (lösenordet stannar där);
   // pluginens lista får värdens id. Tomt lösenord vid redigering = det sparade.
   const submitWebdav = async (f: Form, url: string, user: string, keepLogin: boolean, failed: (key: MusicStringKey) => void) => {
@@ -381,38 +405,51 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 24, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: tvSize(platform, 18, 26, 28), fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
-        {existing ? <span style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : mt('sourceType')}</span> : null}
+        {existing ? <span style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : f.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')}</span> : null}
       </div>
       {!existing ? (
         <div role="radiogroup" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {(['subsonic', 'webdav'] as const).map((k) => (
-            <PillButton key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : mt('kindNavidrome')}</PillButton>
+          {(['subsonic', 'webdav', 'local'] as const).map((k) => (
+            <PillButton key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : k === 'local' ? mt('kindLocal') : mt('kindNavidrome')}</PillButton>
           ))}
         </div>
       ) : null}
       <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20) }}>
           <Field label={mt('fieldName')} platform={platform}>
-            <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address ? hostOf(normalizeAddress(f.address)) : ''} platform={platform} init />
+            <TextInput testId="music-src-name" value={f.name} onChange={(v) => set({ name: v })} placeholder={f.address && f.kind !== 'local' ? hostOf(normalizeAddress(f.address)) : ''} platform={platform} init />
           </Field>
-          <Field label={mt('fieldAddress')} platform={platform}>
-            <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder={f.kind === 'webdav' ? 'https://nas.local/dav/Music' : 'http://nas.local:4533'} platform={platform} inputMode="url" />
-          </Field>
-          <Field label={mt('fieldUser')} platform={platform}>
-            <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} platform={platform} />
-          </Field>
-          <Field label={mt('fieldPassword')} platform={platform}>
-            {existing && !f.changePassword ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <span aria-hidden="true" style={{ fontSize: tvSize(platform, 16, 20, 23), letterSpacing: 2, color: TV.muted }}>••••</span>
-                <PillButton testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
+          {f.kind === 'local' ? (
+            <Field label={mt('fieldFolder')} platform={platform}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                  <TextInput testId="music-src-folder" value={f.address} onChange={(v) => set({ address: v })} placeholder={platform === 'phone' ? '/storage/emulated/0/Music' : '~/Music'} platform={platform} />
+                </div>
+                <PillButton testId="music-src-pick-folder" onPress={() => { void pickPluginFolderAnywhere().then((path) => { if (path) set({ address: path }) }) }}>{mt('pickFolder')}</PillButton>
               </div>
-            ) : (
-              <TextInput testId="music-src-password" type="password" value={f.password} onChange={(v) => set({ password: v })} platform={platform} />
-            )}
-          </Field>
+            </Field>
+          ) : (
+            <>
+            <Field label={mt('fieldAddress')} platform={platform}>
+              <TextInput testId="music-src-address" value={f.address} onChange={(v) => set({ address: v })} placeholder={f.kind === 'webdav' ? 'https://nas.local/dav/Music' : 'http://nas.local:4533'} platform={platform} inputMode="url" />
+            </Field>
+            <Field label={mt('fieldUser')} platform={platform}>
+              <TextInput testId="music-src-user" value={f.user} onChange={(v) => set({ user: v })} platform={platform} />
+            </Field>
+            <Field label={mt('fieldPassword')} platform={platform}>
+              {existing && !f.changePassword ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <span aria-hidden="true" style={{ fontSize: tvSize(platform, 16, 20, 23), letterSpacing: 2, color: TV.muted }}>••••</span>
+                  <PillButton testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
+                </div>
+              ) : (
+                <TextInput testId="music-src-password" type="password" value={f.password} onChange={(v) => set({ password: v })} platform={platform} />
+              )}
+            </Field>
+            </>
+          )}
         </div>
-        {tv && phoneOk ? <PhoneCard round={phoneRound} existing={existing} initial={f} onValues={fromPhone} /> : null}
+        {tv && phoneOk && f.kind !== 'local' ? <PhoneCard round={phoneRound} existing={existing} initial={f} onValues={fromPhone} /> : null}
       </div>
       {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 17, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
