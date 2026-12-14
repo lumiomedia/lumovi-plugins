@@ -38,7 +38,7 @@ type HomeData = { albums: Album[]; playlists: Playlist[]; failed: unknown | null
 const EMPTY_HOME: HomeData = { albums: [], playlists: [], failed: null }
 
 /** Varva källornas listor, så en stor källa inte trycker undan de andra. */
-function interleave<T>(lists: T[][]): T[] {
+export function interleave<T>(lists: T[][]): T[] {
   const out: T[] = []
   for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i])
   return out
@@ -120,14 +120,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
     return (
       <div style={phone ? { padding: 16 } : { padding: pagePad(platform, fill), flex: '1 0 auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         <HomeTop title={mt('music')} phone={phone} topRight={topRight} />
-        {/* Mitt på sidan, inte uppe i hörnet (Jerry 2026-12-13). */}
-        <div data-testid="music-empty-card" style={phone
-          ? { ...cardStyle, padding: 20, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }
-          : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}>
-          <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
-          <div style={{ fontSize: tvSize(platform, 15, 18, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
-          <PillButton accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
-        </div>
+        <NoSourcesCard platform={platform} openSources={openSources} />
       </div>
     )
   }
@@ -211,8 +204,24 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   )
 }
 
+/** Ingen källa: kortet mitt på sidan (Jerry 2026-12-13), samma på hemmet och menyns sidor. */
+export function NoSourcesCard({ platform, openSources }: { platform: Platform; openSources(): void }) {
+  const { mt } = useMusicText()
+  const fill = usePageFill()
+  const phone = platform === 'phone'
+  return (
+    <div data-testid="music-empty-card" style={phone
+      ? { ...cardStyle, padding: 20, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }
+      : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}>
+      <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
+      <div style={{ fontSize: tvSize(platform, 15, 18, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
+      <PillButton accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
+    </div>
+  )
+}
+
 /** Ingen källa svarade: felets namn, Källor och Försök igen. */
-function ErrorCard({ error, phone, openSources, retry }: { error: unknown; phone: boolean; openSources(): void; retry(): void }) {
+export function ErrorCard({ error, phone, openSources, retry }: { error: unknown; phone: boolean; openSources(): void; retry(): void }) {
   const { mt } = useMusicText()
   return (
     <div style={{ ...cardStyle, padding: phone ? 20 : 32, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
@@ -235,7 +244,7 @@ function MoodSection({ pool, platform }: { pool: Track[]; platform: Platform }) 
   return <Section title={mt('findMood')} phone={platform === 'phone'}><MoodGrid moods={moods} platform={platform} /></Section>
 }
 
-function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
+export function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : 4 }}>
       <div style={{ marginRight: phone ? 'auto' : 8, minWidth: 0 }}>
@@ -265,7 +274,7 @@ export function PillButton({ children, onPress, accent = false, testId, init = f
   )
 }
 
-function Section({ title, sub, phone, tv = false, children }: { title: string; sub?: string; phone: boolean; tv?: boolean; children: ReactNode }) {
+export function Section({ title, sub, phone, tv = false, children }: { title: string; sub?: string; phone: boolean; tv?: boolean; children: ReactNode }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14 }}>
       <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 2 } : { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
@@ -277,7 +286,7 @@ function Section({ title, sub, phone, tv = false, children }: { title: string; s
   )
 }
 
-function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode }) {
+export function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode }) {
   const tv = useTvMode()
   // Rullytan klipper allt utanför sig — också fokusramen på första kortet
   // (Mi Box 2026-12-13: ramen syntes bara till höger och nertill). Luften
@@ -286,7 +295,7 @@ function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode })
   return <div data-music-row="" style={{ display: 'flex', gap: tv ? 20 : 18, overflowX: 'auto', padding: 10, margin: -10, scrollbarWidth: 'none' }}>{children}</div>
 }
 
-function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string }) {
+export function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string }) {
   // TV: Live TV:s radtext (23) och mindre text (19).
   const tv = useTvMode()
   return (
@@ -349,7 +358,7 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
   )
 }
 
-function SearchResults({ results, loading, phone, coverSize, openAlbum }: { results: { albums: Album[]; tracks: Track[] } | null; loading: boolean; phone: boolean; coverSize: number; openAlbum(a: Album): void }) {
+export function SearchResults({ results, loading, phone, coverSize, openAlbum }: { results: { albums: Album[]; tracks: Track[] } | null; loading: boolean; phone: boolean; coverSize: number; openAlbum(a: Album): void }) {
   const { mt } = useMusicText()
   if (!results) return <div style={{ color: TV.dim }}>{loading ? mt('loading') : null}</div>
   if (results.albums.length === 0 && results.tracks.length === 0) return <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('noResults')}</div>
