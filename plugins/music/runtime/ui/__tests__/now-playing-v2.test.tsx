@@ -27,6 +27,19 @@ const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}) => {
 }
 
 describe('now playing v2', () => {
+  it('on the TV the background is a colour wash, never the sharp cover (no blur there)', async () => {
+    await open({ platform: 'tv' })
+    for (const glow of document.querySelectorAll<HTMLElement>('[data-music-np-glow]')) expect(glow.style.backgroundImage).toBe('')
+    expect(document.querySelectorAll('[data-music-np-glow]').length).toBe(1)
+  })
+
+  it('on the desktop the background is the blurred cover', async () => {
+    await open()
+    const glow = document.querySelector<HTMLElement>('[data-music-np-glow]')!
+    expect(glow.style.backgroundImage).toContain('url(')
+    expect(glow.style.filter).toContain('blur(')
+  })
+
   it('shows the format and how many times the song was played', async () => {
     recordPlay(song); recordPlay(song); recordPlay(song); recordPlay(song)
     await open()

@@ -274,7 +274,6 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {download}
           {heart}
-          {tracks.length > 0 ? round('music-radio', mt('radio'), () => radioOn(tracks[0]!), radioIcon) : null}
           {more}
           <div style={{ flex: 1 }} />
           {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}

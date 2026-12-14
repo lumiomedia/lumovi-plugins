@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatLabel, sizeLabel } from '../v2-parts'
+import { cleanup, render, screen } from '@testing-library/react'
+import { ChipButton, formatLabel, sizeLabel } from '../v2-parts'
 import type { Track } from '../../model'
 
 const t = (extra: Partial<Track>): Track => ({ id: '1', sourceId: 's', title: 'x', artist: 'a', album: 'b', ...extra })
@@ -21,5 +22,18 @@ describe('size label', () => {
     expect(sizeLabel(312_000_000, 'sv')).toBe('312 MB')
     expect(sizeLabel(1_450_000_000, 'sv')).toBe('1,5 GB')
     expect(sizeLabel(0, 'sv')).toBe('')
+  })
+})
+
+describe('chip button on the phone', () => {
+  it('shares the row and shortens a long label instead of wrapping the row', () => {
+    render(<ChipButton platform="phone" testId="chip" label="Minuterie de sommeil" onPress={() => {}} />)
+    const chip = screen.getByTestId('chip')
+    expect(chip.style.flex).toBe('1 1 0px')
+    expect(chip.style.minWidth).toMatch(/^0(px)?$/)
+    const label = screen.getByText('Minuterie de sommeil')
+    expect(label.style.textOverflow).toBe('ellipsis')
+    expect(label.style.whiteSpace).toBe('nowrap')
+    cleanup()
   })
 })

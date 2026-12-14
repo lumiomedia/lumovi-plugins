@@ -164,21 +164,21 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           {data ? <FeaturedAlbum albums={featuredAlbums(data.albums, poolTracks)} platform={platform} openAlbum={openAlbum} /> : null}
           <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} />
           {recent.length > 0 ? (
-            <Section title={mt('continueListening')} phone={phone}>
+            <Section title={mt('continueListening')} phone={phone} tv={platform === 'tv'}>
               <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
                 {recent.slice(0, phone ? 4 : 6).map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
               </div>
             </Section>
           ) : null}
           {mixes.length > 0 ? (
-            <Section title={mt('mixesForYou')} sub={mt('mixesSub')} phone={phone}>
+            <Section title={mt('mixesForYou')} sub={mt('mixesSub')} phone={phone} tv={platform === 'tv'}>
               <ScrollRow phone={phone}>
                 {mixes.map((m) => <MixCard key={m.id} mix={m} platform={platform} />)}
               </ScrollRow>
             </Section>
           ) : null}
           {data && data.albums.length > 0 ? (
-            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone}>
+            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'}>
               <ScrollRow phone={phone}>
                 {data.albums.map((a, i) => (
                   <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />
@@ -187,7 +187,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             </Section>
           ) : null}
           {data && data.playlists.length + localPlaylists.length > 0 ? (
-            <Section title={mt('yourPlaylists')} phone={phone}>
+            <Section title={mt('yourPlaylists')} phone={phone} tv={platform === 'tv'}>
               <ScrollRow phone={phone}>
                 {[...localPlaylists.map(asPlaylist), ...data.playlists].map((p, i) => (
                   <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)}
@@ -259,12 +259,12 @@ export function PillButton({ children, onPress, accent = false, testId, init = f
   )
 }
 
-function Section({ title, sub, phone, children }: { title: string; sub?: string; phone: boolean; children: ReactNode }) {
+function Section({ title, sub, phone, tv = false, children }: { title: string; sub?: string; phone: boolean; tv?: boolean; children: ReactNode }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
+      <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 2 } : { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
         <h2 style={{ margin: 0, fontSize: phone ? 18 : 26, fontWeight: 600 }}>{title}</h2>
-        {sub ? <span style={{ fontSize: phone ? 13 : 17, color: TV.faint }}>{sub}</span> : null}
+        {sub ? <span style={{ fontSize: phone ? 13 : tv ? 19 : 17, color: TV.faint }}>{sub}</span> : null}
       </div>
       {children}
     </section>

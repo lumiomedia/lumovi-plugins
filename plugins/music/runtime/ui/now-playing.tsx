@@ -178,7 +178,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, pushLayer
             </div>
             <WaveformWithTimes track={t} platform={platform} bars={60} />
             {center}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
               {lyricsBtn}{sleepChip}{transitionChip}{queueBtn}
             </div>
           </div>
@@ -276,7 +276,9 @@ function NpBackdrop({ track, platform, tone }: { track: Track; platform: Platfor
   const color = tone ?? 'rgb(var(--accent-500))'
   return (
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-      {img
+      {/* TV: ingen oskärpa (för tungt för Mi Box/Shield) — då blir omslaget
+          en skarp jättebild bakom texten, så TV får färgtonen i stället. */}
+      {img && !tv
         ? <div data-music-np-glow="" style={{ position: 'absolute', inset: tv ? 0 : '-15%', backgroundImage: `url("${img}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.9, ...(tv ? null : { filter: 'blur(110px) saturate(1.2)' }) }} />
         : <div data-music-np-glow="" style={{ position: 'absolute', inset: '-10%', background: `radial-gradient(circle at 20% 30%, ${color}, transparent 55%), radial-gradient(circle at 80% 70%, ${color}, transparent 50%)`, opacity: 0.8, ...(tv ? null : { filter: 'blur(90px)' }) }} />}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.78) 100%)' }} />

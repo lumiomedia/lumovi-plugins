@@ -28,6 +28,13 @@ describe('album v2', () => {
     expect(screen.getByTestId('music-album-meta').textContent).toContain('FLAC 24/96')
   })
 
+  it('on the phone radio lives in the … menu so the action row fits the screen', async () => {
+    view('phone')
+    await waitFor(() => expect(screen.getByTestId('music-album-more')).toBeTruthy())
+    expect(screen.queryByTestId('music-radio')).toBeNull()
+    expect(screen.getByTestId('music-shuffle')).toBeTruthy()
+  })
+
   it('a heart per song saves it without playing the row', async () => {
     const play = vi.spyOn(musicPlayer, 'play').mockImplementation(() => {})
     view()

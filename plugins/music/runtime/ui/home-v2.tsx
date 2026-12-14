@@ -262,13 +262,14 @@ export function MixCard({ mix, platform, init = false }: { mix: Mix; platform: P
     <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
       style={{ width: size, height: size, flexShrink: 0, borderRadius: platform === 'phone' ? 16 : 20, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: platform === 'phone' ? 14 : 22, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
         background: `radial-gradient(circle at 25% 20%, hsl(${h} 75% 62%) 0%, transparent 60%), linear-gradient(160deg, hsl(${h} 62% 46%) 0%, hsl(${(h + 30) % 360} 55% 22%) 100%)`, boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }}>
-      <div style={{ fontSize: tvSize(platform, 11, 14, 17), fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>{mt('mixLabel').toUpperCase()}</div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ fontSize: tvSize(platform, 24, 42, 42), fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', overflowWrap: 'anywhere', textShadow: '0 2px 12px rgba(0,0,0,0.25)' }}>{name}</div>
+      {/* Play-knappen uppe till höger: namnet nere får hela bredden och bryts aldrig mitt i ett ord. */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ fontSize: tvSize(platform, 11, 14, 17), fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>{mt('mixLabel').toUpperCase()}</div>
         <div aria-hidden="true" style={{ width: tv ? 56 : platform === 'phone' ? 36 : 48, height: tv ? 56 : platform === 'phone' ? 36 : 48, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Icons.Play size={platform === 'phone' ? 16 : 22} />
         </div>
       </div>
+      <div style={{ fontSize: tvSize(platform, 24, 42, 42), fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.02em', overflowWrap: 'break-word', hyphens: 'auto', textShadow: '0 2px 12px rgba(0,0,0,0.25)' }}>{name}</div>
     </div>
   )
 }
