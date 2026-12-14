@@ -45,11 +45,11 @@ describe('the now-playing sign in the clock corner', () => {
     expect(screen.getByTestId('music-corner-progress')).toBeTruthy()
   })
 
-  it('without a corner slot (pages with no clock) the quiet indicator is used as before', async () => {
+  it('without a corner slot (pages with no clock) nothing is shown — the clock corner is its only place', async () => {
     slot.remove()
     await start()
     expect(screen.queryByTestId('music-corner-sign')).toBeNull()
-    expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+    expect(screen.queryByTestId('music-global-mini')).toBeNull()
   })
 
   it('the text is one remote stop that leads down to the hero and does not mirror into it', async () => {
@@ -194,7 +194,7 @@ describe('the now-playing sign in the clock corner', () => {
     try {
       await start()
       expect(screen.queryByTestId('music-corner-sign')).toBeNull()
-      expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+      expect(screen.queryByTestId('music-global-mini')).toBeNull()
     } finally { hidden.remove() }
   })
 

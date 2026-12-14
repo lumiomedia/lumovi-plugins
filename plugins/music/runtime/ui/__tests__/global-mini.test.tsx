@@ -11,6 +11,18 @@ import { useFakeAudio } from './player-fixture'
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 const pageProps = { pageId: 'music', onNavigate: () => {}, onOpenDetails: () => {} }
 
+/** Värdens klocka lånar ut sitt hörn (`[data-tv-corner-slot]`), även på skrivbordet. */
+function clockCorner(): HTMLElement {
+  const slot = document.createElement('div')
+  slot.setAttribute('data-tv-corner-slot', '')
+  document.body.appendChild(slot)
+  return slot
+}
+async function asPhone<T>(fn: () => Promise<T>): Promise<T> {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+  try { return await fn() } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 }) }
+}
+
 beforeEach(() => {
   __resetScopedStorage()
   __openedBrowsePages.length = 0
@@ -41,28 +53,39 @@ describe('global mini player', () => {
     expect(screen.queryByTestId('music-global-mini')).toBeNull()
   })
 
-  it('shows on other pages while music plays, and steps aside while the music page is open', async () => {
+  it('desktop: shows in the clock corner on other pages, and steps aside while the music page is open', async () => {
+    const slot = clockCorner()
+    try {
+      render(<GlobalMiniPlayer />)
+      musicPlayer.play([track('1')], 0)
+      await flush()
+      expect(slot.querySelector('[data-testid="music-corner-sign"]')?.textContent).toContain('Song 1')
+      const page = render(<MusicPage {...pageProps} />)
+      await flush()
+      expect(screen.queryByTestId('music-corner-sign')).toBeNull()
+      page.unmount()
+      await flush()
+      expect(screen.getByTestId('music-corner-sign')).toBeTruthy()
+    } finally { slot.remove() }
+  })
+
+  it('desktop: only where the clock is — no floating mini player on pages without a clock (Jerry 2026-12-14)', async () => {
     render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
     await flush()
-    expect(screen.getByTestId('music-global-mini').textContent).toContain('Song 1')
-    const page = render(<MusicPage {...pageProps} />)
-    await flush()
     expect(screen.queryByTestId('music-global-mini')).toBeNull()
-    page.unmount()
-    await flush()
-    expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+    expect(screen.queryByTestId('music-corner-sign')).toBeNull()
   })
 
-  it('opening it goes to the music page with Now Playing up', async () => {
+  it('phone: opening it goes to the music page with Now Playing up', () => asPhone(async () => {
     render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
     await flush()
     fireEvent.click(screen.getByTestId('music-mini-open'))
     expect(__openedBrowsePages).toEqual([{ pageId: 'music', params: { np: '1' } }])
-  })
+  }))
 
-  it('play/pause works from the mini player', async () => {
+  it('phone: play/pause works from the mini player', () => asPhone(async () => {
     render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
     await flush()
@@ -70,7 +93,7 @@ describe('global mini player', () => {
     fireEvent.click(screen.getByTestId('music-mini-toggle'))
     await flush()
     expect(getPlayerSnapshot().playing).toBe(false)
-  })
+  }))
 
   it('unmounting (the plugin was turned off) stops the music and empties the queue', async () => {
     const { unmount } = render(<GlobalMiniPlayer />)
@@ -81,27 +104,13 @@ describe('global mini player', () => {
     expect(getPlayerSnapshot().playing).toBe(false)
   })
 
-  it('on TV it is a quiet indicator that never takes remote focus', async () => {
+  it('TV: only where the clock is — nothing on pages without a clock (Jerry 2026-12-14)', async () => {
     __setTvModeForTests(true)
     render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
     await flush()
-    const mini = screen.getByTestId('music-global-mini')
-    expect(mini.textContent).toContain('Song 1')
-    expect(mini.querySelector('[tabindex]')).toBeNull()
-    expect(mini.getAttribute('tabindex')).toBeNull()
-  })
-
-  it('on TV the indicator follows the TV type scale and is black glass, not the old grey', async () => {
-    // Mi Box 2026-12-13 (Jerry): "the mini player in the corner is tiny".
-    __setTvModeForTests(true)
-    render(<GlobalMiniPlayer />)
-    musicPlayer.play([track('1')], 0)
-    await flush()
-    const mini = screen.getByTestId('music-global-mini')
-    expect((screen.getByText('Song 1') as HTMLElement).style.fontSize).toBe('23px')
-    expect(mini.style.background).toBe('rgba(8, 8, 10, 0.82)')
-    expect(mini.style.minHeight).toBe('84px')
+    expect(screen.queryByTestId('music-global-mini')).toBeNull()
+    expect(screen.queryByTestId('music-corner-sign')).toBeNull()
   })
 
   it('the TV mini player on the music page can be closed, which stops the music', async () => {
@@ -131,7 +140,7 @@ describe('global mini player', () => {
     }
   })
 
-  it('steps aside while a video is open, and comes back after', async () => {
+  it('steps aside while a video is open, and comes back after', () => asPhone(async () => {
     render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
     await flush()
@@ -141,5 +150,5 @@ describe('global mini player', () => {
     document.documentElement.removeAttribute('data-has-player-open')
     await flush()
     expect(screen.getByTestId('music-global-mini')).toBeTruthy()
-  })
+  }))
 })

@@ -10,8 +10,7 @@ import { MUSIC_PAGE_ID } from '../ids'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { resumeParty } from '../party/party-controller'
 import { CornerSign, useCornerSlot } from './corner-sign'
-import { Cover } from './cover'
-import { MINI_GLASS, MINI_GLASS_LINE, MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
+import { MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
 import { useMusicPageOpen } from './page-presence'
 
 /** Värdens telefongräns (TV_SCENE_PHONE_PX): kortaste sidan under 640 css-px. */
@@ -48,45 +47,20 @@ export function GlobalMiniPlayer() {
   const videoOpen = useVideoOpen()
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   const shown = hasCurrent && !pageOpen && !videoOpen
-  // TV: sidor med klocka lånar ut hörnet uppe till höger; skylten bor där.
-  const cornerSlot = useCornerSlot(isTv && shown)
+  // TV och skrivbord: sidor med klocka lånar ut hörnet uppe till höger, och
+  // skylten bor BARA där (Jerry 2026-12-14: "enda stället minispelaren ska
+  // synas på är där klockan finns"). Telefonen har ingen klocka: kortet.
+  const cornerSlot = useCornerSlot(!phone && shown)
   if (!shown || typeof document === 'undefined') return null
   const open = () => requestOpenBrowsePage({ pageId: MUSIC_PAGE_ID, params: { np: '1' } })
 
-  if (isTv) return cornerSlot ? <CornerSign slot={cornerSlot} /> : createPortal(<TvIndicator />, document.body)
-  if (phone) {
-    return createPortal(
-      <div data-testid="music-global-mini" data-music-global-mini-phone="" style={{ position: 'fixed', left: 8, right: 8, zIndex: 60, color: TV.text, fontFamily: TV.font }}>
-        <style>{PHONE_PLACEMENT_CSS}</style>
-        <MiniPlayer platform="phone" onOpen={open} inline />
-      </div>,
-      document.body,
-    )
-  }
+  if (!phone) return cornerSlot ? <CornerSign slot={cornerSlot} /> : null
   return createPortal(
-    <div data-testid="music-global-mini" style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 60, color: TV.text, fontFamily: TV.font, backdropFilter: 'blur(30px)', borderRadius: 999 }}>
-      <MiniPlayer platform="tv" onOpen={open} />
+    <div data-testid="music-global-mini" data-music-global-mini-phone="" style={{ position: 'fixed', left: 8, right: 8, zIndex: 60, color: TV.text, fontFamily: TV.font }}>
+      <style>{PHONE_PLACEMENT_CSS}</style>
+      <MiniPlayer platform="phone" onOpen={open} inline />
     </div>,
     document.body,
-  )
-}
-
-function TvIndicator() {
-  const t = usePlayerField((p) => p.queue.current)
-  const playing = usePlayerField((p) => p.playing)
-  if (!t) return null
-  return (
-    <div data-testid="music-global-mini" aria-hidden="true" style={{
-      position: 'fixed', right: 48, bottom: 40, zIndex: 60, pointerEvents: 'none',
-      display: 'flex', alignItems: 'center', gap: 16, maxWidth: 620, minHeight: 84, padding: '0 30px 0 12px',
-      borderRadius: 999, background: MINI_GLASS, border: `1px solid ${MINI_GLASS_LINE}`, boxShadow: '0 10px 30px rgba(0,0,0,0.45)', color: TV.text, fontFamily: TV.font,
-    }}>
-      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={60} radius={999} />
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 23, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-        <div style={{ fontSize: 19, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{playing ? '▶ ' : '❚❚ '}{t.artist}</div>
-      </div>
-    </div>
   )
 }
 
