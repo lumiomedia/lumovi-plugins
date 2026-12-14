@@ -1,4 +1,4 @@
-import { SourceError, type Album, type MusicSource, type Playlist, type Track } from '../model'
+import { SourceError, type Album, type Artist, type MusicSource, type Playlist, type Track } from '../model'
 import type { ServerLyrics } from '../lyrics/lyrics-source'
 
 const REQUEST_TIMEOUT_MS = 10_000
@@ -34,6 +34,13 @@ export interface MusicClient {
   scrobble(trackId: string, options: { submission: boolean; startedAtMs?: number }): Promise<void>
   /** Spara favoriten hos källan. Saknas när källan inte har favoriter (de sparas då bara i appen). */
   setFavorite?(id: string, kind: 'track' | 'album', on: boolean): Promise<void>
+  /** Biblioteket (steg 2). Valfria: en källa utan dem hoppas över och nämns på sidan. */
+  /** Alla album A–Ö, en sida i taget. */
+  albums?(offset: number, size: number): Promise<Album[]>
+  artists?(): Promise<Artist[]>
+  artistAlbums?(artistId: string): Promise<Album[]>
+  /** Alla låtar, en sida i taget (källans egen ordning). */
+  songs?(offset: number, size: number): Promise<Track[]>
 }
 
 /** Det äldre namnet; samma form. */
@@ -161,6 +168,20 @@ export function createSubsonicClient(src: MusicSource, deps: SubsonicDeps = {}):
     async playlist(id) {
       const p = ((await call('getPlaylist', { id })).playlist ?? {}) as Json
       return { playlist: clean(toPlaylist(p)), tracks: list(p.entry).map((t) => clean(toTrack(t))) }
+    },
+    async albums(offset, size) {
+      return list(((await call('getAlbumList2', { type: 'alphabeticalByName', offset, size })).albumList2 as Json | undefined)?.album).map((a) => clean(toAlbum(a)))
+    },
+    async artists() {
+      const index = list(((await call('getArtists')).artists as Json | undefined)?.index)
+      return index.flatMap((i) => list(i.artist)).map((a) => clean({ id: str(a.id), sourceId: src.id, name: str(a.name), coverId: opt(str(a.coverArt)), albumCount: num(a.albumCount) }))
+    },
+    async artistAlbums(artistId) {
+      return list(((await call('getArtist', { id: artistId })).artist as Json | undefined)?.album).map((a) => clean(toAlbum(a)))
+    },
+    async songs(offset, size) {
+      const r = ((await call('search3', { query: '', songOffset: offset, songCount: size, albumCount: 0, artistCount: 0 })).searchResult3 ?? {}) as Json
+      return list(r.song).map((t) => clean(toTrack(t)))
     },
     async search(query, size = 20) {
       const r = ((await call('search3', { query, albumCount: size, songCount: size, artistCount: 0 })).searchResult3 ?? {}) as Json

@@ -1,5 +1,5 @@
 import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
-import { SourceError, type MusicSource, type Track } from '../model'
+import { SourceError, type Artist, type MusicSource, type Track } from '../model'
 import { parseLrc, plainLines } from '../lyrics/lrc'
 import type { ServerLyrics } from '../lyrics/lyrics-source'
 import { buildWebdavIndex, type DavFile, type DavTags, type WebdavIndex } from './webdav-index'
@@ -165,6 +165,7 @@ export function createFolderClient(src: MusicSource, ep: FolderEndpoints, deps: 
     return s.index
   }
 
+  const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
   const shuffle = <T,>(list: T[]): T[] => {
     const out = [...list]
     for (let i = out.length - 1; i > 0; i--) {
@@ -202,6 +203,27 @@ export function createFolderClient(src: MusicSource, ep: FolderEndpoints, deps: 
     },
     async search(query, size = 20) {
       return (await index()).search(query, size)
+    },
+    async albums(offset, size) {
+      return [...(await index()).albums].sort((a, b) => byName(a.title, b.title)).slice(offset, offset + size)
+    },
+    async artists() {
+      const idx = await index()
+      const by = new Map<string, Artist>()
+      for (const a of idx.albums) {
+        const name = a.artist.trim()
+        if (!name) continue
+        const prev = by.get(name)
+        if (prev) prev.albumCount = (prev.albumCount ?? 0) + 1
+        else by.set(name, { id: name, sourceId: src.id, name, albumCount: 1, ...(a.coverId ? { coverId: a.coverId } : {}) })
+      }
+      return [...by.values()].sort((a, b) => byName(a.name, b.name))
+    },
+    async artistAlbums(artistId) {
+      return (await index()).albums.filter((a) => a.artist.trim() === artistId).sort((a, b) => byName(a.title, b.title))
+    },
+    async songs(offset, size) {
+      return [...(await index()).tracks].sort((a, b) => byName(a.title, b.title)).slice(offset, offset + size)
     },
     streamUrl(trackId) {
       return ep.stream(trackId)

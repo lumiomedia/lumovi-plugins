@@ -238,4 +238,44 @@ describe('subsonic client', () => {
       expect(calledUrl(b.fetch).searchParams.get('albumId')).toBe('al')
     })
   })
+
+  describe('library listing', () => {
+    it('albums asks for an alphabetical page', async () => {
+      const { fetch, c } = client(ok({ albumList2: { album: [{ id: 'a1', name: 'Hamnen', artist: 'Oskar' }] } }))
+      const out = await c.albums!(60, 30)
+      const url = calledUrl(fetch)
+      expect(url.pathname).toBe('/api/music/rest/s1/getAlbumList2')
+      expect(url.searchParams.get('type')).toBe('alphabeticalByName')
+      expect(url.searchParams.get('offset')).toBe('60')
+      expect(url.searchParams.get('size')).toBe('30')
+      expect(out).toEqual([expect.objectContaining({ id: 'a1', title: 'Hamnen', sourceId: 's1' })])
+    })
+
+    it('artists flattens the index', async () => {
+      const { c } = client(ok({ artists: { index: [{ name: 'A', artist: [{ id: 'r1', name: 'Abba', albumCount: 9, coverArt: 'ar-r1' }] }, { name: 'O', artist: [{ id: 'r2', name: 'Oskar' }] }] } }))
+      expect(await c.artists!()).toEqual([
+        { id: 'r1', sourceId: 's1', name: 'Abba', albumCount: 9, coverId: 'ar-r1' },
+        { id: 'r2', sourceId: 's1', name: 'Oskar' },
+      ])
+    })
+
+    it('artistAlbums reads getArtist', async () => {
+      const { fetch, c } = client(ok({ artist: { id: 'r1', name: 'Abba', album: [{ id: 'a1', name: 'Arrival', artist: 'Abba' }] } }))
+      const out = await c.artistAlbums!('r1')
+      expect(calledUrl(fetch).searchParams.get('id')).toBe('r1')
+      expect(out[0]).toEqual(expect.objectContaining({ id: 'a1', title: 'Arrival' }))
+    })
+
+    it('songs pages through search3 with an empty query', async () => {
+      const { fetch, c } = client(ok({ searchResult3: { song: [{ id: 't1', title: 'Ett', artist: 'Abba' }] } }))
+      const out = await c.songs!(100, 100)
+      const url = calledUrl(fetch)
+      expect(url.pathname).toBe('/api/music/rest/s1/search3')
+      expect(url.searchParams.get('query')).toBe('')
+      expect(url.searchParams.get('songOffset')).toBe('100')
+      expect(url.searchParams.get('songCount')).toBe('100')
+      expect(url.searchParams.get('albumCount')).toBe('0')
+      expect(out[0]).toEqual(expect.objectContaining({ id: 't1' }))
+    })
+  })
 })

@@ -1,4 +1,4 @@
-import { SourceError, type Album, type MusicSource, type Playlist, type Track } from '../model'
+import { SourceError, type Album, type Artist, type MusicSource, type Playlist, type Track } from '../model'
 import type { LinkedCredentials } from './linked-sources'
 import type { MusicClient } from './subsonic'
 
@@ -159,6 +159,20 @@ export function createPlexClient(src: MusicSource, creds: LinkedCredentials, dep
       const key = encodeURIComponent(id)
       const [p, list] = await Promise.all([get(`/playlists/${key}`), get(`/playlists/${key}/items`)])
       return { playlist: toPlaylist(metadata(p)[0] ?? {}), tracks: onlyTracks(metadata(list)) }
+    },
+    async albums(offset, size) {
+      const all = await acrossSections({ type: 9, sort: 'titleSort', 'X-Plex-Container-Start': offset, 'X-Plex-Container-Size': size })
+      return all.map(toAlbum)
+    },
+    async artists() {
+      const all = await acrossSections({ type: 8, sort: 'titleSort', ...page(5000) })
+      return all.map((a) => clean({ id: str(a.ratingKey), sourceId: src.id, name: str(a.title), coverId: str(a.thumb) || undefined, albumCount: num(a.childCount) }) as Artist)
+    },
+    async artistAlbums(artistId) {
+      return metadata(await get(`/library/metadata/${encodeURIComponent(artistId)}/children`)).filter((m) => !m.type || m.type === 'album').map(toAlbum)
+    },
+    async songs(offset, size) {
+      return onlyTracks(await acrossSections({ type: 10, sort: 'titleSort', 'X-Plex-Container-Start': offset, 'X-Plex-Container-Size': size }))
     },
     async search(query, size = 20) {
       const hubs = container(await get('/hubs/search', { query, limit: size })).Hub

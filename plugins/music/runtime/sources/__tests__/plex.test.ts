@@ -158,4 +158,36 @@ describe('Plex music client', () => {
     const [t] = await c.randomSongs(1)
     expect(t).toMatchObject({ year: 2018, playCount: 3, genre: 'Folk', bitRate: 900, sizeBytes: 30_000_000 })
   })
+
+  describe('library listing', () => {
+    it('albums: a page of albums by title, from the music libraries', async () => {
+      const { c, calls } = client({ '/library/sections': SECTIONS, '/library/sections/3/all': { MediaContainer: { Metadata: [albumMeta('a1')] } } })
+      const out = await c.albums!(60, 30)
+      const call = calls.find((x) => x.startsWith('/library/sections/3/all'))!
+      expect(call).toContain('type=9')
+      expect(call).toContain('sort=titleSort')
+      expect(call).toContain('X-Plex-Container-Start=60')
+      expect(call).toContain('X-Plex-Container-Size=30')
+      expect(out[0]).toEqual(expect.objectContaining({ id: 'a1' }))
+    })
+
+    it('artists: type 8, with the artist picture', async () => {
+      const { c } = client({ '/library/sections': SECTIONS, '/library/sections/3/all': { MediaContainer: { Metadata: [{ ratingKey: 'r1', type: 'artist', title: 'Abba', thumb: '/library/metadata/r1/thumb/1', childCount: 5 }] } } })
+      expect(await c.artists!()).toEqual([{ id: 'r1', sourceId: 'plex', name: 'Abba', coverId: '/library/metadata/r1/thumb/1', albumCount: 5 }])
+    })
+
+    it('artistAlbums: the artist children', async () => {
+      const { c } = client({ '/library/metadata/r1/children': { MediaContainer: { Metadata: [albumMeta('a2')] } } })
+      expect((await c.artistAlbums!('r1'))[0].id).toBe('a2')
+    })
+
+    it('songs: type 10 by title, paged', async () => {
+      const { c, calls } = client({ '/library/sections': SECTIONS, '/library/sections/3/all': { MediaContainer: { Metadata: [trackMeta('1')] } } })
+      const out = await c.songs!(100, 100)
+      const call = calls.find((x) => x.startsWith('/library/sections/3/all'))!
+      expect(call).toContain('type=10')
+      expect(call).toContain('X-Plex-Container-Start=100')
+      expect(out[0].id).toBe('1')
+    })
+  })
 })

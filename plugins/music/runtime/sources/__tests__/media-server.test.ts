@@ -175,4 +175,37 @@ describe('Jellyfin/Emby music client', () => {
     expect(calls[0]).toMatch(/^POST \/Users\/u1\/FavoriteItems\/t1/)
     expect(calls[1]).toMatch(/^DELETE \/Users\/u1\/FavoriteItems\/t1/)
   })
+
+  describe('library listing', () => {
+    it('albums: a page of albums sorted by name', async () => {
+      const { c, calls } = client({ '/Users/u1/Items': { Items: [albumItem('a1')] } })
+      const out = await c.albums!(60, 30)
+      expect(calls[0]).toContain('IncludeItemTypes=MusicAlbum')
+      expect(calls[0]).toContain('SortBy=SortName')
+      expect(calls[0]).toContain('StartIndex=60')
+      expect(calls[0]).toContain('Limit=30')
+      expect(out[0]).toEqual(expect.objectContaining({ id: 'a1', title: 'Album a1' }))
+    })
+
+    it('artists: album artists by name', async () => {
+      const { c, calls } = client({ '/Artists/AlbumArtists': { Items: [{ Id: 'r1', Name: 'Abba', ImageTags: { Primary: 'x' }, AlbumCount: 4 }] } })
+      expect(await c.artists!()).toEqual([{ id: 'r1', sourceId: 'jellyfin', name: 'Abba', coverId: 'r1', albumCount: 4 }])
+      expect(calls[0]).toContain('UserId=u1')
+    })
+
+    it('artistAlbums: the albums for one artist', async () => {
+      const { c, calls } = client({ '/Users/u1/Items': { Items: [albumItem('a2')] } })
+      const out = await c.artistAlbums!('r1')
+      expect(calls[0]).toContain('ArtistIds=r1')
+      expect(out[0].id).toBe('a2')
+    })
+
+    it('songs: a page of audio items', async () => {
+      const { c, calls } = client({ '/Users/u1/Items': { Items: [audio('1')] } })
+      const out = await c.songs!(100, 100)
+      expect(calls[0]).toContain('IncludeItemTypes=Audio')
+      expect(calls[0]).toContain('StartIndex=100')
+      expect(out[0].id).toBe('1')
+    })
+  })
 })

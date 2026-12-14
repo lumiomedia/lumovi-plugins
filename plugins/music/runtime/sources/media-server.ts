@@ -1,4 +1,4 @@
-import { SourceError, type Album, type MusicSource, type Playlist, type Track } from '../model'
+import { SourceError, type Album, type Artist, type MusicSource, type Playlist, type Track } from '../model'
 import type { ServerLyrics } from '../lyrics/lyrics-source'
 import type { LyricLine } from '../lyrics/lrc'
 import type { LinkedCredentials } from './linked-sources'
@@ -172,6 +172,19 @@ export function createMediaServerClient(src: MusicSource, creds: LinkedCredentia
         get(`/Playlists/${encodeURIComponent(id)}/Items`, { UserId: creds.userId, Fields: 'AlbumPrimaryImageTag' }),
       ])
       return { playlist: toPlaylist(p), tracks: tracksOf(list) }
+    },
+    async albums(offset, size) {
+      return items(await userItems({ IncludeItemTypes: 'MusicAlbum', SortBy: 'SortName', SortOrder: 'Ascending', StartIndex: offset, Limit: size })).map(toAlbum)
+    },
+    async artists() {
+      return items(await get('/Artists/AlbumArtists', { UserId: creds.userId, SortBy: 'SortName', SortOrder: 'Ascending', Fields: 'ChildCount' }))
+        .map((a) => clean({ id: str(a.Id), sourceId: src.id, name: str(a.Name), coverId: (a.ImageTags as Json | undefined)?.Primary ? str(a.Id) : undefined, albumCount: num(a.AlbumCount) ?? num(a.ChildCount) }) as Artist)
+    },
+    async artistAlbums(artistId) {
+      return items(await userItems({ IncludeItemTypes: 'MusicAlbum', ArtistIds: artistId, SortBy: 'ProductionYear,SortName', SortOrder: 'Descending' })).map(toAlbum)
+    },
+    async songs(offset, size) {
+      return items(await userItems({ IncludeItemTypes: 'Audio', SortBy: 'SortName', SortOrder: 'Ascending', StartIndex: offset, Limit: size, Fields: 'AlbumPrimaryImageTag,MediaSources' })).map(toTrack)
     },
     async search(query, size = 20) {
       const found = items(await userItems({ SearchTerm: query, IncludeItemTypes: 'MusicAlbum,Audio', Limit: size * 2, Fields: 'AlbumPrimaryImageTag' }))

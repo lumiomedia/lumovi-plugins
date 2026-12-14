@@ -113,4 +113,29 @@ describe('WebDAV music client', () => {
     expect(err).toMatchObject({ kind: 'unreachable' })
     expect(String((err as Error).message)).not.toContain('nas.local')
   })
+
+  describe('library listing', () => {
+    const ready = () => make({
+      '/api/webdav-library/files?source=dav1&kind=audio': { status: 200, body: { files: [...FILES, { filename: '01 - Hamn.flac', path: '/Oskar Berg/Hamnen/01 - Hamn.flac', size: 1, mtime: 5 }] } },
+      '/api/webdav-library/tags?source=dav1': { status: 200, body: { tags: {}, pending: 0 } },
+    })
+    it('albums: A–Z, paged', async () => {
+      const { c } = ready()
+      expect((await c.albums!(0, 10)).map((a) => a.title)).toEqual(['Hamnen', 'Kvällsljus'])
+      expect((await c.albums!(1, 10)).map((a) => a.title)).toEqual(['Kvällsljus'])
+    })
+    it('artists come from the songs, with the name as id', async () => {
+      const { c } = ready()
+      expect(await c.artists!()).toEqual([
+        { id: 'Lina Holm', sourceId: 'dav1', name: 'Lina Holm', albumCount: 1, coverId: '/Lina Holm/Kvällsljus/cover.jpg' },
+        { id: 'Oskar Berg', sourceId: 'dav1', name: 'Oskar Berg', albumCount: 1 },
+      ])
+      expect((await c.artistAlbums!('Oskar Berg')).map((a) => a.title)).toEqual(['Hamnen'])
+    })
+    it('songs: A–Z by title, paged', async () => {
+      const { c } = ready()
+      expect((await c.songs!(0, 2)).length).toBe(2)
+      expect((await c.songs!(2, 2)).length).toBe(1)
+    })
+  })
 })

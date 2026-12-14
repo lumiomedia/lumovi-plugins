@@ -64,6 +64,15 @@ export interface Album {
   starred?: boolean
 }
 
+/** En artist i en källa (musikens bibliotek, steg 2). WebDAV/lokal mapp: id = namnet. */
+export interface Artist {
+  id: string
+  sourceId: string
+  name: string
+  coverId?: string
+  albumCount?: number
+}
+
 export interface Playlist {
   id: string
   sourceId: string
