@@ -28,7 +28,7 @@ export function ArtistsSection({ platform, openSources, openArtist }: SectionPro
             <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={size} radius={999} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: tvSize(platform, 15, 18, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{a.name}</div>
-              {a.albumCount ? <div style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim }}>{mt('albumCount', { count: a.albumCount })}</div> : null}
+              {a.albumCount ? <div style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
             </div>
           </div>
         ))}

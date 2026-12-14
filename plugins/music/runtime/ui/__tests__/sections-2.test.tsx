@@ -72,6 +72,18 @@ describe('music sections, step 2', () => {
     expect(n.openAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: 'al9' }))
   })
 
+  it('Artist page: the heading sits below the floating Back button (desktop and phone, not TV)', () => {
+    const entry = { name: 'ABBA', refs: [{ id: 'r1', sourceId: 'src-1', name: 'ABBA' }] }
+    const { unmount } = render(<ArtistView entry={entry} platform="desktop" openAlbum={() => {}} />)
+    expect(screen.getByTestId('music-section-artist').style.paddingTop).toBe('80px')
+    unmount()
+    const phone = render(<ArtistView entry={entry} platform="phone" openAlbum={() => {}} />)
+    expect(screen.getByTestId('music-section-artist').style.paddingTop).toBe('64px')
+    phone.unmount()
+    render(<ArtistView entry={entry} platform="tv" openAlbum={() => {}} />)
+    expect(screen.getByTestId('music-section-artist').style.paddingTop).toBe('32px')
+  })
+
   it('Songs: rows play from their place, Shuffle all shuffles what is loaded', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient({ songs: vi.fn(async () => [track('1'), track('2'), track('3')]) }))

@@ -53,6 +53,14 @@ describe('music sections, step 1', () => {
     expect(screen.getByTestId('music-section-stats').textContent).toContain('Lina Holm')
   })
 
+  it('Stats: one play is singular ("1 play", not "1 plays")', () => {
+    recordPlay(track('1', { title: 'Hamnen' }), 1); recordPlay(track('2', { title: 'Kajen' }), 2)
+    render(<StatsSection {...nav()} />)
+    const text = screen.getByTestId('music-section-stats').textContent ?? ''
+    expect(text).toMatch(/1 (play|spelning)(?![a-z])/)
+    expect(text).not.toMatch(/1 (plays|spelningar)/)
+  })
+
   it('Playlists: the server lists and your own imported ones', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient({ playlists: vi.fn(async () => [playlist('p1', { title: 'Server list' })]) }))

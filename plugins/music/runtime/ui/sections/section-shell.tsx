@@ -14,11 +14,13 @@ export interface SectionProps {
 }
 
 /** Sidans ram: samma luft och rubrik som musikhemmet. */
-export function SectionPage({ id, title, sub, platform, actions, children }: { id: string; title: string; sub?: string; platform: Platform; actions?: ReactNode; children: ReactNode }) {
+/** `underBack`: sidan är ett lager med den svävande Tillbaka-knappen (mus och
+ *  pekskärm), så rubriken börjar under den. TV har fjärrens Bakåt. */
+export function SectionPage({ id, title, sub, platform, actions, underBack, children }: { id: string; title: string; sub?: string; platform: Platform; actions?: ReactNode; underBack?: boolean; children: ReactNode }) {
   const fill = usePageFill()
   const phone = platform === 'phone'
   return (
-    <div data-testid={`music-section-${id}`} style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28, flex: '1 0 auto', boxSizing: 'border-box' }}>
+    <div data-testid={`music-section-${id}`} style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28, flex: '1 0 auto', boxSizing: 'border-box', ...(underBack && platform !== 'tv' ? { paddingTop: phone ? 64 : 80 } : {}) }}>
       <HomeTop title={title} sub={sub} phone={phone}>{actions}</HomeTop>
       {children}
     </div>

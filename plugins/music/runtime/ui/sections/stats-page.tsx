@@ -21,7 +21,7 @@ export function StatsSection({ platform, openAlbum }: SectionProps) {
   const playAll = (list: Track[], i: number, label: string) => musicPlayer.play(list, i, label)
   return (
     <SectionPage id="stats" title={mt('navStats')} platform={platform} sub={undefined}>
-      <div data-testid="music-stats-total" style={{ ...cardStyle, padding: phone ? 16 : 24, fontSize: tvSize(platform, 18, 24, 28), fontWeight: 700, alignSelf: 'flex-start' }}>{mt('statsTotal', { count: total.toLocaleString(lang) })}</div>
+      <div data-testid="music-stats-total" style={{ ...cardStyle, padding: phone ? 16 : 24, fontSize: tvSize(platform, 18, 24, 28), fontWeight: 700, alignSelf: 'flex-start' }}>{total === 1 ? mt('statsTotalOne') : mt('statsTotal', { count: total.toLocaleString(lang) })}</div>
       <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: phone ? 18 : 32 }}>
         <Section title={mt('statsTopSongs')} phone={phone} tv={tv}>
           <Rows platform={platform} rows={songs.map((s, i) => ({ key: `${s.t.sourceId}:${s.t.id}`, t: s.t, title: s.t.title, sub: s.t.artist, n: s.n, run: () => playAll(songs.map((x) => x.t), i, mt('statsTopSongs')) }))} />
@@ -57,7 +57,7 @@ function Rows({ rows, platform }: { rows: Row[]; platform: Platform }) {
               <div style={{ fontSize: tvSize(platform, 15, 17, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{r.title}</div>
               {r.sub ? <div style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim }}>{r.sub}</div> : null}
             </div>
-            {r.n !== undefined ? <span style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim, whiteSpace: 'nowrap' }}>{mt('playsCount', { count: r.n })}</span> : null}
+            {r.n !== undefined ? <span style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim, whiteSpace: 'nowrap' }}>{(r.n === 1 ? mt('playsCountOne') : mt('playsCount', { count: r.n }))}</span> : null}
           </>
         )
         const style = { display: 'flex', alignItems: 'center', gap: tv ? 16 : 12, padding: '6px 8px', borderRadius: 12, cursor: r.run ? 'pointer' : 'default' } as const
