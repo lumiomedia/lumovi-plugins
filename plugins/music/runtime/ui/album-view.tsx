@@ -251,7 +251,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   )
 
   return (
-    <div style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 16 : 28, position: 'relative' }}>
+    // Skrivbordet: sidan börjar under den svävande Tillbaka-knappen (24 + 44 px), så den aldrig ligger på omslaget.
+    <div data-testid="music-album-page" style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), ...(platform === 'desktop' ? { paddingTop: 84 } : null), display: 'flex', flexDirection: 'column', gap: phone ? 16 : 28, position: 'relative' }}>
       <CoverBackdrop sourceId={coverSource} coverId={head.coverId} platform={platform} />
       <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : 40, textAlign: phone ? 'center' : 'left' }}>
         <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />

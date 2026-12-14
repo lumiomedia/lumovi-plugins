@@ -184,6 +184,13 @@ describe('MusicPage', () => {
     expect(screen.queryByTestId('music-sub-back')).toBeNull()
   })
 
+  it('the album starts below the floating Back button on the desktop, so the button never sits on the cover', async () => {
+    render(<MusicPage {...props} />)
+    fireEvent.click(await screen.findByTestId('music-album-a1'))
+    const page = await screen.findByTestId('music-album-page')
+    expect(page.style.paddingTop).toBe('84px')
+  })
+
   it('on the TV the remote Back does it, so no Back button on the page', async () => {
     __setTvModeForTests(true)
     render(<MusicPage {...props} />)
