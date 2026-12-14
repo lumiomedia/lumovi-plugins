@@ -49,6 +49,16 @@ describe('music rail (desktop and TV)', () => {
     expect(p.onExit).not.toHaveBeenCalled()
   })
 
+  it('TV: rail entries carry the same accent focus ring as the Live TV rail, not the browser outline', () => {
+    const { container } = render(<MusicFrame {...props({ platform: 'tv' })} />)
+    const item = screen.getByTestId('music-rail-albums')
+    expect(item.hasAttribute('data-f')).toBe(true)
+    const css = [...container.ownerDocument.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n')
+    expect(css).toContain('[data-music-frame] [data-f]:focus')
+    expect(css).toContain('[data-music-frame] [data-f][data-fcur="1"]')
+    expect(css).toMatch(/\[data-music-frame\] \[data-f\] \{ outline: none/)
+  })
+
   it('reports its width as the inset', () => {
     const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 240, height: 800, top: 0, left: 0, right: 240, bottom: 800, x: 0, y: 0, toJSON: () => ({}) })
     const p = props()

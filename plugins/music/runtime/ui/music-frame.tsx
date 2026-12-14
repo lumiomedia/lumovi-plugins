@@ -135,6 +135,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         ...(blur ? { backdropFilter: 'blur(24px) saturate(140%)', WebkitBackdropFilter: 'blur(24px) saturate(140%)' } : null),
       }}
     >
+      <style data-music-rail-focus="">{RAIL_FOCUS_CSS}</style>
       <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
       {GROUPS.map((g) => (
         <div key={g.title ?? 'g'} role="group" style={{ display: 'flex', flexDirection: 'column', gap: dp(2), marginTop: dp(isTv ? 18 : 14) }}>
@@ -148,6 +149,13 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     </nav>
   )
 }
+
+// Samma fokus som Live TV-railen (live-tv-library-frame.tsx): en inre
+// accentram med glöd. Railen ligger utanför sidans TV-rot, så sidans
+// TvFocusStyle når den inte.
+const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
+:root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
+:root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }`
 
 function GroupTitle({ title, isTv }: { title: MusicStringKey; isTv: boolean }) {
   const { mt } = useMusicText()
