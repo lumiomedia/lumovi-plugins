@@ -71,7 +71,7 @@ describe('MusicHome', () => {
     saveSource({ ...SRC, id: 'src-1' })
     _setClientFactoryForTest(() => fakeClient({ playlists: vi.fn(async () => []) }))
     render(<MusicHome platform="desktop" {...nav()} />)
-    await waitFor(() => expect(screen.getByText('Album a1')).toBeTruthy())
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
     expect(screen.queryByText('Your playlists')).toBeNull()
     expect(screen.queryByText('Continue listening')).toBeNull()
   })

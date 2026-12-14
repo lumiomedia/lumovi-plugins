@@ -127,7 +127,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {!top ? (
-        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} topRight={platform === 'tv' ? mini : undefined} />
+        <MusicHome platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' ? mini : undefined} />
       ) : top.view === 'sources' ? (
         <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} />
       ) : top.view === 'party' ? (

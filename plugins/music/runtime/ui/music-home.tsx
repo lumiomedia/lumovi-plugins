@@ -13,6 +13,9 @@ import { rememberPlayed, useRecent, type RecentItem } from './recent'
 import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { listOfflineCollections, useMusicOffline } from '../offline/music-offline'
+import { loadPool } from '../library/pool'
+import { FeaturedAlbum, MixCard, MoodGrid, QuickPicks, featuredAlbums, useMixes, useMoods } from './home-v2'
+import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 
 export interface MusicHomeProps {
   platform: Platform
@@ -23,7 +26,11 @@ export interface MusicHomeProps {
   topRight?: ReactNode
   /** Festläget (egen sida). */
   openParty?: () => void
+  /** Lager för menyer och ark (tidsmaskinens årsval). */
+  pushLayer?: (close: () => void) => () => void
 }
+
+const NO_LAYER = () => () => {}
 
 type HomeData = { albums: Album[]; playlists: Playlist[]; failed: unknown | null }
 
@@ -50,7 +57,7 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
   }
 }
 
-export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight }: MusicHomeProps) {
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER }: MusicHomeProps) {
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
   const localPlaylists = useLocalPlaylists()
@@ -66,6 +73,10 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
     return Object.fromEntries(entries)
   }, [sources.map((s) => s.id).join('|')])
   const recent = useRecent().filter((r) => sources.some((s) => s.id === r.sourceId))
+  const pool = useAsync(() => loadPool(active), [activeKey])
+  const poolTracks = pool.data ?? EMPTY_TRACKS
+  const mixes = useMixes(poolTracks)
+  const songTotal = Object.values(counts.data ?? {}).reduce((n, c) => n + (c?.songCount ?? 0), 0) || undefined
 
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -103,11 +114,12 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   }
 
   const data = home.data
+  const offlineKeys = new Set(listOfflineCollections().map(({ collection: c }) => `${c.kind}:${c.sourceId}:${c.id}`))
   const failed = home.error ?? data?.failed ?? null
 
   return (
     <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
-      <HomeTop title={mt('music')} phone={phone} topRight={topRight}>
+      <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
         <input
           data-testid="music-search"
           data-f=""
@@ -118,8 +130,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           onChange={(e) => setQuery(e.target.value)}
           style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 40, 52, 56), borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 18, 21), fontFamily: 'inherit' }}
         />
-        <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
         {openParty ? <PillButton testId="music-open-party" onPress={openParty}>{mt('party')}</PillButton> : null}
+        <PillButton testId="music-open-sources" onPress={openSources}>{mt('sources')}</PillButton>
       </HomeTop>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -149,11 +161,20 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
         <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
       ) : (
         <>
+          {data ? <FeaturedAlbum albums={featuredAlbums(data.albums, poolTracks)} platform={platform} openAlbum={openAlbum} /> : null}
+          <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} />
           {recent.length > 0 ? (
             <Section title={mt('continueListening')} phone={phone}>
-              <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
-                {recent.map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
+              <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
+                {recent.slice(0, phone ? 4 : 6).map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
               </div>
+            </Section>
+          ) : null}
+          {mixes.length > 0 ? (
+            <Section title={mt('mixesForYou')} sub={mt('mixesSub')} phone={phone}>
+              <ScrollRow phone={phone}>
+                {mixes.map((m) => <MixCard key={m.id} mix={m} platform={platform} />)}
+              </ScrollRow>
             </Section>
           ) : null}
           {data && data.albums.length > 0 ? (
@@ -169,10 +190,14 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             <Section title={mt('yourPlaylists')} phone={phone}>
               <ScrollRow phone={phone}>
                 {[...localPlaylists.map(asPlaylist), ...data.playlists].map((p, i) => (
-                  <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)} />
+                  <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)}
+                    tag={offlineKeys.has(`playlist:${p.sourceId}:${p.id}`) ? 'OFFLINE' : p.sourceId === LOCAL_SOURCE_ID ? 'SPOTIFY' : undefined} />
                 ))}
               </ScrollRow>
             </Section>
+          ) : null}
+          {poolTracks.length > 0 ? (
+            <MoodSection pool={poolTracks} platform={platform} />
           ) : null}
         </>
       )}
@@ -194,10 +219,23 @@ function ErrorCard({ error, phone, openSources, retry }: { error: unknown; phone
   )
 }
 
-function HomeTop({ title, phone, topRight, children }: { title: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
+const EMPTY_TRACKS: Track[] = []
+
+function MoodSection({ pool, platform }: { pool: Track[]; platform: Platform }) {
+  const { mt } = useMusicText()
+  const moods = useMoods(pool)
+  // Inget i urvalet har en genre som passar: ingen rubrik utan innehåll.
+  if (moods.length === 0) return null
+  return <Section title={mt('findMood')} phone={platform === 'phone'}><MoodGrid moods={moods} platform={platform} /></Section>
+}
+
+function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : 4 }}>
-      <h1 style={{ margin: 0, fontSize: phone ? 21 : 34, fontWeight: 600, marginRight: phone ? 'auto' : 8 }}>{title}</h1>
+      <div style={{ marginRight: phone ? 'auto' : 8, minWidth: 0 }}>
+        <h1 style={{ margin: 0, fontSize: phone ? 21 : 34, fontWeight: 600 }}>{title}</h1>
+        {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : 15, color: TV.faint, marginTop: 2 }}>{sub}</div> : null}
+      </div>
       {children}
       {topRight ? <div style={{ marginLeft: 'auto' }}>{topRight}</div> : null}
     </div>
@@ -242,12 +280,15 @@ function ScrollRow({ phone, children }: { phone: boolean; children: ReactNode })
   return <div data-music-row="" style={{ display: 'flex', gap: tv ? 20 : 18, overflowX: 'auto', padding: 10, margin: -10, scrollbarWidth: 'none' }}>{children}</div>
 }
 
-function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void }) {
+function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string }) {
   // TV: Live TV:s radtext (23) och mindre text (19).
   const tv = useTvMode()
   return (
     <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} style={{ width: size, flexShrink: 0, cursor: 'pointer', borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} />
+      <div style={{ position: 'relative' }}>
+        <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} style={{ boxShadow: '0 14px 32px rgba(0,0,0,0.4)' }} />
+        {tag ? <span style={{ position: 'absolute', top: 8, left: 8, fontSize: tv ? 15 : 11, fontWeight: 700, letterSpacing: '0.1em', padding: '3px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.6)', color: TV.text }}>{tag}</span> : null}
+      </div>
       {/* Titeln radbryts och klipps aldrig (synläget). */}
       <div style={{ fontSize: tv ? 23 : size > 160 ? 19 : 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
       {sub ? <div style={{ fontSize: tv ? 19 : size > 160 ? 15 : 13, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
@@ -271,7 +312,7 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
   const tv = useTvMode()
   return (
     <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer' }}>
-      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 56 : tv ? 96 : 80} radius={10} />
+      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 48 : tv ? 96 : 84} radius={10} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: phone ? 15 : tv ? 23 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
         <div style={{ fontSize: phone ? 13 : tv ? 19 : 15, color: TV.dim }}>{item.subtitle}</div>
@@ -294,9 +335,9 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.stopPropagation()}
-        style={{ width: 44, height: 44, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
+        style={{ width: phone ? 36 : tv ? 56 : 44, height: phone ? 36 : tv ? 56 : 44, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
       >
-        <Icons.Play size={20} />
+        <Icons.Play size={phone ? 16 : 20} />
       </div>
     </div>
   )
