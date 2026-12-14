@@ -80,7 +80,7 @@ function set(patch: Partial<PlayerSnapshot>): void {
   for (const l of listeners) l()
 }
 
-function streamFor(track: Track): string | null {
+export function streamFor(track: Track): string | null {
   // Nedladdad: från enheten, också utan nät eller när källan är borta.
   const local = offlineUrlFor(track)
   if (local) return local
