@@ -222,4 +222,18 @@ describe('the now-playing sign in the clock corner', () => {
       expect(document.activeElement).toBe(item)
     } finally { nav.remove() }
   })
+  it('the stop mark is on the element before the focus event reaches the app (the focus ring follows on arrival)', async () => {
+    // Granskning i TV-storlek 2026-12-14: ringen stod kvar på menyposten, för
+    // märket kom först med nästa rendering — efter att appens lyssnare kört.
+    await start()
+    const text = screen.getByTestId('music-corner-text')
+    let seen: boolean | null = null
+    const onWin = (e: Event) => { seen = (e.target as HTMLElement).hasAttribute('data-f') }
+    window.addEventListener('focusin', onWin)
+    try {
+      text.focus()
+      expect(seen).toBe(true)
+    } finally { window.removeEventListener('focusin', onWin) }
+    await flush()
+  })
 })

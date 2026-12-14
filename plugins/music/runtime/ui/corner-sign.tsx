@@ -147,16 +147,24 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   }
   // Paus ritas här: kitets ikon har 2 px mellan staplarna och läses som en
   // fyrkant (stopp) i den här storleken (granskning i TV-storlek 2026-12-14).
+  // Märket sätts på elementen DIREKT, inte först i nästa rendering: appens
+  // fokusmotor lyssnar på samma fokushändelse strax efter oss och ritar bara
+  // ringen på ett element som redan bär `data-f`.
+  const onFocus = () => {
+    clearRest()
+    rootRef.current?.querySelectorAll('[data-corner-stop]').forEach((el) => el.setAttribute('data-f', ''))
+    setInside(true)
+  }
   /** Stoppets egenskaper, med `data-f` bara medan fokus står i skylten. */
   const stop = <T extends Record<string, unknown>>(props: T): T => {
-    if (inside) return props
+    if (inside) return { ...props, 'data-corner-stop': '' }
     const { ['data-f']: _mark, ...rest } = props
-    return rest as T
+    return { ...rest, 'data-corner-stop': '' } as unknown as T
   }
   const button = { width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
-    <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={() => { clearRest(); setInside(true) }} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
+    <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
