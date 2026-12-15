@@ -17,6 +17,7 @@ import { useLyricWindow, useTrackLyrics } from './lyrics-card'
 import { ChipButton, HeartIcon, RoundButton, checked, formatLabel, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
 import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
+import { useTvFlow } from './cover-flow-model'
 import { setBrowseBackdrop } from './backdrop-store'
 import type { FlowAlbum } from './cover-flow-model'
 import type { QueueState } from '../player/queue'
@@ -87,6 +88,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
+  const tvFlow = useTvFlow()
   // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
   const [browsed, setBrowsed] = useState<{ sourceId: string; coverId?: string } | null>(null)
   // Menyn och sidan under följer med (backdrop-store), så glaset i menyn får samma ton.
@@ -304,6 +306,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   }
 
   const coverSize = tv ? 520 : 480
+  // TV: läget Omslag visar coverflow (inställningen under Ljud); Delad och Text är som förut.
+  const tvFlowOn = tv && tvFlow !== 'off' && mode === 'cover'
   return (
     <div
       ref={rootRef}
@@ -331,51 +335,58 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           </div>
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
-          {mode === 'lyrics' ? (
-            <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
-              <LyricsView track={t} platform={platform} />
-            </div>
-          ) : mode === 'split' ? (
-            <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flexShrink: 0, width: tv ? 420 : 360, maxWidth: '36%' }}>
-                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
-                <div>
-                  <div style={{ fontSize: tv ? 40 : 34, fontWeight: 800, lineHeight: 1.08, overflowWrap: 'anywhere' }}>{t.title}</div>
-                  <div style={{ fontSize: tv ? 26 : 20, color: TV.muted, marginTop: 4 }}>{t.artist}</div>
-                  {errorNote}
-                </div>
-              </div>
+        {tvFlowOn ? (
+          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} tv={{ tilt: tvFlow === 'tilt' }} onOpenAlbum={onOpenAlbum}
+            timeline={<TimelineWithTimes track={t} platform={platform} />} center={center}
+            tools={<div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>{heartBtn(56)}{sleepChip}{transitionChip}{lyricsBtn}{queueBtn}</div>} />
+        ) : (
+          <>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
+            {mode === 'lyrics' ? (
               <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
                 <LyricsView track={t} platform={platform} />
               </div>
-            </>
-          ) : (
-            <>
-              <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={coverSize} radius={20} style={{ boxShadow: '0 40px 100px rgba(0,0,0,0.65)', maxWidth: '42%', maxHeight: '100%', height: 'auto', aspectRatio: '1' }} />
-              <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: tv ? 14 : 12 }}>
-                <div style={{ fontSize: tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
-                <div style={{ fontSize: tv ? 30 : 30, fontWeight: 600, color: TV.muted }}>{t.artist}</div>
-                <div style={{ fontSize: tv ? 21 : 17, color: TV.dim }}>{[t.album, t.year].filter(Boolean).join(' · ')}</div>
-                {errorNote}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
-                  {heartBtn(tv ? 52 : 44)}
-                  {format ? <span data-testid="music-np-format" style={{ fontSize: tv ? 17 : 13, fontWeight: 700, letterSpacing: '0.04em', padding: tv ? '6px 12px' : '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)' }}>{format}</span> : null}
-                  {plays > 0 ? <span data-testid="music-np-plays" style={{ fontSize: tv ? 19 : 15, color: TV.dim }}>{mt('playedTimes', { count: plays })}</span> : null}
+            ) : mode === 'split' ? (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flexShrink: 0, width: tv ? 420 : 360, maxWidth: '36%' }}>
+                  <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
+                  <div>
+                    <div style={{ fontSize: tv ? 40 : 34, fontWeight: 800, lineHeight: 1.08, overflowWrap: 'anywhere' }}>{t.title}</div>
+                    <div style={{ fontSize: tv ? 26 : 20, color: TV.muted, marginTop: 4 }}>{t.artist}</div>
+                    {errorNote}
+                  </div>
                 </div>
-                <LyricBox track={t} platform={platform} onOpen={() => setMode('split')} />
-              </div>
-            </>
-          )}
-        </div>
+                <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
+                  <LyricsView track={t} platform={platform} />
+                </div>
+              </>
+            ) : (
+              <>
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={coverSize} radius={20} style={{ boxShadow: '0 40px 100px rgba(0,0,0,0.65)', maxWidth: '42%', maxHeight: '100%', height: 'auto', aspectRatio: '1' }} />
+                <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: tv ? 14 : 12 }}>
+                  <div style={{ fontSize: tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{t.title}</div>
+                  <div style={{ fontSize: tv ? 30 : 30, fontWeight: 600, color: TV.muted }}>{t.artist}</div>
+                  <div style={{ fontSize: tv ? 21 : 17, color: TV.dim }}>{[t.album, t.year].filter(Boolean).join(' · ')}</div>
+                  {errorNote}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
+                    {heartBtn(tv ? 52 : 44)}
+                    {format ? <span data-testid="music-np-format" style={{ fontSize: tv ? 17 : 13, fontWeight: 700, letterSpacing: '0.04em', padding: tv ? '6px 12px' : '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)' }}>{format}</span> : null}
+                    {plays > 0 ? <span data-testid="music-np-plays" style={{ fontSize: tv ? 19 : 15, color: TV.dim }}>{mt('playedTimes', { count: plays })}</span> : null}
+                  </div>
+                  <LyricBox track={t} platform={platform} onOpen={() => setMode('split')} />
+                </div>
+              </>
+            )}
+          </div>
+          <TimelineWithTimes track={t} platform={platform} />
 
-        <TimelineWithTimes track={t} platform={platform} />
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
-          {center}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>{lyricsBtn}{queueBtn}</div>
-        </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{sleepChip}{transitionChip}</div>
+            {center}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>{lyricsBtn}{queueBtn}</div>
+          </div>
+          </>
+        )}
       </div>
       {menu.node}
       {children}
@@ -388,7 +399,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
  * kolumn under. Har man bläddrat bort från det som spelas visas det albumets
  * namn, och verktygsraden byts mot Spela album / Visa album / Tillbaka.
  */
-function FlowStage({ track, queue, format, errorNote, timeline, center, tools, onOpenAlbum, onBrowse }: {
+function FlowStage({ track, queue, format, errorNote, timeline, center, tools, onOpenAlbum, onBrowse, tv }: {
+  /** TV: fast storlek, platt eller lutad rad, TV-skalans text och knappar. */
+  tv?: { tilt: boolean }
   /** Albumet i mitten när man bläddrat bort från det som spelas (null när man är tillbaka). */
   onBrowse?: (a: { sourceId: string; coverId?: string } | null) => void
   track: Track; queue: QueueState; format: string; errorNote: ReactNode; timeline: ReactNode; center: ReactNode; tools: ReactNode
@@ -402,25 +415,26 @@ function FlowStage({ track, queue, format, errorNote, timeline, center, tools, o
   useEffect(() => () => onBrowse?.(null), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pill = (testId: string, text: string, run: () => void, solid = false) => (
     <div {...station(run, undefined, { 'data-testid': testId })}
-      style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
+      style={{ minHeight: tv ? 56 : 40, boxSizing: 'border-box', padding: tv ? '0 26px' : '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tv ? 21 : 14, fontWeight: 600, whiteSpace: 'nowrap',
         background: solid ? TV.acc : TV.s10, color: solid ? TV.onAcc : TV.text }}>{text}</div>
   )
+  const playBrowsed = () => { void playFlowAlbum(a).then((ok) => { if (ok) flow.backToPlaying(); else showMusicToast(mt('playbackError')) }) }
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-      <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} />
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: tv ? 20 : 18 }}>
+      <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} tv={tv ? { size: 400, tilt: tv.tilt, onActivate: away && a.id ? playBrowsed : undefined } : undefined} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', maxWidth: '100%', marginTop: 8 }}>
-        <div data-testid="music-flow-title" style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
+        <div data-testid="music-flow-title" style={{ fontSize: tv ? 44 : 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <span data-testid="music-flow-sub" style={{ fontSize: 14, lineHeight: '20px', color: TV.muted }}>{flow.away ? a.artist : [track.artist, track.album].filter(Boolean).join(' — ')}</span>
-          {!flow.away && format ? <span data-testid="music-np-format" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 7px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+          <span data-testid="music-flow-sub" style={{ fontSize: tv ? 23 : 14, lineHeight: tv ? '30px' : '20px', color: TV.muted }}>{flow.away ? a.artist : [track.artist, track.album].filter(Boolean).join(' — ')}</span>
+          {!flow.away && format ? <span data-testid="music-np-format" style={{ fontSize: tv ? 17 : 10, fontWeight: 700, letterSpacing: '0.04em', padding: tv ? '5px 11px' : '3px 7px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
         </div>
         {errorNote}
       </div>
-      <div style={{ width: 480, maxWidth: '100%' }}>{timeline}</div>
+      <div style={{ width: tv ? 1000 : 480, maxWidth: '100%' }}>{timeline}</div>
       {center}
       {flow.away ? (
-        <div data-testid="music-flow-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
-          {a.id ? pill('music-flow-play', mt('playAlbum'), () => { void playFlowAlbum(a).then((ok) => { if (ok) flow.backToPlaying(); else showMusicToast(mt('playbackError')) }) }, true) : null}
+        <div data-testid="music-flow-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 10, marginTop: 4, flexWrap: 'wrap' }}>
+          {a.id ? pill('music-flow-play', mt('playAlbum'), playBrowsed, true) : null}
           {a.id && onOpenAlbum ? pill('music-flow-open', mt('viewAlbum'), () => onOpenAlbum({ id: a.id!, sourceId: a.sourceId, title: a.title, artist: a.artist })) : null}
           {pill('music-flow-back', mt('npBackToPlaying'), flow.backToPlaying)}
         </div>

@@ -94,7 +94,16 @@ export async function playFlowAlbum(a: FlowAlbum): Promise<boolean> {
 /** Så långt (px) ett svep eller en sidoscroll ska gå för att bläddra ett album. */
 export const FLOW_STEP_PX = 90
 
-export function CoverFlow({ list, index, onIndex }: { list: FlowAlbum[]; index: number; onIndex(i: number): void }) {
+export interface CoverFlowTv {
+  /** Mittomslagets sida i scenens designpixlar (TV:ns `vh` är inte skärmens, så storleken är fast). */
+  size: number
+  /** Lutade omslag (3D) eller platta bredvid varandra. */
+  tilt: boolean
+  /** OK på raden: spela albumet i mitten (när man bläddrat bort från det som spelas). */
+  onActivate?: () => void
+}
+
+export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; index: number; onIndex(i: number): void; /** TV: fjärrstyrd rad, se CoverFlowTv. */ tv?: CoverFlowTv }) {
   const { mt } = useMusicText()
   /*
     SVEP OCH SIDOSCROLL (Jerry 2026-12-15: "ska gå att sidoscrolla med touch").
@@ -148,24 +157,54 @@ export function CoverFlow({ list, index, onIndex }: { list: FlowAlbum[]; index: 
       position: "absolute" as const, left: "50%", top: "50%",
       width: side ? `calc(${CF} * 0.765)` : CF, height: side ? `calc(${CF} * 0.765)` : CF,
       marginLeft: side ? `calc(${CF} * -0.3825)` : `calc(${CF} / -2)`, marginTop: side ? `calc(${CF} * -0.3825)` : `calc(${CF} / -2)`,
-      transform: side ? `translateX(calc(${CF} * ${dir * side.x})) rotateY(${-dir * side.deg}deg)` : "none",
-      zIndex: side ? side.z : 5, filter: side ? `brightness(${side.light})` : "none",
-      transition: "transform 260ms ease, filter 260ms ease, width 260ms ease, height 260ms ease, margin 260ms ease",
+      // TV platt: omslagen står bredvid varandra (0,84 × sidan per steg), ingen 3D. TV dämpar med en mörk hinna i stället för filter (ett filter per omslag blir egna lager på en svag box).
+      transform: side ? (tv && !tv.tilt ? `translateX(calc(${CF} * ${dir * (0.5 + 0.3825 + 0.06 + (Math.abs(o) - 1) * 0.82)}))` : `translateX(calc(${CF} * ${dir * side.x})) rotateY(${-dir * side.deg}deg)`) : "none",
+      zIndex: side ? side.z : 5, filter: side && !tv ? `brightness(${side.light})` : "none",
+      transition: tv ? "transform 220ms ease" : "transform 260ms ease, filter 260ms ease, width 260ms ease, height 260ms ease, margin 260ms ease",
       borderRadius: side ? 12 : 14, cursor: side ? "pointer" : "default",
     }
     const cover = <Cover sourceId={a.sourceId} coverId={a.coverId} title={a.title} size={side ? 300 : 392} radius={side ? 12 : 14}
-      style={{ width: "100%", height: "100%", boxShadow: side ? "0 24px 60px rgba(0,0,0,0.55)" : "0 30px 80px rgba(0,0,0,0.65)" }} />
+      style={{ width: "100%", height: "100%", boxShadow: tv ? "none" : side ? "0 24px 60px rgba(0,0,0,0.55)" : "0 30px 80px rgba(0,0,0,0.65)" }} />
+    const dim = tv && side ? <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 12, background: `rgba(0,0,0,${(1 - side.light).toFixed(2)})`, pointerEvents: "none" }} /> : null
     slots.push(side
-      ? <div key={`${a.sourceId}:${a.id ?? a.title}`} {...station(() => onIndex(index + o), undefined, { "data-testid": `music-flow-side-${o}`, "aria-label": label })} style={box}>{cover}</div>
+      ? tv
+        // TV: sidornas omslag är inte egna stationer — hela raden är en station som fjärrens vänster/höger bläddrar i.
+        ? <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid={`music-flow-side-${o}`} aria-hidden="true" style={box}>{cover}{dim}</div>
+        : <div key={`${a.sourceId}:${a.id ?? a.title}`} {...station(() => onIndex(index + o), undefined, { "data-testid": `music-flow-side-${o}`, "aria-label": label })} style={box}>{cover}</div>
       : <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid="music-flow-centre" role="img" aria-label={label} style={box}>{cover}</div>)
   }
-  const arrow = (dir: -1 | 1) => (index + dir < 0 || index + dir >= list.length ? null : (
+  const arrow = (dir: -1 | 1) => (tv || index + dir < 0 || index + dir >= list.length ? null : (
     <div style={{ position: "absolute", [dir < 0 ? "left" : "right"]: 0, top: "50%", marginTop: -20, zIndex: 6 }}>
       <RoundButton testId={dir < 0 ? "music-flow-prev" : "music-flow-next"} label={mt(dir < 0 ? "flowPrev" : "flowNext")} size={40} onPress={() => onIndex(index + dir)} style={{ background: "rgba(0,0,0,0.6)", color: TV.text }}>
         {dir < 0 ? <Icons.ChevronLeft size={18} /> : <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
       </RoundButton>
     </div>
   ))
+  if (tv) {
+    /*
+      TV: EN station. Vänster/höger bläddrar; i ändarna släpps tangenten vidare
+      så fokus kan gå till menyn eller nästa station. OK spelar albumet i mitten.
+    */
+    const onKeyDown = (e: React.KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const next = index + (e.key === "ArrowRight" ? 1 : -1)
+        if (next < 0 || next >= list.length) return
+        e.preventDefault(); e.stopPropagation()
+        onIndex(next)
+      } else if ((e.key === "Enter" || e.key === " ") && tv.onActivate) {
+        e.preventDefault(); e.stopPropagation()
+        tv.onActivate()
+      }
+    }
+    const current = list[index]
+    return (
+      <div ref={rootRef} data-testid="music-flow" data-f="" tabIndex={0} role="listbox" aria-label={current ? `${mt("flowBrowse")}: ${current.title} – ${current.artist}` : mt("flowBrowse")} data-flow-tv={tv.tilt ? "tilt" : "flat"}
+        onKeyDown={onKeyDown} onKeyUp={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation() }}
+        style={{ ["--music-cf" as never]: `${tv.size}px`, position: "relative", width: "100%", height: tv.size + 16, borderRadius: 20, flexShrink: 0, overflow: "hidden", ...(tv.tilt ? { perspective: 1600 } : null) }}>
+        {slots}
+      </div>
+    )
+  }
   return (
     <div ref={rootRef} data-testid="music-flow" role="group" aria-label={mt("flowBrowse")}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag} onClickCapture={onClickCapture}

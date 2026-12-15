@@ -4,7 +4,7 @@ import { musicPlayer, usePlayerField, type Transition } from '../../player/engin
 import { TV, cardStyle, station } from '../../../../_shared/tv-kit/tv-ui'
 import { tvSize } from '../cover'
 import { Section } from '../music-home'
-import { FLOW_SOURCES, setFlowSource, useFlowSource, type FlowSource } from '../cover-flow-model'
+import { FLOW_SOURCES, TV_FLOWS, setFlowSource, setTvFlow, useFlowSource, useTvFlow, type FlowSource, type TvFlow } from '../cover-flow-model'
 import { ScrobbleSettings } from '../scrobble-settings'
 import { SectionPage, type SectionProps } from './section-shell'
 
@@ -20,6 +20,9 @@ export function AudioSection({ platform }: SectionProps) {
   const transition = usePlayerField((s) => s.transition)
   const phone = platform === 'phone'
   const flow = useFlowSource()
+  const tvFlow = useTvFlow()
+  const tv = platform === 'tv'
+  const TV_FLOW_LABEL: Record<TvFlow, MusicStringKey> = { flat: 'flowTvFlat', tilt: 'flowTvTilt', off: 'off' }
   return (
     <SectionPage id="audio" title={mt('navAudio')} platform={platform}>
       <Section title={mt('transition')} sub={mt('audioTransitionSub')} phone={phone} tv={platform === 'tv'}>
@@ -33,14 +36,27 @@ export function AudioSection({ platform }: SectionProps) {
           ))}
         </div>
       </Section>
-      {platform === 'desktop' ? (
-        <Section title={mt('audioFlow')} sub={mt('audioFlowSub')} phone={false}>
+      {platform !== 'phone' ? (
+        <Section title={mt('audioFlow')} sub={mt('audioFlowSub')} phone={false} tv={tv}>
           <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
             {FLOW_SOURCES.map((key) => (
               <div key={key} {...station(() => setFlowSource(key), undefined, { 'data-testid': `music-audio-flow-${key}`, role: 'radio', 'aria-checked': flow === key ? 'true' : 'false' })}
-                style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600,
+                style={{ minHeight: tv ? 56 : 40, boxSizing: 'border-box', padding: tv ? '0 20px' : '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tv ? 21 : 14, fontWeight: 600,
                   background: flow === key ? TV.accMix(32) : 'transparent', color: flow === key ? MUSIC_ACC_TEXT : TV.text }}>
                 {mt(FLOW_LABEL[key])}
+              </div>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+      {tv ? (
+        <Section title={mt('flowTvTitle')} sub={mt('flowTvSub')} phone={false} tv>
+          <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
+            {TV_FLOWS.map((key) => (
+              <div key={key} {...station(() => setTvFlow(key), undefined, { 'data-testid': `music-audio-flow-tv-${key}`, role: 'radio', 'aria-checked': tvFlow === key ? 'true' : 'false' })}
+                style={{ minHeight: 56, boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 21, fontWeight: 600,
+                  background: tvFlow === key ? TV.accMix(32) : 'transparent', color: tvFlow === key ? MUSIC_ACC_TEXT : TV.text }}>
+                {mt(TV_FLOW_LABEL[key])}
               </div>
             ))}
           </div>

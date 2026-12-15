@@ -132,3 +132,60 @@ describe("now playing cover flow (desktop)", () => {
     expect(getBrowseForTest()).toBeNull()
   })
 })
+
+describe("now playing cover flow (TV)", () => {
+  const openTv = async () => {
+    musicPlayer.play([track("1"), track("2")], 0, "Kvällsljus")
+    await flush()
+    const view = render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
+    await flush()
+    return view
+  }
+
+  it("the Cover mode is a flat cover flow by default: one remote station, no 3D, no filters", async () => {
+    await openTv()
+    const flow = screen.getByTestId("music-flow")
+    expect(flow.getAttribute("data-flow-tv")).toBe("flat")
+    expect(flow.hasAttribute("data-f")).toBe(true)
+    const side = screen.getByTestId("music-flow-side-1")
+    expect(side.hasAttribute("data-f")).toBe(false)
+    expect(side.style.transform).not.toContain("rotateY")
+    expect(side.style.filter).toBe("none")
+    expect(screen.queryByTestId("music-flow-next")).toBeNull()
+    expect(screen.getByTestId("music-flow-title").style.fontSize).toBe("44px")
+  })
+
+  it("the remote browses with left and right and OK plays the album in the middle; at the end the key is let through", async () => {
+    await openTv()
+    const flow = screen.getByTestId("music-flow")
+    fireEvent.keyDown(flow, { key: "ArrowRight" })
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Zenit")
+    expect(getPlayerSnapshot().queue.current?.id).toBe("1")
+    const passed = fireEvent.keyDown(flow, { key: "ArrowRight" })
+    expect(passed).toBe(true)
+    expect(screen.getByTestId("music-flow-play").style.minHeight).toBe("56px")
+    fireEvent.keyDown(flow, { key: "Enter" })
+    await flush()
+    expect(getPlayerSnapshot().queue.contextLabel).toBe("Album a2")
+  })
+
+  it("the setting turns it off (the old cover view) or tilts the covers", async () => {
+    const { setTvFlow } = await import("../cover-flow-model")
+    setTvFlow("off")
+    const view = await openTv()
+    expect(screen.queryByTestId("music-flow")).toBeNull()
+    expect(screen.getByTestId("music-np-mode-cover")).toBeTruthy()
+    view.unmount()
+    setTvFlow("tilt")
+    render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} />)
+    await flush()
+    expect(screen.getByTestId("music-flow").getAttribute("data-flow-tv")).toBe("tilt")
+    expect(screen.getByTestId("music-flow-side-1").style.transform).toContain("rotateY")
+  })
+
+  it("Split and Lyrics are untouched", async () => {
+    await openTv()
+    fireEvent.click(screen.getByTestId("music-np-mode-lyrics"))
+    expect(screen.queryByTestId("music-flow")).toBeNull()
+  })
+})

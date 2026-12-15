@@ -52,3 +52,16 @@ export function flowList(albums: FlowAlbum[], current: FlowAlbum): { list: FlowA
   if (at >= 0) return { list: list.map((a, i) => (i === at ? current : a)), index: at }
   return { list: [current, ...list], index: 0 }
 }
+
+/**
+ * COVERFLOW PÅ TV (Jerry 2026-12-15: "hade velat ha det, kanske som en
+ * setting"). Lutningen är riktig 3D på sju omslag och är inte uppmätt på en
+ * svag TV-box, så valet är användarens: av, platt (omslagen bredvid varandra,
+ * ingen 3D — förval) eller lutad som på skrivbordet.
+ */
+export type TvFlow = "off" | "flat" | "tilt"
+export const TV_FLOWS: TvFlow[] = ["flat", "tilt", "off"]
+const tvStore = jsonStore<TvFlow>("music_np_flow_tv_v1", "flat", (v): v is TvFlow => v === "off" || v === "flat" || v === "tilt")
+export const getTvFlow = tvStore.read
+export const setTvFlow = tvStore.write
+export const useTvFlow = tvStore.use
