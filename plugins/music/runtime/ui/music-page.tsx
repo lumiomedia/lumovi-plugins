@@ -229,6 +229,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {npOpen ? (
         <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
           onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}
+          onOpenAlbum={(a) => { closeNowPlaying(); openAlbum(a) }}
           onStartParty={() => { closeNowPlaying(); openParty() }}>
           {desktop || queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={desktop} /> : null}
         </NowPlaying>

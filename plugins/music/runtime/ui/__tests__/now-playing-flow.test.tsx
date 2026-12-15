@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { __resetScopedStorage } from "@/lib/plugin-sdk"
+import { saveSource, _setClientFactoryForTest } from "../../sources/source-store"
+import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest } from "../../player/engine"
+import { NowPlaying } from "../now-playing"
+import { setFlowSource } from "../cover-flow-model"
+import { AudioSection } from "../sections/audio-page"
+import { album, fakeClient, track } from "./fake-client"
+import { useFakeAudio } from "./player-fixture"
+
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+const albums = vi.fn(async () => [album("a0", { title: "Aurora" }), album("a1", { title: "Kvällsljus" }), album("a2", { title: "Zenit" })])
+
+beforeEach(async () => {
+  __resetScopedStorage()
+  saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+  _setClientFactoryForTest(() => fakeClient({ albums }))
+  useFakeAudio()
+})
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+const open = async (side: "closed" | "queue" | "lyrics", onOpenAlbum = vi.fn()) => {
+  musicPlayer.play([track("1"), track("2")], 0, "Kvällsljus")
+  await flush()
+  const view = render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} side={side} onSide={() => {}} onOpenAlbum={onOpenAlbum}><div data-testid="queue-stub" /></NowPlaying>)
+  await flush()
+  return { view, onOpenAlbum }
+}
+
+describe("now playing cover flow (desktop)", () => {
+  it("a closed panel shows the cover flow, with the song that plays under it", async () => {
+    await open("closed")
+    expect(screen.getByTestId("music-now-playing").getAttribute("data-np-view")).toBe("flow")
+    expect(screen.getByTestId("music-flow-centre").getAttribute("aria-label")).toBe("Kvällsljus – Lina Holm")
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Song 1")
+    expect(screen.getByTestId("music-np-toggle")).toBeTruthy()
+    expect(screen.getByTestId("music-np-tools")).toBeTruthy()
+  })
+
+  it("an open panel is the docked view as before, without cover flow", async () => {
+    await open("queue")
+    expect(screen.queryByTestId("music-flow")).toBeNull()
+    expect(screen.getByTestId("music-np-docked-left")).toBeTruthy()
+    expect(screen.getByTestId("queue-stub")).toBeTruthy()
+  })
+
+  it("the library is browsed in title order around the album that plays", async () => {
+    await open("closed")
+    expect(screen.getByTestId("music-flow-side--1").getAttribute("aria-label")).toBe("Aurora – Lina Holm")
+    expect(screen.getByTestId("music-flow-side-1").getAttribute("aria-label")).toBe("Zenit – Lina Holm")
+  })
+
+  it("browsing shows the other album and its actions, and never changes what plays", async () => {
+    await open("closed")
+    fireEvent.click(screen.getByTestId("music-flow-next"))
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Zenit")
+    expect(screen.getByTestId("music-flow-actions")).toBeTruthy()
+    expect(screen.queryByTestId("music-np-tools")).toBeNull()
+    expect(screen.queryByTestId("music-flow-next")).toBeNull()
+    expect(getPlayerSnapshot().queue.current?.id).toBe("1")
+    fireEvent.click(screen.getByTestId("music-flow-back"))
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Song 1")
+  })
+
+  it("Play album plays the browsed album and the row follows it", async () => {
+    await open("closed")
+    fireEvent.click(screen.getByTestId("music-flow-side-1"))
+    fireEvent.click(screen.getByTestId("music-flow-play"))
+    await flush()
+    expect(getPlayerSnapshot().queue.contextLabel).toBe("Album a2")
+    expect(screen.queryByTestId("music-flow-actions")).toBeNull()
+  })
+
+  it("View album hands the album to the page", async () => {
+    const { onOpenAlbum } = await open("closed")
+    fireEvent.click(screen.getByTestId("music-flow-side--1"))
+    fireEvent.click(screen.getByTestId("music-flow-open"))
+    expect(onOpenAlbum).toHaveBeenCalledWith({ id: "a0", sourceId: "src-1", title: "Aurora", artist: "Lina Holm" })
+  })
+
+  it("with the queue chosen the row holds the albums of the queue and the library is not asked", async () => {
+    albums.mockClear()
+    setFlowSource("queue")
+    musicPlayer.play([track("1"), track("2", { albumId: "b9", album: "Annat" })], 0, "Mix")
+    await flush()
+    render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} side="closed" onSide={() => {}}><div /></NowPlaying>)
+    await flush()
+    expect(screen.getByTestId("music-flow-side-1").getAttribute("aria-label")).toBe("Annat – Lina Holm")
+    expect(screen.queryByTestId("music-flow-side--1")).toBeNull()
+    expect(albums).not.toHaveBeenCalled()
+  })
+
+  it("the choice lives under Audio on the desktop only", async () => {
+    const view = render(<AudioSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    fireEvent.click(screen.getByTestId("music-audio-flow-recent"))
+    expect(screen.getByTestId("music-audio-flow-recent").getAttribute("aria-checked")).toBe("true")
+    view.unmount()
+    render(<AudioSection platform="phone" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    expect(screen.queryByTestId("music-audio-flow-recent")).toBeNull()
+  })
+})

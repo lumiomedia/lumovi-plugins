@@ -3,8 +3,11 @@ import { musicPlayer, usePlayerField, type Transition } from '../../player/engin
 import { TV, cardStyle, station } from '../../../../_shared/tv-kit/tv-ui'
 import { tvSize } from '../cover'
 import { Section } from '../music-home'
+import { FLOW_SOURCES, setFlowSource, useFlowSource, type FlowSource } from '../cover-flow-model'
 import { ScrobbleSettings } from '../scrobble-settings'
 import { SectionPage, type SectionProps } from './section-shell'
+
+const FLOW_LABEL: Record<FlowSource, MusicStringKey> = { library: 'flowLibrary', recent: 'flowRecent', queue: 'flowQueue' }
 
 const TRANSITIONS: Array<{ key: Transition; label: MusicStringKey }> = [
   { key: 'none', label: 'transNone' }, { key: 'crossfade', label: 'transCrossfade' }, { key: 'smart', label: 'transSmart' }, { key: 'gapless', label: 'transGapless' },
@@ -15,6 +18,7 @@ export function AudioSection({ platform }: SectionProps) {
   const { mt } = useMusicText()
   const transition = usePlayerField((s) => s.transition)
   const phone = platform === 'phone'
+  const flow = useFlowSource()
   return (
     <SectionPage id="audio" title={mt('navAudio')} platform={platform}>
       <Section title={mt('transition')} sub={mt('audioTransitionSub')} phone={phone} tv={platform === 'tv'}>
@@ -28,6 +32,19 @@ export function AudioSection({ platform }: SectionProps) {
           ))}
         </div>
       </Section>
+      {platform === 'desktop' ? (
+        <Section title={mt('audioFlow')} sub={mt('audioFlowSub')} phone={false}>
+          <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
+            {FLOW_SOURCES.map((key) => (
+              <div key={key} {...station(() => setFlowSource(key), undefined, { 'data-testid': `music-audio-flow-${key}`, role: 'radio', 'aria-checked': flow === key ? 'true' : 'false' })}
+                style={{ minHeight: 44, boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 16, fontWeight: 600,
+                  background: flow === key ? TV.accMix(32) : 'transparent', color: flow === key ? TV.accText : TV.text }}>
+                {mt(FLOW_LABEL[key])}
+              </div>
+            ))}
+          </div>
+        </Section>
+      ) : null}
       <ScrobbleSettings platform={platform} />
     </SectionPage>
   )

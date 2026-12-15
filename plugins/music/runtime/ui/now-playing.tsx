@@ -15,6 +15,9 @@ import { LyricsView } from './lyrics-view'
 import { useLyricWindow, useTrackLyrics } from './lyrics-card'
 import { ChipButton, HeartIcon, RoundButton, checked, formatLabel, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
+import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
+import type { FlowAlbum } from './cover-flow-model'
+import type { QueueState } from '../player/queue'
 
 /** Läget i Spelas nu följer med mellan låtar och omstarter. */
 const MODE_KEY = 'music_np_mode_v1'
@@ -53,13 +56,15 @@ export interface NowPlayingProps {
   /** Lager för valmenyer och ark (sömntimer, övergång, "…"). */
   pushLayer?: (close: () => void) => () => void
   onGoToAlbum?: (t: Track) => void
+  /** Coverflow: öppna ett album man bläddrat fram. */
+  onOpenAlbum?: (a: { id: string; sourceId: string; title: string; artist: string }) => void
   onStartParty?: () => void
 }
 
 const NO_LAYER = () => () => {}
 
 /** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
-export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onStartParty }: NowPlayingProps) {
+export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onOpenAlbum, onStartParty }: NowPlayingProps) {
   const { mt, lang } = useMusicText()
   const fill = usePageFill()
   useFavorites()
@@ -220,6 +225,30 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       </div>
     )
     const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={44} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={22} /></RoundButton>
+    const tools = (
+      <div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 }}>
+        {heartBtn(44)}
+        <SleepTool onPress={openSleep} icon={moonIcon} />
+        <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
+          text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
+        <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={20} /></ToolButton>
+      </div>
+    )
+    /*
+      PANELEN STÄNGD = COVERFLOW (Jerry 2026-12-15). Öppnar man Texter eller
+      Kö går vyn tillbaka till den dockade, som den var.
+    */
+    if (sideClosed) {
+      return (
+        <div ref={rootRef} data-testid="music-now-playing" data-np-view="flow" data-beside-rail={fill ? '1' : undefined} data-panel-root=""
+          style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '28px 44px 32px', boxSizing: 'border-box' }}>
+          {backdrop}
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>{backBtn}{tabs}</div>
+          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} timeline={<TimelineWithTimes track={t} platform={platform} />} center={center} tools={tools} onOpenAlbum={onOpenAlbum} />
+          {menu.node}
+        </div>
+      )
+    }
     return (
       <div ref={rootRef} data-testid="music-now-playing" data-beside-rail={fill ? '1' : undefined} data-panel-root=""
         style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', display: 'flex' }}>
@@ -241,21 +270,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
               </div>
               <TimelineWithTimes track={t} platform={platform} />
               {center}
-              <div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 }}>
-                {heartBtn(44)}
-                <SleepTool onPress={openSleep} icon={moonIcon} />
-                <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
-                  text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
-                <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={20} /></ToolButton>
-              </div>
+              {tools}
             </div>
           </div>
         </div>
-        {sideClosed ? (
-          // Stängd (Jerry 2026-12-14: "sidobaren borde gå att stänga"): flikarna
-          // står kvar uppe till höger och öppnar panelen igen.
-          <div style={{ position: 'absolute', top: 28, right: 24, zIndex: 2 }}>{tabs}</div>
-        ) : (
         <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(520px, 42%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '28px 18px 0 10px' }}>
             <RoundButton testId="music-np-side-close" label={mt('npHideSide')} size={36} onPress={() => onSide?.('closed')} style={{ background: 'transparent' }}><svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg></RoundButton>
@@ -265,7 +283,6 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             {sideTab === 'queue' ? children : <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '16px 24px 24px' }}><LyricsView track={t} platform={platform} /></div>}
           </div>
         </div>
-        )}
         {menu.node}
       </div>
     )
@@ -347,6 +364,47 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       </div>
       {menu.node}
       {children}
+    </div>
+  )
+}
+
+/**
+ * Coverflow-läget: omslagen, sedan titel, tidslinje och knappar i en smal
+ * kolumn under. Har man bläddrat bort från det som spelas visas det albumets
+ * namn, och verktygsraden byts mot Spela album / Visa album / Tillbaka.
+ */
+function FlowStage({ track, queue, format, errorNote, timeline, center, tools, onOpenAlbum }: {
+  track: Track; queue: QueueState; format: string; errorNote: ReactNode; timeline: ReactNode; center: ReactNode; tools: ReactNode
+  onOpenAlbum?: (a: { id: string; sourceId: string; title: string; artist: string }) => void
+}) {
+  const { mt } = useMusicText()
+  const flow = useCoverFlow(track, queue)
+  const a: FlowAlbum = flow.album
+  const pill = (testId: string, text: string, run: () => void, solid = false) => (
+    <div {...station(run, undefined, { 'data-testid': testId })}
+      style={{ minHeight: 44, boxSizing: 'border-box', padding: '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
+        background: solid ? TV.acc : TV.s10, color: solid ? TV.onAcc : TV.text }}>{text}</div>
+  )
+  return (
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+      <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', maxWidth: '100%', marginTop: 8 }}>
+        <div data-testid="music-flow-title" style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <span data-testid="music-flow-sub" style={{ fontSize: 16, lineHeight: '22px', color: TV.muted }}>{flow.away ? a.artist : [track.artist, track.album].filter(Boolean).join(' — ')}</span>
+          {!flow.away && format ? <span data-testid="music-np-format" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 7px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+        </div>
+        {errorNote}
+      </div>
+      <div style={{ width: 560, maxWidth: '100%' }}>{timeline}</div>
+      {center}
+      {flow.away ? (
+        <div data-testid="music-flow-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
+          {a.id ? pill('music-flow-play', mt('playAlbum'), () => { void playFlowAlbum(a).then((ok) => { if (ok) flow.backToPlaying(); else showMusicToast(mt('playbackError')) }) }, true) : null}
+          {a.id && onOpenAlbum ? pill('music-flow-open', mt('viewAlbum'), () => onOpenAlbum({ id: a.id!, sourceId: a.sourceId, title: a.title, artist: a.artist })) : null}
+          {pill('music-flow-back', mt('npBackToPlaying'), flow.backToPlaying)}
+        </div>
+      ) : tools}
     </div>
   )
 }
