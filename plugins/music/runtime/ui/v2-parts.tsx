@@ -1,3 +1,4 @@
+import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { TV, station } from '../../../_shared/tv-kit/tv-ui'
@@ -43,7 +44,7 @@ export function RoundButton({ children, onPress, label, testId, size, active = f
   return (
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label, ...(init ? { 'data-init': '' } : {}) })}
       style={{ width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, position: 'relative',
-        background: solid ? '#fff' : active ? TV.accMix(32) : TV.s10, color: solid ? '#000' : active ? TV.accText : TV.text, ...style }}>
+        background: solid ? '#fff' : active ? TV.accMix(32) : TV.s10, color: solid ? '#000' : active ? MUSIC_ACC_TEXT : TV.text, ...style }}>
       {children}
     </div>
   )
@@ -60,7 +61,7 @@ export function ChipButton({ icon, label, onPress, testId, active = false, platf
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label })}
       style={{ minHeight: tv ? 56 : phone ? 44 : 40, boxSizing: 'border-box', padding: tv ? '8px 22px' : phone ? '8px 10px' : '6px 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 6 : 8, cursor: 'pointer',
         ...(phone && grow ? { flex: '1 1 0px', minWidth: 0 } : {}),
-        background: active ? TV.accMix(32) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tv ? 21 : phone ? 15 : 14, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>
+        background: active ? TV.accMix(32) : TV.s10, color: active ? MUSIC_ACC_TEXT : TV.text, fontSize: tv ? 21 : phone ? 15 : 14, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>
       {icon}
       {phone ? <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span> : label}
     </div>

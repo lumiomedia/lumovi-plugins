@@ -1,3 +1,4 @@
+import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
@@ -523,7 +524,7 @@ function ToolButton({ testId, label, active = false, text, onPress, children }: 
   return (
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label, title: label })}
       style={{ minWidth: 40, height: 40, boxSizing: 'border-box', padding: text ? '0 14px' : 0, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
-        fontSize: 13, fontWeight: 600, color: active ? TV.accText : TV.text, background: active ? TV.accMix(32) : TV.s10 }}>
+        fontSize: 13, fontWeight: 600, color: active ? MUSIC_ACC_TEXT : TV.text, background: active ? TV.accMix(32) : TV.s10 }}>
       {children}{text ? <span style={{ whiteSpace: 'nowrap' }}>{text}</span> : null}
     </div>
   )

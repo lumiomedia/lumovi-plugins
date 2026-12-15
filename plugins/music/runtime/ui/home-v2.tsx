@@ -1,3 +1,4 @@
+import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvMode } from '@/lib/plugin-sdk'
@@ -163,7 +164,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
 }
 
 function Eyebrow({ children, platform }: { children: ReactNode; platform: Platform }) {
-  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.accText, textTransform: 'uppercase' }}>{children}</div>
+  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: MUSIC_ACC_TEXT, textTransform: 'uppercase' }}>{children}</div>
 }
 
 function Pill({ children, onPress, variant, testId, platform, small = false }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Skrivbordets mindre knapp (40 px, text 14). */ small?: boolean }) {
@@ -292,7 +293,7 @@ function QuickTile({ id, icon, title, sub, run, platform }: { id: string; icon: 
   const box = phone ? 40 : tv ? 60 : 54
   return (
     <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': `music-quick-${id}` })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? 10 : tv ? 18 : 16, cursor: 'pointer', minWidth: 0 }}>
-      <div style={{ width: box, height: box, borderRadius: phone ? 10 : 14, background: TV.accMix(18), color: '#ffb59a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div style={{ width: box, height: box, borderRadius: phone ? 10 : 14, background: TV.accMix(18), color: MUSIC_ACC_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <svg width={box * 0.48} height={box * 0.48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
       </div>
       <div style={{ minWidth: 0 }}>

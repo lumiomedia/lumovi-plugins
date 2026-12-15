@@ -1,3 +1,4 @@
+import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
@@ -363,7 +364,7 @@ function DownloadButton({ tracks, collection, platform }: { tracks: Track[]; col
   const pill = (testId: string, onPress: () => void, children: ReactNode, done = false) => (
     <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': mt('download') })}
       style={{ minHeight: platform === 'phone' ? 44 : tv ? 64 : 40, padding: tv ? '0 24px' : '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tvSize(platform, 14, 14, 21), fontWeight: 600,
-        background: done ? TV.accMix(25) : TV.s10, color: done ? TV.accText : TV.text, border: `1px solid ${TV.lineCard}`, flexShrink: 0 }}>
+        background: done ? TV.accMix(25) : TV.s10, color: done ? MUSIC_ACC_TEXT : TV.text, border: `1px solid ${TV.lineCard}`, flexShrink: 0 }}>
       {children}
     </div>
   )

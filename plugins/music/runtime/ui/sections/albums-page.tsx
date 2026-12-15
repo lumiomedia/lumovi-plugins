@@ -110,7 +110,8 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
   const decadeText = (d: number) => mt('decadeLabel', { decade: d })
   const active = filtered || sort !== 'title'
   const reset = () => { setQuery(''); setGenre(null); setDecade(null); setSort('title') }
-  const sub = [filtered ? mt('albumsShowing', { count: shown.length }) : mt('albumsShowingAll'), genre, decade !== null ? decadeText(decade) : null, mt(SORT_LABEL[sort])].filter(Boolean).join(' · ')
+  // Underraden syns bara när något är valt: annars står rubriken ensam, tätt över filterraden.
+  const sub = active ? [filtered ? mt('albumsShowing', { count: shown.length }) : mt('albumsShowingAll'), genre, decade !== null ? decadeText(decade) : null, mt(SORT_LABEL[sort])].filter(Boolean).join(' · ') : undefined
 
   const openGenre = (el: HTMLElement | null) => {
     setWantAll(true)
@@ -137,22 +138,26 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
       value={query}
       placeholder={mt('filterAlbums')}
       onChange={(e) => setQuery(e.target.value)}
-      style={{ flex: phone ? '1 1 100%' : '0 1 300px', minWidth: phone ? 0 : 200, height: phone ? 44 : 36, boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: phone ? '0 20px' : '0 16px', fontSize: phone ? 15 : 13, fontFamily: 'inherit', marginLeft: phone ? 0 : 'auto' }}
+      style={{ flex: phone ? '1 1 100%' : '0 1 260px', minWidth: phone ? 0 : 180, height: phone ? 44 : 32, boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: phone ? '0 20px' : '0 14px', fontSize: phone ? 15 : 13, fontFamily: 'inherit' }}
     />
   )
   return (
-    <SectionPage id="albums" title={mt('navAlbums')} sub={sub} platform={platform} actions={search}>
-      <div data-testid="music-albums-filters" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: phone ? 18 : tv ? 40 : 36, rowGap: 4, marginTop: phone ? -6 : -8 }}>
+    <SectionPage id="albums" title={mt('navAlbums')} sub={sub} platform={platform} actions={phone ? search : undefined}>
+      <div data-testid="music-albums-filters" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: phone ? 18 : tv ? 40 : 32, rowGap: 4, marginTop: phone ? -6 : tv ? -8 : -12, marginBottom: tv || phone ? 0 : -6 }}>
         <FilterTab platform={platform} testId="music-albums-genre" label={mt('filterGenre')} value={genre} onPress={openGenre} />
         <FilterTab platform={platform} testId="music-albums-year" label={mt('filterYear')} value={decade !== null ? decadeText(decade) : null} onPress={openDecade} />
         <FilterTab platform={platform} testId="music-albums-sort" label={mt('sortBy')} value={sort === 'title' ? null : mt(SORT_LABEL[sort])} onPress={openSort} />
         {platform === 'desktop' ? <FilterTab platform={platform} testId="music-albums-columns" label={mt('filterPerRow')} value={columns ? String(columns) : null} onPress={openColumns} /> : null}
-        {active ? (
-          <div {...station(reset, undefined, { 'data-testid': 'music-albums-reset' })} style={{ ...tabStyle(platform), marginLeft: 'auto', color: 'rgba(203,213,225,0.7)' }}>
-            {mt('filterReset')}
-            <svg width={tv ? 16 : 12} height={tv ? 16 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </div>
-        ) : null}
+        {/* Till höger på samma rad: Återställ och fritextfältet (Jerry 2026-12-15). */}
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
+          {active ? (
+            <div {...station(reset, undefined, { 'data-testid': 'music-albums-reset' })} style={{ ...tabStyle(platform), color: 'rgba(203,213,225,0.7)' }}>
+              {mt('filterReset')}
+              <svg width={tv ? 16 : 12} height={tv ? 16 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </div>
+          ) : null}
+          {phone ? null : search}
+        </div>
       </div>
       {list.missing.length ? <MissingNote labels={list.missing} platform={platform} /> : null}
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-albums-loading" text={mt('loading')} platform={platform} /> : null}

@@ -1,3 +1,4 @@
+import { MUSIC_ACC_TEXT } from '../accent'
 import { useMusicText, type MusicStringKey } from '../../music-strings'
 import { musicPlayer, usePlayerField, type Transition } from '../../player/engine'
 import { TV, cardStyle, station } from '../../../../_shared/tv-kit/tv-ui'
@@ -26,7 +27,7 @@ export function AudioSection({ platform }: SectionProps) {
           {TRANSITIONS.map((t, i) => (
             <div key={t.key} {...station(() => musicPlayer.setTransition(t.key), undefined, { 'data-testid': `music-audio-transition-${t.key}`, role: 'radio', 'aria-checked': transition === t.key ? 'true' : 'false', ...(i === 0 ? { 'data-init': '' } : {}) })}
               style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: platform === 'desktop' ? '0 18px' : '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
-                background: transition === t.key ? TV.accMix(32) : 'transparent', color: transition === t.key ? TV.accText : TV.text }}>
+                background: transition === t.key ? TV.accMix(32) : 'transparent', color: transition === t.key ? MUSIC_ACC_TEXT : TV.text }}>
               {mt(t.label)}
             </div>
           ))}
@@ -38,7 +39,7 @@ export function AudioSection({ platform }: SectionProps) {
             {FLOW_SOURCES.map((key) => (
               <div key={key} {...station(() => setFlowSource(key), undefined, { 'data-testid': `music-audio-flow-${key}`, role: 'radio', 'aria-checked': flow === key ? 'true' : 'false' })}
                 style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600,
-                  background: flow === key ? TV.accMix(32) : 'transparent', color: flow === key ? TV.accText : TV.text }}>
+                  background: flow === key ? TV.accMix(32) : 'transparent', color: flow === key ? MUSIC_ACC_TEXT : TV.text }}>
                 {mt(FLOW_LABEL[key])}
               </div>
             ))}
