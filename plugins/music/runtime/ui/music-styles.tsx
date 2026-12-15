@@ -9,6 +9,20 @@ export function MusicStyles() {
 [data-music-eq] span:nth-child(2) { animation-delay: 0.2s }
 [data-music-eq] span:nth-child(3) { animation-delay: 0.4s }
 [data-music-eq][data-paused] span { animation-play-state: paused }
+[data-music-show-all] { transition: color 150ms ease; }
+@media (hover: hover) { [data-music-show-all]:hover { color: #fff !important; } }
+/* Radkortet har ingen hover-platta bakom texten: bilden lyfter och blänker i stället. */
+[data-live-tv-tv-root] [data-music-card][data-f]:hover { background-image: none !important; }
+/* Mixkorten är platta färgytor: hover ljusar dem inte med en platta. */
+[data-live-tv-tv-root] [data-music-mix-flat][data-f]:hover { background-image: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)) !important; }
+/* Radkortet lyfter och bilden zoomar vid hover, som appens radkort (hover:-translate-y-1, group-hover:scale-[1.04]). */
+[data-music-card] { transition: transform 300ms ease; }
+[data-music-card] [data-music-card-art] img { transition: transform 500ms ease; }
+@media (hover: hover) {
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card]:hover { transform: translateY(-4px); }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card]:hover [data-music-card-art] img { transform: scale(1.04); }
+}
+:root[data-reduce-motion='1'] [data-music-card], :root[data-reduce-motion='1'] [data-music-card] img { transition: none; transform: none !important; }
 @media (prefers-reduced-motion: reduce) { [data-music-eq] span { animation: none; transform: scaleY(0.7) } }
 `}</style>
   )

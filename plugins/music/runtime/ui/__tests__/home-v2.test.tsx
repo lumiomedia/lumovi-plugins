@@ -49,7 +49,7 @@ describe('music home v2', () => {
     _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))
     await toggleFavoriteTrack(track('7'))
     render(<MusicHome platform="desktop" {...nav()} />)
-    await waitFor(() => expect(screen.getByTestId('music-quick-favorites').textContent).toContain('1 song'))
+    await waitFor(() => expect(screen.getByTestId('music-quick-favorites').textContent).toBe("Favourites"))
     fireEvent.click(screen.getByTestId('music-quick-favorites'))
     expect(getPlayerSnapshot().queue.current?.id).toBe('7')
     await waitFor(() => expect(screen.getByTestId('music-mix-discover')).toBeTruthy())

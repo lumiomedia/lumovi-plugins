@@ -8,6 +8,7 @@ import { ChipButton, checked, useChoiceMenu } from './v2-parts'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
+import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
@@ -115,7 +116,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   }, [debounced, activeKey])
 
   const phone = platform === 'phone'
-  const coverSize = tvSize(platform, 140, 216, 240)
+  const coverSize = tvSize(platform, 140, 196, 240)
   const titleSize = phone ? 21 : 34
 
   if (sources.length === 0) {
@@ -128,25 +129,31 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   }
 
   const data = home.data ?? cachedHome
+  const bare = framed && platform === 'desktop'
+  const featured = data ? featuredAlbums(data.albums, poolTracks) : []
+  const partyChip = bare && openParty ? <ChipButton platform={platform} grow={false} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null
   const offlineKeys = new Set(listOfflineCollections().map(({ collection: c }) => `${c.kind}:${c.sourceId}:${c.id}`))
   const failed = home.error ?? data?.failed ?? null
 
   return (
     <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
-      <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
-        {framed ? null : <input
-          data-testid="music-search"
-          data-f=""
-          {...searchGate}
-          type="search"
-          value={query}
-          placeholder={mt('search')}
-          onChange={(e) => setQuery(e.target.value)}
-          style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
-        />}
-        {framed ? null : <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />}
-        {openParty ? <ChipButton platform={platform} grow={!framed} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
-      </HomeTop>
+      {/* Skrivbordet med egen meny: ingen rubrikrad (Jerry 2026-12-15) — Festläge står i det utvalda albumets vänstra hörn. */}
+      {bare ? null : (
+        <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
+          {framed ? null : <input
+            data-testid="music-search"
+            data-f=""
+            {...searchGate}
+            type="search"
+            value={query}
+            placeholder={mt('search')}
+            onChange={(e) => setQuery(e.target.value)}
+            style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
+          />}
+          {framed ? null : <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />}
+          {openParty ? <ChipButton platform={platform} grow={!framed} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
+        </HomeTop>
+      )}
 
       {debounced ? (
         results.data?.failed ? (
@@ -162,7 +169,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
         <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
       ) : (
         <>
-          {data ? <FeaturedAlbum albums={featuredAlbums(data.albums, poolTracks)} platform={platform} openAlbum={openAlbum} /> : null}
+          {data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} corner={partyChip} /> : partyChip ? <div>{partyChip}</div> : null}
           <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} />
           {recent.length > 0 ? (
             <Section title={mt('continueListening')} phone={phone} tv={platform === 'tv'}>
@@ -179,7 +186,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             </Section>
           ) : null}
           {data && data.albums.length > 0 ? (
-            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'}>
+            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('albums') : undefined}>
               <ScrollRow phone={phone}>
                 {data.albums.map((a, i) => (
                   <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />
@@ -188,7 +195,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             </Section>
           ) : null}
           {data && data.playlists.length + localPlaylists.length > 0 ? (
-            <Section title={mt('yourPlaylists')} phone={phone} tv={platform === 'tv'}>
+            <Section title={mt('yourPlaylists')} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('playlists') : undefined}>
               <ScrollRow phone={phone}>
                 {[...localPlaylists.map(asPlaylist), ...data.playlists].map((p, i) => (
                   <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0 && recent.length === 0 && data.albums.length === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={coverSize} onPress={() => openPlaylist(p)}
@@ -276,12 +283,26 @@ export function PillButton({ children, onPress, accent = false, testId, init = f
   )
 }
 
-export function Section({ title, sub, phone, tv = false, children }: { title: string; sub?: string; phone: boolean; tv?: boolean; children: ReactNode }) {
+/**
+ * En rad på sidan. Skrivbordet följer appens hemrader (home-rows.tsx): rubrik
+ * 20 px / 600, 12 px luft under, och "Visa alla" till höger (14 px, dämpad,
+ * liten pil). TV och telefon har sina egna mått.
+ */
+export function Section({ title, sub, phone, tv = false, onShowAll, children }: { title: string; sub?: string; phone: boolean; tv?: boolean; onShowAll?: () => void; children: ReactNode }) {
+  const { mt } = useMusicText()
+  const desktop = !phone && !tv
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14 }}>
-      <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 2 } : { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: phone ? 18 : 26, fontWeight: 600 }}>{title}</h2>
-        {sub ? <span style={{ fontSize: phone ? 13 : tv ? 19 : 17, color: TV.faint }}>{sub}</span> : null}
+    <section style={{ display: 'flex', flexDirection: 'column', gap: phone ? 10 : desktop ? 12 : 14 }}>
+      <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 2 } : { display: 'flex', alignItems: desktop ? 'flex-end' : 'baseline', flexWrap: desktop ? 'nowrap' : 'wrap', gap: 12 }}>
+        <h2 data-home-row-title="" style={{ margin: 0, fontSize: phone ? 18 : desktop ? 20 : 26, fontWeight: 600, color: desktop ? '#fff' : undefined, ...(desktop ? { lineHeight: 1.4 } : null) }}>{title}</h2>
+        {sub ? <span style={{ fontSize: phone ? 13 : tv ? 19 : 14, color: desktop ? 'rgb(148,163,184)' : TV.faint, ...(desktop ? { paddingBottom: 3, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : null) }}>{sub}</span> : null}
+        {onShowAll && !phone ? (
+          <div {...station(onShowAll, undefined, { 'data-testid': 'music-show-all', 'data-music-show-all': '' })}
+            style={{ marginLeft: 'auto', flexShrink: 0, height: tv ? 56 : 40, padding: '0 16px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: tv ? 21 : 14, fontWeight: 400, color: 'rgb(203,213,225)' }}>
+            {mt('showAll')}
+            <svg width={tv ? 16 : 12} height={tv ? 16 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+          </div>
+        ) : null}
       </div>
       {children}
     </section>
@@ -294,21 +315,43 @@ export function ScrollRow({ phone, children }: { phone: boolean; children: React
   // (Mi Box 2026-12-13: ramen syntes bara till höger och nertill). Luften
   // runt om ger ramen plats; den negativa marginalen håller raden i linje.
   if (phone) return <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'none' }}>{children}</div>
-  return <div data-music-row="" style={{ display: 'flex', gap: tv ? 20 : 18, overflowX: 'auto', padding: 10, margin: -10, scrollbarWidth: 'none' }}>{children}</div>
+  return <div data-music-row="" style={{ display: 'flex', gap: tv ? 20 : 12, overflowX: 'auto', padding: 10, margin: -10, scrollbarWidth: 'none' }}>{children}</div>
 }
 
+/**
+ * RADKORTET SOM APPENS HEMRADER (Jerry 2026-12-15: "symbios", "glare som
+ * standard precis som home rows"). Klassnamnen är appens egna (index.css är
+ * global, så reglerna når pluginets element): `group` + `vhs-box` +
+ * `poster-card-radius` ger blänket vid hover/fokus och VHS-fodralet, styrda av
+ * samma inställningar som resten av appen (Tema & skala). Texten under bilden
+ * följer row-card.tsx: en spärrad versalrad, sedan titeln.
+ */
 export function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string }) {
   // TV: Live TV:s radtext (23) och mindre text (19).
   const tv = useTvMode()
+  const small = size <= 160
   return (
-    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} style={{ width: size, flexShrink: 0, cursor: 'pointer', borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ position: 'relative' }}>
-        <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} style={{ boxShadow: '0 14px 32px rgba(0,0,0,0.4)' }} />
-        {tag ? <span style={{ position: 'absolute', top: 8, left: 8, fontSize: tv ? 15 : 11, fontWeight: 700, letterSpacing: '0.1em', padding: '3px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.6)', color: TV.text }}>{tag}</span> : null}
+    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" style={{ width: size, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
+      <div className="vhs-box">
+        <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
+        <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
+          <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} radius={0} />
+          {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
+        </div>
       </div>
-      {/* Titeln radbryts och klipps aldrig (synläget). */}
-      <div style={{ fontSize: tv ? 23 : size > 160 ? 19 : 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
-      {sub ? <div style={{ fontSize: tv ? 19 : size > 160 ? 15 : 13, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
+      {/* TV: Live TV:s godkända TV-skala (titel 23, mindre text 19), titeln först. */}
+      {tv ? (
+        <div data-card-caption="" style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
+          {sub ? <div style={{ fontSize: 19, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
+        </div>
+      ) : (
+        <div data-card-caption="" style={{ padding: small ? '8px 2px 0' : '10px 10px 0' }}>
+          {sub ? <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
+          {/* Titeln radbryts och klipps aldrig (synläget). */}
+          <div style={{ marginTop: 2, fontSize: small ? 12.8 : 13.5, fontWeight: 600, lineHeight: 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
+        </div>
+      )}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { __resetScopedStorage, __setLangForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { SourceError } from '../../model'
+import { _resetMusicNavForTest, getMusicNav } from '../music-nav'
 import { MusicHome, _resetHomeCacheForTest } from '../music-home'
 import { fakeClient, track } from './fake-client'
 import { rememberPlayed } from '../recent'
@@ -41,7 +42,7 @@ describe('MusicHome', () => {
     _setClientFactoryForTest(() => fakeClient())
     const n = nav()
     render(<MusicHome platform="tv" {...n} />)
-    await waitFor(() => expect(screen.getByText('Album a2')).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText('Album a2').length).toBeGreaterThan(0))
     expect(screen.getByText('Recently added')).toBeTruthy()
     expect(screen.getByText('Your playlists')).toBeTruthy()
     fireEvent.click(screen.getByTestId('music-album-a1'))
@@ -106,7 +107,7 @@ describe('MusicHome', () => {
     render(<MusicHome platform="desktop" {...nav()} />)
     fireEvent.change(screen.getByTestId('music-search'), { target: { value: 'hamn' } })
     await vi.advanceTimersByTimeAsync(350)
-    await waitFor(() => expect(screen.getByText('Hamnljus')).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText('Hamnljus').length).toBeGreaterThan(0))
     expect(search).toHaveBeenCalledWith('hamn', expect.any(Number))
     vi.useRealTimers()
   })
@@ -182,5 +183,33 @@ describe('home details', () => {
     render(<MusicHome platform="tv" {...nav()} />)
     const p = await screen.findByTestId('music-playlist-p1')
     expect(p.hasAttribute('data-init')).toBe(true)
+  })
+
+  it('row cards carry the app card classes, so the glare and the VHS case follow the app settings', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    const n = nav()
+    render(<MusicHome platform="desktop" {...n} />)
+    const card = await screen.findByTestId('music-album-a1')
+    expect(card.className).toBe('group')
+    const box = card.firstElementChild as HTMLElement
+    expect(box.className).toBe('vhs-box')
+    expect(box.querySelector('.vhs-spine > span')?.textContent).toBe('Album a1')
+    expect(box.querySelector('.poster-card-radius img')).toBeTruthy()
+    // Skrivbordet: versalraden först, sedan titeln — som appens radkort.
+    const caption = card.querySelector('[data-card-caption]')!
+    expect((caption.children[0] as HTMLElement).style.textTransform).toBe('uppercase')
+    expect(caption.children[1]!.textContent).toBe('Album a1')
+  })
+
+  it('with the menu around the page, a row has Show all that goes to its section', async () => {
+    saveSource({ ...SRC, id: 'src-1' })
+    _setClientFactoryForTest(() => fakeClient())
+    const n = nav()
+    render(<MusicHome platform="desktop" framed {...n} />)
+    await screen.findByTestId('music-album-a1')
+    fireEvent.click(screen.getAllByTestId('music-show-all')[0]!)
+    expect(getMusicNav().section).toBe('albums')
+    _resetMusicNavForTest()
   })
 })
