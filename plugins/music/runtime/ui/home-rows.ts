@@ -1,0 +1,99 @@
+import type { Album } from '../model'
+import { seededShuffle } from '../library/mixes'
+import { jsonStore } from '../library/store-util'
+import { topAlbums } from '../library/stats'
+import type { MusicStringKey } from '../music-strings'
+
+/**
+ * STARTSIDANS RADER (Jerry 2026-12-15: "massa olika homerows … och styra vad
+ * man vill se i settings"). Varje rad har ett id; ordningen och vilka som är
+ * dolda sparas per profil. En rad utan innehåll (inga spelningar, för få
+ * album i en genre) ritas inte, även om den är påslagen.
+ */
+export const HOME_ROWS = ['featured', 'quick', 'continue', 'mixes', 'recent', 'playlists', 'random', 'mostPlayed', 'genres', 'decades', 'moods'] as const
+export type HomeRowId = (typeof HOME_ROWS)[number]
+
+export const HOME_ROW_LABEL: Record<HomeRowId, MusicStringKey> = {
+  featured: 'homeRowFeatured', quick: 'homeRowQuick', continue: 'continueListening', mixes: 'mixesForYou', recent: 'recentlyAdded', playlists: 'yourPlaylists',
+  random: 'homeRowRandom', mostPlayed: 'statsTopAlbums', genres: 'homeRowGenres', decades: 'homeRowDecades', moods: 'findMood',
+}
+
+export interface HomeLayout { order: HomeRowId[]; hidden: HomeRowId[] }
+const DEFAULT: HomeLayout = { order: [...HOME_ROWS], hidden: [] }
+const isRow = (v: unknown): v is HomeRowId => typeof v === 'string' && (HOME_ROWS as readonly string[]).includes(v)
+
+/** Sparad layout, lagad: okända id:n bort, nya rader (en senare version) läggs sist. */
+export function normalizeLayout(raw: unknown): HomeLayout {
+  const r = (raw ?? {}) as { order?: unknown; hidden?: unknown }
+  const seen = new Set<HomeRowId>()
+  const order = (Array.isArray(r.order) ? r.order : []).filter(isRow).filter((id) => (seen.has(id) ? false : (seen.add(id), true)))
+  for (const id of HOME_ROWS) if (!seen.has(id)) order.push(id)
+  return { order, hidden: [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter(isRow))] }
+}
+
+const store = jsonStore<HomeLayout>('music_home_rows_v1', DEFAULT, (v): v is HomeLayout => !!v && typeof v === 'object' && Array.isArray((v as HomeLayout).order) && Array.isArray((v as HomeLayout).hidden))
+export const getHomeLayout = (): HomeLayout => normalizeLayout(store.read())
+export function useHomeLayout(): HomeLayout { return normalizeLayout(store.use()) }
+
+export function toggleHomeRow(id: HomeRowId): void {
+  const l = getHomeLayout()
+  store.write({ order: l.order, hidden: l.hidden.includes(id) ? l.hidden.filter((h) => h !== id) : [...l.hidden, id] })
+}
+
+/** Flytta en rad ett steg upp (-1) eller ner (+1); i kanten händer inget. */
+export function moveHomeRow(id: HomeRowId, delta: -1 | 1): void {
+  const l = getHomeLayout()
+  const from = l.order.indexOf(id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= l.order.length) return
+  const order = [...l.order]
+  ;[order[from], order[to]] = [order[to]!, order[from]!]
+  store.write({ order, hidden: l.hidden })
+}
+
+export function resetHomeLayout(): void { store.write(DEFAULT) }
+
+/** De synliga raderna i sin ordning. */
+export function visibleRows(l: HomeLayout): HomeRowId[] { return l.order.filter((id) => !l.hidden.includes(id)) }
+
+/* ---------- Radernas innehåll ---------- */
+
+/** En rad behöver minst så här många album för att vara värd platsen. */
+export const ROW_MIN = 3
+const ROW_MAX = 14
+const GROUPS_MAX = 3
+
+/** Dagens slumpade album: samma hela dagen, nya i morgon. */
+export function randomAlbums(albums: Album[], now = Date.now()): Album[] {
+  return seededShuffle(albums.filter((a) => a.coverId), `home-random:${new Date(now).toDateString()}`).slice(0, ROW_MAX)
+}
+
+/** Mest spelade album ur appens egen spelräknare (bara de som går att öppna). */
+export function mostPlayedAlbums(): Album[] {
+  return topAlbums(ROW_MAX).filter((a) => a.seed.albumId).map((a) => ({ id: a.seed.albumId!, sourceId: a.seed.sourceId, title: a.album, artist: a.artist, ...(a.seed.year ? { year: a.seed.year } : {}), ...(a.seed.coverId ? { coverId: a.seed.coverId } : {}) }))
+}
+
+function grouped<K extends string | number>(albums: Album[], keyOf: (a: Album) => { key: K; label: string } | null): Array<{ key: K; label: string; albums: Album[] }> {
+  const groups = new Map<K, { key: K; label: string; albums: Album[] }>()
+  for (const a of albums) {
+    const k = keyOf(a)
+    if (!k) continue
+    const g = groups.get(k.key)
+    if (g) g.albums.push(a)
+    else groups.set(k.key, { key: k.key, label: k.label, albums: [a] })
+  }
+  return [...groups.values()].filter((g) => g.albums.length >= ROW_MIN)
+}
+
+/** En rad per genre, de tre största genrerna. */
+export function genreRows(albums: Album[]): Array<{ key: string; label: string; albums: Album[] }> {
+  return grouped(albums, (a) => { const g = (a.genre ?? '').trim(); return g ? { key: g.toLowerCase(), label: g } : null })
+    .sort((a, b) => b.albums.length - a.albums.length || a.label.localeCompare(b.label)).slice(0, GROUPS_MAX).map((g) => ({ ...g, albums: g.albums.slice(0, ROW_MAX) }))
+}
+
+/** En rad per årtionde, de tre med flest album, nyast först. */
+export function decadeRows(albums: Album[]): Array<{ key: number; albums: Album[] }> {
+  return grouped(albums, (a) => (a.year && a.year > 0 ? { key: Math.floor(a.year / 10) * 10, label: '' } : null))
+    .sort((a, b) => b.albums.length - a.albums.length).slice(0, GROUPS_MAX).sort((a, b) => b.key - a.key)
+    .map((g) => ({ key: g.key, albums: [...g.albums].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, ROW_MAX) }))
+}

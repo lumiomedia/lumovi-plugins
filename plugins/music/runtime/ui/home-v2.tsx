@@ -26,7 +26,7 @@ export function albumsFromPool(pool: Track[]): Album[] {
     const k = `${t.sourceId}:${t.albumId}`
     if (seen.has(k)) continue
     seen.add(k)
-    out.push({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist, ...(t.year ? { year: t.year } : {}), ...(t.coverId ? { coverId: t.coverId } : {}) })
+    out.push({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist, ...(t.year ? { year: t.year } : {}), ...(t.genre ? { genre: t.genre } : {}), ...(t.coverId ? { coverId: t.coverId } : {}) })
   }
   return out
 }

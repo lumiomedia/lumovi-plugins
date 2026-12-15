@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
@@ -9,6 +9,8 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
+import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
+import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
@@ -18,7 +20,7 @@ import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { listOfflineCollections, useMusicOffline } from '../offline/music-offline'
 import { loadPool } from '../library/pool'
-import { FeaturedAlbum, MixCard, MoodGrid, QuickPicks, featuredAlbums, useMixes, useMoods } from './home-v2'
+import { FeaturedAlbum, MixCard, MoodGrid, QuickPicks, albumsFromPool, featuredAlbums, useMixes, useMoods } from './home-v2'
 import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 
 export interface MusicHomeProps {
@@ -34,6 +36,8 @@ export interface MusicHomeProps {
   pushLayer?: (close: () => void) => () => void
   /** Musikens egen meny står runt sidan: sök och källor bor där, inte i rubrikraden. */
   framed?: boolean
+  /** Öppnar inställningen för startsidans rader. */
+  openHomeRows?: () => void
 }
 
 const NO_LAYER = () => () => {}
@@ -71,7 +75,9 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
 const homeCache = new Map<string, { home: HomeData; counts: Record<string, { songCount?: number }> }>()
 export function _resetHomeCacheForTest(): void { homeCache.clear() }
 
-export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER, framed = false }: MusicHomeProps) {
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER, framed = false, openHomeRows }: MusicHomeProps) {
+  const layout = useHomeLayout()
+  usePlayStats()
   const fill = usePageFill()
   // Lumovis egna spellistor (importerade) står först bland spellistorna.
   const localPlaylists = useLocalPlaylists()
@@ -168,24 +174,36 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
       ) : home.loading && !data ? (
         <div style={{ color: TV.dim, fontSize: tvSize(platform, 15, 14, 18) }}>{mt('loading')}</div>
       ) : (
-        <>
-          {data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} /> : null}
-          <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} openParty={bare ? openParty : undefined} />
-          {recent.length > 0 ? (
+        (() => {
+          // Raderna ritas i användarens ordning (home-rows.ts); en rad utan innehåll hoppas över.
+          const libraryAlbums = (() => { const seen = new Set<string>(); return [...albumsFromPool(poolTracks), ...(data?.albums ?? [])].filter((a) => { const k = `${a.sourceId}:${a.id}`; if (seen.has(k)) return false; seen.add(k); return true }) })()
+          const albumRow = (testId: string, title: string, albums: Album[]) => (albums.length >= ROW_MIN ? (
+            <div data-testid={testId}>
+              <Section title={title} phone={phone} tv={platform === 'tv'}>
+                <ScrollRow phone={phone}>
+                  {albums.map((a) => <SquareCard key={`${a.sourceId}:${a.id}`} testId={`${testId}-${a.id}`} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />)}
+                </ScrollRow>
+              </Section>
+            </div>
+          ) : null)
+          const rows: Record<HomeRowId, ReactNode> = {
+            featured: data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} /> : null,
+            quick: <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} openParty={bare ? openParty : undefined} />,
+            continue: recent.length > 0 ? (
             <Section title={mt('continueListening')} phone={phone} tv={platform === 'tv'}>
               <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
                 {recent.slice(0, phone ? 4 : 6).map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
               </div>
             </Section>
-          ) : null}
-          {mixes.length > 0 ? (
+          ) : null,
+            mixes: mixes.length > 0 ? (
             <Section title={mt('mixesForYou')} sub={mt('mixesSub')} phone={phone} tv={platform === 'tv'}>
               <ScrollRow phone={phone}>
                 {mixes.map((m) => <MixCard key={m.id} mix={m} platform={platform} />)}
               </ScrollRow>
             </Section>
-          ) : null}
-          {data && data.albums.length > 0 ? (
+          ) : null,
+            recent: data && data.albums.length > 0 ? (
             <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('albums') : undefined}>
               <ScrollRow phone={phone}>
                 {data.albums.map((a, i) => (
@@ -193,8 +211,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
                 ))}
               </ScrollRow>
             </Section>
-          ) : null}
-          {data && data.playlists.length + localPlaylists.length > 0 ? (
+          ) : null,
+            playlists: data && data.playlists.length + localPlaylists.length > 0 ? (
             <Section title={mt('yourPlaylists')} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('playlists') : undefined}>
               <ScrollRow phone={phone}>
                 {[...localPlaylists.map(asPlaylist), ...data.playlists].map((p, i) => (
@@ -203,11 +221,22 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
                 ))}
               </ScrollRow>
             </Section>
-          ) : null}
-          {poolTracks.length > 0 ? (
+          ) : null,
+            random: albumRow('music-row-random', mt('homeRowRandom'), randomAlbums(libraryAlbums)),
+            mostPlayed: albumRow('music-row-most-played', mt('statsTopAlbums'), mostPlayedAlbums()),
+            genres: <>{genreRows(libraryAlbums).map((g) => <Fragment key={g.key}>{albumRow(`music-row-genre-${g.key.replace(/[^a-z0-9]+/g, '-')}`, g.label, g.albums)}</Fragment>)}</>,
+            decades: <>{decadeRows(libraryAlbums).map((d) => <Fragment key={d.key}>{albumRow(`music-row-decade-${d.key}`, mt('decadeLabel', { decade: d.key }), d.albums)}</Fragment>)}</>,
+            moods: poolTracks.length > 0 ? (
             <MoodSection pool={poolTracks} platform={platform} />
-          ) : null}
-        </>
+          ) : null,
+          }
+          return (
+            <>
+              {visibleRows(layout).map((id) => <Fragment key={id}>{rows[id]}</Fragment>)}
+              {openHomeRows ? <div style={{ display: 'flex', justifyContent: 'center', paddingTop: phone ? 4 : 8 }}><PillButton platform={platform} testId="music-home-customize" onPress={openHomeRows}>{mt('customizeHome')}</PillButton></div> : null}
+            </>
+          )
+        })()
       )}
     </div>
   )

@@ -12,6 +12,7 @@ import { MusicStyles } from './music-styles'
 import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
 import { NowPlaying, setNowPlayingMode } from './now-playing'
 import { useBackdropCover } from './backdrop-store'
+import { HomeRowsSettings } from './home-rows-settings'
 import { CoverBackdrop } from './cover'
 import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
@@ -42,6 +43,7 @@ type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
   | { view: 'import' }
+  | { view: 'homeRows' }
   | { view: 'party' }
   | { view: 'artist'; entry: ArtistEntry }
 
@@ -100,6 +102,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
   const openImport = () => open({ view: 'import' })
+  const openHomeRows = () => open({ view: 'homeRows' })
   const openParty = () => open({ view: 'party' })
   const openArtist = (entry: ArtistEntry) => open({ view: 'artist', entry })
   // Importen klar: importsidan byts mot den nya spellistan (Bakåt går till Källor).
@@ -224,17 +227,19 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           sidor och platsen finns kvar när man går tillbaka. */}
       <div data-music-root-view="" style={{ display: top ? 'none' : 'contents' }}>
         {nav.section === 'home' ? (
-          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
+          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} openHomeRows={openHomeRows} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
         ) : nav.section === 'sources' ? (
-          <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} />
+          <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} openHomeRows={openHomeRows} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} />
         ) : (
           <Section section={nav.section} props={{ platform, openAlbum, openPlaylist, openSources, pushLayer }} openArtist={openArtist} />
         )}
       </div>
       {!top ? null : top.view === 'sources' ? (
-        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
+        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} openHomeRows={openHomeRows} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
       ) : top.view === 'party' ? (
         <PartyView platform={platform} />
+      ) : top.view === 'homeRows' ? (
+        <HomeRowsSettings platform={platform} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : top.view === 'artist' ? (

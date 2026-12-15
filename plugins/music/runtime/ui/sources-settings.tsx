@@ -55,7 +55,7 @@ interface Form {
 
 const EMPTY_FORM: Form = { kind: 'subsonic', name: '', address: '', user: '', password: '', changePassword: true }
 
-export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded, hideScrobble = false }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void; /** Musikens meny: rapporteringen bor under Ljud. */ hideScrobble?: boolean }) {
+export function SourcesSettings({ platform, pushLayer, openImport, openHomeRows, onSourceAdded, hideScrobble = false }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void; openHomeRows?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void; /** Musikens meny: rapporteringen bor under Ljud. */ hideScrobble?: boolean }) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
@@ -151,6 +151,15 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
       ) : null}
       {!form && !hideScrobble ? <ScrobbleSettings platform={platform} /> : null}
       {/* Spotify-import: en egen sida (skärm 16). */}
+      {!form && openHomeRows ? (
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{mt('homeRowsTitle')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('homeRowsHint')}</div>
+          </div>
+          <PillButton platform={platform} testId="music-open-home-rows" onPress={openHomeRows}>{mt('customizeHome')}</PillButton>
+        </div>
+      ) : null}
       {!form && openImport ? (
         <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
