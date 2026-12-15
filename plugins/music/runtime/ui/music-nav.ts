@@ -51,6 +51,21 @@ export function onMusicQueueRequest(cb: () => void): () => void {
 }
 
 /**
+ * MENYNS TILLBAKA GÅR ETT STEG (Jerry 2026-12-15: ingen egen Tillbaka-knapp på
+ * undersidorna). Sidan anmäler hur många undersidor som står öppna; med någon
+ * öppen stänger menyns Tillbaka den översta, annars lämnar den Musik.
+ */
+let subDepth = 0
+const subBackListeners = new Set<() => void>()
+export function setMusicSubDepth(n: number): void { subDepth = n }
+export function getMusicSubDepth(): number { return subDepth }
+export function requestMusicSubBack(): void { for (const l of subBackListeners) l() }
+export function onMusicSubBack(cb: () => void): () => void {
+  subBackListeners.add(cb)
+  return () => { subBackListeners.delete(cb) }
+}
+
+/**
  * En Spela-knapp på skrivbordet (utvalt album, albumsidan) öppnar Spelas nu i
  * coverflow-läget (Jerry 2026-12-15); minispelaren syns först när man lämnar
  * den vyn.
@@ -81,4 +96,4 @@ function subscribeFrame(cb: () => void): () => void {
 }
 export function useMusicFrameActive(): boolean { return useSyncExternalStore(subscribeFrame, getFrameActive, getFrameActive) }
 
-export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; notify(); for (const l of frameListeners) l() }
+export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; notify(); for (const l of frameListeners) l() }

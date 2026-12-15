@@ -55,16 +55,16 @@ export function LyricsCard({ track, platform, onOpen, fill = false }: { track: T
       style={{ position: 'relative', overflow: 'hidden', borderRadius: 20, clipPath: 'inset(0 round 20px)', border: `1px solid ${TV.lineCard}`, padding: tv ? 28 : 24, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: tv ? 14 : 12, boxSizing: 'border-box', ...(fill ? { height: '100%' } : null) }}>
       {bg ? <div aria-hidden="true" style={{ position: 'absolute', inset: tv ? 0 : -40, backgroundImage: `url("${bg}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.55, ...(tv ? null : { filter: 'blur(40px) saturate(130%)' }) }} /> : null}
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'rgba(10,10,12,0.55)' }} />
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: tvSize(platform, 11, 13, 17), fontWeight: 700, letterSpacing: '0.12em' }}>
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: platform === 'desktop' ? '0.14em' : '0.12em' }}>
         <span>{mt('lyrics').toUpperCase()}</span>
         <span style={{ color: TV.dim, letterSpacing: 0, fontWeight: 500, overflowWrap: 'anywhere', textAlign: 'right' }}>{track.title}</span>
       </div>
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: tv ? 12 : 10, ...(fill ? { flex: 1, minHeight: 0, overflow: 'hidden', WebkitMaskImage: 'linear-gradient(#000 calc(100% - 48px), transparent)', maskImage: 'linear-gradient(#000 calc(100% - 48px), transparent)' } : null) }}>
         {win.lines.map((line, i) => (
-          <div key={i} style={{ fontSize: tvSize(platform, 15, 21, 25), fontWeight: 700, lineHeight: 1.3, color: i === win.current ? '#fff' : 'rgba(255,255,255,0.45)', overflowWrap: 'anywhere' }}>{line}</div>
+          <div key={i} style={{ fontSize: tvSize(platform, 15, i === win.current ? 18 : 15, 25), fontWeight: 700, lineHeight: 1.3, color: i === win.current ? '#fff' : 'rgba(255,255,255,0.45)', overflowWrap: 'anywhere' }}>{line}</div>
         ))}
       </div>
-      <div style={{ position: 'relative', fontSize: tvSize(platform, 13, 15, 19), fontWeight: 600, color: TV.text }}>{mt('openFullscreen')}</div>
+      <div style={{ position: 'relative', fontSize: tvSize(platform, 13, 13, 19), fontWeight: 600, color: TV.text }}>{mt('openFullscreen')}</div>
     </div>
   )
 }

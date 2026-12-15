@@ -25,7 +25,7 @@ export function AudioSection({ platform }: SectionProps) {
         <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
           {TRANSITIONS.map((t, i) => (
             <div key={t.key} {...station(() => musicPlayer.setTransition(t.key), undefined, { 'data-testid': `music-audio-transition-${t.key}`, role: 'radio', 'aria-checked': transition === t.key ? 'true' : 'false', ...(i === 0 ? { 'data-init': '' } : {}) })}
-              style={{ minHeight: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 16, 21), fontWeight: 600,
+              style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: platform === 'desktop' ? '0 18px' : '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
                 background: transition === t.key ? TV.accMix(32) : 'transparent', color: transition === t.key ? TV.accText : TV.text }}>
               {mt(t.label)}
             </div>
@@ -37,7 +37,7 @@ export function AudioSection({ platform }: SectionProps) {
           <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
             {FLOW_SOURCES.map((key) => (
               <div key={key} {...station(() => setFlowSource(key), undefined, { 'data-testid': `music-audio-flow-${key}`, role: 'radio', 'aria-checked': flow === key ? 'true' : 'false' })}
-                style={{ minHeight: 44, boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 16, fontWeight: 600,
+                style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600,
                   background: flow === key ? TV.accMix(32) : 'transparent', color: flow === key ? TV.accText : TV.text }}>
                 {mt(FLOW_LABEL[key])}
               </div>

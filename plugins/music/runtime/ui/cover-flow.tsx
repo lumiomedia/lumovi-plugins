@@ -14,7 +14,7 @@ import { RoundButton } from "./v2-parts"
 
 /** Mittomslagets sida. Följer fönstrets höjd, så raden under alltid får plats. */
 const CF = "var(--music-cf)"
-const CF_SIZE = "max(200px, min(392px, calc(100vh - 508px)))"
+const CF_SIZE = "max(180px, min(340px, calc(100vh - 420px)))"
 /** Sidornas plats, lutning och ljus (ritningen: 360/490/610 px vid 392 px omslag). */
 const SIDE = [
   { x: 0.918, deg: 52, light: 0.72, z: 3 },
@@ -116,9 +116,9 @@ export function CoverFlow({ list, index, onIndex }: { list: FlowAlbum[]; index: 
       : <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid="music-flow-centre" role="img" aria-label={label} style={box}>{cover}</div>)
   }
   const arrow = (dir: -1 | 1) => (index + dir < 0 || index + dir >= list.length ? null : (
-    <div style={{ position: "absolute", [dir < 0 ? "left" : "right"]: 0, top: "50%", marginTop: -24, zIndex: 6 }}>
-      <RoundButton testId={dir < 0 ? "music-flow-prev" : "music-flow-next"} label={mt(dir < 0 ? "flowPrev" : "flowNext")} size={48} onPress={() => onIndex(index + dir)} style={{ background: "rgba(0,0,0,0.6)", color: TV.text }}>
-        {dir < 0 ? <Icons.ChevronLeft size={22} /> : <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
+    <div style={{ position: "absolute", [dir < 0 ? "left" : "right"]: 0, top: "50%", marginTop: -20, zIndex: 6 }}>
+      <RoundButton testId={dir < 0 ? "music-flow-prev" : "music-flow-next"} label={mt(dir < 0 ? "flowPrev" : "flowNext")} size={40} onPress={() => onIndex(index + dir)} style={{ background: "rgba(0,0,0,0.6)", color: TV.text }}>
+        {dir < 0 ? <Icons.ChevronLeft size={18} /> : <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
       </RoundButton>
     </div>
   ))

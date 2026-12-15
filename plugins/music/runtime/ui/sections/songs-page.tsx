@@ -25,11 +25,11 @@ export function SongsSection({ platform, openSources }: SectionProps) {
   }
   return (
     <SectionPage id="songs" title={mt('navSongs')} platform={platform}
-      actions={list.items.length ? <PillButton accent testId="music-songs-shuffle" onPress={shuffleAll}>{mt('shuffleAll')}</PillButton> : undefined}>
+      actions={list.items.length ? <PillButton platform={platform} accent testId="music-songs-shuffle" onPress={shuffleAll}>{mt('shuffleAll')}</PillButton> : undefined}>
       {list.missing.length ? <MissingNote labels={list.missing} platform={platform} /> : null}
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-songs-loading" text={mt('loading')} platform={platform} /> : null}
       <TrackList tracks={list.items} platform={platform} label={mt('navSongs')} />
-      {list.more ? <PillButton testId="music-songs-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
+      {list.more ? <PillButton platform={platform} testId="music-songs-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
     </SectionPage>
   )
 }
@@ -41,13 +41,13 @@ export function TrackList({ tracks, platform, label, testPrefix = 'music-song' }
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {tracks.map((t, i) => (
         <div key={`${t.sourceId}:${t.id}:${i}`} {...station(() => musicPlayer.play(tracks, i, label), undefined, { 'data-testid': `${testPrefix}-${t.id}` })}
-          style={{ display: 'flex', alignItems: 'center', gap: tv ? 16 : 12, padding: '6px 10px', borderRadius: 12, cursor: 'pointer', background: platform === 'phone' ? 'transparent' : 'rgba(255,255,255,0.03)' }}>
-          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 56 : 44} radius={8} />
+          style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 12, 10, 16), padding: platform === 'desktop' ? '6px 12px' : '6px 10px', borderRadius: platform === 'desktop' ? 10 : 12, cursor: 'pointer', background: platform === 'phone' ? 'transparent' : 'rgba(255,255,255,0.03)' }}>
+          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tvSize(platform, 44, 40, 56)} radius={8} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: tvSize(platform, 15, 17, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+            <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
           </div>
-          <span style={{ fontSize: tvSize(platform, 13, 14, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(t.durationSec)}</span>
+          <span style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(t.durationSec)}</span>
         </div>
       ))}
     </div>

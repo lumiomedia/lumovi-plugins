@@ -124,7 +124,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     ...(onStartParty ? [{ key: 'party', label: mt('startParty'), run: onStartParty }] : []),
   ])
 
-  const iconSize = tv ? 26 : phone ? 22 : 22
+  const iconSize = tv ? 26 : phone ? 22 : 18
   const shuffleIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
   const repeatIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" /></svg>
   const moonIcon = <svg width={tv ? 22 : 18} height={tv ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
@@ -134,11 +134,11 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
 
   const center = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 12 : tv ? 22 : 18 }}>
-      <RoundButton testId="music-np-shuffle" label={mt('shuffle')} size={phone ? 44 : tv ? 60 : 52} active={queue.shuffle} onPress={() => musicPlayer.dispatch({ type: 'toggleShuffle' })} style={queue.shuffle ? undefined : { background: 'transparent' }}>{shuffleIcon}</RoundButton>
-      <RoundButton testId="music-np-prev" label={mt('previous')} size={phone ? 52 : tv ? 72 : 64} onPress={() => musicPlayer.prev()} style={{ background: 'transparent' }}><SkipIcon dir="prev" size={phone ? 26 : 30} /></RoundButton>
-      <RoundButton testId="music-np-toggle" label={playing ? mt('pause') : mt('play')} size={phone ? 72 : tv ? 96 : 88} solid init onPress={() => musicPlayer.toggle()}>{playing ? <Icons.Pause size={phone ? 30 : 36} /> : <Icons.Play size={phone ? 30 : 36} />}</RoundButton>
-      <RoundButton testId="music-np-next" label={mt('next')} size={phone ? 52 : tv ? 72 : 64} onPress={() => musicPlayer.next()} style={{ background: 'transparent' }}><SkipIcon dir="next" size={phone ? 26 : 30} /></RoundButton>
-      <RoundButton testId="music-np-repeat" label={repeatLabel} size={phone ? 44 : tv ? 60 : 52} active={queue.repeat !== 'off'} onPress={() => musicPlayer.dispatch({ type: 'cycleRepeat' })} style={queue.repeat !== 'off' ? undefined : { background: 'transparent' }}>
+      <RoundButton testId="music-np-shuffle" label={mt('shuffle')} size={phone ? 44 : tv ? 60 : 40} active={queue.shuffle} onPress={() => musicPlayer.dispatch({ type: 'toggleShuffle' })} style={queue.shuffle ? undefined : { background: 'transparent' }}>{shuffleIcon}</RoundButton>
+      <RoundButton testId="music-np-prev" label={mt('previous')} size={phone ? 52 : tv ? 72 : 48} onPress={() => musicPlayer.prev()} style={{ background: 'transparent' }}><SkipIcon dir="prev" size={phone ? 26 : tv ? 30 : 24} /></RoundButton>
+      <RoundButton testId="music-np-toggle" label={playing ? mt('pause') : mt('play')} size={phone ? 72 : tv ? 96 : 64} solid init onPress={() => musicPlayer.toggle()}>{playing ? <Icons.Pause size={phone ? 30 : tv ? 36 : 26} /> : <Icons.Play size={phone ? 30 : tv ? 36 : 26} />}</RoundButton>
+      <RoundButton testId="music-np-next" label={mt('next')} size={phone ? 52 : tv ? 72 : 48} onPress={() => musicPlayer.next()} style={{ background: 'transparent' }}><SkipIcon dir="next" size={phone ? 26 : tv ? 30 : 24} /></RoundButton>
+      <RoundButton testId="music-np-repeat" label={repeatLabel} size={phone ? 44 : tv ? 60 : 40} active={queue.repeat !== 'off'} onPress={() => musicPlayer.dispatch({ type: 'cycleRepeat' })} style={queue.repeat !== 'off' ? undefined : { background: 'transparent' }}>
         {repeatIcon}
         {queue.repeat === 'one' ? <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 16, height: 16, borderRadius: 999, background: TV.acc, color: TV.onAcc, fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span> : null}
       </RoundButton>
@@ -156,7 +156,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       <div style={{ fontSize: tvSize(platform, 13, 15, 21), fontWeight: 600, color: TV.text, overflowWrap: 'anywhere' }}>{queue.contextLabel ?? t.album}</div>
     </div>
   )
-  const errorNote = error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 18, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null
+  const errorNote = error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 14, 21), color: '#e5a03a', marginTop: 6 }}>{mt('playbackError')}</div> : null
   const heartBtn = (size: number) => (
     <RoundButton testId="music-np-heart" label={mt('favorite')} size={size} active={fav} onPress={heart} style={{ color: fav ? TV.acc : TV.text, background: fav ? TV.accMix(22) : TV.s10 }}><HeartIcon on={fav} size={Math.round(size * 0.46)} /></RoundButton>
   )
@@ -217,23 +217,23 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   if (platform === 'desktop' && children) {
     const tab = (key: 'queue' | 'lyrics', text: string, icon: ReactNode) => (
       <div {...station(() => (!sideClosed && sideTab === key ? onSide?.('closed') : setSideTab(key)), undefined, { 'data-testid': `music-np-tab-${key}`, role: 'tab', 'aria-selected': !sideClosed && sideTab === key ? 'true' : 'false' })}
-        style={{ minHeight: 44, padding: '4px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600,
+        style={{ minHeight: 40, padding: '4px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600,
           color: !sideClosed && sideTab === key ? TV.acc : TV.muted }}>{icon}{text}</div>
     )
     const tabs = (
       <div role="tablist" style={{ display: 'flex', gap: 8 }}>
-            {tab('lyrics', mt('lyrics'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>)}
-            {tab('queue', mt('queue'), <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>)}
+            {tab('lyrics', mt('lyrics'), <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14v10H9l-4 4z" /><path d="M9 9h6M9 12h4" /></svg>)}
+            {tab('queue', mt('queue'), <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></svg>)}
       </div>
     )
-    const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={44} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={22} /></RoundButton>
+    const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={40} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={18} /></RoundButton>
     const tools = (
       <div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 }}>
-        {heartBtn(44)}
+        {heartBtn(40)}
         <SleepTool onPress={openSleep} icon={moonIcon} />
         <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
           text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
-        <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={20} /></ToolButton>
+        <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={18} /></ToolButton>
       </div>
     )
     /*
@@ -265,15 +265,15 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {/* Kolumnen är lika bred som omslaget, så titel, tidslinje och knappar
                 står kant i kant med det. Bredden följer fönstrets höjd. */}
-            <div data-testid="music-np-column" style={{ width: 'max(240px, min(520px, calc(100vh - 430px)))', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div data-testid="music-np-column" style={{ width: 'max(220px, min(440px, calc(100vh - 360px)))', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={520} radius={14} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', width: '100%', height: 'auto', aspectRatio: '1' }} />
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
-                  <div style={{ fontSize: 16, color: TV.muted, marginTop: 4, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
+                  <div style={{ fontSize: 14, color: TV.muted, marginTop: 4, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
                   {errorNote}
                 </div>
-                {format ? <span data-testid="music-np-format" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', flexShrink: 0, marginBottom: 4 }}>{format}</span> : null}
+                {format ? <span data-testid="music-np-format" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', flexShrink: 0, marginBottom: 4 }}>{format}</span> : null}
               </div>
               <TimelineWithTimes track={t} platform={platform} />
               {center}
@@ -281,9 +281,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             </div>
           </div>
         </div>
-        <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(520px, 42%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
+        <div data-testid="music-np-side" style={{ position: 'relative', width: 'min(440px, 40%)', flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'rgba(10,10,12,0.55)', borderLeft: `1px solid ${TV.line}`, boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '28px 18px 0 10px' }}>
-            <RoundButton testId="music-np-side-close" label={mt('npHideSide')} size={36} onPress={() => onSide?.('closed')} style={{ background: 'transparent' }}><svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg></RoundButton>
+            <RoundButton testId="music-np-side-close" label={mt('npHideSide')} size={36} onPress={() => onSide?.('closed')} style={{ background: 'transparent' }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg></RoundButton>
             {tabs}
           </div>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -389,21 +389,21 @@ function FlowStage({ track, queue, format, errorNote, timeline, center, tools, o
   const a: FlowAlbum = flow.album
   const pill = (testId: string, text: string, run: () => void, solid = false) => (
     <div {...station(run, undefined, { 'data-testid': testId })}
-      style={{ minHeight: 44, boxSizing: 'border-box', padding: '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
+      style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
         background: solid ? TV.acc : TV.s10, color: solid ? TV.onAcc : TV.text }}>{text}</div>
   )
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
       <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', maxWidth: '100%', marginTop: 8 }}>
-        <div data-testid="music-flow-title" style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
+        <div data-testid="music-flow-title" style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <span data-testid="music-flow-sub" style={{ fontSize: 16, lineHeight: '22px', color: TV.muted }}>{flow.away ? a.artist : [track.artist, track.album].filter(Boolean).join(' — ')}</span>
-          {!flow.away && format ? <span data-testid="music-np-format" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 7px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+          <span data-testid="music-flow-sub" style={{ fontSize: 14, lineHeight: '20px', color: TV.muted }}>{flow.away ? a.artist : [track.artist, track.album].filter(Boolean).join(' — ')}</span>
+          {!flow.away && format ? <span data-testid="music-np-format" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 7px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
         </div>
         {errorNote}
       </div>
-      <div style={{ width: 560, maxWidth: '100%' }}>{timeline}</div>
+      <div style={{ width: 480, maxWidth: '100%' }}>{timeline}</div>
       {center}
       {flow.away ? (
         <div data-testid="music-flow-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
@@ -468,14 +468,14 @@ function TimelineWithTimes({ track, platform }: { track: Track; platform: Platfo
           const r = e.currentTarget.getBoundingClientRect()
           if (r.width > 0 && total > 0) musicPlayer.seek(((e.clientX - r.left) / r.width) * total)
         }}
-        style={{ position: 'relative', height: tvSize(platform, 24, 24, 40), display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8, width: '100%' }}
+        style={{ position: 'relative', height: tvSize(platform, 24, 20, 40), display: 'flex', alignItems: 'center', cursor: 'pointer', borderRadius: 8, width: '100%' }}
       >
         <div style={{ position: 'relative', width: '100%', height: thick, borderRadius: thick, background: 'rgba(255,255,255,0.22)' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${progress * 100}%`, borderRadius: thick, background: '#fff' }} />
           <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: `${progress * 100}%`, width: dot, height: dot, marginLeft: -dot / 2, marginTop: -dot / 2, borderRadius: 999, background: TV.acc, boxShadow: '0 0 0 3px rgba(0,0,0,0.25)' }} />
         </div>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tvSize(platform, 12, 12, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
         <span>{formatDuration(positionSec)}</span><span>{formatDuration(total || undefined)}</span>
       </div>
     </div>
@@ -522,8 +522,8 @@ function ToolButton({ testId, label, active = false, text, onPress, children }: 
   const ref = useRef<HTMLDivElement | null>(null)
   return (
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label, title: label })}
-      style={{ minWidth: 44, height: 44, boxSizing: 'border-box', padding: text ? '0 14px' : 0, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
-        fontSize: 14, fontWeight: 600, color: active ? TV.accText : TV.text, background: active ? TV.accMix(32) : TV.s10 }}>
+      style={{ minWidth: 40, height: 40, boxSizing: 'border-box', padding: text ? '0 14px' : 0, borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
+        fontSize: 13, fontWeight: 600, color: active ? TV.accText : TV.text, background: active ? TV.accMix(32) : TV.s10 }}>
       {children}{text ? <span style={{ whiteSpace: 'nowrap' }}>{text}</span> : null}
     </div>
   )

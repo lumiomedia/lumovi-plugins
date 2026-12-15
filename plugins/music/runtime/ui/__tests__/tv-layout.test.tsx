@@ -183,7 +183,7 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       await start()
       render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
       expect((document.querySelector('[data-music-np-glow]') as HTMLElement).style.filter).toContain('blur')
-      expect(screen.getByTestId('music-np-shuffle').style.width).toBe('52px')
+      expect(screen.getByTestId('music-np-shuffle').style.width).toBe('40px')
     })
 
     it('the queue: row text 23/19, 56 px actions, and no backdrop blur', async () => {
@@ -207,9 +207,9 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     __setTvModeForTests(false)
     render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
     const add = screen.getByTestId('music-src-add')
-    expect(add.style.minHeight).toBe('52px')
+    expect(add.style.minHeight).toBe('40px')
     fireEvent.click(add)
-    expect(screen.getByTestId('music-src-address').style.height).toBe('52px')
+    expect(screen.getByTestId('music-src-address').style.height).toBe('40px')
   })
 
   it('the phone is not centred', () => {

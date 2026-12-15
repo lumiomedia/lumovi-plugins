@@ -7,7 +7,7 @@ import { useMusicText, type MusicStringKey } from '../music-strings'
 import { useCoverTone } from './cover-tone'
 import { useBackdropCover } from './backdrop-store'
 import { coverUrl } from './cover'
-import { requestMusicQueue, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
+import { getMusicSubDepth, requestMusicQueue, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
  * MUSIKENS EGEN MENY (Jerry 2026-12-14, alternativ 1): ersätter Live TV:s
@@ -105,7 +105,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   const phone = platform === 'phone'
   const rootRef = useRef<HTMLElement | null>(null)
   const narrow = useNarrowSurface(rootRef) && !isTv
-  const back = () => musicBack(onNavigate, onExit, nav.from)
+  // Med en undersida öppen (album, artist …) går Tillbaka ett steg; annars ut ur Musik.
+  const back = () => { if (!phone && getMusicSubDepth() > 0) requestMusicSubBack(); else musicBack(onNavigate, onExit, nav.from) }
   const pick = (key: Key) => {
     if (key === 'back') back()
     else if (key === 'queue') requestMusicQueue()

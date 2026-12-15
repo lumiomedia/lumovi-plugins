@@ -58,9 +58,9 @@ export function ChipButton({ icon, label, onPress, testId, active = false, platf
   const ref = useRef<HTMLDivElement | null>(null)
   return (
     <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, 'aria-label': label })}
-      style={{ minHeight: tv ? 56 : 44, boxSizing: 'border-box', padding: tv ? '8px 22px' : phone ? '8px 10px' : '8px 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 6 : 8, cursor: 'pointer',
+      style={{ minHeight: tv ? 56 : phone ? 44 : 40, boxSizing: 'border-box', padding: tv ? '8px 22px' : phone ? '8px 10px' : '6px 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: phone ? 6 : 8, cursor: 'pointer',
         ...(phone && grow ? { flex: '1 1 0px', minWidth: 0 } : {}),
-        background: active ? TV.accMix(32) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tv ? 21 : 15, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>
+        background: active ? TV.accMix(32) : TV.s10, color: active ? TV.accText : TV.text, fontSize: tv ? 21 : phone ? 15 : 14, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>
       {icon}
       {phone ? <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span> : label}
     </div>

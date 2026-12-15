@@ -39,9 +39,9 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
   }
   const disconnect = async () => { await disconnectListenBrainz(); setLb({ connected: false }) }
 
-  const title = (text: string) => <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{text}</div>
-  const hint = (text: string) => <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{text}</div>
-  const card = { ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' as const, textAlign: 'left' as const }
+  const title = (text: string) => <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{text}</div>
+  const hint = (text: string) => <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{text}</div>
+  const card = { ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' as const, textAlign: 'left' as const }
 
   return (
     <>
@@ -50,7 +50,7 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
           {title(mt('scrobbleServer'))}
           {hint(mt('scrobbleServerHint'))}
         </div>
-        <PillButton testId="music-scrobble-server" onPress={() => { const next = !server; setServerScrobbling(next); setServer(next) }}>{server ? mt('on') : mt('off')}</PillButton>
+        <PillButton platform={platform} testId="music-scrobble-server" onPress={() => { const next = !server; setServerScrobbling(next); setServer(next) }}>{server ? mt('on') : mt('off')}</PillButton>
       </div>
       {lb ? (
         <div data-testid="music-lb" style={card}>
@@ -59,10 +59,10 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
             {lb.connected
               ? hint(lb.user ? mt('lbConnected', { user: lb.user }) : mt('lbConnectedPlain'))
               : hint(mt('lbHint'))}
-            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 17, 21), color: '#e5a03a', marginTop: 6 }}>{mt(error)}</div> : null}
+            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 14, 21), color: '#e5a03a', marginTop: 6 }}>{mt(error)}</div> : null}
           </div>
           {lb.connected ? (
-            <PillButton testId="music-lb-disconnect" onPress={() => { void disconnect() }}>{mt('lbDisconnect')}</PillButton>
+            <PillButton platform={platform} testId="music-lb-disconnect" onPress={() => { void disconnect() }}>{mt('lbDisconnect')}</PillButton>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 360px' }}>
               <input
@@ -78,9 +78,9 @@ export function ScrobbleSettings({ platform }: { platform: Platform }) {
                 placeholder={mt('lbToken')}
                 value={token}
                 onChange={(e) => { setToken(e.target.value); setError(null) }}
-                style={{ flex: '1 1 200px', minWidth: 0, height: tvSize(platform, 44, 52, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 18, 23), fontFamily: 'inherit', boxSizing: 'border-box' }}
+                style={{ flex: '1 1 200px', minWidth: 0, height: tvSize(platform, 44, 40, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 14, 23), fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
-              <PillButton testId="music-lb-connect" accent onPress={() => { void connect() }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('lbConnecting') : mt('lbConnect')}</PillButton>
+              <PillButton platform={platform} testId="music-lb-connect" accent onPress={() => { void connect() }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('lbConnecting') : mt('lbConnect')}</PillButton>
             </div>
           )}
         </div>

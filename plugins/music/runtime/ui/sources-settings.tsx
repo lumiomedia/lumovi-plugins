@@ -93,10 +93,10 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
         ? { padding: '12px 16px 24px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 980 }
         : { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}
     >
-      <h1 style={{ margin: 0, fontSize: phone ? 24 : 34, fontWeight: 600 }}>{mt('sources')}</h1>
+      <h1 style={{ margin: 0, fontSize: phone ? 24 : platform === 'tv' ? 34 : 24, fontWeight: 600 }}>{mt('sources')}</h1>
       {/* Flikraden (Scrobbling, Offline, Spotify-import) kommer med de flikarna — en ensam flik vore en död kontroll. */}
 
-      {sources.length === 0 && linked.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: tvSize(platform, 15, 18, 22) }}>{mt('noSources')}</p> : null}
+      {sources.length === 0 && linked.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: tvSize(platform, 15, 14, 22) }}>{mt('noSources')}</p> : null}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
         {sources.map((s) => (
@@ -116,8 +116,8 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
       {linked.length > 0 && !form ? (
         <div data-testid="music-linked" style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
           <div>
-            <div style={{ fontSize: tvSize(platform, 17, 21, 24), fontWeight: 600 }}>{mt('linkedHeading')}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('linkedHint')}</div>
+            <div style={{ fontSize: tvSize(platform, 17, 20, 24), fontWeight: 600 }}>{mt('linkedHeading')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('linkedHint')}</div>
           </div>
           {linked.map((entry) => <LinkedRow key={entry.source.id} entry={entry} platform={platform} />)}
         </div>
@@ -126,38 +126,38 @@ export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded
       {form ? (
         <SourceForm key={form.editingId ?? 'new'} initial={form} existing={sources.find((s) => s.id === form.editingId)} platform={platform} onDone={(added) => { closeForm(); if (added) onSourceAdded?.() }} />
       ) : (
-        <div><PillButton testId="music-src-add" accent init={sources.length === 0} onPress={() => openForm(EMPTY_FORM)}>{mt('addSource')}</PillButton></div>
+        <div><PillButton platform={platform} testId="music-src-add" accent init={sources.length === 0} onPress={() => openForm(EMPTY_FORM)}>{mt('addSource')}</PillButton></div>
       )}
 
       {/* Låttexter på nätet: säger vad som skickas vart, och går att stänga av. */}
       {!form ? (
-        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('lyricsOnline')}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('lyricsOnlineHint')}</div>
+            <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{mt('lyricsOnline')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('lyricsOnlineHint')}</div>
           </div>
-          <PillButton testId="music-lyrics-online" onPress={() => { const next = !lyricsOnline; setOnlineLyrics(next); setLyricsOnline(next) }}>{lyricsOnline ? mt('on') : mt('off')}</PillButton>
+          <PillButton platform={platform} testId="music-lyrics-online" onPress={() => { const next = !lyricsOnline; setOnlineLyrics(next); setLyricsOnline(next) }}>{lyricsOnline ? mt('on') : mt('off')}</PillButton>
         </div>
       ) : null}
       {/* Taggläsning för WebDAV: säger vad den kostar i nedladdning, och går att stänga av. */}
       {!form && hasWebdav ? (
-        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('webdavTags')}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('webdavTagsHint')}</div>
+            <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{mt('webdavTags')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('webdavTagsHint')}</div>
           </div>
-          <PillButton testId="music-webdav-tags" onPress={() => { const next = !webdavTags; setWebdavTagsOn(next); setWebdavTags(next) }}>{webdavTags ? mt('on') : mt('off')}</PillButton>
+          <PillButton platform={platform} testId="music-webdav-tags" onPress={() => { const next = !webdavTags; setWebdavTagsOn(next); setWebdavTags(next) }}>{webdavTags ? mt('on') : mt('off')}</PillButton>
         </div>
       ) : null}
       {!form && !hideScrobble ? <ScrobbleSettings platform={platform} /> : null}
       {/* Spotify-import: en egen sida (skärm 16). */}
       {!form && openImport ? (
-        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 20, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
+        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600 }}>{mt('importSpotify')}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('importSpotifyHint')}</div>
+            <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{mt('importSpotify')}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('importSpotifyHint')}</div>
           </div>
-          <PillButton testId="music-open-import" onPress={openImport}>{mt('importSpotify')}</PillButton>
+          <PillButton platform={platform} testId="music-open-import" onPress={openImport}>{mt('importSpotify')}</PillButton>
         </div>
       ) : null}
     </div>
@@ -183,16 +183,16 @@ function LinkedRow({ entry, platform }: { entry: LinkedEntry; platform: Platform
     status = n === undefined ? mt('connectedPlain') : mt('connected', { count: n.toLocaleString(lang) })
   }
   return (
-    <div data-testid={`music-linked-row-${source.id}`} style={{ ...cardStyle, padding: phone ? 14 : 20, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+    <div data-testid={`music-linked-row-${source.id}`} style={{ ...cardStyle, padding: phone ? 14 : platform === 'tv' ? 20 : 16, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
       <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-        <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
-        <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{LINKED_TYPE[source.kind] ?? source.kind} · {hostOf(source.url)}</div>
-        <div style={{ fontSize: tvSize(platform, 13, 16, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
+        <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{LINKED_TYPE[source.kind] ?? source.kind} · {hostOf(source.url)}</div>
+        <div style={{ fontSize: tvSize(platform, 13, 13, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
           <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: !enabled ? TV.s16 : ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
           <span>{status}</span>
         </div>
       </div>
-      <PillButton testId={`music-linked-toggle-${source.id}`} onPress={() => setLinkedEnabled(source.kind as LinkedKind, !enabled)}>{enabled ? mt('on') : mt('off')}</PillButton>
+      <PillButton platform={platform} testId={`music-linked-toggle-${source.id}`} onPress={() => setLinkedEnabled(source.kind as LinkedKind, !enabled)}>{enabled ? mt('on') : mt('off')}</PillButton>
     </div>
   )
 }
@@ -214,30 +214,30 @@ function SourceRow({ source, platform, confirming, onEdit, onRemove, onConfirmRe
     status = n === undefined ? mt('connectedPlain') : mt('connected', { count: n.toLocaleString(lang) })
   }
   return (
-    <div data-testid={`music-src-row-${source.id}`} style={{ ...cardStyle, padding: phone ? 14 : 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div data-testid={`music-src-row-${source.id}`} style={{ ...cardStyle, padding: phone ? 14 : platform === 'tv' ? 20 : 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-          <div style={{ fontSize: tvSize(platform, 16, 20, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : source.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')} · {source.kind === 'local' ? source.url : hostOf(source.url)}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 16, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : source.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')} · {source.kind === 'local' ? source.url : hostOf(source.url)}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 13, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
             <span>{status}</span>
           </div>
         </div>
         {!confirming ? (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <PillButton testId={`music-src-edit-${source.id}`} onPress={onEdit}>{mt('edit')}</PillButton>
-            <PillButton testId={`music-src-remove-${source.id}`} onPress={onRemove}>{mt('remove')}</PillButton>
+            <PillButton platform={platform} testId={`music-src-edit-${source.id}`} onPress={onEdit}>{mt('edit')}</PillButton>
+            <PillButton platform={platform} testId={`music-src-remove-${source.id}`} onPress={onRemove}>{mt('remove')}</PillButton>
           </div>
         ) : null}
       </div>
       {confirming ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: `1px solid ${TV.line}`, paddingTop: 12 }}>
-          <div style={{ fontSize: tvSize(platform, 16, 19, 23), fontWeight: 600 }}>{mt('removeConfirm', { name: source.label })}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.muted }}>{mt('removeBody')}</div>
+          <div style={{ fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600 }}>{mt('removeConfirm', { name: source.label })}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted }}>{mt('removeBody')}</div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <PillButton testId="music-src-remove-confirm" accent init onPress={onConfirmRemove}>{mt('remove')}</PillButton>
-            <PillButton testId="music-src-remove-cancel" onPress={onCancelRemove}>{mt('cancel')}</PillButton>
+            <PillButton platform={platform} testId="music-src-remove-confirm" accent init onPress={onConfirmRemove}>{mt('remove')}</PillButton>
+            <PillButton platform={platform} testId="music-src-remove-cancel" onPress={onCancelRemove}>{mt('cancel')}</PillButton>
           </div>
         </div>
       ) : null}
@@ -402,15 +402,15 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
   }
 
   return (
-    <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 24, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
+    <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 20, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: tvSize(platform, 18, 26, 28), fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
-        {existing ? <span style={{ fontSize: tvSize(platform, 13, 16, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : f.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')}</span> : null}
+        <h2 style={{ margin: 0, fontSize: tvSize(platform, 18, 20, 28), fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
+        {existing ? <span style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : f.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')}</span> : null}
       </div>
       {!existing ? (
         <div role="radiogroup" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {(['subsonic', 'webdav', 'local'] as const).map((k) => (
-            <PillButton key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : k === 'local' ? mt('kindLocal') : mt('kindNavidrome')}</PillButton>
+            <PillButton platform={platform} key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : k === 'local' ? mt('kindLocal') : mt('kindNavidrome')}</PillButton>
           ))}
         </div>
       ) : null}
@@ -425,7 +425,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <TextInput testId="music-src-folder" value={f.address} onChange={(v) => set({ address: v })} placeholder={platform === 'phone' ? '/storage/emulated/0/Music' : '~/Music'} platform={platform} />
                 </div>
-                <PillButton testId="music-src-pick-folder" onPress={() => { void pickPluginFolderAnywhere().then((path) => { if (path) set({ address: path }) }) }}>{mt('pickFolder')}</PillButton>
+                <PillButton platform={platform} testId="music-src-pick-folder" onPress={() => { void pickPluginFolderAnywhere().then((path) => { if (path) set({ address: path }) }) }}>{mt('pickFolder')}</PillButton>
               </div>
             </Field>
           ) : (
@@ -439,8 +439,8 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
             <Field label={mt('fieldPassword')} platform={platform}>
               {existing && !f.changePassword ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <span aria-hidden="true" style={{ fontSize: tvSize(platform, 16, 20, 23), letterSpacing: 2, color: TV.muted }}>••••</span>
-                  <PillButton testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
+                  <span aria-hidden="true" style={{ fontSize: tvSize(platform, 16, 14, 23), letterSpacing: 2, color: TV.muted }}>••••</span>
+                  <PillButton platform={platform} testId="music-src-change-password" onPress={() => set({ changePassword: true, password: '' })}>{mt('changePassword')}</PillButton>
                 </div>
               ) : (
                 <TextInput testId="music-src-password" type="password" value={f.password} onChange={(v) => set({ password: v })} platform={platform} />
@@ -451,10 +451,10 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
         </div>
         {tv && phoneOk && f.kind !== 'local' ? <PhoneCard round={phoneRound} existing={existing} initial={f} onValues={fromPhone} /> : null}
       </div>
-      {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 17, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
+      {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 14, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <PillButton testId="music-src-save" accent onPress={() => { void submit(f) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('testing') : mt('testAndSave')}</PillButton>
-        <PillButton testId="music-src-cancel" onPress={() => onDone(false)}>{mt('cancel')}</PillButton>
+        <PillButton platform={platform} testId="music-src-save" accent onPress={() => { void submit(f) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('testing') : mt('testAndSave')}</PillButton>
+        <PillButton platform={platform} testId="music-src-cancel" onPress={() => onDone(false)}>{mt('cancel')}</PillButton>
       </div>
     </div>
   )
@@ -463,7 +463,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
 function Field({ label, platform, children }: { label: string; platform: Platform; children: ReactNode }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: platform === 'tv' ? 8 : 6 }}>
-      <span style={{ fontSize: tvSize(platform, 13, 16, 21), color: TV.muted }}>{label}</span>
+      <span style={{ fontSize: tvSize(platform, 13, 14, 21), fontWeight: platform === 'desktop' ? 600 : undefined, color: TV.muted }}>{label}</span>
       {children}
     </label>
   )
@@ -477,7 +477,7 @@ function TextInput({ testId, value, onChange, placeholder, platform, type = 'tex
   const tv = platform === 'tv'
   // TV: tangentbordet kommer på OK, inte på fokus.
   const gate = useTvTextGate(tv, inputMode)
-  const style: CSSProperties = { height: tvSize(platform, 44, 52, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 18, 23), fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
+  const style: CSSProperties = { height: tvSize(platform, 44, 40, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 14, 23), fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
   return (
     <input
       data-testid={testId}

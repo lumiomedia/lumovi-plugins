@@ -167,11 +167,10 @@ describe('layers on the page', () => {
     await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
     expect(await screen.findByTestId('music-album-page')).toBeTruthy()
     expect(screen.getByTestId('music-mini')).toBeTruthy()
-    // Spela på albumsidan går tillbaka till coverflow; krysset lägger inte albumsidan dubbelt.
+    // Spela på albumsidan stannar kvar på sidan (Jerry 2026-12-15): Spelas nu öppnas inte.
     fireEvent.click(await screen.findByTestId('music-play-all'))
-    expect((await screen.findByTestId('music-now-playing')).getAttribute('data-np-view')).toBe('flow')
-    fireEvent.click(screen.getByTestId('music-np-close'))
-    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    await flush()
+    expect(screen.queryByTestId('music-now-playing')).toBeNull()
     expect(screen.getAllByTestId('music-album-page')).toHaveLength(1)
     fireEvent.click(screen.getByTestId('music-sub-back'))
     await waitFor(() => expect(screen.queryByTestId('music-album-page')).toBeNull())

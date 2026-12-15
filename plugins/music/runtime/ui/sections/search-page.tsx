@@ -43,7 +43,7 @@ export function SearchSection({ platform, openAlbum, openSources }: SectionProps
         value={query}
         placeholder={mt('search')}
         onChange={(e) => setQuery(e.target.value)}
-        style={{ width: '100%', maxWidth: 720, height: tvSize(platform, 48, 52, 64), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: '0 24px', fontSize: tvSize(platform, 16, 18, 23), fontFamily: 'inherit' }}
+        style={{ width: '100%', maxWidth: 720, height: tvSize(platform, 48, 40, 64), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'desktop' ? '0 18px' : '0 24px', fontSize: tvSize(platform, 16, 14, 23), fontFamily: 'inherit' }}
       />
       {debounced ? (
         results.data?.failed

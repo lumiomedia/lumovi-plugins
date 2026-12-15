@@ -25,7 +25,7 @@ export function LyricsView({ track, platform }: { track: Track; platform: Platfo
   }, [track.sourceId, track.id])
   const lyrics = load.data
   const phone = platform === 'phone'
-  const note = (text: string) => <div data-testid="music-lyrics" style={{ color: TV.dim, fontSize: tvSize(platform, 15, 19, 23), padding: phone ? 8 : 16 }}>{text}</div>
+  const note = (text: string) => <div data-testid="music-lyrics" style={{ color: TV.dim, fontSize: tvSize(platform, 15, 14, 23), padding: phone ? 8 : 16 }}>{text}</div>
 
   if (!lyrics) return note(mt('lyricsLoading'))
   if (lyrics.kind === 'none') return note(mt('lyricsNone'))
@@ -67,12 +67,12 @@ function SyncedLyrics({ track, lines, platform, source }: { track: Track; lines:
     setLyricsNudge(track, next)
     setNudge(getLyricsNudge(track))
   }
-  const big = tvSize(platform, 22, 30, 40)
-  const small = tvSize(platform, 17, 22, 28)
+  const big = tvSize(platform, 22, 26, 40)
+  const small = tvSize(platform, 17, 18, 28)
   const tv = platform === 'tv'
   const step = (label: string, testId: string, delta: number) => (
     <div {...station(() => move(delta), undefined, { 'data-testid': testId })}
-      style={{ minHeight: tv ? 56 : 40, padding: tv ? '8px 26px' : '6px 14px', borderRadius: 999, background: TV.s10, fontSize: tvSize(platform, 13, 15, 21), fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+      style={{ minHeight: tv ? 56 : 40, padding: tv ? '8px 26px' : '6px 14px', borderRadius: 999, background: TV.s10, fontSize: tvSize(platform, 13, 14, 21), fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
       {label}
     </div>
   )
@@ -99,8 +99,8 @@ function SyncedLyrics({ track, lines, platform, source }: { track: Track; lines:
       <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 12 : 8, flexWrap: 'wrap' }}>
         {step(mt('lyricsEarlier'), 'music-lyrics-earlier', -NUDGE_STEP_SEC)}
         {step(mt('lyricsLater'), 'music-lyrics-later', NUDGE_STEP_SEC)}
-        <span data-testid="music-lyrics-timing" style={{ fontSize: tvSize(platform, 13, 15, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{mt('lyricsTiming', { value: shown })}</span>
-        <span style={{ marginLeft: 'auto', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim }}>{source}</span>
+        <span data-testid="music-lyrics-timing" style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{mt('lyricsTiming', { value: shown })}</span>
+        <span style={{ marginLeft: 'auto', fontSize: tvSize(platform, 12, 12, 19), color: TV.dim }}>{source}</span>
       </div>
     </div>
   )
@@ -126,10 +126,10 @@ function PlainLyrics({ lines, platform, source }: { lines: string[]; platform: P
     <div data-testid="music-lyrics" style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, height: '100%', width: '100%' }}>
       <div ref={boxRef} {...(tv ? { 'data-f': '', tabIndex: 0, onKeyDown } : null)} style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: tv ? 12 : 8, paddingRight: 8 }}>
         {lines.map((line, i) => (
-          <div key={i} style={{ fontSize: tvSize(platform, 17, 22, 28), lineHeight: 1.3, overflowWrap: 'anywhere', minHeight: tvSize(platform, 12, 14, 18) }}>{line}</div>
+          <div key={i} style={{ fontSize: tvSize(platform, 17, 18, 28), lineHeight: 1.3, overflowWrap: 'anywhere', minHeight: tvSize(platform, 12, 14, 18) }}>{line}</div>
         ))}
       </div>
-      <span style={{ alignSelf: 'flex-end', fontSize: tvSize(platform, 12, 14, 19), color: TV.dim }}>{source}</span>
+      <span style={{ alignSelf: 'flex-end', fontSize: tvSize(platform, 12, 12, 19), color: TV.dim }}>{source}</span>
     </div>
   )
 }

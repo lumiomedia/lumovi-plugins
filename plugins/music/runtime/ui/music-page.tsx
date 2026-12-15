@@ -22,7 +22,7 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
-import { isMusicSection, type MusicSection, onMusicQueueRequest, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
 import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
@@ -83,6 +83,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const top = stack[stack.length - 1]
 
   const closers = useRef<Array<() => void>>([])
+  const npOpenRef = useRef(false)
   const open = (sub: Sub) => {
     setStack((s) => [...s, sub])
     const close = () => { off(); closers.current = closers.current.filter((c) => c !== close); setStack((s) => s.slice(0, -1)) }
@@ -91,6 +92,10 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   }
   /** Stäng den översta undersidan (t.ex. när en spellista tagits bort). */
   const closeTopPage = () => { closers.current[closers.current.length - 1]?.() }
+  // Menyns Tillbaka stänger den översta undersidan (Spelas nu först, om den står öppen).
+  useEffect(() => { setMusicSubDepth(stack.length + (npOpenRef.current ? 1 : 0)); return () => setMusicSubDepth(0) })
+  const subBack = useRef<() => void>(() => {})
+  useEffect(() => onMusicSubBack(() => subBack.current()), [])
   const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId })
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
@@ -113,6 +118,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const closeNowPlaying = () => { layerOffs.current.queue?.(); setQueueOpen(false); layerOffs.current.np?.(); setNpOpen(false) }
   const openQueue = () => { layerOffs.current.queue = openLayer(setQueueOpen) }
   const closeQueue = () => { layerOffs.current.queue?.(); setQueueOpen(false) }
+  npOpenRef.current = npOpen
+  subBack.current = () => { if (npOpen) closeNowPlaying(); else closeTopPage() }
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
@@ -204,7 +211,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
-      {top && platform !== 'tv' ? (
+      {top && platform !== 'tv' && !(desktop && frameActive) ? (
         // Mus och pekskärm: en synlig väg tillbaka (TV har fjärrens Bakåt).
         <div {...station(closeTopPage, undefined, { 'data-testid': 'music-sub-back', 'aria-label': mt('back') })}
           style={{ position: 'absolute', top: phone ? 12 : 24, left: phone ? 12 : 24, zIndex: 6, height: 44, padding: '0 16px 0 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',

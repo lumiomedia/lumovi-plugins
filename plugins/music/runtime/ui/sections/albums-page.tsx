@@ -79,7 +79,7 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
           value={query}
           placeholder={mt('filterAlbums')}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ flex: phone ? '1 1 100%' : '0 1 320px', minWidth: phone ? 0 : 220, height: 44, boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: '0 20px', fontSize: phone ? 15 : 16, fontFamily: 'inherit', marginLeft: phone ? 0 : 'auto' }}
+          style={{ flex: phone ? '1 1 100%' : '0 1 320px', minWidth: phone ? 0 : 220, height: phone ? 44 : 40, boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: phone ? '0 20px' : '0 18px', fontSize: phone ? 15 : 14, fontFamily: 'inherit', marginLeft: phone ? 0 : 'auto' }}
         />
       )}
       <ChipButton platform={platform} grow={false} testId="music-albums-sort" label={`${mt('sortBy')}: ${mt(SORT_LABEL[sort])}`}
@@ -97,7 +97,7 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
             sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={tvSize(platform, 150, 200, 220)} onPress={() => openAlbum(a)} />
         ))}
       </CardGrid>
-      {list.more ? <PillButton testId="music-albums-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
+      {list.more ? <PillButton platform={platform} testId="music-albums-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
       {menu.node}
     </SectionPage>
   )

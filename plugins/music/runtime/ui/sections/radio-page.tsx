@@ -39,9 +39,9 @@ export function RadioSection({ platform }: SectionProps) {
               style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 14 }}>
               <div style={{ position: 'relative' }}>
                 <Cover sourceId={s.seed.sourceId} coverId={s.seed.coverId} title={s.artist} size={size} radius={999} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
-                <span style={{ position: 'absolute', left: 10, bottom: 10, fontSize: tvSize(platform, 11, 12, 15), fontWeight: 800, letterSpacing: '0.12em', padding: '4px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.6)', color: TV.text }}>RADIO</span>
+                <span style={{ position: 'absolute', left: 10, bottom: 10, fontSize: tvSize(platform, 11, 11, 15), fontWeight: 800, letterSpacing: '0.12em', padding: '4px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.6)', color: TV.text }}>RADIO</span>
               </div>
-              <div style={{ fontSize: tvSize(platform, 15, 18, 23), fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere' }}>{s.artist}</div>
+              <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere' }}>{s.artist}</div>
             </div>
           ))}
         </CardGrid>

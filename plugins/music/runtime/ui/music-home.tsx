@@ -135,7 +135,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   const failed = home.error ?? data?.failed ?? null
 
   return (
-    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : 28 }}>
+    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : platform === 'tv' ? 28 : 20 }}>
       {/* Skrivbordet med egen meny: ingen rubrikrad (Jerry 2026-12-15) — Festläge står i det utvalda albumets vänstra hörn. */}
       {bare ? null : (
         <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
@@ -147,7 +147,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             value={query}
             placeholder={mt('search')}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 44, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 16, 21), fontFamily: 'inherit' }}
+            style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 14, 21), fontFamily: 'inherit' }}
           />}
           {framed ? null : <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />}
           {openParty ? <ChipButton platform={platform} grow={!framed} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
@@ -165,7 +165,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
       {debounced ? null : failed && !home.loading && !cachedHome ? (
         <ErrorCard error={failed} phone={phone} openSources={openSources} retry={home.reload} />
       ) : home.loading && !data ? (
-        <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
+        <div style={{ color: TV.dim, fontSize: tvSize(platform, 15, 14, 18) }}>{mt('loading')}</div>
       ) : (
         <>
           {data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} /> : null}
@@ -221,9 +221,9 @@ export function NoSourcesCard({ platform, openSources }: { platform: Platform; o
     <div data-testid="music-empty-card" style={phone
       ? { ...cardStyle, padding: 20, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 14 }
       : { ...cardStyle, padding: '44px 48px', width: '100%', maxWidth: 640, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16, margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}>
-      <div style={{ fontSize: tvSize(platform, 19, 26, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
-      <div style={{ fontSize: tvSize(platform, 15, 18, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
-      <PillButton accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
+      <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600 }}>{mt('emptyTitle')}</div>
+      <div style={{ fontSize: tvSize(platform, 15, 14, 22), color: TV.muted, lineHeight: 1.4 }}>{mt('emptyBody')}</div>
+      <PillButton platform={platform} accent testId="music-empty-sources" init onPress={openSources} style={phone ? undefined : { marginTop: 10 }}>{mt('sources')}</PillButton>
     </div>
   )
 }
@@ -231,12 +231,14 @@ export function NoSourcesCard({ platform, openSources }: { platform: Platform; o
 /** Ingen källa svarade: felets namn, Källor och Försök igen. */
 export function ErrorCard({ error, phone, openSources, retry }: { error: unknown; phone: boolean; openSources(): void; retry(): void }) {
   const { mt } = useMusicText()
+  const tv = useTvMode()
+  const platform: Platform = tv ? 'tv' : phone ? 'phone' : 'desktop'
   return (
     <div style={{ ...cardStyle, padding: phone ? 20 : 32, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
-      <div style={{ fontSize: phone ? 19 : 26, fontWeight: 600 }}>{mt(errorKey(error))}</div>
+      <div style={{ fontSize: phone ? 19 : tv ? 26 : 14, fontWeight: 600 }}>{mt(errorKey(error))}</div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <PillButton accent testId="music-error-sources" init onPress={openSources}>{mt('sources')}</PillButton>
-        <PillButton testId="music-error-retry" onPress={retry}>{mt('retry')}</PillButton>
+        <PillButton platform={platform} accent testId="music-error-sources" init onPress={openSources}>{mt('sources')}</PillButton>
+        <PillButton platform={platform} testId="music-error-retry" onPress={retry}>{mt('retry')}</PillButton>
       </div>
     </div>
   )
@@ -253,11 +255,12 @@ function MoodSection({ pool, platform }: { pool: Track[]; platform: Platform }) 
 }
 
 export function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
+  const tv = useTvMode()
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : 4 }}>
       <div style={{ marginRight: phone ? 'auto' : 8, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: phone ? 21 : 34, fontWeight: 600 }}>{title}</h1>
-        {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : 15, color: TV.faint, marginTop: 2 }}>{sub}</div> : null}
+        <h1 style={{ margin: 0, fontSize: phone ? 21 : tv ? 34 : 24, fontWeight: 600 }}>{title}</h1>
+        {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : tv ? 15 : 13, color: TV.faint, marginTop: 2 }}>{sub}</div> : null}
       </div>
       {children}
       {topRight ? <div style={{ marginLeft: 'auto' }}>{topRight}</div> : null}
@@ -265,15 +268,16 @@ export function HomeTop({ title, sub, phone, topRight, children }: { title: stri
   )
 }
 
-export function PillButton({ children, onPress, accent = false, testId, init = false, style }: { children: ReactNode; onPress(): void; accent?: boolean; testId?: string; init?: boolean; style?: CSSProperties }) {
+export function PillButton({ children, onPress, accent = false, testId, init = false, style, platform }: { children: ReactNode; onPress(): void; accent?: boolean; testId?: string; init?: boolean; style?: CSSProperties; /** Skrivbordets mått (40 hög, 14 px) gäller bara när sidan säger att den är skrivbordet. */ platform?: Platform }) {
   // TV: Live TV:s knappmått (56 hög, 21 px text, 26 i sidled).
   const tv = useTvMode()
+  const desktop = !tv && platform === 'desktop'
   return (
     <div
       {...station(onPress, undefined, { ...(testId ? { 'data-testid': testId } : {}), ...(init ? { 'data-init': '' } : {}) })}
       style={{
-        minHeight: tv ? 56 : 52, padding: tv ? '8px 26px' : '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: tv ? 21 : 18, fontWeight: 600, cursor: 'pointer',
+        minHeight: tv ? 56 : desktop ? 40 : 52, ...(desktop ? { boxSizing: 'border-box' as const } : null), padding: tv ? '8px 26px' : desktop ? '0 18px' : '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: desktop ? 8 : 10,
+        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: tv ? 21 : desktop ? 14 : 18, fontWeight: 600, cursor: 'pointer',
         border: `1px solid ${accent ? 'transparent' : TV.lineCard}`, textAlign: 'center', lineHeight: 1.2, ...style,
       }}
     >
@@ -371,10 +375,10 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
   const tv = useTvMode()
   return (
     <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer' }}>
-      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 48 : tv ? 96 : 84} radius={10} />
+      <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 48 : tv ? 96 : 48} radius={10} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: phone ? 15 : tv ? 23 : 19, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
-        <div style={{ fontSize: phone ? 13 : tv ? 19 : 15, color: TV.dim }}>{item.subtitle}</div>
+        <div style={{ fontSize: phone ? 15 : tv ? 23 : 14, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>
+        <div style={{ fontSize: phone ? 13 : tv ? 19 : 12, color: TV.dim }}>{item.subtitle}</div>
       </div>
       {/* Egen station: kortet under får varken klicket, OK-tangenten eller hållet. */}
       <div
@@ -394,9 +398,9 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.stopPropagation()}
-        style={{ width: phone ? 36 : tv ? 56 : 44, height: phone ? 36 : tv ? 56 : 44, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
+        style={{ width: phone ? 36 : tv ? 56 : 40, height: phone ? 36 : tv ? 56 : 40, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
       >
-        <Icons.Play size={phone ? 16 : 20} />
+        <Icons.Play size={phone ? 16 : tv ? 20 : 16} />
       </div>
     </div>
   )
@@ -404,8 +408,10 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
 
 export function SearchResults({ results, loading, phone, coverSize, openAlbum }: { results: { albums: Album[]; tracks: Track[] } | null; loading: boolean; phone: boolean; coverSize: number; openAlbum(a: Album): void }) {
   const { mt } = useMusicText()
+  const tv = useTvMode()
+  const desktop = !phone && !tv
   if (!results) return <div style={{ color: TV.dim }}>{loading ? mt('loading') : null}</div>
-  if (results.albums.length === 0 && results.tracks.length === 0) return <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('noResults')}</div>
+  if (results.albums.length === 0 && results.tracks.length === 0) return <div style={{ color: TV.dim, fontSize: phone ? 15 : tv ? 18 : 14 }}>{mt('noResults')}</div>
   return (
     <>
       {results.albums.length > 0 ? (
@@ -419,11 +425,11 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
         <Section title={mt('tracks')} phone={phone}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {results.tracks.map((t, i) => (
-              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), undefined, { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 10px', borderRadius: 12, cursor: 'pointer' }}>
-                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : 52} radius={8} />
+              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), undefined, { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', borderRadius: desktop ? 10 : 12, cursor: 'pointer' }}>
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : tv ? 52 : 40} radius={8} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: phone ? 15 : 19, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
-                  <div style={{ fontSize: phone ? 13 : 15, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
+                  <div style={{ fontSize: phone ? 15 : tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+                  <div style={{ fontSize: phone ? 13 : tv ? 15 : 12, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
                 </div>
               </div>
             ))}

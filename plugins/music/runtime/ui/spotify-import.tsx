@@ -82,9 +82,9 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
   }, [tv])
   const fromPhone = (v: PhoneValues) => { const value = v.link ?? ''; setLink(value); void fetchIt(value) }
 
-  const body = tvSize(platform, 15, 18, 22)
-  const small = tvSize(platform, 13, 16, 19)
-  const inputStyle = { flex: '1 1 320px', minWidth: 0, height: tvSize(platform, 44, 52, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 18, 23), fontFamily: 'inherit', boxSizing: 'border-box' as const }
+  const body = tvSize(platform, 15, 14, 22)
+  const small = tvSize(platform, 13, 13, 19)
+  const inputStyle = { flex: '1 1 320px', minWidth: 0, height: tvSize(platform, 44, 40, 72), borderRadius: tv ? 14 : 12, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: tv ? '0 20px' : '0 16px', fontSize: tvSize(platform, 16, 14, 23), fontFamily: 'inherit', boxSizing: 'border-box' as const }
 
   return (
     <div
@@ -93,8 +93,8 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
         ? { padding: '12px 16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }
         : { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}
     >
-      <h1 style={{ margin: 0, fontSize: phone ? 24 : 34, fontWeight: 600 }}>{mt('importSpotify')}</h1>
-      <div style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 24, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
+      <h1 style={{ margin: 0, fontSize: phone ? 24 : tv ? 34 : 24, fontWeight: 600 }}>{mt('importSpotify')}</h1>
+      <div style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 20, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
         <div style={{ fontSize: body, color: TV.muted, lineHeight: 1.4 }}>{mt('importSpotifyHint')}</div>
         <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20) }}>
@@ -115,22 +115,22 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
                 onChange={(e) => { setLink(e.target.value); setError(null) }}
                 style={inputStyle}
               />
-              <PillButton testId="music-import-fetch" accent onPress={() => { void fetchIt(link) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('importFetching') : mt('importFetch')}</PillButton>
+              <PillButton platform={platform} testId="music-import-fetch" accent onPress={() => { void fetchIt(link) }} style={busy ? { opacity: 0.6 } : undefined}>{busy ? mt('importFetching') : mt('importFetch')}</PillButton>
             </div>
-            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 17, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
+            {error ? <div role="alert" style={{ fontSize: tvSize(platform, 14, 14, 21), color: '#e5a03a' }}>{mt(error)}</div> : null}
 
             {playlist ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 20 : 14, borderTop: `1px solid ${TV.line}`, paddingTop: tv ? 20 : 14, flexWrap: 'wrap' }}>
                 {playlist.image ? <img src={playlist.image} alt="" style={{ width: tvSize(platform, 64, 88, 112), height: tvSize(platform, 64, 88, 112), borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} /> : null}
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                  <div style={{ fontSize: tvSize(platform, 18, 24, 28), fontWeight: 600, overflowWrap: 'anywhere' }}>{playlist.name}</div>
+                  <div style={{ fontSize: tvSize(platform, 18, 20, 28), fontWeight: 600, overflowWrap: 'anywhere' }}>{playlist.name}</div>
                   <div style={{ fontSize: small, color: TV.muted }}>{mt('songs', { count: playlist.total })}</div>
                   {playlist.truncated ? <div style={{ fontSize: small, color: TV.muted, marginTop: 4 }}>{mt('importTruncated')}</div> : null}
                 </div>
                 {progress ? (
-                  <PillButton testId="music-import-cancel" onPress={() => abort.current?.abort()}>{mt('cancel')}</PillButton>
+                  <PillButton platform={platform} testId="music-import-cancel" onPress={() => abort.current?.abort()}>{mt('cancel')}</PillButton>
                 ) : !result && playlist.total > 0 ? (
-                  <PillButton testId="music-import-match" accent onPress={() => { void match() }}>{mt('importMatch')}</PillButton>
+                  <PillButton platform={platform} testId="music-import-match" accent onPress={() => { void match() }}>{mt('importMatch')}</PillButton>
                 ) : null}
               </div>
             ) : null}
@@ -147,14 +147,14 @@ export function SpotifyImport({ platform, onCreated }: { platform: Platform; onC
             {result ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: tv ? 16 : 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 240px', fontSize: tvSize(platform, 17, 21, 26), fontWeight: 600 }}>
+                  <div style={{ flex: '1 1 240px', fontSize: tvSize(platform, 17, 15, 26), fontWeight: 600 }}>
                     {result.found.length > 0 ? mt('importFound', { found: result.found.length, total: playlist?.total ?? result.found.length + result.missing.length }) : mt('importNothing')}
                   </div>
-                  {result.found.length > 0 ? <PillButton testId="music-import-create" accent onPress={create}>{mt('importCreate')}</PillButton> : null}
+                  {result.found.length > 0 ? <PillButton platform={platform} testId="music-import-create" accent onPress={create}>{mt('importCreate')}</PillButton> : null}
                 </div>
                 {result.missing.length > 0 && result.found.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ fontSize: tv ? 19 : 12, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: TV.dim }}>{mt('importMissing')}</div>
+                    <div style={{ fontSize: tv ? 19 : phone ? 12 : 11, fontWeight: tv || phone ? 600 : 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: TV.dim }}>{mt('importMissing')}</div>
                     <div data-f="" tabIndex={0} style={{ maxHeight: tv ? 260 : 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, borderRadius: 10 }}>
                       {result.missing.map((m, i) => (
                         <div key={i} style={{ fontSize: small, color: TV.dim, overflowWrap: 'anywhere' }}><span style={{ color: TV.muted }}>{m.title}</span> · {m.artists.join(', ')}</div>

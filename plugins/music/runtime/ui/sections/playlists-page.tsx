@@ -48,5 +48,5 @@ export function CardGrid({ platform, children }: { platform: Platform; children:
 /** "Couldn't reach: NAS" — sidan visar resten ändå. */
 export function MissingNote({ labels, platform }: { labels: string[]; platform: Platform }) {
   const { mt } = useMusicText()
-  return <div data-testid="music-missing-sources" style={{ color: TV.dim, fontSize: tvSize(platform, 13, 15, 19) }}>{mt('couldNotReach', { sources: labels.join(', ') })}</div>
+  return <div data-testid="music-missing-sources" style={{ color: TV.dim, fontSize: tvSize(platform, 13, 14, 19) }}>{mt('couldNotReach', { sources: labels.join(', ') })}</div>
 }

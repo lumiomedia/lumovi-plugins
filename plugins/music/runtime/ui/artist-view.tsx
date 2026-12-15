@@ -21,7 +21,7 @@ export function ArtistView({ entry, platform, openAlbum }: { entry: ArtistEntry;
   return (
     <div data-testid="music-artist-view" style={{ display: 'contents' }}>
       <SectionPage id="artist" underBack title={entry.name} platform={platform} sub={entry.albumCount ? (entry.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: entry.albumCount })) : undefined}
-        actions={top.length ? <PillButton accent init testId="music-artist-play" onPress={() => musicPlayer.play(top, 0, entry.name)}><Icons.Play size={20} />{mt('play')}</PillButton> : undefined}>
+        actions={top.length ? <PillButton platform={platform} accent init testId="music-artist-play" onPress={() => musicPlayer.play(top, 0, entry.name)}><Icons.Play size={tvSize(platform, 20, 16, 20)} />{mt('play')}</PillButton> : undefined}>
         {data.loading && !data.data ? <EmptyNote testId="music-artist-loading" text={mt('loading')} platform={platform} /> : null}
         {top.length ? <Section title={mt('topSongs')} phone={phone} tv={platform === 'tv'}><TrackList tracks={top} platform={platform} label={entry.name} testPrefix="music-artist-song" /></Section> : null}
         {albums.length ? (
