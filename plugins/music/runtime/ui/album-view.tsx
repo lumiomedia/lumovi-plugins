@@ -23,6 +23,7 @@ import { HeartIcon, formatLabel, sizeLabel } from './v2-parts'
 import { showMusicToast } from './toast'
 import { LyricsCard } from './lyrics-card'
 import { setAlbumBackdrop } from './backdrop-store'
+import { requestNowPlaying } from './music-nav'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -142,8 +143,10 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const albumOn = albumHead ? isFavoriteAlbum(albumHead) : false
 
   const remember = () => rememberPlayed({ kind, id, sourceId, title: head.title, subtitle: isAlbum ? artist : mt('songs', { count }), coverId: head.coverId })
+  // Skrivbordet: den stora Spela-knappen (och Blanda) går till Spelas nu; en låtrad spelar och stannar på sidan.
+  const toNowPlaying = () => { if (platform === 'desktop') requestNowPlaying() }
   const playFrom = (index: number) => { if (tracks.length === 0) return; musicPlayer.play(tracks, index, head.title); remember() }
-  const playShuffled = () => { if (tracks.length === 0) return; musicPlayer.play(shuffledCopy(tracks), 0, head.title); remember() }
+  const playShuffled = () => { if (tracks.length === 0) return; musicPlayer.play(shuffledCopy(tracks), 0, head.title); remember(); toNowPlaying() }
   const enqueueAll = () => { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }) }
   const heartAlbum = () => {
     if (!albumHead) return
@@ -211,7 +214,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   )
 
   const playPill = (
-    <div {...station(() => playFrom(0), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': mt('play') })}
+    <div {...station(() => { playFrom(0); if (tracks.length) toNowPlaying() }, undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': mt('play') })}
       style={phone
         ? { width: 56, height: 56, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: `0 10px 28px ${TV.accMix(45)}`, flexShrink: 0 }
         : { height: tv ? 64 : 60, padding: tv ? '0 34px' : '0 30px', borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: tv ? 23 : 19, fontWeight: 700, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>

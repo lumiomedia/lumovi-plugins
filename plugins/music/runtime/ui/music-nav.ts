@@ -51,6 +51,18 @@ export function onMusicQueueRequest(cb: () => void): () => void {
 }
 
 /**
+ * En Spela-knapp på skrivbordet (utvalt album, albumsidan) öppnar Spelas nu i
+ * coverflow-läget (Jerry 2026-12-15); minispelaren syns först när man lämnar
+ * den vyn.
+ */
+const nowPlayingListeners = new Set<() => void>()
+export function requestNowPlaying(): void { for (const l of nowPlayingListeners) l() }
+export function onNowPlayingRequest(cb: () => void): () => void {
+  nowPlayingListeners.add(cb)
+  return () => { nowPlayingListeners.delete(cb) }
+}
+
+/**
  * Står musikens egen meny runt sidan just nu? (Ramen anmäler sig vid
  * montering.) Bara då flyttar sök och källor ut ur hemmets rubrikrad — i en
  * äldre app utan ramstöd står hemmet som förut.

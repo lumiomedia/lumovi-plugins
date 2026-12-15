@@ -11,6 +11,7 @@ import { MOODS, buildMixes, moodTracks, seededShuffle, yearsIn, type Mix, type M
 import { Cover, coverUrl, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { setFeaturedBackdrop } from './backdrop-store'
+import { requestNowPlaying } from './music-nav'
 import { useAsync } from './use-async'
 import { checked, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
@@ -75,7 +76,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   const tags = [a.year ?? first?.year, a.genre ?? first?.genre, tracks.length ? mt('songs', { count: tracks.length }) : a.songCount ? mt('songs', { count: a.songCount }) : '', first?.suffix?.toUpperCase()]
     .filter((x): x is string | number => x !== undefined && x !== '')
   const color = tone ?? 'rgb(var(--accent-500))'
-  const play = () => { if (tracks.length) musicPlayer.play(tracks, 0, a.title) }
+  const play = () => { if (!tracks.length) return; musicPlayer.play(tracks, 0, a.title); if (platform === 'desktop') requestNowPlaying() }
   const enqueue = () => { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }) }
   const step = (d: number) => setIndex((i) => (i + d + albums.length) % albums.length)
   const bg = `linear-gradient(90deg, rgba(8,8,10,0.72) 0%, rgba(8,8,10,0.35) 55%, rgba(8,8,10,0.15) 100%), linear-gradient(135deg, ${color} 0%, rgba(20,20,24,1) 120%)`

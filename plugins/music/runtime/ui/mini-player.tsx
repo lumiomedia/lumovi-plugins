@@ -109,35 +109,35 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   // Skrivbordet (skärm 13 v2): bottenlist i tre zoner.
   const format = formatLabel(t, lang)
   const small = (testId: string, label: string, run: () => void, child: ReactNode, active = false) => (
-    <RoundButton testId={testId} label={label} size={40} active={active} onPress={run} style={active ? undefined : { background: 'transparent' }}>{child}</RoundButton>
+    <RoundButton testId={testId} label={label} size={36} active={active} onPress={run} style={active ? undefined : { background: 'transparent' }}>{child}</RoundButton>
   )
   return (
-    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 0, margin: 0, height: 96, borderRadius: 0, background: MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr)', alignItems: 'center', gap: 20, padding: '0 20px', zIndex: 20 }}>
+    <div data-testid="music-mini" style={{ position: 'sticky', bottom: 0, margin: 0, height: 76, flexShrink: 0, boxSizing: "border-box", borderRadius: 0, background: MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, backdropFilter: 'blur(30px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr)', alignItems: 'center', gap: 20, padding: '0 16px', zIndex: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, cursor: 'pointer' }}>
-          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={72} radius={12} />
+        <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, cursor: 'pointer' }}>
+          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={52} radius={8} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-            <div style={{ fontSize: 14, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
+            <div style={{ fontSize: 14.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+            <div style={{ fontSize: 12.5, color: TV.dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
             {error ? <div role="alert" style={{ fontSize: 13, color: '#e5a03a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mt('playbackError')}</div> : null}
           </div>
         </div>
-        {heart(40)}
+        {heart(36)}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           {small('music-mini-shuffle', mt('shuffle'), () => musicPlayer.dispatch({ type: 'toggleShuffle' }), <ShuffleIcon />, queue.shuffle)}
-          {skip('prev')}{playBtn(52)}{skip('next')}
+          {skip('prev')}{playBtn(40)}{skip('next')}
           {small('music-mini-repeat', queue.repeat === 'all' ? mt('repeatAll') : queue.repeat === 'one' ? mt('repeatOne') : mt('repeatOff'), () => musicPlayer.dispatch({ type: 'cycleRepeat' }), <RepeatIcon />, queue.repeat !== 'off')}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>
           <span>{formatDuration(positionSec)}</span>
-          <div style={{ flex: 1, minWidth: 0 }}><Waveform track={t} bars={80} platform={platform} height={20} accent testId="music-mini-wave" /></div>
+          <div style={{ flex: 1, minWidth: 0 }}><Waveform track={t} bars={80} platform={platform} height={14} accent testId="music-mini-wave" /></div>
           <span>{formatDuration(durationSec || t.durationSec)}</span>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-        {format ? <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', padding: '4px 9px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+        {format ? <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
         {onOpenLyrics ? small('music-mini-lyrics', mt('lyrics'), onOpenLyrics, <LyricsIcon />) : null}
         {onOpenQueue ? small('music-mini-queue', mt('queue'), onOpenQueue, <QueueIcon />) : null}
       </div>

@@ -22,7 +22,7 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
-import { isMusicSection, type MusicSection, onMusicQueueRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
 import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
@@ -121,7 +121,19 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
-  const mini = <MiniPlayer platform={platform} onOpen={openNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
+  // Skrivbordet: Spelas nu öppnas i coverflow (panelen stängd), från minispelaren och från en Spela-knapp.
+  const showNowPlaying = () => { if (desktop) setNpSide('closed'); if (!npOpen) openNowPlaying() }
+  const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
+  const npReq = useRef<() => void>(() => {})
+  npReq.current = () => { if (desktop && getPlayerSnapshot().queue.current) showNowPlaying() }
+  useEffect(() => onNowPlayingRequest(() => npReq.current()), [])
+  // Krysset i coverflow: till albumet som spelas. Står dess sida redan överst stängs bara Spelas nu.
+  const toPlayingAlbum = (t: { albumId?: string; sourceId: string; album: string; artist: string }) => {
+    closeNowPlaying()
+    if (!t.albumId) return
+    if (top && top.view === 'album' && top.id === t.albumId && top.sourceId === t.sourceId) return
+    openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist })
+  }
   useEffect(() => markMusicPageMounted(), [])
 
   // Varifrån sidan öppnades (Tillbaka i menyn) och en sektion i länken.
@@ -232,7 +244,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       </div>
       {npOpen ? (
         <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
-          onGoToAlbum={(t) => { if (!t.albumId) return; closeNowPlaying(); openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist }) }}
+          onGoToAlbum={(t) => { if (t.albumId) toPlayingAlbum(t) }}
+          onCloseToAlbum={toPlayingAlbum}
           onOpenAlbum={(a) => { closeNowPlaying(); openAlbum(a) }}
           onStartParty={() => { closeNowPlaying(); openParty() }}>
           {desktop || queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={desktop} /> : null}

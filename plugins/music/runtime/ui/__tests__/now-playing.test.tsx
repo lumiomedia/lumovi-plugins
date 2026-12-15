@@ -142,7 +142,8 @@ describe('layers on the page', () => {
     musicPlayer.play([track('1'), track('2')], 0)
     await flush()
     render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
-    fireEvent.click(await screen.findByTestId('music-mini-open'))
+    // Minispelarens Kö öppnar den dockade vyn med kön (omslaget öppnar coverflow).
+    fireEvent.click(await screen.findByTestId('music-mini-queue'))
     expect(await screen.findByTestId('music-np-side')).toBeTruthy()
     fireEvent.click(screen.getByTestId('music-np-side-close'))
     expect(screen.queryByTestId('music-np-side')).toBeNull()
@@ -156,12 +157,32 @@ describe('layers on the page', () => {
     expect(screen.queryByTestId('music-np-side')).toBeNull()
   })
 
+  it('desktop: the mini player opens the cover flow, and its X goes to the album that plays', async () => {
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    fireEvent.click(await screen.findByTestId('music-mini-open'))
+    expect((await screen.findByTestId('music-now-playing')).getAttribute('data-np-view')).toBe('flow')
+    fireEvent.click(screen.getByTestId('music-np-close'))
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    expect(await screen.findByTestId('music-album-page')).toBeTruthy()
+    expect(screen.getByTestId('music-mini')).toBeTruthy()
+    // Spela på albumsidan går tillbaka till coverflow; krysset lägger inte albumsidan dubbelt.
+    fireEvent.click(await screen.findByTestId('music-play-all'))
+    expect((await screen.findByTestId('music-now-playing')).getAttribute('data-np-view')).toBe('flow')
+    fireEvent.click(screen.getByTestId('music-np-close'))
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    expect(screen.getAllByTestId('music-album-page')).toHaveLength(1)
+    fireEvent.click(screen.getByTestId('music-sub-back'))
+    await waitFor(() => expect(screen.queryByTestId('music-album-page')).toBeNull())
+  })
+
   it('desktop: Now Playing is one view with the queue beside it; Back closes it in one step', async () => {
     musicPlayer.play([track('1'), track('2')], 0)
     await flush()
     render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
     await waitFor(() => expect(screen.getByTestId('music-mini-open')).toBeTruthy())
-    fireEvent.click(screen.getByTestId('music-mini-open'))
+    fireEvent.click(screen.getByTestId('music-mini-queue'))
     expect(await screen.findByTestId('music-np-docked-left')).toBeTruthy()
     expect(screen.getByTestId('music-queue')).toBeTruthy()
     // Ingen lägesväljare (Omslag/Delad/Text) och ingen Klar-knapp på skrivbordet.
