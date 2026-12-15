@@ -99,4 +99,33 @@ describe("now playing cover flow (desktop)", () => {
     render(<AudioSection platform="phone" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
     expect(screen.queryByTestId("music-audio-flow-recent")).toBeNull()
   })
+
+  it("a swipe or a sideways scroll browses the row, and a drag is not a click on the cover it ends on", async () => {
+    await open("closed")
+    const flow = screen.getByTestId("music-flow")
+    // Dra åt vänster: nästa album.
+    fireEvent.pointerDown(flow, { clientX: 400, pointerType: "touch" })
+    fireEvent.pointerMove(flow, { clientX: 300, pointerType: "touch" })
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Zenit")
+    fireEvent.click(screen.getByTestId("music-flow-side--1"))
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Zenit")
+    fireEvent.pointerUp(flow, { clientX: 300, pointerType: "touch" })
+    await flush()
+    // Styrplattans tvåfingersvep åt andra hållet: två album tillbaka.
+    fireEvent.wheel(flow, { deltaX: -200, deltaY: 0 })
+    expect(screen.getByTestId("music-flow-title").textContent).toBe("Aurora")
+    expect(getPlayerSnapshot().queue.current?.id).toBe("1")
+  })
+
+  it("the background follows the album in the middle while browsing, and returns with Back", async () => {
+    await open("closed")
+    const glow = () => document.querySelector<HTMLElement>("[data-music-np-glow]")!.style.backgroundImage
+    expect(glow()).toContain("al-a1")
+    fireEvent.click(screen.getByTestId("music-flow-next"))
+    await flush()
+    expect(glow()).toContain("al-a2")
+    fireEvent.click(screen.getByTestId("music-flow-back"))
+    await flush()
+    expect(glow()).toContain("al-a1")
+  })
 })

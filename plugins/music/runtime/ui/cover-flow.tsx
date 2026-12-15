@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Icons, TV, station } from "../../../_shared/tv-kit/tv-ui"
 import type { Album, Track } from "../model"
 import { useMusicText } from "../music-strings"
@@ -14,7 +14,7 @@ import { RoundButton } from "./v2-parts"
 
 /** Mittomslagets sida. Följer fönstrets höjd, så raden under alltid får plats. */
 const CF = "var(--music-cf)"
-const CF_SIZE = "max(180px, min(340px, calc(100vh - 420px)))"
+const CF_SIZE = "max(180px, min(340px, calc(100vh - 420px), calc((100vw - 130px) / 3.74)))"
 /** Sidornas plats, lutning och ljus (ritningen: 360/490/610 px vid 392 px omslag). */
 const SIDE = [
   { x: 0.918, deg: 52, light: 0.72, z: 3 },
@@ -91,8 +91,52 @@ export async function playFlowAlbum(a: FlowAlbum): Promise<boolean> {
 }
 
 /** Omslagen: ett skarpt i mitten, tre lutade och nedtonade på var sida. */
+/** Så långt (px) ett svep eller en sidoscroll ska gå för att bläddra ett album. */
+export const FLOW_STEP_PX = 90
+
 export function CoverFlow({ list, index, onIndex }: { list: FlowAlbum[]; index: number; onIndex(i: number): void }) {
   const { mt } = useMusicText()
+  /*
+    SVEP OCH SIDOSCROLL (Jerry 2026-12-15: "ska gå att sidoscrolla med touch").
+    Ett drag med finger eller mus bläddrar ett album per FLOW_STEP_PX, och
+    styrplattans tvåfingersvep (hjulets deltaX) gör detsamma. Ett drag räknas
+    inte som ett klick på omslaget man släpper på.
+  */
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const live = useRef({ index, count: list.length, onIndex })
+  live.current = { index, count: list.length, onIndex }
+  const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null)
+  const clamp = (i: number) => Math.max(0, Math.min(live.current.count - 1, i))
+  const onPointerDown = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' && e.button !== 0) return; drag.current = { x: e.clientX, from: live.current.index, moved: false } }
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 10) d.moved = true
+    const next = clamp(d.from - Math.round(dx / FLOW_STEP_PX))
+    if (next !== live.current.index) live.current.onIndex(next)
+  }
+  const endDrag = () => { const d = drag.current; drag.current = d?.moved ? { ...d, x: NaN } : null; if (d?.moved) setTimeout(() => { drag.current = null }, 0) }
+  const onClickCapture = (e: React.MouseEvent) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation() } }
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    let acc = 0
+    let idle: ReturnType<typeof setTimeout> | null = null
+    const onWheel = (e: WheelEvent) => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0
+      if (dx === 0) return
+      // Annars tar webbläsaren svepet som "bakåt i historiken".
+      e.preventDefault()
+      acc += dx
+      const steps = Math.trunc(acc / FLOW_STEP_PX)
+      if (steps !== 0) { acc -= steps * FLOW_STEP_PX; live.current.onIndex(clamp(live.current.index + steps)) }
+      if (idle) clearTimeout(idle)
+      idle = setTimeout(() => { acc = 0 }, 180)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => { el.removeEventListener('wheel', onWheel); if (idle) clearTimeout(idle) }
+  }, [])
   const slots: ReactNode[] = []
   for (let o = -3; o <= 3; o++) {
     const a = list[index + o]
@@ -123,8 +167,9 @@ export function CoverFlow({ list, index, onIndex }: { list: FlowAlbum[]; index: 
     </div>
   ))
   return (
-    <div data-testid="music-flow" role="group" aria-label={mt("flowBrowse")}
-      style={{ ["--music-cf" as never]: CF_SIZE, position: "relative", width: "100%", height: CF, perspective: 1600, flexShrink: 0 }}>
+    <div ref={rootRef} data-testid="music-flow" role="group" aria-label={mt("flowBrowse")}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag} onClickCapture={onClickCapture}
+      style={{ touchAction: "pan-y", userSelect: "none", ["--music-cf" as never]: CF_SIZE, position: "relative", width: "100%", height: CF, perspective: 1600, flexShrink: 0 }}>
       {slots}
       {arrow(-1)}
       {arrow(1)}

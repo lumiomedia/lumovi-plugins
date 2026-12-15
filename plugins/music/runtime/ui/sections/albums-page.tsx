@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { TV, station } from '../../../../_shared/tv-kit/tv-ui'
+import { useEffect, useMemo, useState } from 'react'
 import type { Album } from '../../model'
 import { useMusicText, type MusicStringKey } from '../../music-strings'
 import { useSources } from '../../sources/source-store'
 import { loadAlbums } from '../../library/catalog'
-import { tvSize, type Platform } from '../cover'
-import { GRID_COLUMN_CHOICES, setGridColumns, useGridColumns } from '../grid-prefs'
+import { tvSize } from '../cover'
 import { NoSourcesCard, PillButton, SquareCard } from '../music-home'
 import { checked, useChoiceMenu } from '../v2-parts'
+import { ColumnsTab, FilterRow, FilterSearch, FilterTab } from './filter-row'
 import { CardGrid, MissingNote } from './playlists-page'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 import { usePaged } from './use-paged'
@@ -93,7 +92,6 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
   const [decade, setDecade] = useState<number | null>(null)
   // En öppnad Genre- eller År-meny behöver hela biblioteket för att kunna lista valen.
   const [wantAll, setWantAll] = useState(false)
-  const columns = useGridColumns()
   const menu = useChoiceMenu(platform, pushLayer)
   const filtered = query.trim() !== '' || genre !== null || decade !== null
   const needAll = wantAll || sort !== 'title' || filtered
@@ -106,7 +104,6 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
   const shown = useMemo(() => sortAlbums(filterAlbums(list.items, { query, genre, decade }), sort), [list.items, query, genre, decade, sort])
   if (sources.length === 0) return <SectionPage id="albums" title={mt('navAlbums')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const phone = platform === 'phone'
-  const tv = platform === 'tv'
   const decadeText = (d: number) => mt('decadeLabel', { decade: d })
   const active = filtered || sort !== 'title'
   const reset = () => { setQuery(''); setGenre(null); setDecade(null); setSort('title') }
@@ -128,37 +125,16 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
     ])
   }
   const openSort = (el: HTMLElement | null) => menu.open(mt('sortBy'), el, ALBUM_SORTS.map((s) => ({ key: s, label: checked(mt(SORT_LABEL[s]), s === sort), run: () => setSort(s) })))
-  const openColumns = (el: HTMLElement | null) => menu.open(mt('filterPerRow'), el, GRID_COLUMN_CHOICES.map((n) => ({ key: `c:${n}`, label: checked(n === 0 ? mt('filterAuto') : String(n), n === columns), run: () => setGridColumns(n) })))
 
-  const search = tv ? null : (
-    <input
-      data-testid="music-albums-filter"
-      data-f=""
-      type="search"
-      value={query}
-      placeholder={mt('filterAlbums')}
-      onChange={(e) => setQuery(e.target.value)}
-      style={{ flex: phone ? '1 1 100%' : '0 1 260px', minWidth: phone ? 0 : 180, height: phone ? 44 : 32, boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: phone ? '0 20px' : '0 14px', fontSize: phone ? 15 : 13, fontFamily: 'inherit' }}
-    />
-  )
+  const search = <FilterSearch platform={platform} testId="music-albums-filter" value={query} onChange={setQuery} placeholder={mt('filterAlbums')} />
   return (
     <SectionPage id="albums" title={mt('navAlbums')} sub={sub} platform={platform} actions={phone ? search : undefined}>
-      <div data-testid="music-albums-filters" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: phone ? 18 : tv ? 40 : 32, rowGap: 4, marginTop: phone ? -6 : tv ? -8 : -12, marginBottom: tv || phone ? 0 : -6 }}>
+      <FilterRow platform={platform} testId="music-albums-filters" onReset={active ? reset : undefined} resetTestId="music-albums-reset" search={search}>
         <FilterTab platform={platform} testId="music-albums-genre" label={mt('filterGenre')} value={genre} onPress={openGenre} />
         <FilterTab platform={platform} testId="music-albums-year" label={mt('filterYear')} value={decade !== null ? decadeText(decade) : null} onPress={openDecade} />
         <FilterTab platform={platform} testId="music-albums-sort" label={mt('sortBy')} value={sort === 'title' ? null : mt(SORT_LABEL[sort])} onPress={openSort} />
-        {platform === 'desktop' ? <FilterTab platform={platform} testId="music-albums-columns" label={mt('filterPerRow')} value={columns ? String(columns) : null} onPress={openColumns} /> : null}
-        {/* Till höger på samma rad: Återställ och fritextfältet (Jerry 2026-12-15). */}
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
-          {active ? (
-            <div {...station(reset, undefined, { 'data-testid': 'music-albums-reset' })} style={{ ...tabStyle(platform), color: 'rgba(203,213,225,0.7)' }}>
-              {mt('filterReset')}
-              <svg width={tv ? 16 : 12} height={tv ? 16 : 12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </div>
-          ) : null}
-          {phone ? null : search}
-        </div>
-      </div>
+        <ColumnsTab platform={platform} grid="albums" testId="music-albums-columns" menu={menu} />
+      </FilterRow>
       {list.missing.length ? <MissingNote labels={list.missing} platform={platform} /> : null}
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-albums-loading" text={mt('loading')} platform={platform} /> : null}
       {!list.loading && list.items.length > 0 && shown.length === 0 ? <EmptyNote testId="music-albums-none" text={mt('noResults')} platform={platform} /> : null}
@@ -171,25 +147,5 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
       {list.more ? <PillButton platform={platform} testId="music-albums-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
       {menu.node}
     </SectionPage>
-  )
-}
-
-/** Måtten för en post i filterraden: spärrade versaler, som appens Bläddra. */
-function tabStyle(platform: Platform) {
-  const tv = platform === 'tv'
-  return {
-    minHeight: tv ? 56 : platform === 'phone' ? 44 : 36, padding: tv ? '0 10px' : '0 4px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, cursor: 'pointer',
-    fontSize: tv ? 19 : 11, fontWeight: tv ? 600 : 500, letterSpacing: tv ? '0.14em' : '0.2em', textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const, color: TV.text,
-  }
-}
-
-function FilterTab({ platform, testId, label, value, onPress }: { platform: Platform; testId: string; label: string; value: string | null; onPress(el: HTMLElement | null): void }) {
-  const ref = useRef<HTMLDivElement | null>(null)
-  const tv = platform === 'tv'
-  return (
-    <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': testId, ...(value ? { 'data-active': '' } : {}) })} style={tabStyle(platform)}>
-      <span>{label}{value ? <span style={{ color: TV.acc }}>{` · ${value}`}</span> : null}</span>
-      <svg width={tv ? 16 : 11} height={tv ? 16 : 11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    </div>
   )
 }

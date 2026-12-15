@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { useMusicText } from '../../music-strings'
+import { useChoiceMenu } from '../v2-parts'
+import { ColumnsTab, FilterRow, FilterSearch } from './filter-row'
 import { useSources } from '../../sources/source-store'
 import { loadArtists, type ArtistEntry } from '../../library/catalog'
 import { TV, station } from '../../../../_shared/tv-kit/tv-ui'
@@ -9,21 +12,30 @@ import { CardGrid, MissingNote } from './playlists-page'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
 /** Alla artister A–Ö (samma namn i flera källor är en artist). */
-export function ArtistsSection({ platform, openSources, openArtist }: SectionProps & { openArtist(a: ArtistEntry): void }) {
+export function ArtistsSection({ platform, openSources, openArtist, pushLayer }: SectionProps & { openArtist(a: ArtistEntry): void }) {
   const { mt } = useMusicText()
+  const [query, setQuery] = useState('')
+  const menu = useChoiceMenu(platform, pushLayer)
   const sources = useSources()
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
   const data = useAsync(() => (sources.length ? loadArtists(sources) : Promise.resolve({ items: [], missing: [] })), [key])
   if (sources.length === 0) return <SectionPage id="artists" title={mt('navArtists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
-  const items = data.data?.items ?? []
+  const q = query.trim().toLowerCase()
+  const items = (data.data?.items ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))
+  const search = <FilterSearch platform={platform} testId="music-artists-filter" value={query} onChange={setQuery} placeholder={mt('filterArtists')} />
   const size = tvSize(platform, 44, 44, 64)
   return (
-    <SectionPage id="artists" title={mt('navArtists')} platform={platform}>
+    <SectionPage id="artists" title={mt('navArtists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
+      {platform === 'desktop' ? (
+        <FilterRow platform={platform} testId="music-artists-filters" onReset={q ? () => setQuery('') : undefined} resetTestId="music-artists-reset" search={search}>
+          <ColumnsTab platform={platform} grid="artists" testId="music-artists-columns" menu={menu} />
+        </FilterRow>
+      ) : null}
       {data.data?.missing.length ? <MissingNote labels={data.data.missing} platform={platform} /> : null}
       {data.loading && items.length === 0 ? <EmptyNote testId="music-artists-loading" text={mt('loading')} platform={platform} /> : null}
       {platform === 'desktop' ? (
         // Skrivbordet: runda porträtt i samma täta rutnät som albumen (Jerry 2026-12-15), namnet centrerat under.
-        <CardGrid platform={platform}>
+        <CardGrid platform={platform} grid="artists">
           {items.map((a, i) => (
             <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card=""
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: 12, padding: '4px 4px 8px' }}>
@@ -49,6 +61,7 @@ export function ArtistsSection({ platform, openSources, openArtist }: SectionPro
           ))}
         </div>
       )}
+      {menu.node}
     </SectionPage>
   )
 }

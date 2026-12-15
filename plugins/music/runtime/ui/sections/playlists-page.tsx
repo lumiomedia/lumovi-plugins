@@ -1,4 +1,7 @@
-import { GridFluid, useGridColumns } from '../grid-prefs'
+import { useMemo, useState } from 'react'
+import { GridFluid, useGridColumns, type GridKey } from '../grid-prefs'
+import { checked, useChoiceMenu } from '../v2-parts'
+import { ColumnsTab, FilterRow, FilterSearch, FilterTab } from './filter-row'
 import type { Playlist } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
@@ -11,8 +14,21 @@ import { useAsync } from '../use-async'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
 /** Alla spellistor: dina egna (importerade) först, sedan varje källas. */
-export function PlaylistsSection({ platform, openPlaylist, openSources }: SectionProps) {
+export type PlaylistSort = 'default' | 'title' | 'songs'
+const PL_SORTS: PlaylistSort[] = ['default', 'title', 'songs']
+
+/** Förval: dina egna först, sedan källornas i deras ordning. Annars A–Ö eller flest låtar först. */
+export function sortPlaylists(list: Playlist[], sort: PlaylistSort): Playlist[] {
+  if (sort === 'default') return list
+  const byTitle = (a: Playlist, b: Playlist) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+  return [...list].sort(sort === 'title' ? byTitle : (a, b) => (b.songCount ?? -1) - (a.songCount ?? -1) || byTitle(a, b))
+}
+
+export function PlaylistsSection({ platform, openPlaylist, openSources, pushLayer }: SectionProps) {
   const { mt } = useMusicText()
+  const [sort, setSort] = useState<PlaylistSort>('default')
+  const [query, setQuery] = useState('')
+  const menu = useChoiceMenu(platform, pushLayer)
   const sources = useSources()
   const local = useLocalPlaylists()
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
@@ -25,17 +41,29 @@ export function PlaylistsSection({ platform, openPlaylist, openSources }: Sectio
   }, [key])
   if (sources.length === 0 && local.length === 0) return <SectionPage id="playlists" title={mt('navPlaylists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const all: Playlist[] = [...local.map(asPlaylist), ...(remote.data?.lists ?? [])]
+  const q = query.trim().toLowerCase()
+  const shown = sortPlaylists(q ? all.filter((p) => p.title.toLowerCase().includes(q)) : all, sort)
+  const sortLabel = (s: PlaylistSort) => mt(s === 'default' ? 'sortDefault' : s === 'title' ? 'sortTitle' : 'sortMostSongs')
+  const active = q !== '' || sort !== 'default'
+  const search = <FilterSearch platform={platform} testId="music-playlists-filter" value={query} onChange={setQuery} placeholder={mt('filterPlaylists')} />
   return (
-    <SectionPage id="playlists" title={mt('navPlaylists')} platform={platform}>
+    <SectionPage id="playlists" title={mt('navPlaylists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
+      <FilterRow platform={platform} testId="music-playlists-filters" onReset={active ? () => { setQuery(''); setSort('default') } : undefined} resetTestId="music-playlists-reset" search={search}>
+        <FilterTab platform={platform} testId="music-playlists-sort" label={mt('sortBy')} value={sort === 'default' ? null : sortLabel(sort)}
+          onPress={(el) => menu.open(mt('sortBy'), el, PL_SORTS.map((s) => ({ key: s, label: checked(sortLabel(s), s === sort), run: () => setSort(s) })))} />
+        <ColumnsTab platform={platform} grid="playlists" testId="music-playlists-columns" menu={menu} />
+      </FilterRow>
       {remote.data?.missing.length ? <MissingNote labels={remote.data.missing} platform={platform} /> : null}
       {remote.loading && all.length === 0 ? <EmptyNote testId="music-playlists-loading" text={mt('loading')} platform={platform} /> : null}
-      <CardGrid platform={platform}>
-        {all.map((p, i) => (
+      {!remote.loading && all.length > 0 && shown.length === 0 ? <EmptyNote testId="music-playlists-none" text={mt('noResults')} platform={platform} /> : null}
+      <CardGrid platform={platform} grid="playlists">
+        {shown.map((p, i) => (
           <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title}
             sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={tvSize(platform, 150, 200, 220)} onPress={() => openPlaylist(p)}
             tag={p.sourceId === LOCAL_SOURCE_ID ? 'SPOTIFY' : undefined} />
         ))}
       </CardGrid>
+      {menu.node}
     </SectionPage>
   )
 }
@@ -46,8 +74,8 @@ export function PlaylistsSection({ platform, openPlaylist, openSources }: Sectio
  * kortet fyller sin kolumn; antalet per rad är användarens val (grid-prefs.ts),
  * annars så många som ryms.
  */
-export function CardGrid({ platform, children }: { platform: Platform; children: React.ReactNode }) {
-  const columns = useGridColumns()
+export function CardGrid({ platform, children, grid = 'albums' }: { platform: Platform; children: React.ReactNode; /** Vilket rutnäts "Per rad" som gäller. */ grid?: GridKey }) {
+  const columns = useGridColumns(grid)
   if (platform === 'desktop') {
     return (
       <GridFluid.Provider value={true}>

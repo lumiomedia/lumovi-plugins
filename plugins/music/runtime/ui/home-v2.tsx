@@ -1,5 +1,5 @@
 import { MUSIC_ACC_TEXT } from './accent'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvMode } from '@/lib/plugin-sdk'
 import type { Album, MusicSource, Track } from '../model'
@@ -308,20 +308,7 @@ function QuickTile({ id, icon, title, sub, run, platform }: { id: string; icon: 
 
 const MIX_NAME: Record<MixId, MusicStringKey> = { evening: 'mixEvening', morning: 'mixMorning', focus: 'mixFocus', discover: 'mixDiscover', rediscover: 'mixRediscover' }
 const MIX_HUE: Record<MixId, number> = { evening: 12, morning: 40, focus: 190, discover: 145, rediscover: 275 }
-/**
- * Glaskort på skrivbordet (stämningarna): färgen som en genomskinlig toning
- * över sidans bakgrund, en ljus kant och en tunn ljuslinje upptill.
- * Mixkorten är platta — glas provades där och valdes bort (Jerry 2026-12-15).
- */
-export function glassCard(color: string): CSSProperties {
-  return {
-    background: `linear-gradient(135deg, color-mix(in srgb, ${color} 62%, transparent) 0%, color-mix(in srgb, ${color} 26%, transparent) 100%)`,
-    backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 28px rgba(0,0,0,0.28)',
-  }
-}
-/** Skrivbordet: en platt färg per mix. */
+/** Skrivbordet: en platt färg per mix (glas provades och valdes bort, Jerry 2026-12-15). */
 const MIX_FLAT: Record<MixId, string> = { evening: '#5a2a22', morning: '#6b5320', focus: '#1f4a52', discover: '#2f4f37', rediscover: '#45305e' }
 
 export function useMixes(pool: Track[]): Mix[] {
@@ -385,6 +372,8 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
 
 const MOOD_NAME: Record<Mood['id'], MusicStringKey> = { calm: 'moodCalm', energy: 'moodEnergy', party: 'moodParty', acoustic: 'moodAcoustic' }
 const MOOD_HUE: Record<Mood['id'], number> = { calm: 205, energy: 352, party: 300, acoustic: 32 }
+/** Skrivbordets rullbandskort: kortets färg och spolarnas hål i samma ton, mörkare. */
+const MOOD_REEL: Record<Mood['id'], { card: string; hole: string }> = { calm: { card: '#1e3f5c', hole: '#0f2a42' }, energy: { card: '#5a1a22', hole: '#3d0f15' }, party: { card: '#58205e', hole: '#3b1240' }, acoustic: { card: '#5c4420', hole: '#3e2b10' } }
 
 export type MoodEntry = { mood: Mood; tracks: Track[] }
 
@@ -403,10 +392,24 @@ export function MoodGrid({ moods, platform }: { moods: MoodEntry[]; platform: Pl
         const h = MOOD_HUE[mood.id]
         const name = mt(MOOD_NAME[mood.id])
         if (platform === 'desktop') {
+          // Rullbandet (Jerry 2026-12-15, efter en förebild): platt färg, två bandspolar uppe till höger, "RADIO" och namnet nere till vänster.
+          const look = MOOD_REEL[mood.id]
           return (
-            <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}`, 'data-music-glass-card': '' })}
-              style={{ height: 88, borderRadius: 'var(--card-radius, 8px)', cursor: 'pointer', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '12px 14px', boxSizing: 'border-box', ...glassCard(`hsl(${h} 45% 34%)`) }}>
-              <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
+            <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}`, 'data-music-mix-flat': '' })}
+              style={{ height: 120, borderRadius: 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '12px 14px', boxSizing: 'border-box', background: look.card }}>
+              <svg aria-hidden="true" viewBox="0 0 150 72" style={{ position: 'absolute', top: 10, right: 12, height: 72, width: 150, maxWidth: '62%' }}>
+                <path d="M37 68h76" stroke="rgba(0,0,0,0.45)" strokeWidth={1.5} />
+                {[37, 113].map((cx) => (
+                  <g key={cx}>
+                    <circle cx={cx} cy={36} r={32} fill="#e9dfcc" />
+                    {[-90, 30, 150].map((deg) => <circle key={deg} cx={cx + 17 * Math.cos((deg * Math.PI) / 180)} cy={36 + 17 * Math.sin((deg * Math.PI) / 180)} r={8.5} fill={look.hole} />)}
+                    <circle cx={cx} cy={36} r={9} fill="#5b4a40" />
+                    <circle cx={cx} cy={36} r={3.5} fill={look.hole} />
+                  </g>
+                ))}
+              </svg>
+              <div style={{ position: 'relative', fontSize: 9, fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>{mt('radio')}</div>
+              <div style={{ position: 'relative', fontSize: 18, fontWeight: 600, lineHeight: 1.2, marginTop: 2 }}>{name}</div>
             </div>
           )
         }

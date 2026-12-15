@@ -86,6 +86,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
+  // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
+  const [browsed, setBrowsed] = useState<{ sourceId: string; coverId?: string } | null>(null)
   // Stängd panel minns sin flik, så den öppnas där den stod.
   const sideClosed = side === 'closed'
   const sideTab = side && side !== 'closed' ? side : ownTab
@@ -162,7 +164,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     <RoundButton testId="music-np-heart" label={mt('favorite')} size={size} active={fav} onPress={heart} style={{ color: fav ? TV.acc : TV.text, background: fav ? TV.accMix(22) : TV.s10 }}><HeartIcon on={fav} size={Math.round(size * 0.46)} /></RoundButton>
   )
 
-  const backdrop = <NpBackdrop track={t} platform={platform} tone={tone} />
+  const backdrop = <NpBackdrop track={browsed && sideClosed ? { ...t, sourceId: browsed.sourceId, coverId: browsed.coverId } : t} platform={platform} tone={tone} />
 
   if (phone) {
     return (
@@ -252,7 +254,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             </RoundButton>
             {tabs}
           </div>
-          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} timeline={<TimelineWithTimes track={t} platform={platform} />} center={center} tools={tools} onOpenAlbum={onOpenAlbum} />
+          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} timeline={<TimelineWithTimes track={t} platform={platform} />} center={center} tools={tools} onOpenAlbum={onOpenAlbum} onBrowse={setBrowsed} />
           {menu.node}
         </div>
       )
@@ -381,13 +383,18 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
  * kolumn under. Har man bläddrat bort från det som spelas visas det albumets
  * namn, och verktygsraden byts mot Spela album / Visa album / Tillbaka.
  */
-function FlowStage({ track, queue, format, errorNote, timeline, center, tools, onOpenAlbum }: {
+function FlowStage({ track, queue, format, errorNote, timeline, center, tools, onOpenAlbum, onBrowse }: {
+  /** Albumet i mitten när man bläddrat bort från det som spelas (null när man är tillbaka). */
+  onBrowse?: (a: { sourceId: string; coverId?: string } | null) => void
   track: Track; queue: QueueState; format: string; errorNote: ReactNode; timeline: ReactNode; center: ReactNode; tools: ReactNode
   onOpenAlbum?: (a: { id: string; sourceId: string; title: string; artist: string }) => void
 }) {
   const { mt } = useMusicText()
   const flow = useCoverFlow(track, queue)
   const a: FlowAlbum = flow.album
+  const away = flow.away
+  useEffect(() => { onBrowse?.(away ? { sourceId: a.sourceId, coverId: a.coverId } : null) }, [away, a.sourceId, a.coverId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onBrowse?.(null), []) // eslint-disable-line react-hooks/exhaustive-deps
   const pill = (testId: string, text: string, run: () => void, solid = false) => (
     <div {...station(run, undefined, { 'data-testid': testId })}
       style={{ minHeight: 40, boxSizing: 'border-box', padding: '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',

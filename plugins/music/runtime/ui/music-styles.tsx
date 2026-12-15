@@ -41,8 +41,6 @@ export function MusicStyles() {
 [data-tv="1"] [data-music-card-fx="vinyl"] [data-music-card]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
 :root[data-reduce-motion='1'] [data-music-vinyl], :root[data-perf='1'] [data-music-vinyl] { display: none !important; }
 [data-music-card-fx="off"] [data-music-card] .poster-card-radius::before { content: none !important; animation: none !important; }
-[data-live-tv-tv-root] [data-music-glass-card][data-f]:hover { background-image: none !important; filter: brightness(1.14); }
-[data-music-glass-card] { transition: filter 200ms ease; }
 /* Radkortet lyfter och bilden zoomar vid hover, som appens radkort (hover:-translate-y-1, group-hover:scale-[1.04]). */
 [data-music-card] { transition: transform 300ms ease; }
 [data-music-card] [data-music-card-art] img { transition: transform 500ms ease; }
