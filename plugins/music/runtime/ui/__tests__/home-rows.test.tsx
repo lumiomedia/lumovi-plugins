@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { _resetPoolForTest } from '../../library/pool'
@@ -104,5 +104,35 @@ describe('home rows: the page and its settings', () => {
     fireEvent.click(screen.getByTestId('music-homerows-reset'))
     expect(getHomeLayout().order[0]).toBe('featured')
     expect(getHomeLayout().hidden).toEqual([])
+  })
+})
+
+describe("settings: one place for sources, audio and the home page", () => {
+  it("the gear opens Settings with its own menu; a tab switches the page", async () => {
+    const { MusicPage } = await import("../music-page")
+    const { setMusicSection, _resetMusicNavForTest } = await import("../music-nav")
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    act(() => setMusicSection("sources"))
+    expect(await screen.findByTestId("music-settings-menu")).toBeTruthy()
+    expect(screen.getByTestId("music-settings-tab-sources").getAttribute("aria-selected")).toBe("true")
+    fireEvent.click(screen.getByTestId("music-settings-tab-audio"))
+    expect(await screen.findByTestId("music-section-audio")).toBeTruthy()
+    fireEvent.click(screen.getByTestId("music-settings-tab-layout"))
+    expect(await screen.findByTestId("music-section-home-rows")).toBeTruthy()
+    _resetMusicNavForTest()
+  })
+
+  it("the card animation choice marks the page root, and vinyl gives every card a record", async () => {
+    const { MusicPage } = await import("../music-page")
+    const { setCardFx } = await import("../card-fx")
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient())
+    render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
+    const root = document.querySelector<HTMLElement>("[data-music-root]")!
+    expect(root.getAttribute("data-music-card-fx")).toBe("glare")
+    act(() => setCardFx("vinyl"))
+    expect(root.getAttribute("data-music-card-fx")).toBe("vinyl")
+    const card = await screen.findByTestId("music-album-a1")
+    expect(card.querySelector("[data-music-vinyl]")).toBeTruthy()
   })
 })

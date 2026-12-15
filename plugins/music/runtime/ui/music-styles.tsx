@@ -15,6 +15,34 @@ export function MusicStyles() {
 [data-live-tv-tv-root] [data-music-card][data-f]:hover { background-image: none !important; }
 /* Mixkorten är platta färgytor: hover ljusar dem inte med en platta. */
 [data-live-tv-tv-root] [data-music-mix-flat][data-f]:hover { background-image: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)) !important; }
+/*
+  KORTENS ANIMERING (Jerry 2026-12-15: "VHS-val, fast mer vinylaktigt"). Valet
+  bor på sidans rot (data-music-card-fx): "vinyl" låter en skiva glida ut ur
+  omslaget och snurra vid hover/fokus; "off" stänger också appens blänk.
+  Skivan flyttas med transform (kompositorn) och finns inte alls i de andra lägena.
+*/
+[data-music-vinyl] { display: none; }
+[data-music-card-fx="vinyl"] [data-music-vinyl] {
+  display: block; position: absolute; top: 3%; bottom: 3%; left: 3%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; z-index: 0;
+  background:
+    conic-gradient(from 20deg, transparent 0 38deg, rgba(255,255,255,0.13) 55deg, transparent 72deg 198deg, rgba(255,255,255,0.09) 215deg, transparent 232deg),
+    radial-gradient(circle, #0b0b0d 0 2.2%, rgb(var(--accent-500)) 2.8% 17%, #0b0b0d 17.6% 19%, transparent 19.6%),
+    repeating-radial-gradient(circle, #1a1a1e 0 1.2px, #0a0a0c 1.2px 2.6px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+  transition: transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-music-card-fx="vinyl"] [data-music-card] { position: relative; }
+[data-music-card-fx="vinyl"] [data-music-card-art] { z-index: 1; }
+@media (hover: hover) {
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card-fx="vinyl"] [data-music-card]:hover { z-index: 2; }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card-fx="vinyl"] [data-music-card]:hover [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
+}
+[data-tv="1"] [data-music-card-fx="vinyl"] [data-music-card]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
+[data-tv="1"] [data-music-card-fx="vinyl"] [data-music-card]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
+:root[data-reduce-motion='1'] [data-music-vinyl], :root[data-perf='1'] [data-music-vinyl] { display: none !important; }
+[data-music-card-fx="off"] [data-music-card] .poster-card-radius::before { content: none !important; animation: none !important; }
+[data-live-tv-tv-root] [data-music-glass-card][data-f]:hover { background-image: none !important; filter: brightness(1.14); }
+[data-music-glass-card] { transition: filter 200ms ease; }
 /* Radkortet lyfter och bilden zoomar vid hover, som appens radkort (hover:-translate-y-1, group-hover:scale-[1.04]). */
 [data-music-card] { transition: transform 300ms ease; }
 [data-music-card] [data-music-card-art] img { transition: transform 500ms ease; }

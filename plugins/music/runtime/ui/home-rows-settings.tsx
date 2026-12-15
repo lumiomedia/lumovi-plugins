@@ -4,7 +4,8 @@ import { useMusicText } from '../music-strings'
 import { MUSIC_ACC_TEXT } from './accent'
 import { tvSize, type Platform } from './cover'
 import { HOME_ROW_LABEL, moveHomeRow, resetHomeLayout, toggleHomeRow, useHomeLayout, type HomeRowId } from './home-rows'
-import { PillButton } from './music-home'
+import { PillButton, Section } from './music-home'
+import { CARD_FX, setCardFx, useCardFx } from './card-fx'
 import { SectionPage } from './sections/section-shell'
 
 /**
@@ -14,6 +15,7 @@ import { SectionPage } from './sections/section-shell'
 export function HomeRowsSettings({ platform }: { platform: Platform }) {
   const { mt } = useMusicText()
   const layout = useHomeLayout()
+  const fx = useCardFx()
   const tv = platform === 'tv'
   const phone = platform === 'phone'
   const size = tvSize(platform, 40, 32, 52)
@@ -24,8 +26,8 @@ export function HomeRowsSettings({ platform }: { platform: Platform }) {
     </div>
   )
   return (
-    <SectionPage id="home-rows" title={mt('homeRowsTitle')} sub={mt('homeRowsHint')} platform={platform} underBack>
-      <div style={{ ...cardStyle, padding: tvSize(platform, 6, 6, 10), display: 'flex', flexDirection: 'column', gap: 2, maxWidth: tv ? 1000 : 640 }}>
+    <SectionPage id="home-rows" title={mt('homeRowsTitle')} sub={mt('homeRowsHint')} platform={platform}>
+      <div style={{ ...cardStyle, padding: tvSize(platform, 6, 6, 10), display: 'flex', flexDirection: 'column', gap: 2 }}>
         {layout.order.map((id, i) => {
           const on = !layout.hidden.includes(id)
           return (
@@ -43,6 +45,17 @@ export function HomeRowsSettings({ platform }: { platform: Platform }) {
         })}
       </div>
       <div><PillButton platform={platform} testId="music-homerows-reset" onPress={resetHomeLayout}>{mt('filterReset')}</PillButton></div>
+      <Section title={mt('cardFxTitle')} sub={mt('cardFxSub')} phone={phone} tv={tv}>
+        <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          {CARD_FX.map((key) => (
+            <div key={key} {...station(() => setCardFx(key), undefined, { 'data-testid': `music-card-fx-${key}`, role: 'radio', 'aria-checked': fx === key ? 'true' : 'false' })}
+              style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: tv ? '0 20px' : '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
+                background: fx === key ? TV.accMix(32) : 'transparent', color: fx === key ? MUSIC_ACC_TEXT : TV.text }}>
+              {mt(key === 'glare' ? 'cardFxGlare' : key === 'vinyl' ? 'cardFxVinyl' : 'off')}
+            </div>
+          ))}
+        </div>
+      </Section>
       {phone ? <div aria-hidden="true" style={{ height: 8 }} /> : null}
     </SectionPage>
   )

@@ -12,7 +12,9 @@ import { MusicStyles } from './music-styles'
 import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
 import { NowPlaying, setNowPlayingMode } from './now-playing'
 import { useBackdropCover } from './backdrop-store'
+import { useCardFx } from './card-fx'
 import { HomeRowsSettings } from './home-rows-settings'
+import { SettingsLayout, isSettingsSection } from './settings-layout'
 import { CoverBackdrop } from './cover'
 import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
@@ -43,7 +45,6 @@ type Sub =
   | { view: 'album' | 'playlist'; id: string; sourceId: string }
   | { view: 'sources' }
   | { view: 'import' }
-  | { view: 'homeRows' }
   | { view: 'party' }
   | { view: 'artist'; entry: ArtistEntry }
 
@@ -102,7 +103,6 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
   const openImport = () => open({ view: 'import' })
-  const openHomeRows = () => open({ view: 'homeRows' })
   const openParty = () => open({ view: 'party' })
   const openArtist = (entry: ArtistEntry) => open({ view: 'artist', entry })
   // Importen klar: importsidan byts mot den nya spellistan (Bakåt går till Källor).
@@ -128,6 +128,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
   const pageCover = useBackdropCover()
+  const cardFx = useCardFx()
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -197,6 +198,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     <div
       ref={rootRef}
       data-music-root=""
+      data-music-card-fx={cardFx}
       data-live-tv-tv-root=""
       data-lt-phone={phone ? '1' : undefined}
       {...(unscaled ? { [UNSCALED_ATTR]: 'page' } : null)}
@@ -227,19 +229,25 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           sidor och platsen finns kvar när man går tillbaka. */}
       <div data-music-root-view="" style={{ display: top ? 'none' : 'contents' }}>
         {nav.section === 'home' ? (
-          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} openHomeRows={openHomeRows} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
-        ) : nav.section === 'sources' ? (
-          <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} openHomeRows={openHomeRows} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} />
+          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
+        ) : isSettingsSection(nav.section) ? (
+          <SettingsLayout platform={platform} active={nav.section}>
+            {nav.section === 'sources' ? (
+              <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={() => setMusicSection('home')} hideScrobble={frameActive} inSettings />
+            ) : nav.section === 'audio' ? (
+              <AudioSection platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} pushLayer={pushLayer} />
+            ) : (
+              <HomeRowsSettings platform={platform} />
+            )}
+          </SettingsLayout>
         ) : (
           <Section section={nav.section} props={{ platform, openAlbum, openPlaylist, openSources, pushLayer }} openArtist={openArtist} />
         )}
       </div>
       {!top ? null : top.view === 'sources' ? (
-        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} openHomeRows={openHomeRows} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
+        <SourcesSettings platform={platform} pushLayer={pushLayer} openImport={openImport} onSourceAdded={closeTopPage} hideScrobble={frameActive} />
       ) : top.view === 'party' ? (
         <PartyView platform={platform} />
-      ) : top.view === 'homeRows' ? (
-        <HomeRowsSettings platform={platform} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : top.view === 'artist' ? (
@@ -270,7 +278,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
 }
 
 /** Menyns sektioner utom Hem och Källor. */
-function Section({ section, props, openArtist }: { section: Exclude<MusicSection, 'home' | 'sources'>; props: SectionProps; openArtist(a: ArtistEntry): void }) {
+function Section({ section, props, openArtist }: { section: Exclude<MusicSection, 'home' | 'sources' | 'audio' | 'layout'>; props: SectionProps; openArtist(a: ArtistEntry): void }) {
   switch (section) {
     case 'search': return <SearchSection {...props} />
     case 'stats': return <StatsSection {...props} />
@@ -280,6 +288,5 @@ function Section({ section, props, openArtist }: { section: Exclude<MusicSection
     case 'playlists': return <PlaylistsSection {...props} />
     case 'radio': return <RadioSection {...props} />
     case 'downloads': return <DownloadsSection {...props} />
-    case 'audio': return <AudioSection {...props} />
   }
 }

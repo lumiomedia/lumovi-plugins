@@ -55,7 +55,7 @@ interface Form {
 
 const EMPTY_FORM: Form = { kind: 'subsonic', name: '', address: '', user: '', password: '', changePassword: true }
 
-export function SourcesSettings({ platform, pushLayer, openImport, openHomeRows, onSourceAdded, hideScrobble = false }: { platform: Platform; pushLayer: PushLayer; openImport?: () => void; openHomeRows?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void; /** Musikens meny: rapporteringen bor under Ljud. */ hideScrobble?: boolean }) {
+export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded, hideScrobble = false, inSettings = false }: { /** Skrivbordet: sidan står i Inställningar, uppe till vänster som de andra sidorna där (inte centrerad). */ inSettings?: boolean; platform: Platform; pushLayer: PushLayer; openImport?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void; /** Musikens meny: rapporteringen bor under Ljud. */ hideScrobble?: boolean }) {
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
@@ -91,9 +91,11 @@ export function SourcesSettings({ platform, pushLayer, openImport, openHomeRows,
       // ställer den mitt på sidan, också med formuläret öppet.
       style={phone
         ? { padding: '12px 16px 24px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 980 }
-        : { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}
+        : inSettings && platform === 'desktop'
+          ? { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 20, width: '100%', boxSizing: 'border-box', textAlign: 'left' }
+          : { padding: pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 1016, boxSizing: 'border-box', margin: 'auto', textAlign: 'center', ...centredOnScreen(platform, fill) }}
     >
-      <h1 style={{ margin: 0, fontSize: phone ? 24 : platform === 'tv' ? 34 : 24, fontWeight: 600 }}>{mt('sources')}</h1>
+      <h1 style={{ margin: 0, fontSize: phone ? 24 : platform === 'tv' ? 34 : inSettings ? 20 : 24, fontWeight: 600 }}>{mt('sources')}</h1>
       {/* Flikraden (Scrobbling, Offline, Spotify-import) kommer med de flikarna — en ensam flik vore en död kontroll. */}
 
       {sources.length === 0 && linked.length === 0 && !form ? <p style={{ margin: 0, color: TV.muted, fontSize: tvSize(platform, 15, 14, 22) }}>{mt('noSources')}</p> : null}
@@ -151,15 +153,6 @@ export function SourcesSettings({ platform, pushLayer, openImport, openHomeRows,
       ) : null}
       {!form && !hideScrobble ? <ScrobbleSettings platform={platform} /> : null}
       {/* Spotify-import: en egen sida (skärm 16). */}
-      {!form && openHomeRows ? (
-        <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
-          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: tvSize(platform, 16, 15, 23), fontWeight: 600 }}>{mt('homeRowsTitle')}</div>
-            <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.muted, lineHeight: 1.4, marginTop: 4 }}>{mt('homeRowsHint')}</div>
-          </div>
-          <PillButton platform={platform} testId="music-open-home-rows" onPress={openHomeRows}>{mt('customizeHome')}</PillButton>
-        </div>
-      ) : null}
       {!form && openImport ? (
         <div style={{ ...cardStyle, padding: tvSize(platform, 14, 16, 24), display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', textAlign: 'left' }}>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>

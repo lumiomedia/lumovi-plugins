@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react'
  * `from` är sidan man kom ifrån (Live TV), så Tillbaka hittar hem.
  */
 
-export const MUSIC_SECTIONS = ['home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'downloads', 'audio', 'sources'] as const
+export const MUSIC_SECTIONS = ['home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'downloads', 'audio', 'sources', 'layout'] as const
 export type MusicSection = (typeof MUSIC_SECTIONS)[number]
 
 export interface MusicNav { section: MusicSection; from: string | null; seq: number }

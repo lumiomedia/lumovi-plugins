@@ -1,5 +1,5 @@
 import { MUSIC_ACC_TEXT } from './accent'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvMode } from '@/lib/plugin-sdk'
 import type { Album, MusicSource, Track } from '../model'
@@ -164,7 +164,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
 }
 
 function Eyebrow({ children, platform }: { children: ReactNode; platform: Platform }) {
-  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: MUSIC_ACC_TEXT, textTransform: 'uppercase' }}>{children}</div>
+  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.acc, textTransform: 'uppercase' }}>{children}</div>
 }
 
 function Pill({ children, onPress, variant, testId, platform, small = false }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Skrivbordets mindre knapp (40 px, text 14). */ small?: boolean }) {
@@ -308,7 +308,20 @@ function QuickTile({ id, icon, title, sub, run, platform }: { id: string; icon: 
 
 const MIX_NAME: Record<MixId, MusicStringKey> = { evening: 'mixEvening', morning: 'mixMorning', focus: 'mixFocus', discover: 'mixDiscover', rediscover: 'mixRediscover' }
 const MIX_HUE: Record<MixId, number> = { evening: 12, morning: 40, focus: 190, discover: 145, rediscover: 275 }
-/** Skrivbordet: en platt färg per mix (Jerry 2026-12-15). */
+/**
+ * Glaskort på skrivbordet (stämningarna): färgen som en genomskinlig toning
+ * över sidans bakgrund, en ljus kant och en tunn ljuslinje upptill.
+ * Mixkorten är platta — glas provades där och valdes bort (Jerry 2026-12-15).
+ */
+export function glassCard(color: string): CSSProperties {
+  return {
+    background: `linear-gradient(135deg, color-mix(in srgb, ${color} 62%, transparent) 0%, color-mix(in srgb, ${color} 26%, transparent) 100%)`,
+    backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 28px rgba(0,0,0,0.28)',
+  }
+}
+/** Skrivbordet: en platt färg per mix. */
 const MIX_FLAT: Record<MixId, string> = { evening: '#5a2a22', morning: '#6b5320', focus: '#1f4a52', discover: '#2f4f37', rediscover: '#45305e' }
 
 export function useMixes(pool: Track[]): Mix[] {
@@ -317,24 +330,38 @@ export function useMixes(pool: Track[]): Mix[] {
   return useMemo(() => buildMixes({ pool, stats, now: Date.now() }), [pool, stats])
 }
 
-export function MixCard({ mix, platform, init = false }: { mix: Mix; platform: Platform; init?: boolean }) {
+export function MixCard({ mix, platform, init = false, index }: { mix: Mix; platform: Platform; init?: boolean; /** Platsen i raden (0 först): biljettens nummer på skrivbordet. */ index?: number }) {
   const { mt } = useMusicText()
   const tv = useTvMode()
   const size = tvSize(platform, 176, 300, 300)
   const h = MIX_HUE[mix.id]
   const name = mt(MIX_NAME[mix.id])
   if (platform === 'desktop') {
-    // Platta kort som delar på raden: alla fem syns utan att rulla.
+    /*
+      BILJETTEN (Jerry 2026-12-15, efter en förebild): ett platt kort med en
+      talong till höger — streckad perforering, två hack i kanten och
+      play-knappen i talongen. Hacken är riktiga hål (mask), så sidans bakgrund
+      syns igenom. Korten delar på raden: alla syns utan att rulla.
+    */
+    const STUB = 68
+    const notch = (y: string) => `radial-gradient(circle 7px at calc(100% - ${STUB}px) ${y}, transparent 6.5px, #000 7px)`
+    const mask = `${notch('0')}, ${notch('100%')}`
     return (
       <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'data-music-mix-flat': '', 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
-        style={{ flex: '1 1 0px', minWidth: 150, height: 104, borderRadius: 'var(--card-radius, 8px)', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: '12px 14px 14px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: MIX_FLAT[mix.id] }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-          <div style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.22em', opacity: 0.7, paddingTop: 4 }}>{mt('mixLabel').toUpperCase()}</div>
-          <div aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Icons.Play size={12} />
+        style={{ flex: '1 1 0px', minWidth: 190, height: 96, borderRadius: 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', boxSizing: 'border-box', display: 'flex', background: MIX_FLAT[mix.id],
+          WebkitMaskImage: mask, maskImage: mask, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }}>
+        <div style={{ flex: 1, minWidth: 0, padding: '12px 14px 12px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, fontSize: 9, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.78)', whiteSpace: 'nowrap' }}>
+            <span>{`${mt('mixLabel')} · ${mt('mixToday')}`}</span>
+            {index !== undefined ? <span data-testid={`music-mix-no-${mix.id}`} style={{ fontVariantNumeric: 'tabular-nums' }}>{`№ ${String(index + 1).padStart(2, '0')}`}</span> : null}
+          </div>
+          <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+        </div>
+        <div aria-hidden="true" style={{ width: STUB, flexShrink: 0, boxSizing: 'border-box', borderLeft: '1.5px dashed rgba(255,255,255,0.38)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 34, height: 34, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icons.Play size={13} />
           </div>
         </div>
-        <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
       </div>
     )
   }
@@ -377,8 +404,8 @@ export function MoodGrid({ moods, platform }: { moods: MoodEntry[]; platform: Pl
         const name = mt(MOOD_NAME[mood.id])
         if (platform === 'desktop') {
           return (
-            <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}`, 'data-music-mix-flat': '' })}
-              style={{ height: 88, borderRadius: 'var(--card-radius, 8px)', cursor: 'pointer', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '12px 14px', boxSizing: 'border-box', background: `hsl(${h} 38% 24%)` }}>
+            <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}`, 'data-music-glass-card': '' })}
+              style={{ height: 88, borderRadius: 'var(--card-radius, 8px)', cursor: 'pointer', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: '12px 14px', boxSizing: 'border-box', ...glassCard(`hsl(${h} 45% 34%)`) }}>
               <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.2 }}>{name}</div>
             </div>
           )

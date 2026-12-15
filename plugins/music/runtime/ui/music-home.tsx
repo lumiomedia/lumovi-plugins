@@ -36,8 +36,6 @@ export interface MusicHomeProps {
   pushLayer?: (close: () => void) => () => void
   /** Musikens egen meny står runt sidan: sök och källor bor där, inte i rubrikraden. */
   framed?: boolean
-  /** Öppnar inställningen för startsidans rader. */
-  openHomeRows?: () => void
 }
 
 const NO_LAYER = () => () => {}
@@ -75,7 +73,7 @@ async function loadHome(sources: MusicSource[]): Promise<HomeData> {
 const homeCache = new Map<string, { home: HomeData; counts: Record<string, { songCount?: number }> }>()
 export function _resetHomeCacheForTest(): void { homeCache.clear() }
 
-export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER, framed = false, openHomeRows }: MusicHomeProps) {
+export function MusicHome({ platform, openAlbum, openPlaylist, openSources, openParty, topRight, pushLayer = NO_LAYER, framed = false }: MusicHomeProps) {
   const layout = useHomeLayout()
   usePlayStats()
   const fill = usePageFill()
@@ -199,7 +197,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             mixes: mixes.length > 0 ? (
             <Section title={mt('mixesForYou')} sub={mt('mixesSub')} phone={phone} tv={platform === 'tv'}>
               <ScrollRow phone={phone}>
-                {mixes.map((m) => <MixCard key={m.id} mix={m} platform={platform} />)}
+                {mixes.map((m, i) => <MixCard key={m.id} mix={m} platform={platform} index={i} />)}
               </ScrollRow>
             </Section>
           ) : null,
@@ -233,7 +231,6 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           return (
             <>
               {visibleRows(layout).map((id) => <Fragment key={id}>{rows[id]}</Fragment>)}
-              {openHomeRows ? <div style={{ display: 'flex', justifyContent: 'center', paddingTop: phone ? 4 : 8 }}><PillButton platform={platform} testId="music-home-customize" onPress={openHomeRows}>{mt('customizeHome')}</PillButton></div> : null}
             </>
           )
         })()
@@ -369,6 +366,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" style={{ width: fluid ? '100%' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
       <div className="vhs-box">
         <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
+        <span data-music-vinyl="" aria-hidden="true" />
         <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
           <Cover sourceId={sourceId} coverId={coverId} title={title} size={fluid ? Math.max(size, 240) : size} radius={0} style={fluid ? { width: '100%', height: 'auto', aspectRatio: '1' } : undefined} />
           {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}

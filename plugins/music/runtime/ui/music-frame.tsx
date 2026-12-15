@@ -52,6 +52,7 @@ const ICON: Record<Key, (size: number) => ReactNode> = {
   downloads: ic(<><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></>),
   audio: ic(<><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></>),
   sources: (s) => <Icons.Gear size={s} />,
+  layout: (s) => <Icons.Home size={s} />,
 }
 
 /** Menyns poster i en rak följd, utan rubriker (Jerry 2026-12-15: "så man får plats mer"). */
@@ -60,13 +61,13 @@ const ITEMS: Array<{ key: Key; label: MusicStringKey }> = [
   { key: 'albums', label: 'navAlbums' }, { key: 'artists', label: 'navArtists' }, { key: 'songs', label: 'navSongs' }, { key: 'playlists', label: 'navPlaylists' }, { key: 'radio', label: 'navRadio' },
   { key: 'queue', label: 'navQueue' },
   // "Offline": "Nedladdningar" ryms inte under ikonen i Live TV-rälsens bredd.
-  { key: 'downloads', label: 'navOffline' }, { key: 'audio', label: 'navAudio' },
+  { key: 'downloads', label: 'navOffline' },
 ]
 
 const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
   { key: 'albums', label: 'navAlbums' }, { key: 'artists', label: 'navArtists' }, { key: 'songs', label: 'navSongs' },
   { key: 'playlists', label: 'navPlaylists' }, { key: 'radio', label: 'navRadio' }, { key: 'stats', label: 'navStats' },
-  { key: 'downloads', label: 'navDownloads' }, { key: 'audio', label: 'navAudio' }, { key: 'sources', label: 'navSources' },
+  { key: 'downloads', label: 'navDownloads' }, { key: 'sources', label: 'navSettings' },
 ]
 
 /*
@@ -188,7 +189,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
         {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
-        <RailItem item={{ key: 'sources', label: 'navSources', icon: ICON.sources }} active={nav.section === 'sources'} isTv={isTv} narrow={narrow} onPick={pick} />
+        {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}
+        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} />
       </div>
     </nav>
   )
@@ -213,7 +215,7 @@ function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: 
   return (
     <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
       {item.icon(dp(isTv ? 30 : 24))}
-      {narrow ? null : <span style={{ fontSize: dp(isTv ? 18 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+      {narrow ? null : <span style={{ fontSize: dp(isTv ? (label.length > 11 ? 15 : 18) : label.length > 11 ? 13 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
     </div>
   )
 }

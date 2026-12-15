@@ -17,7 +17,7 @@ afterEach(() => {
   delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence
 })
 
-const RAIL = ['back', 'home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'queue', 'downloads', 'audio', 'sources']
+const RAIL = ['back', 'home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'queue', 'downloads', 'sources']
 
 describe('music rail (desktop and TV)', () => {
   it('has every entry in order, Back first and Sources last', () => {
@@ -135,7 +135,7 @@ describe('music tab bar (phone)', () => {
     render(<MusicFrame {...props({ platform: 'phone' })} />)
     fireEvent.click(screen.getByTestId('music-tab-library'))
     const sheet = screen.getByTestId('music-library-sheet')
-    for (const k of ['albums', 'artists', 'songs', 'playlists', 'radio', 'stats', 'downloads', 'audio', 'sources']) expect(sheet.querySelector(`[data-testid="music-sheet-${k}"]`)).not.toBeNull()
+    for (const k of ['albums', 'artists', 'songs', 'playlists', 'radio', 'stats', 'downloads', 'sources']) expect(sheet.querySelector(`[data-testid="music-sheet-${k}"]`)).not.toBeNull()
     fireEvent.click(screen.getByTestId('music-sheet-artists'))
     expect(getMusicNav().section).toBe('artists')
     expect(screen.queryByTestId('music-library-sheet')).toBeNull()
