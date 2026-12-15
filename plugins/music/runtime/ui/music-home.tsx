@@ -8,6 +8,7 @@ import { ChipButton, checked, useChoiceMenu } from './v2-parts'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
+import { useGridFluid } from './grid-prefs'
 import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
 import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
@@ -333,12 +334,14 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
   // TV: Live TV:s radtext (23) och mindre text (19).
   const tv = useTvMode()
   const small = size <= 160
+  // I ett rutnät på skrivbordet fyller kortet sin kolumn; `size` styr då bara bildens upplösning.
+  const fluid = useGridFluid()
   return (
-    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" style={{ width: size, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
+    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" style={{ width: fluid ? '100%' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
       <div className="vhs-box">
         <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
         <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
-          <Cover sourceId={sourceId} coverId={coverId} title={title} size={size} radius={0} />
+          <Cover sourceId={sourceId} coverId={coverId} title={title} size={fluid ? Math.max(size, 240) : size} radius={0} style={fluid ? { width: '100%', height: 'auto', aspectRatio: '1' } : undefined} />
           {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
         </div>
       </div>
@@ -352,7 +355,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
         <div data-card-caption="" style={{ padding: small ? '8px 2px 0' : '10px 10px 0' }}>
           {sub ? <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
           {/* Titeln radbryts och klipps aldrig (synläget). */}
-          <div style={{ marginTop: 2, fontSize: small ? 12.8 : 13.5, fontWeight: 600, lineHeight: 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
+          <div style={{ marginTop: 2, fontSize: 12.8, fontWeight: 600, lineHeight: 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { GridFluid, useGridColumns } from '../grid-prefs'
 import type { Playlist } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
@@ -40,7 +41,20 @@ export function PlaylistsSection({ platform, openPlaylist, openSources }: Sectio
 }
 
 /** Rutnät som fyller bredden; kortens bredd följer kolumnen. */
+/**
+ * Kortens rutnät. Skrivbordet: täta kolumner (12 px, som appens rader) där
+ * kortet fyller sin kolumn; antalet per rad är användarens val (grid-prefs.ts),
+ * annars så många som ryms.
+ */
 export function CardGrid({ platform, children }: { platform: Platform; children: React.ReactNode }) {
+  const columns = useGridColumns()
+  if (platform === 'desktop') {
+    return (
+      <GridFluid.Provider value={true}>
+        <div data-music-grid="" data-music-grid-cols={columns || 'auto'} style={{ display: 'grid', gridTemplateColumns: columns ? `repeat(${columns}, minmax(0, 1fr))` : 'repeat(auto-fill, minmax(168px, 1fr))', columnGap: 12, rowGap: 22, alignItems: 'start' }}>{children}</div>
+      </GridFluid.Provider>
+    )
+  }
   const min = tvSize(platform, 140, 190, 220)
   return <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: platform === 'phone' ? 'repeat(2, minmax(0, 1fr))' : `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: platform === 'phone' ? 14 : 22 }}>{children}</div>
 }

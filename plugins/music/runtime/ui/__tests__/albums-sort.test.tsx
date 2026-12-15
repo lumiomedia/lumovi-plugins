@@ -45,3 +45,43 @@ describe("albums: sort and filter", () => {
     expect(screen.getByTestId("music-albums-none")).toBeTruthy()
   })
 })
+
+describe("albums: filter row and grid", () => {
+  it("lists genres most common first and decades newest first", async () => {
+    const { genresOf, decadesOf } = await import("../sections/albums-page")
+    const list = [album("1", { genre: "Jazz", year: 1999 }), album("2", { genre: "Rock", year: 2021 }), album("3", { genre: "rock", year: 2024 }), album("4", { genre: undefined, year: undefined })]
+    expect(genresOf(list)).toEqual(["Rock", "Jazz"])
+    expect(decadesOf(list)).toEqual([2020, 1990])
+    expect(ids(filterAlbums(list, { genre: "ROCK" }))).toBe("23")
+    expect(ids(filterAlbums(list, { decade: 1990 }))).toBe("1")
+  })
+
+  it("a genre picked in the filter row narrows the grid, and Reset brings everything back", async () => {
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (offset: number) => (offset === 0 ? [album("j", { title: "Blue", genre: "Jazz" }), album("r", { title: "Loud", genre: "Rock" })] : [])) }))
+    render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    await screen.findByTestId("music-album-j")
+    expect(screen.queryByTestId("music-albums-reset")).toBeNull()
+    fireEvent.click(screen.getByTestId("music-albums-genre"))
+    fireEvent.click(await screen.findByText("Jazz"))
+    await waitFor(() => expect(screen.queryByTestId("music-album-r")).toBeNull())
+    expect(screen.getByTestId("music-albums-genre").textContent).toContain("Jazz")
+    fireEvent.click(screen.getByTestId("music-albums-reset"))
+    expect(await screen.findByTestId("music-album-r")).toBeTruthy()
+  })
+
+  it("Per row sets the number of columns of the desktop grid and is remembered", async () => {
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (offset: number) => (offset === 0 ? [album("j")] : [])) }))
+    const view = render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    await screen.findByTestId("music-album-j")
+    const grid = () => document.querySelector<HTMLElement>("[data-music-grid]")!
+    expect(grid().getAttribute("data-music-grid-cols")).toBe("auto")
+    fireEvent.click(screen.getByTestId("music-albums-columns"))
+    fireEvent.click(await screen.findByText("8"))
+    expect(grid().getAttribute("data-music-grid-cols")).toBe("8")
+    expect(screen.getByTestId("music-album-j").style.width).toBe("100%")
+    view.unmount()
+    render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    await screen.findByTestId("music-album-j")
+    expect(grid().getAttribute("data-music-grid-cols")).toBe("8")
+  })
+})
