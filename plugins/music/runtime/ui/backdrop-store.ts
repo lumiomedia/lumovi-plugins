@@ -6,13 +6,14 @@ import { usePlayerField } from '../player/engine'
  * skilda React-träd i samma pluginbunt, så de delar den här lilla butiken och
  * ritar samma omslag bakom sig — då ser menyn ut som glas över sidan.
  *
- * Ordning: albumsidan som står öppen, annars låten som spelas, annars hemmets
- * utvalda album.
+ * Ordning: albumet man bläddrat till i coverflow, annars albumsidan som står
+ * öppen, annars låten som spelas, annars hemmets utvalda album.
  */
 export interface BackdropCover { sourceId: string; coverId: string }
 
 let album: BackdropCover | null = null
 let featured: BackdropCover | null = null
+let browse: BackdropCover | null = null
 const listeners = new Set<() => void>()
 const same = (a: BackdropCover | null, b: BackdropCover | null) => a?.sourceId === b?.sourceId && a?.coverId === b?.coverId
 const notify = () => { for (const l of listeners) l() }
@@ -24,6 +25,14 @@ export function setAlbumBackdrop(sourceId?: string, coverId?: string): void {
   const next = cover(sourceId, coverId)
   if (same(album, next)) return
   album = next
+  notify()
+}
+
+/** Coverflow: albumet i mitten medan man bläddrar bort från det som spelas; utan argument = tillbaka. */
+export function setBrowseBackdrop(sourceId?: string, coverId?: string): void {
+  const next = cover(sourceId, coverId)
+  if (same(browse, next)) return
+  browse = next
   notify()
 }
 
@@ -41,13 +50,16 @@ function subscribe(cb: () => void): () => void {
 }
 const getAlbum = () => album
 const getFeatured = () => featured
+const getBrowse = () => browse
 
 export function useBackdropCover(): BackdropCover | null {
+  const browsing = useSyncExternalStore(subscribe, getBrowse, getBrowse)
   const open = useSyncExternalStore(subscribe, getAlbum, getAlbum)
   const fallback = useSyncExternalStore(subscribe, getFeatured, getFeatured)
   const sourceId = usePlayerField((s) => s.queue.current?.sourceId)
   const coverId = usePlayerField((s) => s.queue.current?.coverId)
-  return open ?? cover(sourceId, coverId) ?? fallback
+  return browsing ?? open ?? cover(sourceId, coverId) ?? fallback
 }
 
-export function _resetBackdropForTest(): void { album = null; featured = null; notify() }
+export function _resetBackdropForTest(): void { album = null; featured = null; browse = null; notify() }
+export function _browseBackdropForTest(): BackdropCover | null { return browse }

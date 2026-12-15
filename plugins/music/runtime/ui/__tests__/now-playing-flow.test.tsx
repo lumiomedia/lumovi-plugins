@@ -8,6 +8,7 @@ import { setFlowSource } from "../cover-flow-model"
 import { AudioSection } from "../sections/audio-page"
 import { album, fakeClient, track } from "./fake-client"
 import { useFakeAudio } from "./player-fixture"
+import { _browseBackdropForTest as getBrowseForTest } from "../backdrop-store"
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 const albums = vi.fn(async () => [album("a0", { title: "Aurora" }), album("a1", { title: "Kvällsljus" }), album("a2", { title: "Zenit" })])
@@ -124,8 +125,10 @@ describe("now playing cover flow (desktop)", () => {
     fireEvent.click(screen.getByTestId("music-flow-next"))
     await flush()
     expect(glow()).toContain("al-a2")
+    expect(getBrowseForTest()).toEqual({ sourceId: "src-1", coverId: "al-a2" })
     fireEvent.click(screen.getByTestId("music-flow-back"))
     await flush()
     expect(glow()).toContain("al-a1")
+    expect(getBrowseForTest()).toBeNull()
   })
 })

@@ -17,6 +17,7 @@ import { useLyricWindow, useTrackLyrics } from './lyrics-card'
 import { ChipButton, HeartIcon, RoundButton, checked, formatLabel, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
 import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
+import { setBrowseBackdrop } from './backdrop-store'
 import type { FlowAlbum } from './cover-flow-model'
 import type { QueueState } from '../player/queue'
 
@@ -88,6 +89,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
   // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
   const [browsed, setBrowsed] = useState<{ sourceId: string; coverId?: string } | null>(null)
+  // Menyn och sidan under följer med (backdrop-store), så glaset i menyn får samma ton.
+  const browsedSource = browsed && side === 'closed' ? browsed.sourceId : undefined
+  const browsedCover = browsed && side === 'closed' ? browsed.coverId : undefined
+  useEffect(() => { setBrowseBackdrop(browsedSource, browsedCover); return () => setBrowseBackdrop() }, [browsedSource, browsedCover])
   // Stängd panel minns sin flik, så den öppnas där den stod.
   const sideClosed = side === 'closed'
   const sideTab = side && side !== 'closed' ? side : ownTab
