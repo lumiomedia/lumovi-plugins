@@ -95,13 +95,16 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   )
 
   if (platform === 'phone') {
-    // Toning från omslagets färg till svart glas (skärm 13 v2).
-    const bg = tone ? `linear-gradient(90deg, ${tone} 0%, rgba(30,30,34,0.97) 70%)` : 'rgba(38,39,45,0.98)'
+    // Ett kort i omslagets ton ovanför flikraden (ritningen "Hem – mobil"): omslag, titel, play/paus och nästa.
+    const bg = tone ? `color-mix(in srgb, ${tone} 42%, #141416)` : 'rgba(38,39,45,0.98)'
     return (
-      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 64, borderRadius: 16, background: bg, border: `1px solid ${MINI_GLASS_LINE}`, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', zIndex: 40, overflow: 'hidden' }}>
+      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 60, borderRadius: 14, background: bg, border: `1px solid ${MINI_GLASS_LINE}`, display: 'flex', alignItems: 'center', gap: 2, padding: '0 6px 0 8px', zIndex: 40, overflow: 'hidden', boxShadow: '0 10px 28px rgba(0,0,0,0.45)' }}>
         {titleBlock(false)}
-        {heart(40)}
-        {playBtn(40)}
+        <div {...station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-mini-toggle', 'aria-label': playing ? mt('pause') : mt('play') })}
+          style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, color: TV.text }}>
+          {playing ? <Icons.Pause size={22} /> : <Icons.Play size={22} />}
+        </div>
+        {skip('next')}
         <div style={{ position: 'absolute', left: 0, bottom: 0, height: 2, width: `${progress * 100}%`, background: TV.acc }} />
       </div>
     )

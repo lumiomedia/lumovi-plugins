@@ -178,10 +178,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       <div ref={rootRef} data-testid="music-now-playing" data-panel-root="" style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-sheet 200ms ease-out' }}>
         {backdrop}
         <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', overflowY: 'auto' }}>
-          <div style={{ position: 'relative', height: 430, flexShrink: 0 }}>
+          <div style={{ position: 'relative', height: 'min(540px, 58vh)', flexShrink: 0 }}>
             {effectiveMode === 'cover' ? (
               <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)' }}>
-                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={430} radius={0} style={{ width: '100%', height: '100%' }} />
+                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={540} radius={0} style={{ width: '100%', height: '100%' }} />
               </div>
             ) : (
               <div style={{ position: 'absolute', inset: '72px 16px 0', display: 'flex', WebkitMaskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)' }}>
@@ -197,7 +197,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
+                <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{t.title}</div>
                 <div style={{ fontSize: 15, color: TV.muted, marginTop: 2 }}>{t.artist}</div>
                 <div style={{ fontSize: 13, color: TV.dim, marginTop: 2 }}>{[t.album, format].filter(Boolean).join(' · ')}</div>
                 {errorNote}

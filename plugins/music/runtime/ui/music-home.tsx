@@ -145,7 +145,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
       {/* Skrivbordet med egen meny: ingen rubrikrad (Jerry 2026-12-15) — Festläge står i det utvalda albumets vänstra hörn. */}
       {bare && topRight ? <div data-music-home-corner="" style={{ position: 'absolute', top: fill ? 38 : 32, right: 48, zIndex: 5 }}>{topRight}</div> : null}
       {bare ? null : (
-        <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
+        <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal && !(framed && phone) ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
           {framed ? null : <input
             data-testid="music-search"
             data-f=""
@@ -157,7 +157,14 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             style={{ flex: phone ? '1 1 100%' : '0 1 420px', minWidth: phone ? 0 : 280, height: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: platform === 'tv' ? '0 24px' : '0 20px', fontSize: tvSize(platform, 15, 14, 21), fontFamily: 'inherit' }}
           />}
           {framed ? null : <SourceMenuButton platform={platform} chip={chip} sources={sources} counts={countsData} lang={lang} onPick={setChip} onAdd={openSources} onManage={openSources} pushLayer={pushLayer} />}
-          {openParty ? <ChipButton platform={platform} grow={!framed} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
+          {framed && phone ? (
+          // Telefonen med musikens flikrad (ritningen "Hem – mobil"): runda knappar för Sök, Inställningar och Festläge.
+          <div style={{ display: 'flex', gap: 8 }}>
+            <HeaderRound testId="music-home-search" label={mt('navSearch')} onPress={() => setMusicSection('search')}><Icons.Search size={20} /></HeaderRound>
+            <HeaderRound testId="music-home-settings" label={mt('navSettings')} onPress={() => setMusicSection('sources')}><Icons.Gear size={20} /></HeaderRound>
+            {openParty ? <HeaderRound testId="music-open-party" label={mt('party')} onPress={() => openParty()}><svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21l3.5-11L16 17.5z" /><path d="M14 4l.6 1.9L16.5 6.5l-1.9.6L14 9l-.6-1.9L11.5 6.5l1.9-.6zM19 11v2M18 12h2" /></svg></HeaderRound> : null}
+          </div>
+        ) : openParty ? <ChipButton platform={platform} grow={!framed} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null}
         </HomeTop>
       )}
 
@@ -283,12 +290,19 @@ function MoodSection({ pool, platform }: { pool: Track[]; platform: Platform }) 
   return <Section title={mt('findMood')} phone={platform === 'phone'} tv={platform === 'tv'}><MoodGrid moods={moods} platform={platform} /></Section>
 }
 
+function HeaderRound({ testId, label, onPress, children }: { testId: string; label: string; onPress(): void; children: ReactNode }) {
+  return (
+    <div {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label })}
+      style={{ width: 44, height: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, background: TV.s10, color: TV.text }}>{children}</div>
+  )
+}
+
 export function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
   const tv = useTvMode()
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : tv ? 4 : 0 }}>
       <div style={{ marginRight: phone ? 'auto' : 8, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: phone ? 21 : tv ? 34 : 20, fontWeight: 600, lineHeight: tv || phone ? undefined : 1.3 }}>{title}</h1>
+        <h1 style={{ margin: 0, fontSize: phone ? 26 : tv ? 34 : 20, fontWeight: 600, lineHeight: tv || phone ? undefined : 1.3 }}>{title}</h1>
         {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : tv ? 15 : 13, color: TV.faint, marginTop: 2 }}>{sub}</div> : null}
       </div>
       {children}

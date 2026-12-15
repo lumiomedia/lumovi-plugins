@@ -213,12 +213,13 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     </div>
   )
 
+  const pauseHere = phone && !!playingHere && isPlaying
   const playPill = (
-    <div {...station(() => playFrom(0), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': mt('play') })}
+    <div {...station(() => (phone && playingHere ? musicPlayer.toggle() : playFrom(0)), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': pauseHere ? mt('pause') : mt('play') })}
       style={phone
-        ? { width: 56, height: 56, borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: `0 10px 28px ${TV.accMix(45)}`, flexShrink: 0 }
+        ? { flex: 1, minWidth: 0, height: 52, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 16, fontWeight: 700, cursor: 'pointer' }
         : { height: tv ? 64 : 40, padding: tv ? '0 34px' : '0 18px', borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, fontSize: tv ? 23 : 14, fontWeight: tv ? 700 : 600, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>
-      <Icons.Play size={phone ? 24 : tv ? 22 : 16} />{phone ? null : mt('play')}
+      {pauseHere ? <Icons.Pause size={20} /> : <Icons.Play size={phone ? 20 : tv ? 22 : 16} />}{phone ? (pauseHere ? mt('pause') : mt('play')) : mt('play')}
     </div>
   )
   const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
@@ -236,7 +237,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             key={`${t.sourceId}:${t.id}:${i}`}
             {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
             style={phone
-              ? { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderRadius: 12, cursor: 'pointer', background: playing ? TV.s06 : undefined }
+              ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 2px', cursor: 'pointer', borderBottom: `1px solid ${TV.line}` }
               // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
               : { display: 'grid', gridTemplateColumns: `${tv ? 56 : 36}px ${isAlbum ? '' : `${tv ? 52 : 40}px `}minmax(0, 1fr) ${tv ? 56 : 40}px ${tv ? 92 : 56}px ${tv ? 56 : 40}px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
           >
@@ -246,12 +247,12 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : tv ? 52 : 40} radius={8} /> : null}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
-              <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim }}>{t.artist}</div>
+              {phone && isAlbum ? null : <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim }}>{t.artist}</div>}
             </div>
-            <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
+            {phone ? null : <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <HeartIcon on={fav} size={tvSize(platform, 20, 18, 24)} />
-            </div>
+            </div>}
             <div style={{ fontSize: tvSize(platform, 13, 13, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
             <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
@@ -267,32 +268,44 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     // Skrivbordet: sidan börjar under den svävande Tillbaka-knappen (24 + 44 px), så den aldrig ligger på omslaget.
     <div data-testid="music-album-page" style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), ...(platform === 'desktop' && !framed ? { paddingTop: 84 } : null), display: 'flex', flexDirection: 'column', gap: phone ? 16 : tv ? 28 : 20, position: 'relative' }}>
       <CoverBackdrop sourceId={coverSource} coverId={head.coverId} platform={platform} />
-      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : tv ? 40 : 28, textAlign: phone ? 'center' : 'left' }}>
-        <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
-          <div style={{ fontSize: tvSize(platform, 11, 11, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
-          <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 40, fontWeight: 800, letterSpacing: platform === 'desktop' ? '-0.02em' : '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
-          <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 13, 23), color: TV.muted }}>
-            {artist ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
-                <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 22} radius={999} />
-                {artist}
-              </span>
-            ) : null}
-            <span>{meta}</span>
-          </div>
-        </div>
-      </div>
       {phone ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {download}
-          {heart}
-          {more}
-          <div style={{ flex: 1 }} />
-          {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
-          {playPill}
-        </div>
+        // Telefonen (ritningen "Album – mobil"): omslaget i fullbredd upptill som tonar ner i sidan, titeln centrerad, en rad med Blanda, stor Spela/Pausa och Ladda ner.
+        <>
+          <div data-testid="music-album-hero" style={{ position: 'relative', margin: '-12px -16px 0', height: 330, flexShrink: 0 }}>
+            <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)' }}>
+              <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={430} radius={0} style={{ width: '100%', height: '100%' }} />
+            </div>
+            <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>{heart}{more}</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', marginTop: -52, position: 'relative' }}>
+            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.08, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
+            {artist ? <div style={{ fontSize: 15, color: TV.muted }}>{artist}</div> : null}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
+            {playPill}
+            {download}
+          </div>
+          <div data-testid="music-album-meta" style={{ fontSize: 13, color: TV.muted }}>{meta}</div>
+        </>
       ) : (
+        <>
+          <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : tv ? 40 : 28, textAlign: phone ? 'center' : 'left' }}>
+            <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
+              <div style={{ fontSize: tvSize(platform, 11, 11, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
+              <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 40, fontWeight: 800, letterSpacing: platform === 'desktop' ? '-0.02em' : '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
+              <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 13, 23), color: TV.muted }}>
+                {artist ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
+                    <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 22} radius={999} />
+                    {artist}
+                  </span>
+                ) : null}
+                <span>{meta}</span>
+              </div>
+            </div>
+          </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 12, flexWrap: 'wrap' }}>
           {playPill}
           {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
@@ -301,7 +314,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
           {download}
           {more}
           {findField}
-        </div>
+          </div>
+        </>
       )}
       {phone ? findField : null}
       {removing ? (

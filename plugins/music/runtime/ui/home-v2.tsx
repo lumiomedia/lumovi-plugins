@@ -95,21 +95,22 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   const bg = `linear-gradient(90deg, rgba(8,8,10,0.72) 0%, rgba(8,8,10,0.35) 55%, rgba(8,8,10,0.15) 100%), linear-gradient(135deg, ${color} 0%, rgba(20,20,24,1) 120%)`
 
   if (phone) {
+    // Telefonen (ritningen "Hem – mobil"): omslaget fyller kortet, texten ligger på en toning nertill, play nere till höger.
+    const art = coverUrl(a.sourceId, a.coverId, 800)
     return (
-      <div data-testid="music-featured" style={{ borderRadius: 22, background: bg, padding: 16, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div {...station(() => openAlbum(a), undefined, { 'data-testid': 'music-featured-open' })} style={{ cursor: 'pointer' }}>
-            <Cover sourceId={a.sourceId} coverId={a.coverId} title={a.title} size={132} radius={14} style={{ boxShadow: '0 16px 40px rgba(0,0,0,0.45)' }} />
-          </div>
-          {albums.length > 1 ? <Pager count={albums.length} index={index} step={step} platform={platform} /> : null}
+      <div data-testid="music-featured" style={{ borderRadius: 18, height: 220, position: 'relative', overflow: 'hidden', background: bg, border: `1px solid ${TV.line}` }}>
+        <div {...station(() => openAlbum(a), undefined, { 'data-testid': 'music-featured-open', 'aria-label': mt('viewAlbum') })} style={{ position: 'absolute', inset: 0, cursor: 'pointer' }}>
+          {art ? <img src={art} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(8,8,10,0) 30%, rgba(8,8,10,0.55) 62%, rgba(8,8,10,0.92) 100%)' }} />
+        {albums.length > 1 ? <div style={{ position: 'absolute', top: 10, right: 10 }}><Pager count={albums.length} index={index} step={step} platform={platform} /></div> : null}
+        <div style={{ position: 'absolute', left: 16, right: 16, bottom: 14, display: 'flex', alignItems: 'flex-end', gap: 12, pointerEvents: 'none' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Eyebrow platform={platform}>{mt('fromCollection')}</Eyebrow>
-            <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{a.title}</div>
-            <div style={{ fontSize: 14, color: TV.muted, marginTop: 2 }}>{[a.artist, a.year].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1, overflowWrap: 'anywhere', marginTop: 2 }}>{a.title}</div>
+            <div style={{ fontSize: 13, color: TV.muted, marginTop: 2 }}>{[a.artist, a.year].filter(Boolean).join(' · ')}</div>
           </div>
-          <div {...station(play, undefined, { 'data-testid': 'music-featured-play', 'aria-label': mt('playAlbum') })} style={{ width: 52, height: 52, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+          <div {...station(play, undefined, { 'data-testid': 'music-featured-play', 'aria-label': mt('playAlbum') })} style={{ width: 52, height: 52, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, pointerEvents: 'auto' }}>
             <Icons.Play size={22} />
           </div>
         </div>
@@ -303,15 +304,15 @@ function QuickTile({ id, icon, title, sub, run, platform }: { id: string; icon: 
   const ref = useRef<HTMLDivElement | null>(null)
   const tv = platform === 'tv'
   const phone = platform === 'phone'
-  const box = phone ? 40 : tv ? 60 : 54
+  const box = phone ? 36 : tv ? 60 : 54
   return (
-    <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': `music-quick-${id}` })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? 10 : tv ? 18 : 16, cursor: 'pointer', minWidth: 0 }}>
+    <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': `music-quick-${id}` })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? 8 : tv ? 18 : 16, cursor: 'pointer', minWidth: 0, ...(phone ? { borderRadius: 14 } : null) }}>
       <div style={{ width: box, height: box, borderRadius: phone ? 10 : 14, background: TV.accMix(18), color: MUSIC_ACC_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <svg width={box * 0.48} height={box * 0.48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
       </div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: tvSize(platform, 14, 19, 23), fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
-        {sub ? <div style={{ fontSize: tvSize(platform, 12, 15, 19), color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
+        {sub && !phone ? <div style={{ fontSize: tvSize(platform, 12, 15, 19), color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
       </div>
     </div>
   )
@@ -333,7 +334,7 @@ export function useMixes(pool: Track[]): Mix[] {
 export function MixCard({ mix, platform, init = false, index }: { mix: Mix; platform: Platform; init?: boolean; /** Platsen i raden (0 först): biljettens nummer på skrivbordet. */ index?: number }) {
   const { mt } = useMusicText()
   const tv = useTvMode()
-  const size = tvSize(platform, 176, 300, 300)
+  const size = tvSize(platform, 156, 300, 300)
   const h = MIX_HUE[mix.id]
   const name = mt(MIX_NAME[mix.id])
   if (platform !== 'phone') {
@@ -370,8 +371,8 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
   }
   return (
     <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
-      style={{ width: size, height: size, flexShrink: 0, borderRadius: platform === 'phone' ? 16 : 20, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: platform === 'phone' ? 14 : 22, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-        background: `radial-gradient(circle at 25% 20%, hsl(${h} 75% 62%) 0%, transparent 60%), linear-gradient(160deg, hsl(${h} 62% 46%) 0%, hsl(${(h + 30) % 360} 55% 22%) 100%)`, boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }}>
+      style={{ width: size, height: platform === 'phone' ? 148 : size, flexShrink: 0, borderRadius: platform === 'phone' ? 14 : 20, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: platform === 'phone' ? 14 : 22, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+        ...(platform === 'phone' ? { background: MIX_FLAT[mix.id] } : { background: `radial-gradient(circle at 25% 20%, hsl(${h} 75% 62%) 0%, transparent 60%), linear-gradient(160deg, hsl(${h} 62% 46%) 0%, hsl(${(h + 30) % 360} 55% 22%) 100%)`, boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }) }}>
       {/* Play-knappen uppe till höger: namnet nere får hela bredden och bryts aldrig mitt i ett ord. */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ fontSize: tvSize(platform, 11, 14, 17), fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>{mt('mixLabel').toUpperCase()}</div>
@@ -379,7 +380,7 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
           <Icons.Play size={platform === 'phone' ? 16 : 22} />
         </div>
       </div>
-      <div style={{ fontSize: tvSize(platform, 24, 42, 42), fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.02em', overflowWrap: 'break-word', hyphens: 'auto', textShadow: '0 2px 12px rgba(0,0,0,0.25)' }}>{name}</div>
+      <div style={{ fontSize: tvSize(platform, 20, 42, 42), fontWeight: platform === 'phone' ? 700 : 800, lineHeight: 1.05, letterSpacing: '-0.02em', overflowWrap: 'break-word', hyphens: 'auto', ...(platform === 'phone' ? null : { textShadow: '0 2px 12px rgba(0,0,0,0.25)' }) }}>{name}</div>
     </div>
   )
 }
@@ -407,14 +408,14 @@ export function MoodGrid({ moods, platform }: { moods: MoodEntry[]; platform: Pl
       {moods.map(({ mood, tracks }) => {
         const h = MOOD_HUE[mood.id]
         const name = mt(MOOD_NAME[mood.id])
-        if (platform !== 'phone') {
+        {
           const big = platform === 'tv'
           // Rullbandet (Jerry 2026-12-15, efter en förebild): platt färg, två bandspolar uppe till höger, "RADIO" och namnet nere till vänster.
           const look = MOOD_REEL[mood.id]
           return (
             <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}`, 'data-music-mix-flat': '' })}
-              style={{ height: big ? 180 : 120, borderRadius: big ? 18 : 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: big ? '20px 22px' : '12px 14px', boxSizing: 'border-box', background: look.card }}>
-              <svg aria-hidden="true" viewBox="0 0 150 72" style={{ position: 'absolute', top: big ? 16 : 10, right: big ? 18 : 12, height: big ? 108 : 72, width: big ? 225 : 150, maxWidth: '62%' }}>
+              style={{ height: big ? 180 : phone ? 104 : 120, borderRadius: big ? 18 : 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: big ? '20px 22px' : '12px 14px', boxSizing: 'border-box', background: look.card }}>
+              <svg aria-hidden="true" viewBox="0 0 150 72" style={{ position: 'absolute', top: big ? 16 : 10, right: big ? 18 : 12, height: big ? 108 : phone ? 52 : 72, width: big ? 225 : phone ? 108 : 150, maxWidth: '62%' }}>
                 <path d="M37 68h76" stroke="rgba(0,0,0,0.45)" strokeWidth={1.5} />
                 {[37, 113].map((cx) => (
                   <g key={cx}>
@@ -426,17 +427,10 @@ export function MoodGrid({ moods, platform }: { moods: MoodEntry[]; platform: Pl
                 ))}
               </svg>
               <div style={{ position: 'relative', fontSize: big ? 15 : 9, fontWeight: 700, letterSpacing: big ? '0.14em' : '0.2em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>{mt('radio')}</div>
-              <div style={{ position: 'relative', fontSize: big ? 26 : 18, fontWeight: 600, lineHeight: 1.2, marginTop: 2 }}>{name}</div>
+              <div style={{ position: 'relative', fontSize: big ? 26 : phone ? 16 : 18, fontWeight: 600, lineHeight: 1.2, marginTop: 2 }}>{name}</div>
             </div>
           )
         }
-        return (
-          <div key={mood.id} {...station(() => musicPlayer.playRadio(tracks, name), undefined, { 'data-testid': `music-mood-${mood.id}` })}
-            style={{ aspectRatio: '16 / 10', borderRadius: phone ? 14 : 18, cursor: 'pointer', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-end', padding: phone ? 12 : 20, boxSizing: 'border-box',
-              background: `linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.6) 100%), radial-gradient(circle at 70% 30%, hsl(${h} 70% 58%) 0%, transparent 55%), linear-gradient(135deg, hsl(${h} 55% 40%), hsl(${(h + 40) % 360} 50% 20%))` }}>
-            <div style={{ fontSize: tvSize(platform, 17, 24, 26), fontWeight: 700, lineHeight: 1.1 }}>{name}</div>
-          </div>
-        )
       })}
     </div>
   )
