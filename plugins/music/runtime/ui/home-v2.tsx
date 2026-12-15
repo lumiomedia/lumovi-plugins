@@ -164,7 +164,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
 }
 
 function Eyebrow({ children, platform }: { children: ReactNode; platform: Platform }) {
-  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.acc, textTransform: 'uppercase' }}>{children}</div>
+  return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.text, textTransform: 'uppercase' }}>{children}</div>
 }
 
 function Pill({ children, onPress, variant, testId, platform, small = false }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Skrivbordets mindre knapp (40 px, text 14). */ small?: boolean }) {
