@@ -11,6 +11,8 @@ import { MusicHome } from './music-home'
 import { MusicStyles } from './music-styles'
 import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
 import { NowPlaying, setNowPlayingMode } from './now-playing'
+import { useBackdropCover } from './backdrop-store'
+import { CoverBackdrop } from './cover'
 import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
@@ -115,6 +117,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
+  const pageCover = useBackdropCover()
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -182,6 +185,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate',
       }}
     >
+      {desktop && pageCover ? <CoverBackdrop sourceId={pageCover.sourceId} coverId={pageCover.coverId} platform={platform} /> : null}
       <TvFocusStyle />
       <MusicStyles />
       {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}

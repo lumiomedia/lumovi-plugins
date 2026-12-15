@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
@@ -22,6 +22,7 @@ import { isFavoriteAlbum, isFavoriteTrack, toggleFavoriteAlbum, toggleFavoriteTr
 import { HeartIcon, formatLabel, sizeLabel } from './v2-parts'
 import { showMusicToast } from './toast'
 import { LyricsCard } from './lyrics-card'
+import { setAlbumBackdrop } from './backdrop-store'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -104,6 +105,15 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       return { head, tracks: offline }
     }
   }, [kind, id, sourceId])
+
+  // Menyn ritar samma omslag bakom sig medan albumsidan står öppen.
+  const loadedHead = load.data?.head
+  const backdropSource = loadedHead ? (('coverSourceId' in loadedHead ? loadedHead.coverSourceId : undefined) ?? loadedHead.sourceId) : undefined
+  const backdropCover = loadedHead?.coverId
+  useEffect(() => {
+    setAlbumBackdrop(backdropSource, backdropCover)
+    return () => setAlbumBackdrop()
+  }, [backdropSource, backdropCover])
 
   const phone = platform === 'phone'
   const tv = platform === 'tv'

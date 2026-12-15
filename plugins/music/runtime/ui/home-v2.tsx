@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvMode } from '@/lib/plugin-sdk'
 import type { Album, MusicSource, Track } from '../model'
@@ -10,6 +10,7 @@ import { listPlayStats, usePlayStats } from '../library/play-stats'
 import { MOODS, buildMixes, moodTracks, seededShuffle, yearsIn, type Mix, type MixId, type Mood } from '../library/mixes'
 import { Cover, coverUrl, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
+import { setFeaturedBackdrop } from './backdrop-store'
 import { useAsync } from './use-async'
 import { checked, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
@@ -64,6 +65,8 @@ export function FeaturedAlbum({ albums, platform, openAlbum }: { albums: Album[]
   const a = albums[Math.min(index, albums.length - 1)]
   const tone = useCoverTone(a ? coverUrl(a.sourceId, a.coverId, 64) : null)
   const detail = useAsync(async () => (a ? albumTracks(a) : []), [a?.sourceId, a?.id])
+  // Sidans och menyns bakgrund innan något spelas.
+  useEffect(() => { setFeaturedBackdrop(a?.sourceId, a?.coverId) }, [a?.sourceId, a?.coverId])
   if (!a) return null
   const phone = platform === 'phone'
   const tv = platform === 'tv'

@@ -5,6 +5,8 @@ import { useNarrowSurface } from '../../../_shared/tv-kit/hooks/useNarrowSurface
 import { isPluginPresent } from '../../../_shared/plugin-presence'
 import { useMusicText, type MusicStringKey } from '../music-strings'
 import { UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
+import { useBackdropCover } from './backdrop-store'
+import { coverUrl } from './cover'
 import { requestMusicQueue, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
@@ -52,12 +54,11 @@ const ICON: Record<Key, (size: number) => ReactNode> = {
   sources: (s) => <Icons.Gear size={s} />,
 }
 
-const GROUPS: Array<{ title: MusicStringKey | null; items: Array<{ key: Key; label: MusicStringKey }> }> = [
-  { title: 'navDiscover', items: [{ key: 'home', label: 'navHome' }, { key: 'search', label: 'navSearch' }, { key: 'stats', label: 'navStats' }] },
-  { title: 'navLibrary', items: [{ key: 'albums', label: 'navAlbums' }, { key: 'artists', label: 'navArtists' }, { key: 'songs', label: 'navSongs' }, { key: 'playlists', label: 'navPlaylists' }, { key: 'radio', label: 'navRadio' }] },
-  { title: 'navPlayback', items: [{ key: 'queue', label: 'navQueue' }] },
-  { title: 'navOffline', items: [{ key: 'downloads', label: 'navDownloads' }] },
-  { title: 'navSound', items: [{ key: 'audio', label: 'navAudio' }] },
+/** Menyns poster i en rak följd, utan rubriker (Jerry 2026-12-15: "så man får plats mer"). */
+const ITEMS: Array<{ key: Key; label: MusicStringKey }> = [
+  { key: 'home', label: 'navHome' }, { key: 'search', label: 'navSearch' }, { key: 'stats', label: 'navStats' },
+  { key: 'albums', label: 'navAlbums' }, { key: 'artists', label: 'navArtists' }, { key: 'songs', label: 'navSongs' }, { key: 'playlists', label: 'navPlaylists' }, { key: 'radio', label: 'navRadio' },
+  { key: 'queue', label: 'navQueue' }, { key: 'downloads', label: 'navDownloads' }, { key: 'audio', label: 'navAudio' },
 ]
 
 const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
@@ -66,13 +67,22 @@ const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
   { key: 'downloads', label: 'navDownloads' }, { key: 'audio', label: 'navAudio' }, { key: 'sources', label: 'navSources' },
 ]
 
-// 200 sedan 2026-12-14 (Jerry: "sidobaren kan bli smalare"); längsta posten (Nedladdningar, Wiedergabelisten) ryms.
-const RAIL_W_DESKTOP = 200
-const RAIL_W_TV = 300
-const RAIL_W_NARROW = 72
+/*
+  SAMMA RÄLS SOM LIVE TV (Jerry 2026-12-15): ikon med etikett under, posterna
+  delar på höjden. TV har Live TV:s mått (tv-rail.tsx: 152 bred, post 108,
+  ikon 30, text 18). Skrivbordet ritas i riktiga pixlar (unscale.ts), så måtten
+  där är Live TV:s efter fönstrets skalning, inte dess designpixlar.
+*/
+const RAIL_W_DESKTOP = 124
+const RAIL_W_TV = 152
+const RAIL_W_NARROW = 64
+const ITEM_W_DESKTOP = 104
+const ITEM_W_TV = 108
+const ITEM_W_NARROW = 48
 
 export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBottom }: LibraryFrameProps & { activePageId?: string }) {
   const nav = useMusicNav()
+  const backdrop = useBackdropCover()
   const tvMode = useTvMode()
   const isTv = platform === 'tv'
   const phone = platform === 'phone'
@@ -126,30 +136,37 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   // Skrivbordet: riktiga pixlar i värdens skalade ramlåda (unscale.ts). Mac-
   // titelraden är då också i skärmpixlar (--tv-top-inset), inte scenens.
   const real = !isTv
+  // Glaset: sidans egen bakgrund (omslaget, suddat) ritad en gång till bakom
+  // menyn. Menyn står BREDVID sidan, så backdrop-filter har inget att sudda.
+  const glassImg = blur && backdrop ? coverUrl(backdrop.sourceId, backdrop.coverId, 64) : null
   const rail = (
     <nav
       ref={rootRef}
       data-testid="music-rail"
       data-music-frame=""
+      data-music-rail-glass={glassImg ? '1' : undefined}
       {...(real ? { [UNSCALED_ATTR]: 'rail' } : null)}
       style={{
-        width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: dp(2),
-        padding: `${real ? 'calc(28px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(36))} ${dp(narrow ? 8 : real ? 10 : 14)}px ${dp(24)}px`, overflowY: 'auto',
+        position: 'relative', overflow: 'hidden', width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column',
         color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`,
-        // TV: platt (ingen oskärpa på Mi Box). Skrivbord: glas.
+        // TV: platt (ingen oskärpa på Mi Box). Skrivbord utan omslag: mörkt glas.
         background: blur ? 'rgba(14,14,18,0.62)' : 'rgba(10,10,12,0.94)',
-        ...(blur ? { backdropFilter: 'blur(24px) saturate(140%)', WebkitBackdropFilter: 'blur(24px) saturate(140%)' } : null),
+        ...(blur && !glassImg ? { backdropFilter: 'blur(24px) saturate(140%)', WebkitBackdropFilter: 'blur(24px) saturate(140%)' } : null),
       }}
     >
       <style data-music-rail-focus="">{RAIL_FOCUS_CSS}</style>
-      <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
-      {GROUPS.map((g) => (
-        <div key={g.title ?? 'g'} role="group" style={{ display: 'flex', flexDirection: 'column', gap: dp(2), marginTop: dp(isTv ? 18 : 14) }}>
-          {g.title && !narrow ? <GroupTitle title={g.title} isTv={isTv} /> : null}
-          {g.items.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} />)}
+      {glassImg ? (
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', background: '#050507' }}>
+          <div style={{ position: 'absolute', inset: -80, backgroundImage: `url("${glassImg}")`, backgroundSize: 'cover', backgroundPosition: 'left center', opacity: 0.6, filter: 'blur(60px) saturate(125%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.5) 0%, rgba(5,5,7,0.76) 45%, rgba(5,5,7,0.94) 100%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.045)' }} />
         </div>
-      ))}
-      <div style={{ marginTop: 'auto', paddingTop: dp(16) }}>
+      ) : null}
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 2), overflowY: 'auto',
+        padding: `${real ? 'calc(22px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(28))} 0 ${dp(isTv ? 24 : 16)}px` }}>
+        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
+        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} />)}
+        <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         <RailItem item={{ key: 'sources', label: 'navSources', icon: ICON.sources }} active={nav.section === 'sources'} isTv={isTv} narrow={narrow} onPick={pick} />
       </div>
     </nav>
@@ -170,23 +187,19 @@ const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }`
 
-function GroupTitle({ title, isTv }: { title: MusicStringKey; isTv: boolean }) {
-  const { mt } = useMusicText()
-  return <div style={{ fontSize: dp(isTv ? 17 : 12), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim, padding: `0 ${dp(12)}px`, margin: `0 0 ${dp(4)}px` }}>{mt(title).toUpperCase()}</div>
-}
-
+/** En post som i Live TV:s räls: ikonen överst, etiketten under. Posterna delar på höjden. */
 function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void }) {
   const { mt } = useMusicText()
   const label = mt(item.label)
   const style: CSSProperties = {
-    minHeight: dp(isTv ? 56 : 44), boxSizing: 'border-box', borderRadius: dp(12), display: 'flex', alignItems: 'center',
-    justifyContent: narrow ? 'center' : 'flex-start', gap: dp(14), padding: narrow ? 0 : `0 ${dp(12)}px`, cursor: 'pointer',
-    fontSize: dp(isTv ? 21 : 15), fontWeight: 600, background: active ? TV.s14 : 'transparent', color: active ? TV.text : 'rgba(243,244,248,0.66)',
+    width: dp(narrow ? ITEM_W_NARROW : isTv ? ITEM_W_TV : ITEM_W_DESKTOP), flex: '4 1 0px', minHeight: dp(isTv ? 60 : 44), maxHeight: dp(narrow ? 48 : isTv ? 92 : 72), boxSizing: 'border-box',
+    borderRadius: dp(isTv ? 18 : 14), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(4), cursor: 'pointer', flexShrink: 0,
+    fontSize: dp(isTv ? 18 : 13), fontWeight: 600, background: active ? TV.s14 : 'transparent', color: active ? TV.text : 'rgba(243,244,248,0.62)',
   }
   return (
     <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
-      <span style={{ display: 'inline-flex', color: active ? TV.acc : undefined }}>{item.icon(dp(isTv ? 26 : 20))}</span>
-      {narrow ? null : <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+      <span style={{ display: 'inline-flex', color: active ? TV.acc : undefined }}>{item.icon(dp(isTv ? 30 : 22))}</span>
+      {narrow ? null : <span style={{ lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
     </div>
   )
 }

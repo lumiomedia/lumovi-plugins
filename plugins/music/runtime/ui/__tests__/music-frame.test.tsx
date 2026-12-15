@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { _resetBackdropForTest, setFeaturedBackdrop } from '../backdrop-store'
+import { fakeClient } from './fake-client'
 import { announcePlugin } from '../../../../_shared/plugin-presence'
 import { MusicFrame, musicBack } from '../music-frame'
 import { _resetMusicNavForTest, getMusicNav, onMusicQueueRequest, setMusicFrom } from '../music-nav'
@@ -8,6 +12,7 @@ const props = (over: Record<string, unknown> = {}) => ({ platform: 'desktop' as 
 
 afterEach(() => {
   cleanup()
+  __resetScopedStorage()
   _resetMusicNavForTest()
   delete (globalThis as { __lumioPluginPresence?: unknown }).__lumioPluginPresence
 })
@@ -19,6 +24,28 @@ describe('music rail (desktop and TV)', () => {
     render(<MusicFrame {...props()} />)
     const ids = [...document.querySelectorAll('[data-testid^="music-rail-"]')].map((e) => e.getAttribute('data-testid')!.replace('music-rail-', ''))
     expect(ids).toEqual(RAIL)
+  })
+
+  it('is laid out like the Live TV rail: no group headings, the label under the icon', () => {
+    render(<MusicFrame {...props()} />)
+    expect(screen.getByTestId('music-rail').querySelector('[role="group"]')).toBeNull()
+    expect(screen.getByTestId('music-rail').textContent).not.toMatch(/DISCOVER|LIBRARY|PLAYBACK|OFFLINE/)
+    expect(screen.getByTestId('music-rail-home').style.flexDirection).toBe('column')
+  })
+
+  it('on the desktop the rail is glass over the cover the page shows; on the TV it stays flat', () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient())
+    const view = render(<MusicFrame {...props()} />)
+    expect(screen.getByTestId('music-rail').getAttribute('data-music-rail-glass')).toBeNull()
+    act(() => setFeaturedBackdrop('src-1', 'al-a1'))
+    expect(screen.getByTestId('music-rail').getAttribute('data-music-rail-glass')).toBe('1')
+    expect(screen.getByTestId('music-rail').innerHTML).toContain('getCoverArt?id=al-a1')
+    view.unmount()
+    render(<MusicFrame {...props({ platform: 'tv' })} />)
+    expect(screen.getByTestId('music-rail').getAttribute('data-music-rail-glass')).toBeNull()
+    _setClientFactoryForTest(null)
+    _resetBackdropForTest()
   })
 
   it('an entry picks the section and marks itself current', () => {
