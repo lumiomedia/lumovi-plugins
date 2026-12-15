@@ -69,6 +69,15 @@ describe("albums: filter row and grid", () => {
     expect(await screen.findByTestId("music-album-r")).toBeTruthy()
   })
 
+  it("phone: two columns where each card fills its column", async () => {
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (offset: number) => (offset === 0 ? [album("j"), album("k")] : [])) }))
+    render(<AlbumsSection platform="phone" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    const card = await screen.findByTestId("music-album-j")
+    expect(document.querySelector<HTMLElement>("[data-music-grid]")!.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))")
+    expect(card.style.width).toBe("100%")
+    expect(card.querySelector<HTMLElement>("img, [data-music-cover]")?.style.width ?? "100%").toBe("100%")
+  })
+
   it("Per row sets the number of columns of the desktop grid and is remembered", async () => {
     _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (offset: number) => (offset === 0 ? [album("j")] : [])) }))
     const view = render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)

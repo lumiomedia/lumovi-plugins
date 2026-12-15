@@ -91,7 +91,12 @@ export function CardGrid({ platform, children, grid = 'albums' }: { platform: Pl
       </GridFluid.Provider>
     )
   }
-  return <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>{children}</div>
+  // Telefon: två kolumner som tar hela bredden; kortet fyller sin kolumn.
+  return (
+    <GridFluid.Provider value={true}>
+      <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 14, rowGap: 20, alignItems: 'start' }}>{children}</div>
+    </GridFluid.Provider>
+  )
 }
 
 /** "Couldn't reach: NAS" — sidan visar resten ändå. */
