@@ -6,7 +6,7 @@ import type { Album, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
-import { Cover, CoverBackdrop, coverUrl, formatDuration, pagePad, tvSize, type Platform } from './cover'
+import { Cover, CoverBackdrop, formatDuration, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { Equalizer } from './music-styles'
 import { PillButton } from './music-home'
@@ -178,9 +178,6 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
 
   const coverSize = phone ? 236 : tv ? 340 : 340
   const coverSource = ('coverSourceId' in head ? head.coverSourceId : undefined) ?? head.sourceId
-  // Skrivbordet: omslaget skarpt i fullbredd överst, tonat ner i sidan (Jerry 2026-12-15).
-  const heroImg = platform === 'desktop' ? coverUrl(coverSource, head.coverId, 1024) : null
-  const heroMask = 'linear-gradient(180deg, #000 0%, #000 42%, transparent 100%)'
   const GlassMenu = getTvGlassMenu()
   const roundSize = phone ? 44 : tv ? 64 : 58
 
@@ -267,45 +264,22 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     // Skrivbordet: sidan börjar under den svävande Tillbaka-knappen (24 + 44 px), så den aldrig ligger på omslaget.
     <div data-testid="music-album-page" style={{ padding: phone ? '12px 16px 24px' : pagePad(platform, fill), ...(platform === 'desktop' ? { paddingTop: 84 } : null), display: 'flex', flexDirection: 'column', gap: phone ? 16 : 28, position: 'relative' }}>
       <CoverBackdrop sourceId={coverSource} coverId={head.coverId} platform={platform} />
-      {heroImg ? (
-        <div data-testid="music-album-hero" style={{ position: 'relative', margin: '-84px -40px 0', height: 'min(540px, 60vh)', minHeight: 360, display: 'flex', alignItems: 'flex-end', padding: '0 40px 4px', boxSizing: 'border-box' }}>
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: `url("${heroImg}")`, backgroundSize: 'cover', backgroundPosition: 'center 30%', WebkitMaskImage: heroMask, maskImage: heroMask }} />
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.35) 0%, rgba(5,5,7,0.05) 30%, rgba(5,5,7,0.72) 100%)', WebkitMaskImage: heroMask, maskImage: heroMask }} />
-          <div style={{ position: 'relative', display: 'flex', minWidth: 0, textShadow: '0 2px 18px rgba(0,0,0,0.55)' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
-              <div style={{ fontSize: tvSize(platform, 11, 14, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
-              <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
-              <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 17, 23), color: TV.muted }}>
-                {artist ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
-                    <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 28} radius={999} />
-                    {artist}
-                  </span>
-                ) : null}
-                <span>{meta}</span>
-              </div>
-            </div>
+      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : 40, textAlign: phone ? 'center' : 'left' }}>
+        <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
+          <div style={{ fontSize: tvSize(platform, 11, 14, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
+          <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
+          <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 17, 23), color: TV.muted }}>
+            {artist ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
+                <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 28} radius={999} />
+                {artist}
+              </span>
+            ) : null}
+            <span>{meta}</span>
           </div>
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', alignItems: phone ? 'center' : 'flex-end', gap: phone ? 14 : 40, textAlign: phone ? 'center' : 'left' }}>
-          <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={coverSize} radius={phone ? 14 : 18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? 6 : 12, minWidth: 0, alignItems: phone ? 'center' : 'flex-start' }}>
-            <div style={{ fontSize: tvSize(platform, 11, 14, 19), fontWeight: 700, letterSpacing: '0.14em', color: TV.dim }}>{(isAlbum ? mt('album') : mt('playlist')).toUpperCase()}</div>
-            <h1 style={{ margin: 0, fontSize: phone ? 30 : tv ? 72 : 80, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.02, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
-            <div data-testid="music-album-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: phone ? 'center' : 'flex-start', fontSize: tvSize(platform, 14, 17, 23), color: TV.muted }}>
-              {artist ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: TV.text, fontWeight: 600 }}>
-                  <Cover sourceId={coverSource} coverId={head.coverId} title={artist} size={phone ? 22 : tv ? 32 : 28} radius={999} />
-                  {artist}
-                </span>
-              ) : null}
-              <span>{meta}</span>
-            </div>
-          </div>
-        </div>
-      )}
-
+      </div>
       {phone ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {download}

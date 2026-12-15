@@ -22,21 +22,6 @@ afterEach(() => { cleanup(); _setClientFactoryForTest(null); vi.restoreAllMocks(
 const view = (platform: 'desktop' | 'phone' | 'tv' = 'desktop') => render(<><AlbumView kind="album" id="a1" sourceId="src-1" platform={platform} pushLayer={pushLayer} /><MusicToast /></>)
 
 describe('album v2', () => {
-  it('on the desktop the cover fills the top of the page; without a cover the old header stays', async () => {
-    view()
-    await waitFor(() => expect(screen.getByText('Gator i november')).toBeTruthy())
-    expect(screen.queryByTestId('music-album-hero')).toBeNull()
-    cleanup()
-    _setClientFactoryForTest(() => fakeClient())
-    view()
-    await waitFor(() => expect(screen.getByTestId('music-album-hero')).toBeTruthy())
-    expect(screen.getByTestId('music-album-hero').innerHTML).toContain('getCoverArt?id=al-a1')
-    cleanup()
-    view('tv')
-    await waitFor(() => expect(screen.getByTestId('music-play-all')).toBeTruthy())
-    expect(screen.queryByTestId('music-album-hero')).toBeNull()
-  })
-
   it('the header shows the format of the album', async () => {
     view()
     await waitFor(() => expect(screen.getByText('Gator i november')).toBeTruthy())

@@ -4,7 +4,7 @@ import { Icons, TV, belowTitleBar, dp, station } from '../../../_shared/tv-kit/t
 import { useNarrowSurface } from '../../../_shared/tv-kit/hooks/useNarrowSurface'
 import { isPluginPresent } from '../../../_shared/plugin-presence'
 import { useMusicText, type MusicStringKey } from '../music-strings'
-import { UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
+import { useCoverTone } from './cover-tone'
 import { useBackdropCover } from './backdrop-store'
 import { coverUrl } from './cover'
 import { requestMusicQueue, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
@@ -58,7 +58,9 @@ const ICON: Record<Key, (size: number) => ReactNode> = {
 const ITEMS: Array<{ key: Key; label: MusicStringKey }> = [
   { key: 'home', label: 'navHome' }, { key: 'search', label: 'navSearch' }, { key: 'stats', label: 'navStats' },
   { key: 'albums', label: 'navAlbums' }, { key: 'artists', label: 'navArtists' }, { key: 'songs', label: 'navSongs' }, { key: 'playlists', label: 'navPlaylists' }, { key: 'radio', label: 'navRadio' },
-  { key: 'queue', label: 'navQueue' }, { key: 'downloads', label: 'navDownloads' }, { key: 'audio', label: 'navAudio' },
+  { key: 'queue', label: 'navQueue' },
+  // "Offline": "Nedladdningar" ryms inte under ikonen i Live TV-rälsens bredd.
+  { key: 'downloads', label: 'navOffline' }, { key: 'audio', label: 'navAudio' },
 ]
 
 const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
@@ -68,17 +70,32 @@ const SHEET: Array<{ key: MusicSection; label: MusicStringKey }> = [
 ]
 
 /*
-  SAMMA RÄLS SOM LIVE TV (Jerry 2026-12-15): ikon med etikett under, posterna
-  delar på höjden. TV har Live TV:s mått (tv-rail.tsx: 152 bred, post 108,
-  ikon 30, text 18). Skrivbordet ritas i riktiga pixlar (unscale.ts), så måtten
-  där är Live TV:s efter fönstrets skalning, inte dess designpixlar.
+  SAMMA RÄLS SOM LIVE TV (Jerry 2026-12-15, sida vid sida med Live TV:s):
+  måtten är tv-rail.tsx:s, i samma 1920-designrymd, så värdens ramlåda skalar
+  dem exakt som Live TV:s räls. Ikon med etikett under; posterna delar på
+  höjden (Musik har en post mer än Live TV).
 */
-const RAIL_W_DESKTOP = 124
+const RAIL_W_DESKTOP = 132
 const RAIL_W_TV = 152
 const RAIL_W_NARROW = 64
-const ITEM_W_DESKTOP = 104
-const ITEM_W_TV = 108
+const ITEM_W = 108
 const ITEM_W_NARROW = 48
+const ITEM_H_DESKTOP = 84
+const ITEM_H_TV = 92
+const GLASS_BLUR = 'blur(24px) saturate(140%)'
+/** Sidtonen under glaset (Live TV:s v2-botten). */
+const PAGE_RGB: [number, number, number] = [13, 14, 18]
+
+/** Rälsens ton ur omslagets medelton: mörkas till luminans 64, ljusas aldrig (live-tv rail-tint.ts). */
+export function railToneOf(tone: string | null): [number, number, number] | null {
+  const m = tone?.match(/(\d+)\D+(\d+)\D+(\d+)/)
+  if (!m) return null
+  const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const f = lum > 64 ? 64 / lum : 1
+  return [Math.round(r * f), Math.round(g * f), Math.round(b * f)]
+}
+const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
 
 export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBottom }: LibraryFrameProps & { activePageId?: string }) {
   const nav = useMusicNav()
@@ -133,50 +150,46 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
 
   const width = isTv ? RAIL_W_TV : narrow ? RAIL_W_NARROW : RAIL_W_DESKTOP
   const blur = platform === 'desktop' && !tvMode
-  // Skrivbordet: riktiga pixlar i värdens skalade ramlåda (unscale.ts). Mac-
-  // titelraden är då också i skärmpixlar (--tv-top-inset), inte scenens.
-  const real = !isTv
-  // Glaset: sidans egen bakgrund (omslaget, suddat) ritad en gång till bakom
-  // menyn. Menyn står BREDVID sidan, så backdrop-filter har inget att sudda.
-  const glassImg = blur && backdrop ? coverUrl(backdrop.sourceId, backdrop.coverId, 64) : null
-  const rail = (
+  /*
+    GLASET, som Live TV:s ram (live-tv-library-frame.tsx): menyn står BREDVID
+    sidan, så backdrop-filter har bara en platt yta att sudda. Därför en suddig
+    kopia av omslaget (bara skrivbordet) och ovanpå den en toning i omslagets
+    ton som går mot sidtonen nertill. TV: bara toningen.
+  */
+  const glassImg = backdrop ? coverUrl(backdrop.sourceId, backdrop.coverId, 64) : null
+  const tone = railToneOf(useCoverTone(glassImg))
+  const tint = tone
+    ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
+    : `linear-gradient(180deg, ${rgba(PAGE_RGB, 0.72)} 0%, ${rgba(PAGE_RGB, 0.86)} 100%)`
+  const layer: CSSProperties = { position: 'absolute', inset: 0, pointerEvents: 'none' }
+  return (
     <nav
       ref={rootRef}
       data-testid="music-rail"
       data-music-frame=""
-      data-music-rail-glass={glassImg ? '1' : undefined}
-      {...(real ? { [UNSCALED_ATTR]: 'rail' } : null)}
+      data-music-rail-glass={blur && glassImg ? '1' : undefined}
+      data-music-rail-tint={tone ? `rgb(${tone.join(',')})` : undefined}
       style={{
         position: 'relative', overflow: 'hidden', width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column',
-        color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`,
-        // TV: platt (ingen oskärpa på Mi Box). Skrivbord utan omslag: mörkt glas.
-        background: blur ? 'rgba(14,14,18,0.62)' : 'rgba(10,10,12,0.94)',
-        ...(blur && !glassImg ? { backdropFilter: 'blur(24px) saturate(140%)', WebkitBackdropFilter: 'blur(24px) saturate(140%)' } : null),
+        color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`, background: rgba(PAGE_RGB, 1),
+        ...(blur ? { backdropFilter: GLASS_BLUR, WebkitBackdropFilter: GLASS_BLUR } : null),
       }}
     >
       <style data-music-rail-focus="">{RAIL_FOCUS_CSS}</style>
-      {glassImg ? (
-        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', background: '#050507' }}>
-          <div style={{ position: 'absolute', inset: -80, backgroundImage: `url("${glassImg}")`, backgroundSize: 'cover', backgroundPosition: 'left center', opacity: 0.6, filter: 'blur(60px) saturate(125%)' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.5) 0%, rgba(5,5,7,0.76) 45%, rgba(5,5,7,0.94) 100%)' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.045)' }} />
+      {blur && glassImg ? (
+        <div aria-hidden="true" style={{ ...layer, overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: -48, backgroundImage: `url("${glassImg}")`, backgroundSize: 'cover', backgroundPosition: 'left center', filter: GLASS_BLUR, opacity: 0.85 }} />
         </div>
       ) : null}
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 2), overflowY: 'auto',
-        padding: `${real ? 'calc(22px + var(--tv-top-inset, 0px))' : belowTitleBar(dp(28))} 0 ${dp(isTv ? 24 : 16)}px` }}>
+      <div aria-hidden="true" style={{ ...layer, backgroundImage: tint, transition: 'opacity 600ms ease' }} />
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 8), overflowY: 'auto',
+        padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
         <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
         {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         <RailItem item={{ key: 'sources', label: 'navSources', icon: ICON.sources }} active={nav.section === 'sources'} isTv={isTv} narrow={narrow} onPick={pick} />
       </div>
     </nav>
-  )
-  if (!real) return rail
-  return (
-    <div {...{ [UNSCALED_ATTR]: 'rail-slot' }} style={{ height: '100%', ['--music-rail-w' as string]: `${width}px` }}>
-      <style data-music-unscale="">{UNSCALE_CSS}</style>
-      {rail}
-    </div>
   )
 }
 
@@ -187,19 +200,19 @@ const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }`
 
-/** En post som i Live TV:s räls: ikonen överst, etiketten under. Posterna delar på höjden. */
+/** En post med Live TV-rälsens mått: ikonen överst, etiketten under. Posterna delar på höjden. */
 function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void }) {
   const { mt } = useMusicText()
   const label = mt(item.label)
   const style: CSSProperties = {
-    width: dp(narrow ? ITEM_W_NARROW : isTv ? ITEM_W_TV : ITEM_W_DESKTOP), flex: '4 1 0px', minHeight: dp(isTv ? 60 : 44), maxHeight: dp(narrow ? 48 : isTv ? 92 : 72), boxSizing: 'border-box',
-    borderRadius: dp(isTv ? 18 : 14), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(4), cursor: 'pointer', flexShrink: 0,
-    fontSize: dp(isTv ? 18 : 13), fontWeight: 600, background: active ? TV.s14 : 'transparent', color: active ? TV.text : 'rgba(243,244,248,0.62)',
+    width: dp(narrow ? ITEM_W_NARROW : ITEM_W), flex: '6 1 0px', minHeight: dp(narrow ? 44 : 60), maxHeight: dp(narrow ? ITEM_W_NARROW : isTv ? ITEM_H_TV : ITEM_H_DESKTOP), boxSizing: 'border-box',
+    borderRadius: dp(narrow ? 16 : 18), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: dp(isTv ? 4 : 5), cursor: 'pointer',
+    background: active ? TV.s14 : 'transparent', color: active ? TV.text : 'rgba(243,244,248,0.62)',
   }
   return (
     <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
-      <span style={{ display: 'inline-flex', color: active ? TV.acc : undefined }}>{item.icon(dp(isTv ? 30 : 22))}</span>
-      {narrow ? null : <span style={{ lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+      {item.icon(dp(isTv ? 30 : 24))}
+      {narrow ? null : <span style={{ fontSize: dp(isTv ? 18 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
     </div>
   )
 }
