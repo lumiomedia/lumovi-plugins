@@ -107,23 +107,23 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   if (bare) {
     return (
       <div data-testid="music-featured" data-featured-bare="" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 44 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 36 }}>
           <div {...station(() => openAlbum(a), undefined, { 'data-testid': 'music-featured-open' })} style={{ cursor: 'pointer', borderRadius: 18, flexShrink: 0 }}>
-            <Cover sourceId={a.sourceId} coverId={a.coverId} title={a.title} size={coverSize} radius={18} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
+            <Cover sourceId={a.sourceId} coverId={a.coverId} title={a.title} size={260} radius={14} style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.55)' }} />
           </div>
           <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <Eyebrow platform={platform}>{mt('fromCollection')}</Eyebrow>
-            <div style={{ fontSize: tv ? 64 : 64, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.02, overflowWrap: 'anywhere' }}>{a.title}</div>
-            <div style={{ fontSize: tv ? 26 : 22, color: TV.muted }}>{a.artist}</div>
+            <div style={{ fontSize: 48, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.02, overflowWrap: 'anywhere' }}>{a.title}</div>
+            <div style={{ fontSize: 18, color: TV.muted }}>{a.artist}</div>
             {tags.length ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {tags.map((tag) => <span key={String(tag)} style={{ fontSize: tv ? 19 : 14, fontWeight: 600, padding: tv ? '5px 14px' : '4px 12px', borderRadius: 999, background: 'rgba(0,0,0,0.35)', border: `1px solid ${TV.lineCard}` }}>{tag}</span>)}
+                {tags.map((tag) => <span key={String(tag)} style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'rgba(0,0,0,0.35)', border: `1px solid ${TV.lineCard}` }}>{tag}</span>)}
               </div>
             ) : null}
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-              <Pill testId="music-featured-play" onPress={play} variant="white" platform={platform}><Icons.Play size={tv ? 22 : 18} />{mt('playAlbum')}</Pill>
-              <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform}>{mt('addToQueue')}</Pill>
-              <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform}>{mt('viewAlbum')}</Pill>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
+              <Pill testId="music-featured-play" onPress={play} variant="white" platform={platform} small><Icons.Play size={14} />{mt('playAlbum')}</Pill>
+              <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform} small>{mt('addToQueue')}</Pill>
+              <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform} small>{mt('viewAlbum')}</Pill>
             </div>
           </div>
         </div>
@@ -165,11 +165,11 @@ function Eyebrow({ children, platform }: { children: ReactNode; platform: Platfo
   return <div style={{ fontSize: tvSize(platform, 11, 13, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.accText, textTransform: 'uppercase' }}>{children}</div>
 }
 
-function Pill({ children, onPress, variant, testId, platform }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform }) {
+function Pill({ children, onPress, variant, testId, platform, small = false }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Skrivbordets mindre knapp (40 px, text 14). */ small?: boolean }) {
   const tv = platform === 'tv'
   const look = variant === 'white' ? { background: '#fff', color: '#111' } : variant === 'glass' ? { background: 'rgba(255,255,255,0.14)', color: TV.text, border: `1px solid ${TV.lineCard}` } : { background: 'transparent', color: TV.text }
   return (
-    <div {...station(onPress, undefined, { 'data-testid': testId })} style={{ minHeight: tv ? 56 : 48, padding: tv ? '8px 28px' : '8px 22px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: tv ? 21 : 17, fontWeight: 600, cursor: 'pointer', lineHeight: 1.2, ...look }}>
+    <div {...station(onPress, undefined, { 'data-testid': testId })} style={{ minHeight: tv ? 56 : small ? 40 : 48, padding: tv ? '8px 28px' : small ? '6px 18px' : '8px 22px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: small ? 8 : 10, fontSize: tv ? 21 : small ? 14 : 17, fontWeight: 600, cursor: 'pointer', lineHeight: 1.2, ...look }}>
       {children}
     </div>
   )
@@ -180,7 +180,7 @@ function Pager({ count, index, step, platform }: { count: number; index: number;
   const tv = platform === 'tv'
   const arrow = (d: -1 | 1) => (
     <div {...station(() => step(d), undefined, { 'data-testid': `music-featured-${d < 0 ? 'prev' : 'next'}`, 'aria-label': d < 0 ? mt('previous') : mt('next') })}
-      style={{ width: tv ? 56 : 40, height: tv ? 56 : 40, borderRadius: 999, background: 'rgba(0,0,0,0.35)', border: `1px solid ${TV.lineCard}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+      style={{ width: tv ? 56 : platform === 'desktop' ? 34 : 40, height: tv ? 56 : platform === 'desktop' ? 34 : 40, borderRadius: 999, background: 'rgba(0,0,0,0.35)', border: `1px solid ${TV.lineCard}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
       <svg width={tv ? 24 : 18} height={tv ? 24 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: d < 0 ? 'scaleX(-1)' : undefined }}><path d="M9 6l6 6-6 6" /></svg>
     </div>
   )
@@ -205,8 +205,10 @@ const ICON = {
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
 }
 
-export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlbum, pushLayer }: {
+export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlbum, pushLayer, openParty }: {
   platform: Platform; sources: MusicSource[]; pool: Track[]; albums: Album[]; songTotal?: number; openAlbum(a: Album): void; pushLayer: (close: () => void) => () => void
+  /** Skrivbordet: Festläge står som ett eget piller i raden (Jerry 2026-12-15). */
+  openParty?: () => void
 }) {
   const { mt, lang } = useMusicText()
   useFavorites()
@@ -254,6 +256,7 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
       <>
         <div data-testid="music-quick-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           {tiles.map((tile) => <QuickPill key={tile.id} id={tile.id} icon={tile.icon} title={tile.title} run={tile.run} />)}
+          {openParty ? <QuickPill id="party" testId="music-open-party" icon={<><path d="M5 21l3.5-11L16 17.5z" /><path d="M14 4l.6 1.9L16.5 6.5l-1.9.6L14 9l-.6-1.9L11.5 6.5l1.9-.6zM19 11v2M18 12h2M19.5 3.5v2M18.5 4.5h2" /></>} title={mt('party')} run={() => openParty()} /> : null}
         </div>
         {menu.node}
       </>
@@ -269,13 +272,13 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
   )
 }
 
-function QuickPill({ id, icon, title, run }: { id: string; icon: ReactNode; title: string; run(el: HTMLElement | null): void }) {
+function QuickPill({ id, icon, title, run, testId }: { id: string; icon: ReactNode; title: string; run(el: HTMLElement | null): void; testId?: string }) {
   const ref = useRef<HTMLDivElement | null>(null)
   return (
-    <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': `music-quick-${id}` })}
-      style={{ height: 48, boxSizing: 'border-box', padding: '0 20px 0 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', whiteSpace: 'nowrap',
-        background: TV.s06, border: `1px solid ${TV.lineCard}`, fontSize: 15, fontWeight: 600, color: TV.text }}>
-      <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
+    <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': testId ?? `music-quick-${id}` })}
+      style={{ height: 40, boxSizing: 'border-box', padding: '0 18px 0 14px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', whiteSpace: 'nowrap',
+        background: TV.s06, border: `1px solid ${TV.lineCard}`, fontSize: 14, fontWeight: 600, color: TV.text }}>
+      <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
       {title}
     </div>
   )
@@ -322,14 +325,14 @@ export function MixCard({ mix, platform, init = false }: { mix: Mix; platform: P
     // Platta kort som delar på raden: alla fem syns utan att rulla.
     return (
       <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'data-music-mix-flat': '', 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
-        style={{ flex: '1 1 0px', minWidth: 170, height: 148, borderRadius: 16, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: '16px 18px 18px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: MIX_FLAT[mix.id] }}>
+        style={{ flex: '1 1 0px', minWidth: 160, height: 128, borderRadius: 14, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: '16px 18px 18px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: MIX_FLAT[mix.id] }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', opacity: 0.85, paddingTop: 4 }}>{mt('mixLabel').toUpperCase()}</div>
-          <div aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Icons.Play size={18} />
+          <div aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Icons.Play size={16} />
           </div>
         </div>
-        <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
       </div>
     )
   }

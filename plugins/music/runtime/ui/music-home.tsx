@@ -131,7 +131,6 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   const data = home.data ?? cachedHome
   const bare = framed && platform === 'desktop'
   const featured = data ? featuredAlbums(data.albums, poolTracks) : []
-  const partyChip = bare && openParty ? <ChipButton platform={platform} grow={false} testId="music-open-party" label={mt('party')} onPress={() => openParty()} /> : null
   const offlineKeys = new Set(listOfflineCollections().map(({ collection: c }) => `${c.kind}:${c.sourceId}:${c.id}`))
   const failed = home.error ?? data?.failed ?? null
 
@@ -169,8 +168,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
         <div style={{ color: TV.dim, fontSize: phone ? 15 : 18 }}>{mt('loading')}</div>
       ) : (
         <>
-          {data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} corner={partyChip} /> : partyChip ? <div>{partyChip}</div> : null}
-          <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} />
+          {data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} /> : null}
+          <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} openParty={bare ? openParty : undefined} />
           {recent.length > 0 ? (
             <Section title={mt('continueListening')} phone={phone} tv={platform === 'tv'}>
               <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
