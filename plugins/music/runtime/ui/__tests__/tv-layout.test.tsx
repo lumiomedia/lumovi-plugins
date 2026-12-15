@@ -79,8 +79,9 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(row.style.margin).toBe('-10px')
     expect(card.style.width).toBe('240px')
     const caption = card.querySelector('[data-card-caption]')!
-    expect((caption.children[0] as HTMLElement).style.fontSize).toBe('23px')
-    expect((caption.children[1] as HTMLElement).style.fontSize).toBe('19px')
+    // Samma mall som skrivbordet: versalraden (19) först, sedan titeln (23).
+    expect((caption.children[1] as HTMLElement).style.fontSize).toBe('23px')
+    expect((caption.children[0] as HTMLElement).style.fontSize).toBe('19px')
     expect(screen.getByTestId('music-search').style.height).toBe('56px')
   })
 

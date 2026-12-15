@@ -220,6 +220,9 @@ function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: 
   )
 }
 
+/** Synläget för flikraden och arket (samma regel som sidans, music-styles.tsx): zoom med resten av textskalan. */
+const VISION_CSS = `:root[data-large-text]:not([data-tv='1']) [data-music-vision] { zoom: var(--lt-text, 1); }`
+
 /** Telefonens flikrad (Jerry 2026-12-14): Hem, Sök, Bibliotek, Kö, Tillbaka. */
 function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; pick(k: Key): void; onInsetBottom?: (px: number) => void }) {
   const { mt } = useMusicText()
@@ -245,7 +248,8 @@ function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; 
   ]
   return (
     <>
-      <nav ref={barRef} data-testid="music-phone-tabs" data-music-frame=""
+      <style data-music-vision-css="">{VISION_CSS}</style>
+      <nav ref={barRef} data-testid="music-phone-tabs" data-music-frame="" data-music-vision=""
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 51, display: 'flex', boxSizing: 'border-box', height: 'calc(64px + env(safe-area-inset-bottom, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           background: 'rgba(8,8,10,0.86)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: `1px solid ${TV.line}`, color: TV.text, fontFamily: TV.font }}>
         {tabs.map((t) => (
@@ -258,7 +262,7 @@ function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; 
       </nav>
       {sheet ? (
         <div data-testid="music-library-backdrop" onClick={() => setSheet(false)} style={{ position: 'fixed', inset: 0, zIndex: 72, background: 'rgba(0,0,0,0.5)' }}>
-          <div data-testid="music-library-sheet" data-panel-root="" onClick={(e) => e.stopPropagation()}
+          <div data-testid="music-library-sheet" data-panel-root="" data-music-vision="" onClick={(e) => e.stopPropagation()}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'rgba(16,16,20,0.98)', borderRadius: '24px 24px 0 0', padding: '10px 12px calc(16px + env(safe-area-inset-bottom, 0px))', color: TV.text, fontFamily: TV.font, animation: 'lumio-music-sheet 200ms ease-out' }}>
             <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, margin: '0 auto 10px' }} />
             <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.14em', color: TV.dim, padding: '4px 12px 8px' }}>{mt('navLibrary').toUpperCase()}</div>

@@ -14,7 +14,7 @@ export function tabStyle(platform: Platform) {
   const tv = platform === 'tv'
   return {
     minHeight: tv ? 56 : platform === 'phone' ? 44 : 36, padding: tv ? '0 10px' : '0 4px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, cursor: 'pointer',
-    fontSize: tv ? 19 : 11, fontWeight: tv ? 600 : 500, letterSpacing: tv ? '0.14em' : '0.2em', textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const, color: TV.text,
+    fontSize: tv ? 19 : platform === 'phone' ? 13 : 11, fontWeight: tv ? 600 : 500, letterSpacing: tv ? '0.14em' : platform === 'phone' ? '0.12em' : '0.2em', textTransform: 'uppercase' as const, whiteSpace: 'nowrap' as const, color: TV.text,
   }
 }
 

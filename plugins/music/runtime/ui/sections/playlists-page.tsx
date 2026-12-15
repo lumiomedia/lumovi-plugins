@@ -83,8 +83,15 @@ export function CardGrid({ platform, children, grid = 'albums' }: { platform: Pl
       </GridFluid.Provider>
     )
   }
-  const min = tvSize(platform, 140, 190, 220)
-  return <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: platform === 'phone' ? 'repeat(2, minmax(0, 1fr))' : `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: platform === 'phone' ? 14 : 22 }}>{children}</div>
+  if (platform === 'tv') {
+    // TV: samma täta rutnät där kortet fyller kolumnen; luften (20/32) ger fokusramen plats.
+    return (
+      <GridFluid.Provider value={true}>
+        <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', columnGap: 20, rowGap: 32, alignItems: 'start' }}>{children}</div>
+      </GridFluid.Provider>
+    )
+  }
+  return <div data-music-grid="" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>{children}</div>
 }
 
 /** "Couldn't reach: NAS" — sidan visar resten ändå. */

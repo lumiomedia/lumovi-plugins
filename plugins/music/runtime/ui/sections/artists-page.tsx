@@ -24,26 +24,27 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const items = (data.data?.items ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))
   const search = <FilterSearch platform={platform} testId="music-artists-filter" value={query} onChange={setQuery} placeholder={mt('filterArtists')} />
   const size = tvSize(platform, 44, 44, 64)
+  const tv = platform === 'tv'
   return (
     <SectionPage id="artists" title={mt('navArtists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
-      {platform === 'desktop' ? (
+      {platform !== 'phone' ? (
         <FilterRow platform={platform} testId="music-artists-filters" onReset={q ? () => setQuery('') : undefined} resetTestId="music-artists-reset" search={search}>
           <ColumnsTab platform={platform} grid="artists" testId="music-artists-columns" menu={menu} />
         </FilterRow>
       ) : null}
       {data.data?.missing.length ? <MissingNote labels={data.data.missing} platform={platform} /> : null}
       {data.loading && items.length === 0 ? <EmptyNote testId="music-artists-loading" text={mt('loading')} platform={platform} /> : null}
-      {platform === 'desktop' ? (
-        // Skrivbordet: runda porträtt i samma täta rutnät som albumen (Jerry 2026-12-15), namnet centrerat under.
+      {platform !== 'phone' ? (
+        // Skrivbord och TV: runda porträtt i samma täta rutnät som albumen (Jerry 2026-12-15), namnet centrerat under.
         <CardGrid platform={platform} grid="artists">
           {items.map((a, i) => (
             <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card=""
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: 12, padding: '4px 4px 8px' }}>
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : '4px 4px 8px' }}>
               <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
                 <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
               </div>
-              <div style={{ marginTop: 10, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{a.name}</div>
-              {a.albumCount ? <div style={{ marginTop: 2, fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', textAlign: 'center' }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
+              <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{a.name}</div>
+              {a.albumCount ? <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 19 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : '0.22em', color: 'rgba(203,213,225,0.6)', textAlign: 'center' }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
             </div>
           ))}
         </CardGrid>

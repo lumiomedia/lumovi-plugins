@@ -41,7 +41,7 @@ export function SettingsLayout({ platform, active, children }: { platform: Platf
   }
   return (
     <div data-testid="music-settings" style={{ display: 'flex', alignItems: 'stretch', flex: '1 0 auto', minWidth: 0 }}>
-      <aside data-testid="music-settings-menu" style={{ width: tv ? 300 : 208, flexShrink: 0, boxSizing: 'border-box', borderRight: `1px solid ${TV.line}`, background: 'rgba(255,255,255,0.025)' }}>
+      <aside data-testid="music-settings-menu" style={{ width: tv ? 300 : 208, flexShrink: 0, boxSizing: 'border-box', borderRight: `1px solid ${TV.line}`, background: 'rgba(255,255,255,0.025)', minHeight: tv ? 1080 : undefined }}>
         <div role="tablist" aria-label={mt('navSettings')} style={{ position: 'sticky', top: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: tv ? '38px 16px 24px' : '32px 10px 24px' }}>
           <div style={{ fontSize: tvSize(platform, 20, 20, 34), fontWeight: 600, lineHeight: 1.3, padding: tv ? '0 18px 14px' : '0 12px 12px' }}>{mt('navSettings')}</div>
           {SETTINGS_SECTIONS.map(item)}

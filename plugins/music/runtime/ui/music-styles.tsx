@@ -16,6 +16,15 @@ export function MusicStyles() {
 /* Mixkorten är platta färgytor: hover ljusar dem inte med en platta. */
 [data-live-tv-tv-root] [data-music-mix-flat][data-f]:hover { background-image: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)) !important; }
 /*
+  SYNLÄGET (appens stora text på telefon, <html data-large-text>). Appen zoomar
+  redan hela sidan ett stycke; resten av textskalan ligger i --lt-text.
+  Musikens telefonmått står i äkta px och följer inte den av sig själva, så
+  telefonens sida zoomas med just den resten: texten OCH knapparna växer, och
+  layouten flödar om (zoom, inte transform). TV och skrivbord berörs inte.
+*/
+:root[data-large-text]:not([data-tv=1]) [data-music-root][data-lt-phone="1"],
+:root[data-large-text]:not([data-tv=1]) [data-music-vision] { zoom: var(--lt-text, 1); }
+/*
   KORTENS ANIMERING (Jerry 2026-12-15: "VHS-val, fast mer vinylaktigt"). Valet
   bor på sidans rot (data-music-card-fx): "vinyl" låter en skiva glida ut ur
   omslaget och snurra vid hover/fokus; "off" stänger också appens blänk.

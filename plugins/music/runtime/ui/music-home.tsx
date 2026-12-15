@@ -134,14 +134,16 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   }
 
   const data = home.data ?? cachedHome
-  const bare = framed && platform === 'desktop'
+  // Skrivbord och TV med musikens egen meny: ingen rubrikrad, det utvalda albumet står direkt på sidan.
+  const bare = framed && platform !== 'phone'
   const featured = data ? featuredAlbums(data.albums, poolTracks) : []
   const offlineKeys = new Set(listOfflineCollections().map(({ collection: c }) => `${c.kind}:${c.sourceId}:${c.id}`))
   const failed = home.error ?? data?.failed ?? null
 
   return (
-    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', gap: phone ? 18 : platform === 'tv' ? 28 : 20 }}>
+    <div style={{ padding: phone ? '0 16px 24px' : pagePad(platform, fill), display: 'flex', flexDirection: 'column', position: 'relative', gap: phone ? 18 : platform === 'tv' ? 28 : 20 }}>
       {/* Skrivbordet med egen meny: ingen rubrikrad (Jerry 2026-12-15) — Festläge står i det utvalda albumets vänstra hörn. */}
+      {bare && topRight ? <div data-music-home-corner="" style={{ position: 'absolute', top: fill ? 38 : 32, right: 48, zIndex: 5 }}>{topRight}</div> : null}
       {bare ? null : (
         <HomeTop title={mt('music')} phone={phone} topRight={topRight} sub={songTotal ? mt('songs', { count: songTotal.toLocaleString(lang) }) : undefined}>
           {framed ? null : <input
@@ -278,7 +280,7 @@ function MoodSection({ pool, platform }: { pool: Track[]; platform: Platform }) 
   const moods = useMoods(pool)
   // Inget i urvalet har en genre som passar: ingen rubrik utan innehåll.
   if (moods.length === 0) return null
-  return <Section title={mt('findMood')} phone={platform === 'phone'}><MoodGrid moods={moods} platform={platform} /></Section>
+  return <Section title={mt('findMood')} phone={platform === 'phone'} tv={platform === 'tv'}><MoodGrid moods={moods} platform={platform} /></Section>
 }
 
 export function HomeTop({ title, sub, phone, topRight, children }: { title: string; sub?: string; phone: boolean; topRight?: ReactNode; children?: ReactNode }) {
@@ -372,19 +374,12 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
           {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
         </div>
       </div>
-      {/* TV: Live TV:s godkända TV-skala (titel 23, mindre text 19), titeln först. */}
-      {tv ? (
-        <div data-card-caption="" style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
-          {sub ? <div style={{ fontSize: 19, color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
-        </div>
-      ) : (
-        <div data-card-caption="" style={{ padding: small ? '8px 2px 0' : '10px 10px 0' }}>
-          {sub ? <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
-          {/* Titeln radbryts och klipps aldrig (synläget). */}
-          <div style={{ marginTop: 2, fontSize: 12.8, fontWeight: 600, lineHeight: 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
-        </div>
-      )}
+      {/* Samma mall överallt utom på telefonens små kort: spärrad versalrad, sedan titeln. TV: Live TV:s TV-skala (titel 23, mindre text 19). */}
+      <div data-card-caption="" style={{ padding: tv ? '12px 6px 0' : small ? '8px 2px 0' : '10px 10px 0' }}>
+        {sub ? <div style={{ fontSize: tv ? 19 : small ? 11 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : small ? '0.14em' : '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: tv ? 1.3 : 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
+        {/* Titeln radbryts och klipps aldrig (synläget). */}
+        <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 23 : small ? 14 : 12.8, fontWeight: 600, lineHeight: tv ? 1.25 : 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
+      </div>
     </div>
   )
 }
