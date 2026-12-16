@@ -199,14 +199,16 @@ describe("settings: one place for sources, audio and the home page", () => {
     expect(card.hasAttribute("data-fx-on")).toBe(false)
   })
 
-  it("phone: the quick picks are pills and the mixes are tickets, as on the desktop", async () => {
+  it("phone: the quick picks are four icon buttons in one row, and the mixes are tickets as on the desktop", async () => {
     saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
     _setClientFactoryForTest(() => fakeClient({ randomSongs: async () => Array.from({ length: 40 }, (_, i) => track(String(i + 1), { albumId: `x${i % 5}`, year: 2000 + (i % 20), genre: i % 2 ? "Jazz" : "Rock" })) }))
     render(<MusicHome platform="phone" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
-    const pill = await screen.findByTestId("music-quick-shuffle")
-    expect(screen.getByTestId("music-quick-row")).toBeTruthy()
-    expect(pill.style.borderRadius).toBe("999px")
-    expect(pill.style.height).toBe("40px")
+    // Fyra runda ikonknappar i en rad som fyller bredden, namnet under.
+    const quick = await screen.findByTestId("music-quick-shuffle")
+    expect(screen.getByTestId("music-quick-row").style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))")
+    expect(quick.hasAttribute("data-music-quick-icon")).toBe(true)
+    expect(quick.style.flexDirection).toBe("column")
+    expect(quick.textContent).toBe("Shuffle all")
     const mix = await waitFor(() => { const m = document.querySelector<HTMLElement>("[data-music-mix-flat]"); expect(m).toBeTruthy(); return m! })
     expect(mix.style.width).toBe("236px")
     expect(mix.textContent).toContain("№ 01")

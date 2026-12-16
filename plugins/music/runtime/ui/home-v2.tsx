@@ -269,7 +269,8 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
   const tvPills = platform === 'tv'
   return (
     <>
-      <div data-testid="music-quick-row" style={{ display: 'flex', flexWrap: 'wrap', gap: tvPills ? 12 : 8 }}>
+      {/* Telefon: runda ikonknappar i EN rad som fyller bredden, namnet under (Jerry 2026-12-16, vald efter förhandsvisning på telefonen: pillren fyllde inte raden). */}
+      <div data-testid="music-quick-row" style={phone ? { display: 'grid', gridTemplateColumns: `repeat(${tiles.length + (openParty ? 1 : 0)}, minmax(0, 1fr))`, gap: 8 } : { display: 'flex', flexWrap: 'wrap', gap: tvPills ? 12 : 8 }}>
         {tiles.map((tile) => <QuickPill key={tile.id} id={tile.id} icon={tile.icon} title={tile.title} run={tile.run} tv={tvPills} phone={phone} />)}
         {openParty ? <QuickPill id="party" testId="music-open-party" icon={<><path d="M5 21l3.5-11L16 17.5z" /><path d="M14 4l.6 1.9L16.5 6.5l-1.9.6L14 9l-.6-1.9L11.5 6.5l1.9-.6zM19 11v2M18 12h2M19.5 3.5v2M18.5 4.5h2" /></>} title={mt('party')} run={() => openParty()} tv={tvPills} phone={phone} /> : null}
       </div>
@@ -280,12 +281,22 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
 
 function QuickPill({ id, icon, title, run, testId, tv = false, phone = false }: { id: string; icon: ReactNode; title: string; run(el: HTMLElement | null): void; testId?: string; tv?: boolean; phone?: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null)
+  if (phone) {
+    return (
+      <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': testId ?? `music-quick-${id}`, 'data-music-quick-icon': '' })}
+        style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', textAlign: 'center', fontSize: 12, fontWeight: 500, lineHeight: 1.2, color: TV.text }}>
+        <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: 999, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: TV.s06, border: `1px solid ${TV.line}`, color: TV.acc, flexShrink: 0 }}>
+          <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+        </span>
+        <span style={{ maxWidth: '100%', overflowWrap: 'anywhere' }}>{title}</span>
+      </div>
+    )
+  }
   return (
     <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': testId ?? `music-quick-${id}` })}
-      // Telefon: 40 hög, så pillret är lätt att träffa med tummen.
-      style={{ height: tv ? 56 : phone ? 40 : 34, boxSizing: 'border-box', padding: tv ? '0 26px 0 20px' : phone ? '0 16px 0 13px' : '0 16px 0 12px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: tv ? 12 : 8, cursor: 'pointer', whiteSpace: 'nowrap',
-        background: TV.s06, border: `1px solid ${TV.line}`, fontSize: tv ? 21 : phone ? 14 : 13, fontWeight: tv ? 600 : 500, color: TV.text }}>
-      <svg width={tv ? 22 : phone ? 16 : 14} height={tv ? 22 : phone ? 16 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
+      style={{ height: tv ? 56 : 34, boxSizing: 'border-box', padding: tv ? '0 26px 0 20px' : '0 16px 0 12px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: tv ? 12 : 8, cursor: 'pointer', whiteSpace: 'nowrap',
+        background: TV.s06, border: `1px solid ${TV.line}`, fontSize: tv ? 21 : 13, fontWeight: tv ? 600 : 500, color: TV.text }}>
+      <svg width={tv ? 22 : 14} height={tv ? 22 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
       {title}
     </div>
   )
