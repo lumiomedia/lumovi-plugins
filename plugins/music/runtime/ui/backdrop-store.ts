@@ -6,8 +6,12 @@ import { usePlayerField } from '../player/engine'
  * skilda React-träd i samma pluginbunt, så de delar den här lilla butiken och
  * ritar samma omslag bakom sig — då ser menyn ut som glas över sidan.
  *
- * Ordning: albumet man bläddrat till i coverflow, annars albumsidan som står
- * öppen, annars låten som spelas, annars hemmets utvalda album.
+ * Ordning: albumet man bläddrat till i coverflow, annars LÅTEN SOM SPELAS,
+ * annars albumsidan som står öppen, annars hemmets utvalda album.
+ * Jerry 2026-12-16: "bakgrund ska alltid färgas av albumet som spelas" — förut
+ * tog en öppen albumsida över, så färgen bytte när man bläddrade runt medan
+ * musiken spelade. Coverflow-bläddringen går fortfarande före (hans önskan
+ * dagen innan: bakgrunden följer albumet i mitten medan man bläddrar).
  */
 export interface BackdropCover { sourceId: string; coverId: string }
 
@@ -58,7 +62,7 @@ export function useBackdropCover(): BackdropCover | null {
   const fallback = useSyncExternalStore(subscribe, getFeatured, getFeatured)
   const sourceId = usePlayerField((s) => s.queue.current?.sourceId)
   const coverId = usePlayerField((s) => s.queue.current?.coverId)
-  return browsing ?? open ?? cover(sourceId, coverId) ?? fallback
+  return browsing ?? cover(sourceId, coverId) ?? open ?? fallback
 }
 
 export function _resetBackdropForTest(): void { album = null; featured = null; browse = null; notify() }
