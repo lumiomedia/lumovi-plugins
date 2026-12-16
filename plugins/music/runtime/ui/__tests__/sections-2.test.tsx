@@ -130,6 +130,14 @@ describe('phone: settings', () => {
     expect(block.lastElementChild!.querySelector('[data-testid="music-homerow-toggle-recent"]')).toBeTruthy()
     expect(screen.queryByTestId('music-card-fx-glare')).toBeNull()
     expect(screen.queryByTestId('music-card-fx-group')).toBeNull()
+    cleanup()
+    // Skrivbordet: också ett block per rad, med titeln till vänster och knapparna till höger.
+    render(<HomeRowsSettings platform="desktop" />)
+    const row = screen.getByTestId('music-homerow-recent')
+    expect(row.hasAttribute('data-homerow-block')).toBe(true)
+    expect(row.style.flexDirection).not.toBe('column')
+    expect(row.parentElement!.children.length).toBeGreaterThan(5)
+    expect(screen.queryByTestId('music-card-fx-glare')).toBeNull()
   })
 
   it('glare is the base and not a choice: a row picks Vinyl, Expand or Off instead', async () => {

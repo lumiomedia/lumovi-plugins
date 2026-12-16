@@ -55,3 +55,8 @@ export function setHeldCard(id: string | null): void {
 export function useHeldCard(id: string): boolean {
   return useSyncExternalStore((cb) => { heldListeners.add(cb); return () => { heldListeners.delete(cb) } }, () => held === id, () => false)
 }
+
+/** Det hållna kortets id (eller null), för ytor som jämför själva. */
+export function useHeldRaw(): string | null {
+  return useSyncExternalStore((cb) => { heldListeners.add(cb); return () => { heldListeners.delete(cb) } }, () => held, () => null)
+}

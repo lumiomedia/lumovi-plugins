@@ -35,11 +35,12 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
   return (
     <SectionPage id="home-rows" title={mt('homeRowsTitle')} sub={mt('homeRowsHint')} platform={platform}>
       {/*
-        Telefon (Jerry 2026-12-16: "titeln på en homerow får inte riktigt plats"):
-        varje rad är ett eget block med titeln överst och knapparna under.
-        Skrivbord och TV: en lista, titeln till vänster och knapparna till höger.
+        VARJE RAD ÄR ETT EGET BLOCK (Jerry 2026-12-16, först telefonen: "titeln
+        på en homerow får inte riktigt plats", sedan skrivbordet: "ha varje home
+        row som eget block"). Telefon: titeln överst och knapparna under.
+        Skrivbord och TV: titeln till vänster och knapparna till höger i blocket.
       */}
-      <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 10 } : { ...cardStyle, padding: tvSize(platform, 6, 6, 10), display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 10, 8, 12) }}>
         {layout.order.map((id, i) => {
           const on = !layout.hidden.includes(id)
           const title = <div style={{ flex: phone ? undefined : 1, minWidth: 0, fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, color: on ? TV.text : TV.dim, overflowWrap: 'anywhere' }}>{mt(HOME_ROW_LABEL[id])}</div>
@@ -66,7 +67,7 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{controls}</div>
             </div>
           ) : (
-            <div key={id} data-testid={`music-homerow-${id}`} style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 8, 8, 14), minHeight: tvSize(platform, 52, 44, 68), padding: tv ? '6px 14px' : '4px 10px', borderRadius: 8 }}>
+            <div key={id} data-testid={`music-homerow-${id}`} data-homerow-block="" style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: tvSize(platform, 8, 8, 14), minHeight: tvSize(platform, 52, 52, 76), boxSizing: 'border-box', padding: tv ? '8px 18px 8px 22px' : '6px 12px 6px 16px' }}>
               {title}
               {controls}
             </div>

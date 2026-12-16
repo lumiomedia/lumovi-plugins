@@ -88,6 +88,31 @@ describe('music row on the app home: the row', () => {
     expect(p.onNavigate).not.toHaveBeenCalled()
   })
 
+  it("follows the row's own choices in the host's home settings: VHS per row, and Expand cards", async () => {
+    withSource()
+    const jazz = encodeRowOption({ kind: 'genre', name: 'Jazz' })
+    const a = render(<MusicAppHomeRow {...props({ option: jazz, vhs: 'shelf' })} />)
+    let card = await screen.findByTestId('music-app-row-album-j1')
+    // Appens CSS läser radens val från data-row-vhs på fodralet; blänket är grunden.
+    expect(card.querySelector('.vhs-box')!.getAttribute('data-row-vhs')).toBe('shelf')
+    expect(card.getAttribute('data-fx')).toBe('glare')
+    a.unmount()
+    const b = render(<MusicAppHomeRow {...props({ option: jazz })} />)
+    card = await screen.findByTestId('music-app-row-album-j1')
+    // 'auto' (följ temat): inget attribut, så appens globala inställning gäller.
+    expect(card.querySelector('.vhs-box')!.hasAttribute('data-row-vhs')).toBe(false)
+    b.unmount()
+    // Fäll ut kort kräver en uppmätt kortbredd (testmiljön mäter 0): mallen får en bredd här.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 160, height: 0, top: 0, left: 0, right: 160, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    render(<MusicAppHomeRow {...props({ option: jazz, expandCards: true, vhs: 'focus' })} />)
+    card = await screen.findByTestId('music-app-row-album-j1')
+    await waitFor(() => expect(card.getAttribute('data-fx')).toBe('expand'))
+    expect(card.querySelector('[data-music-expand]')!.textContent).toContain('Miles')
+    // Ett utfällt kort vrids aldrig, som appens egna.
+    expect(card.querySelector('.vhs-box')!.getAttribute('data-row-vhs')).toBe('off')
+    rect.mockRestore()
+  })
+
   it('a playlist row shows the albums its songs come from', async () => {
     withSource({ playlist: vi.fn(async (id: string) => ({ playlist: playlist(id, { title: 'Morning' }), tracks: [track('1', { albumId: 'j2', album: 'Green', artist: 'Miles' }), track('2', { albumId: 'r1', album: 'Loud', artist: 'Riot' })] })) })
     render(<MusicAppHomeRow {...props({ option: encodeRowOption({ kind: 'playlist', sourceId: 'src-1', id: 'p1' }) })} />)

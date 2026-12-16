@@ -3,7 +3,7 @@ import type { Album } from '../model'
 import { MUSIC_PAGE_ID } from '../ids'
 import { useMusicText } from '../music-strings'
 import { useSources } from '../sources/source-store'
-import { useCardFx } from '../ui/card-fx'
+import { setHeldCard, useHeldRaw } from '../ui/card-fx'
 import { coverUrl } from '../ui/cover'
 import { playAlbumFromCard } from '../ui/music-home'
 import { MusicStyles } from '../ui/music-styles'
@@ -17,25 +17,33 @@ export interface AppHomeRowProps {
   count?: number
   sliderCardWidth?: string
   option?: string | null
+  /** Radens "Fäll ut kort" i värdens Anpassa startsidan. */
+  expandCards?: boolean
+  /** Radens VHS-val i värdens Anpassa startsidan. */
+  vhs?: 'auto' | 'focus' | 'shelf' | 'off'
 }
+
+/** Så länge hålls fingret innan kortet fälls ut (som appens långtryck). */
+export const HOLD_MS = 450
 
 const PLAY = <svg width="42%" height="42%" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
 
 /**
  * MUSIKRADEN PÅ APPENS STARTSIDA. Korten bär appens egna klasser (`group` >
  * `vhs-box` > `poster-card-radius`), så blänket och VHS-fodralet följer
- * appens inställningar precis som på filmraderna; blänk är förvalet. Musikens
- * eget val "Expandera" (Inställningar → Startsidan → Kortens animering) fäller
- * ut kortet med albumets uppgifter också här.
+ * appens inställningar precis som på filmraderna; blänk är förvalet. Raden
+ * följer sina egna val i värdens Anpassa startsidan, som appens andra rader
+ * (Jerry 2026-12-16): "Fäll ut kort" fäller ut kortet med albumets uppgifter,
+ * och VHS-valet (följ temat, vid hover, alltid, av) gäller just den här raden.
+ * På pekskärm fäller ett långtryck ut kortet.
  *
  * Ett tryck på kortet öppnar albumet i Musik. Play-knappen till höger om
  * titeln startar första låten och låter sidan stå kvar: musiken spelar vidare
  * och klockans hörn visar spelaren.
  */
-export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sliderCardWidth = 'calc((100% - 5 * 0.75rem) / 6)', option }: AppHomeRowProps) {
+export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sliderCardWidth = 'calc((100% - 5 * 0.75rem) / 6)', option, expandCards = false, vhs = 'auto' }: AppHomeRowProps) {
   const { mt, lang } = useMusicText()
   const sources = useSources()
-  const fx = useCardFx()
   const choice = useMemo(() => parseRowOption(option), [option])
   const key = `approw|${option ?? ''}|${count}|${sources.map((s) => `${s.id}:${s.url}`).join(',')}`
   const [content, setContent] = useState<RowContent | null>(() => cachePeek<RowContent>(key) ?? null)
@@ -68,12 +76,34 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
     return () => ro.disconnect()
   }, [hasContent, layout, sliderCardWidth])
 
+  /*
+    PEKSKÄRM: ett långtryck fäller ut kortet (ingen hover finns); trycket som
+    följer på långtrycket öppnar inte albumet. Ett tryck utanför stänger.
+  */
+  const heldRaw = useHeldRaw()
+  const heldId = heldRaw && heldRaw.startsWith('approw:') ? heldRaw.slice(7) : null
+  const suppressClick = useRef(false)
+  const holdTimer = useRef(0)
+  const hold = (id: string) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse') return
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = window.setTimeout(() => { suppressClick.current = true; setHeldCard(heldId === id ? null : `approw:${id}`) }, HOLD_MS)
+    },
+    onPointerUp: () => window.clearTimeout(holdTimer.current),
+    onPointerCancel: () => window.clearTimeout(holdTimer.current),
+    onPointerLeave: () => window.clearTimeout(holdTimer.current),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  })
+
   if (sources.length === 0 || !content || content.albums.length === 0) return null
   const slider = layout === 'slider'
   const width = slider ? `clamp(8.5rem, ${sliderCardWidth}, 12rem)` : '100%'
   const px = slider && cardPx > 0 ? cardPx : 0
-  const expand = fx === 'expand' && px > 0
-  const cardFx = fx === 'expand' && !expand ? 'glare' : fx
+  const expand = expandCards && px > 0
+  const cardFx = expand ? 'expand' : 'glare'
+  // Ett utfällt kort vrids aldrig (som appens egna); annars radens VHS-val, inget attribut när det följer temat.
+  const rowVhs = expand ? 'off' : vhs === 'auto' ? undefined : vhs
   const open = (a: Album) => onNavigate({ pageId: MUSIC_PAGE_ID, params: { album: a.id, source: a.sourceId } })
   return (
     <section data-testid="music-app-row" data-music-app-row="">
@@ -92,7 +122,7 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
           const facts = [a.year, a.genre].filter(Boolean).join(' · ')
           const length = [a.songCount ? (a.songCount === 1 ? mt('songsOne') : mt('songs', { count: a.songCount })) : '', a.durationSec ? mt('minutes', { count: Math.round(a.durationSec / 60) }) : ''].filter(Boolean).join(' · ')
           const art = (
-            <div className="vhs-box" style={{ width: px || '100%', flexShrink: 0 }}>
+            <div className="vhs-box" data-row-vhs={rowVhs} style={{ width: px || '100%', flexShrink: 0 }}>
               <span className="vhs-spine" aria-hidden="true"><span>{a.title}</span></span>
               <span data-music-vinyl="" aria-hidden="true" />
               <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)', aspectRatio: '1', background: 'rgba(255,255,255,0.06)' }}>
@@ -103,13 +133,14 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
           return (
             <div key={`${a.sourceId}:${a.id}`} style={{ ['--music-expand-w' as never]: '16rem', flex: 'none', minWidth: 0, width: px ? undefined : width, display: 'flex', flexDirection: 'column' }}>
               <div role="button" tabIndex={0} data-f="" data-tv-card="" data-testid={`music-app-row-album-${a.id}`} className="group" data-music-card="" data-fx={cardFx} aria-label={`${a.title} – ${a.artist}`}
-                onClick={() => open(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(a) } }}
+                {...(expand ? hold(`${a.sourceId}:${a.id}`) : null)} {...(expand && heldId === `${a.sourceId}:${a.id}` ? { 'data-fx-on': '1' } : null)}
+                onClick={() => { if (suppressClick.current) { suppressClick.current = false; return } open(a) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(a) } }}
                 style={{ cursor: 'pointer', borderRadius: 'var(--card-radius, 8px)', outlineOffset: 2 }}>
                 {expand ? (
                   <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)' }}>
                     {art}
                     <div data-music-expand="">
-                      <div style={{ width: 'var(--music-expand-w)', height: '100%', boxSizing: 'border-box', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', textAlign: 'left' }}>
+                      <div style={{ width: 'max-content', minWidth: '8.25rem', maxWidth: 'var(--music-expand-w)', height: '100%', boxSizing: 'border-box', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', textAlign: 'left' }}>
                         <div style={{ fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.25, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.title}</div>
                         <div style={{ fontSize: '0.8125rem', color: 'rgba(226,232,240,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.artist}</div>
                         {facts ? <div style={{ fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(203,213,225,0.6)', marginTop: '0.25rem' }}>{facts}</div> : null}

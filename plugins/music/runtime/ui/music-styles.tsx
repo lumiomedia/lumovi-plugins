@@ -49,7 +49,7 @@ export function MusicStyles() {
 /* Långtryck på pekskärm (data-fx-on, se card-fx.ts) gör detsamma som hover. */
 [data-music-card][data-fx="vinyl"][data-fx-on="1"] { z-index: 2; }
 [data-music-card][data-fx="vinyl"][data-fx-on="1"] [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
-[data-music-card][data-fx="expand"][data-fx-on="1"] [data-music-expand] { width: var(--music-expand-w); opacity: 1; }
+[data-music-card][data-fx="expand"][data-fx-on="1"] [data-music-expand] { max-width: var(--music-expand-w); opacity: 1; }
 [data-music-card][data-fx="expand"][data-fx-on="1"] [data-music-expand-shell] { background-color: rgba(28,30,33,0.72); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 18px 44px rgba(0,0,0,0.5); }
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
@@ -62,14 +62,15 @@ export function MusicStyles() {
   expanderade kort), med en kort fördröjning så raden inte fladdrar när
   pekaren bara passerar. TV: vid fokus, utan oskärpa (Mi Box).
 */
-[data-music-expand] { width: 0; opacity: 0; overflow: hidden; flex-shrink: 0; transition: width 340ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 180ms ease; }
+/* Panelen är så bred som sin text, högst --music-expand-w (Jerry 2026-12-16: "behöver inte expandera mer än vad infon är"). max-width animeras, eftersom bredden själv är innehållets. */
+[data-music-expand] { max-width: 0; opacity: 0; overflow: hidden; flex-shrink: 0; transition: max-width 340ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 180ms ease; }
 [data-music-expand-shell] { transition: background-color 240ms ease, box-shadow 240ms ease; }
 @media (hover: hover) {
-  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover [data-music-expand] { width: var(--music-expand-w); opacity: 1; transition-delay: 320ms, 420ms; }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover [data-music-expand] { max-width: var(--music-expand-w); opacity: 1; transition-delay: 320ms, 420ms; }
   :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover [data-music-expand-shell] { background-color: rgba(28,30,33,0.55); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 24px 60px rgba(0,0,0,0.5); transition-delay: 320ms; }
   :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover { transform: none; }
 }
-[data-tv="1"] [data-music-card][data-fx="expand"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-expand] { width: var(--music-expand-w); opacity: 1; transition-delay: 200ms, 300ms; }
+[data-tv="1"] [data-music-card][data-fx="expand"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-expand] { max-width: var(--music-expand-w); opacity: 1; transition-delay: 200ms, 300ms; }
 [data-tv="1"] [data-music-card][data-fx="expand"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-expand-shell] { background-color: rgba(30,31,36,0.96); box-shadow: 0 0 0 1px rgba(255,255,255,0.14); }
 :root[data-reduce-motion='1'] [data-music-expand], :root[data-perf='1'] [data-music-expand] { transition: none; }
 /* Radkortet lyfter och bilden zoomar vid hover, som appens radkort (hover:-translate-y-1, group-hover:scale-[1.04]). */

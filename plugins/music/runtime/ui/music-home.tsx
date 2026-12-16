@@ -433,7 +433,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
         <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)', height: size }}>
           {art}
           <div data-music-expand="" aria-hidden="false">
-            <div style={{ width: panelW, height: '100%', boxSizing: 'border-box', padding: tv ? '20px 22px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: tv ? 6 : 4, textAlign: 'left' }}>
+            <div style={{ width: 'max-content', minWidth: tv ? 200 : 132, maxWidth: panelW, height: '100%', boxSizing: 'border-box', padding: tv ? '20px 22px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: tv ? 6 : 4, textAlign: 'left' }}>
               <div style={{ fontSize: tv ? 23 : 15, fontWeight: 700, lineHeight: 1.25, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{title}</div>
               {info!.artist ? <div style={{ fontSize: tv ? 19 : 13, color: 'rgba(226,232,240,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info!.artist}</div> : null}
               {facts ? <div style={{ fontSize: tv ? 17 : 11, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(203,213,225,0.6)', marginTop: tv ? 6 : 4 }}>{facts}</div> : null}
