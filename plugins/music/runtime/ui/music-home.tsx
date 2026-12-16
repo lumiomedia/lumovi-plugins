@@ -204,8 +204,11 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             quick: <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} openParty={bare ? openParty : undefined} />,
             continue: recent.length > 0 ? (
             <Section title={mt('continueListening')} phone={phone} tv={platform === 'tv'}>
-              <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
-                {recent.slice(0, phone ? 4 : 6).map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
+              {/* Telefon: kortet tar hela bredden; finns det flera rullar raden i sidled och nästa kort sticker fram (Jerry 2026-12-16: ett ensamt kort stod på halva bredden). */}
+              <div data-testid="music-continue-row" style={phone
+                ? { display: 'flex', gap: 10, overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }
+                : { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 18 }}>
+                {recent.slice(0, phone ? 4 : 6).map((r, i) => <ContinueCard key={`${r.kind}:${r.sourceId}:${r.id}`} item={r} init={i === 0} phone={phone} wide={phone ? (recent.length > 1 ? 'peek' : 'full') : undefined} onOpen={() => (r.kind === 'album' ? openAlbum({ id: r.id, sourceId: r.sourceId, title: r.title, artist: r.subtitle, coverId: r.coverId }) : openPlaylist({ id: r.id, sourceId: r.sourceId, title: r.title, coverId: r.coverId }))} />)}
               </div>
             </Section>
           ) : null,
@@ -433,17 +436,30 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
         <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)', height: size }}>
           {art}
           <div data-music-expand="" aria-hidden="false">
-            <div style={{ width: 'max-content', minWidth: tv ? 200 : 132, maxWidth: panelW, height: '100%', boxSizing: 'border-box', padding: tv ? '20px 22px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: tv ? 6 : 4, textAlign: 'left' }}>
-              <div style={{ fontSize: tv ? 23 : 15, fontWeight: 700, lineHeight: 1.25, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{title}</div>
-              {info!.artist ? <div style={{ fontSize: tv ? 19 : 13, color: 'rgba(226,232,240,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info!.artist}</div> : null}
-              {facts ? <div style={{ fontSize: tv ? 17 : 11, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(203,213,225,0.6)', marginTop: tv ? 6 : 4 }}>{facts}</div> : null}
-              {length ? <div style={{ fontSize: tv ? 19 : 12.5, color: 'rgba(203,213,225,0.75)' }}>{length}</div> : null}
+            {/*
+              Telefon (små kort, 140 höga): Spela är en rund ikon i nedre högra hörnet, så texten får
+              hela höjden (Jerry 2026-12-16: "text kapas i höjd"). Raderna krymper aldrig (flexShrink 0):
+              i den låga kolumnen klämdes titeln och artisten annars ihop och kapades.
+            */}
+            <div style={{ position: 'relative', width: 'max-content', minWidth: tv ? 200 : 132, maxWidth: panelW, height: '100%', boxSizing: 'border-box', padding: tv ? '20px 22px' : small ? '10px 12px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: tv ? 6 : small ? 3 : 4, textAlign: 'left' }}>
+              <div style={{ flexShrink: 0, fontSize: tv ? 23 : small ? 14 : 15, fontWeight: 700, lineHeight: 1.25, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{title}</div>
+              {info!.artist ? <div style={{ flexShrink: 0, fontSize: tv ? 19 : 13, lineHeight: 1.3, color: 'rgba(226,232,240,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info!.artist}</div> : null}
+              {facts ? <div style={{ flexShrink: 0, fontSize: tv ? 17 : small ? 10 : 11, lineHeight: 1.4, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(203,213,225,0.6)', marginTop: tv ? 6 : small ? 2 : 4 }}>{facts}</div> : null}
+              {length ? <div style={{ flexShrink: 0, fontSize: tv ? 19 : 12.5, lineHeight: 1.3, color: 'rgba(203,213,225,0.75)', ...(small && info!.onPlay ? { paddingRight: 44 } : null) }}>{length}</div> : null}
               {info!.onPlay ? (
-                <div data-testid={`${testId}-play`} role="button" aria-label={`${mt('play')}: ${title}`}
-                  onClick={(e) => { e.stopPropagation(); info!.onPlay!() }}
-                  style={{ marginTop: 'auto', alignSelf: 'flex-start', minHeight: tv ? 56 : 36, boxSizing: 'border-box', padding: tv ? '0 26px' : '0 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tv ? 21 : 13, fontWeight: 600, background: '#fff', color: '#000' }}>
-                  <Icons.Play size={tv ? 18 : 13} />{mt('play')}
-                </div>
+                small ? (
+                  <div data-testid={`${testId}-play`} data-play-icon="" role="button" aria-label={`${mt('play')}: ${title}`}
+                    onClick={(e) => { e.stopPropagation(); info!.onPlay!() }}
+                    style={{ position: 'absolute', right: 10, bottom: 10, width: 38, height: 38, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: '#fff', color: '#000' }}>
+                    <Icons.Play size={15} />
+                  </div>
+                ) : (
+                  <div data-testid={`${testId}-play`} role="button" aria-label={`${mt('play')}: ${title}`}
+                    onClick={(e) => { e.stopPropagation(); info!.onPlay!() }}
+                    style={{ marginTop: 'auto', flexShrink: 0, alignSelf: 'flex-start', minHeight: tv ? 56 : 36, boxSizing: 'border-box', padding: tv ? '0 26px' : '0 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tv ? 21 : 13, fontWeight: 600, background: '#fff', color: '#000' }}>
+                    <Icons.Play size={tv ? 18 : 13} />{mt('play')}
+                  </div>
+                )
               ) : null}
             </div>
           </div>
@@ -459,7 +475,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
   )
 }
 
-function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem; phone: boolean; onOpen(): void; init?: boolean }) {
+function ContinueCard({ item, phone, onOpen, init = false, wide }: { item: RecentItem; phone: boolean; onOpen(): void; init?: boolean; /** Telefon: hela bredden ('full'), eller nästan hela så nästa kort sticker fram ('peek'). */ wide?: 'full' | 'peek' }) {
   const { mt } = useMusicText()
   const play = async () => {
     try {
@@ -474,7 +490,7 @@ function ContinueCard({ item, phone, onOpen, init = false }: { item: RecentItem;
   }
   const tv = useTvMode()
   return (
-    <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer' }}>
+    <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer', ...(wide ? { flex: `0 0 ${wide === 'peek' ? 'calc(100% - 36px)' : '100%'}`, boxSizing: 'border-box' as const, minWidth: 0, scrollSnapAlign: 'start' as const } : null) }}>
       <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 48 : tv ? 96 : 48} radius={10} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: phone ? 15 : tv ? 23 : 14, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{item.title}</div>

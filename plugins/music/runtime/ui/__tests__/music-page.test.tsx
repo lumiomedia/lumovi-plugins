@@ -64,6 +64,26 @@ describe('MusicPage on the phone', () => {
     lock.mockRestore(); unlock.mockRestore()
   })
 
+  it('the phone page keeps room for the mini player at the end, so the last row can always be scrolled past it', async () => {
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    const room = document.querySelector<HTMLElement>('[data-music-mini-room]')!
+    expect(room.style.height).toBe('84px')
+    // Utan flexShrink 0 kläms luften ihop till ingenting i den rullande flexkolumnen.
+    expect(room.style.flexShrink).toBe('0')
+  })
+
+  it('the phone mini player has previous and a cross inside Music too', async () => {
+    useFakeAudio()
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    act(() => { musicPlayer.play([track('1'), track('2')], 1) })
+    await screen.findByTestId('music-mini')
+    expect(screen.getByTestId('music-mini-prev')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-mini-close'))
+    await waitFor(() => expect(screen.queryByTestId('music-mini')).toBeNull())
+  })
+
   it('the phone mini player sits above the tab bar', async () => {
     useFakeAudio()
     renderInPhoneBox()

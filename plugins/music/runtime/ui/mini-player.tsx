@@ -35,7 +35,7 @@ export const PHONE_BOTTOM_INSET = 'max(var(--library-frame-inset-bottom, 0px), v
  */
 export const PHONE_LAYOUT_CSS =
   `[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:${PHONE_BOTTOM_INSET};padding-top:${MT.SAFE_TOP_GUARD}}` +
-  `[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${MT.SAFE_TOP_GUARD};z-index:30;background:rgba(8,8,10,0.92);pointer-events:none}` +
+  `[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${MT.SAFE_TOP_GUARD};z-index:30;background:#0a0a0c;pointer-events:none}` +
   `[data-music-sub-back]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
   `[data-music-np-top]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
   `[data-music-mini-phone]{bottom:calc(8px + ${PHONE_BOTTOM_INSET})}`
@@ -119,8 +119,8 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
           {playing ? <Icons.Pause size={22} /> : <Icons.Play size={22} />}
         </div>
         {skip('next')}
-        {/* Utanför Musik (appens globala kort): ett kryss stänger spelaren utan omväg via musiksidan (Jerry 2026-12-16). */}
-        {inline ? (
+        {/* Krysset stänger spelaren, också inne i Musik (Jerry 2026-12-16: "vill ha den så hela tiden på minispelaren"). */}
+        {true ? (
           <div {...station(() => musicPlayer.stop(), undefined, { 'data-testid': 'music-mini-close', 'aria-label': mt('close') })}
             style={{ width: 36, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, color: TV.dim }}>
             <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

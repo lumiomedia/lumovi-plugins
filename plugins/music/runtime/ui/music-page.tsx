@@ -272,7 +272,9 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         // flödet hamnade det under låtlistan, utanför skärmen.
         ? <div data-music-mini-corner="" style={{ position: 'fixed', top: fill ? 38 : 168, right: 48, zIndex: 20 }}>{mini}</div>
         : platform !== 'tv' ? mini : null}
-      {platform === 'phone' ? <div aria-hidden="true" style={{ height: 84 }} /> : null}
+      {/* Luft för minispelaren, så sista raden alltid går att rulla förbi den. flexShrink 0: i den rullande
+          flexkolumnen klämdes luften annars ihop till 0 (mätt på en S21 2026-12-16) och spelaren låg över innehållet. */}
+      {platform === 'phone' ? <div aria-hidden="true" data-music-mini-room="" style={{ height: 84, flexShrink: 0 }} /> : null}
       </div>
       {npOpen ? (
         <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}

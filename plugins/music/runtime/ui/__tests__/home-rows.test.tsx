@@ -191,6 +191,11 @@ describe("settings: one place for sources, audio and the home page", () => {
     const card = await screen.findByTestId("music-album-a1")
     // Expandera gäller också telefonens mindre kort.
     expect(card.getAttribute("data-fx")).toBe("expand")
+    // Telefonens låga kort: Spela är en ikon i hörnet, så texten får höjden.
+    const play = screen.getByTestId("music-album-a1-play")
+    expect(play.hasAttribute("data-play-icon")).toBe(true)
+    expect(play.textContent).toBe("")
+    expect(play.style.position).toBe("absolute")
     expect(card.hasAttribute("data-hold")).toBe(true)
     expect(card.hasAttribute("data-fx-on")).toBe(false)
     act(() => setHeldCard("music-album-a1"))
@@ -212,5 +217,19 @@ describe("settings: one place for sources, audio and the home page", () => {
     const mix = await waitFor(() => { const m = document.querySelector<HTMLElement>("[data-music-mix-flat]"); expect(m).toBeTruthy(); return m! })
     expect(mix.style.width).toBe("236px")
     expect(mix.textContent).toContain("№ 01")
+  })
+
+  it("phone: Continue listening takes the full width; with several the row scrolls sideways and the next card shows", async () => {
+    const { rememberPlayed } = await import("../recent")
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient())
+    rememberPlayed({ kind: "album", id: "r1", sourceId: "src-1", title: "One", subtitle: "A" })
+    const one = render(<MusicHome platform="phone" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    expect((await screen.findByTestId("music-continue-r1")).style.flex).toBe("0 0 100%")
+    one.unmount()
+    rememberPlayed({ kind: "album", id: "r2", sourceId: "src-1", title: "Two", subtitle: "B" })
+    render(<MusicHome platform="phone" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    expect((await screen.findByTestId("music-continue-r2")).style.flex).toBe("0 0 calc(100% - 36px)")
+    expect(screen.getByTestId("music-continue-row").style.overflowX).toBe("auto")
   })
 })
