@@ -135,7 +135,7 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(document.querySelector('[data-music-root] style[data-music-fill-rule]')!.textContent).toContain('[data-beside-rail="1"] { left: var(--library-frame-inset, 0px) !important; }')
     })
 
-    it('on an album page the mini player stays in the top right corner instead of under the track list', async () => {
+    it('on an album page the mini player is the bottom bar, as on the desktop (the old pill lay over the album title)', async () => {
       frame(true)
       saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
       musicPlayer.play([track('1'), track('2')], 0)
@@ -143,11 +143,11 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       mountInPage()
       fireEvent.click(await screen.findByTestId('music-album-a1'))
       await screen.findByText('Song 3')
-      const holder = screen.getByTestId('music-mini').parentElement as HTMLElement
-      expect(holder.getAttribute('data-music-mini-corner')).toBe('')
-      expect(holder.style.position).toBe('fixed')
-      expect(holder.style.top).toBe('38px')
-      expect(holder.style.right).toBe('48px')
+      const mini = screen.getByTestId('music-mini')
+      expect(mini.hasAttribute('data-music-mini-bar')).toBe(true)
+      expect(mini.style.position).toBe('sticky')
+      expect(mini.style.bottom).toBe('0px')
+      expect(document.querySelector('[data-music-mini-corner]')).toBeNull()
     })
 
     it('a centred view is centred in the page itself: no lift, and the header starts at the top', async () => {
@@ -195,12 +195,15 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(screen.getByTestId('music-queue').style.backdropFilter ?? '').toBe('')
     })
 
-    it('the mini player pill is 84 high with 23 px titles', async () => {
+    it('the mini player bar is 112 high with 23 px titles, 56 px buttons and a cross; no volume (the remote has it)', async () => {
       await start()
       render(<MiniPlayer platform="tv" onOpen={() => {}} />)
-      expect(screen.getByTestId('music-mini').style.height).toBe('84px')
+      expect(screen.getByTestId('music-mini').style.height).toBe('112px')
       expect(screen.getByText('Song 1').style.fontSize).toBe('23px')
-      expect(screen.getByTestId('music-mini-toggle').style.width).toBe('56px')
+      expect(screen.getByTestId('music-mini-toggle').style.width).toBe('60px')
+      expect(screen.getByTestId('music-mini-prev').style.width).toBe('56px')
+      expect(screen.getByTestId('music-mini-close')).toBeTruthy()
+      expect(screen.queryByTestId('music-mini-volume')).toBeNull()
     })
   })
 

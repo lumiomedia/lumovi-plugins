@@ -309,7 +309,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
 
   const coverSize = tv ? 520 : 480
   // TV: läget Omslag visar coverflow (inställningen under Ljud); Delad och Text är som förut.
-  const tvFlowOn = tv && tvFlow !== 'off' && mode === 'cover'
+  // Med kön uppe visas inte coverflow, som på skrivbordet (Jerry 2026-12-16): då står det vanliga omslaget bredvid panelen.
+  const tvFlowOn = (tv && tvFlow !== 'off' && mode === 'cover') && !queueOpen
   return (
     <div
       ref={rootRef}
@@ -319,7 +320,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-fade 160ms ease-out' }}
     >
       {backdrop}
-      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? '32px 56px 40px' : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box' }}>
+      {/* TV med kön öppen: innehållet flyttar åt vänster och står i ytan bredvid panelen (640 bred). Förut låg panelen över halva omslaget, titeln och knapparna (Jerry 2026-12-16). */}
+      <div data-np-beside-queue={tv && queueOpen ? '1' : undefined} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? (queueOpen ? '32px 696px 40px 56px' : '32px 56px 40px') : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box', transition: tv ? 'padding 200ms ease' : undefined }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
           <div>{closeBtn}</div>
           {contextBlock}

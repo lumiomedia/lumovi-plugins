@@ -205,6 +205,18 @@ describe("now playing cover flow (TV)", () => {
     expect(screen.getByTestId("music-flow-side-1").style.transform).toContain("rotateY")
   })
 
+  it("with the queue panel up there is no cover flow, and the view stands beside the panel", async () => {
+    musicPlayer.play([track("1"), track("2")], 0, "Kvällsljus")
+    await flush()
+    const view = render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen={false}><div /></NowPlaying>)
+    await flush()
+    expect(screen.getByTestId("music-flow")).toBeTruthy()
+    view.rerender(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen><div /></NowPlaying>)
+    await flush()
+    expect(screen.queryByTestId("music-flow")).toBeNull()
+    expect(document.querySelector("[data-np-beside-queue='1']")).toBeTruthy()
+  })
+
   it("Split and Lyrics are untouched", async () => {
     await openTv()
     fireEvent.click(screen.getByTestId("music-np-mode-lyrics"))

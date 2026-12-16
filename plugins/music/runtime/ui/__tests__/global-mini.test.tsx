@@ -176,7 +176,7 @@ describe('global mini player', () => {
     musicPlayer.play([track('1')], 0)
     await flush()
     const mini = await screen.findByTestId('music-mini')
-    expect(mini.style.background).toBe('rgba(8, 8, 10, 0.82)')
+    expect(mini.hasAttribute('data-music-mini-bar')).toBe(true)
     fireEvent.click(screen.getByTestId('music-mini-close'))
     await flush()
     expect(getPlayerSnapshot().queue.current).toBeNull()

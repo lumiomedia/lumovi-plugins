@@ -264,7 +264,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           sidor och platsen finns kvar när man går tillbaka. */}
       <div data-music-root-view="" style={{ display: top ? 'none' : 'contents' }}>
         {nav.section === 'home' ? (
-          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} topRight={platform === 'tv' && !top ? mini : undefined} />
+          <MusicHome platform={platform} framed={frameActive} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} openParty={openParty} pushLayer={pushLayer} />
         ) : isSettingsSection(nav.section) ? (
           <SettingsLayout platform={platform} active={nav.section}>
             {nav.section === 'sources' ? (
@@ -290,11 +290,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : (
         <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} />
       )}
-      {platform === 'tv' && top
-        // TV, på en undersida: pillret står kvar uppe till höger. Sist i
-        // flödet hamnade det under låtlistan, utanför skärmen.
-        ? <div data-music-mini-corner="" style={{ position: 'fixed', top: fill ? 38 : 168, right: 48, zIndex: 20 }}>{mini}</div>
-        : platform !== 'tv' ? mini : null}
+      {/* Spelaren står sist på sidan och fäster i botten, på skrivbord och TV lika (TV hade förut ett pill uppe till höger). */}
+      {mini}
       {/* Luft för minispelaren, så sista raden alltid går att rulla förbi den. flexShrink 0: i den rullande
           flexkolumnen klämdes luften annars ihop till 0 (mätt på en S21 2026-12-16) och spelaren låg över innehållet. */}
       {platform === 'phone' ? <div aria-hidden="true" data-music-mini-room="" style={{ height: 84, flexShrink: 0 }} /> : null}

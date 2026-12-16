@@ -338,8 +338,11 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         <div style={{ display: 'flex', alignItems: tv ? 'flex-start' : 'stretch', gap: tv ? 32 : 28 }}>
           {trackList}
           {tv ? (
-            <div style={{ width: 480, flexShrink: 0, position: 'sticky', top: 24 }}>
-              <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} />
+            // TV: som skrivbordet — kolumnen är lika hög som låtlistan och kortet fyller den (Jerry 2026-12-16: "lyrics expanderar inte neråt").
+            <div style={{ width: 480, flexShrink: 0, alignSelf: 'stretch' }}>
+              <div style={{ position: 'sticky', top: 24, height: 'min(100%, 820px)', minHeight: 320 }}>
+                <LyricsCard track={playingHere} platform={platform} onOpen={openLyrics} fill />
+              </div>
             </div>
           ) : (
             // Skrivbordet: kolumnen är lika hög som låtlistan; kortet följer med

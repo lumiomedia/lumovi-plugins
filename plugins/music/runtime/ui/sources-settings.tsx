@@ -55,7 +55,33 @@ interface Form {
 
 const EMPTY_FORM: Form = { kind: 'subsonic', name: '', address: '', user: '', password: '', changePassword: true }
 
+/** Den valda fliken i inställningarnas egen meny (settings-layout.tsx). */
+const SETTINGS_TAB_CURRENT = '[data-testid^="music-settings-tab-"][aria-selected="true"]'
+
 export function SourcesSettings({ platform, pushLayer, openImport, onSourceAdded, hideScrobble = false, inSettings = false }: { /** Skrivbordet: sidan står i Inställningar, uppe till vänster som de andra sidorna där (inte centrerad). */ inSettings?: boolean; platform: Platform; pushLayer: PushLayer; openImport?: () => void; /** En NY källa sparades: sidan går direkt till musiken (redigering stannar här). */ onSourceAdded?: () => void; /** Musikens meny: rapporteringen bor under Ljud. */ hideScrobble?: boolean }) {
+  /*
+    FJÄRRENS VÄGAR I FORMULÄRET (Jerry 2026-12-16, TV-läget): ▴ från källtypens knappar ska gå till
+    det som står ovanför — Redigera/Ta bort på sista källan — och ◂ till inställningsmenyn. Fokusmotorn
+    väljer annars närmaste station i sidled, och den låg i menyn. Motorn läser `data-f-up`/`data-f-left`
+    som väljare (samma mönster som hörnspelaren), så märkena sätts efter varje ritning.
+  */
+  useEffect(() => {
+    if (platform !== 'tv' || typeof document === 'undefined') return
+    const root = document.querySelector('[data-testid="music-sources"]')
+    if (!root) return
+    root.querySelectorAll('[data-music-last-src]').forEach((el) => el.removeAttribute('data-music-last-src'))
+    const edits = root.querySelectorAll('[data-testid^="music-src-edit-"]')
+    const last = edits[edits.length - 1]
+    last?.setAttribute('data-music-last-src', '')
+    root.querySelectorAll<HTMLElement>('[data-testid^="music-src-kind-"]').forEach((chip, n) => {
+      if (last) chip.setAttribute('data-f-up', '[data-music-last-src]')
+      else chip.removeAttribute('data-f-up')
+      if (n === 0) chip.setAttribute('data-f-left', SETTINGS_TAB_CURRENT)
+    })
+    root.querySelectorAll<HTMLElement>('input[data-f], [data-testid^="music-src-edit-"]').forEach((el) => {
+      if (!el.hasAttribute('data-f-left') && el.tagName === 'INPUT') el.setAttribute('data-f-left', SETTINGS_TAB_CURRENT)
+    })
+  })
   const fill = usePageFill()
   const { mt } = useMusicText()
   const phone = platform === 'phone'
