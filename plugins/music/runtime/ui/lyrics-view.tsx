@@ -126,7 +126,9 @@ function PlainLyrics({ lines, platform, source }: { lines: string[]; platform: P
     <div data-testid="music-lyrics" style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, height: '100%', width: '100%' }}>
       <div ref={boxRef} {...(tv ? { 'data-f': '', tabIndex: 0, onKeyDown } : null)} style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: tv ? 12 : 8, paddingRight: 8 }}>
         {lines.map((line, i) => (
-          <div key={i} style={{ fontSize: tvSize(platform, 17, 18, 28), lineHeight: 1.3, overflowWrap: 'anywhere', minHeight: tvSize(platform, 12, 14, 18) }}>{line}</div>
+          // flexShrink 0: i en rullande flexkolumn kläms raderna annars ihop till minHeight, och en
+          // rad som bryts på två hamnar ovanpå nästa (Jerry 2026-12-16: "ligger det text på text här?").
+          <div key={i} data-lyric-line="" style={{ flexShrink: 0, fontSize: tvSize(platform, 17, 18, 28), lineHeight: 1.3, overflowWrap: 'anywhere', minHeight: tvSize(platform, 12, 14, 18) }}>{line}</div>
         ))}
       </div>
       <span style={{ alignSelf: 'flex-end', fontSize: tvSize(platform, 12, 12, 19), color: TV.dim }}>{source}</span>

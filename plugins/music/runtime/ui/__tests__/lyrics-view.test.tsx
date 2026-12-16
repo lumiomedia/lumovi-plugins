@@ -79,6 +79,15 @@ describe('LyricsView', () => {
     expect(document.querySelector('[data-lyric-active]')).toBeNull()
   })
 
+  it('plain lines keep their own height in the scrolling list, so a line that wraps never lands on the next one', async () => {
+    await start({ synced: null, plain: ['A long line that will wrap on a narrow panel', 'Next line'] })
+    render(<LyricsView track={track('1')} platform="desktop" />)
+    await screen.findByText('Next line')
+    const lines = [...document.querySelectorAll<HTMLElement>('[data-lyric-line]')]
+    expect(lines).toHaveLength(2)
+    for (const l of lines) expect(l.style.flexShrink).toBe('0')
+  })
+
   it('says so when there are no lyrics', async () => {
     await start(null)
     render(<LyricsView track={track('1')} platform="desktop" />)
