@@ -23,6 +23,8 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
   const [sel, setSel] = useState<number | null>(null)
   const phone = platform === 'phone'
   const tv = platform === 'tv'
+  // Skrivbordets dockade kolumn har flikarna ovanför sig och därför ingen egen rubrik eller Klar-knapp; TV:ns kolumn har dem.
+  const deskDock = docked && !tv
   // Valet följer med en flyttad rad och släpps när raden försvinner.
   useEffect(() => { if (sel !== null && sel >= queue.upNext.length) setSel(null) }, [sel, queue.upNext.length])
 
@@ -71,7 +73,8 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
       data-testid="music-queue"
       data-panel-root=""
       style={docked
-        ? { position: 'relative', flex: 1, minHeight: 0, padding: '16px 24px 24px', display: 'flex', flexDirection: 'column' }
+        // Skrivbordet: en kolumn under flikarna. TV: högerkolumnen i Spelas nu:s delade vy (ingen panel över vyn).
+        ? { position: 'relative', flex: 1, minHeight: 0, minWidth: 0, padding: tv ? '0 0 0 8px' : '16px 24px 24px', display: 'flex', flexDirection: 'column' }
         : phone
         // Arket står OVANFÖR flikraden och systemknapparna (PHONE_BOTTOM_INSET): med `bottom: 0` låg dess sista rader och knappar bakom flikraden, som bottenarket för filtren gjorde (Jerrys skärmbild 2026-12-16).
         ? { position: 'fixed', left: 0, right: 0, bottom: PHONE_BOTTOM_INSET, maxHeight: '70%', zIndex: 70, background: 'rgba(38,39,45,0.98)', borderRadius: '26px 26px 0 0', padding: '10px 16px 16px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-sheet 200ms ease-out' }
@@ -82,10 +85,10 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
     >
       {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
       {/* Dockad: Rensa/Klar på flikradens höjd (flikarna står ovanför panelen). */}
-      <div style={docked ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        {docked ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
-        {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, docked) : null}
-        {docked ? null : act(mt('done'), 'music-queue-done', onClose, false)}
+      <div style={deskDock ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        {deskDock ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
+        {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, deskDock) : null}
+        {deskDock ? null : act(mt('done'), 'music-queue-done', onClose, false)}
       </div>
       {/* Luften runt raderna ger fokusramen plats: listans kant kapade den förut. */}
       <div style={{ overflowY: 'auto', minHeight: 0, padding: '4px 6px', margin: '0 -6px' }}>

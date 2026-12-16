@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer } from '../../player/engine'
@@ -64,6 +64,17 @@ describe('AlbumView', () => {
     expect(await screen.findByTestId('tv-glass-menu')).toBeTruthy()
     fireEvent.click(screen.getByTestId('music-track-dots-0'))
     expect(play).not.toHaveBeenCalled()
+  })
+
+  it('a full screen button stands in the action row while a song from the album plays', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    const openLyrics = vi.fn()
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} openLyrics={openLyrics} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    expect(screen.queryByTestId('music-album-fullscreen')).toBeNull()
+    act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0) })
+    fireEvent.click(await screen.findByTestId('music-album-fullscreen'))
+    expect(openLyrics).toHaveBeenCalledTimes(1)
   })
 
   it('phone: every song row has its heart', async () => {

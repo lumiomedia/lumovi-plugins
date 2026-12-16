@@ -302,7 +302,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
           onCloseToAlbum={toPlayingAlbum}
           onOpenAlbum={(a) => { closeNowPlaying(); openAlbum(a) }}
           onStartParty={() => { closeNowPlaying(); openParty() }}>
-          {desktop || queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={desktop} /> : null}
+          {desktop || queueOpen ? <QueuePanel platform={platform} onClose={closeQueue} pushLayer={pushLayer} docked={desktop || platform === 'tv'} /> : null}
         </NowPlaying>
       ) : null}
       <MusicToast tv={isTv} />

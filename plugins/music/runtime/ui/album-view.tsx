@@ -226,6 +226,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
   const download = tracks.length > 0 ? <DownloadButton tracks={tracks} collection={collection} platform={platform} /> : null
   const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el })
+  // Helskärm som egen knapp i raden (Jerry 2026-12-16: "open in fullscreen måste vara mer tillgänglig"): samma väg som textkortets länk, när en låt härifrån spelas.
+  const fullscreen = playingHere && openLyrics ? round('music-album-fullscreen', mt('openFullscreen'), openLyrics,
+    <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>) : null
 
   const trackList = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10), flex: 1, minWidth: 0 }}>
@@ -277,7 +280,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 55%, transparent 100%)' }}>
               <Cover sourceId={coverSource} coverId={head.coverId} title={head.title} size={430} radius={0} style={{ width: '100%', height: '100%' }} />
             </div>
-            <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>{heart}{more}</div>
+            <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>{heart}{more}{fullscreen}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', marginTop: -52, position: 'relative' }}>
             <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.08, overflowWrap: 'anywhere', textWrap: 'balance' as never }}>{head.title}</h1>
@@ -314,7 +317,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
           {tracks.length > 0 ? round('music-radio', mt('radio'), () => radioOn(tracks[0]!), radioIcon) : null}
           {heart}
           {download}
-          {more}
+          {more}{fullscreen}
           {findField}
           </div>
         </>

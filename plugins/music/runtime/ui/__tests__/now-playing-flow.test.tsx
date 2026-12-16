@@ -205,16 +205,21 @@ describe("now playing cover flow (TV)", () => {
     expect(screen.getByTestId("music-flow-side-1").style.transform).toContain("rotateY")
   })
 
-  it("with the queue panel up there is no cover flow, and the view stands beside the panel", async () => {
+  it("the queue opens the way lyrics do: the split view with the queue in the right column, and no cover flow", async () => {
     musicPlayer.play([track("1"), track("2")], 0, "Kvällsljus")
     await flush()
-    const view = render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen={false}><div /></NowPlaying>)
+    const stub = <div data-testid="queue-stub" />
+    const view = render(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen={false}>{null}</NowPlaying>)
     await flush()
     expect(screen.getByTestId("music-flow")).toBeTruthy()
-    view.rerender(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen><div /></NowPlaying>)
+    view.rerender(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={() => {}} queueOpen>{stub}</NowPlaying>)
     await flush()
     expect(screen.queryByTestId("music-flow")).toBeNull()
-    expect(document.querySelector("[data-np-beside-queue='1']")).toBeTruthy()
+    const column = screen.getByTestId("music-np-queue-column")
+    expect(column.contains(screen.getByTestId("queue-stub"))).toBe(true)
+    // Kön ritas en gång, i kolumnen — inte också som en panel över vyn.
+    expect(screen.getAllByTestId("queue-stub")).toHaveLength(1)
+    expect(screen.getByText("Song 1")).toBeTruthy()
   })
 
   it("Split and Lyrics are untouched", async () => {

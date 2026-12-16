@@ -309,8 +309,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
 
   const coverSize = tv ? 520 : 480
   // TV: läget Omslag visar coverflow (inställningen under Ljud); Delad och Text är som förut.
-  // Med kön uppe visas inte coverflow, som på skrivbordet (Jerry 2026-12-16): då står det vanliga omslaget bredvid panelen.
-  const tvFlowOn = (tv && tvFlow !== 'off' && mode === 'cover') && !queueOpen
+  // TV med kön uppe: delad vy med kön i högerkolumnen, ingen coverflow (som skrivbordets dockade vy).
+  const tvQueue = tv && queueOpen
+  const tvFlowOn = tv && tvFlow !== 'off' && mode === 'cover' && !tvQueue
   return (
     <div
       ref={rootRef}
@@ -320,8 +321,12 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-fade 160ms ease-out' }}
     >
       {backdrop}
-      {/* TV med kön öppen: innehållet flyttar åt vänster och står i ytan bredvid panelen (640 bred). Förut låg panelen över halva omslaget, titeln och knapparna (Jerry 2026-12-16). */}
-      <div data-np-beside-queue={tv && queueOpen ? '1' : undefined} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? (queueOpen ? '32px 696px 40px 56px' : '32px 56px 40px') : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box', transition: tv ? 'padding 200ms ease' : undefined }}>
+      {/*
+        TV MED KÖN ÖPPEN (Jerry 2026-12-16: "kö på tv borde öppnas som lyrics gör … fast kön där
+        undertexter är"): samma delade vy som Delad — omslaget och titeln till vänster — med kön i
+        högerkolumnen. Förut en panel som låg över halva omslaget, titeln och knapparna.
+      */}
+      <div data-np-queue-split={tvQueue ? '1' : undefined} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? '32px 56px 40px' : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
           <div>{closeBtn}</div>
           {contextBlock}
@@ -346,11 +351,11 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         ) : (
           <>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
-            {mode === 'lyrics' ? (
+            {mode === 'lyrics' && !tvQueue ? (
               <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
                 <LyricsView track={t} platform={platform} />
               </div>
-            ) : mode === 'split' ? (
+            ) : mode === 'split' || tvQueue ? (
               <>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flexShrink: 0, width: tv ? 420 : 360, maxWidth: '36%' }}>
                   <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
@@ -360,8 +365,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
                     {errorNote}
                   </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
-                  <LyricsView track={t} platform={platform} />
+                <div data-testid={tvQueue ? 'music-np-queue-column' : undefined} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
+                  {tvQueue ? children : <LyricsView track={t} platform={platform} />}
                 </div>
               </>
             ) : (
@@ -393,7 +398,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         )}
       </div>
       {menu.node}
-      {children}
+      {tvQueue ? null : children}
     </div>
   )
 }
