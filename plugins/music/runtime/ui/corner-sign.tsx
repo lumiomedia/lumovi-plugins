@@ -15,6 +15,8 @@ export const CORNER_SLOT_SELECTOR = '[data-tv-corner-slot]'
  * knapparna stod kvar tills man klickade någon annanstans.
  */
 export const CORNER_SIGN_REST_MS = 3000
+/** Mac-fönstrets titelrad: så här långt ner från fönstrets överkant tar den musen. */
+export const TITLE_BAR_PX = 30
 /** ▾ leder dit toppmenyns poster leder: herons knappar, annars stationen ▴ kom ifrån. */
 const DOWN_SELECTOR = '[data-zone="hero-buttons"] [data-f], [data-qm-return]'
 /** ◂ går till toppmenyns post bredvid hörnet (värden märker den; sista posten, eller mitten i rullande stilar). */
@@ -121,6 +123,27 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     if (!root || typeof document === 'undefined' || !root.contains(document.activeElement)) return
     document.querySelector<HTMLElement>(LEFT_SELECTOR)?.focus({ preventScroll: true })
   }, [])
+  /*
+    UNDER FÖNSTRETS TITELRAD (Mac-appen). Fönstrets översta ~28 px är titelradens
+    dragyta och tar alla musrörelser och klick, också över webbsidan. Klockans
+    hörn ligger delvis där, så knapparna svarade bara "precis under" sig själva
+    (Jerry 2026-12-16, två gånger). Skylten skjuts därför ner så att hela den
+    ligger under titelraden. Bara i skrivbordsappen (`__LUMIO_DESKTOP_HOST__`),
+    aldrig på TV eller telefon.
+  */
+  const [push, setPush] = useState(0)
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root || typeof window === 'undefined' || !(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__) return
+    const read = () => {
+      const top = root.getBoundingClientRect().top - push
+      setPush(Math.max(0, Math.ceil(TITLE_BAR_PX - top)))
+    }
+    read()
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot, push])
   const textRef = useRef<HTMLDivElement | null>(null)
   const toggleRef = useRef<HTMLDivElement | null>(null)
   const restTimer = useRef(0)
@@ -197,7 +220,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       data-no-window-drag=""
       // Över fönstrets dragremsa och utanför dragytan: annars tog remsan trycken på knapparnas övre del.
-      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag' }}>
+      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag', ...(push > 0 ? { top: push } : null) }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>

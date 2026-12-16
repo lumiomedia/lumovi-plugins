@@ -98,7 +98,8 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
 
   if (sources.length === 0 || !content || content.albums.length === 0) return null
   const slider = layout === 'slider'
-  const width = slider ? `clamp(8.5rem, ${sliderCardWidth}, 12rem)` : '100%'
+  // Värdens bredd rakt av: den räknas ur radens "Kort i remsan" (Jerry 2026-12-16: fem valda blev åtta, för att bredden var låst till högst 12 rem).
+  const width = slider ? sliderCardWidth : '100%'
   const px = slider && cardPx > 0 ? cardPx : 0
   const expand = expandCards && px > 0
   const cardFx = expand ? 'expand' : 'glare'

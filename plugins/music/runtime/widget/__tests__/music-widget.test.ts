@@ -1,0 +1,68 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { getPlayerSnapshot, musicPlayer, _resetPlayerForTest } from '../../player/engine'
+import { fakeClient, track } from '../../ui/__tests__/fake-client'
+import { useFakeAudio } from '../../ui/__tests__/player-fixture'
+import { MUSIC_WIDGET_EVENT, mountMusicWidget, widgetStateOf, type WidgetState } from '../music-widget'
+
+const tick = () => new Promise((r) => setTimeout(r, 0))
+const press = (action: string) => window.dispatchEvent(new CustomEvent(MUSIC_WIDGET_EVENT, { detail: action }))
+
+beforeEach(() => {
+  __resetScopedStorage()
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+  _setClientFactoryForTest(() => fakeClient({ coverUrl: (id: string, size?: number) => `/api/music/rest/src-1/getCoverArt?id=${id}&size=${size}` }))
+  useFakeAudio()
+})
+afterEach(() => { _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+describe('music home-screen widget (Android)', () => {
+  it('sends the song, the artist, play state and a local cover address', () => {
+    const s = widgetStateOf(track('1', { title: 'She', artist: 'Misfits', coverId: 'al-9' }), true, 'http://127.0.0.1:3011')
+    expect(s).toEqual({ active: true, title: 'She', artist: 'Misfits', playing: true, coverUrl: 'http://127.0.0.1:3011/api/music/rest/src-1/getCoverArt?id=al-9&size=160' })
+    expect(widgetStateOf(null, false, 'http://x')).toEqual({ active: false, title: '', artist: '', playing: false, coverUrl: null })
+  })
+
+  it('never hands the widget a cover address outside the app (it would carry the source login)', () => {
+    _setClientFactoryForTest(() => fakeClient({ coverUrl: () => 'http://nas.local:4533/rest/getCoverArt?u=me&t=secret' }))
+    expect(widgetStateOf(track('1'), true, 'http://127.0.0.1:3011').coverUrl).toBeNull()
+  })
+
+  it('pushes on every change and only then; the buttons steer the player; close stops it', async () => {
+    const sent: WidgetState[] = []
+    const off = mountMusicWidget(async (s) => { sent.push(s) }, true)
+    expect(sent.at(-1)!.active).toBe(false)
+    musicPlayer.play([track('1'), track('2')], 0)
+    await tick()
+    expect(sent.at(-1)).toMatchObject({ active: true, title: 'Song 1', playing: true })
+    const count = sent.length
+    // Tiden tickar utan att något widgeten visar ändras: inget nytt anrop.
+    musicPlayer.seek(10)
+    expect(sent.length).toBe(count)
+    press('next')
+    await tick()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('2')
+    expect(sent.at(-1)!.title).toBe('Song 2')
+    press('toggle')
+    await tick()
+    expect(sent.at(-1)!.playing).toBe(false)
+    press('prev')
+    await tick()
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    press('close')
+    await tick()
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(sent.at(-1)!.active).toBe(false)
+    off()
+    press('toggle')
+  })
+
+  it('does nothing outside Android', () => {
+    const post = vi.fn(async () => {})
+    const off = mountMusicWidget(post, false)
+    musicPlayer.play([track('1')], 0)
+    expect(post).not.toHaveBeenCalled()
+    off()
+  })
+})

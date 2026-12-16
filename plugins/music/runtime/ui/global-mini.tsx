@@ -2,6 +2,7 @@ import { mountScrobbler } from '../scrobble/scrobbler'
 import { statsTarget } from '../library/play-stats'
 import { activeTargets } from '../scrobble/targets'
 import { mountRadioRefill } from '../player/radio'
+import { mountMusicWidget } from '../widget/music-widget'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
@@ -40,6 +41,8 @@ export function GlobalMiniPlayer() {
   useEffect(() => { void resumeParty() }, [])
   // Radion fylls på så länge pluginet är på (bootstrapen lever med appen).
   useEffect(() => mountRadioRefill(), [])
+  // Hemskärmswidgeten på Android följer spelaren lika länge.
+  useEffect(() => mountMusicWidget(), [])
   // ... och uppspelningar anmäls (egen server, ListenBrainz) med samma livslängd.
   useEffect(() => mountScrobbler(async () => [statsTarget, ...(await activeTargets())]), [])
   const isTv = useTvMode()

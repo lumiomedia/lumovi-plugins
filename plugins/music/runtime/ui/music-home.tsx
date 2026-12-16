@@ -220,7 +220,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             </Section>
           ) : null,
             recent: data && data.albums.length > 0 ? (
-            <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('albums') : undefined}>
+            <Section title={mt('recentlyAdded')} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('albums') : undefined}>
               <ScrollRow phone={phone}>
                 {data.albums.map((a, i) => (
                   <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} info={albumCardInfo(a, () => playAlbumFromCard(a, mt('playbackError')))} />
@@ -405,6 +405,12 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
   const small = size <= 160
   // I ett rutnät på skrivbordet fyller kortet sin kolumn; `size` styr då bara bildens upplösning.
   const fluid = useGridFluid()
+  /*
+    TV: appens `--card-radius` är en användarinställning som kan vara 0 px; appens egna TV-kort
+    har därför ett golv på 12 (index.css: max(var(--card-radius), 12 enheter)). Samma golv här —
+    annars stod albumen med vassa hörn i TV-läget (Jerry 2026-12-16).
+  */
+  const cardRadius = tv ? 'max(var(--card-radius, 0px), 12px)' : 'var(--card-radius, 8px)'
   const chosen = useCardFxHere()
   /*
     EXPANDERA (Jerry 2026-12-16: "album art är samma storlek, men glasbakgrund
@@ -423,7 +429,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     <div className="vhs-box" style={expand ? { width: size, flexShrink: 0 } : undefined}>
       <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
       <span data-music-vinyl="" aria-hidden="true" />
-      <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
+      <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: cardRadius }}>
         <Cover sourceId={sourceId} coverId={coverId} title={title} size={fluid ? Math.max(size, 240) : size} radius={0} style={fluid ? { width: '100%', height: 'auto', aspectRatio: '1' } : undefined} />
         {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
       </div>
@@ -433,7 +439,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     <div {...station(onPress, holdable ? () => setHeldCard(heldOn ? null : testId) : undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}), ...(heldOn && holdable ? { 'data-fx-on': '1' } : {}) })} className="group" data-music-card="" data-fx={fx}
       style={{ width: fluid ? '100%' : expand ? 'auto' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', ...(expand ? { ['--music-expand-w' as never]: `${panelW}px` } : null) }}>
       {expand ? (
-        <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)', height: size }}>
+        <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: cardRadius, height: size }}>
           {art}
           <div data-music-expand="" aria-hidden="false">
             {/*

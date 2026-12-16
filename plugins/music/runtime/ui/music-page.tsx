@@ -221,7 +221,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', color: TV.text, fontFamily: TV.font, position: 'relative', isolation: 'isolate',
       }}
     >
-      {desktop && pageCover ? <CoverBackdrop sourceId={pageCover.sourceId} coverId={pageCover.coverId} platform={platform} /> : null}
+      {/* Skrivbord OCH TV (Jerry 2026-12-16: "tv-läget, bakgrunden ändras ej efter album, bara rail-menyn"). TV får omslaget utan oskärpa, se CoverBackdrop. */}
+      {(desktop || platform === 'tv') && pageCover ? <CoverBackdrop sourceId={pageCover.sourceId} coverId={pageCover.coverId} platform={platform} /> : null}
       <TvFocusStyle />
       <MusicStyles />
       {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}
