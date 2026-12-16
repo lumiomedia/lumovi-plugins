@@ -46,6 +46,11 @@ export function MusicStyles() {
   :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="vinyl"]:hover { z-index: 2; }
   :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="vinyl"]:hover [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
 }
+/* Långtryck på pekskärm (data-fx-on, se card-fx.ts) gör detsamma som hover. */
+[data-music-card][data-fx="vinyl"][data-fx-on="1"] { z-index: 2; }
+[data-music-card][data-fx="vinyl"][data-fx-on="1"] [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
+[data-music-card][data-fx="expand"][data-fx-on="1"] [data-music-expand] { width: var(--music-expand-w); opacity: 1; }
+[data-music-card][data-fx="expand"][data-fx-on="1"] [data-music-expand-shell] { background-color: rgba(28,30,33,0.72); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 18px 44px rgba(0,0,0,0.5); }
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
 :root[data-reduce-motion='1'] [data-music-vinyl], :root[data-perf='1'] [data-music-vinyl] { display: none !important; }

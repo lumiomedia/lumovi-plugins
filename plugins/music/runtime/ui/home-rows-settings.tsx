@@ -5,14 +5,15 @@ import { MUSIC_ACC_TEXT } from './accent'
 import { tvSize, type Platform } from './cover'
 import { CARD_ROWS, HOME_ROW_LABEL, moveHomeRow, resetHomeLayout, setHomeRowFx, toggleHomeRow, useHomeLayout, type HomeRowId } from './home-rows'
 import { PillButton, Section } from './music-home'
-import { CARD_FX, setCardFx, useCardFx, type CardFx } from './card-fx'
+import { ROW_FX, type CardFx } from './card-fx'
 import { checked, useChoiceMenu } from './v2-parts'
 import { useRef } from 'react'
 import { SectionPage } from './sections/section-shell'
 
 /**
  * Startsidans rader: slå av och på, flytta upp och ner, och välj kortens
- * animering rad för rad (rader med omslagskort). Ändringen gäller direkt och
+ * animering rad för rad (rader med omslagskort). Blänket är grunden och
+ * inget val: raden väljer Vinyl, Expandera eller Av i stället. Ändringen gäller direkt och
  * sparas per profil.
  */
 const NO_LAYER = () => () => {}
@@ -22,7 +23,6 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
   const menu = useChoiceMenu(platform, pushLayer)
   const fxLabel = (key: CardFx) => mt(key === 'glare' ? 'cardFxGlare' : key === 'vinyl' ? 'cardFxVinyl' : key === 'expand' ? 'cardFxExpand' : 'off')
   const layout = useHomeLayout()
-  const fx = useCardFx()
   const tv = platform === 'tv'
   const phone = platform === 'phone'
   const size = tvSize(platform, 40, 32, 52)
@@ -34,17 +34,23 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
   )
   return (
     <SectionPage id="home-rows" title={mt('homeRowsTitle')} sub={mt('homeRowsHint')} platform={platform}>
-      <div style={{ ...cardStyle, padding: tvSize(platform, 6, 6, 10), display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {/*
+        Telefon (Jerry 2026-12-16: "titeln på en homerow får inte riktigt plats"):
+        varje rad är ett eget block med titeln överst och knapparna under.
+        Skrivbord och TV: en lista, titeln till vänster och knapparna till höger.
+      */}
+      <div style={phone ? { display: 'flex', flexDirection: 'column', gap: 10 } : { ...cardStyle, padding: tvSize(platform, 6, 6, 10), display: 'flex', flexDirection: 'column', gap: 2 }}>
         {layout.order.map((id, i) => {
           const on = !layout.hidden.includes(id)
-          return (
-            <div key={id} data-testid={`music-homerow-${id}`} style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 8, 8, 14), minHeight: tvSize(platform, 52, 44, 68), padding: tv ? '6px 14px' : phone ? '4px 8px' : '4px 10px', borderRadius: 8 }}>
-              <div style={{ flex: 1, minWidth: 0, fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, color: on ? TV.text : TV.dim, overflowWrap: 'anywhere' }}>{mt(HOME_ROW_LABEL[id])}</div>
-              {CARD_ROWS.includes(id) ? <RowFxTab platform={platform} id={id} value={layout.fx[id] ?? null} label={layout.fx[id] ? fxLabel(layout.fx[id]!) : mt('cardFxDefault')}
+          const title = <div style={{ flex: phone ? undefined : 1, minWidth: 0, fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, color: on ? TV.text : TV.dim, overflowWrap: 'anywhere' }}>{mt(HOME_ROW_LABEL[id])}</div>
+          const controls = (
+            <>
+              {CARD_ROWS.includes(id) ? <RowFxTab platform={platform} id={id} value={layout.fx[id] ?? null} label={layout.fx[id] && layout.fx[id] !== 'glare' ? fxLabel(layout.fx[id]!) : mt('cardFxDefault')}
                 onPress={(el) => menu.open(mt('cardFxRow'), el, [
-                  { key: 'default', label: checked(mt('cardFxDefault'), !layout.fx[id]), run: () => setHomeRowFx(id, null) },
-                  ...CARD_FX.map((key) => ({ key, label: checked(fxLabel(key), layout.fx[id] === key), run: () => setHomeRowFx(id, key) })),
+                  { key: 'default', label: checked(mt('cardFxDefault'), !layout.fx[id] || layout.fx[id] === 'glare'), run: () => setHomeRowFx(id, null) },
+                  ...ROW_FX.map((key) => ({ key, label: checked(fxLabel(key), layout.fx[id] === key), run: () => setHomeRowFx(id, key) })),
                 ])} /> : null}
+              {phone ? <div style={{ flex: 1 }} /> : null}
               {arrow(id, -1, i === 0)}
               {arrow(id, 1, i === layout.order.length - 1)}
               <div {...station(() => toggleHomeRow(id), undefined, { 'data-testid': `music-homerow-toggle-${id}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': mt(HOME_ROW_LABEL[id]), ...(i === 0 ? { 'data-init': '' } : {}) })}
@@ -52,23 +58,23 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
                   fontSize: tvSize(platform, 13, 12, 19), fontWeight: 600, background: on ? TV.accMix(32) : TV.s08, color: on ? MUSIC_ACC_TEXT : TV.dim }}>
                 {mt(on ? 'on' : 'off')}
               </div>
+            </>
+          )
+          return phone ? (
+            <div key={id} data-testid={`music-homerow-${id}`} data-homerow-block="" style={{ ...cardStyle, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {title}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{controls}</div>
+            </div>
+          ) : (
+            <div key={id} data-testid={`music-homerow-${id}`} style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 8, 8, 14), minHeight: tvSize(platform, 52, 44, 68), padding: tv ? '6px 14px' : '4px 10px', borderRadius: 8 }}>
+              {title}
+              {controls}
             </div>
           )
         })}
       </div>
       <div><PillButton platform={platform} testId="music-homerows-reset" onPress={resetHomeLayout}>{mt('filterReset')}</PillButton></div>
-      <Section title={mt('cardFxTitle')} sub={mt('cardFxSub')} phone={phone} tv={tv}>
-        {/* Telefon: blocket går hela vägen ut, som radlistan ovanför. */}
-        <div role="radiogroup" data-testid="music-card-fx-group" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: phone ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
-          {CARD_FX.map((key) => (
-            <div key={key} {...station(() => setCardFx(key), undefined, { 'data-testid': `music-card-fx-${key}`, role: 'radio', 'aria-checked': fx === key ? 'true' : 'false' })}
-              style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: tv ? '0 20px' : '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
-                background: fx === key ? TV.accMix(32) : 'transparent', color: fx === key ? MUSIC_ACC_TEXT : TV.text }}>
-              {fxLabel(key)}
-            </div>
-          ))}
-        </div>
-      </Section>
+      {/* Blänket är grunden för alla kort; en rad väljer själv något annat (Vinyl, Expandera, Av). Det gemensamma valet finns inte längre. */}
       {phone ? <div aria-hidden="true" style={{ height: 8 }} /> : null}
       {menu.node}
     </SectionPage>

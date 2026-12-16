@@ -9,7 +9,7 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
-import { RowCardFx, useCardFxHere } from './card-fx'
+import { RowCardFx, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
 import { usePlayStats } from '../library/play-stats'
@@ -408,9 +408,12 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     fylls ut med info om albumet"). Bara i rader, där kortet har plats att växa
     åt höger, och bara när kortet har uppgifter; annars gäller blänket.
   */
-  const expand = chosen === 'expand' && !!info && !fluid && !small
+  const expand = chosen === 'expand' && !!info && !fluid
   const fx = chosen === 'expand' && !expand ? 'glare' : chosen
-  const panelW = tv ? 340 : 250
+  const panelW = tv ? 340 : small ? 200 : 250
+  // Pekskärm: ett långtryck visar animeringen (se card-fx.ts); ett vanligt tryck öppnar som förut.
+  const heldOn = useHeldCard(testId)
+  const holdable = fx === 'vinyl' || fx === 'expand'
   const facts = info ? [info.year, info.genre].filter(Boolean).join(' · ') : ''
   const length = info ? [info.songCount ? (info.songCount === 1 ? mt('songsOne') : mt('songs', { count: info.songCount })) : '', info.durationSec ? mt('minutes', { count: Math.round(info.durationSec / 60) }) : ''].filter(Boolean).join(' · ') : ''
   const art = (
@@ -424,7 +427,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     </div>
   )
   return (
-    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx}
+    <div {...station(onPress, holdable ? () => setHeldCard(heldOn ? null : testId) : undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}), ...(heldOn && holdable ? { 'data-fx-on': '1' } : {}) })} className="group" data-music-card="" data-fx={fx}
       style={{ width: fluid ? '100%' : expand ? 'auto' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', ...(expand ? { ['--music-expand-w' as never]: `${panelW}px` } : null) }}>
       {expand ? (
         <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)', height: size }}>

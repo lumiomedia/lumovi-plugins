@@ -180,4 +180,35 @@ describe("settings: one place for sources, audio and the home page", () => {
     // Rader utan omslagskort (utvalt album, snabbval, mixar, stämningar) har inget val.
     expect(screen.queryByTestId("music-homerow-fx-quick")).toBeNull()
   })
+
+  it("touch has no hover: a long press shows the row's animation, a press elsewhere closes it", async () => {
+    const { setHomeRowFx } = await import("../home-rows")
+    const { setHeldCard } = await import("../card-fx")
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient())
+    setHomeRowFx("recent", "expand")
+    render(<MusicHome platform="phone" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    const card = await screen.findByTestId("music-album-a1")
+    // Expandera gäller också telefonens mindre kort.
+    expect(card.getAttribute("data-fx")).toBe("expand")
+    expect(card.hasAttribute("data-hold")).toBe(true)
+    expect(card.hasAttribute("data-fx-on")).toBe(false)
+    act(() => setHeldCard("music-album-a1"))
+    expect(card.getAttribute("data-fx-on")).toBe("1")
+    fireEvent.pointerDown(document.body)
+    expect(card.hasAttribute("data-fx-on")).toBe(false)
+  })
+
+  it("phone: the quick picks are pills and the mixes are tickets, as on the desktop", async () => {
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient({ randomSongs: async () => Array.from({ length: 40 }, (_, i) => track(String(i + 1), { albumId: `x${i % 5}`, year: 2000 + (i % 20), genre: i % 2 ? "Jazz" : "Rock" })) }))
+    render(<MusicHome platform="phone" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    const pill = await screen.findByTestId("music-quick-shuffle")
+    expect(screen.getByTestId("music-quick-row")).toBeTruthy()
+    expect(pill.style.borderRadius).toBe("999px")
+    expect(pill.style.height).toBe("40px")
+    const mix = await waitFor(() => { const m = document.querySelector<HTMLElement>("[data-music-mix-flat]"); expect(m).toBeTruthy(); return m! })
+    expect(mix.style.width).toBe("236px")
+    expect(mix.textContent).toContain("№ 01")
+  })
 })

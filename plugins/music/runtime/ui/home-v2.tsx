@@ -265,55 +265,28 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
     { id: 'favorites', icon: ICON.heart, title: mt('favorites'), sub: favorites.length ? mt('songs', { count: favorites.length }) : mt('favoritesEmpty'), run: playFavorites },
     { id: 'time', icon: ICON.clock, title: mt('timeMachine'), sub: mt('timeMachineSub'), run: timeMachine },
   ]
-  // Skrivbord och TV: piller på en rad, utan underrad (Jerry 2026-12-15). TV: Live TV:s knappmått (56 hög, text 21).
-  if (platform !== 'phone') {
-    const tvPills = platform === 'tv'
-    return (
-      <>
-        <div data-testid="music-quick-row" style={{ display: 'flex', flexWrap: 'wrap', gap: tvPills ? 12 : 8 }}>
-          {tiles.map((tile) => <QuickPill key={tile.id} id={tile.id} icon={tile.icon} title={tile.title} run={tile.run} tv={tvPills} />)}
-          {openParty ? <QuickPill id="party" testId="music-open-party" icon={<><path d="M5 21l3.5-11L16 17.5z" /><path d="M14 4l.6 1.9L16.5 6.5l-1.9.6L14 9l-.6-1.9L11.5 6.5l1.9-.6zM19 11v2M18 12h2M19.5 3.5v2M18.5 4.5h2" /></>} title={mt('party')} run={() => openParty()} tv={tvPills} /> : null}
-        </div>
-        {menu.node}
-      </>
-    )
-  }
+  // Piller på en rad, utan underrad (Jerry 2026-12-15) — också på telefonen (2026-12-16: "har inte glass som desktop"). TV: Live TV:s knappmått (56 hög, text 21).
+  const tvPills = platform === 'tv'
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: phone ? 10 : 18 }}>
-        {tiles.map((tile) => <QuickTile key={tile.id} {...tile} platform={platform} />)}
+      <div data-testid="music-quick-row" style={{ display: 'flex', flexWrap: 'wrap', gap: tvPills ? 12 : 8 }}>
+        {tiles.map((tile) => <QuickPill key={tile.id} id={tile.id} icon={tile.icon} title={tile.title} run={tile.run} tv={tvPills} phone={phone} />)}
+        {openParty ? <QuickPill id="party" testId="music-open-party" icon={<><path d="M5 21l3.5-11L16 17.5z" /><path d="M14 4l.6 1.9L16.5 6.5l-1.9.6L14 9l-.6-1.9L11.5 6.5l1.9-.6zM19 11v2M18 12h2M19.5 3.5v2M18.5 4.5h2" /></>} title={mt('party')} run={() => openParty()} tv={tvPills} phone={phone} /> : null}
       </div>
       {menu.node}
     </>
   )
 }
 
-function QuickPill({ id, icon, title, run, testId, tv = false }: { id: string; icon: ReactNode; title: string; run(el: HTMLElement | null): void; testId?: string; tv?: boolean }) {
+function QuickPill({ id, icon, title, run, testId, tv = false, phone = false }: { id: string; icon: ReactNode; title: string; run(el: HTMLElement | null): void; testId?: string; tv?: boolean; phone?: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null)
   return (
     <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': testId ?? `music-quick-${id}` })}
-      style={{ height: tv ? 56 : 34, boxSizing: 'border-box', padding: tv ? '0 26px 0 20px' : '0 16px 0 12px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: tv ? 12 : 8, cursor: 'pointer', whiteSpace: 'nowrap',
-        background: TV.s06, border: `1px solid ${TV.line}`, fontSize: tv ? 21 : 13, fontWeight: tv ? 600 : 500, color: TV.text }}>
-      <svg width={tv ? 22 : 14} height={tv ? 22 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
+      // Telefon: 40 hög, så pillret är lätt att träffa med tummen.
+      style={{ height: tv ? 56 : phone ? 40 : 34, boxSizing: 'border-box', padding: tv ? '0 26px 0 20px' : phone ? '0 16px 0 13px' : '0 16px 0 12px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: tv ? 12 : 8, cursor: 'pointer', whiteSpace: 'nowrap',
+        background: TV.s06, border: `1px solid ${TV.line}`, fontSize: tv ? 21 : phone ? 14 : 13, fontWeight: tv ? 600 : 500, color: TV.text }}>
+      <svg width={tv ? 22 : phone ? 16 : 14} height={tv ? 22 : phone ? 16 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: TV.acc, flexShrink: 0 }}>{icon}</svg>
       {title}
-    </div>
-  )
-}
-
-function QuickTile({ id, icon, title, sub, run, platform }: { id: string; icon: ReactNode; title: string; sub: string; run(el: HTMLElement | null): void; platform: Platform }) {
-  const ref = useRef<HTMLDivElement | null>(null)
-  const tv = platform === 'tv'
-  const phone = platform === 'phone'
-  const box = phone ? 36 : tv ? 60 : 54
-  return (
-    <div ref={ref} {...station(() => run(ref.current), undefined, { 'data-testid': `music-quick-${id}` })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? 8 : tv ? 18 : 16, cursor: 'pointer', minWidth: 0, ...(phone ? { borderRadius: 14 } : null) }}>
-      <div style={{ width: box, height: box, borderRadius: phone ? 10 : 14, background: TV.accMix(18), color: MUSIC_ACC_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <svg width={box * 0.48} height={box * 0.48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: tvSize(platform, 14, 19, 23), fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
-        {sub && !phone ? <div style={{ fontSize: tvSize(platform, 12, 15, 19), color: TV.dim, lineHeight: 1.3 }}>{sub}</div> : null}
-      </div>
     </div>
   )
 }
@@ -337,9 +310,9 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
   const size = tvSize(platform, 156, 300, 300)
   const h = MIX_HUE[mix.id]
   const name = mt(MIX_NAME[mix.id])
-  if (platform !== 'phone') {
+  {
     /*
-      BILJETTEN (Jerry 2026-12-15, efter en förebild): ett platt kort med en
+      BILJETTEN (Jerry 2026-12-15, efter en förebild; telefonen samma dag efter: "har inte den nya designen"): ett platt kort med en
       talong till höger — streckad perforering, två hack i kanten och
       play-knappen i talongen. Hacken är riktiga hål (mask), så sidans bakgrund
       syns igenom. Korten delar på raden: alla syns utan att rulla.
@@ -352,7 +325,7 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
     const mask = `${notch('0')}, ${notch('100%')}`
     return (
       <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'data-music-mix-flat': '', 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
-        style={{ flex: '1 1 0px', minWidth: big ? 300 : 190, height: big ? 150 : 96, borderRadius: big ? 18 : 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', boxSizing: 'border-box', display: 'flex', background: MIX_FLAT[mix.id],
+        style={{ flex: platform === 'phone' ? '0 0 auto' : '1 1 0px', ...(platform === 'phone' ? { width: 236 } : null), minWidth: big ? 300 : 190, height: big ? 150 : 96, borderRadius: big ? 18 : 12, cursor: 'pointer', position: 'relative', overflow: 'hidden', boxSizing: 'border-box', display: 'flex', background: MIX_FLAT[mix.id],
           WebkitMaskImage: mask, maskImage: mask, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }}>
         <div style={{ flex: 1, minWidth: 0, padding: big ? '20px 22px 20px 24px' : '12px 14px 12px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, fontSize: big ? 15 : 9, fontWeight: 700, letterSpacing: big ? '0.14em' : '0.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.78)', whiteSpace: 'nowrap' }}>
@@ -369,20 +342,6 @@ export function MixCard({ mix, platform, init = false, index }: { mix: Mix; plat
       </div>
     )
   }
-  return (
-    <div {...station(() => musicPlayer.play(mix.tracks, 0, name), undefined, { 'data-testid': `music-mix-${mix.id}`, 'aria-label': `${mt('play')} ${name}`, ...(init ? { 'data-init': '' } : {}) })}
-      style={{ width: size, height: platform === 'phone' ? 148 : size, flexShrink: 0, borderRadius: platform === 'phone' ? 14 : 20, cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: platform === 'phone' ? 14 : 22, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-        ...(platform === 'phone' ? { background: MIX_FLAT[mix.id] } : { background: `radial-gradient(circle at 25% 20%, hsl(${h} 75% 62%) 0%, transparent 60%), linear-gradient(160deg, hsl(${h} 62% 46%) 0%, hsl(${(h + 30) % 360} 55% 22%) 100%)`, boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }) }}>
-      {/* Play-knappen uppe till höger: namnet nere får hela bredden och bryts aldrig mitt i ett ord. */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ fontSize: tvSize(platform, 11, 14, 17), fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>{mt('mixLabel').toUpperCase()}</div>
-        <div aria-hidden="true" style={{ width: tv ? 56 : platform === 'phone' ? 36 : 48, height: tv ? 56 : platform === 'phone' ? 36 : 48, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Icons.Play size={platform === 'phone' ? 16 : 22} />
-        </div>
-      </div>
-      <div style={{ fontSize: tvSize(platform, 20, 42, 42), fontWeight: platform === 'phone' ? 700 : 800, lineHeight: 1.05, letterSpacing: '-0.02em', overflowWrap: 'break-word', hyphens: 'auto', ...(platform === 'phone' ? null : { textShadow: '0 2px 12px rgba(0,0,0,0.25)' }) }}>{name}</div>
-    </div>
-  )
 }
 
 /* ---------- Stämningar ---------- */

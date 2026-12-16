@@ -2,12 +2,12 @@ import { mountScrobbler } from '../scrobble/scrobbler'
 import { statsTarget } from '../library/play-stats'
 import { activeTargets } from '../scrobble/targets'
 import { mountRadioRefill } from '../player/radio'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { requestOpenBrowsePage, useTvMode } from '@/lib/plugin-sdk'
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 import { MUSIC_PAGE_ID } from '../ids'
-import { musicPlayer, usePlayerField } from '../player/engine'
+import { getPlayerSnapshot, musicPlayer, usePlayerField } from '../player/engine'
 import { resumeParty } from '../party/party-controller'
 import { CornerSign, useCornerSlot } from './corner-sign'
 import { MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
@@ -46,7 +46,22 @@ export function GlobalMiniPlayer() {
   const pageOpen = useMusicPageOpen()
   const videoOpen = useVideoOpen()
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
-  const shown = hasCurrent && !pageOpen && !videoOpen
+  /*
+    BARA NÄR DET SPELAR (Jerry 2026-12-16: "är låten pausad och man lämnar, ska
+    inte minispelaren visas på andra ställen"). Lämnar man Musik med låten
+    pausad syns ingen spelare i resten av appen. Spelade den när man gick står
+    spelaren kvar också efter en paus härifrån — annars försvann den i samma
+    tryck och gick inte att starta igen.
+  */
+  const playing = usePlayerField((p) => p.playing)
+  const [wanted, setWanted] = useState(false)
+  const wasOpen = useRef(pageOpen)
+  useEffect(() => {
+    if (wasOpen.current && !pageOpen) setWanted(getPlayerSnapshot().playing)
+    wasOpen.current = pageOpen
+  }, [pageOpen])
+  useEffect(() => { if (playing) setWanted(true) }, [playing])
+  const shown = hasCurrent && !pageOpen && !videoOpen && wanted
   // TV och skrivbord: sidor med klocka lånar ut hörnet uppe till höger, och
   // skylten bor BARA där (Jerry 2026-12-14: "enda stället minispelaren ska
   // synas på är där klockan finns"). Telefonen har ingen klocka: kortet.

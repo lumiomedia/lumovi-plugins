@@ -112,19 +112,31 @@ describe('music sections, step 2', () => {
   })
 })
 
-describe('phone: settings blocks reach the full width', () => {
-  it('the transition block and the card animation block stretch like the other cards', async () => {
+describe('phone: settings', () => {
+  it('the transition block stretches like the other cards', async () => {
     const { AudioSection } = await import('../sections/audio-page')
-    const { HomeRowsSettings } = await import('../home-rows-settings')
     const nav = { pushLayer: () => () => {}, openAlbum: () => {}, openPlaylist: () => {}, openSources: () => {} }
-    const a = render(<AudioSection platform="phone" {...nav} />)
+    render(<AudioSection platform="phone" {...nav} />)
     expect(screen.getByTestId('music-audio-transitions').style.alignSelf).toBe('stretch')
-    a.unmount()
+  })
+
+  it('each home row is its own block with the title above its buttons; there is no shared card animation block', async () => {
+    const { HomeRowsSettings } = await import('../home-rows-settings')
     render(<HomeRowsSettings platform="phone" />)
-    expect(screen.getByTestId('music-card-fx-group').style.alignSelf).toBe('stretch')
-    cleanup()
+    const block = screen.getByTestId('music-homerow-recent')
+    expect(block.hasAttribute('data-homerow-block')).toBe(true)
+    expect(block.style.flexDirection).toBe('column')
+    expect(block.firstElementChild!.textContent).toBe('Recently added')
+    expect(block.lastElementChild!.querySelector('[data-testid="music-homerow-toggle-recent"]')).toBeTruthy()
+    expect(screen.queryByTestId('music-card-fx-glare')).toBeNull()
+    expect(screen.queryByTestId('music-card-fx-group')).toBeNull()
+  })
+
+  it('glare is the base and not a choice: a row picks Vinyl, Expand or Off instead', async () => {
+    const { HomeRowsSettings } = await import('../home-rows-settings')
     render(<HomeRowsSettings platform="desktop" />)
-    expect(screen.getByTestId('music-card-fx-group').style.alignSelf).toBe('flex-start')
+    fireEvent.click(screen.getByTestId('music-homerow-fx-recent'))
+    const menu = await screen.findByTestId('music-glass-menu')
+    expect([...menu.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual(['Standard', 'Vinyl', 'Expand', 'Off'])
   })
 })
-

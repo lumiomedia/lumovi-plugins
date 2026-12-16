@@ -95,6 +95,41 @@ describe('global mini player', () => {
     expect(getPlayerSnapshot().playing).toBe(false)
   }))
 
+  it('phone: previous sits beside pause, and the cross closes the player without a trip to the music page', () => asPhone(async () => {
+    musicPlayer.play([track('1'), track('2')], 1)
+    await flush()
+    render(<GlobalMiniPlayer />)
+    fireEvent.click(screen.getByTestId('music-mini-prev'))
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    fireEvent.click(screen.getByTestId('music-mini-close'))
+    expect(getPlayerSnapshot().queue.current).toBeNull()
+    expect(screen.queryByTestId('music-global-mini')).toBeNull()
+  }))
+
+  it('leaving Music with the song paused shows no player elsewhere; leaving while it plays keeps it, also through a pause from there', () => asPhone(async () => {
+    musicPlayer.play([track('1'), track('2')], 0)
+    await flush()
+    act(() => { musicPlayer.pause() })
+    const page = render(<MusicPage {...pageProps} />)
+    render(<GlobalMiniPlayer />)
+    await flush()
+    page.unmount()
+    await flush()
+    expect(screen.queryByTestId('music-global-mini')).toBeNull()
+    // Samma sak, men med musiken igång när man går.
+    const again = render(<MusicPage {...pageProps} />)
+    await flush()
+    act(() => { musicPlayer.toggle() })
+    await flush()
+    again.unmount()
+    await flush()
+    expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('music-mini-toggle'))
+    await flush()
+    expect(getPlayerSnapshot().playing).toBe(false)
+    expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+  }))
+
   it('unmounting (the plugin was turned off) stops the music and empties the queue', async () => {
     const { unmount } = render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)
