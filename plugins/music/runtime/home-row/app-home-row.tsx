@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Album } from '../model'
 import { MUSIC_PAGE_ID } from '../ids'
 import { useMusicText } from '../music-strings'
@@ -48,10 +48,31 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
+  /*
+    KORTETS BREDD I PIXLAR. Värden ger bredden som ett CSS-uttryck med procent
+    av radens bredd. Ett kort som ska kunna fällas ut kan inte ha den bredden
+    själv (då växer omslaget med kortet), så en osynlig mall i raden bär
+    uttrycket och korten får dess uppmätta bredd.
+  */
+  const sizerRef = useRef<HTMLDivElement | null>(null)
+  const [cardPx, setCardPx] = useState(0)
+  const hasContent = !!content && content.albums.length > 0
+  useEffect(() => {
+    const el = sizerRef.current
+    if (!el) return
+    const read = () => setCardPx(Math.round(el.getBoundingClientRect().width))
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [hasContent, layout, sliderCardWidth])
+
   if (sources.length === 0 || !content || content.albums.length === 0) return null
   const slider = layout === 'slider'
   const width = slider ? `clamp(8.5rem, ${sliderCardWidth}, 12rem)` : '100%'
-  const expand = fx === 'expand' && slider
+  const px = slider && cardPx > 0 ? cardPx : 0
+  const expand = fx === 'expand' && px > 0
   const cardFx = fx === 'expand' && !expand ? 'glare' : fx
   const open = (a: Album) => onNavigate({ pageId: MUSIC_PAGE_ID, params: { album: a.id, source: a.sourceId } })
   return (
@@ -63,14 +84,15 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
         </h2>
       </div>
       <div data-row="" className={slider ? 'thin-slider-scrollbar flex gap-3 overflow-x-auto pb-3' : undefined}
-        style={slider ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(8.5rem, 1fr))', gap: '0.75rem' }}>
+        style={slider ? { position: 'relative' } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(8.5rem, 1fr))', gap: '0.75rem' }}>
+        {slider ? <div ref={sizerRef} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width, height: 0, visibility: 'hidden', pointerEvents: 'none' }} /> : null}
         {content.albums.map((a) => {
           const src = coverUrl(a.sourceId, a.coverId, 480)
           const meta = [a.artist, a.year].filter(Boolean).join(' · ')
           const facts = [a.year, a.genre].filter(Boolean).join(' · ')
           const length = [a.songCount ? (a.songCount === 1 ? mt('songsOne') : mt('songs', { count: a.songCount })) : '', a.durationSec ? mt('minutes', { count: Math.round(a.durationSec / 60) }) : ''].filter(Boolean).join(' · ')
           const art = (
-            <div className="vhs-box" style={{ width: 'var(--music-row-w)', flexShrink: 0 }}>
+            <div className="vhs-box" style={{ width: px || '100%', flexShrink: 0 }}>
               <span className="vhs-spine" aria-hidden="true"><span>{a.title}</span></span>
               <span data-music-vinyl="" aria-hidden="true" />
               <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)', aspectRatio: '1', background: 'rgba(255,255,255,0.06)' }}>
@@ -79,7 +101,7 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
             </div>
           )
           return (
-            <div key={`${a.sourceId}:${a.id}`} style={{ ['--music-row-w' as never]: width, ['--music-expand-w' as never]: '16rem', flex: 'none', minWidth: 0, width: slider ? undefined : '100%', display: 'flex', flexDirection: 'column' }}>
+            <div key={`${a.sourceId}:${a.id}`} style={{ ['--music-expand-w' as never]: '16rem', flex: 'none', minWidth: 0, width: px ? undefined : width, display: 'flex', flexDirection: 'column' }}>
               <div role="button" tabIndex={0} data-f="" data-tv-card="" data-testid={`music-app-row-album-${a.id}`} className="group" data-music-card="" data-fx={cardFx} aria-label={`${a.title} – ${a.artist}`}
                 onClick={() => open(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(a) } }}
                 style={{ cursor: 'pointer', borderRadius: 'var(--card-radius, 8px)', outlineOffset: 2 }}>
@@ -98,7 +120,7 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
                 ) : art}
               </div>
               {/* Samma mall som appens radkort: spärrad versalrad, sedan titeln — med play till höger om titeln. */}
-              <div style={{ width: 'var(--music-row-w)', boxSizing: 'border-box', padding: '0.625rem 0.25rem 0 0.625rem', display: 'flex', alignItems: 'flex-end', gap: '0.5rem' }}>
+              <div style={{ width: px || '100%', boxSizing: 'border-box', padding: '0.625rem 0.25rem 0 0.625rem', display: 'flex', alignItems: 'flex-end', gap: '0.5rem' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   {meta ? <div style={{ fontSize: '0.5625rem', textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div> : null}
                   <div style={{ marginTop: 2, fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.375, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title}</div>
