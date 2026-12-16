@@ -4,6 +4,7 @@ import type { Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, type Platform, tvSize } from './cover'
+import { PHONE_BOTTOM_INSET } from './mini-player'
 
 /**
  * Kön (skärm 12). Välj en rad → Spela nu / Upp / Ned / Ta bort. Glaspanel till
@@ -72,7 +73,8 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
       style={docked
         ? { position: 'relative', flex: 1, minHeight: 0, padding: '16px 24px 24px', display: 'flex', flexDirection: 'column' }
         : phone
-        ? { position: 'fixed', left: 0, right: 0, bottom: 0, maxHeight: '80%', zIndex: 70, background: 'rgba(38,39,45,0.98)', borderRadius: '26px 26px 0 0', padding: '10px 16px calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', animation: 'lumio-music-sheet 200ms ease-out' }
+        // Arket står OVANFÖR flikraden och systemknapparna (PHONE_BOTTOM_INSET): med `bottom: 0` låg dess sista rader och knappar bakom flikraden, som bottenarket för filtren gjorde (Jerrys skärmbild 2026-12-16).
+        ? { position: 'fixed', left: 0, right: 0, bottom: PHONE_BOTTOM_INSET, maxHeight: '70%', zIndex: 70, background: 'rgba(38,39,45,0.98)', borderRadius: '26px 26px 0 0', padding: '10px 16px 16px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-sheet 200ms ease-out' }
         : tv
           // TV: ingen oskärpa bakom panelen (Mi Box) — tätare yta i stället.
           ? { position: 'fixed', top: 0, right: 0, bottom: 0, width: 640, zIndex: 70, background: 'rgba(20,21,25,0.97)', borderLeft: `1px solid ${TV.line}`, padding: '32px 28px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-fade 160ms ease-out' }
