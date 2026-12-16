@@ -1,3 +1,4 @@
+// @ts-nocheck — testet läser källfilerna med Nodes fs; pluginets tsconfig har inga Node-typer.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
