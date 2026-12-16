@@ -144,20 +144,20 @@ describe('the now-playing sign in the clock corner', () => {
     } finally { elsewhere.remove() }
   })
 
-  it('coming back to the controls before the rest time is up keeps them', async () => {
+  it('the song text is back at most 3 s after the last press, also when focus never leaves (mouse, finger)', async () => {
     await start()
     fireEvent.click(screen.getByTestId('music-corner-text'))
     await flush()
     vi.useFakeTimers()
-    const elsewhere = document.createElement('button')
-    document.body.appendChild(elsewhere)
-    try {
-      act(() => { elsewhere.focus() })
-      act(() => { vi.advanceTimersByTime(1000) })
-      act(() => { screen.getByTestId('music-corner-toggle').focus() })
-      act(() => { vi.advanceTimersByTime(CORNER_SIGN_REST_MS + 500) })
-      expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
-    } finally { elsewhere.remove() }
+    expect(CORNER_SIGN_REST_MS).toBeLessThanOrEqual(3000)
+    // Ett tryck på paus räknar om tiden.
+    act(() => { vi.advanceTimersByTime(2000) })
+    fireEvent.click(screen.getByTestId('music-corner-toggle'))
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
+    act(() => { vi.advanceTimersByTime(1100) })
+    expect(screen.queryByTestId('music-corner-toggle')).toBeNull()
+    expect(screen.getByTestId('music-corner-text')).toBeTruthy()
   })
 
   it('the sign leaves the corner when the queue is closed', async () => {

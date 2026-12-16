@@ -8,8 +8,13 @@ import { SkipIcon } from './mini-player'
 
 /** Värdens plats uppe till höger på TV (klockans hörn); klockan viker medan den är upptagen. */
 export const CORNER_SLOT_SELECTOR = '[data-tv-corner-slot]'
-/** Så länge står knapparna kvar efter att fokus lämnat dem ("ca 3–5 s", Jerry 2026-12-14). */
-export const CORNER_SIGN_REST_MS = 4000
+/**
+ * Så länge står knapparna kvar efter senaste trycket, sedan kommer låttexten
+ * tillbaka (Jerry 2026-12-16: "ska ta högst 3 s"). Förut räknades tiden först
+ * när fokus lämnat knapparna — med mus eller finger lämnar fokus aldrig, så
+ * knapparna stod kvar tills man klickade någon annanstans.
+ */
+export const CORNER_SIGN_REST_MS = 3000
 /** ▾ leder dit toppmenyns poster leder: herons knappar, annars stationen ▴ kom ifrån. */
 const DOWN_SELECTOR = '[data-zone="hero-buttons"] [data-f], [data-qm-return]'
 /** ◂ går till toppmenyns post bredvid hörnet (värden märker den; sista posten, eller mitten i rullande stilar). */
@@ -123,6 +128,16 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   const focusNext = useRef<'toggle' | 'text' | null>(null)
 
   const clearRest = () => { if (restTimer.current) { window.clearTimeout(restTimer.current); restTimer.current = 0 } }
+  /** Tillbaka till texten om inget mer trycks. Står fokus kvar här följer det med till texten. */
+  const armRest = () => {
+    clearRest()
+    restTimer.current = window.setTimeout(() => {
+      restTimer.current = 0
+      const root = rootRef.current
+      if (root && typeof document !== 'undefined' && root.contains(document.activeElement)) focusNext.current = 'text'
+      setControls(false)
+    }, CORNER_SIGN_REST_MS)
+  }
   useEffect(() => clearRest, [])
   useEffect(() => {
     const want = focusNext.current
@@ -132,7 +147,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   }, [controls])
 
   if (!t) return null
-  const openControls = () => { clearRest(); focusNext.current = 'toggle'; setControls(true) }
+  const openControls = () => { focusNext.current = 'toggle'; setControls(true); armRest() }
   const step = (dir: 'prev' | 'next') => {
     clearRest()
     if (dir === 'next') musicPlayer.next(); else musicPlayer.prev()
@@ -144,8 +159,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     if (to && e.currentTarget.contains(to)) return
     setInside(false)
     if (!controls) return
-    clearRest()
-    restTimer.current = window.setTimeout(() => { restTimer.current = 0; setControls(false) }, CORNER_SIGN_REST_MS)
+    armRest()
   }
   // ▴ gör ingenting här, som i menyraden bredvid: skylten står överst, så
   // motorns uppkant hade öppnat sidomenyn av ett tryck för mycket.
@@ -168,7 +182,6 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   // fokusmotor lyssnar på samma fokushändelse strax efter oss och ritar bara
   // ringen på ett element som redan bär `data-f`.
   const onFocus = () => {
-    clearRest()
     rootRef.current?.querySelectorAll('[data-corner-stop]').forEach((el) => el.setAttribute('data-f', ''))
     setInside(true)
   }
@@ -182,7 +195,9 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
 
   return createPortal(
     <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
-      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}>
+      data-no-window-drag=""
+      // Över fönstrets dragremsa och utanför dragytan: annars tog remsan trycken på knapparnas övre del.
+      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag' }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
@@ -196,7 +211,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
       {controls ? (
         <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
           <div {...stop(station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="prev" size={sz.icon} /></div>
-          <div ref={toggleRef} {...stop(station(() => musicPlayer.toggle(), undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}>
+          <div ref={toggleRef} {...stop(station(() => { musicPlayer.toggle(); armRest() }, undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}>
             {playing ? <svg width={sz.icon} height={sz.icon} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={sz.icon} />}
           </div>
           <div {...stop(station(() => step('next'), undefined, { 'data-testid': 'music-corner-next', 'aria-label': mt('next'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="next" size={sz.icon} /></div>
