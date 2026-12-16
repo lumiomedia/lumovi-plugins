@@ -84,6 +84,18 @@ describe('MusicPage on the phone', () => {
     await waitFor(() => expect(screen.queryByTestId('music-mini')).toBeNull())
   })
 
+  it('the phone takes the colour of the album that plays: the blurred cover behind the page and in the status strip', async () => {
+    useFakeAudio()
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    act(() => { musicPlayer.play([track('1', { coverId: 'al-playing' })], 0) })
+    const backdrop = await screen.findByTestId('music-phone-backdrop')
+    const layer = backdrop.firstElementChild as HTMLElement
+    expect(layer.style.backgroundImage).toContain('al-playing')
+    expect(layer.style.filter).toContain('blur(60px)')
+    expect((document.querySelector('[data-music-status-scrim]')!.firstElementChild as HTMLElement).style.backgroundImage).toContain('al-playing')
+  })
+
   it('the phone mini player sits above the tab bar', async () => {
     useFakeAudio()
     renderInPhoneBox()

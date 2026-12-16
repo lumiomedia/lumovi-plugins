@@ -15,7 +15,6 @@ import { useBackdropCover } from './backdrop-store'
 import { HomeRowsSettings } from './home-rows-settings'
 import { SettingsLayout, isSettingsSection } from './settings-layout'
 import { CoverBackdrop, coverUrl } from './cover'
-import { useCoverTone } from './cover-tone'
 import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
@@ -26,7 +25,7 @@ import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
-import { musicBack, railToneOf } from './music-frame'
+import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
@@ -128,7 +127,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
   const pageCover = useBackdropCover()
-  const phoneTone = railToneOf(useCoverTone(phone && pageCover ? coverUrl(pageCover.sourceId, pageCover.coverId, 64) : null))
+  const phoneCoverUrl = phone && pageCover ? coverUrl(pageCover.sourceId, pageCover.coverId, 64) : null
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -228,13 +227,25 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
       {/*
-        TELEFONEN TAR FÄRG AV ALBUMET (Jerry 2026-12-16), som skrivbordets sida och meny: en toning i
-        omslagets ton bakom sidan, starkast upptill, och samma ton i remsan över statusraden. Ingen
-        suddad bild — en toning kostar ingenting att rulla över på en telefon.
+        TELEFONEN TAR FÄRG AV ALBUMET (Jerry 2026-12-16), på samma sätt som skrivbordet: omslaget
+        suddat bakom hela sidan med en mörk toning ovanpå, och samma bild i remsan över statusraden.
+        En ren färgton (omslagets medelfärg) provades först på hans telefon och blev grå — ett
+        färgglatt omslag jämnar ut sig. Bilden är 64 px och ligger still, så den kostar lite att rulla över.
       */}
-      {phone && phoneTone ? <div data-testid="music-phone-tone" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none',
-        background: `linear-gradient(180deg, rgba(${phoneTone.join(',')},0.78) 0%, rgba(${phoneTone.join(',')},0.42) 34%, rgba(${phoneTone.join(',')},0.14) 68%, rgba(8,8,10,0) 100%)` }} /> : null}
-      {phone ? <div data-music-status-scrim="" aria-hidden="true" style={phoneTone ? { background: `rgb(${phoneTone.map((c) => Math.round(c * 0.78 + 2)).join(',')})` } : undefined} /> : null}
+      {phone && phoneCoverUrl ? (
+        <div data-testid="music-phone-backdrop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: -80, backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.7, filter: 'blur(60px) saturate(130%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.35) 0%, rgba(5,5,7,0.62) 45%, rgba(5,5,7,0.9) 100%)' }} />
+        </div>
+      ) : null}
+      {phone ? (
+        <div data-music-status-scrim="" aria-hidden="true" style={{ overflow: 'hidden' }}>
+          {phoneCoverUrl ? <>
+            <div style={{ position: 'absolute', left: -80, right: -80, top: -80, height: '100vh', backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.7, filter: 'blur(60px) saturate(130%)' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'rgba(5,5,7,0.35)' }} />
+          </> : null}
+        </div>
+      ) : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {top && platform !== 'tv' && !(desktop && frameActive) ? (

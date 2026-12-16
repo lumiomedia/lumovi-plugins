@@ -35,7 +35,7 @@ export const PHONE_BOTTOM_INSET = 'max(var(--library-frame-inset-bottom, 0px), v
  */
 export const PHONE_LAYOUT_CSS =
   `[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:${PHONE_BOTTOM_INSET};padding-top:${MT.SAFE_TOP_GUARD}}` +
-  `[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${MT.SAFE_TOP_GUARD};z-index:30;background:#0a0a0c;pointer-events:none}` +
+  `[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${MT.SAFE_TOP_GUARD};z-index:30;background:#0a0a0c;pointer-events:none;overflow:hidden}` +
   `[data-music-sub-back]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
   `[data-music-np-top]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
   `[data-music-mini-phone]{bottom:calc(8px + ${PHONE_BOTTOM_INSET})}`

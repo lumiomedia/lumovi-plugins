@@ -232,9 +232,9 @@ const VISION_CSS = `:root[data-large-text]:not([data-tv='1']) [data-music-vision
 
 /** Telefonens flikrad (Jerry 2026-12-14): Hem, Sök, Bibliotek, Kö, Tillbaka. */
 function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; pick(k: Key): void; onInsetBottom?: (px: number) => void }) {
-  // Flikraden tar färg av albumet, som menyn på skrivbordet (Jerry 2026-12-16: "vill färga appen efter album som spelas på mobilen med").
+  // Flikraden tar färg av albumet, som menyn på skrivbordet (Jerry 2026-12-16): glas över samma suddade omslag som sidan har bakom sig.
   const phoneCover = useBackdropCover()
-  const phoneTone = railToneOf(useCoverTone(phoneCover ? coverUrl(phoneCover.sourceId, phoneCover.coverId, 64) : null))
+  const phoneCoverUrl = phoneCover ? coverUrl(phoneCover.sourceId, phoneCover.coverId, 64) : null
   const { mt } = useMusicText()
   const [sheet, setSheet] = useState(false)
   const barRef = useRef<HTMLElement | null>(null)
@@ -261,8 +261,9 @@ function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; 
       <style data-music-vision-css="">{VISION_CSS}</style>
       <nav ref={barRef} data-testid="music-phone-tabs" data-music-frame="" data-music-vision=""
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 51, display: 'flex', boxSizing: 'border-box', height: 'calc(64px + env(safe-area-inset-bottom, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          background: phoneTone ? `linear-gradient(180deg, ${rgba(phoneTone, 0.9)} 0%, ${rgba([Math.round(phoneTone[0] * 0.45), Math.round(phoneTone[1] * 0.45), Math.round(phoneTone[2] * 0.45)], 0.94)} 100%)` : 'rgba(8,8,10,0.86)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: `1px solid ${TV.line}`, color: TV.text, fontFamily: TV.font }}
-        {...(phoneTone ? { 'data-music-toned': '' } : null)}>
+          background: phoneCoverUrl ? 'rgba(8,8,10,0.55)' : 'rgba(8,8,10,0.86)', overflow: 'hidden', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: `1px solid ${TV.line}`, color: TV.text, fontFamily: TV.font }}
+        {...(phoneCoverUrl ? { 'data-music-toned': '' } : null)}>
+        {phoneCoverUrl ? <div aria-hidden="true" style={{ position: 'absolute', inset: -40, zIndex: -1, pointerEvents: 'none', backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center bottom', opacity: 0.55, filter: 'blur(40px) saturate(130%)' }} /> : null}
         {tabs.map((t) => (
           <div key={t.key} {...station(() => (t.key === 'library' ? setSheet(true) : pick(t.key)), undefined, { 'data-testid': `music-tab-${t.key}`, 'aria-label': mt(t.label), ...(t.active ? { 'aria-current': 'page' } : {}) })}
             style={{ flex: '1 1 0px', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: t.active ? TV.acc : 'rgba(243,244,248,0.66)' }}>
