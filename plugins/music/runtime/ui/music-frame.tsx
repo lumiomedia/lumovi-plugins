@@ -275,7 +275,9 @@ function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; 
       {sheet ? (
         <div data-testid="music-library-backdrop" onClick={() => setSheet(false)} style={{ position: 'fixed', inset: 0, zIndex: 72, background: 'rgba(0,0,0,0.5)' }}>
           <div data-testid="music-library-sheet" data-panel-root="" data-music-vision="" onClick={(e) => e.stopPropagation()}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'rgba(16,16,20,0.98)', borderRadius: '24px 24px 0 0', padding: '10px 12px calc(16px + env(safe-area-inset-bottom, 0px))', color: TV.text, fontFamily: TV.font, animation: 'lumio-music-sheet 200ms ease-out' }}>
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: phoneCoverUrl ? 'rgb(14,14,17)' : 'rgba(16,16,20,0.98)', overflow: 'hidden', isolation: 'isolate', borderRadius: '24px 24px 0 0', padding: '10px 12px calc(16px + env(safe-area-inset-bottom, 0px))', color: TV.text, fontFamily: TV.font, animation: 'lumio-music-sheet 200ms ease-out' }}>
+            {/* Arket tar samma färg av albumet som sidan och flikraden. */}
+            {phoneCoverUrl ? <div aria-hidden="true" data-music-sheet-tone="" style={{ position: 'absolute', inset: -60, zIndex: -1, pointerEvents: 'none', backgroundImage: `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.7)), url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(60px) saturate(1.2)' }} /> : null}
             <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, margin: '0 auto 10px' }} />
             <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.14em', color: TV.dim, padding: '4px 12px 8px' }}>{mt('navLibrary').toUpperCase()}</div>
             {SHEET.map((s) => (
