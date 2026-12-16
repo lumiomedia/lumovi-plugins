@@ -40,7 +40,9 @@ export function usePaged<T>(sources: MusicSource[], load: (sources: MusicSource[
         if (reset && cacheKey && r.items.length > 0) cachePut(cacheKey, items)
         // Källor som inte frågades nu (slut) behåller sin rad; de frågade får dagens svar.
         const kept = reset ? [] : s.missing.filter((label) => !asked.has(label))
-        return { items, missing: [...new Set([...kept, ...r.missing])], more: r.more, cursor: r.next, loading: false, stale: false }
+        // En "nästa sida" utan en enda ny rad betyder att bara tysta källor återstår: listan är slut tills källorna ändras.
+        // Annars frågade rullmarkören (load-more.tsx) om och om igen efter en källa som aldrig svarar.
+        return { items, missing: [...new Set([...kept, ...r.missing])], more: r.more && (reset || r.items.length > 0), cursor: r.next, loading: false, stale: false }
       })
     }, () => { if (gen.current === my) setState((s) => ({ ...s, loading: false })) })
     // eslint-disable-next-line react-hooks/exhaustive-deps

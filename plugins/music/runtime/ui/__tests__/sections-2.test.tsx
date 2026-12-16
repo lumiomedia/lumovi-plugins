@@ -14,7 +14,7 @@ import { ArtistView } from '../artist-view'
 const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
 const nav = () => ({ platform: 'desktop' as const, openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn(), openArtist: vi.fn(), pushLayer: () => () => {} })
 
-beforeEach(() => { __resetScopedStorage(); useFakeAudio() })
+beforeEach(() => { vi.stubGlobal('IntersectionObserver', undefined); /* knappen, inte rullmarkören: testmiljön rullar inte */ __resetScopedStorage(); useFakeAudio() })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
 
 describe('music sections, step 2', () => {
@@ -55,6 +55,19 @@ describe('music sections, step 2', () => {
     fireEvent.click(screen.getByTestId('music-albums-more'))
     await waitFor(() => expect(screen.getByTestId('music-album-late1')).toBeTruthy())
     expect(calls).toEqual([0, 0])
+  })
+
+  it('Albums: a source that never answers does not keep the list asking for more', async () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://a', user: 'u' })
+    saveSource({ id: 'src-2', kind: 'subsonic', label: 'Gone', url: 'http://b', user: 'u' })
+    const gone = vi.fn(async () => { throw new Error('unreachable') })
+    _setClientFactoryForTest((s) => fakeClient({ albums: s.id === 'src-2' ? gone : vi.fn(async () => [album('only', { title: 'Only' })]) }))
+    render(<AlbumsSection {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-only')).toBeTruthy())
+    // Gone har kvar sin plats, så en fråga till är rimlig — men ger den inget nytt är listan slut.
+    fireEvent.click(screen.getByTestId('music-albums-more'))
+    await waitFor(() => expect(screen.queryByTestId('music-albums-more')).toBeNull())
+    expect(gone).toHaveBeenCalledTimes(2)
   })
 
   it('Albums: a source that cannot list is named', async () => {

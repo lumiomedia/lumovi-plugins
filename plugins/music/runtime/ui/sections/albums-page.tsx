@@ -10,6 +10,7 @@ import { ColumnsTab, FilterRow, FilterSearch, FilterTab } from './filter-row'
 import { CardGrid, MissingNote } from './playlists-page'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 import { usePaged } from './use-paged'
+import { LoadMore } from './load-more'
 
 const text = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
 const byTitle = (a: Album, b: Album) => text(a.title, b.title)
@@ -162,7 +163,7 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
             sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={tvSize(platform, 150, 200, 220)} onPress={() => openAlbum(a)} />
         ))}
       </CardGrid>
-      {list.more ? <PillButton platform={platform} testId="music-albums-more" onPress={list.loadMore} style={{ alignSelf: 'center' }}>{list.loading ? mt('loading') : mt('loadMore')}</PillButton> : null}
+      <LoadMore platform={platform} testId="music-albums-more" more={list.more} loading={list.loading} onMore={list.loadMore} />
       {menu.node}
     </SectionPage>
   )
