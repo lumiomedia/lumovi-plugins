@@ -398,6 +398,17 @@ export function playAlbumFromCard(a: Album, failText: string): void {
   }, () => showMusicToast(failText))
 }
 
+/** Lägg albumets låtar sist i kön (hållmenyn på appens startsida). */
+export function queueAlbumFromCard(a: Album, doneText: string, failText: string): void {
+  const src = listSources().find((x) => x.id === a.sourceId)
+  if (!src) { showMusicToast(failText); return }
+  void clientFor(src).album(a.id).then((r) => {
+    if (r.tracks.length === 0) { showMusicToast(failText); return }
+    for (const t of r.tracks) musicPlayer.dispatch({ type: 'enqueue', track: t })
+    showMusicToast(doneText)
+  }, () => showMusicToast(failText))
+}
+
 export function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag, info }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string; /** Finns det, kan kortet fällas ut med uppgifterna ("Expandera"). */ info?: CardInfo }) {
   const { mt } = useMusicText()
   // TV: Live TV:s radtext (23) och mindre text (19).

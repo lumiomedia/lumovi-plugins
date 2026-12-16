@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { album, fakeClient, playlist, track } from '../../ui/__tests__/fake-client'
 import { useFakeAudio } from '../../ui/__tests__/player-fixture'
-import { MusicAppHomeRow } from '../app-home-row'
+import { MusicAppHomeRow, TV_ROW_COLUMNS, tvRowCardWidth } from '../app-home-row'
+import { isFavoriteAlbum } from '../../library/favorites'
 import { _resetRowDataForTest, encodeRowOption, parseRowOption, pickRowAlbums, rowChoices, loadRowChoices } from '../row-data'
 import { registerMusicHomeRow } from '../register'
 
@@ -119,6 +120,46 @@ describe('music row on the app home: the row', () => {
     expect(await screen.findByTestId('music-app-row-album-j2')).toBeTruthy()
     expect(screen.getByTestId('music-app-row-album-r1')).toBeTruthy()
     expect(screen.getByTestId('music-app-row').textContent).toContain('Morning')
+  })
+})
+
+describe('music row on the app home: TV', () => {
+  beforeEach(() => { __setTvModeForTests(true) })
+  afterEach(() => { __setTvModeForTests(false) })
+  // SDK-stubbens glasmeny ritar raderna som knappar med radens text.
+  const pick = async (label: string) => { const menu = await screen.findByTestId('tv-glass-menu'); fireEvent.click(Array.from(menu.querySelectorAll('button')).find((b) => b.textContent === label)!) }
+
+  it('has no play button under the cards; holding a card opens a menu with play, view album, queue and favourite', async () => {
+    withSource({ album: vi.fn(async () => ({ album: LIB[2], tracks: [track('t1', { albumId: 'r1' }), track('t2', { albumId: 'r1' })] })) })
+    const onNavigate = vi.fn()
+    render(<MusicAppHomeRow onNavigate={onNavigate} option={encodeRowOption({ kind: 'genre', name: 'Rock' })} />)
+    const card = await screen.findByTestId('music-app-row-album-r1')
+    expect(screen.queryByTestId('music-app-row-play-r1')).toBeNull()
+    expect(card.hasAttribute('data-hold')).toBe(true)
+    fireEvent.contextMenu(card)
+    const menu = await screen.findByTestId('tv-glass-menu')
+    expect(menu.firstElementChild?.textContent).toBe('Loud')
+    expect(Array.from(menu.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Play', 'View album', 'Add to queue', 'Favourite'])
+
+    await pick('View album')
+    expect(onNavigate).toHaveBeenCalledWith({ pageId: expect.any(String), params: { album: 'r1', source: 'src-1' } })
+
+    fireEvent.contextMenu(card)
+    await pick('Add to queue')
+    await waitFor(() => { const q = getPlayerSnapshot().queue; expect(q.upNext.length + (q.current ? 1 : 0)).toBe(2) })
+    expect(onNavigate).toHaveBeenCalledTimes(1)
+
+    fireEvent.contextMenu(card)
+    await pick('Favourite')
+    await waitFor(() => expect(isFavoriteAlbum(LIB[2])).toBe(true))
+  })
+
+  it('lays out its own width on TV: six whole albums and a piece of the seventh', () => {
+    // Raden syns ut till skärmkanten, cirka 1,28 radbredder (uppmätt i Jerrys skärmbild 2026-12-16).
+    const visible = TV_ROW_COLUMNS * 1.28
+    expect(visible).toBeGreaterThan(6.5)
+    expect(visible).toBeLessThan(7)
+    expect(tvRowCardWidth()).toBe('calc((100% - 3.1875rem) / 5.25)')
   })
 })
 

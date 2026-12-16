@@ -1,3 +1,5 @@
+import { getTvGlassMenu, useTvMode, type TvGlassMenuAction } from '@/lib/plugin-sdk'
+import { station } from '../../../_shared/tv-kit/tv-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Album } from '../model'
 import { MUSIC_PAGE_ID } from '../ids'
@@ -5,7 +7,10 @@ import { useMusicText } from '../music-strings'
 import { useSources } from '../sources/source-store'
 import { setHeldCard, useHeldRaw } from '../ui/card-fx'
 import { coverUrl } from '../ui/cover'
-import { playAlbumFromCard } from '../ui/music-home'
+import { playAlbumFromCard, queueAlbumFromCard } from '../ui/music-home'
+import { isFavoriteAlbum, toggleFavoriteAlbum, useFavorites } from '../library/favorites'
+import { showMusicToast } from '../ui/toast'
+import { checked } from '../ui/v2-parts'
 import { MusicStyles } from '../ui/music-styles'
 import { cachePeek, cachePut } from '../library/disk-cache'
 import { loadRowContent, parseRowOption, rowTitle, type RowContent } from './row-data'
@@ -26,6 +31,15 @@ export interface AppHomeRowProps {
 /** Så länge hålls fingret innan kortet fälls ut (som appens långtryck). */
 export const HOLD_MS = 450
 
+/**
+ * TV: SÅ MÅNGA ALBUM PÅ RADENS BREDD. Raden syns ända ut till skärmkanten,
+ * cirka 1,28 radbredder, så 5,25 kolumner ger sex hela album och en bit av
+ * det sjunde (Jerry 2026-12-16: "visa 7 istället för 8"). Värdens bredd gav
+ * sju hela och en bit av det åttonde.
+ */
+export const TV_ROW_COLUMNS = 5.25
+export const tvRowCardWidth = (): string => `calc((100% - ${(TV_ROW_COLUMNS - 1) * 0.75}rem) / ${TV_ROW_COLUMNS})`
+
 const PLAY = <svg width="42%" height="42%" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
 
 /**
@@ -43,7 +57,11 @@ const PLAY = <svg width="42%" height="42%" viewBox="0 0 24 24" fill="currentColo
  */
 export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sliderCardWidth = 'calc((100% - 5 * 0.75rem) / 6)', option, expandCards = false, vhs = 'auto' }: AppHomeRowProps) {
   const { mt, lang } = useMusicText()
+  const tvMode = useTvMode()
   const sources = useSources()
+  useFavorites()
+  // TV: håll OK på ett album öppnar värdens glasmeny (spela, visa album, lägg i kö, favorit).
+  const [menu, setMenu] = useState<{ title: string; element: HTMLElement; actions: TvGlassMenuAction[] } | null>(null)
   const choice = useMemo(() => parseRowOption(option), [option])
   const key = `approw|${option ?? ''}|${count}|${sources.map((s) => `${s.id}:${s.url}`).join(',')}`
   const [content, setContent] = useState<RowContent | null>(() => cachePeek<RowContent>(key) ?? null)
@@ -98,14 +116,27 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
 
   if (sources.length === 0 || !content || content.albums.length === 0) return null
   const slider = layout === 'slider'
+  // TV: appens `--card-radius` kan vara 0 px; appens egna TV-kort har ett golv på 12 enheter (index.css). Samma golv här, annars stod albumen med vassa hörn på TV:ns startsida (Jerry 2026-12-16).
+  const cardRadius = tvMode ? 'max(var(--card-radius, 0px), calc(12 * var(--tv-u, 1px)))' : 'var(--card-radius, 8px)'
   // Värdens bredd rakt av: den räknas ur radens "Kort i remsan" (Jerry 2026-12-16: fem valda blev åtta, för att bredden var låst till högst 12 rem).
-  const width = slider ? sliderCardWidth : '100%'
+  const width = !slider ? '100%' : tvMode ? tvRowCardWidth() : sliderCardWidth
   const px = slider && cardPx > 0 ? cardPx : 0
   const expand = expandCards && px > 0
   const cardFx = expand ? 'expand' : 'glare'
   // Ett utfällt kort vrids aldrig (som appens egna); annars radens VHS-val, inget attribut när det följer temat.
   const rowVhs = expand ? 'off' : vhs === 'auto' ? undefined : vhs
   const open = (a: Album) => onNavigate({ pageId: MUSIC_PAGE_ID, params: { album: a.id, source: a.sourceId } })
+  const openMenu = (a: Album, element: HTMLElement) => setMenu({
+    title: a.title,
+    element,
+    actions: [
+      { key: 'play', label: mt('play'), run: () => playAlbumFromCard(a, mt('playbackError')) },
+      { key: 'view', label: mt('viewAlbum'), run: () => open(a) },
+      { key: 'queue', label: mt('addToQueue'), run: () => queueAlbumFromCard(a, mt('addToQueue'), mt('playbackError')) },
+      { key: 'favorite', label: checked(mt('favorite'), isFavoriteAlbum(a)), run: () => { void toggleFavoriteAlbum(a).then((on) => showMusicToast(mt(on ? 'savedToFavorites' : 'removedFromFavorites'))) } },
+    ],
+  })
+  const GlassMenu = tvMode ? getTvGlassMenu() : null
   return (
     <section data-testid="music-app-row" data-music-app-row="">
       <MusicStyles />
@@ -126,7 +157,7 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
             <div className="vhs-box" data-row-vhs={rowVhs} style={{ width: px || '100%', flexShrink: 0 }}>
               <span className="vhs-spine" aria-hidden="true"><span>{a.title}</span></span>
               <span data-music-vinyl="" aria-hidden="true" />
-              <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)', aspectRatio: '1', background: 'rgba(255,255,255,0.06)' }}>
+              <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: cardRadius, aspectRatio: '1', background: 'rgba(255,255,255,0.06)' }}>
                 {src ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
               </div>
             </div>
@@ -136,9 +167,10 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
               <div role="button" tabIndex={0} data-f="" data-tv-card="" data-testid={`music-app-row-album-${a.id}`} className="group" data-music-card="" data-fx={cardFx} aria-label={`${a.title} – ${a.artist}`}
                 {...(expand ? hold(`${a.sourceId}:${a.id}`) : null)} {...(expand && heldId === `${a.sourceId}:${a.id}` ? { 'data-fx-on': '1' } : null)}
                 onClick={() => { if (suppressClick.current) { suppressClick.current = false; return } open(a) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(a) } }}
-                style={{ cursor: 'pointer', borderRadius: 'var(--card-radius, 8px)', outlineOffset: 2 }}>
+                {...(tvMode ? station(() => open(a), (el) => openMenu(a, el)) : null)}
+                style={{ cursor: 'pointer', borderRadius: cardRadius, outlineOffset: 2 }}>
                 {expand ? (
-                  <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)' }}>
+                  <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: cardRadius }}>
                     {art}
                     <div data-music-expand="">
                       <div style={{ width: 'max-content', minWidth: '8.25rem', maxWidth: 'var(--music-expand-w)', height: '100%', boxSizing: 'border-box', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', textAlign: 'left' }}>
@@ -157,16 +189,18 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
                   {meta ? <div style={{ fontSize: '0.5625rem', textTransform: 'uppercase', letterSpacing: '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div> : null}
                   <div style={{ marginTop: 2, fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.375, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title}</div>
                 </div>
-                <div role="button" tabIndex={0} data-f="" data-testid={`music-app-row-play-${a.id}`} aria-label={`${mt('play')}: ${a.title}`} title={mt('play')}
+                {/* TV: ingen play-knapp under kortet (Jerry 2026-12-16); spela ligger i hållmenyn. */}
+                {tvMode ? null : <div role="button" tabIndex={0} data-f="" data-testid={`music-app-row-play-${a.id}`} aria-label={`${mt('play')}: ${a.title}`} title={mt('play')}
                   onClick={() => playAlbumFromCard(a, mt('playbackError'))} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playAlbumFromCard(a, mt('playbackError')) } }}
                   style={{ width: '1.875rem', height: '1.875rem', borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: '#fff', color: '#000' }}>
                   {PLAY}
-                </div>
+                </div>}
               </div>
             </div>
           )
         })}
       </div>
+      {menu && GlassMenu ? <GlassMenu target={menu} onClose={() => setMenu(null)} /> : null}
     </section>
   )
 }
