@@ -161,3 +161,17 @@ describe('phone: settings', () => {
     expect([...menu.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toEqual(['Standard', 'Vinyl', 'Expand', 'Off'])
   })
 })
+
+describe('phone: artists', () => {
+  it('are round portraits two to a row, with the name under', async () => {
+    const { ArtistsSection } = await import('../sections/artists-page')
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://a', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient({ artists: async () => [{ id: 'ar1', sourceId: 'src-1', name: 'Misfits', albumCount: 2 }] } as never))
+    render(<ArtistsSection platform="phone" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} openArtist={() => {}} />)
+    const card = await screen.findByTestId('music-artist-Misfits')
+    expect(document.querySelector<HTMLElement>('[data-music-grid]')!.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
+    expect((card.querySelector('[data-music-card-art]') as HTMLElement).style.borderRadius).toBe('50%')
+    expect(card.style.flexDirection).toBe('column')
+  })
+})
+

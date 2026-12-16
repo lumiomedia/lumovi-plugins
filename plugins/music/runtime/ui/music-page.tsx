@@ -252,9 +252,10 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {top && platform !== 'tv' && !(desktop && frameActive) ? (
         // Mus och pekskärm: en synlig väg tillbaka (TV har fjärrens Bakåt).
         <div {...station(closeTopPage, undefined, { 'data-testid': 'music-sub-back', 'aria-label': mt('back'), ...(phone ? { 'data-music-sub-back': '' } : {}) })}
-          style={{ position: 'absolute', top: phone ? 12 : 24, left: phone ? 12 : 24, zIndex: 6, height: 44, padding: '0 16px 0 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
+          // Telefon: ritningens runda pil utan text (Jerry 2026-12-16). Skrivbordet utan egen meny har kvar pillret med texten.
+          style={{ position: 'absolute', top: phone ? 12 : 24, left: phone ? 12 : 24, zIndex: 6, height: 44, ...(phone ? { width: 44, justifyContent: 'center', padding: 0 } : { padding: '0 16px 0 10px' }), boxSizing: 'border-box', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
             background: 'rgba(20,20,24,0.55)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: `1px solid ${TV.lineCard}`, color: TV.text, fontSize: 15, fontWeight: 600 }}>
-          <Icons.ChevronLeft size={20} />{mt('back')}
+          <Icons.ChevronLeft size={phone ? 22 : 20} />{phone ? null : mt('back')}
         </div>
       ) : null}
       <div {...{ [SCROLL_ATTR]: '' }} style={{ display: 'contents' }}>

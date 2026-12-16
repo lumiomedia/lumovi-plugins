@@ -66,6 +66,14 @@ describe('AlbumView', () => {
     expect(play).not.toHaveBeenCalled()
   })
 
+  it('phone: every song row has its heart', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="phone" pushLayer={pushLayer} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    expect(screen.getByTestId('music-track-heart-0').getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByTestId('music-track-heart-2')).toBeTruthy()
+  })
+
   it('phone opens the same glass menu at the button, not a bottom sheet', async () => {
     _setClientFactoryForTest(() => fakeClient())
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="phone" pushLayer={pushLayer} />)

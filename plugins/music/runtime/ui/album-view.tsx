@@ -250,8 +250,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
               <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
               {phone && isAlbum ? null : <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim }}>{t.artist}</div>}
             </div>
-            {phone ? null : <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
-              style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
+            {/* Hjärtat finns på varje rad också på telefonen (Jerry 2026-12-16; ritningen hade det inte, och då gick en låt bara att hjärta från Spelas nu). */}
+            {<div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
+              style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <HeartIcon on={fav} size={tvSize(platform, 20, 18, 24)} />
             </div>}
             <div style={{ fontSize: tvSize(platform, 13, 13, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>

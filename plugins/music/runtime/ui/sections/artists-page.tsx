@@ -28,6 +28,7 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const search = <FilterSearch platform={platform} testId="music-artists-filter" value={query} onChange={setQuery} placeholder={mt('filterArtists')} />
   const size = tvSize(platform, 44, 44, 64)
   const tv = platform === 'tv'
+  const phone = platform === 'phone'
   return (
     <SectionPage id="artists" title={mt('navArtists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
       {platform !== 'phone' ? (
@@ -37,34 +38,19 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
       ) : null}
       {data.data?.missing.length ? <MissingNote labels={data.data.missing} platform={platform} /> : null}
       {data.loading && items.length === 0 ? <EmptyNote testId="music-artists-loading" text={mt('loading')} platform={platform} /> : null}
-      {platform !== 'phone' ? (
-        // Skrivbord och TV: runda porträtt i samma täta rutnät som albumen (Jerry 2026-12-15), namnet centrerat under.
+      {/* Runda porträtt i rutnät på alla plattformar (Jerry 2026-12-15 skrivbord och TV; telefonen 2026-12-16, två per rad). Namnet centrerat under. */}
         <CardGrid platform={platform} grid="artists">
           {items.map((a, i) => (
             <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : '4px 4px 8px' }}>
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : phone ? '0 10px 6px' : '4px 4px 8px' }}>
               <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
                 <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
               </div>
-              <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{a.name}</div>
-              {a.albumCount ? <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 19 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : '0.22em', color: 'rgba(203,213,225,0.6)', textAlign: 'center' }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
+              <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : phone ? 15 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{a.name}</div>
+              {a.albumCount ? <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 19 : phone ? 11 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : phone ? '0.14em' : '0.22em', color: 'rgba(203,213,225,0.6)', textAlign: 'center' }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
             </div>
           ))}
         </CardGrid>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: platform === 'phone' ? '1fr' : `repeat(auto-fill, minmax(${tvSize(platform, 0, 300, 360)}px, 1fr))`, gap: 4 }}>
-          {items.map((a, i) => (
-            <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })}
-              style={{ display: 'flex', alignItems: 'center', gap: 14, padding: "8px 10px", borderRadius: 12, cursor: 'pointer' }}>
-              <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={size} radius={999} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{a.name}</div>
-                {a.albumCount ? <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim }}>{(a.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: a.albumCount }))}</div> : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
       {menu.node}
     </SectionPage>
   )

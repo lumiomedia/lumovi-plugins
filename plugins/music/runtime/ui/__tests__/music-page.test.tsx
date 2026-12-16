@@ -24,12 +24,12 @@ beforeEach(() => {
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest(); __setTvModeForTests(false) })
 
 describe('MusicPage on the phone', () => {
-  function renderInPhoneBox() {
+  function renderInPhoneBox(extra: Record<string, unknown> = {}) {
     const box = document.createElement('div')
     box.setAttribute(TV_SCENE_BOX_ATTR, '1')
     box.setAttribute(TV_SCENE_PHONE_ATTR, '1')
     document.body.appendChild(box)
-    return render(<MusicPage {...props} />, { container: box })
+    return render(<MusicPage {...props} {...extra} />, { container: box })
   }
 
   it('scrolls by itself inside the host box and ends above the Live TV tab bar', async () => {
@@ -96,6 +96,17 @@ describe('MusicPage on the phone', () => {
     expect(layer.style.filter).toContain('blur(110px)')
     expect(layer.style.opacity).toBe('0.9')
     expect((document.querySelector('[data-music-status-scrim]')!.firstElementChild as HTMLElement).style.backgroundImage).toContain('al-playing')
+  })
+
+  it('phone: Back on a sub page is the round arrow from the drawing, without a label', async () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient())
+    renderInPhoneBox({ params: { album: 'a1', source: 'src-1' } })
+    const back = await screen.findByTestId('music-sub-back')
+    expect(back.textContent).toBe('')
+    expect(back.style.width).toBe('44px')
+    expect(back.style.height).toBe('44px')
+    expect(back.getAttribute('aria-label')).toBe('Back')
   })
 
   it('the phone mini player sits above the tab bar', async () => {
