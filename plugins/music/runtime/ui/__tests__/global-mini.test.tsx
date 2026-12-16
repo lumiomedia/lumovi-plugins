@@ -130,6 +130,28 @@ describe('global mini player', () => {
     expect(screen.getByTestId('music-global-mini')).toBeTruthy()
   }))
 
+  it('paused from the player outside Music: after the chosen time (5 min by default) it gives the place back to the clock', () => asPhone(async () => {
+    const { setMiniIdle } = await import('../mini-idle')
+    render(<GlobalMiniPlayer />)
+    musicPlayer.play([track('1')], 0)
+    await flush()
+    vi.useFakeTimers()
+    try {
+      act(() => { musicPlayer.pause() })
+      act(() => { vi.advanceTimersByTime(4 * 60_000) })
+      expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+      act(() => { vi.advanceTimersByTime(61_000) })
+      expect(screen.queryByTestId('music-global-mini')).toBeNull()
+      // Spelar det igen kommer den tillbaka, och "Tills jag stänger den" tar bort gränsen.
+      act(() => { setMiniIdle(0); musicPlayer.toggle() })
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+      expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+      act(() => { musicPlayer.pause() })
+      act(() => { vi.advanceTimersByTime(60 * 60_000) })
+      expect(screen.getByTestId('music-global-mini')).toBeTruthy()
+    } finally { vi.useRealTimers() }
+  }))
+
   it('unmounting (the plugin was turned off) stops the music and empties the queue', async () => {
     const { unmount } = render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)

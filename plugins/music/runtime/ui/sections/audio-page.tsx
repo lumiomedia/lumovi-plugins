@@ -1,4 +1,5 @@
 import { MUSIC_ACC_TEXT } from '../accent'
+import { MINI_IDLE_CHOICES, setMiniIdle, useMiniIdle } from '../mini-idle'
 import { useMusicText, type MusicStringKey } from '../../music-strings'
 import { musicPlayer, usePlayerField, type Transition } from '../../player/engine'
 import { TV, cardStyle, station } from '../../../../_shared/tv-kit/tv-ui'
@@ -22,6 +23,7 @@ export function AudioSection({ platform }: SectionProps) {
   const flow = useFlowSource()
   const tvFlow = useTvFlow()
   const tv = platform === 'tv'
+  const miniIdle = useMiniIdle()
   const TV_FLOW_LABEL: Record<TvFlow, MusicStringKey> = { flat: 'flowTvFlat', tilt: 'flowTvTilt', off: 'off' }
   return (
     <SectionPage id="audio" title={mt('navAudio')} platform={platform}>
@@ -63,6 +65,17 @@ export function AudioSection({ platform }: SectionProps) {
           </div>
         </Section>
       ) : null}
+      <Section title={mt('miniIdleTitle')} sub={mt('miniIdleSub')} phone={phone} tv={tv}>
+        <div role="radiogroup" data-testid="music-audio-mini-idle" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: phone ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
+          {MINI_IDLE_CHOICES.map((min) => (
+            <div key={min} {...station(() => setMiniIdle(min), undefined, { 'data-testid': `music-audio-mini-idle-${min}`, role: 'radio', 'aria-checked': miniIdle === min ? 'true' : 'false' })}
+              style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: platform === 'desktop' ? '0 18px' : '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
+                background: miniIdle === min ? TV.accMix(32) : 'transparent', color: miniIdle === min ? MUSIC_ACC_TEXT : TV.text }}>
+              {min === 0 ? mt('miniIdleNever') : mt('minutes', { count: min })}
+            </div>
+          ))}
+        </div>
+      </Section>
       <ScrobbleSettings platform={platform} />
     </SectionPage>
   )

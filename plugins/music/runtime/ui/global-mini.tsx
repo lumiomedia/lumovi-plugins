@@ -12,6 +12,7 @@ import { resumeParty } from '../party/party-controller'
 import { CornerSign, useCornerSlot } from './corner-sign'
 import { MiniPlayer, PHONE_BOTTOM_INSET } from './mini-player'
 import { useMusicPageOpen } from './page-presence'
+import { useMiniIdle } from './mini-idle'
 
 /** Värdens telefongräns (TV_SCENE_PHONE_PX): kortaste sidan under 640 css-px. */
 const PHONE_PX = 640
@@ -61,6 +62,13 @@ export function GlobalMiniPlayer() {
     wasOpen.current = pageOpen
   }, [pageOpen])
   useEffect(() => { if (playing) setWanted(true) }, [playing])
+  // Pausad härifrån: efter en stund (Inställningar → Ljud, 5 min som förval) lämnar spelaren plats åt klockan igen.
+  const idleMin = useMiniIdle()
+  useEffect(() => {
+    if (playing || !wanted || pageOpen || idleMin === 0) return
+    const timer = window.setTimeout(() => setWanted(false), idleMin * 60_000)
+    return () => window.clearTimeout(timer)
+  }, [playing, wanted, pageOpen, idleMin])
   const shown = hasCurrent && !pageOpen && !videoOpen && wanted
   // TV och skrivbord: sidor med klocka lånar ut hörnet uppe till höger, och
   // skylten bor BARA där (Jerry 2026-12-14: "enda stället minispelaren ska
