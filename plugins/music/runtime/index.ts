@@ -6,6 +6,7 @@ import { MusicFrame } from './ui/music-frame'
 import { GlobalMiniPlayer } from './ui/global-mini'
 import { MusicPage } from './ui/music-page'
 import { setMusicSupporter } from './plus'
+import { registerMusicHomeRow } from './home-row/register'
 
 const NAME = { en: 'Music', sv: 'Musik', de: 'Musik', fr: 'Musique', es: 'Música' }
 
@@ -40,6 +41,8 @@ const MusicPlugin: LumioPlugin = {
     })
     const registerFrame = (ctx as unknown as { registerLibraryFrame?: (frame: { id: string; Frame: unknown; pluginId?: string }) => void }).registerLibraryFrame
     if (typeof registerFrame === 'function') registerFrame.call(ctx, { id: MUSIC_FRAME_ID, Frame: MusicFrame, pluginId: MUSIC_PLUGIN_ID })
+    // En albumrad för appens startsida (Anpassa startsidan → lägg till rad → Musik: album).
+    registerMusicHomeRow(ctx)
     ctx.registerMainMenuItem({ id: MUSIC_PAGE_ID, label: NAME, defaultEnabled: true, target: { pageId: MUSIC_PAGE_ID } })
     // Mini-spelaren i resten av appen; avmonteras när pluginet stängs av,
     // och tar då musiken med sig.

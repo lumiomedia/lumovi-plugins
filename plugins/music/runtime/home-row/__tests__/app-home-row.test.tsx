@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
+import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
+import { album, fakeClient, playlist, track } from '../../ui/__tests__/fake-client'
+import { useFakeAudio } from '../../ui/__tests__/player-fixture'
+import { MusicAppHomeRow } from '../app-home-row'
+import { _resetRowDataForTest, encodeRowOption, parseRowOption, pickRowAlbums, rowChoices, loadRowChoices } from '../row-data'
+import { registerMusicHomeRow } from '../register'
+
+const LIB = [
+  album('j1', { title: 'Blue', artist: 'Miles', genre: 'Jazz', year: 1959 }),
+  album('j2', { title: 'Green', artist: 'Miles', genre: 'Jazz', year: 1961 }),
+  album('r1', { title: 'Loud', artist: 'Riot', genre: 'Rock', year: 1994 }),
+  album('r2', { title: 'Louder', artist: 'Riot', genre: 'Rock', year: 1996 }),
+]
+
+beforeEach(() => { __resetScopedStorage(); _resetRowDataForTest(); useFakeAudio() })
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+
+const withSource = (over = {}) => {
+  saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+  _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async (o: number) => (o === 0 ? LIB : [])), playlists: vi.fn(async () => [playlist('p1', { title: 'Morning' })]), ...over }))
+}
+
+describe('music row on the app home: the choice', () => {
+  it('reads and writes the row choice; anything unknown is the standard row', () => {
+    expect(parseRowOption(null)).toEqual({ kind: 'random' })
+    expect(parseRowOption('nonsense')).toEqual({ kind: 'random' })
+    expect(parseRowOption(encodeRowOption({ kind: 'genre', name: 'Jazz' }))).toEqual({ kind: 'genre', name: 'Jazz' })
+    expect(parseRowOption(encodeRowOption({ kind: 'decade', decade: 1990 }))).toEqual({ kind: 'decade', decade: 1990 })
+    expect(parseRowOption(encodeRowOption({ kind: 'artist', name: 'AC/DC: Live' }))).toEqual({ kind: 'artist', name: 'AC/DC: Live' })
+    expect(parseRowOption(encodeRowOption({ kind: 'playlist', sourceId: 's:1', id: 'p:9' }))).toEqual({ kind: 'playlist', sourceId: 's:1', id: 'p:9' })
+    expect(parseRowOption('recent')).toEqual({ kind: 'recent' })
+  })
+
+  it('picks by genre, decade and artist; random is the same all day', () => {
+    expect(pickRowAlbums({ kind: 'genre', name: 'jazz' }, LIB, 20, 1).map((a) => a.id).sort()).toEqual(['j1', 'j2'])
+    expect(pickRowAlbums({ kind: 'decade', decade: 1990 }, LIB, 20, 1).map((a) => a.id).sort()).toEqual(['r1', 'r2'])
+    expect(pickRowAlbums({ kind: 'artist', name: 'RIOT' }, LIB, 20, 1).map((a) => a.id)).toEqual(['r1', 'r2'])
+    const day = Date.UTC(2026, 11, 16, 12)
+    expect(pickRowAlbums({ kind: 'random' }, LIB, 3, day)).toEqual(pickRowAlbums({ kind: 'random' }, LIB, 3, day + 3600_000))
+    expect(pickRowAlbums({ kind: 'random' }, LIB, 3, day)).toHaveLength(3)
+  })
+
+  it('offers random, recent, each genre, decade, artist and playlist once the library is known', async () => {
+    withSource()
+    expect(rowChoices('en').map((c) => c.value)).toEqual(['', 'recent'])
+    await loadRowChoices()
+    const labels = rowChoices('en').map((c) => c.label)
+    expect(labels).toContain('Genre: Jazz')
+    expect(labels).toContain('1990s')
+    expect(labels).toContain('Artist: Miles')
+    expect(labels).toContain('Playlist: Morning')
+  })
+})
+
+describe('music row on the app home: the row', () => {
+  const props = (over = {}) => ({ onNavigate: vi.fn(), layout: 'slider' as const, count: 20, ...over })
+
+  it('draws nothing without a music source', () => {
+    const { container } = render(<MusicAppHomeRow {...props()} />)
+    expect(container.textContent).toBe('')
+  })
+
+  it('shows the chosen albums with the app card classes; a click opens the album in Music', async () => {
+    withSource()
+    const p = props({ option: encodeRowOption({ kind: 'genre', name: 'Jazz' }) })
+    render(<MusicAppHomeRow {...p} />)
+    const card = await screen.findByTestId('music-app-row-album-j1')
+    expect(screen.queryByTestId('music-app-row-album-r1')).toBeNull()
+    expect(screen.getByTestId('music-app-row').textContent).toContain('Jazz')
+    // Appens blänk och VHS-fodral kommer ur de här klasserna.
+    expect(card.classList.contains('group')).toBe(true)
+    expect(card.querySelector('.vhs-box > .poster-card-radius')).toBeTruthy()
+    expect(card.hasAttribute('data-f')).toBe(true)
+    fireEvent.click(card)
+    expect(p.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { album: 'j1', source: 'src-1' } })
+  })
+
+  it('the play button beside the title starts the first song and stays on the page', async () => {
+    withSource()
+    const p = props({ option: encodeRowOption({ kind: 'artist', name: 'Riot' }) })
+    render(<MusicAppHomeRow {...p} />)
+    fireEvent.click(await screen.findByTestId('music-app-row-play-r1'))
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+    expect(p.onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('a playlist row shows the albums its songs come from', async () => {
+    withSource({ playlist: vi.fn(async (id: string) => ({ playlist: playlist(id, { title: 'Morning' }), tracks: [track('1', { albumId: 'j2', album: 'Green', artist: 'Miles' }), track('2', { albumId: 'r1', album: 'Loud', artist: 'Riot' })] })) })
+    render(<MusicAppHomeRow {...props({ option: encodeRowOption({ kind: 'playlist', sourceId: 'src-1', id: 'p1' }) })} />)
+    expect(await screen.findByTestId('music-app-row-album-j2')).toBeTruthy()
+    expect(screen.getByTestId('music-app-row-album-r1')).toBeTruthy()
+    expect(screen.getByTestId('music-app-row').textContent).toContain('Morning')
+  })
+})
+
+describe('music row on the app home: registration', () => {
+  it('registers one row and one source with a choice; an older host without the slots is left alone', () => {
+    const rows: Array<{ id: string; showOnHome?: boolean }> = []
+    const sources: Array<{ id: string; rowId: string; option?: { choices(): unknown[] } }> = []
+    registerMusicHomeRow({ registerHomeRow: (r: never) => rows.push(r), registerHomeSource: (s: never) => sources.push(s) } as never)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.showOnHome).toBe(false)
+    expect(sources[0]!.rowId).toBe(rows[0]!.id)
+    expect(sources[0]!.option!.choices().length).toBeGreaterThanOrEqual(2)
+    expect(() => registerMusicHomeRow({} as never)).not.toThrow()
+  })
+})
