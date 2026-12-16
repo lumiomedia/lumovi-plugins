@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { requestBrowseBack, useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
+import { lockBodyScroll, requestBrowseBack, unlockBodyScroll, useTvMode, type BrowsePageProps } from '@/lib/plugin-sdk'
 import { Icons, TV, TvFocusStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { usePhoneSurface } from '../../../_shared/tv-kit/hooks/usePhoneSurface'
@@ -144,6 +144,20 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     openAlbum({ id: t.albumId, sourceId: t.sourceId, title: t.album, artist: t.artist })
   }
   useEffect(() => markMusicPageMounted(), [])
+  /*
+    DOKUMENTET FÅR INTE RULLA BAKOM TELEFONSIDAN (Jerry 2026-12-16, mätt på en
+    S21: "spelaren följer med om man scrollar uppåt, och fastnar där"). Värdens
+    <main> har 112 px bottenluft för flikraden, så dokumentet var 112 px högre
+    än skärmen och gick att dra uppåt — då följde hela sidans låda med, och med
+    den minispelaren och flikraden. Musiksidan rullar själv (PHONE_LAYOUT_CSS);
+    värdens rullås håller dokumentet stilla så länge sidan visas.
+  */
+  useEffect(() => {
+    if (!phone) return
+    window.scrollTo?.(0, 0)
+    lockBodyScroll()
+    return () => unlockBodyScroll()
+  }, [phone])
 
   // Varifrån sidan öppnades (Tillbaka i menyn) och en sektion i länken.
   useEffect(() => {

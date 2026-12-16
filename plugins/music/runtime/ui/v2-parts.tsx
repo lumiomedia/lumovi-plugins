@@ -102,8 +102,8 @@ export function useChoiceMenu(platform: Platform, pushLayer: (close: () => void)
   const cancelLabel = useMusicText().mt('cancel')
   const open = (title: string, element: HTMLElement | null, actions: TvGlassMenuAction[]) => setMenu({ title, element, actions })
   const GlassMenu = getTvGlassMenu()
-  const node = menu && platform === 'desktop' && menu.element ? (
-    // Skrivbordet: musikens egen glasmeny, i appens filterstil (se glass-menu.tsx).
+  const node = menu && platform !== 'tv' && menu.element ? (
+    // Skrivbord och telefon: musikens egen glasmeny under knappen, i appens filterstil (se glass-menu.tsx).
     <DesktopGlassMenu title={menu.title} element={menu.element} actions={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} />
   ) : menu && platform === 'phone' ? (
     <MobileSheet title={menu.title} items={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} cancelLabel={cancelLabel} testId="music-choice-sheet" />

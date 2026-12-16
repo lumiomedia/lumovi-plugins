@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
+import { GlassMenu as MusicGlassMenu } from './glass-menu'
 import type { Album, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
@@ -351,7 +352,10 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         </div>
       ) : trackList}
 
-      {menu && phone ? (
+      {menu && !tv && menu.element ? (
+        // Skrivbord och telefon: musikens glasmeny vid knappen (se glass-menu.tsx).
+        <MusicGlassMenu title={menu.title} element={menu.element} actions={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} />
+      ) : menu && phone ? (
         <MobileSheet title={menu.title} items={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} cancelLabel={mt('cancel')} testId="music-track-sheet" />
       ) : menu && GlassMenu && menu.element ? (
         <GlassMenu target={{ title: menu.title, element: menu.element, actions: menu.actions } satisfies TvGlassMenuTarget} onClose={() => setMenu(null)} />

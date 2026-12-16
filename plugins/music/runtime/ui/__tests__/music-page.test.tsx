@@ -52,6 +52,18 @@ describe('MusicPage on the phone', () => {
     expect(document.querySelector('[data-music-status-scrim]')).toBeTruthy()
   })
 
+  it('the document behind the phone page cannot be scrolled (it carried the mini player and the tab bar up with it)', async () => {
+    const sdk = await import('@/lib/plugin-sdk')
+    const lock = vi.spyOn(sdk, 'lockBodyScroll')
+    const unlock = vi.spyOn(sdk, 'unlockBodyScroll')
+    const view = renderInPhoneBox()
+    await waitFor(() => expect(lock).toHaveBeenCalledTimes(1))
+    expect(unlock).not.toHaveBeenCalled()
+    view.unmount()
+    expect(unlock).toHaveBeenCalledTimes(1)
+    lock.mockRestore(); unlock.mockRestore()
+  })
+
   it('the phone mini player sits above the tab bar', async () => {
     useFakeAudio()
     renderInPhoneBox()

@@ -5,17 +5,29 @@ import { TV } from '../../../_shared/tv-kit/tv-ui'
 export interface GlassMenuAction { key: string; label: ReactNode; run(): void }
 
 /**
- * SKRIVBORDETS VALMENY (Jerry 2026-12-16: "menyer är gråa, vill ha snygg
+ * VALMENYN PÅ SKRIVBORD OCH TELEFON (Jerry 2026-12-16: "menyer är gråa, vill ha snygg
  * glass som det är på vanliga filter"). Måtten är appens filterdropdown
  * (components/filters/filter-panel.tsx): radie 22, oskärpa 26 px med mättnad,
  * mörk glasfyllning, djup skugga; raden är en pill, den valda har ljusare glas
- * och en bock i accentfärg. TV behåller värdens glasmeny (fjärrfokus), och
- * telefonen sitt bottenark.
+ * och en bock i accentfärg. TV behåller värdens glasmeny (fjärrfokus).
+ *
+ * Telefonen har samma meny (Jerry samma dag: "telefonen ska ha glass menyer
+ * med … menyn ska visas precis under menyitems"): förut var det ett bottenark
+ * som hamnade långt från knappen och under flikraden. Menyn håller sig under
+ * statusraden och ovanför flikraden och systemknapparna.
  *
  * Ritas i en portal på <body>: sidan runt kan vara skalad eller klippt, och
  * menyn ska stå i fönstrets egna pixlar under knappen (över, när det inte ryms).
  */
 const CHECK = '✓ '
+
+/** Systemets kanter i px: statusraden upptill, flikraden och systemknapparna nertill. */
+function safeEdges(): { top: number; bottom: number } {
+  if (typeof document === 'undefined') return { top: 0, bottom: 0 }
+  const cs = getComputedStyle(document.documentElement)
+  const px = (name: string) => { const n = parseFloat(cs.getPropertyValue(name)); return Number.isFinite(n) ? n : 0 }
+  return { top: px('--android-inset-top'), bottom: Math.max(px('--library-frame-inset-bottom'), px('--lumio-phone-tab-bar'), px('--android-inset-bottom')) }
+}
 
 export function GlassMenu({ title, element, actions, onClose, pushLayer }: { title: string; element: HTMLElement; actions: GlassMenuAction[]; onClose(): void; pushLayer: (close: () => void) => () => void }) {
   const ref = useRef<HTMLDivElement | null>(null)
@@ -25,9 +37,15 @@ export function GlassMenu({ title, element, actions, onClose, pushLayer }: { tit
     const m = ref.current?.getBoundingClientRect()
     const w = m?.width ?? 260
     const h = m?.height ?? 240
+    // Ytan menyn får stå på: under statusraden, ovanför flikraden/systemknapparna (värdens mått, 0 på skrivbordet).
+    const edge = safeEdges()
+    const floor = window.innerHeight - edge.bottom - 12
+    const ceil = edge.top + 12
     const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left - 14))
     const below = r.bottom + 8
-    const top = below + h > window.innerHeight - 12 ? Math.max(12, r.top - h - 8) : below
+    const above = r.top - h - 8
+    // Under knappen när det ryms; annars över; annars så högt den kommer, inom ytan.
+    const top = below + h <= floor ? below : above >= ceil ? above : Math.max(ceil, floor - h)
     setPos({ left, top })
   }, [element, actions.length])
   // Bakåt/Escape stänger menyn och inget annat.
@@ -41,10 +59,10 @@ export function GlassMenu({ title, element, actions, onClose, pushLayer }: { tit
   return createPortal(
     <div data-testid="music-glass-menu-shade" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }} style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
       <div ref={ref} role="listbox" aria-label={title} data-testid="music-glass-menu" onClick={(e) => e.stopPropagation()}
-        style={{ position: 'fixed', left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', minWidth: 240, maxWidth: 360, boxSizing: 'border-box', padding: 18, borderRadius: 22, overflow: 'hidden',
+        style={{ position: 'fixed', left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', minWidth: 'min(240px, calc(100vw - 24px))', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 18, borderRadius: 22, overflow: 'hidden',
           border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(28,30,33,0.55)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
           color: '#fff', fontFamily: TV.font }}>
-        <div style={{ margin: '0 -4px', padding: '0 4px', maxHeight: 'min(360px, 60vh)', overflowY: 'auto' }}>
+        <div style={{ margin: '0 -4px', padding: '0 4px', maxHeight: 'min(360px, 46vh)', overflowY: 'auto' }}>
           {actions.map((a) => {
             const text = typeof a.label === 'string' ? a.label : null
             const selected = text !== null && text.startsWith(CHECK)

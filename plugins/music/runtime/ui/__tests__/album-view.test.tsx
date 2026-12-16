@@ -48,7 +48,7 @@ describe('AlbumView', () => {
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-track-dots-1'))
-    const menu = await screen.findByTestId('tv-glass-menu')
+    const menu = await screen.findByTestId('music-glass-menu')
     expect(menu.textContent).toContain('Play next')
     expect(menu.textContent).toContain('Add to queue')
     fireEvent.click(screen.getByText('Add to queue'))
@@ -66,12 +66,13 @@ describe('AlbumView', () => {
     expect(play).not.toHaveBeenCalled()
   })
 
-  it('phone uses a bottom sheet for the menu', async () => {
+  it('phone opens the same glass menu at the button, not a bottom sheet', async () => {
     _setClientFactoryForTest(() => fakeClient())
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="phone" pushLayer={pushLayer} />)
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-track-dots-0'))
-    expect(await screen.findByTestId('music-track-sheet')).toBeTruthy()
+    expect((await screen.findByTestId('music-glass-menu')).textContent).toContain('Play next')
+    expect(screen.queryByTestId('music-track-sheet')).toBeNull()
     expect(screen.queryByTestId('tv-glass-menu')).toBeNull()
   })
 
