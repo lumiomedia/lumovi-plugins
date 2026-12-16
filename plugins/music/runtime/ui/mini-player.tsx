@@ -6,6 +6,7 @@ import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
 import { HeartIcon, RoundButton, VolumeControl, Waveform, formatLabel } from './v2-parts'
+import { MT } from '../../../_shared/tv-kit/mobile/mobile-tokens'
 
 /** Svart glas (Jerry 2026-12-13): inte den gamla grå plattan. TV får ingen oskärpa, den kostar för mycket där. */
 /**
@@ -23,9 +24,20 @@ export const PHONE_BOTTOM_INSET = 'max(var(--library-frame-inset-bottom, 0px), v
  * att stå som inline-stil i alla motorer, och testmiljön tappar dem.
  * Sidan rullar själv i värdens låda (fast höjd, klipper) och slutar ovanför
  * flikraden; minispelaren står ovanför den (Jerry 2026-12-14).
+ *
+ * UPPTILL: SYSTEMETS STATUSRAD (Jerry 2026-12-16, S21: sidrubriken låg under
+ * klockan). Sidan börjar under statusraden med samma mått som Live TV:s
+ * telefongren, MT.SAFE_TOP_GUARD — `env()` ensam ger 0 i Android-webviewen.
+ * En tät remsa över statusraden gör att inget rullar in under klockan, och
+ * de flytande knapparna (Tillbaka, Spelas nu:s topprad) flyttar med.
+ * NYA TELEFONYTOR I MUSIK: allt som ställs mot skärmens överkant ska räkna
+ * med MT.SAFE_TOP_GUARD, och allt mot underkanten med PHONE_BOTTOM_INSET.
  */
 export const PHONE_LAYOUT_CSS =
-  `[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:${PHONE_BOTTOM_INSET}}` +
+  `[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:${PHONE_BOTTOM_INSET};padding-top:${MT.SAFE_TOP_GUARD}}` +
+  `[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${MT.SAFE_TOP_GUARD};z-index:30;background:rgba(8,8,10,0.92);pointer-events:none}` +
+  `[data-music-sub-back]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
+  `[data-music-np-top]{top:calc(12px + ${MT.SAFE_TOP_GUARD}) !important}` +
   `[data-music-mini-phone]{bottom:calc(8px + ${PHONE_BOTTOM_INSET})}`
 
 export const MINI_GLASS = 'rgba(8, 8, 10, 0.82)'

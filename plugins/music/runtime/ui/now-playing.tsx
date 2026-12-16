@@ -188,7 +188,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
                 <LyricsView track={t} platform={platform} />
               </div>
             )}
-            <div style={{ position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 16, right: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div data-music-np-top="" style={{ position: 'absolute', top: 12, left: 16, right: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               {closeBtn}
               {contextBlock}
               {moreBtn}

@@ -39,6 +39,19 @@ describe('MusicPage on the phone', () => {
     expect(css).toContain('[data-music-root][data-lt-phone="1"]{height:100%;overflow-y:auto;box-sizing:border-box;padding-bottom:max(var(--library-frame-inset-bottom, 0px), var(--lumio-phone-tab-bar, 0px)')
   })
 
+  it('the phone page starts below the system status bar, and nothing scrolls in under it', async () => {
+    renderInPhoneBox()
+    await waitFor(() => expect(document.querySelector('[data-music-root]')?.getAttribute('data-lt-phone')).toBe('1'))
+    const css = document.querySelector('style[data-music-phone-layout]')?.textContent ?? ''
+    const guard = 'max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px))'
+    // Samma mått som Live TV:s telefongren (MT.SAFE_TOP_GUARD): env() ensam ger 0 i Android-webviewen.
+    expect(css).toContain(`padding-top:${guard}`)
+    expect(css).toContain(`[data-music-status-scrim]{position:fixed;top:0;left:0;right:0;height:${guard}`)
+    expect(css).toContain(`[data-music-sub-back]{top:calc(12px + ${guard}) !important}`)
+    expect(css).toContain(`[data-music-np-top]{top:calc(12px + ${guard}) !important}`)
+    expect(document.querySelector('[data-music-status-scrim]')).toBeTruthy()
+  })
+
   it('the phone mini player sits above the tab bar', async () => {
     useFakeAudio()
     renderInPhoneBox()

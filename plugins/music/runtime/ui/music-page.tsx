@@ -211,11 +211,12 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       <MusicStyles />
       {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
+      {phone ? <div data-music-status-scrim="" aria-hidden="true" /> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {top && platform !== 'tv' && !(desktop && frameActive) ? (
         // Mus och pekskärm: en synlig väg tillbaka (TV har fjärrens Bakåt).
-        <div {...station(closeTopPage, undefined, { 'data-testid': 'music-sub-back', 'aria-label': mt('back') })}
+        <div {...station(closeTopPage, undefined, { 'data-testid': 'music-sub-back', 'aria-label': mt('back'), ...(phone ? { 'data-music-sub-back': '' } : {}) })}
           style={{ position: 'absolute', top: phone ? 12 : 24, left: phone ? 12 : 24, zIndex: 6, height: 44, padding: '0 16px 0 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer',
             background: 'rgba(20,20,24,0.55)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: `1px solid ${TV.lineCard}`, color: TV.text, fontSize: 15, fontWeight: 600 }}>
           <Icons.ChevronLeft size={20} />{mt('back')}
