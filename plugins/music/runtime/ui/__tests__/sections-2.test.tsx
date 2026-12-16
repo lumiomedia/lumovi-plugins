@@ -111,3 +111,20 @@ describe('music sections, step 2', () => {
     expect(getPlayerSnapshot().queue.shuffle).toBe(true)
   })
 })
+
+describe('phone: settings blocks reach the full width', () => {
+  it('the transition block and the card animation block stretch like the other cards', async () => {
+    const { AudioSection } = await import('../sections/audio-page')
+    const { HomeRowsSettings } = await import('../home-rows-settings')
+    const nav = { pushLayer: () => () => {}, openAlbum: () => {}, openPlaylist: () => {}, openSources: () => {} }
+    const a = render(<AudioSection platform="phone" {...nav} />)
+    expect(screen.getByTestId('music-audio-transitions').style.alignSelf).toBe('stretch')
+    a.unmount()
+    render(<HomeRowsSettings platform="phone" />)
+    expect(screen.getByTestId('music-card-fx-group').style.alignSelf).toBe('stretch')
+    cleanup()
+    render(<HomeRowsSettings platform="desktop" />)
+    expect(screen.getByTestId('music-card-fx-group').style.alignSelf).toBe('flex-start')
+  })
+})
+

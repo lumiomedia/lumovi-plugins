@@ -10,7 +10,7 @@ import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/f
 import { playCountOf, usePlayStats } from '../library/play-stats'
 import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
-import { SkipIcon } from './mini-player'
+import { PHONE_BOTTOM_INSET, SkipIcon } from './mini-player'
 import { usePageFill } from './page-fill'
 import { LyricsView } from './lyrics-view'
 import { useLyricWindow, useTrackLyrics } from './lyrics-card'
@@ -177,14 +177,15 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     return (
       <div ref={rootRef} data-testid="music-now-playing" data-panel-root="" style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000', color: TV.text, fontFamily: TV.font, overflow: 'hidden', animation: 'lumio-music-sheet 200ms ease-out' }}>
         {backdrop}
-        <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', overflowY: 'auto' }}>
+        <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: `calc(16px + ${PHONE_BOTTOM_INSET})`, overflowY: 'auto' }}>
           <div style={{ position: 'relative', height: 'min(540px, 58vh)', flexShrink: 0 }}>
             {effectiveMode === 'cover' ? (
               <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 60%, transparent 100%)' }}>
                 <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={540} radius={0} style={{ width: '100%', height: '100%' }} />
               </div>
             ) : (
-              <div style={{ position: 'absolute', inset: '72px 16px 0', display: 'flex', WebkitMaskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0, #000 12%, #000 85%, transparent 100%)' }}>
+              // Ingen toning här: textraderna tonar själva i LyricsView. En toning över hela rutan lade också tidsknapparna (Tidigare/Senare) i skugga (Jerry 2026-12-16); de står nu 10 px upp, fria från den.
+              <div data-testid="music-np-lyrics-box" style={{ position: 'absolute', inset: '72px 16px 10px', display: 'flex' }}>
                 <LyricsView track={t} platform={platform} />
               </div>
             )}

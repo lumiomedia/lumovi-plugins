@@ -58,7 +58,8 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
       </div>
       <div><PillButton platform={platform} testId="music-homerows-reset" onPress={resetHomeLayout}>{mt('filterReset')}</PillButton></div>
       <Section title={mt('cardFxTitle')} sub={mt('cardFxSub')} phone={phone} tv={tv}>
-        <div role="radiogroup" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
+        {/* Telefon: blocket går hela vägen ut, som radlistan ovanför. */}
+        <div role="radiogroup" data-testid="music-card-fx-group" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: phone ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
           {CARD_FX.map((key) => (
             <div key={key} {...station(() => setCardFx(key), undefined, { 'data-testid': `music-card-fx-${key}`, role: 'radio', 'aria-checked': fx === key ? 'true' : 'false' })}
               style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: tv ? '0 20px' : '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
