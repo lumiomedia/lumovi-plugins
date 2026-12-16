@@ -19,6 +19,20 @@ afterEach(() => {
 
 const RAIL = ['back', 'home', 'search', 'stats', 'albums', 'artists', 'songs', 'playlists', 'radio', 'queue', 'downloads', 'sources']
 
+describe('music frame: the platform can change under it', () => {
+  it('a phone turned to landscape becomes a rail and back without breaking the hook order (React error 310 took the whole app down)', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const view = render(<MusicFrame {...props({ platform: 'phone' })} />)
+    expect(screen.getByTestId('music-phone-tabs')).toBeTruthy()
+    expect(() => view.rerender(<MusicFrame {...props({ platform: 'desktop' })} />)).not.toThrow()
+    expect(screen.getByTestId('music-rail')).toBeTruthy()
+    expect(() => view.rerender(<MusicFrame {...props({ platform: 'phone' })} />)).not.toThrow()
+    expect(screen.getByTestId('music-phone-tabs')).toBeTruthy()
+    expect(errors.mock.calls.filter((c) => /change in the order of Hooks|Rendered (more|fewer) hooks/.test(String(c[0])))).toEqual([])
+    errors.mockRestore()
+  })
+})
+
 describe('music rail (desktop and TV)', () => {
   it('has every entry in order, Back first and Sources last', () => {
     render(<MusicFrame {...props()} />)

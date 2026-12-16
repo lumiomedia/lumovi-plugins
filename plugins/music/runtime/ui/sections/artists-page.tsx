@@ -18,6 +18,8 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const [query, setQuery] = useState('')
   const menu = useChoiceMenu(platform, pushLayer)
   const sources = useSources()
+  // Före varje tidig retur: en krok efter `if (…) return` ändrar krokarnas antal när källorna kommer, och React fäller appen (fel 310).
+  const fx = useCardFx()
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
   const data = useAsync(() => (sources.length ? loadArtists(sources) : Promise.resolve({ items: [], missing: [] })), [key], { cache: sources.length ? `artists|${key}` : undefined, keep: (d) => d.items.length > 0 })
   if (sources.length === 0) return <SectionPage id="artists" title={mt('navArtists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
@@ -26,7 +28,6 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const search = <FilterSearch platform={platform} testId="music-artists-filter" value={query} onChange={setQuery} placeholder={mt('filterArtists')} />
   const size = tvSize(platform, 44, 44, 64)
   const tv = platform === 'tv'
-  const fx = useCardFx()
   return (
     <SectionPage id="artists" title={mt('navArtists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
       {platform !== 'phone' ? (

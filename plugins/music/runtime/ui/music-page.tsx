@@ -14,7 +14,8 @@ import { NowPlaying, setNowPlayingMode } from './now-playing'
 import { useBackdropCover } from './backdrop-store'
 import { HomeRowsSettings } from './home-rows-settings'
 import { SettingsLayout, isSettingsSection } from './settings-layout'
-import { CoverBackdrop } from './cover'
+import { CoverBackdrop, coverUrl } from './cover'
+import { useCoverTone } from './cover-tone'
 import { MusicToast } from './toast'
 import { QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
@@ -25,7 +26,7 @@ import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
 import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
-import { musicBack } from './music-frame'
+import { musicBack, railToneOf } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
@@ -127,6 +128,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
   const pageCover = useBackdropCover()
+  const phoneTone = railToneOf(useCoverTone(phone && pageCover ? coverUrl(pageCover.sourceId, pageCover.coverId, 64) : null))
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -225,7 +227,14 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       <MusicStyles />
       {unscaled ? <style data-music-unscale="">{UNSCALE_CSS}</style> : null}
       {phone ? <style data-music-phone-layout="">{PHONE_LAYOUT_CSS}</style> : null}
-      {phone ? <div data-music-status-scrim="" aria-hidden="true" /> : null}
+      {/*
+        TELEFONEN TAR FÄRG AV ALBUMET (Jerry 2026-12-16), som skrivbordets sida och meny: en toning i
+        omslagets ton bakom sidan, starkast upptill, och samma ton i remsan över statusraden. Ingen
+        suddad bild — en toning kostar ingenting att rulla över på en telefon.
+      */}
+      {phone && phoneTone ? <div data-testid="music-phone-tone" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none',
+        background: `linear-gradient(180deg, rgba(${phoneTone.join(',')},0.78) 0%, rgba(${phoneTone.join(',')},0.42) 34%, rgba(${phoneTone.join(',')},0.14) 68%, rgba(8,8,10,0) 100%)` }} /> : null}
+      {phone ? <div data-music-status-scrim="" aria-hidden="true" style={phoneTone ? { background: `rgb(${phoneTone.map((c) => Math.round(c * 0.78 + 2)).join(',')})` } : undefined} /> : null}
       {fill ? <style data-music-fill-rule="">{PAGE_FILL_RULE}</style> : null}
       <PageFill.Provider value={fill}>
       {top && platform !== 'tv' && !(desktop && frameActive) ? (

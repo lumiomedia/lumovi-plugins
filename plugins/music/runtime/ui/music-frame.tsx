@@ -148,7 +148,6 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     return () => window.removeEventListener('keydown', onKey, true)
   }, [phone])
 
-  if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
 
   const width = isTv ? RAIL_W_TV : narrow ? RAIL_W_NARROW : RAIL_W_DESKTOP
   const blur = platform === 'desktop' && !tvMode
@@ -160,6 +159,14 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   */
   const glassImg = backdrop ? coverUrl(backdrop.sourceId, backdrop.coverId, 64) : null
   const tone = railToneOf(useCoverTone(glassImg))
+  /*
+    TELEFONENS FLIKRAD FÖRST EFTER ALLA KROKAR. Grenen stod förut ovanför
+    `useCoverTone`, så komponenten anropade färre krokar som telefon än som
+    skrivbord. När värden bytte läge på en telefon (skärmen vreds till liggande)
+    föll hela appen med React-fel 310, "The client could not start" (Jerry på
+    en S21, 2026-12-16).
+  */
+  if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
   const tint = tone
     ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
     : `linear-gradient(180deg, ${rgba(PAGE_RGB, 0.72)} 0%, ${rgba(PAGE_RGB, 0.86)} 100%)`
@@ -225,6 +232,9 @@ const VISION_CSS = `:root[data-large-text]:not([data-tv='1']) [data-music-vision
 
 /** Telefonens flikrad (Jerry 2026-12-14): Hem, Sök, Bibliotek, Kö, Tillbaka. */
 function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; pick(k: Key): void; onInsetBottom?: (px: number) => void }) {
+  // Flikraden tar färg av albumet, som menyn på skrivbordet (Jerry 2026-12-16: "vill färga appen efter album som spelas på mobilen med").
+  const phoneCover = useBackdropCover()
+  const phoneTone = railToneOf(useCoverTone(phoneCover ? coverUrl(phoneCover.sourceId, phoneCover.coverId, 64) : null))
   const { mt } = useMusicText()
   const [sheet, setSheet] = useState(false)
   const barRef = useRef<HTMLElement | null>(null)
@@ -251,7 +261,8 @@ function PhoneTabBar({ section, pick, onInsetBottom }: { section: MusicSection; 
       <style data-music-vision-css="">{VISION_CSS}</style>
       <nav ref={barRef} data-testid="music-phone-tabs" data-music-frame="" data-music-vision=""
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 51, display: 'flex', boxSizing: 'border-box', height: 'calc(64px + env(safe-area-inset-bottom, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          background: 'rgba(8,8,10,0.86)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: `1px solid ${TV.line}`, color: TV.text, fontFamily: TV.font }}>
+          background: phoneTone ? `linear-gradient(180deg, ${rgba(phoneTone, 0.9)} 0%, ${rgba([Math.round(phoneTone[0] * 0.45), Math.round(phoneTone[1] * 0.45), Math.round(phoneTone[2] * 0.45)], 0.94)} 100%)` : 'rgba(8,8,10,0.86)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: `1px solid ${TV.line}`, color: TV.text, fontFamily: TV.font }}
+        {...(phoneTone ? { 'data-music-toned': '' } : null)}>
         {tabs.map((t) => (
           <div key={t.key} {...station(() => (t.key === 'library' ? setSheet(true) : pick(t.key)), undefined, { 'data-testid': `music-tab-${t.key}`, 'aria-label': mt(t.label), ...(t.active ? { 'aria-current': 'page' } : {}) })}
             style={{ flex: '1 1 0px', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: t.active ? TV.acc : 'rgba(243,244,248,0.66)' }}>
