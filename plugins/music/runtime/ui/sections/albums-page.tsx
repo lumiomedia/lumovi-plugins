@@ -40,15 +40,17 @@ export function sortAlbums(list: Album[], sort: AlbumSort): Album[] {
 const decadeOf = (year: number | undefined): number | null => (year && year > 0 ? Math.floor(year / 10) * 10 : null)
 const genreKey = (g: string | undefined) => (g ?? '').trim().toLowerCase()
 
-export interface AlbumFilter { query?: string; genre?: string | null; decade?: number | null }
+export interface AlbumFilter { query?: string; genre?: string | null; decade?: number | null; artist?: string | null }
 
 /** Fritext (titel, artist, år, genre) och de två valen Genre och År (årtionde). */
 export function filterAlbums(list: Album[], filter: string | AlbumFilter): Album[] {
   const f: AlbumFilter = typeof filter === 'string' ? { query: filter } : filter
   const q = (f.query ?? '').trim().toLowerCase()
   const genre = f.genre ? genreKey(f.genre) : ''
-  if (!q && !genre && (f.decade === null || f.decade === undefined)) return list
+  const artist = f.artist ? genreKey(f.artist) : ''
+  if (!q && !genre && !artist && (f.decade === null || f.decade === undefined)) return list
   return list.filter((a) => {
+    if (artist && genreKey(a.artist) !== artist) return false
     if (genre && genreKey(a.genre) !== genre) return false
     if (f.decade !== null && f.decade !== undefined && decadeOf(a.year) !== f.decade) return false
     return !q || a.title.toLowerCase().includes(q) || a.artist.toLowerCase().includes(q) || String(a.year ?? '').includes(q) || (a.genre ?? '').toLowerCase().includes(q)
@@ -68,6 +70,13 @@ export function genresOf(list: Album[]): string[] {
   return [...count.values()].sort((a, b) => b.n - a.n || text(a.name, b.name)).slice(0, 40).map((e) => e.name)
 }
 
+/** Artisterna i listan, A–Ö (samma namn med olika skiftläge är en artist). */
+export function artistsOf(list: Album[]): string[] {
+  const seen = new Map<string, string>()
+  for (const a of list) { const key = genreKey(a.artist); if (key && !seen.has(key)) seen.set(key, a.artist.trim()) }
+  return [...seen.values()].sort(text)
+}
+
 /** Årtiondena i listan, nyast först. */
 export function decadesOf(list: Album[]): number[] {
   return [...new Set(list.map((a) => decadeOf(a.year)).filter((d): d is number => d !== null))].sort((a, b) => b - a)
@@ -85,15 +94,16 @@ const ALL_MAX = 3000
 export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: SectionProps) {
   const { mt } = useMusicText()
   const sources = useSources()
-  const list = usePaged(sources, loadAlbums, byTitle)
+  const list = usePaged(sources, loadAlbums, byTitle, 'albums')
   const [sort, setSort] = useState<AlbumSort>('title')
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState<string | null>(null)
   const [decade, setDecade] = useState<number | null>(null)
+  const [artist, setArtist] = useState<string | null>(null)
   // En öppnad Genre- eller År-meny behöver hela biblioteket för att kunna lista valen.
   const [wantAll, setWantAll] = useState(false)
   const menu = useChoiceMenu(platform, pushLayer)
-  const filtered = query.trim() !== '' || genre !== null || decade !== null
+  const filtered = query.trim() !== '' || genre !== null || decade !== null || artist !== null
   const needAll = wantAll || sort !== 'title' || filtered
   const { more, loading, loadMore } = list
   const count = list.items.length
@@ -101,20 +111,27 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
     if (needAll && more && !loading && count < ALL_MAX) loadMore()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needAll, more, loading, count])
-  const shown = useMemo(() => sortAlbums(filterAlbums(list.items, { query, genre, decade }), sort), [list.items, query, genre, decade, sort])
+  const shown = useMemo(() => sortAlbums(filterAlbums(list.items, { query, genre, decade, artist }), sort), [list.items, query, genre, decade, artist, sort])
   if (sources.length === 0) return <SectionPage id="albums" title={mt('navAlbums')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const phone = platform === 'phone'
   const decadeText = (d: number) => mt('decadeLabel', { decade: d })
   const active = filtered || sort !== 'title'
-  const reset = () => { setQuery(''); setGenre(null); setDecade(null); setSort('title') }
+  const reset = () => { setQuery(''); setGenre(null); setDecade(null); setArtist(null); setSort('title') }
   // Underraden syns bara när något är valt: annars står rubriken ensam, tätt över filterraden.
-  const sub = active ? [filtered ? mt('albumsShowing', { count: shown.length }) : mt('albumsShowingAll'), genre, decade !== null ? decadeText(decade) : null, mt(SORT_LABEL[sort])].filter(Boolean).join(' · ') : undefined
+  const sub = active ? [filtered ? mt('albumsShowing', { count: shown.length }) : mt('albumsShowingAll'), artist, genre, decade !== null ? decadeText(decade) : null, mt(SORT_LABEL[sort])].filter(Boolean).join(' · ') : undefined
 
   const openGenre = (el: HTMLElement | null) => {
     setWantAll(true)
     menu.open(mt('filterGenre'), el, [
       { key: 'all', label: checked(mt('filterAll'), genre === null), run: () => setGenre(null) },
       ...genresOf(list.items).map((g) => ({ key: `g:${g}`, label: checked(g, genreKey(g) === genreKey(genre ?? undefined)), run: () => setGenre(g) })),
+    ])
+  }
+  const openArtist = (el: HTMLElement | null) => {
+    setWantAll(true)
+    menu.open(mt('filterArtist'), el, [
+      { key: 'all', label: checked(mt('filterAll'), artist === null), run: () => setArtist(null) },
+      ...artistsOf(list.items).map((a) => ({ key: `a:${a}`, label: checked(a, genreKey(a) === genreKey(artist ?? undefined)), run: () => setArtist(a) })),
     ])
   }
   const openDecade = (el: HTMLElement | null) => {
@@ -130,6 +147,7 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
   return (
     <SectionPage id="albums" title={mt('navAlbums')} sub={sub} platform={platform} actions={phone ? search : undefined}>
       <FilterRow platform={platform} testId="music-albums-filters" onReset={active ? reset : undefined} resetTestId="music-albums-reset" search={search}>
+        <FilterTab platform={platform} testId="music-albums-artist" label={mt('filterArtist')} value={artist} onPress={openArtist} />
         <FilterTab platform={platform} testId="music-albums-genre" label={mt('filterGenre')} value={genre} onPress={openGenre} />
         <FilterTab platform={platform} testId="music-albums-year" label={mt('filterYear')} value={decade !== null ? decadeText(decade) : null} onPress={openDecade} />
         <FilterTab platform={platform} testId="music-albums-sort" label={mt('sortBy')} value={sort === 'title' ? null : mt(SORT_LABEL[sort])} onPress={openSort} />

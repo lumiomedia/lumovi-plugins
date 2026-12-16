@@ -16,7 +16,7 @@ const byTitle = (a: Track, b: Track) => a.title.localeCompare(b.title, undefined
 export function SongsSection({ platform, openSources }: SectionProps) {
   const { mt } = useMusicText()
   const sources = useSources()
-  const list = usePaged(sources, loadSongs, byTitle)
+  const list = usePaged(sources, loadSongs, byTitle, 'songs')
   if (sources.length === 0) return <SectionPage id="songs" title={mt('navSongs')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const shuffleAll = () => {
     if (list.items.length === 0) return

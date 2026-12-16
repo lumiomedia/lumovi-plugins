@@ -14,7 +14,23 @@ import { RoundButton } from "./v2-parts"
 
 /** Mittomslagets sida. Följer fönstrets höjd, så raden under alltid får plats. */
 const CF = "var(--music-cf)"
-const CF_SIZE = "max(180px, min(340px, calc(100vh - 420px), calc((100vw - 130px) / 3.74)))"
+/*
+  Bredden räknas mot scenen runt raden (`container-type` på FlowStage), inte mot
+  fönstret: i appen är menyn smalare än i provsidan, och med `100vw - 130px`
+  gick de yttersta omslagen ända ut i menyn och fönsterkanten (Jerry
+  2026-12-16). Raden är 3,79 omslag bred med lutningen; scenen har 44 px luft
+  på var sida, så `+ 44px` lämnar ~22 px till menyn och kanten.
+*/
+const CF_SIZE = "max(180px, min(340px, calc(100vh - 420px), calc((100cqw + 44px) / 3.79)))"
+/** Djupet i 3D-raden. Står i varje omslags egen transform, se `box` nedan. */
+const PERSPECTIVE = "perspective(1600px)"
+/** Från så här många album går raden runt: det finns alltid omslag på båda sidor. */
+export const FLOW_WRAP_MIN = 7
+/** Platsen i en rad som går runt (eller stannar i ändarna när den är för kort). */
+export function flowIndex(i: number, count: number, wrap = count >= FLOW_WRAP_MIN): number {
+  if (count <= 0) return 0
+  return wrap ? ((i % count) + count) % count : Math.max(0, Math.min(count - 1, i))
+}
 /** Sidornas plats, lutning och ljus (ritningen: 360/490/610 px vid 392 px omslag). */
 const SIDE = [
   { x: 0.918, deg: 52, light: 0.72, z: 3 },
@@ -70,7 +86,7 @@ export function useCoverFlow(track: Track, queue: QueueState) {
   const at = browsed ? list.findIndex((a) => sameFlowAlbum(a, browsed)) : -1
   const index = at >= 0 ? at : home
   const go = (i: number) => {
-    const next = Math.max(0, Math.min(list.length - 1, i))
+    const next = flowIndex(i, list.length)
     setBrowsed(next === home ? null : list[next] ?? null)
   }
   return { list, index, home, away: index !== home, album: list[index] ?? current, go, backToPlaying: () => setBrowsed(null) }
@@ -115,7 +131,9 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
   const live = useRef({ index, count: list.length, onIndex })
   live.current = { index, count: list.length, onIndex }
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null)
-  const clamp = (i: number) => Math.max(0, Math.min(live.current.count - 1, i))
+  // TV går inte runt: i ändarna ska fjärrens vänster/höger kunna lämna raden.
+  const wrap = !tv && list.length >= FLOW_WRAP_MIN
+  const clamp = (i: number) => flowIndex(i, live.current.count, !tv && live.current.count >= FLOW_WRAP_MIN)
   const onPointerDown = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' && e.button !== 0) return; drag.current = { x: e.clientX, from: live.current.index, moved: false } }
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current
@@ -148,7 +166,7 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
   }, [])
   const slots: ReactNode[] = []
   for (let o = -3; o <= 3; o++) {
-    const a = list[index + o]
+    const a = list[wrap ? flowIndex(index + o, list.length, true) : index + o]
     if (!a) continue
     const side = o === 0 ? null : SIDE[Math.abs(o) - 1]!
     const dir = o < 0 ? -1 : 1
@@ -158,7 +176,14 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
       width: side ? `calc(${CF} * 0.765)` : CF, height: side ? `calc(${CF} * 0.765)` : CF,
       marginLeft: side ? `calc(${CF} * -0.3825)` : `calc(${CF} / -2)`, marginTop: side ? `calc(${CF} * -0.3825)` : `calc(${CF} / -2)`,
       // TV platt: omslagen står bredvid varandra (0,84 × sidan per steg), ingen 3D. TV dämpar med en mörk hinna i stället för filter (ett filter per omslag blir egna lager på en svag box).
-      transform: side ? (tv && !tv.tilt ? `translateX(calc(${CF} * ${dir * (0.5 + 0.3825 + 0.06 + (Math.abs(o) - 1) * 0.82)}))` : `translateX(calc(${CF} * ${dir * side.x})) rotateY(${-dir * side.deg}deg)`) : "none",
+      /*
+        DJUPET STÅR I OMSLAGETS EGEN TRANSFORM, inte som `perspective` på raden.
+        WebKit (Mac-appen) ritade raden platt tills man rörde den: förälderns
+        perspektiv slog inte till vid första ritningen (Jerry 2026-12-16,
+        återskapat i WebKit). Alla omslag är centrerade på radens mitt, så
+        `perspective()` först i transformen ger exakt samma bild.
+      */
+      transform: side ? (tv && !tv.tilt ? `translateX(calc(${CF} * ${dir * (0.5 + 0.3825 + 0.06 + (Math.abs(o) - 1) * 0.82)}))` : `${PERSPECTIVE} translateX(calc(${CF} * ${dir * side.x})) rotateY(${-dir * side.deg}deg)`) : "none",
       zIndex: side ? side.z : 5, filter: side && !tv ? `brightness(${side.light})` : "none",
       transition: tv ? "transform 220ms ease" : "transform 260ms ease, filter 260ms ease, width 260ms ease, height 260ms ease, margin 260ms ease",
       borderRadius: side ? 12 : 14, cursor: side ? "pointer" : "default",
@@ -170,10 +195,11 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
       ? tv
         // TV: sidornas omslag är inte egna stationer — hela raden är en station som fjärrens vänster/höger bläddrar i.
         ? <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid={`music-flow-side-${o}`} aria-hidden="true" style={box}>{cover}{dim}</div>
-        : <div key={`${a.sourceId}:${a.id ?? a.title}`} {...station(() => onIndex(index + o), undefined, { "data-testid": `music-flow-side-${o}`, "aria-label": label })} style={box}>{cover}</div>
+        // Skrivbordet: klickbart, men ingen fokusstation — annars får ett sidoomslag appens blå fokusram så fort vyn öppnas. Pilarna är tangentbordets väg.
+        : <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid={`music-flow-side-${o}`} role="button" aria-label={label} onClick={() => onIndex(index + o)} style={box}>{cover}</div>
       : <div key={`${a.sourceId}:${a.id ?? a.title}`} data-testid="music-flow-centre" role="img" aria-label={label} style={box}>{cover}</div>)
   }
-  const arrow = (dir: -1 | 1) => (tv || index + dir < 0 || index + dir >= list.length ? null : (
+  const arrow = (dir: -1 | 1) => (tv || (!wrap && (index + dir < 0 || index + dir >= list.length)) ? null : (
     <div style={{ position: "absolute", [dir < 0 ? "left" : "right"]: 0, top: "50%", marginTop: -20, zIndex: 6 }}>
       <RoundButton testId={dir < 0 ? "music-flow-prev" : "music-flow-next"} label={mt(dir < 0 ? "flowPrev" : "flowNext")} size={40} onPress={() => onIndex(index + dir)} style={{ background: "rgba(0,0,0,0.6)", color: TV.text }}>
         {dir < 0 ? <Icons.ChevronLeft size={18} /> : <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
@@ -200,7 +226,7 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
     return (
       <div ref={rootRef} data-testid="music-flow" data-f="" tabIndex={0} role="listbox" aria-label={current ? `${mt("flowBrowse")}: ${current.title} – ${current.artist}` : mt("flowBrowse")} data-flow-tv={tv.tilt ? "tilt" : "flat"}
         onKeyDown={onKeyDown} onKeyUp={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation() }}
-        style={{ ["--music-cf" as never]: `${tv.size}px`, position: "relative", width: "100%", height: tv.size + 16, borderRadius: 20, flexShrink: 0, overflow: "hidden", ...(tv.tilt ? { perspective: 1600 } : null) }}>
+        style={{ ["--music-cf" as never]: `${tv.size}px`, position: "relative", width: "100%", height: tv.size + 16, borderRadius: 20, flexShrink: 0, overflow: "hidden" }}>
         {slots}
       </div>
     )
@@ -208,7 +234,7 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
   return (
     <div ref={rootRef} data-testid="music-flow" role="group" aria-label={mt("flowBrowse")}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag} onClickCapture={onClickCapture}
-      style={{ touchAction: "pan-y", userSelect: "none", ["--music-cf" as never]: CF_SIZE, position: "relative", width: "100%", height: CF, perspective: 1600, flexShrink: 0 }}>
+      style={{ touchAction: "pan-y", userSelect: "none", ["--music-cf" as never]: CF_SIZE, position: "relative", width: "100%", height: CF, flexShrink: 0 }}>
       {slots}
       {arrow(-1)}
       {arrow(1)}

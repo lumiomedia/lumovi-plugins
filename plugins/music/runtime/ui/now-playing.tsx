@@ -14,7 +14,7 @@ import { SkipIcon } from './mini-player'
 import { usePageFill } from './page-fill'
 import { LyricsView } from './lyrics-view'
 import { useLyricWindow, useTrackLyrics } from './lyrics-card'
-import { ChipButton, HeartIcon, RoundButton, checked, formatLabel, useChoiceMenu } from './v2-parts'
+import { ChipButton, HeartIcon, RoundButton, VolumeControl, checked, formatLabel, useChoiceMenu } from './v2-parts'
 import { showMusicToast } from './toast'
 import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
 import { useTvFlow } from './cover-flow-model'
@@ -244,6 +244,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
           text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
         <ToolButton testId="music-np-more" label={mt('more')} onPress={openMore}><Icons.Dots size={18} /></ToolButton>
+        <div style={{ marginLeft: 6 }}><VolumeControl testId="music-np-volume" /></div>
       </div>
     )
     /*
@@ -420,7 +421,8 @@ function FlowStage({ track, queue, format, errorNote, timeline, center, tools, o
   )
   const playBrowsed = () => { void playFlowAlbum(a).then((ok) => { if (ok) flow.backToPlaying(); else showMusicToast(mt('playbackError')) }) }
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: tv ? 20 : 18 }}>
+    // Skrivbordet: scenen är radens måttstock (`100cqw` i CF_SIZE), se cover-flow.tsx.
+    <div data-music-flow-stage="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: tv ? 20 : 18, ...(tv ? null : { containerType: 'inline-size' as const, width: '100%' }) }}>
       <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} tv={tv ? { size: 400, tilt: tv.tilt, onActivate: away && a.id ? playBrowsed : undefined } : undefined} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', maxWidth: '100%', marginTop: 8 }}>
         <div data-testid="music-flow-title" style={{ fontSize: tv ? 44 : 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>

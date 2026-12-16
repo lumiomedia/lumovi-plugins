@@ -19,7 +19,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: false,
-    setupFiles: [resolve(__dirname, '../live-tv/src/__test-stubs__/setup.ts')],
+    setupFiles: [resolve(__dirname, '../live-tv/src/__test-stubs__/setup.ts'), resolve(__dirname, 'runtime/__tests__/setup.ts')],
     include: ['runtime/**/*.test.{ts,tsx}', '../_shared/__tests__/plugin-presence.test.ts'],
   },
 })

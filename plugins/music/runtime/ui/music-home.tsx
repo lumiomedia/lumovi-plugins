@@ -3,7 +3,7 @@ import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { musicPlayer } from '../player/engine'
-import { withSourceDeadline } from '../sources/deadline'
+import { settleSources, withSourceDeadline } from '../sources/deadline'
 import { ChipButton, checked, useChoiceMenu } from './v2-parts'
 import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
@@ -51,11 +51,14 @@ export function interleave<T>(lists: T[][]): T[] {
 }
 
 async function loadHome(sources: MusicSource[]): Promise<HomeData> {
-  const per = await Promise.all(sources.map(async (src) => {
+  // En källa i taget får inte hålla upp hemmet: se settleSources (frist efter första svaret).
+  const settled = await settleSources(sources, (src) => {
     const c = clientFor(src)
-    const [albums, playlists] = await Promise.allSettled([withSourceDeadline(c.newestAlbums(30)), withSourceDeadline(c.playlists())])
-    return { albums, playlists }
-  }))
+    return Promise.allSettled([c.newestAlbums(30), c.playlists()])
+  })
+  const per = settled.map((o) => (o.ok
+    ? { albums: o.value[0], playlists: o.value[1] }
+    : { albums: { status: 'rejected', reason: o.error } as PromiseRejectedResult, playlists: { status: 'rejected', reason: o.error } as PromiseRejectedResult }))
   const ok = per.filter((p) => p.albums.status === 'fulfilled' || p.playlists.status === 'fulfilled')
   const firstError = per.flatMap((p) => [p.albums, p.playlists]).find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
   return {
@@ -90,9 +93,10 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
     const data = await loadHome(active)
     if (!data.failed) homeCache.set(activeKey, { counts: homeCache.get(activeKey)?.counts ?? {}, home: data })
     return data
-  }, [activeKey])
+    // Också på disk: hemmet ritas direkt vid nästa start (Jerry 2026-12-16).
+  }, [activeKey], { cache: active.length ? `home|${activeKey}` : undefined, keep: (d) => !d.failed && (d.albums.length > 0 || d.playlists.length > 0) })
   const counts = useAsync(async () => {
-    const entries = await Promise.all(sources.map(async (s) => [s.id, (await withSourceDeadline(clientFor(s).ping()).catch(() => ({}))) as { songCount?: number }] as const))
+    const entries = await Promise.all(sources.map(async (s) => [s.id, (await withSourceDeadline(clientFor(s).ping(), s.id).catch(() => ({}))) as { songCount?: number }] as const))
     const out = Object.fromEntries(entries)
     homeCache.set(`counts|${countsKey}`, { home: EMPTY_HOME, counts: out })
     return out
@@ -113,11 +117,11 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   }, [query])
   const results = useAsync(async () => {
     if (!debounced) return null
-    const per = await Promise.allSettled(active.map((s) => clientFor(s).search(debounced, 20)))
-    const ok = per.filter((p): p is PromiseFulfilledResult<{ albums: Album[]; tracks: Track[] }> => p.status === 'fulfilled').map((p) => p.value)
+    const per = await settleSources<{ albums: Album[]; tracks: Track[] }>(active, (s) => clientFor(s).search(debounced, 20))
+    const ok = per.flatMap((p) => (p.ok ? [p.value] : []))
     // Svarade INGEN källa är "Inget hittades" fel svar: visa felet.
-    const firstError = per.find((p): p is PromiseRejectedResult => p.status === 'rejected')
-    return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)), failed: ok.length === 0 && firstError ? (firstError.reason as unknown) : null }
+    const firstError = per.find((p) => !p.ok)
+    return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)), failed: ok.length === 0 && firstError && !firstError.ok ? (firstError.error ?? new Error('unreachable')) : null }
   }, [debounced, activeKey])
 
   const phone = platform === 'phone'

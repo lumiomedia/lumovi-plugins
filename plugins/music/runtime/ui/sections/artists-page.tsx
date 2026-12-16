@@ -18,7 +18,7 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const menu = useChoiceMenu(platform, pushLayer)
   const sources = useSources()
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
-  const data = useAsync(() => (sources.length ? loadArtists(sources) : Promise.resolve({ items: [], missing: [] })), [key])
+  const data = useAsync(() => (sources.length ? loadArtists(sources) : Promise.resolve({ items: [], missing: [] })), [key], { cache: sources.length ? `artists|${key}` : undefined, keep: (d) => d.items.length > 0 })
   if (sources.length === 0) return <SectionPage id="artists" title={mt('navArtists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const q = query.trim().toLowerCase()
   const items = (data.data?.items ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))

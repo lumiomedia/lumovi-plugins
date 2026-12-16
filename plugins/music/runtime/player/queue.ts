@@ -27,6 +27,8 @@ export type QueueAction =
   | { type: 'ended' }
   | { type: 'move'; index: number; delta: -1 | 1 }
   | { type: 'remove'; index: number }
+  /** Spela en väntande låt nu: den lämnar kön, resten står kvar i sin ordning. */
+  | { type: 'jumpTo'; index: number }
   | { type: 'toggleShuffle' }
   | { type: 'cycleRepeat' }
   | { type: 'clear' }
@@ -118,6 +120,11 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
       const upNext = [...s.upNext]
       ;[upNext[a.index], upNext[to]] = [upNext[to], upNext[a.index]]
       return { ...s, upNext }
+    }
+    case 'jumpTo': {
+      const pick = s.upNext[a.index]
+      if (!pick) return s
+      return { ...s, current: pick, upNext: s.upNext.filter((_, i) => i !== a.index), history: s.current ? [...s.history, s.current] : s.history }
     }
     case 'remove':
       if (a.index < 0 || a.index >= s.upNext.length) return s

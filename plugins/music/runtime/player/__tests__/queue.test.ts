@@ -15,6 +15,14 @@ describe('queueReducer', () => {
     expect(s.contextLabel).toBe('Kvällsljus')
   })
 
+  it('jumpTo plays a waiting song now: it leaves the queue, the rest keep their order', () => {
+    const s = queueReducer(play(0), { type: 'jumpTo', index: 1 })
+    expect(s.current?.id).toBe('3')
+    expect(s.upNext.map((x) => x.id)).toEqual(['2', '4'])
+    expect(s.history.map((x) => x.id)).toEqual(['1'])
+    expect(queueReducer(play(0), { type: 'jumpTo', index: 9 })).toEqual(play(0))
+  })
+
   it('next takes first of upNext', () => {
     const s = queueReducer(play(0), { type: 'next' })
     expect(s.current?.id).toBe('2')

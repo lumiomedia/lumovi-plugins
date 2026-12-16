@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { _resetSourceHealthForTest, _setSourceDeadlineForTest, isSourceDown, settleSources, withSourceDeadline } from '../deadline'
+import type { MusicSource } from '../../model'
+
+const never = (): Promise<never> => new Promise(() => {})
+const src = (id: string): MusicSource => ({ id, kind: 'subsonic', label: id.toUpperCase(), url: `http://${id}`, user: 'u' })
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+afterEach(() => { _setSourceDeadlineForTest(null); _resetSourceHealthForTest() })
+
+describe('source health', () => {
+  it('a source that timed out is skipped at once the next time, and comes back when it answers', async () => {
+    _setSourceDeadlineForTest(20)
+    await expect(withSourceDeadline(never(), 'a')).rejects.toThrow()
+    expect(isSourceDown('a')).toBe(true)
+    const t0 = Date.now()
+    await expect(withSourceDeadline(never(), 'a')).rejects.toThrow()
+    expect(Date.now() - t0).toBeLessThan(15)
+    // Frågan går ändå iväg i bakgrunden: ett svar gör källan frisk igen.
+    await expect(withSourceDeadline(Promise.resolve(1), 'a')).rejects.toThrow()
+    await wait(0)
+    expect(isSourceDown('a')).toBe(false)
+    expect(await withSourceDeadline(Promise.resolve(2), 'a')).toBe(2)
+  })
+
+  it('without a source id nothing is remembered', async () => {
+    _setSourceDeadlineForTest(20)
+    await expect(withSourceDeadline(never())).rejects.toThrow()
+    expect(isSourceDown('a')).toBe(false)
+  })
+})
+
+describe('settleSources', () => {
+  it('does not wait the whole deadline for a silent source once another has answered', async () => {
+    _setSourceDeadlineForTest(400, 30)
+    const t0 = Date.now()
+    const out = await settleSources([src('a'), src('b')], (s) => (s.id === 'a' ? Promise.resolve([1]) : never()))
+    expect(Date.now() - t0).toBeLessThan(200)
+    expect(out[0]).toEqual({ ok: true, value: [1] })
+    expect(out[1]!.ok).toBe(false)
+    expect(isSourceDown('b')).toBe(true)
+  })
+
+  it('a slow source that answers within the grace is kept', async () => {
+    _setSourceDeadlineForTest(400, 80)
+    const out = await settleSources([src('a'), src('b')], (s) => (s.id === 'a' ? Promise.resolve('x') : wait(20).then(() => 'y')))
+    expect(out).toEqual([{ ok: true, value: 'x' }, { ok: true, value: 'y' }])
+  })
+
+  it('a source without the method is unsupported, and a throwing one is a failure', async () => {
+    const out = await settleSources([src('a'), src('b')], (s) => { if (s.id === 'a') return undefined; throw new Error('x') })
+    expect(out[0]).toEqual({ ok: false, unsupported: true })
+    expect(out[1]).toMatchObject({ ok: false, unsupported: false })
+  })
+})

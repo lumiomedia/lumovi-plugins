@@ -58,6 +58,15 @@ export function MusicStyles() {
   :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card]:hover [data-music-card-art] img { transform: scale(1.04); }
 }
 :root[data-reduce-motion='1'] [data-music-card], :root[data-reduce-motion='1'] [data-music-card] img { transition: none; transform: none !important; }
+@media (hover: hover) { [data-music-menu-item][aria-selected="false"]:hover { background: #fcfcff14; color: #fff !important; } }
+[data-music-menu-item]:focus-visible { outline: 2px solid rgb(var(--accent-500)); outline-offset: -2px; }
+/* Volymreglaget: tunn skena, vit knopp, fylld del i vitt (som tidslinjen). */
+[data-music-range] { -webkit-appearance: none; appearance: none; height: 16px; margin: 0; padding: 0; background: transparent; cursor: pointer; outline-offset: 4px; }
+[data-music-range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff 0 var(--v, 100%), rgba(255,255,255,0.22) var(--v, 100%) 100%); }
+[data-music-range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+[data-music-range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.22); }
+[data-music-range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+[data-music-range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
 @media (prefers-reduced-motion: reduce) { [data-music-eq] span { animation: none; transform: scaleY(0.7) } }
 `}</style>
   )

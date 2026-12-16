@@ -1,4 +1,4 @@
-import { SourceError } from '../model'
+import { SourceError, type MusicSource } from '../model'
 
 /**
  * Hur länge hem, mixar och räkning väntar på EN källa. En server som är
@@ -6,16 +6,79 @@ import { SourceError } from '../model'
  * nätverket ger upp (15 s+), och då stod hela musikhemmet tomt (Jerry
  * 2026-12-14, Emby på en gammal IP). Källor i hemnätet svarar på under en
  * sekund; den som inte hunnit hoppas över, resten visas.
+ *
+ * KÄLLANS HÄLSA (Jerry 2026-12-16: "tar ett par sekunder … söken väldigt
+ * långsam"). Med en död källa väntade VARJE sida, sökning och sidbyte hela
+ * gränsen. Nu minns vi att källan inte svarade: nästa fråga till den faller
+ * direkt (frågan går ändå iväg i bakgrunden, och första svaret gör källan
+ * frisk igen). Och har en annan källa redan svarat får de tysta bara en kort
+ * frist till (`settleSources`).
  */
 const SOURCE_DEADLINE_MS = 5000
+const SOURCE_GRACE_MS = 1500
 let deadlineMs: number | null = null
+let graceMs: number | null = null
+const down = new Set<string>()
 
-export function _setSourceDeadlineForTest(ms: number | null): void { deadlineMs = ms }
+export function _setSourceDeadlineForTest(ms: number | null, grace: number | null = null): void { deadlineMs = ms; graceMs = grace }
+export function _resetSourceHealthForTest(): void { down.clear() }
+export function isSourceDown(sourceId: string): boolean { return down.has(sourceId) }
 
-export function withSourceDeadline<T>(work: Promise<T>): Promise<T> {
+const unreachable = () => new SourceError('unreachable', "Can't reach the music server")
+
+export function withSourceDeadline<T>(work: Promise<T>, sourceId?: string): Promise<T> {
   const ms = deadlineMs ?? SOURCE_DEADLINE_MS
+  if (sourceId && down.has(sourceId)) {
+    work.then(() => { down.delete(sourceId) }, () => {})
+    return Promise.reject(unreachable())
+  }
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new SourceError('unreachable', "Can't reach the music server")), ms)
+    const timer = setTimeout(() => {
+      if (sourceId) { down.add(sourceId); work.then(() => { down.delete(sourceId) }, () => {}) }
+      reject(unreachable())
+    }, ms)
     work.then((v) => { clearTimeout(timer); resolve(v) }, (e: unknown) => { clearTimeout(timer); reject(e) })
+  })
+}
+
+export type SourceOutcome<T> = { ok: true; value: T } | { ok: false; unsupported: boolean; error?: unknown }
+
+/**
+ * Fråga alla källor samtidigt. En källa utan metoden (`ask` ger undefined) är
+ * "unsupported". När den första har svarat får resten `SOURCE_GRACE_MS` till;
+ * de som fortfarande är tysta räknas som onåbara och sidan visar det som kom.
+ */
+export function settleSources<T>(sources: MusicSource[], ask: (s: MusicSource) => Promise<T> | undefined): Promise<Array<SourceOutcome<T>>> {
+  const grace = graceMs ?? Math.min(SOURCE_GRACE_MS, deadlineMs ?? SOURCE_GRACE_MS)
+  return new Promise((resolve) => {
+    const out: Array<SourceOutcome<T> | undefined> = sources.map(() => undefined)
+    let left = sources.length
+    let graceTimer: ReturnType<typeof setTimeout> | null = null
+    const works: Array<Promise<T> | undefined> = []
+    const finish = () => { if (graceTimer) clearTimeout(graceTimer); resolve(out as Array<SourceOutcome<T>>) }
+    const put = (i: number, o: SourceOutcome<T>) => {
+      if (out[i]) return
+      out[i] = o
+      left -= 1
+      if (left === 0) { finish(); return }
+      if (o.ok && !graceTimer) {
+        graceTimer = setTimeout(() => {
+          sources.forEach((s, j) => {
+            if (out[j]) return
+            down.add(s.id)
+            works[j]?.then(() => { down.delete(s.id) }, () => {})
+            put(j, { ok: false, unsupported: false, error: unreachable() })
+          })
+        }, grace)
+      }
+    }
+    if (sources.length === 0) { resolve([]); return }
+    sources.forEach((s, i) => {
+      let work: Promise<T> | undefined
+      try { work = ask(s) } catch (error) { works[i] = undefined; put(i, { ok: false, unsupported: false, error }); return }
+      works[i] = work
+      if (!work) { put(i, { ok: false, unsupported: true }); return }
+      withSourceDeadline(work, s.id).then((value) => put(i, { ok: true, value }), (error: unknown) => put(i, { ok: false, unsupported: false, error }))
+    })
   })
 }

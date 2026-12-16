@@ -20,6 +20,8 @@ export interface PlayerSnapshot {
   error?: 'playback'
   transition: Transition
   sleep: SleepState
+  /** Musikens egen volym, 0–1 (sparas per profil). Toningen mellan låtar räknas inom den. */
+  volume: number
 }
 
 /** Övergången mellan låtar (skärm 10). Sparas per profil. */
@@ -28,6 +30,15 @@ export type SleepMode = 'off' | '15' | '30' | '60' | 'track'
 export interface SleepState { mode: SleepMode; /** ms-tid då musiken pausas (minutlägena). */ endsAt?: number }
 
 const TRANSITION_KEY = 'music_transition_v1'
+const VOLUME_KEY = 'music_volume_v1'
+
+function storedVolume(): number {
+  try {
+    const raw = getScopedStorageItem(VOLUME_KEY)
+    const v = raw === null ? 1 : Number(raw)
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1
+  } catch { return 1 }
+}
 const TRANSITIONS: Transition[] = ['none', 'crossfade', 'smart', 'gapless']
 const CROSSFADE_SEC = 4
 const SMART_FADE_SEC = 6
@@ -58,7 +69,7 @@ export function fadeSecondsFor(mode: Transition, current: Track, next: Track): n
 const MAX_ERRORS_IN_A_ROW = 3
 const RESTART_THRESHOLD_SEC = 3
 
-const initialSnapshot = (): PlayerSnapshot => ({ queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0, transition: storedTransition(), sleep: { mode: 'off' } })
+const initialSnapshot = (): PlayerSnapshot => ({ queue: EMPTY_QUEUE, playing: false, positionSec: 0, durationSec: 0, transition: storedTransition(), sleep: { mode: 'off' }, volume: storedVolume() })
 let snapshot: PlayerSnapshot = initialSnapshot()
 const listeners = new Set<() => void>()
 let audio: HTMLAudioElement | null = null
@@ -126,6 +137,7 @@ function wire(a: HTMLAudioElement): HTMLAudioElement {
 function el(): HTMLAudioElement {
   if (audio) return audio
   audio = wire(audioFactory())
+  try { audio.volume = snapshot.volume } catch { /* iOS: volymen är skrivskyddad */ }
   installGuards()
   return audio
 }
@@ -175,7 +187,7 @@ function startCrossfade(next: Track, fadeSec: number): void {
   const incoming = prepare(next)
   if (!incoming || !audio) return
   const outgoing = audio
-  incoming.volume = 0
+  try { incoming.volume = 0 } catch { /* skrivskyddad */ }
   // Byt först, spela sedan: 'playing' från det nya elementet ska räknas.
   audio = incoming
   spare = outgoing
@@ -186,7 +198,7 @@ function startCrossfade(next: Track, fadeSec: number): void {
   const started = Date.now()
   const timer = setInterval(() => {
     const p = Math.min(1, (Date.now() - started) / (fadeSec * 1000))
-    try { incoming.volume = p; outgoing.volume = 1 - p } catch { /* iOS: volymen är skrivskyddad, bytet blir direkt */ }
+    try { incoming.volume = p * snapshot.volume; outgoing.volume = (1 - p) * snapshot.volume } catch { /* iOS: volymen är skrivskyddad, bytet blir direkt */ }
     if (p >= 1) finishFade()
   }, FADE_STEP_MS)
   fade = { from: outgoing, timer }
@@ -201,8 +213,8 @@ function finishFade(): void {
   old.pause()
   old.removeAttribute('src')
   old.load()
-  try { old.volume = 1 } catch { /* skrivskyddad */ }
-  if (audio) try { audio.volume = 1 } catch { /* skrivskyddad */ }
+  try { old.volume = snapshot.volume } catch { /* skrivskyddad */ }
+  if (audio) try { audio.volume = snapshot.volume } catch { /* skrivskyddad */ }
 }
 
 function clearSleep(): void {
@@ -240,7 +252,7 @@ function stopAudio(): void {
 function trackKey(t: Track): string { return `${t.sourceId}:${t.id}` }
 
 /** Åtgärder som flyttar markören i kön: samma låt igen ska spelas från början. */
-const MOVES = new Set<QueueAction['type']>(['ended', 'next', 'prev'])
+const MOVES = new Set<QueueAction['type']>(['ended', 'next', 'prev', 'jumpTo'])
 
 /** Ladda om bara när den aktuella låten bytts. */
 function syncAudio(): void {
@@ -261,7 +273,7 @@ function syncAudio(): void {
     old.removeAttribute('src')
     old.load()
     loadedId = trackKey(current)
-    try { audio.volume = 1 } catch { /* skrivskyddad */ }
+    try { audio.volume = snapshot.volume } catch { /* skrivskyddad */ }
     set({ positionSec: 0, durationSec: current.durationSec ?? 0 })
     void safePlay()
     return
@@ -433,6 +445,14 @@ export const musicPlayer = {
       musicPlayer.pause()
       set({ sleep: { mode: 'off' } })
     }, ms)
+  },
+  /** Musikens volym 0–1. Under en toning tar nästa steg i toningen den nya nivån. */
+  setVolume(v: number): void {
+    const volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1))
+    if (volume === snapshot.volume) return
+    try { setScopedStorageItem(VOLUME_KEY, String(volume)) } catch { /* fullt: gäller sessionen ut */ }
+    set({ volume })
+    if (!fade && audio) try { audio.volume = volume } catch { /* skrivskyddad */ }
   },
   clearError(): void { if (snapshot.error) set({ error: undefined }) },
   /** Stoppa och töm kön (pluginet stängdes av). */

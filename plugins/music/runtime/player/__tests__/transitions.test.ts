@@ -52,6 +52,24 @@ describe('transitions', () => {
     expect(pool).toHaveLength(1)
   })
 
+  it('the volume is the player’s own, is remembered, and a crossfade stays inside it', async () => {
+    musicPlayer.play([t('1'), t('2')], 0)
+    await vi.advanceTimersByTimeAsync(0)
+    musicPlayer.setVolume(0.5)
+    expect(pool[0]!.volume).toBe(0.5)
+    expect(getPlayerSnapshot().volume).toBe(0.5)
+    musicPlayer.setTransition('crossfade')
+    pool[0]!.tick(197)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(pool[1]!.volume).toBeLessThanOrEqual(0.5)
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(pool[1]!.volume).toBe(0.5)
+    musicPlayer.setVolume(7)
+    expect(getPlayerSnapshot().volume).toBe(1)
+    _resetPlayerForTest()
+    expect(getPlayerSnapshot().volume).toBe(1)
+  })
+
   it('crossfade: the next song starts 4 s before the end and the volumes cross', async () => {
     musicPlayer.setTransition('crossfade')
     musicPlayer.play([t('1'), t('2')], 0)

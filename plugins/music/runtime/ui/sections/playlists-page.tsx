@@ -5,7 +5,7 @@ import { ColumnsTab, FilterRow, FilterSearch, FilterTab } from './filter-row'
 import type { Playlist } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
-import { withSourceDeadline } from '../../sources/deadline'
+import { settleSources } from '../../sources/deadline'
 import { asPlaylist, useLocalPlaylists, LOCAL_SOURCE_ID } from '../../playlists/local-playlists'
 import { TV } from '../../../../_shared/tv-kit/tv-ui'
 import { tvSize, type Platform } from '../cover'
@@ -33,12 +33,12 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
   const local = useLocalPlaylists()
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
   const remote = useAsync(async () => {
-    const per = await Promise.allSettled(sources.map((s) => withSourceDeadline(clientFor(s).playlists())))
+    const per = await settleSources(sources, (s) => clientFor(s).playlists())
     return {
-      lists: per.flatMap((p) => (p.status === 'fulfilled' ? p.value : [])),
-      missing: per.flatMap((p, i) => (p.status === 'rejected' ? [sources[i]!.label] : [])),
+      lists: per.flatMap((p) => (p.ok ? p.value : [])),
+      missing: per.flatMap((p, i) => (p.ok ? [] : [sources[i]!.label])),
     }
-  }, [key])
+  }, [key], { cache: sources.length ? `playlists|${key}` : undefined, keep: (d) => d.lists.length > 0 })
   if (sources.length === 0 && local.length === 0) return <SectionPage id="playlists" title={mt('navPlaylists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const all: Playlist[] = [...local.map(asPlaylist), ...(remote.data?.lists ?? [])]
   const q = query.trim().toLowerCase()

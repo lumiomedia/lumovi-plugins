@@ -74,7 +74,7 @@ describe('now playing v2', () => {
   it('the transition menu marks the current choice and changes it', async () => {
     await open()
     fireEvent.click(screen.getByTestId('music-np-transition'))
-    expect(await screen.findByText('✓ None')).toBeTruthy()
+    expect((await screen.findByTestId('music-glass-menu')).querySelector('[aria-selected="true"]')!.textContent).toBe('None')
     fireEvent.click(screen.getByText('Smart mix'))
     expect(getPlayerSnapshot().transition).toBe('smart')
     expect(screen.getByTestId('music-np-transition').textContent).toContain('Smart mix')

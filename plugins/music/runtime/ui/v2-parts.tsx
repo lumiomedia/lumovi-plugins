@@ -8,6 +8,7 @@ import { musicPlayer, usePlayerField } from '../player/engine'
 import { loadWaveform } from '../player/waveform'
 import { useMusicText } from '../music-strings'
 import type { Platform } from './cover'
+import { GlassMenu as DesktopGlassMenu } from './glass-menu'
 
 /** "FLAC 16/44,1", "MP3 320", "FLAC" — eller tomt när källan inte vet. */
 export function formatLabel(t: Track, lang: string): string {
@@ -50,6 +51,33 @@ export function RoundButton({ children, onPress, label, testId, size, active = f
   )
 }
 
+/**
+ * VOLYMEN (Jerry 2026-12-16: "Volym saknas helt"). Musikens egen nivå, inte
+ * datorns: högtalaren slår av och på ljudet, reglaget ställer nivån. Bara på
+ * skrivbordet — TV och telefon har fjärrens och telefonens knappar.
+ */
+export function VolumeControl({ width = 92, testId = 'music-volume' }: { width?: number; testId?: string }) {
+  const { mt } = useMusicText()
+  const volume = usePlayerField((s) => s.volume)
+  const last = useRef(volume > 0 ? volume : 1)
+  if (volume > 0) last.current = volume
+  const pct = Math.round(volume * 100)
+  return (
+    <div data-testid={testId} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+      <div {...station(() => musicPlayer.setVolume(volume > 0 ? 0 : last.current), undefined, { 'data-testid': `${testId}-mute`, 'aria-label': mt(volume > 0 ? 'mute' : 'unmute'), title: mt(volume > 0 ? 'mute' : 'unmute') })}
+        style={{ width: 32, height: 32, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: TV.text, flexShrink: 0 }}>
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor" stroke="none" />
+          {volume === 0 ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <>{volume > 0.02 ? <path d="M15.5 9.2a4 4 0 0 1 0 5.6" /> : null}{volume > 0.5 ? <path d="M18 6.8a7.4 7.4 0 0 1 0 10.4" /> : null}</>}
+        </svg>
+      </div>
+      <input data-testid={`${testId}-slider`} data-music-range="" type="range" min={0} max={100} step={1} value={pct} aria-label={mt('volume')}
+        onChange={(e) => musicPlayer.setVolume(Number(e.target.value) / 100)}
+        style={{ width, ['--v' as never]: `${pct}%` }} />
+    </div>
+  )
+}
+
 /** Pill med ikon och text (Sömntimer, Övergång, Spela på). */
 export function ChipButton({ icon, label, onPress, testId, active = false, platform, grow = true }: { icon?: ReactNode; label: string; onPress(el: HTMLElement | null): void; testId: string; active?: boolean; platform: Platform; grow?: boolean }) {
   const tv = platform === 'tv'
@@ -74,7 +102,10 @@ export function useChoiceMenu(platform: Platform, pushLayer: (close: () => void)
   const cancelLabel = useMusicText().mt('cancel')
   const open = (title: string, element: HTMLElement | null, actions: TvGlassMenuAction[]) => setMenu({ title, element, actions })
   const GlassMenu = getTvGlassMenu()
-  const node = menu && platform === 'phone' ? (
+  const node = menu && platform === 'desktop' && menu.element ? (
+    // Skrivbordet: musikens egen glasmeny, i appens filterstil (se glass-menu.tsx).
+    <DesktopGlassMenu title={menu.title} element={menu.element} actions={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} />
+  ) : menu && platform === 'phone' ? (
     <MobileSheet title={menu.title} items={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} cancelLabel={cancelLabel} testId="music-choice-sheet" />
   ) : menu && GlassMenu && menu.element ? (
     <GlassMenu target={{ title: menu.title, element: menu.element, actions: menu.actions } satisfies TvGlassMenuTarget} onClose={() => setMenu(null)} />

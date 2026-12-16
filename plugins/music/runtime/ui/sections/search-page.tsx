@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Album, Track } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
-import { withSourceDeadline } from '../../sources/deadline'
+import { settleSources } from '../../sources/deadline'
 import { TV } from '../../../../_shared/tv-kit/tv-ui'
 import { tvSize } from '../cover'
 import { ErrorCard, NoSourcesCard, SearchResults, interleave } from '../music-home'
@@ -24,10 +24,10 @@ export function SearchSection({ platform, openAlbum, openSources }: SectionProps
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
   const results = useAsync(async () => {
     if (!debounced) return null
-    const per = await Promise.allSettled(sources.map((s) => withSourceDeadline(clientFor(s).search(debounced, 30))))
-    const ok = per.filter((p): p is PromiseFulfilledResult<{ albums: Album[]; tracks: Track[] }> => p.status === 'fulfilled').map((p) => p.value)
-    const firstError = per.find((p): p is PromiseRejectedResult => p.status === 'rejected')
-    return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)), failed: ok.length === 0 && firstError ? (firstError.reason as unknown) : null }
+    const per = await settleSources<{ albums: Album[]; tracks: Track[] }>(sources, (s) => clientFor(s).search(debounced, 30))
+    const ok = per.flatMap((p) => (p.ok ? [p.value] : []))
+    const firstError = per.find((p) => !p.ok)
+    return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)), failed: ok.length === 0 && firstError && !firstError.ok ? (firstError.error ?? new Error('unreachable')) : null }
   }, [debounced, key])
   const phone = platform === 'phone'
   if (sources.length === 0) return <SectionPage id="search" title={mt('navSearch')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>

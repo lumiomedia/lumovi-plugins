@@ -1,6 +1,6 @@
 import type { Album, Artist, MusicSource, Track } from '../model'
 import { clientFor, listSources } from '../sources/source-store'
-import { withSourceDeadline } from '../sources/deadline'
+import { settleSources, withSourceDeadline } from '../sources/deadline'
 import type { MusicClient } from '../sources/subsonic'
 
 /**
@@ -26,11 +26,8 @@ const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensiti
 type Outcome<T> = { ok: true; items: T[] } | { ok: false; unsupported: boolean }
 
 async function perSource<T>(sources: MusicSource[], ask: (c: MusicClient, s: MusicSource) => Promise<T[]> | undefined): Promise<{ lists: T[][]; missing: string[]; outcomes: Outcome<T>[] }> {
-  const outcomes = await Promise.all(sources.map(async (s): Promise<Outcome<T>> => {
-    const work = ask(clientFor(s), s)
-    if (!work) return { ok: false, unsupported: true }
-    try { return { ok: true, items: await withSourceDeadline(work) } } catch { return { ok: false, unsupported: false } }
-  }))
+  const settled = await settleSources(sources, (s) => ask(clientFor(s), s))
+  const outcomes = settled.map((o): Outcome<T> => (o.ok ? { ok: true, items: o.value } : { ok: false, unsupported: o.unsupported }))
   return {
     lists: outcomes.map((o) => (o.ok ? o.items : [])),
     missing: outcomes.flatMap((o, i) => (o.ok ? [] : [sources[i]!.label])),
@@ -84,9 +81,9 @@ export async function loadArtist(entry: ArtistEntry): Promise<{ albums: Album[];
   const [albums, top] = await Promise.all([
     Promise.allSettled(refs.map(({ r, s }) => {
       const work = clientFor(s).artistAlbums?.(r.id)
-      return work ? withSourceDeadline(work) : Promise.resolve([] as Album[])
+      return work ? withSourceDeadline(work, s.id) : Promise.resolve([] as Album[])
     })),
-    Promise.allSettled(refs.map(({ s }) => withSourceDeadline(clientFor(s).topSongs(entry.name, 10)))),
+    Promise.allSettled(refs.map(({ s }) => withSourceDeadline(clientFor(s).topSongs(entry.name, 10), s.id))),
   ])
   const ok = <T,>(list: PromiseSettledResult<T[]>[]) => list.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
   return { albums: ok(albums), top: ok(top).slice(0, 10) }

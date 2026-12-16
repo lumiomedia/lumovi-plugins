@@ -39,6 +39,28 @@ describe("now playing cover flow (desktop)", () => {
     expect(screen.getByTestId("music-np-tools")).toBeTruthy()
   })
 
+  it("a long row goes round, so there are covers on both sides also at the first album", async () => {
+    const many = Array.from({ length: 9 }, (_, i) => album(`m${i}`, { title: `M${i}` }))
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async () => many) }))
+    musicPlayer.play([track("1", { albumId: "m0", album: "M0" })], 0, "M0")
+    await flush()
+    render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} side="closed" onSide={() => {}}><div /></NowPlaying>)
+    await flush()
+    expect(screen.getByTestId("music-flow-centre").getAttribute("aria-label")).toContain("M0")
+    expect(screen.getByTestId("music-flow-side--1").getAttribute("aria-label")).toContain("M8")
+    expect(screen.getByTestId("music-flow-side-1").getAttribute("aria-label")).toContain("M1")
+    fireEvent.click(screen.getByTestId("music-flow-prev"))
+    expect(screen.getByTestId("music-flow-centre").getAttribute("aria-label")).toContain("M8")
+  })
+
+  it("the depth sits in each cover's own transform (WebKit drew the row flat with perspective on the parent), and side covers are not focus stations", async () => {
+    await open("closed")
+    const side = screen.getByTestId("music-flow-side-1")
+    expect(side.style.transform.startsWith("perspective(1600px)")).toBe(true)
+    expect(screen.getByTestId("music-flow").style.perspective).toBe("")
+    expect(side.hasAttribute("data-f")).toBe(false)
+  })
+
   it("an open panel is the docked view as before, without cover flow", async () => {
     await open("queue")
     expect(screen.queryByTestId("music-flow")).toBeNull()

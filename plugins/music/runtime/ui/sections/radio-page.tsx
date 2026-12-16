@@ -1,6 +1,7 @@
 import type { Track } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { startRadio } from '../../player/radio'
+import { requestMusicQueue } from '../music-nav'
 import { usePlayStats } from '../../library/play-stats'
 import { listFavoriteTracks, useFavorites } from '../../library/favorites'
 import { topArtists } from '../../library/stats'
@@ -35,7 +36,8 @@ export function RadioSection({ platform }: SectionProps) {
       {seeds.length === 0 ? <EmptyNote testId="music-radio-empty" text={mt('radioStationsEmpty')} platform={platform} /> : (
         <CardGrid platform={platform}>
           {seeds.map((s, i) => (
-            <div key={s.artist} {...station(() => { void startRadio(s.seed, mt('radioOf', { title: s.artist })) }, undefined, { 'data-testid': `music-radio-${s.artist}`, ...(i === 0 ? { 'data-init': '' } : {}) })}
+            // En station öppnar Spelas nu med kön direkt (Jerry 2026-12-16), så man ser vad radion valde.
+            <div key={s.artist} {...station(() => { void startRadio(s.seed, mt('radioOf', { title: s.artist })).then((ok) => { if (ok) requestMusicQueue() }) }, undefined, { 'data-testid': `music-radio-${s.artist}`, ...(i === 0 ? { 'data-init': '' } : {}) })}
               style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 14 }}>
               <div style={{ position: 'relative' }}>
                 <Cover sourceId={s.seed.sourceId} coverId={s.seed.coverId} title={s.artist} size={size} radius={999} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />

@@ -5,7 +5,7 @@ import { musicPlayer, useMusicPlayer } from '../player/engine'
 import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
 import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
-import { HeartIcon, RoundButton, Waveform, formatLabel } from './v2-parts'
+import { HeartIcon, RoundButton, VolumeControl, Waveform, formatLabel } from './v2-parts'
 
 /** Svart glas (Jerry 2026-12-13): inte den gamla grå plattan. TV får ingen oskärpa, den kostar för mycket där. */
 /**
@@ -141,6 +141,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
         {format ? <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', padding: '3px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>{format}</span> : null}
+        <VolumeControl testId="music-mini-volume" />
         {onOpenLyrics ? small('music-mini-lyrics', mt('lyrics'), onOpenLyrics, <LyricsIcon />) : null}
         {onOpenQueue ? small('music-mini-queue', mt('queue'), onOpenQueue, <QueueIcon />) : null}
       </div>

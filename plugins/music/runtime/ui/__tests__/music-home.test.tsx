@@ -87,9 +87,10 @@ describe('MusicHome', () => {
     const button = await screen.findByTestId('music-source-menu')
     expect(button.textContent).toContain('Sources')
     fireEvent.click(button)
-    const menu = () => screen.getByTestId('tv-glass-menu')
+    const menu = () => screen.getByTestId('music-glass-menu')
     await waitFor(() => expect(menu().textContent).toMatch(/NAS/))
-    expect(menu().textContent).toContain('✓ All')
+    // Skrivbordets glasmeny: det valda är en markerad rad med bock, inte en textbock.
+    expect(menu().querySelector('[aria-selected="true"]')!.textContent).toBe('All')
     expect(menu().textContent).toContain('Plex')
     expect(menu().textContent).toContain('+ Add source')
     fireEvent.click(screen.getByText(/^Plex/))
@@ -153,7 +154,7 @@ describe('home details', () => {
     render(<MusicHome platform="desktop" {...nav()} />)
     await waitFor(() => expect(screen.getByTestId('music-stats').textContent).toContain(`4${'\u00a0'}812`))
     fireEvent.click(screen.getByTestId('music-source-menu'))
-    expect(screen.getByTestId('tv-glass-menu').textContent).toContain(`NAS · 4${'\u00a0'}812`)
+    expect(screen.getByTestId('music-glass-menu').textContent).toContain(`NAS · 4${'\u00a0'}812`)
   })
 
   it('search shows the source error when every source fails', async () => {

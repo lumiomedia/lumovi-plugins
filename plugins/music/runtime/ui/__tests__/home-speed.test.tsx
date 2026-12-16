@@ -6,6 +6,8 @@ import { loadPool, _resetPoolForTest } from '../../library/pool'
 import { _setSourceDeadlineForTest } from '../../sources/deadline'
 import { MusicHome, _resetHomeCacheForTest } from '../music-home'
 import { album, fakeClient } from './fake-client'
+import { _setCacheBackendForTest } from '../../library/disk-cache'
+import { AlbumsSection } from '../sections/albums-page'
 
 const never = (): Promise<never> => new Promise<never>(() => {})
 const nav = () => ({ openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() })
@@ -44,5 +46,30 @@ describe('coming back to Music', () => {
     first.unmount()
     render(<MusicHome platform="desktop" {...nav()} />)
     expect(screen.getByTestId('music-album-a1')).toBeTruthy()
+  })
+})
+
+describe('after a restart', () => {
+  it('home and albums draw from the disk cache while the server is asked again', async () => {
+    const disk = new Map<string, unknown>()
+    const backend = { get: async (k: string) => disk.get(k) ?? null, put: async (k: string, v: unknown) => { disk.set(k, v) } }
+    _setCacheBackendForTest(backend)
+    saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient({ newestAlbums: vi.fn(async () => [album('a1')]), albums: vi.fn(async (o: number) => (o === 0 ? [album('g1', { title: 'Grid' })] : [])) }))
+    const first = render(<MusicHome platform="desktop" {...nav()} />)
+    await screen.findByTestId('music-album-a1')
+    first.unmount()
+    const grid = render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    await screen.findByTestId('music-album-g1')
+    grid.unmount()
+    // Omstart: minnet tomt, servern svarar inte alls.
+    _resetHomeCacheForTest()
+    _setCacheBackendForTest(backend)
+    _setClientFactoryForTest(() => fakeClient({ ping: vi.fn(() => never()), newestAlbums: vi.fn(() => never()), playlists: vi.fn(() => never()), albums: vi.fn(() => never()), randomSongs: vi.fn(() => never()) }))
+    const again = render(<MusicHome platform="desktop" {...nav()} />)
+    expect(await screen.findByTestId('music-album-a1', undefined, { timeout: 800 })).toBeTruthy()
+    again.unmount()
+    render(<AlbumsSection platform="desktop" pushLayer={() => () => {}} openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    expect(await screen.findByTestId('music-album-g1', undefined, { timeout: 800 })).toBeTruthy()
   })
 })
