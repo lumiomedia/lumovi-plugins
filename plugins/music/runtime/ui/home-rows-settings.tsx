@@ -3,17 +3,24 @@ import { TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { MUSIC_ACC_TEXT } from './accent'
 import { tvSize, type Platform } from './cover'
-import { HOME_ROW_LABEL, moveHomeRow, resetHomeLayout, toggleHomeRow, useHomeLayout, type HomeRowId } from './home-rows'
+import { CARD_ROWS, HOME_ROW_LABEL, moveHomeRow, resetHomeLayout, setHomeRowFx, toggleHomeRow, useHomeLayout, type HomeRowId } from './home-rows'
 import { PillButton, Section } from './music-home'
-import { CARD_FX, setCardFx, useCardFx } from './card-fx'
+import { CARD_FX, setCardFx, useCardFx, type CardFx } from './card-fx'
+import { checked, useChoiceMenu } from './v2-parts'
+import { useRef } from 'react'
 import { SectionPage } from './sections/section-shell'
 
 /**
- * Startsidans rader: slå av och på, och flytta upp och ner. Ändringen gäller
- * direkt och sparas per profil.
+ * Startsidans rader: slå av och på, flytta upp och ner, och välj kortens
+ * animering rad för rad (rader med omslagskort). Ändringen gäller direkt och
+ * sparas per profil.
  */
-export function HomeRowsSettings({ platform }: { platform: Platform }) {
+const NO_LAYER = () => () => {}
+
+export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform: Platform; pushLayer?: (close: () => void) => () => void }) {
   const { mt } = useMusicText()
+  const menu = useChoiceMenu(platform, pushLayer)
+  const fxLabel = (key: CardFx) => mt(key === 'glare' ? 'cardFxGlare' : key === 'vinyl' ? 'cardFxVinyl' : key === 'expand' ? 'cardFxExpand' : 'off')
   const layout = useHomeLayout()
   const fx = useCardFx()
   const tv = platform === 'tv'
@@ -33,6 +40,11 @@ export function HomeRowsSettings({ platform }: { platform: Platform }) {
           return (
             <div key={id} data-testid={`music-homerow-${id}`} style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 8, 8, 14), minHeight: tvSize(platform, 52, 44, 68), padding: tv ? '6px 14px' : phone ? '4px 8px' : '4px 10px', borderRadius: 8 }}>
               <div style={{ flex: 1, minWidth: 0, fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, color: on ? TV.text : TV.dim, overflowWrap: 'anywhere' }}>{mt(HOME_ROW_LABEL[id])}</div>
+              {CARD_ROWS.includes(id) ? <RowFxTab platform={platform} id={id} value={layout.fx[id] ?? null} label={layout.fx[id] ? fxLabel(layout.fx[id]!) : mt('cardFxDefault')}
+                onPress={(el) => menu.open(mt('cardFxRow'), el, [
+                  { key: 'default', label: checked(mt('cardFxDefault'), !layout.fx[id]), run: () => setHomeRowFx(id, null) },
+                  ...CARD_FX.map((key) => ({ key, label: checked(fxLabel(key), layout.fx[id] === key), run: () => setHomeRowFx(id, key) })),
+                ])} /> : null}
               {arrow(id, -1, i === 0)}
               {arrow(id, 1, i === layout.order.length - 1)}
               <div {...station(() => toggleHomeRow(id), undefined, { 'data-testid': `music-homerow-toggle-${id}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': mt(HOME_ROW_LABEL[id]), ...(i === 0 ? { 'data-init': '' } : {}) })}
@@ -51,12 +63,27 @@ export function HomeRowsSettings({ platform }: { platform: Platform }) {
             <div key={key} {...station(() => setCardFx(key), undefined, { 'data-testid': `music-card-fx-${key}`, role: 'radio', 'aria-checked': fx === key ? 'true' : 'false' })}
               style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: tv ? '0 20px' : '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
                 background: fx === key ? TV.accMix(32) : 'transparent', color: fx === key ? MUSIC_ACC_TEXT : TV.text }}>
-              {mt(key === 'glare' ? 'cardFxGlare' : key === 'vinyl' ? 'cardFxVinyl' : 'off')}
+              {fxLabel(key)}
             </div>
           ))}
         </div>
       </Section>
       {phone ? <div aria-hidden="true" style={{ height: 8 }} /> : null}
+      {menu.node}
     </SectionPage>
+  )
+}
+
+/** Radens animeringsval: en liten flik som öppnar menyn. */
+function RowFxTab({ platform, id, value, label, onPress }: { platform: Platform; id: HomeRowId; value: CardFx | null; label: string; onPress(el: HTMLElement | null): void }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const tv = platform === 'tv'
+  return (
+    <div ref={ref} {...station(() => onPress(ref.current), undefined, { 'data-testid': `music-homerow-fx-${id}` })}
+      style={{ minHeight: tvSize(platform, 40, 32, 52), boxSizing: 'border-box', padding: tv ? '0 18px' : '0 12px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
+        fontSize: tvSize(platform, 13, 12, 19), fontWeight: 600, background: TV.s08, color: value ? MUSIC_ACC_TEXT : TV.dim }}>
+      {label}
+      <svg width={tv ? 14 : 10} height={tv ? 14 : 10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </div>
   )
 }

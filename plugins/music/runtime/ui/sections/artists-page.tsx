@@ -9,6 +9,7 @@ import { Cover, tvSize } from '../cover'
 import { NoSourcesCard } from '../music-home'
 import { useAsync } from '../use-async'
 import { CardGrid, MissingNote } from './playlists-page'
+import { useCardFx } from '../card-fx'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
 /** Alla artister A–Ö (samma namn i flera källor är en artist). */
@@ -25,6 +26,7 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
   const search = <FilterSearch platform={platform} testId="music-artists-filter" value={query} onChange={setQuery} placeholder={mt('filterArtists')} />
   const size = tvSize(platform, 44, 44, 64)
   const tv = platform === 'tv'
+  const fx = useCardFx()
   return (
     <SectionPage id="artists" title={mt('navArtists')} platform={platform} actions={platform === 'phone' ? search : undefined}>
       {platform !== 'phone' ? (
@@ -38,7 +40,7 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
         // Skrivbord och TV: runda porträtt i samma täta rutnät som albumen (Jerry 2026-12-15), namnet centrerat under.
         <CardGrid platform={platform} grid="artists">
           {items.map((a, i) => (
-            <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card=""
+            <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : '4px 4px 8px' }}>
               <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
                 <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />

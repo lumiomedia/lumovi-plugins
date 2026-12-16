@@ -26,12 +26,12 @@ export function MusicStyles() {
 :root[data-large-text]:not([data-tv=1]) [data-music-vision] { zoom: var(--lt-text, 1); }
 /*
   KORTENS ANIMERING (Jerry 2026-12-15: "VHS-val, fast mer vinylaktigt"). Valet
-  bor på sidans rot (data-music-card-fx): "vinyl" låter en skiva glida ut ur
+  bärs av varje kort (data-fx, se card-fx.ts): "vinyl" låter en skiva glida ut ur
   omslaget och snurra vid hover/fokus; "off" stänger också appens blänk.
   Skivan flyttas med transform (kompositorn) och finns inte alls i de andra lägena.
 */
 [data-music-vinyl] { display: none; }
-[data-music-card-fx="vinyl"] [data-music-vinyl] {
+[data-music-card][data-fx="vinyl"] [data-music-vinyl] {
   display: block; position: absolute; top: 3%; bottom: 3%; left: 3%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; z-index: 0;
   background:
     conic-gradient(from 20deg, transparent 0 38deg, rgba(255,255,255,0.13) 55deg, transparent 72deg 198deg, rgba(255,255,255,0.09) 215deg, transparent 232deg),
@@ -40,16 +40,33 @@ export function MusicStyles() {
   box-shadow: 0 6px 18px rgba(0,0,0,0.55);
   transition: transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-[data-music-card-fx="vinyl"] [data-music-card] { position: relative; }
-[data-music-card-fx="vinyl"] [data-music-card-art] { z-index: 1; }
+[data-music-card][data-fx="vinyl"] { position: relative; }
+[data-music-card][data-fx="vinyl"] [data-music-card-art] { z-index: 1; }
 @media (hover: hover) {
-  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card-fx="vinyl"] [data-music-card]:hover { z-index: 2; }
-  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card-fx="vinyl"] [data-music-card]:hover [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="vinyl"]:hover { z-index: 2; }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="vinyl"]:hover [data-music-vinyl] { transform: translateX(40%) rotate(140deg); }
 }
-[data-tv="1"] [data-music-card-fx="vinyl"] [data-music-card]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
-[data-tv="1"] [data-music-card-fx="vinyl"] [data-music-card]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
+[data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
+[data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
 :root[data-reduce-motion='1'] [data-music-vinyl], :root[data-perf='1'] [data-music-vinyl] { display: none !important; }
-[data-music-card-fx="off"] [data-music-card] .poster-card-radius::before { content: none !important; animation: none !important; }
+[data-music-card]:is([data-fx="off"], [data-fx="expand"]) .poster-card-radius::before { content: none !important; animation: none !important; }
+/*
+  EXPANDERA: kortet fälls ut åt höger. Omslaget behåller sin storlek; en
+  glasyta med albumets uppgifter och en Spela-knapp växer fram bredvid.
+  Bredden animeras (kortet ska knuffa grannarna åt sidan, som appens
+  expanderade kort), med en kort fördröjning så raden inte fladdrar när
+  pekaren bara passerar. TV: vid fokus, utan oskärpa (Mi Box).
+*/
+[data-music-expand] { width: 0; opacity: 0; overflow: hidden; flex-shrink: 0; transition: width 340ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 180ms ease; }
+[data-music-expand-shell] { transition: background-color 240ms ease, box-shadow 240ms ease; }
+@media (hover: hover) {
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover [data-music-expand] { width: var(--music-expand-w); opacity: 1; transition-delay: 320ms, 420ms; }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover [data-music-expand-shell] { background-color: rgba(28,30,33,0.55); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 24px 60px rgba(0,0,0,0.5); transition-delay: 320ms; }
+  :root:not([data-tv="1"]):not([data-input="touch"]) [data-music-card][data-fx="expand"]:hover { transform: none; }
+}
+[data-tv="1"] [data-music-card][data-fx="expand"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-expand] { width: var(--music-expand-w); opacity: 1; transition-delay: 200ms, 300ms; }
+[data-tv="1"] [data-music-card][data-fx="expand"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-expand-shell] { background-color: rgba(30,31,36,0.96); box-shadow: 0 0 0 1px rgba(255,255,255,0.14); }
+:root[data-reduce-motion='1'] [data-music-expand], :root[data-perf='1'] [data-music-expand] { transition: none; }
 /* Radkortet lyfter och bilden zoomar vid hover, som appens radkort (hover:-translate-y-1, group-hover:scale-[1.04]). */
 [data-music-card] { transition: transform 300ms ease; }
 [data-music-card] [data-music-card-art] img { transition: transform 500ms ease; }

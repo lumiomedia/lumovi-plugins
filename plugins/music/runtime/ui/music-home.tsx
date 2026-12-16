@@ -9,6 +9,8 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
+import { RowCardFx, useCardFxHere } from './card-fx'
+import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
 import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
@@ -192,7 +194,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             <div data-testid={testId}>
               <Section title={title} phone={phone} tv={platform === 'tv'}>
                 <ScrollRow phone={phone}>
-                  {albums.map((a) => <SquareCard key={`${a.sourceId}:${a.id}`} testId={`${testId}-${a.id}`} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />)}
+                  {albums.map((a) => <SquareCard key={`${a.sourceId}:${a.id}`} testId={`${testId}-${a.id}`} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} info={albumCardInfo(a, () => playAlbumFromCard(a, mt('playbackError')))} />)}
                 </ScrollRow>
               </Section>
             </div>
@@ -218,7 +220,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             <Section title={mt('recentlyAdded')} sub={sources.length > 1 ? mt('fromSources', { sources: active.map((s) => s.label).join(', ') }) : undefined} phone={phone} tv={platform === 'tv'} onShowAll={framed ? () => setMusicSection('albums') : undefined}>
               <ScrollRow phone={phone}>
                 {data.albums.map((a, i) => (
-                  <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} />
+                  <SquareCard key={`${a.sourceId}:${a.id}`} testId={`music-album-${a.id}`} init={i === 0 && recent.length === 0} sourceId={a.sourceId} coverId={a.coverId} title={a.title} sub={[a.artist, a.year].filter(Boolean).join(' · ')} size={coverSize} onPress={() => openAlbum(a)} info={albumCardInfo(a, () => playAlbumFromCard(a, mt('playbackError')))} />
                 ))}
               </ScrollRow>
             </Section>
@@ -243,7 +245,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           }
           return (
             <>
-              {visibleRows(layout).map((id) => <Fragment key={id}>{rows[id]}</Fragment>)}
+              {visibleRows(layout).map((id) => <RowCardFx.Provider key={id} value={layout.fx[id] ?? null}>{rows[id]}</RowCardFx.Provider>)}
             </>
           )
         })()
@@ -376,24 +378,76 @@ export function ScrollRow({ phone, children }: { phone: boolean; children: React
  * samma inställningar som resten av appen (Tema & skala). Texten under bilden
  * följer row-card.tsx: en spärrad versalrad, sedan titeln.
  */
-export function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string }) {
+/** Albumets uppgifter i det utfällda kortet (kortanimeringen "Expandera"). */
+export interface CardInfo { artist?: string; year?: number; genre?: string; songCount?: number; durationSec?: number; onPlay?: () => void }
+
+export function albumCardInfo(a: Album, onPlay?: () => void): CardInfo {
+  return { artist: a.artist, year: a.year, genre: a.genre, songCount: a.songCount, durationSec: a.durationSec, onPlay }
+}
+
+/** Spela ett album från sitt kort: hämta låtarna och starta på första. */
+export function playAlbumFromCard(a: Album, failText: string): void {
+  const src = listSources().find((x) => x.id === a.sourceId)
+  if (!src) { showMusicToast(failText); return }
+  void clientFor(src).album(a.id).then((r) => {
+    if (r.tracks.length === 0) { showMusicToast(failText); return }
+    musicPlayer.play(r.tracks, 0, r.album.title)
+  }, () => showMusicToast(failText))
+}
+
+export function SquareCard({ testId, init = false, sourceId, coverId, title, sub, size, onPress, tag, info }: { testId: string; init?: boolean; sourceId: string; coverId?: string; title: string; sub: string; size: number; onPress(): void; tag?: string; /** Finns det, kan kortet fällas ut med uppgifterna ("Expandera"). */ info?: CardInfo }) {
+  const { mt } = useMusicText()
   // TV: Live TV:s radtext (23) och mindre text (19).
   const tv = useTvMode()
   const small = size <= 160
   // I ett rutnät på skrivbordet fyller kortet sin kolumn; `size` styr då bara bildens upplösning.
   const fluid = useGridFluid()
-  return (
-    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" style={{ width: fluid ? '100%' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
-      <div className="vhs-box">
-        <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
-        <span data-music-vinyl="" aria-hidden="true" />
-        <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
-          <Cover sourceId={sourceId} coverId={coverId} title={title} size={fluid ? Math.max(size, 240) : size} radius={0} style={fluid ? { width: '100%', height: 'auto', aspectRatio: '1' } : undefined} />
-          {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
-        </div>
+  const chosen = useCardFxHere()
+  /*
+    EXPANDERA (Jerry 2026-12-16: "album art är samma storlek, men glasbakgrund
+    fylls ut med info om albumet"). Bara i rader, där kortet har plats att växa
+    åt höger, och bara när kortet har uppgifter; annars gäller blänket.
+  */
+  const expand = chosen === 'expand' && !!info && !fluid && !small
+  const fx = chosen === 'expand' && !expand ? 'glare' : chosen
+  const panelW = tv ? 340 : 250
+  const facts = info ? [info.year, info.genre].filter(Boolean).join(' · ') : ''
+  const length = info ? [info.songCount ? (info.songCount === 1 ? mt('songsOne') : mt('songs', { count: info.songCount })) : '', info.durationSec ? mt('minutes', { count: Math.round(info.durationSec / 60) }) : ''].filter(Boolean).join(' · ') : ''
+  const art = (
+    <div className="vhs-box" style={expand ? { width: size, flexShrink: 0 } : undefined}>
+      <span className="vhs-spine" aria-hidden="true"><span>{title}</span></span>
+      <span data-music-vinyl="" aria-hidden="true" />
+      <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--card-radius, 8px)' }}>
+        <Cover sourceId={sourceId} coverId={coverId} title={title} size={fluid ? Math.max(size, 240) : size} radius={0} style={fluid ? { width: '100%', height: 'auto', aspectRatio: '1' } : undefined} />
+        {tag ? <span style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, fontSize: tv ? 15 : 9, fontWeight: 600, letterSpacing: '0.1em', padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,0.7)', color: TV.text }}>{tag}</span> : null}
       </div>
+    </div>
+  )
+  return (
+    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx}
+      style={{ width: fluid ? '100%' : expand ? 'auto' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', ...(expand ? { ['--music-expand-w' as never]: `${panelW}px` } : null) }}>
+      {expand ? (
+        <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: 'var(--card-radius, 8px)', height: size }}>
+          {art}
+          <div data-music-expand="" aria-hidden="false">
+            <div style={{ width: panelW, height: '100%', boxSizing: 'border-box', padding: tv ? '20px 22px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: tv ? 6 : 4, textAlign: 'left' }}>
+              <div style={{ fontSize: tv ? 23 : 15, fontWeight: 700, lineHeight: 1.25, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{title}</div>
+              {info!.artist ? <div style={{ fontSize: tv ? 19 : 13, color: 'rgba(226,232,240,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{info!.artist}</div> : null}
+              {facts ? <div style={{ fontSize: tv ? 17 : 11, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'rgba(203,213,225,0.6)', marginTop: tv ? 6 : 4 }}>{facts}</div> : null}
+              {length ? <div style={{ fontSize: tv ? 19 : 12.5, color: 'rgba(203,213,225,0.75)' }}>{length}</div> : null}
+              {info!.onPlay ? (
+                <div data-testid={`${testId}-play`} role="button" aria-label={`${mt('play')}: ${title}`}
+                  onClick={(e) => { e.stopPropagation(); info!.onPlay!() }}
+                  style={{ marginTop: 'auto', alignSelf: 'flex-start', minHeight: tv ? 56 : 36, boxSizing: 'border-box', padding: tv ? '0 26px' : '0 16px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tv ? 21 : 13, fontWeight: 600, background: '#fff', color: '#000' }}>
+                  <Icons.Play size={tv ? 18 : 13} />{mt('play')}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : art}
       {/* Samma mall överallt utom på telefonens små kort: spärrad versalrad, sedan titeln. TV: Live TV:s TV-skala (titel 23, mindre text 19). */}
-      <div data-card-caption="" style={{ padding: tv ? '12px 6px 0' : small ? '8px 2px 0' : '10px 10px 0' }}>
+      <div data-card-caption="" style={{ padding: tv ? '12px 6px 0' : small ? '8px 2px 0' : '10px 10px 0', ...(expand ? { width: size, boxSizing: 'border-box' as const } : null) }}>
         {sub ? <div style={{ fontSize: tv ? 19 : small ? 11 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : small ? '0.14em' : '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: tv ? 1.3 : 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
         {/* Titeln radbryts och klipps aldrig (synläget). */}
         <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 23 : small ? 14 : 12.8, fontWeight: 600, lineHeight: tv ? 1.25 : 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>

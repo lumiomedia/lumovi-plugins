@@ -12,7 +12,6 @@ import { MusicStyles } from './music-styles'
 import { MiniPlayer, PHONE_LAYOUT_CSS } from './mini-player'
 import { NowPlaying, setNowPlayingMode } from './now-playing'
 import { useBackdropCover } from './backdrop-store'
-import { useCardFx } from './card-fx'
 import { HomeRowsSettings } from './home-rows-settings'
 import { SettingsLayout, isSettingsSection } from './settings-layout'
 import { CoverBackdrop } from './cover'
@@ -128,7 +127,6 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
   const pageCover = useBackdropCover()
-  const cardFx = useCardFx()
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -198,7 +196,6 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     <div
       ref={rootRef}
       data-music-root=""
-      data-music-card-fx={cardFx}
       data-live-tv-tv-root=""
       data-lt-phone={phone ? '1' : undefined}
       {...(unscaled ? { [UNSCALED_ATTR]: 'page' } : null)}
@@ -237,7 +234,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
             ) : nav.section === 'audio' ? (
               <AudioSection platform={platform} openAlbum={openAlbum} openPlaylist={openPlaylist} openSources={openSources} pushLayer={pushLayer} />
             ) : (
-              <HomeRowsSettings platform={platform} />
+              <HomeRowsSettings platform={platform} pushLayer={pushLayer} />
             )}
           </SettingsLayout>
         ) : (

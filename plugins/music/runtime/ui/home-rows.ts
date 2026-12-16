@@ -3,6 +3,7 @@ import { seededShuffle } from '../library/mixes'
 import { jsonStore } from '../library/store-util'
 import { topAlbums } from '../library/stats'
 import type { MusicStringKey } from '../music-strings'
+import { isCardFx, type CardFx } from './card-fx'
 
 /**
  * STARTSIDANS RADER (Jerry 2026-12-15: "massa olika homerows … och styra vad
@@ -18,17 +19,22 @@ export const HOME_ROW_LABEL: Record<HomeRowId, MusicStringKey> = {
   random: 'homeRowRandom', mostPlayed: 'statsTopAlbums', genres: 'homeRowGenres', decades: 'homeRowDecades', moods: 'findMood',
 }
 
-export interface HomeLayout { order: HomeRowId[]; hidden: HomeRowId[] }
-const DEFAULT: HomeLayout = { order: [...HOME_ROWS], hidden: [] }
+/** Raderna som består av omslagskort och därför kan ha en egen kortanimering. */
+export const CARD_ROWS: readonly HomeRowId[] = ['continue', 'recent', 'playlists', 'random', 'mostPlayed', 'genres', 'decades']
+
+export interface HomeLayout { order: HomeRowId[]; hidden: HomeRowId[]; /** Radens egen kortanimering; saknas raden gäller standardvalet. */ fx: Partial<Record<HomeRowId, CardFx>> }
+const DEFAULT: HomeLayout = { order: [...HOME_ROWS], hidden: [], fx: {} }
 const isRow = (v: unknown): v is HomeRowId => typeof v === 'string' && (HOME_ROWS as readonly string[]).includes(v)
 
 /** Sparad layout, lagad: okända id:n bort, nya rader (en senare version) läggs sist. */
 export function normalizeLayout(raw: unknown): HomeLayout {
-  const r = (raw ?? {}) as { order?: unknown; hidden?: unknown }
+  const r = (raw ?? {}) as { order?: unknown; hidden?: unknown; fx?: unknown }
   const seen = new Set<HomeRowId>()
   const order = (Array.isArray(r.order) ? r.order : []).filter(isRow).filter((id) => (seen.has(id) ? false : (seen.add(id), true)))
   for (const id of HOME_ROWS) if (!seen.has(id)) order.push(id)
-  return { order, hidden: [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter(isRow))] }
+  const fx: Partial<Record<HomeRowId, CardFx>> = {}
+  if (r.fx && typeof r.fx === 'object') for (const [k, v] of Object.entries(r.fx as Record<string, unknown>)) if (isRow(k) && CARD_ROWS.includes(k) && isCardFx(v)) fx[k] = v
+  return { order, hidden: [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter(isRow))], fx }
 }
 
 const store = jsonStore<HomeLayout>('music_home_rows_v1', DEFAULT, (v): v is HomeLayout => !!v && typeof v === 'object' && Array.isArray((v as HomeLayout).order) && Array.isArray((v as HomeLayout).hidden))
@@ -37,7 +43,7 @@ export function useHomeLayout(): HomeLayout { return normalizeLayout(store.use()
 
 export function toggleHomeRow(id: HomeRowId): void {
   const l = getHomeLayout()
-  store.write({ order: l.order, hidden: l.hidden.includes(id) ? l.hidden.filter((h) => h !== id) : [...l.hidden, id] })
+  store.write({ ...l, hidden: l.hidden.includes(id) ? l.hidden.filter((h) => h !== id) : [...l.hidden, id] })
 }
 
 /** Flytta en rad ett steg upp (-1) eller ner (+1); i kanten händer inget. */
@@ -48,10 +54,19 @@ export function moveHomeRow(id: HomeRowId, delta: -1 | 1): void {
   if (from < 0 || to < 0 || to >= l.order.length) return
   const order = [...l.order]
   ;[order[from], order[to]] = [order[to]!, order[from]!]
-  store.write({ order, hidden: l.hidden })
+  store.write({ ...l, order })
 }
 
 export function resetHomeLayout(): void { store.write(DEFAULT) }
+
+/** Radens egen kortanimering; null = tillbaka till standardvalet. */
+export function setHomeRowFx(id: HomeRowId, fx: CardFx | null): void {
+  const l = getHomeLayout()
+  const next = { ...l.fx }
+  if (fx) next[id] = fx
+  else delete next[id]
+  store.write({ ...l, fx: next })
+}
 
 /** De synliga raderna i sin ordning. */
 export function visibleRows(l: HomeLayout): HomeRowId[] { return l.order.filter((id) => !l.hidden.includes(id)) }

@@ -43,7 +43,7 @@ export function GlassMenu({ title, element, actions, onClose, pushLayer }: { tit
       <div ref={ref} role="listbox" aria-label={title} data-testid="music-glass-menu" onClick={(e) => e.stopPropagation()}
         style={{ position: 'fixed', left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', minWidth: 240, maxWidth: 360, boxSizing: 'border-box', padding: 18, borderRadius: 22, overflow: 'hidden',
           border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(28,30,33,0.55)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
-          color: '#fff', fontFamily: TV.font, animation: 'lumio-music-fade 140ms ease-out' }}>
+          color: '#fff', fontFamily: TV.font }}>
         <div style={{ margin: '0 -4px', padding: '0 4px', maxHeight: 'min(360px, 60vh)', overflowY: 'auto' }}>
           {actions.map((a) => {
             const text = typeof a.label === 'string' ? a.label : null

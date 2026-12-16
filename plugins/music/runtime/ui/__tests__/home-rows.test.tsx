@@ -122,17 +122,62 @@ describe("settings: one place for sources, audio and the home page", () => {
     _resetMusicNavForTest()
   })
 
-  it("the card animation choice marks the page root, and vinyl gives every card a record", async () => {
+  it("the card animation choice is carried by each card, and vinyl gives every card a record", async () => {
     const { MusicPage } = await import("../music-page")
     const { setCardFx } = await import("../card-fx")
     saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
     _setClientFactoryForTest(() => fakeClient())
     render(<MusicPage pageId="music" onNavigate={() => {}} onOpenDetails={() => {}} />)
-    const root = document.querySelector<HTMLElement>("[data-music-root]")!
-    expect(root.getAttribute("data-music-card-fx")).toBe("glare")
-    act(() => setCardFx("vinyl"))
-    expect(root.getAttribute("data-music-card-fx")).toBe("vinyl")
     const card = await screen.findByTestId("music-album-a1")
+    expect(card.getAttribute("data-fx")).toBe("glare")
+    act(() => setCardFx("vinyl"))
+    expect(card.getAttribute("data-fx")).toBe("vinyl")
     expect(card.querySelector("[data-music-vinyl]")).toBeTruthy()
+  })
+
+  it("a row can have its own animation; the others keep the standard one", async () => {
+    const { setHomeRowFx } = await import("../home-rows")
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient({ playlists: async () => [{ id: "p1", sourceId: "src-1", title: "List", songCount: 3 }] }))
+    render(<MusicHome platform="desktop" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    const card = await screen.findByTestId("music-album-a1")
+    act(() => setHomeRowFx("recent", "vinyl"))
+    expect(card.getAttribute("data-fx")).toBe("vinyl")
+    expect((await screen.findByTestId("music-playlist-p1")).getAttribute("data-fx")).toBe("glare")
+    act(() => setHomeRowFx("recent", null))
+    expect(card.getAttribute("data-fx")).toBe("glare")
+    expect(getHomeLayout().fx).toEqual({})
+  })
+
+  it("Expand: the cover keeps its size and a glass panel with the album's facts and a Play button folds out", async () => {
+    const { setHomeRowFx } = await import("../home-rows")
+    const { getPlayerSnapshot, _resetPlayerForTest } = await import("../../player/engine")
+    const { useFakeAudio } = await import("./player-fixture")
+    useFakeAudio()
+    saveSource({ id: "src-1", kind: "subsonic", label: "NAS", url: "http://nas.local:4533", user: "u" })
+    _setClientFactoryForTest(() => fakeClient({ newestAlbums: async () => [album("a1", { title: "Kvällsljus", genre: "Jazz", year: 2021, songCount: 9, durationSec: 2400 })] }))
+    setHomeRowFx("recent", "expand")
+    render(<MusicHome platform="desktop" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} />)
+    const card = await screen.findByTestId("music-album-a1")
+    expect(card.getAttribute("data-fx")).toBe("expand")
+    const panel = card.querySelector<HTMLElement>("[data-music-expand]")!
+    expect(panel.textContent).toContain("Lina Holm")
+    expect(panel.textContent).toContain("2021")
+    expect(panel.textContent).toContain("Jazz")
+    expect(panel.textContent).toContain("9 songs")
+    expect(panel.textContent).toContain("40 min")
+    fireEvent.click(screen.getByTestId("music-album-a1-play"))
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe("1"))
+    _resetPlayerForTest()
+  })
+
+  it("each row has an Animation choice in the settings", async () => {
+    render(<HomeRowsSettings platform="desktop" />)
+    fireEvent.click(screen.getByTestId("music-homerow-fx-random"))
+    fireEvent.click(await screen.findByTestId("music-menu-expand"))
+    expect(getHomeLayout().fx).toEqual({ random: "expand" })
+    expect(screen.getByTestId("music-homerow-fx-random").textContent).toContain("Expand")
+    // Rader utan omslagskort (utvalt album, snabbval, mixar, stämningar) har inget val.
+    expect(screen.queryByTestId("music-homerow-fx-quick")).toBeNull()
   })
 })
