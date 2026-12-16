@@ -127,7 +127,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu är en vy med Kö/Text som flikar; ingen egen kö-panel.
   const desktop = platform === 'desktop'
   const pageCover = useBackdropCover()
-  const phoneCoverUrl = phone && pageCover ? coverUrl(pageCover.sourceId, pageCover.coverId, 64) : null
+  const phoneCoverUrl = phone && pageCover ? coverUrl(pageCover.sourceId, pageCover.coverId, 96) : null
   const [npSide, setNpSide] = useState<'queue' | 'lyrics' | 'closed'>('queue')
   const showLyrics = () => { if (desktop) setNpSide('lyrics'); else setNowPlayingMode('split'); if (!npOpen) openNowPlaying() }
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
@@ -234,15 +234,16 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       */}
       {phone && phoneCoverUrl ? (
         <div data-testid="music-phone-backdrop" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', inset: -80, backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.7, filter: 'blur(60px) saturate(130%)' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,5,7,0.35) 0%, rgba(5,5,7,0.62) 45%, rgba(5,5,7,0.9) 100%)' }} />
+          {/* Samma recept som Spelas nu:s bakgrund (NpBackdrop i now-playing.tsx), så sidan och Spelas nu har samma färg (Jerry 2026-12-16: "bakgrundsfärgen kan ju tas från den"). */}
+          <div style={{ position: 'absolute', inset: '-15%', backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.9, filter: 'blur(110px) saturate(1.2)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.78) 100%)' }} />
         </div>
       ) : null}
       {phone ? (
         <div data-music-status-scrim="" aria-hidden="true" style={{ overflow: 'hidden' }}>
           {phoneCoverUrl ? <>
-            <div style={{ position: 'absolute', left: -80, right: -80, top: -80, height: '100vh', backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.7, filter: 'blur(60px) saturate(130%)' }} />
-            <div style={{ position: 'absolute', inset: 0, background: 'rgba(5,5,7,0.35)' }} />
+            <div style={{ position: 'absolute', left: '-15vw', right: '-15vw', top: '-15vh', height: '130vh', backgroundImage: `url("${phoneCoverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.9, filter: 'blur(110px) saturate(1.2)' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.3)' }} />
           </> : null}
         </div>
       ) : null}

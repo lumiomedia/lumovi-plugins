@@ -92,7 +92,9 @@ describe('MusicPage on the phone', () => {
     const backdrop = await screen.findByTestId('music-phone-backdrop')
     const layer = backdrop.firstElementChild as HTMLElement
     expect(layer.style.backgroundImage).toContain('al-playing')
-    expect(layer.style.filter).toContain('blur(60px)')
+    // Samma recept som Spelas nu:s bakgrund.
+    expect(layer.style.filter).toContain('blur(110px)')
+    expect(layer.style.opacity).toBe('0.9')
     expect((document.querySelector('[data-music-status-scrim]')!.firstElementChild as HTMLElement).style.backgroundImage).toContain('al-playing')
   })
 
