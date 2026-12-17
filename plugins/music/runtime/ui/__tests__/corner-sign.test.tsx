@@ -244,4 +244,39 @@ describe('the now-playing sign in the clock corner', () => {
     } finally { window.removeEventListener('focusin', onWin) }
     await flush()
   })
+
+  describe('with a mouse on the desktop (Jerry 2026-12-17: "man måste vara precis under knapparna")', () => {
+    beforeEach(() => { __setTvModeForTests(false) })
+
+    it('the mouse over the sign makes its buttons stops at once, so the hover lands on them', async () => {
+      await start()
+      const sign = screen.getByTestId('music-corner-sign')
+      expect(screen.getByTestId('music-corner-text').hasAttribute('data-f')).toBe(false)
+      fireEvent.pointerEnter(sign)
+      expect(screen.getByTestId('music-corner-text').hasAttribute('data-f')).toBe(true)
+      fireEvent.pointerLeave(sign)
+      expect(screen.getByTestId('music-corner-text').hasAttribute('data-f')).toBe(false)
+    })
+
+    it('a click anywhere on the sign opens the buttons, not just on the song name', async () => {
+      await start()
+      fireEvent.click(screen.getByTestId('music-corner-progress'))
+      await flush()
+      expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
+    })
+
+    it('the buttons stay while the mouse rests on them, and the text is back a few seconds after it leaves', async () => {
+      await start()
+      const sign = screen.getByTestId('music-corner-sign')
+      fireEvent.pointerEnter(sign)
+      fireEvent.click(screen.getByTestId('music-corner-text'))
+      await flush()
+      vi.useFakeTimers()
+      act(() => { vi.advanceTimersByTime(CORNER_SIGN_REST_MS * 3) })
+      expect(screen.queryByTestId('music-corner-toggle')).not.toBeNull()
+      fireEvent.pointerLeave(sign)
+      act(() => { vi.advanceTimersByTime(CORNER_SIGN_REST_MS + 50) })
+      expect(screen.queryByTestId('music-corner-toggle')).toBeNull()
+    })
+  })
 })

@@ -44,7 +44,7 @@ export function cornerSignSizes(tv: boolean): { button: number; icon: number; mi
 
 const SIGN_CSS = [
   '[data-music-corner] [data-f]{outline:none;transition:background .15s}',
-  '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible{background:rgba(255,255,255,0.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 6px 20px rgba(0,0,0,0.35) !important;outline:none !important;border:0 !important}',
+  '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible,:root:not([data-input="touch"]) [data-music-corner] [data-f]:hover{background:rgba(255,255,255,0.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 6px 20px rgba(0,0,0,0.35) !important;outline:none !important;border:0 !important}',
 ].join('')
 
 /**
@@ -147,6 +147,15 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   const textRef = useRef<HTMLDivElement | null>(null)
   const toggleRef = useRef<HTMLDivElement | null>(null)
   const restTimer = useRef(0)
+  /*
+    MUSEN (Jerry 2026-12-16 och 12-17: "man måste vara precis under knapparna").
+    Stoppen bar `data-f` bara medan TANGENTBORDSFOKUS stod i skylten, så musen
+    över knapparna träffade inga stopp: ingen hovring, och appens pekarmotor
+    tog klicken som om de landat bredvid. Nu blir de stopp så fort musen kommer
+    in, knapparna står kvar medan musen vilar på dem, och ett klick var som
+    helst på skylten öppnar knapparna — inte bara på låtnamnet.
+  */
+  const hovering = useRef(false)
   /** Fokus flyttas bara när bytet kom från ett tryck här, aldrig när vilotiden gick ut. */
   const focusNext = useRef<'toggle' | 'text' | null>(null)
 
@@ -156,6 +165,8 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     clearRest()
     restTimer.current = window.setTimeout(() => {
       restTimer.current = 0
+      // Musen vilar på knapparna: de står kvar, och tiden räknas från när den lämnar.
+      if (hovering.current) return
       const root = rootRef.current
       if (root && typeof document !== 'undefined' && root.contains(document.activeElement)) focusNext.current = 'text'
       setControls(false)
@@ -204,9 +215,30 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   // Märket sätts på elementen DIREKT, inte först i nästa rendering: appens
   // fokusmotor lyssnar på samma fokushändelse strax efter oss och ritar bara
   // ringen på ett element som redan bär `data-f`.
+  const markStops = () => rootRef.current?.querySelectorAll('[data-corner-stop]').forEach((el) => el.setAttribute('data-f', ''))
   const onFocus = () => {
-    rootRef.current?.querySelectorAll('[data-corner-stop]').forEach((el) => el.setAttribute('data-f', ''))
+    markStops()
     setInside(true)
+  }
+  const onPointerEnter = () => {
+    hovering.current = true
+    markStops()
+    setInside(true)
+  }
+  const onPointerLeave = () => {
+    hovering.current = false
+    const root = rootRef.current
+    const focused = !!root && typeof document !== 'undefined' && root.contains(document.activeElement)
+    if (!focused) {
+      root?.querySelectorAll('[data-corner-stop]').forEach((el) => el.removeAttribute('data-f'))
+      setInside(false)
+    }
+    if (controls) armRest()
+  }
+  // Ett klick på skyltens luft (marginaler, tidslinjen) öppnar knapparna som ett klick på texten.
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (controls || (e.target as Element).closest?.('[data-corner-stop]')) return
+    openControls()
   }
   /** Stoppets egenskaper, med `data-f` bara medan fokus står i skylten. */
   const stop = <T extends Record<string, unknown>>(props: T): T => {
@@ -217,10 +249,10 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   const button = { width: sz.button, height: sz.button, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return createPortal(
-    <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
+    <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} onClick={onClick} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       data-no-window-drag=""
       // Över fönstrets dragremsa och utanför dragytan: annars tog remsan trycken på knapparnas övre del.
-      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag', ...(push > 0 ? { top: push } : null) }}>
+      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', cursor: 'pointer', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag', ...(push > 0 ? { top: push } : null) }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
