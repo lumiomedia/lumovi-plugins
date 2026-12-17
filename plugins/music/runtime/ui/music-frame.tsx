@@ -7,7 +7,8 @@ import { useMusicText, type MusicStringKey } from '../music-strings'
 import { useCoverTone } from './cover-tone'
 import { useBackdropCover } from './backdrop-store'
 import { coverUrl } from './cover'
-import { getMusicSubDepth, requestMusicQueue, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
+import { usePlayerField } from '../player/engine'
+import { getMusicSubDepth, requestMusicQueue, requestNowPlaying, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
  * MUSIKENS EGEN MENY (Jerry 2026-12-14, alternativ 1): ersätter Live TV:s
@@ -32,7 +33,7 @@ export function musicBack(onNavigate: (t: BrowsePageTarget) => void, onExit: () 
   onNavigate({ pageId: from })
 }
 
-type Key = MusicSection | 'queue' | 'back'
+type Key = MusicSection | 'queue' | 'back' | 'playing'
 type Item = { key: Key; label: MusicStringKey; icon: (size: number) => ReactNode }
 
 const ic = (d: ReactNode) => (size: number) => (
@@ -49,6 +50,7 @@ const ICON: Record<Key, (size: number) => ReactNode> = {
   playlists: ic(<><path d="M4 6h12M4 11h12M4 16h7" /><circle cx="17.5" cy="17" r="2.5" /><path d="M20 17V9" /></>),
   radio: ic(<><circle cx="12" cy="12" r="2" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" /></>),
   queue: ic(<><path d="M4 6h12M4 11h12M4 16h7M17 14v6M14 17h6" /></>),
+  playing: ic(<><path d="M6 18V12M10 18V6M14 18v-9M18 18v-4" /></>),
   downloads: ic(<><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></>),
   audio: ic(<><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></>),
   sources: (s) => <Icons.Gear size={s} />,
@@ -111,6 +113,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   const pick = (key: Key) => {
     if (key === 'back') back()
     else if (key === 'queue') requestMusicQueue()
+    else if (key === 'playing') requestNowPlaying()
     else setMusicSection(key)
   }
 
@@ -166,6 +169,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     föll hela appen med React-fel 310, "The client could not start" (Jerry på
     en S21, 2026-12-16).
   */
+  const hasTrack = usePlayerField((p) => p.queue.current !== null)
+  const showPlaying = isTv && hasTrack
   if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
   const tint = tone
     ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
@@ -193,11 +198,13 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       <div aria-hidden="true" style={{ ...layer, backgroundImage: tint, transition: 'opacity 600ms ease' }} />
       <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 8), overflowY: 'auto',
         padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
-        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('back')} />
-        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps(it.key)} />)}
+        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('back', showPlaying)} />
+        {/* TV: genvägen till spelaren medan något spelar (Jerry 2026-12-17: "nån genväg behövs") — bottenlisten nås annars bara genom att rulla till slutet. */}
+        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('playing', true)} /> : null}
+        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps(it.key, showPlaying)} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}
-        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('sources')} />
+        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('sources', showPlaying)} />
       </div>
     </nav>
   )
@@ -218,8 +225,8 @@ const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
  * post pekar därför ut sina grannar; första postens ▴ och sista postens ▾
  * stannar kvar på posten själv.
  */
-export function railSteps(key: Key): { up: string; down: string } {
-  const order: Key[] = ['back', ...ITEMS.map((it) => it.key), 'sources']
+export function railSteps(key: Key, playing = false): { up: string; down: string } {
+  const order: Key[] = ['back', ...(playing ? ['playing' as Key] : []), ...ITEMS.map((it) => it.key), 'sources']
   const i = order.indexOf(key)
   const at = (j: number) => `[data-testid="music-rail-${order[Math.max(0, Math.min(order.length - 1, j))]}"]`
   return { up: at(i - 1), down: at(i + 1) }

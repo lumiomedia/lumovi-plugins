@@ -181,4 +181,12 @@ describe('music tab bar (phone)', () => {
     const before = railSteps('sources').up
     expect(before).not.toBe('[data-testid="music-rail-sources"]')
   })
+
+  it('on TV, while something plays, the rail has a Playing item right under Back that opens the player (Jerry 2026-12-17: "nån genväg behövs")', () => {
+    expect(railSteps('back', true).down).toBe('[data-testid="music-rail-playing"]')
+    expect(railSteps('playing', true)).toEqual({ up: '[data-testid="music-rail-back"]', down: '[data-testid="music-rail-home"]' })
+    expect(railSteps('home', true).up).toBe('[data-testid="music-rail-playing"]')
+    // Utan låt finns posten inte, och grannarna hoppar inte dit.
+    expect(railSteps('back').down).toBe('[data-testid="music-rail-home"]')
+  })
 })
