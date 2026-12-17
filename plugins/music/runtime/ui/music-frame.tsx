@@ -114,7 +114,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   const pick = (key: Key) => {
     if (key === 'back') back()
     else if (key === 'queue') requestMusicQueue()
-    else if (key === 'playing') requestNowPlaying()
+    else if (key === 'playing') requestNowPlaying(true)
     else setMusicSection(key)
   }
 

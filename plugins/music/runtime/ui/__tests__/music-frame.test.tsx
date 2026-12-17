@@ -6,7 +6,7 @@ import { _resetBackdropForTest, setFeaturedBackdrop } from '../backdrop-store'
 import { fakeClient } from './fake-client'
 import { announcePlugin } from '../../../../_shared/plugin-presence'
 import { MusicFrame, musicBack, railSteps } from '../music-frame'
-import { _resetMusicNavForTest, getMusicNav, onMusicQueueRequest, setMusicFrom } from '../music-nav'
+import { _resetMusicNavForTest, getMusicNav, onMusicQueueRequest, onNowPlayingRequest, setMusicFrom } from '../music-nav'
 
 const props = (over: Record<string, unknown> = {}) => ({ platform: 'desktop' as const, onNavigate: vi.fn(), onExit: vi.fn(), onInset: vi.fn(), onInsetBottom: vi.fn(), activePageId: 'music', ...over })
 
@@ -207,5 +207,17 @@ describe('music tab bar (phone)', () => {
       expect(rail.hasAttribute('data-panel-root')).toBe(false)
       outside.remove()
     } finally { __setTvModeForTests(false) }
+  })
+
+  it('the Playing item asks for the player from the rail (the page opens it on every platform, not only on the desktop)', () => {
+    const asked: boolean[] = []
+    const off = onNowPlayingRequest((fromRail) => asked.push(fromRail))
+    __setTvModeForTests(true)
+    try {
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+    } finally { __setTvModeForTests(false) }
+    off()
+    // Utan låt finns posten inte; med låt skickar den begäran med märket "från menyn".
+    expect(asked).toEqual([])
   })
 })

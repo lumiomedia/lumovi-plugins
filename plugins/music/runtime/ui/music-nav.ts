@@ -70,9 +70,10 @@ export function onMusicSubBack(cb: () => void): () => void {
  * coverflow-läget (Jerry 2026-12-15); minispelaren syns först när man lämnar
  * den vyn.
  */
-const nowPlayingListeners = new Set<() => void>()
-export function requestNowPlaying(): void { for (const l of nowPlayingListeners) l() }
-export function onNowPlayingRequest(cb: () => void): () => void {
+const nowPlayingListeners = new Set<(fromRail: boolean) => void>()
+/** `fromRail`: menyns Spelas-post — öppnar på alla plattformar och lägger fokus i spelaren (Jerry 2026-12-17: "händer inget när jag trycker"). */
+export function requestNowPlaying(fromRail = false): void { for (const l of nowPlayingListeners) l(fromRail) }
+export function onNowPlayingRequest(cb: (fromRail: boolean) => void): () => void {
   nowPlayingListeners.add(cb)
   return () => { nowPlayingListeners.delete(cb) }
 }

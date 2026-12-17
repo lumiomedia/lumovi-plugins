@@ -6,6 +6,7 @@ import { musicPlayer, _resetPlayerForTest } from '../../player/engine'
 import { track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
 import { MusicPage } from '../music-page'
+import { requestNowPlaying } from '../music-nav'
 import { fakeClient } from './fake-client'
 
 const props = { pageId: 'music', onNavigate: vi.fn(), onOpenDetails: vi.fn() }
@@ -434,5 +435,20 @@ describe('MusicPage with its own menu', () => {
     window.removeEventListener(BROWSE_BACK_EVENT, backs)
     expect(onNavigate).not.toHaveBeenCalled()
     expect(backs).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the Playing item in the side menu (Jerry 2026-12-17: "händer inget när jag trycker på den")', () => {
+  useFakeAudio()
+  it('on TV it opens Now Playing and puts focus on play/pause; the hero request without it still only opens on the desktop', async () => {
+    __setTvModeForTests(true)
+    musicPlayer.play([track('1'), track('2')], 0)
+    render(<MusicPage {...props} />)
+    await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+    act(() => requestNowPlaying(false))
+    expect(screen.queryByTestId('music-now-playing')).toBeNull()
+    act(() => requestNowPlaying(true))
+    await waitFor(() => expect(screen.getByTestId('music-now-playing')).toBeTruthy())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('music-np-toggle')))
   })
 })

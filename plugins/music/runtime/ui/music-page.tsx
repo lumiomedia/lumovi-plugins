@@ -134,9 +134,15 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Skrivbordet: Spelas nu öppnas i coverflow (panelen stängd), från minispelaren och från en Spela-knapp.
   const showNowPlaying = () => { if (desktop) setNpSide('closed'); if (!npOpen) openNowPlaying() }
   const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
-  const npReq = useRef<() => void>(() => {})
-  npReq.current = () => { if (desktop && getPlayerSnapshot().queue.current) showNowPlaying() }
-  useEffect(() => onNowPlayingRequest(() => npReq.current()), [])
+  const npReq = useRef<(fromRail: boolean) => void>(() => {})
+  npReq.current = (fromRail) => {
+    if (!getPlayerSnapshot().queue.current) return
+    if (!fromRail) { if (desktop) showNowPlaying(); return }
+    // Från menyns Spelas-post: öppna (alla plattformar) och lägg fokus på play/paus, också när spelaren redan står öppen.
+    showNowPlaying()
+    setTimeout(() => document.querySelector<HTMLElement>('[data-testid="music-np-toggle"]')?.focus({ preventScroll: true }), 0)
+  }
+  useEffect(() => onNowPlayingRequest((fromRail) => npReq.current(fromRail)), [])
   // Krysset i coverflow: till albumet som spelas. Står dess sida redan överst stängs bara Spelas nu.
   const toPlayingAlbum = (t: { albumId?: string; sourceId: string; album: string; artist: string }) => {
     closeNowPlaying()
