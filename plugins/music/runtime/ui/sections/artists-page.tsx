@@ -8,7 +8,7 @@ import { TV, station } from '../../../../_shared/tv-kit/tv-ui'
 import { Cover, tvSize } from '../cover'
 import { NoSourcesCard } from '../music-home'
 import { useAsync } from '../use-async'
-import { CardGrid, MissingNote } from './playlists-page'
+import { CardGrid } from './playlists-page'
 import { useCardFx } from '../card-fx'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
@@ -36,7 +36,6 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
           <ColumnsTab platform={platform} grid="artists" testId="music-artists-columns" menu={menu} />
         </FilterRow>
       ) : null}
-      {data.data?.missing.length ? <MissingNote labels={data.data.missing} platform={platform} /> : null}
       {data.loading && items.length === 0 ? <EmptyNote testId="music-artists-loading" text={mt('loading')} platform={platform} /> : null}
       {/* Runda porträtt i rutnät på alla plattformar (Jerry 2026-12-15 skrivbord och TV; telefonen 2026-12-16, två per rad). Namnet centrerat under. */}
         <CardGrid platform={platform} grid="artists">

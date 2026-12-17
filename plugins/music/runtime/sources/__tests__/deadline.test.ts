@@ -52,4 +52,12 @@ describe('settleSources', () => {
     expect(out[0]).toEqual({ ok: false, unsupported: true })
     expect(out[1]).toMatchObject({ ok: false, unsupported: false })
   })
+
+  it('a patient question (a whole list, like all artists) keeps waiting for slow sources after the first answer', async () => {
+    _setSourceDeadlineForTest(400, 30)
+    // Utan tålamod klipps b efter 30 ms; ett tålmodigt anrop bär sin egen frist.
+    const out = await settleSources([src('a'), src('b')], (s) => (s.id === 'a' ? Promise.resolve('x') : wait(90).then(() => 'y')), { deadlineMs: 400, graceMs: 300 })
+    expect(out).toEqual([{ ok: true, value: 'x' }, { ok: true, value: 'y' }])
+    expect(isSourceDown('b')).toBe(false)
+  })
 })

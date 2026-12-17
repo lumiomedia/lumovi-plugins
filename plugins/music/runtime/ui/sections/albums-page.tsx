@@ -7,7 +7,7 @@ import { tvSize } from '../cover'
 import { NoSourcesCard, PillButton, SquareCard } from '../music-home'
 import { checked, useChoiceMenu } from '../v2-parts'
 import { ColumnsTab, FilterRow, FilterSearch, FilterTab } from './filter-row'
-import { CardGrid, MissingNote } from './playlists-page'
+import { CardGrid } from './playlists-page'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 import { usePaged } from './use-paged'
 import { LoadMore } from './load-more'
@@ -154,7 +154,6 @@ export function AlbumsSection({ platform, openAlbum, openSources, pushLayer }: S
         <FilterTab platform={platform} testId="music-albums-sort" label={mt('sortBy')} value={sort === 'title' ? null : mt(SORT_LABEL[sort])} onPress={openSort} />
         <ColumnsTab platform={platform} grid="albums" testId="music-albums-columns" menu={menu} />
       </FilterRow>
-      {list.missing.length ? <MissingNote labels={list.missing} platform={platform} /> : null}
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-albums-loading" text={mt('loading')} platform={platform} /> : null}
       {!list.loading && list.items.length > 0 && shown.length === 0 ? <EmptyNote testId="music-albums-none" text={mt('noResults')} platform={platform} /> : null}
       <CardGrid platform={platform}>

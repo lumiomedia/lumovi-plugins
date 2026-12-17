@@ -18,14 +18,34 @@ import { coverFor, getPlayerSnapshot, musicPlayer, onPlayerChanged } from '../pl
  */
 export const MUSIC_WIDGET_EVENT = 'lumio-music-widget'
 
-export interface WidgetState { active: boolean; title: string; artist: string; playing: boolean; coverUrl: string | null }
+export interface WidgetState { active: boolean; title: string; artist: string; playing: boolean; coverUrl: string | null; /** Låtens läge, 0–1 (minispelarens linje). */ progress: number; /** Appens accentfärg som #rrggbb. */ accent: string | null }
 
-export function widgetStateOf(track: Track | null, playing: boolean, origin: string): WidgetState {
-  if (!track) return { active: false, title: '', artist: '', playing: false, coverUrl: null }
+/** Linjen i widgeten flyttas högst så här ofta medan tiden tickar: varje anrop ritar om widgeten. */
+export const PROGRESS_PUSH_MS = 5000
+
+const NOTHING: WidgetState = { active: false, title: '', artist: '', playing: false, coverUrl: null, progress: 0, accent: null }
+
+/** Appens `--accent-500` ("59 130 246") som #rrggbb; allt annat ger null och widgetens förvalda färg. */
+export function accentHex(triplet: string | null | undefined): string | null {
+  const parts = (triplet ?? '').trim().split(/[\s,]+/).filter(Boolean)
+  if (parts.length !== 3) return null
+  const n = parts.map((x) => (/^\d{1,3}$/.test(x) ? Number(x) : -1))
+  if (n.some((v) => v < 0 || v > 255)) return null
+  return `#${n.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+function appAccent(): string {
+  try { return getComputedStyle(document.documentElement).getPropertyValue('--accent-500') } catch { return '' }
+}
+
+export function widgetStateOf(track: Track | null, playing: boolean, origin: string, more: { positionSec?: number; durationSec?: number; accent?: string } = {}): WidgetState {
+  if (!track) return { ...NOTHING }
   const cover = coverFor(track, 160)
   // Bara appens egen proxy (relativ adress); en källa som ger en adress utifrån får ingen bild i widgeten.
   const coverUrl = cover && cover.startsWith('/api/music/') ? `${origin}${cover}` : null
-  return { active: true, title: track.title, artist: track.artist, playing, coverUrl }
+  const total = more.durationSec || track.durationSec || 0
+  const progress = total > 0 ? Math.round(Math.min(1, Math.max(0, (more.positionSec ?? 0) / total)) * 1000) / 1000 : 0
+  return { active: true, title: track.title, artist: track.artist, playing, coverUrl, progress, accent: accentHex(more.accent) }
 }
 
 type Post = (state: WidgetState) => Promise<unknown>
@@ -37,15 +57,22 @@ export function isAndroidHost(): boolean {
 }
 
 /** Koppla Musik till widgeten. Returnerar avstängaren (pluginet stängs av). */
-export function mountMusicWidget(post: Post = nativePost, enabled: boolean = isAndroidHost()): () => void {
+export function mountMusicWidget(post: Post = nativePost, enabled: boolean = isAndroidHost(), now: () => number = Date.now): () => void {
   if (!enabled || typeof window === 'undefined') return () => {}
   let last = ''
+  let lastProgress = -1
+  let lastAt = 0
   const push = () => {
     const s = getPlayerSnapshot()
-    const state = widgetStateOf(s.queue.current, s.playing, window.location.origin)
-    const signature = JSON.stringify(state)
-    if (signature === last) return
+    const state = widgetStateOf(s.queue.current, s.playing, window.location.origin, { positionSec: s.positionSec, durationSec: s.durationSec, accent: appAccent() })
+    // Låt, artist, spelläge, omslag och färg skickas genast. Tiden tickar hela tiden: linjen flyttas högst var femte sekund.
+    const signature = JSON.stringify({ ...state, progress: 0 })
+    if (signature === last) {
+      if (state.progress === lastProgress || now() - lastAt < PROGRESS_PUSH_MS) return
+    }
     last = signature
+    lastProgress = state.progress
+    lastAt = now()
     // En äldre app utan widgeten svarar med ett fel: då finns ingen widget att rita.
     void post(state).catch(() => {})
   }
@@ -63,6 +90,6 @@ export function mountMusicWidget(post: Post = nativePost, enabled: boolean = isA
     off()
     window.removeEventListener(MUSIC_WIDGET_EVENT, onButton)
     // Pluginet stängs av: widgeten ska inte stå kvar med en låt som inte längre finns.
-    void post({ active: false, title: '', artist: '', playing: false, coverUrl: null }).catch(() => {})
+    void post({ ...NOTHING }).catch(() => {})
   }
 }

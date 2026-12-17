@@ -70,11 +70,13 @@ describe('music sections, step 2', () => {
     expect(gone).toHaveBeenCalledTimes(2)
   })
 
-  it('Albums: a source that cannot list is named', async () => {
+  it('Albums: a source that cannot list is passed over quietly (no "Couldn\'t reach" line)', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient())
     render(<AlbumsSection {...nav()} />)
-    await waitFor(() => expect(screen.getByTestId('music-missing-sources').textContent).toContain('NAS'))
+    await waitFor(() => expect(screen.queryByTestId('music-albums-loading')).toBeNull())
+    expect(screen.queryByTestId('music-missing-sources')).toBeNull()
+    expect(document.body.textContent).not.toContain('reach')
   })
 
   it('Artists: A–Z list; picking one opens the artist', async () => {

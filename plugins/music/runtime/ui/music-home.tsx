@@ -9,7 +9,7 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
-import { RowCardFx, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
+import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
 import { usePlayStats } from '../library/play-stats'
@@ -447,7 +447,7 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
     </div>
   )
   return (
-    <div {...station(onPress, holdable ? () => setHeldCard(heldOn ? null : testId) : undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}), ...(heldOn && holdable ? { 'data-fx-on': '1' } : {}) })} className="group" data-music-card="" data-fx={fx}
+    <div {...station(onPress, holdable ? (el) => { setHeldCard(heldOn ? null : testId); if (!heldOn && fx === 'expand') centerExpandedCard(el) } : undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}), ...(heldOn && holdable ? { 'data-fx-on': '1' } : {}) })} className="group" data-music-card="" data-fx={fx}
       style={{ width: fluid ? '100%' : expand ? 'auto' : size, minWidth: 0, flexShrink: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', ...(expand ? { ['--music-expand-w' as never]: `${panelW}px` } : null) }}>
       {expand ? (
         <div data-music-expand-shell="" style={{ display: 'flex', alignItems: 'stretch', borderRadius: cardRadius, height: size }}>

@@ -6,7 +6,6 @@ import { musicPlayer, getPlayerSnapshot } from '../../player/engine'
 import { TV, station } from '../../../../_shared/tv-kit/tv-ui'
 import { Cover, formatDuration, tvSize, type Platform } from '../cover'
 import { NoSourcesCard, PillButton } from '../music-home'
-import { MissingNote } from './playlists-page'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 import { usePaged } from './use-paged'
 import { LoadMore } from './load-more'
@@ -27,7 +26,6 @@ export function SongsSection({ platform, openSources }: SectionProps) {
   return (
     <SectionPage id="songs" title={mt('navSongs')} platform={platform}
       actions={list.items.length ? <PillButton platform={platform} accent testId="music-songs-shuffle" onPress={shuffleAll}>{mt('shuffleAll')}</PillButton> : undefined}>
-      {list.missing.length ? <MissingNote labels={list.missing} platform={platform} /> : null}
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-songs-loading" text={mt('loading')} platform={platform} /> : null}
       <TrackList tracks={list.items} platform={platform} label={mt('navSongs')} />
       <LoadMore platform={platform} testId="music-songs-more" more={list.more} loading={list.loading} onMore={list.loadMore} />

@@ -1,6 +1,6 @@
 import type { Album, Artist, MusicSource, Track } from '../model'
 import { clientFor, listSources } from '../sources/source-store'
-import { settleSources, withSourceDeadline } from '../sources/deadline'
+import { PATIENT, settleSources, withSourceDeadline, type SettleOptions } from '../sources/deadline'
 import type { MusicClient } from '../sources/subsonic'
 
 /**
@@ -25,8 +25,8 @@ const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensiti
 
 type Outcome<T> = { ok: true; items: T[] } | { ok: false; unsupported: boolean }
 
-async function perSource<T>(sources: MusicSource[], ask: (c: MusicClient, s: MusicSource) => Promise<T[]> | undefined): Promise<{ lists: T[][]; missing: string[]; outcomes: Outcome<T>[] }> {
-  const settled = await settleSources(sources, (s) => ask(clientFor(s), s))
+async function perSource<T>(sources: MusicSource[], ask: (c: MusicClient, s: MusicSource) => Promise<T[]> | undefined, own?: SettleOptions): Promise<{ lists: T[][]; missing: string[]; outcomes: Outcome<T>[] }> {
+  const settled = await settleSources(sources, (s) => ask(clientFor(s), s), own)
   const outcomes = settled.map((o): Outcome<T> => (o.ok ? { ok: true, items: o.value } : { ok: false, unsupported: o.unsupported }))
   return {
     lists: outcomes.map((o) => (o.ok ? o.items : [])),
@@ -58,7 +58,7 @@ export function loadSongs(sources: MusicSource[], cursor: PageCursor = {}): Prom
 }
 
 export async function loadArtists(sources: MusicSource[]): Promise<{ items: ArtistEntry[]; missing: string[] }> {
-  const { lists, missing } = await perSource(sources, (c) => c.artists?.())
+  const { lists, missing } = await perSource(sources, (c) => c.artists?.(), PATIENT)
   const byKey = new Map<string, ArtistEntry>()
   for (const a of lists.flat()) {
     const key = a.name.trim().toLowerCase()

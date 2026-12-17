@@ -43,6 +43,22 @@ function onAnyPress(e: Event): void {
   if (target?.closest?.('[data-fx-on="1"]')) return
   setHeldCard(null)
 }
+/** Så länge växer ett utfällt kort (panelens max-width-övergång, 340 ms i music-styles.tsx). */
+export const EXPAND_SETTLE_MS = 360
+
+/**
+ * ETT UTFÄLLT KORT HAMNAR MITT I VYN (Jerry 2026-12-17: "öppnar utanför vyn
+ * om det ligger på sidan"). Kortet växer åt höger; när det vuxit klart rullas
+ * raden så att kortet står i mitten. Den lodräta rullningen rörs bara om
+ * kortet ligger utanför bild (`block: 'nearest'`).
+ */
+export function centerExpandedCard(el: HTMLElement, stillThere: () => boolean = () => el.isConnected): void {
+  setTimeout(() => {
+    if (!stillThere()) return
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+  }, EXPAND_SETTLE_MS)
+}
+
 export function setHeldCard(id: string | null): void {
   if (held === id) return
   held = id

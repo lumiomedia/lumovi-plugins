@@ -26,8 +26,8 @@ export function isSourceDown(sourceId: string): boolean { return down.has(source
 
 const unreachable = () => new SourceError('unreachable', "Can't reach the music server")
 
-export function withSourceDeadline<T>(work: Promise<T>, sourceId?: string): Promise<T> {
-  const ms = deadlineMs ?? SOURCE_DEADLINE_MS
+export function withSourceDeadline<T>(work: Promise<T>, sourceId?: string, ownMs?: number): Promise<T> {
+  const ms = ownMs ?? deadlineMs ?? SOURCE_DEADLINE_MS
   if (sourceId && down.has(sourceId)) {
     work.then(() => { down.delete(sourceId) }, () => {})
     return Promise.reject(unreachable())
@@ -48,8 +48,18 @@ export type SourceOutcome<T> = { ok: true; value: T } | { ok: false; unsupported
  * "unsupported". När den första har svarat får resten `SOURCE_GRACE_MS` till;
  * de som fortfarande är tysta räknas som onåbara och sidan visar det som kom.
  */
-export function settleSources<T>(sources: MusicSource[], ask: (s: MusicSource) => Promise<T> | undefined): Promise<Array<SourceOutcome<T>>> {
-  const grace = graceMs ?? Math.min(SOURCE_GRACE_MS, deadlineMs ?? SOURCE_GRACE_MS)
+/**
+ * TÅLAMOD FÖR HELA LISTOR. Alla artister är EN fråga per källa över hela
+ * biblioteket, och den tar flera sekunder på ett stort bibliotek. Med den
+ * korta fristen klipptes varje källa så fort en liten källa hunnit svara:
+ * sidan stod tom med "Couldn't reach" för servrar som spelade musik samtidigt
+ * (Jerry 2026-12-17). En sådan fråga bär sin egen gräns och frist.
+ */
+export const PATIENT: SettleOptions = { deadlineMs: 20000, graceMs: 12000 }
+export interface SettleOptions { deadlineMs?: number; graceMs?: number }
+
+export function settleSources<T>(sources: MusicSource[], ask: (s: MusicSource) => Promise<T> | undefined, own: SettleOptions = {}): Promise<Array<SourceOutcome<T>>> {
+  const grace = own.graceMs ?? graceMs ?? Math.min(SOURCE_GRACE_MS, deadlineMs ?? SOURCE_GRACE_MS)
   return new Promise((resolve) => {
     const out: Array<SourceOutcome<T> | undefined> = sources.map(() => undefined)
     let left = sources.length
@@ -78,7 +88,7 @@ export function settleSources<T>(sources: MusicSource[], ask: (s: MusicSource) =
       try { work = ask(s) } catch (error) { works[i] = undefined; put(i, { ok: false, unsupported: false, error }); return }
       works[i] = work
       if (!work) { put(i, { ok: false, unsupported: true }); return }
-      withSourceDeadline(work, s.id).then((value) => put(i, { ok: true, value }), (error: unknown) => put(i, { ok: false, unsupported: false, error }))
+      withSourceDeadline(work, s.id, own.deadlineMs).then((value) => put(i, { ok: true, value }), (error: unknown) => put(i, { ok: false, unsupported: false, error }))
     })
   })
 }

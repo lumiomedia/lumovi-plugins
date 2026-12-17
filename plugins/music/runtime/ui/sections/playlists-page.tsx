@@ -53,7 +53,6 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
           onPress={(el) => menu.open(mt('sortBy'), el, PL_SORTS.map((s) => ({ key: s, label: checked(sortLabel(s), s === sort), run: () => setSort(s) })))} />
         <ColumnsTab platform={platform} grid="playlists" testId="music-playlists-columns" menu={menu} />
       </FilterRow>
-      {remote.data?.missing.length ? <MissingNote labels={remote.data.missing} platform={platform} /> : null}
       {remote.loading && all.length === 0 ? <EmptyNote testId="music-playlists-loading" text={mt('loading')} platform={platform} /> : null}
       {!remote.loading && all.length > 0 && shown.length === 0 ? <EmptyNote testId="music-playlists-none" text={mt('noResults')} platform={platform} /> : null}
       <CardGrid platform={platform} grid="playlists">
@@ -99,8 +98,4 @@ export function CardGrid({ platform, children, grid = 'albums' }: { platform: Pl
   )
 }
 
-/** "Couldn't reach: NAS" — sidan visar resten ändå. */
-export function MissingNote({ labels, platform }: { labels: string[]; platform: Platform }) {
-  const { mt } = useMusicText()
-  return <div data-testid="music-missing-sources" style={{ color: TV.dim, fontSize: tvSize(platform, 13, 14, 19) }}>{mt('couldNotReach', { sources: labels.join(', ') })}</div>
-}
+// Ingen "Couldn't reach"-rad (Jerry 2026-12-17: "vill ej visa can't reach-texterna"): en källa som inte svarar hoppas över tyst och sidan visar resten.

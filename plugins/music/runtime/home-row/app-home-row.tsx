@@ -5,7 +5,7 @@ import type { Album } from '../model'
 import { MUSIC_PAGE_ID } from '../ids'
 import { useMusicText } from '../music-strings'
 import { useSources } from '../sources/source-store'
-import { setHeldCard, useHeldRaw } from '../ui/card-fx'
+import { centerExpandedCard, setHeldCard, useHeldRaw } from '../ui/card-fx'
 import { coverUrl } from '../ui/cover'
 import { playAlbumFromCard, queueAlbumFromCard } from '../ui/music-home'
 import { isFavoriteAlbum, toggleFavoriteAlbum, useFavorites } from '../library/favorites'
@@ -105,8 +105,9 @@ export function MusicAppHomeRow({ onNavigate, layout = 'slider', count = 20, sli
   const hold = (id: string) => ({
     onPointerDown: (e: React.PointerEvent) => {
       if (e.pointerType === 'mouse') return
+      const card = e.currentTarget as HTMLElement
       window.clearTimeout(holdTimer.current)
-      holdTimer.current = window.setTimeout(() => { suppressClick.current = true; setHeldCard(heldId === id ? null : `approw:${id}`) }, HOLD_MS)
+      holdTimer.current = window.setTimeout(() => { suppressClick.current = true; const opening = heldId !== id; setHeldCard(opening ? `approw:${id}` : null); if (opening) centerExpandedCard(card) }, HOLD_MS)
     },
     onPointerUp: () => window.clearTimeout(holdTimer.current),
     onPointerCancel: () => window.clearTimeout(holdTimer.current),
