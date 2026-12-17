@@ -151,6 +151,19 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(document.querySelector('[data-music-mini-corner]')).toBeNull()
     })
 
+    it('on TV the bottom bar tells the focus engine to keep the focused item above it, and the page gets room at the end (Spotify import, Jerry 2026-12-17)', async () => {
+      frame(true)
+      saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+      musicPlayer.play([track('1'), track('2')], 0)
+      await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+      mountInPage()
+      await screen.findByTestId('music-mini')
+      expect(document.documentElement.getAttribute('data-tv-reveal-bottom')).toBe('112')
+      expect(document.querySelector('[data-music-root] [data-music-mini-room]')).not.toBeNull()
+      cleanup()
+      expect(document.documentElement.hasAttribute('data-tv-reveal-bottom')).toBe(false)
+    })
+
     it("in the desktop app's TV mode the bar is pinned to the window bottom beside the rail, with room after the page (Jerry 2026-12-17: står mitt på sidan)", async () => {
       ;(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ = true
       try {

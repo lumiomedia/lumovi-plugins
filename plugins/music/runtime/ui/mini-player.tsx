@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
@@ -178,12 +178,30 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   if (desktopTv && typeof document !== 'undefined') {
     return (
       <>
+        <TvRevealReserve />
         {createPortal(<div data-music-mini-dock="" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0, zIndex: 45 }}>{bar}</div>, document.body)}
         <div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} />
       </>
     )
   }
+  // TV: listen ligger över sidans nederkant — motorn ska rulla fram sista posten ovanför den, och sidan får luft i slutet.
+  if (tv) return <><TvRevealReserve />{bar}<div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /></>
   return bar
+}
+
+/**
+ * MOTORN RULLAR FRAM POSTER OVANFÖR BOTTENLISTEN (Jerry 2026-12-17: "spelaren
+ * täcker Spotify-importen, går inte att scrolla hela vägen"). Medan listen syns
+ * på TV står `data-tv-reveal-bottom` på <html> (värdens lib/tv-reveal.ts läser
+ * det), så det fokuserade elementet aldrig hamnar under listen.
+ */
+function TvRevealReserve() {
+  useEffect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-tv-reveal-bottom', '112')
+    return () => root.removeAttribute('data-tv-reveal-bottom')
+  }, [])
+  return null
 }
 
 const ShuffleIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
