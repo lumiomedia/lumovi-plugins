@@ -47,10 +47,23 @@ export function recentAlbums(max: number): FlowAlbum[] {
 
 /** Raden med albumet som spelas säkert med, och platsen det står på. */
 export function flowList(albums: FlowAlbum[], current: FlowAlbum): { list: FlowAlbum[]; index: number } {
-  const list = unique(albums)
-  const at = list.findIndex((a) => sameFlowAlbum(a, current))
-  if (at >= 0) return { list: list.map((a, i) => (i === at ? current : a)), index: at }
-  return { list: [current, ...list], index: 0 }
+  const base = unique(albums)
+  const at = base.findIndex((a) => sameFlowAlbum(a, current))
+  const list = at >= 0 ? base.map((a, i) => (i === at ? current : a)) : [current, ...base]
+  return centred(list, at >= 0 ? at : 0)
+}
+
+/**
+ * ALBUMET I MITTEN (Jerry 2026-12-17: "öppnar jag ett album i helskärm och
+ * visar coverflow är aktuellt album först — vill ha det i mitten, synliga
+ * album på varje sida"). Raden vrids runt så att albumet står mitt i den;
+ * ordningen runt det är densamma (raden läses som en ring), bara starten flyttas.
+ */
+function centred(list: FlowAlbum[], index: number): { list: FlowAlbum[]; index: number } {
+  if (list.length < 3) return { list, index }
+  const mid = Math.floor(list.length / 2)
+  const shift = (index - mid + list.length) % list.length
+  return { list: [...list.slice(shift), ...list.slice(0, shift)], index: mid }
 }
 
 /**
@@ -61,7 +74,8 @@ export function flowList(albums: FlowAlbum[], current: FlowAlbum): { list: FlowA
  */
 export type TvFlow = "off" | "flat" | "tilt"
 export const TV_FLOWS: TvFlow[] = ["flat", "tilt", "off"]
-const tvStore = jsonStore<TvFlow>("music_np_flow_tv_v1", "flat", (v): v is TvFlow => v === "off" || v === "flat" || v === "tilt")
+// Lutad är standard på TV (Jerry 2026-12-17: "tilt ska vara standard, inte flat").
+const tvStore = jsonStore<TvFlow>("music_np_flow_tv_v1", "tilt", (v): v is TvFlow => v === "off" || v === "flat" || v === "tilt")
 export const getTvFlow = tvStore.read
 export const setTvFlow = tvStore.write
 export const useTvFlow = tvStore.use

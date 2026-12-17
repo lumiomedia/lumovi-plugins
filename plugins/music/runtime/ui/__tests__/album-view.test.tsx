@@ -105,6 +105,16 @@ describe('AlbumView', () => {
     expect(getLocalPlaylist(id)!.title).toBe('Natt')
   })
 
+  it('your own playlist has an "Add songs" search: a hit is added with one press and shows up in the list (Jerry 2026-12-17)', async () => {
+    _setClientFactoryForTest(() => fakeClient({ search: vi.fn(async () => ({ albums: [], tracks: [track('41', { title: 'Into My Arms' })] })) }))
+    const id = createLocalPlaylist('Mine', [track('2')])
+    render(<AlbumView kind="playlist" id={id} sourceId="local" platform="desktop" pushLayer={pushLayer} />)
+    fireEvent.change(await screen.findByTestId('music-playlist-add-search'), { target: { value: 'into' } })
+    fireEvent.click(await screen.findByTestId('music-playlist-add-41', {}, { timeout: 2000 }))
+    expect(getLocalPlaylist(id)!.tracks.map((t) => t.id)).toEqual(['2', '41'])
+    await waitFor(() => expect(screen.getAllByText('Into My Arms').length).toBeGreaterThan(1))
+  })
+
   it('OK on the dots opens the menu without playing the row', async () => {
     _setClientFactoryForTest(() => fakeClient())
     const play = vi.spyOn(musicPlayer, 'play').mockImplementation(() => {})

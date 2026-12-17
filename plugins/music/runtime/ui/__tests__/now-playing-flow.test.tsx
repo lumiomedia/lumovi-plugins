@@ -164,14 +164,14 @@ describe("now playing cover flow (TV)", () => {
     return view
   }
 
-  it("the Cover mode is a flat cover flow by default: one remote station, no 3D, no filters", async () => {
+  it("the Cover mode is a tilted cover flow by default (Jerry 2026-12-17); one remote station, no filters", async () => {
     await openTv()
     const flow = screen.getByTestId("music-flow")
-    expect(flow.getAttribute("data-flow-tv")).toBe("flat")
+    expect(flow.getAttribute("data-flow-tv")).toBe("tilt")
     expect(flow.hasAttribute("data-f")).toBe(true)
     const side = screen.getByTestId("music-flow-side-1")
     expect(side.hasAttribute("data-f")).toBe(false)
-    expect(side.style.transform).not.toContain("rotateY")
+    expect(side.style.transform).toContain("rotateY")
     expect(side.style.filter).toBe("none")
     expect(screen.queryByTestId("music-flow-next")).toBeNull()
     expect(screen.getByTestId("music-flow-title").style.fontSize).toBe("44px")

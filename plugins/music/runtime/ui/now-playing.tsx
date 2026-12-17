@@ -87,7 +87,6 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const transition = usePlayerField((s) => s.transition)
   const sleep = usePlayerField((s) => s.sleep)
   const t = queue.current
-  const tone = useCoverTone(t ? coverUrl(t.sourceId, t.coverId, 64) : null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [mode, setModeState] = useState<NpMode>(storedMode)
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
@@ -98,8 +97,13 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
   const [browsed, setBrowsed] = useState<{ sourceId: string; coverId?: string } | null>(null)
   // Menyn och sidan under följer med (backdrop-store), så glaset i menyn får samma ton.
-  const browsedSource = browsed && side === 'closed' ? browsed.sourceId : undefined
-  const browsedCover = browsed && side === 'closed' ? browsed.coverId : undefined
+  // Utan sidopanel (TV, telefon) räknas den som stängd: där skickades det bläddrade albumet aldrig vidare,
+  // så menyn behöll första albumets färg medan bakgrunden bytte (Jerry 2026-12-17, TV).
+  const noSidePanel = side === undefined || side === 'closed'
+  const browsedSource = browsed && noSidePanel ? browsed.sourceId : undefined
+  const browsedCover = browsed && noSidePanel ? browsed.coverId : undefined
+  // Färgtonen följer albumet man ser: det bläddrade, annars det som spelas.
+  const tone = useCoverTone(browsedSource ? coverUrl(browsedSource, browsedCover, 64) : t ? coverUrl(t.sourceId, t.coverId, 64) : null)
   useEffect(() => { setBrowseBackdrop(browsedSource, browsedCover); return () => setBrowseBackdrop() }, [browsedSource, browsedCover])
   // Stängd panel minns sin flik, så den öppnas där den stod.
   const sideClosed = side === 'closed'

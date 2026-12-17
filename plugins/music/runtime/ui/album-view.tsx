@@ -15,7 +15,7 @@ import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
-import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist, takeFreshPlaylist } from '../playlists/local-playlists'
+import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist, takeFreshPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
@@ -28,6 +28,7 @@ import { setAlbumBackdrop } from './backdrop-store'
 import { useMusicFrameActive } from './music-nav'
 import { playlistPickerActions } from './playlist-menu'
 import { PlaylistAddIcon } from './track-actions'
+import { PlaylistAddSongs } from './playlist-add-songs'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
 
 export interface AlbumViewProps {
@@ -91,6 +92,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const [renaming, setRenaming] = useState<string | null>(() => (local && takeFreshPlaylist(id) ? (getLocalPlaylist(id)?.title ?? '') : null))
   const nameGate = useTvTextGate(platform === 'tv')
   const moreRef = useRef<HTMLDivElement | null>(null)
+  // En egen lista läses om när den ändras (tillagda låtar, nytt namn).
+  const localNow = useLocalPlaylists().find((p) => p.id === id)
   const load = useAsync<Loaded>(async () => {
     if (local) {
       // Lumovis egen spellista: läses ur enheten, låtarna pekar på sina källor.
@@ -114,7 +117,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         : { id, sourceId, title: first.album, songCount: offline.length }
       return { head, tracks: offline }
     }
-  }, [kind, id, sourceId])
+  }, [kind, id, sourceId, local ? localNow : null])
 
   // Menyn ritar samma omslag bakom sig medan albumsidan står öppen.
   const loadedHead = load.data?.head
@@ -369,6 +372,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
           <PillButton platform={platform} testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton>
         </div>
       ) : null}
+      {local ? <PlaylistAddSongs playlistId={id} platform={platform} /> : null}
       {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 14, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
 
       {!phone && playingHere && openLyrics ? (

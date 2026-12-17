@@ -41,6 +41,22 @@ describe("cover flow model", () => {
     expect(sameFlowAlbum(again.list[1]!, current)).toBe(true)
   })
 
+  it("the album you open stands in the middle with albums on both sides, also when it is first in the library (Jerry 2026-12-17)", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g"]
+    const albums = ids.map((id, i) => albumOfTrack(a(String(i), id)))
+    const first = flowList(albums, albums[0]!)
+    expect(first.index).toBe(3)
+    expect(first.list.map((x) => x.id)).toEqual(["e", "f", "g", "a", "b", "c", "d"])
+    const last = flowList(albums, albums[6]!)
+    expect(last.index).toBe(3)
+    expect(last.list[3]!.id).toBe("g")
+    // Ett album som inte finns i raden hamnar också i mitten.
+    const outside = flowList(albums, albumOfTrack(a("99", "zz")))
+    expect(outside.list).toHaveLength(8)
+    expect(outside.list[outside.index]!.id).toBe("zz")
+    expect(outside.index).toBe(4)
+  })
+
   it("the choice of what to browse is remembered, and starts on the library", () => {
     expect(getFlowSource()).toBe("library")
     setFlowSource("queue")

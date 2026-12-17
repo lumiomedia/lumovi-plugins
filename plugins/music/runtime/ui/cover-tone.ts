@@ -8,8 +8,10 @@ import { useEffect, useState } from 'react'
 export function useCoverTone(url: string | null): string | null {
   const [tone, setTone] = useState<string | null>(null)
   useEffect(() => {
-    setTone(null)
-    if (!url || typeof Image === 'undefined' || typeof document === 'undefined') return
+    // Den förra tonen står kvar tills den nya är framräknad: nollad visades accentfärgen
+    // (blå) ett ögonblick vid varje albumbyte i coverflow (Jerry 2026-12-17: "blixtrar till med blått").
+    if (!url) { setTone(null); return }
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return
     let live = true
     const img = new Image()
     img.crossOrigin = 'anonymous'

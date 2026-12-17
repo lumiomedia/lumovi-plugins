@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useTvMode, type BrowsePageTarget, type LibraryFrameProps } from '@/lib/plugin-sdk'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { onTvFocusEdge, useTvMode, type BrowsePageTarget, type LibraryFrameProps } from '@/lib/plugin-sdk'
 import { Icons, TV, belowTitleBar, dp, station } from '../../../_shared/tv-kit/tv-ui'
 import { useNarrowSurface } from '../../../_shared/tv-kit/hooks/useNarrowSurface'
 import { isPluginPresent } from '../../../_shared/plugin-presence'
@@ -8,6 +8,7 @@ import { useCoverTone } from './cover-tone'
 import { useBackdropCover } from './backdrop-store'
 import { coverUrl } from './cover'
 import { usePlayerField } from '../player/engine'
+import { useRailHidden, useRailLabelMode, type RailLabelMode } from './rail-labels'
 import { getMusicSubDepth, requestMusicQueue, requestNowPlaying, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
 
 /**
@@ -121,8 +122,10 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   useEffect(() => { setMusicFrameActive(true); return () => setMusicFrameActive(false) }, [])
 
   // Rälsens bredd (skärmpixlar efter skalning) är värdens inset; telefonen har ingen räls.
+  const hiddenRail = useRailHidden() && platform === 'tv'
   useEffect(() => {
-    if (phone) { onInset(0); return }
+    // Dold meny på TV: sidan får hela bredden.
+    if (phone || hiddenRail) { onInset(0); return }
     const el = rootRef.current
     if (!el) return
     const report = () => onInset(el.getBoundingClientRect().width)
@@ -130,7 +133,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(report) : null
     observer?.observe(el)
     return () => observer?.disconnect()
-  }, [phone, onInset])
+  }, [phone, onInset, hiddenRail])
 
   // Bakåt inifrån rälsen = Tillbaka (samma mönster som Live TV:s ram): capture
   // på window, så värdens fokusmotor inte hinner skicka den till bläddringsbakåt.
@@ -170,21 +173,91 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     en S21, 2026-12-16).
   */
   const hasTrack = usePlayerField((p) => p.queue.current !== null)
+  const labelMode = useRailLabelMode()
+  const overlay = useRailHidden() && isTv
+  const [open, setOpen] = useState(false)
+  const focusPending = useRef(false)
+  const focusCurrent = () => {
+    focusPending.current = false
+    const rail = rootRef.current
+    const target = rail?.querySelector<HTMLElement>('[data-current]') ?? rail?.querySelector<HTMLElement>('[data-f]')
+    target?.focus({ preventScroll: true })
+  }
+  // ◂ vid sidans kant: menyn glider fram och fokus läggs på aktuell post (samma mönster som Live TV:s dolda meny, tv-rail.tsx).
+  useEffect(() => {
+    if (!overlay) return
+    return onTvFocusEdge((dir, meta) => {
+      if (dir !== 'left' || meta?.claimed) return
+      const rail = rootRef.current
+      if (!rail || rail.contains(document.activeElement)) return
+      meta?.claim()
+      focusPending.current = true
+      setOpen(true)
+      if (!rail.hasAttribute('inert')) focusCurrent()
+    })
+  }, [overlay])
+  useLayoutEffect(() => { if (open && focusPending.current) focusCurrent() }, [open])
+  // Glider undan när fokus landar utanför menyn.
+  useEffect(() => {
+    if (!overlay || !open) return
+    const onFocusIn = (e: FocusEvent) => {
+      if (e.target instanceof Node && rootRef.current?.contains(e.target)) return
+      setOpen(false)
+    }
+    document.addEventListener('focusin', onFocusIn, true)
+    return () => document.removeEventListener('focusin', onFocusIn, true)
+  }, [overlay, open])
+  /*
+    EGET FOKUSOMRÅDE MEDAN FOKUS STÅR I MENYN (TV, Jerry 2026-12-17: "kan
+    fortfarande inte gå neråt i rail-menyn … går till play/paus-knappen").
+    Spelas nu är ett eget fokusområde (data-panel-root), och motorn höll sig
+    i det även när fokus stod i menyn: ▾ följde inte menyns grannar utan tog
+    närmaste knapp i spelaren. Som Live TV:s meny (tv-menu-chip.tsx): menyn
+    bär märket medan fokus är i den, och ▸ vid kanten lämnar tillbaka fokus
+    dit man kom ifrån.
+  */
+  const [railFocused, setRailFocused] = useState(false)
+  const returnTo = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!railFocused) return
+    return onTvFocusEdge((dir, meta) => {
+      if (dir !== 'right') return
+      queueMicrotask(() => {
+        if (meta?.claimed) return
+        const back = returnTo.current
+        if (back && back.isConnected) { meta?.claim(); back.focus({ preventScroll: true }) }
+      })
+    })
+  }, [railFocused])
   const showPlaying = isTv && hasTrack
   if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
   const tint = tone
     ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
     : `linear-gradient(180deg, ${rgba(PAGE_RGB, 0.72)} 0%, ${rgba(PAGE_RGB, 0.86)} 100%)`
   const layer: CSSProperties = { position: 'absolute', inset: 0, pointerEvents: 'none' }
-  return (
+  const railNav = (
     <nav
       ref={rootRef}
       data-testid="music-rail"
       data-music-frame=""
       data-music-rail-glass={blur && glassImg ? '1' : undefined}
       data-music-rail-tint={tone ? `rgb(${tone.join(',')})` : undefined}
+      data-music-rail-labels={labelMode}
+      {...(overlay ? { 'data-music-rail-overlay': open ? 'open' : 'closed', ...(open ? {} : { inert: true }) } : {})}
+      {...(isTv && railFocused ? { 'data-panel-root': '' } : {})}
+      onFocusCapture={isTv ? (e) => {
+        const from = e.relatedTarget as HTMLElement | null
+        if (from && !e.currentTarget.contains(from)) returnTo.current = from
+        setRailFocused(true)
+      } : undefined}
+      onBlurCapture={isTv ? (e) => {
+        const to = e.relatedTarget as Node | null
+        if (to && e.currentTarget.contains(to)) return
+        setRailFocused(false)
+      } : undefined}
       style={{
         position: 'relative', overflow: 'hidden', width: dp(width), height: '100%', boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column',
+        ...(overlay ? { position: 'absolute', left: 0, top: 0, bottom: 0, zIndex: 45, transform: open ? 'none' : 'translateX(-100%)', transition: 'transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 220ms ease', boxShadow: open ? '12px 0 40px rgba(0,0,0,0.55)' : 'none' } : null),
         color: TV.text, fontFamily: TV.font, borderRight: `1px solid ${TV.line}`, background: rgba(PAGE_RGB, 1),
         ...(blur ? { backdropFilter: GLASS_BLUR, WebkitBackdropFilter: GLASS_BLUR } : null),
       }}
@@ -198,16 +271,18 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       <div aria-hidden="true" style={{ ...layer, backgroundImage: tint, transition: 'opacity 600ms ease' }} />
       <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 8), overflowY: 'auto',
         padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
-        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('back', showPlaying)} />
+        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('back', showPlaying)} />
         {/* TV: genvägen till spelaren medan något spelar (Jerry 2026-12-17: "nån genväg behövs") — bottenlisten nås annars bara genom att rulla till slutet. */}
-        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('playing', true)} /> : null}
-        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps(it.key, showPlaying)} />)}
+        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={false} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('playing', true)} /> : null}
+        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps(it.key, showPlaying)} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}
-        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('sources', showPlaying)} />
+        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('sources', showPlaying)} />
       </div>
     </nav>
   )
+  // Dold: ingen bredd i flödet, menyn ligger som ett lager vid vänsterkanten.
+  return overlay ? <div data-music-rail-slot="" style={{ width: 0, height: '100%', flexShrink: 0, position: 'relative', zIndex: 45 }}>{railNav}</div> : railNav
 }
 
 // Samma fokus som Live TV-railen (live-tv-library-frame.tsx): en inre
@@ -215,7 +290,9 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
 // TvFocusStyle når den inte.
 const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
-:root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }`
+:root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }
+[data-music-rail-labels="focus"] [data-music-rail-label] { opacity: 0; transition: opacity 140ms ease; }
+[data-music-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"]) [data-music-rail-label] { opacity: 1; }`
 
 /**
  * ▴/▾ I MENYN GÅR TILL POSTEN OVANFÖR/UNDER, aldrig ut i sidan (Jerry
@@ -233,7 +310,7 @@ export function railSteps(key: Key, playing = false): { up: string; down: string
 }
 
 /** En post med Live TV-rälsens mått: ikonen överst, etiketten under. Posterna delar på höjden. */
-function RailItem({ item, active, isTv, narrow, onPick, up, down }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void; up: string; down: string }) {
+function RailItem({ item, active, isTv, narrow, onPick, up, down, labels = 'always' }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void; up: string; down: string; labels?: RailLabelMode }) {
   const { mt } = useMusicText()
   const label = mt(item.label)
   const style: CSSProperties = {
@@ -244,7 +321,7 @@ function RailItem({ item, active, isTv, narrow, onPick, up, down }: { item: Item
   return (
     <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'data-f-up': up, 'data-f-down': down, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
       {item.icon(dp(isTv ? 30 : 24))}
-      {narrow ? null : <span style={{ fontSize: dp(isTv ? (label.length > 11 ? 15 : 18) : label.length > 11 ? 13 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+      {narrow || labels === 'off' ? null : <span data-music-rail-label="" style={{ fontSize: dp(isTv ? (label.length > 11 ? 15 : 18) : label.length > 11 ? 13 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
     </div>
   )
 }

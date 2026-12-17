@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __emitTvFocusEdgeForTests, __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { _resetBackdropForTest, setFeaturedBackdrop } from '../backdrop-store'
 import { fakeClient } from './fake-client'
@@ -188,5 +188,24 @@ describe('music tab bar (phone)', () => {
     expect(railSteps('home', true).up).toBe('[data-testid="music-rail-playing"]')
     // Utan låt finns posten inte, och grannarna hoppar inte dit.
     expect(railSteps('back').down).toBe('[data-testid="music-rail-home"]')
+  })
+
+  it('on TV the rail is its own focus area while focus is in it, so up/down stay in it even with Now Playing open; right goes back where you came from', async () => {
+    __setTvModeForTests(true)
+    try {
+      const outside = document.createElement('button')
+      document.body.appendChild(outside)
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+      const rail = screen.getByTestId('music-rail')
+      expect(rail.hasAttribute('data-panel-root')).toBe(false)
+      act(() => { outside.focus() })
+      act(() => { screen.getByTestId('music-rail-home').focus() })
+      expect(rail.hasAttribute('data-panel-root')).toBe(true)
+      act(() => { __emitTvFocusEdgeForTests('right') })
+      await act(async () => { await Promise.resolve() })
+      expect(document.activeElement).toBe(outside)
+      expect(rail.hasAttribute('data-panel-root')).toBe(false)
+      outside.remove()
+    } finally { __setTvModeForTests(false) }
   })
 })
