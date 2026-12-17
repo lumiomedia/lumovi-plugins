@@ -9,6 +9,7 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
+import { TrackRowTools, useTrackMenu } from './track-actions'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
@@ -543,6 +544,8 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
   const { mt } = useMusicText()
   const tv = useTvMode()
   const desktop = !phone && !tv
+  const platform: Platform = phone ? 'phone' : tv ? 'tv' : 'desktop'
+  const trackMenu = useTrackMenu(platform)
   if (!results) return <div style={{ color: TV.dim }}>{loading ? mt('loading') : null}</div>
   if (results.albums.length === 0 && results.tracks.length === 0) return <div style={{ color: TV.dim, fontSize: phone ? 15 : tv ? 18 : 14 }}>{mt('noResults')}</div>
   return (
@@ -558,15 +561,17 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
         <Section title={mt('tracks')} phone={phone}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {results.tracks.map((t, i) => (
-              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), undefined, { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', borderRadius: desktop ? 10 : 12, cursor: 'pointer' }}>
+              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), (el) => trackMenu.openTrack(t, el), { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', borderRadius: desktop ? 10 : 12, cursor: 'pointer' }}>
                 <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : tv ? 52 : 40} radius={8} />
-                <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: phone ? 15 : tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
                   <div style={{ fontSize: phone ? 13 : tv ? 15 : 12, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
                 </div>
+                <TrackRowTools t={t} platform={platform} testId={`music-search-track-${t.id}`} menu={trackMenu} />
               </div>
             ))}
           </div>
+          {trackMenu.node}
         </Section>
       ) : null}
     </>

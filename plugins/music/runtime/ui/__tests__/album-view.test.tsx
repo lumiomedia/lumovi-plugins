@@ -4,7 +4,7 @@ import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer } from '../../player/engine'
 import { AlbumView } from '../album-view'
-import { createLocalPlaylist, getLocalPlaylist, listLocalPlaylists } from '../../playlists/local-playlists'
+import { createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, markFreshPlaylist } from '../../playlists/local-playlists'
 import { fakeClient, track } from './fake-client'
 
 const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
@@ -91,6 +91,18 @@ describe('AlbumView', () => {
     fireEvent.change(screen.getByTestId('music-playlist-rename-field'), { target: { value: '   ' } })
     fireEvent.click(screen.getByTestId('music-playlist-rename-save'))
     expect(getLocalPlaylist(id)!.title).toBe('Kvällslistan')
+  })
+
+  it('a playlist just made from the Playlists page opens empty with its name field ready', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    const id = createLocalPlaylist('New playlist', [])
+    markFreshPlaylist(id)
+    render(<AlbumView kind="playlist" id={id} sourceId="local" platform="desktop" pushLayer={pushLayer} />)
+    const field = await screen.findByTestId('music-playlist-rename-field') as HTMLInputElement
+    expect(field.value).toBe('New playlist')
+    fireEvent.change(field, { target: { value: 'Natt' } })
+    fireEvent.click(screen.getByTestId('music-playlist-rename-save'))
+    expect(getLocalPlaylist(id)!.title).toBe('Natt')
   })
 
   it('OK on the dots opens the menu without playing the row', async () => {

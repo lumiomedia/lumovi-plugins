@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Track } from '../model'
+import { PlaylistAddIcon, useTrackMenu } from './track-actions'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, type Platform, tvSize } from './cover'
@@ -16,11 +17,13 @@ import { PHONE_BOTTOM_INSET } from './mini-player'
  * inte en egen ram: ramen dubblades av appens fokusram vid hover och kapades
  * av listans kant.
  */
-export function QueuePanel({ platform, onClose, docked = false }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void; /** Skrivbord: en kolumn i Spelas nu (flikarna står ovanför), inte en panel över. */ docked?: boolean }) {
+export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void; /** Skrivbord: en kolumn i Spelas nu (flikarna står ovanför), inte en panel över. */ docked?: boolean }) {
   const { mt } = useMusicText()
   // Bara kön: listan ska inte ritas om vid varje tidsuppdatering (Mi Box).
   const queue = usePlayerField((s) => s.queue)
   const [sel, setSel] = useState<number | null>(null)
+  // Lägg i spellista från kön (Jerry 2026-12-17: "överallt där en låt finns").
+  const trackMenu = useTrackMenu(platform, pushLayer)
   const phone = platform === 'phone'
   const tv = platform === 'tv'
   // Skrivbordets dockade kolumn har flikarna ovanför sig och därför ingen egen rubrik eller Klar-knapp; TV:ns kolumn har dem.
@@ -48,6 +51,13 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
           onClick={(e) => { e.stopPropagation(); playAt(playIndex) }}
           style={{ width: phone ? 40 : 32, height: phone ? 40 : 32, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: TV.s10, color: TV.text }}>
           <Icons.Play size={phone ? 16 : 13} />
+        </div>
+      ) : null}
+      {!tv ? (
+        <div data-testid={`${testId}-playlist`} role="button" aria-label={mt('addToPlaylist')} title={mt('addToPlaylist')}
+          onClick={(e) => { e.stopPropagation(); trackMenu.openPicker([t], t.title, e.currentTarget) }}
+          style={{ width: phone ? 40 : 32, height: phone ? 40 : 32, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'rgba(255,255,255,0.6)' }}>
+          <PlaylistAddIcon size={phone ? 20 : 17} />
         </div>
       ) : null}
     </div>
@@ -104,6 +114,7 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
             {sel === i ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 8px 10px' }}>
                 {act(mt('playNow'), 'music-queue-play', () => playAt(i))}
+                {act(mt('addToPlaylist'), 'music-queue-playlist', () => trackMenu.openPicker([t], t.title, document.activeElement as HTMLElement | null))}
                 {act(mt('moveUp'), 'music-queue-up', () => { if (i > 0) { musicPlayer.dispatch({ type: 'move', index: i, delta: -1 }); setSel(i - 1) } })}
                 {act(mt('moveDown'), 'music-queue-down', () => { if (i < queue.upNext.length - 1) { musicPlayer.dispatch({ type: 'move', index: i, delta: 1 }); setSel(i + 1) } })}
                 {act(mt('remove'), 'music-queue-remove', () => { musicPlayer.dispatch({ type: 'remove', index: i }); setSel(null) })}
@@ -112,6 +123,7 @@ export function QueuePanel({ platform, onClose, docked = false }: { platform: Pl
           </div>
         ))}
       </div>
+      {trackMenu.node}
     </div>
   )
 }

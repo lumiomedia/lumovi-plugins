@@ -6,10 +6,10 @@ import type { Playlist } from '../../model'
 import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
 import { settleSources } from '../../sources/deadline'
-import { asPlaylist, useLocalPlaylists, LOCAL_SOURCE_ID } from '../../playlists/local-playlists'
+import { LOCAL_SOURCE_ID, asPlaylist, createLocalPlaylist, getLocalPlaylist, markFreshPlaylist, useLocalPlaylists } from '../../playlists/local-playlists'
 import { TV } from '../../../../_shared/tv-kit/tv-ui'
 import { tvSize, type Platform } from '../cover'
-import { NoSourcesCard, SquareCard } from '../music-home'
+import { NoSourcesCard, PillButton, SquareCard } from '../music-home'
 import { useAsync } from '../use-async'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
@@ -54,6 +54,14 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
         <FilterTab platform={platform} testId="music-playlists-sort" label={mt('sortBy')} value={sort === 'default' ? null : sortLabel(sort)}
           onPress={(el) => menu.open(mt('sortBy'), el, PL_SORTS.map((s) => ({ key: s, label: checked(sortLabel(s), s === sort), run: () => setSort(s) })))} />
         <ColumnsTab platform={platform} grid="playlists" testId="music-playlists-columns" menu={menu} />
+        {/* NY SPELLISTA (Jerry 2026-12-17: "hur skapar jag en playlist? ser ingen knapp här"). En tom egen lista som öppnas med namnfältet öppet. */}
+        <PillButton platform={platform} testId="music-playlist-new" onPress={() => {
+          const id = createLocalPlaylist(mt('newPlaylistFrom'), [])
+          const made = getLocalPlaylist(id)
+          if (!made) return
+          markFreshPlaylist(id)
+          openPlaylist(asPlaylist(made))
+        }}>{`+ ${mt('newPlaylistFrom')}`}</PillButton>
       </FilterRow>
       {remote.loading && all.length === 0 ? <EmptyNote testId="music-playlists-loading" text={mt('loading')} platform={platform} /> : null}
       {!remote.loading && all.length > 0 && shown.length === 0 ? <EmptyNote testId="music-playlists-none" text={mt('noResults')} platform={platform} /> : null}

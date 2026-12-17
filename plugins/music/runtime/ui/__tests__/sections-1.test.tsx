@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { recordPlay } from '../../library/play-stats'
-import { saveLocalPlaylist } from '../../playlists/local-playlists'
+import { listLocalPlaylists, saveLocalPlaylist, takeFreshPlaylist } from '../../playlists/local-playlists'
 import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { album, fakeClient, playlist, track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
@@ -71,6 +71,22 @@ describe('music sections, step 1', () => {
     expect(screen.getAllByText('Imported').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByTestId('music-playlist-p1'))
     expect(n.openPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
+  })
+
+  it('Playlists: "New playlist" makes an empty list of your own and opens it ready to name (Jerry 2026-12-17: "hur skapar jag en playlist?")', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ playlists: vi.fn(async () => []) }))
+    const n = nav()
+    render(<PlaylistsSection {...n} />)
+    fireEvent.click(await screen.findByTestId('music-playlist-new'))
+    const mine = listLocalPlaylists()
+    expect(mine).toHaveLength(1)
+    expect(mine[0]!.title).toBe('New playlist')
+    expect(mine[0]!.tracks).toEqual([])
+    expect(n.openPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id: mine[0]!.id, sourceId: 'local' }))
+    // Albumsidan som öppnas tar emot den nya listan med namnfältet öppet, en gång.
+    expect(takeFreshPlaylist(mine[0]!.id)).toBe(true)
+    expect(takeFreshPlaylist(mine[0]!.id)).toBe(false)
   })
 
   it('Playlists: no sources shows the empty card', () => {

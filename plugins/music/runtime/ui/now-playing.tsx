@@ -19,6 +19,8 @@ import { showMusicToast } from './toast'
 import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
 import { useTvFlow } from './cover-flow-model'
 import { setBrowseBackdrop } from './backdrop-store'
+import { openPlaylistPicker, playlistPickerActions } from './playlist-menu'
+import { PlaylistAddIcon } from './track-actions'
 import type { FlowAlbum } from './cover-flow-model'
 import type { QueueState } from '../player/queue'
 
@@ -90,6 +92,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const [mode, setModeState] = useState<NpMode>(storedMode)
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
+  const playlistRef = useRef<HTMLSpanElement | null>(null)
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
   const tvFlow = useTvFlow()
   // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
@@ -134,6 +137,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const openMore = (el: HTMLElement | null) => menu.open(t.title, el, [
     { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
     ...(onGoToAlbum && t.albumId ? [{ key: 'album', label: mt('goToAlbum'), run: () => onGoToAlbum(t) }] : []),
+    { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => menu.open(mt('addToPlaylist'), el, playlistPickerActions([t], t.title, mt))) },
     ...(onStartParty ? [{ key: 'party', label: mt('startParty'), run: onStartParty }] : []),
   ])
 
@@ -173,6 +177,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const heartBtn = (size: number) => (
     <RoundButton testId="music-np-heart" label={mt('favorite')} size={size} active={fav} onPress={heart} style={{ color: fav ? TV.acc : TV.text, background: fav ? TV.accMix(22) : TV.s10 }}><HeartIcon on={fav} size={Math.round(size * 0.46)} /></RoundButton>
   )
+  // Synlig "Lägg i spellista" bredvid hjärtat (Jerry 2026-12-17: "man ska inte behöva leta").
+  const playlistBtn = (size: number) => (
+    <span ref={playlistRef} style={{ display: 'inline-flex' }}><RoundButton testId="music-np-playlist" label={mt('addToPlaylist')} size={size} onPress={() => menu.open(mt('addToPlaylist'), playlistRef.current, playlistPickerActions([t], t.title, mt))} style={{ color: TV.text, background: TV.s10 }}><PlaylistAddIcon size={Math.round(size * 0.46)} /></RoundButton></span>
+  )
 
   const backdrop = <NpBackdrop track={browsed && sideClosed ? { ...t, sourceId: browsed.sourceId, coverId: browsed.coverId } : t} platform={platform} tone={tone} />
 
@@ -206,7 +214,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
                 <div style={{ fontSize: 13, color: TV.dim, marginTop: 2 }}>{[t.album, format].filter(Boolean).join(' · ')}</div>
                 {errorNote}
               </div>
-              {heartBtn(44)}
+              {heartBtn(44)}{playlistBtn(44)}
             </div>
             <TimelineWithTimes track={t} platform={platform} />
             {center}
@@ -243,7 +251,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     const backBtn = <RoundButton testId="music-np-close" label={mt('close')} size={40} onPress={onClose} style={{ background: TV.s10 }}><Icons.ChevronLeft size={18} /></RoundButton>
     const tools = (
       <div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 }}>
-        {heartBtn(40)}
+        {heartBtn(40)}{playlistBtn(40)}
         <SleepTool onPress={openSleep} icon={moonIcon} />
         <ToolButton testId="music-np-transition" label={transition === 'none' ? mt('transition') : mt(TRANSITION_LABEL[transition])} active={transition !== 'none'} onPress={openTransition}
           text={transition === 'none' ? undefined : mt(TRANSITION_LABEL[transition])}>{fadeIcon}</ToolButton>
@@ -350,7 +358,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         {tvFlowOn ? (
           <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} tv={{ tilt: tvFlow === 'tilt' }} onOpenAlbum={onOpenAlbum}
             timeline={<TimelineWithTimes track={t} platform={platform} />} center={center}
-            tools={<div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>{heartBtn(56)}{sleepChip}{transitionChip}{lyricsBtn}{queueBtn}</div>} />
+            tools={<div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>{heartBtn(56)}{playlistBtn(56)}{sleepChip}{transitionChip}{lyricsBtn}{queueBtn}</div>} />
         ) : (
           <>
           <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
@@ -381,7 +389,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
                   <div style={{ fontSize: tv ? 21 : 17, color: TV.dim }}>{[t.album, t.year].filter(Boolean).join(' · ')}</div>
                   {errorNote}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
-                    {heartBtn(tv ? 52 : 44)}
+                    {heartBtn(tv ? 52 : 44)}{playlistBtn(tv ? 52 : 44)}
                     {format ? <span data-testid="music-np-format" style={{ fontSize: tv ? 17 : 13, fontWeight: 700, letterSpacing: '0.04em', padding: tv ? '6px 12px' : '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.28)' }}>{format}</span> : null}
                     {plays > 0 ? <span data-testid="music-np-plays" style={{ fontSize: tv ? 19 : 15, color: TV.dim }}>{mt('playedTimes', { count: plays })}</span> : null}
                   </div>

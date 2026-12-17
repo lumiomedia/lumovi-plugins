@@ -75,8 +75,21 @@ export function saveLocalPlaylist(input: { title: string; tracks: Track[]; origi
 
 /** EGEN SPELLISTA (Jerry 2026-12-17): skapas ur låtarna man står på, med deras namn; id:t tillbaka. */
 export function createLocalPlaylist(title: string, tracks: Track[]): string {
-  return saveLocalPlaylist({ title, tracks })
+  if (tracks.length > 0) return saveLocalPlaylist({ title, tracks })
+  // En tom egen lista (knappen "New playlist" på sidan Playlists): låtarna läggs till efteråt.
+  const id = `lp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+  write([{ id, title: title.trim() || 'Playlist', tracks: [], createdAt: Date.now() }, ...listLocalPlaylists()])
+  return id
 }
+
+/*
+  NY LISTA ÖPPNAS MED NAMNFÄLTET ÖPPET. Sidan Playlists märker listan den
+  just skapat; albumsidan som öppnar den tar märket (en gång) och börjar i
+  namnbytet, så man skriver namnet direkt.
+*/
+const fresh = new Set<string>()
+export function markFreshPlaylist(id: string): void { fresh.add(id) }
+export function takeFreshPlaylist(id: string): boolean { return fresh.delete(id) }
 
 /** Lägg låtar sist i en egen spellista; de som redan finns hoppas över. Antalet tillagda tillbaka. */
 export function addToLocalPlaylist(id: string, tracks: Track[]): number {

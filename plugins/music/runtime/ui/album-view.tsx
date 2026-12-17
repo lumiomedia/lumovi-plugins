@@ -15,7 +15,7 @@ import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
-import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist } from '../playlists/local-playlists'
+import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist, takeFreshPlaylist } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
@@ -26,6 +26,8 @@ import { showMusicToast } from './toast'
 import { LyricsCard } from './lyrics-card'
 import { setAlbumBackdrop } from './backdrop-store'
 import { useMusicFrameActive } from './music-nav'
+import { playlistPickerActions } from './playlist-menu'
+import { PlaylistAddIcon } from './track-actions'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
 
 export interface AlbumViewProps {
@@ -86,7 +88,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const local = kind === 'playlist' && sourceId === LOCAL_SOURCE_ID
   const [removing, setRemoving] = useState(false)
   // Namnbyte på en egen spellista (Jerry 2026-12-17): fältet står där knapparna stod, som borttagningens fråga.
-  const [renaming, setRenaming] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(() => (local && takeFreshPlaylist(id) ? (getLocalPlaylist(id)?.title ?? '') : null))
   const nameGate = useTvTextGate(platform === 'tv')
   const moreRef = useRef<HTMLDivElement | null>(null)
   const load = useAsync<Loaded>(async () => {
@@ -164,14 +166,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   */
   // Öppnas efter att den första menyn stängts (menyn stänger sig själv efter valet, i samma tryck).
   const pickPlaylist = (songs: Track[], name: string, element: HTMLElement | null) => { setTimeout(() => showPlaylistMenu(songs, name, element), 0) }
-  const showPlaylistMenu = (songs: Track[], name: string, element: HTMLElement | null) => setMenu({
-    title: mt('addToPlaylist'),
-    element,
-    actions: [
-      { key: 'pl-new', label: mt('newPlaylistFrom'), run: () => { if (createLocalPlaylist(name, songs)) showMusicToast(mt('addedToPlaylist', { name })) } },
-      ...listLocalPlaylists().filter((p) => !(local && p.id === id)).map((p) => ({ key: `pl-${p.id}`, label: p.title, run: () => showMusicToast(mt(addToLocalPlaylist(p.id, songs) > 0 ? 'addedToPlaylist' : 'alreadyInPlaylist', { name: p.title })) })),
-    ],
-  })
+  const showPlaylistMenu = (songs: Track[], name: string, element: HTMLElement | null) => setMenu({ title: mt('addToPlaylist'), element, actions: playlistPickerActions(songs, name, mt, local ? id : undefined) })
   const openMenu = (t: Track, element: HTMLElement | null) => setMenu({
     title: t.title,
     element,
@@ -265,7 +260,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             style={phone
               ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 2px', cursor: 'pointer', borderBottom: `1px solid ${TV.line}` }
               // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
-              : { display: 'grid', gridTemplateColumns: `${tv ? 56 : 36}px ${isAlbum ? '' : `${tv ? 52 : 40}px `}minmax(0, 1fr) ${tv ? 56 : 40}px ${tv ? 92 : 56}px ${tv ? 56 : 40}px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
+              : { display: 'grid', gridTemplateColumns: `${tv ? 56 : 36}px ${isAlbum ? '' : `${tv ? 52 : 40}px `}minmax(0, 1fr) ${tv ? 56 : 40}px ${tv ? 56 : 40}px ${tv ? 92 : 56}px ${tv ? 56 : 40}px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
           >
             <div style={{ width: phone ? 26 : undefined, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 13, 21), flexShrink: 0 }}>
               {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
@@ -280,6 +275,11 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
               style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <HeartIcon on={fav} size={tvSize(platform, 20, 18, 24)} />
             </div>}
+            {/* Synlig "Lägg i spellista" på varje rad (Jerry 2026-12-17: "man ska inte behöva leta"). */}
+            <div {...rowStop((el) => pickPlaylist([t], t.title, el))} data-testid={`music-track-playlist-${i}`} aria-label={mt('addToPlaylist')} title={mt('addToPlaylist')}
+              style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.45)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
+              <PlaylistAddIcon size={tvSize(platform, 20, 18, 24)} />
+            </div>
             <div style={{ fontSize: tvSize(platform, 13, 13, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
             <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
