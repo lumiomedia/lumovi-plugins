@@ -12,7 +12,7 @@ import { useTvText } from './tv-strings'
 import { liveBufferLabelKey, nextLiveBuffer } from '../live-buffer'
 import { isAndroidApp, liveBufferSupported } from './guide-surface'
 import { nextStreamQuality } from '../stream-quality'
-import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings } from './tv-settings-store'
+import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings, nextRailLabelMode } from './tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, Heading, HelpTab, ParentalTab, PlaylistsTab, Row } from './settings-tabs'
 import { hubText } from '../hub-strings'
 import { HubRowsSection } from './hub-rows-settings'
@@ -186,7 +186,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         <Row testId="setting-startView" label={tt('settingStartView')} right={tt(startViewLabelKey(settings.startView))} onOk={() => setTvSettings({ startView: nextStartView(settings.startView) })} />
         <Row testId="setting-startOnLastChannel" label={tt('settingStartLast')} right={<Toggle on={settings.startOnLastChannel} />} onOk={() => setTvSettings({ startOnLastChannel: !settings.startOnLastChannel })} />
         <Row testId="setting-numericZap" label={tt('settingNumericZap')} right={<Toggle on={settings.numericZap} />} onOk={() => setTvSettings({ numericZap: !settings.numericZap })} />
-        <Row testId="setting-railLabels" label={tt('settingRailLabels')} right={<Toggle on={settings.railLabels} />} onOk={() => setTvSettings({ railLabels: !settings.railLabels })} />
+        <Row testId="setting-railLabels" label={tt('settingRailLabels')} right={tt(settings.railLabelMode === 'focus' ? 'railLabelsFocus' : settings.railLabelMode === 'always' ? 'railLabelsAlways' : 'railLabelsOff')} onOk={() => setTvSettings({ railLabelMode: nextRailLabelMode(settings.railLabelMode) })} />
         {/* Bara TV: på skrivbordet (Mac/Windows) är rälsen alltid framme (Jerry 2026-10-31). */}
         {tvMode ? <Row testId="setting-railHidden" label={tt('settingRailHidden')} right={<Toggle on={settings.railHidden} />} onOk={() => setTvSettings({ railHidden: !settings.railHidden })} /> : null}
         {tvMode ? <Row testId="setting-heroFull" label={tt('settingHeroFull')} right={<Toggle on={settings.heroFull} />} onOk={() => setTvSettings({ heroFull: !settings.heroFull })} /> : null}

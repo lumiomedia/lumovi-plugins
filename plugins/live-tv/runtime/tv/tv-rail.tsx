@@ -88,6 +88,8 @@ export interface TvRailProps {
   narrow: boolean
   /** `settings.railLabels && !narrow` */
   labels: boolean
+  /** När etiketterna syns: bara på posten med fokus (standard), alltid, eller aldrig. */
+  labelMode?: 'focus' | 'always' | 'off'
   /** Inspelningar i rälsen (TvSettings.recordingEnabled). */
   showRecordings?: boolean
 }
@@ -111,7 +113,10 @@ export function shellRailActive(view: TvView, redirecting: boolean): RailKey | n
   return redirecting ? 'home' : railKeyForView(view)
 }
 
-export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, showRecordings: recordingsEnabled = false }: TvRailProps) {
+const RAIL_LABEL_FOCUS_CSS = `[data-live-tv-rail-labels="focus"] [data-live-tv-rail-label] { opacity: 0; transition: opacity 140ms ease; }
+[data-live-tv-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"]) [data-live-tv-rail-label] { opacity: 1; }`
+
+export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, labelMode = 'always', showRecordings: recordingsEnabled = false }: TvRailProps) {
   // Plus (supporter.ts): Sport döljs tyst när sportläget är låst; Inspelningar
   // bara om det inte finns några inspelningar kvar att titta på.
   const sportLocked = useFeatureLocked('sportsMode')
@@ -253,6 +258,7 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
       <nav
         ref={navRef}
         data-testid="tv-rail"
+        data-live-tv-rail-labels={railLabels ? labelMode : 'off'}
         aria-label={tt('liveTv')}
         data-bg={railBg}
         {...(overlay ? { 'data-tv-rail-overlay': open ? 'open' : 'closed', ...(open ? {} : { inert: true }) } : {})}
@@ -267,6 +273,8 @@ export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, sho
             Även på TV (Jerry 2026-09-28): fjärrens Bakåt finns, men många
             hittade inte ut ur Live TV utan en synlig väg tillbaka. Samma
             station som övriga radposter, så den nås med pilarna. */}
+        {/* Etiketterna bara på posten med fokus (Jerry 2026-12-17); de tar sin plats ändå, så raden hoppar inte. */}
+        <style>{RAIL_LABEL_FOCUS_CSS}</style>
         {railItem({ key: 'back', label: tt('railBack'), icon: <Icons.ChevronLeft /> })}
         {rail.map((item) => railItem(item))}
         {railItem({ key: 'settings', label: tt('railSettings'), icon: <Icons.Gear /> }, { marginTop: 'auto' })}

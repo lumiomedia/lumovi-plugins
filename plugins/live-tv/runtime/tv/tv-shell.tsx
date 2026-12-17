@@ -1068,6 +1068,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
           isTv={isTv}
           narrow={narrow}
           labels={railLabels}
+          labelMode={settings.railLabelMode}
           showRecordings={settings.recordingEnabled}
           onSelect={(key) => {
             const external = externalRailTarget(key)

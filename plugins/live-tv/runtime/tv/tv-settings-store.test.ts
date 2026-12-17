@@ -20,6 +20,7 @@ describe('tv-settings-store', () => {
       timelineZoom: 'day',
       nowNextDetails: true,
       railLabels: true,
+      railLabelMode: 'focus',
       startView: 'home',
       streamFallback: true,
       tidyNames: true,

@@ -82,6 +82,13 @@ export interface TvSettings {
    * Av = den gamla smala raden med bara ikoner.
    */
   railLabels: boolean
+  /**
+   * NÄR ETIKETTERNA SYNS (Jerry 2026-12-17: "dölj namnen tills man står på
+   * en"). `focus` = bara på posten med fokus (standard), `always` = alla,
+   * `off` = den smala raden utan etiketter. `railLabels` följer det här valet
+   * (sant för focus och always: raden behåller sin bredd och hoppar inte).
+   */
+  railLabelMode: RailLabelMode
   /** Vyn Live TV öppnar i när den öppnas utan mål (se `start-view.ts`). Hem är standard. */
   startView: LiveTvStartView
   /** Föreslå en annan källa när kanalen hackar (Jerry 2026-10-14). Av = ingen fråga alls. */
@@ -190,6 +197,7 @@ const DEFAULTS: TvSettings = {
   timelineZoom: 'day',
   nowNextDetails: true,
   railLabels: true,
+  railLabelMode: 'focus',
   startView: DEFAULT_START_VIEW,
   streamFallback: true,
   tidyNames: true,
@@ -251,7 +259,8 @@ function sanitize(raw: unknown): TvSettings {
     guideCategory: typeof r.guideCategory === 'string' && r.guideCategory ? r.guideCategory : DEFAULTS.guideCategory,
     timelineZoom,
     nowNextDetails: typeof r.nowNextDetails === 'boolean' ? r.nowNextDetails : DEFAULTS.nowNextDetails,
-    railLabels: typeof r.railLabels === 'boolean' ? r.railLabels : DEFAULTS.railLabels,
+    railLabels: railLabelModeOf(r) !== 'off',
+    railLabelMode: railLabelModeOf(r),
     startView: sanitizeStartView(r.startView),
     streamFallback: typeof r.streamFallback === 'boolean' ? r.streamFallback : DEFAULTS.streamFallback,
     tidyNames: typeof r.tidyNames === 'boolean' ? r.tidyNames : DEFAULTS.tidyNames,
@@ -310,11 +319,25 @@ export function nextRecordEndLate(current: RecordEndLateMin): RecordEndLateMin {
   return RECORD_END_LATE_OPTIONS[(RECORD_END_LATE_OPTIONS.indexOf(current) + 1) % RECORD_END_LATE_OPTIONS.length]
 }
 
+export type RailLabelMode = 'focus' | 'always' | 'off'
+export const RAIL_LABEL_MODES: readonly RailLabelMode[] = ['focus', 'always', 'off']
+/** Sparat val; annars det gamla av/på-valet (av fortsätter vara av), annars standard. */
+function railLabelModeOf(r: Partial<Record<keyof TvSettings, unknown>>): RailLabelMode {
+  if (RAIL_LABEL_MODES.includes(r.railLabelMode as RailLabelMode)) return r.railLabelMode as RailLabelMode
+  return r.railLabels === false ? 'off' : 'focus'
+}
+export function nextRailLabelMode(current: RailLabelMode): RailLabelMode {
+  return RAIL_LABEL_MODES[(RAIL_LABEL_MODES.indexOf(current) + 1) % RAIL_LABEL_MODES.length]!
+}
+
 export function getTvSettings(): TvSettings {
   return sanitize(readPluginJson<unknown>(LIVE_TV_PLUGIN_ID, TV_SETTINGS_KEY, DEFAULTS))
 }
 export function setTvSettings(patch: Partial<TvSettings>): TvSettings {
-  const next = sanitize({ ...getTvSettings(), ...patch })
+  const merged = { ...getTvSettings(), ...patch }
+  // Ett gammalt av/på-val i patchen (äldre anropare) blir ett läge.
+  if (patch.railLabels !== undefined && patch.railLabelMode === undefined) merged.railLabelMode = patch.railLabels ? 'focus' : 'off'
+  const next = sanitize(merged)
   writePluginJson(LIVE_TV_PLUGIN_ID, TV_SETTINGS_KEY, next)
   return next
 }
