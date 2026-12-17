@@ -15,7 +15,7 @@ import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
-import { LOCAL_SOURCE_ID, asPlaylist, getLocalPlaylist, removeLocalPlaylist } from '../playlists/local-playlists'
+import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
@@ -153,6 +153,21 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     if (!albumHead) return
     void toggleFavoriteAlbum(albumHead).then((on) => showMusicToast(mt(on ? 'savedToFavorites' : 'removedFromFavorites')))
   }
+  /*
+    LÄGG I SPELLISTA (Jerry 2026-12-17: "kan ej skapa playlists"). Egna listor
+    och "Ny spellista", som får albumets eller låtens namn — inget tangentbord
+    behövs, så det fungerar lika på TV.
+  */
+  // Öppnas efter att den första menyn stängts (menyn stänger sig själv efter valet, i samma tryck).
+  const pickPlaylist = (songs: Track[], name: string, element: HTMLElement | null) => { setTimeout(() => showPlaylistMenu(songs, name, element), 0) }
+  const showPlaylistMenu = (songs: Track[], name: string, element: HTMLElement | null) => setMenu({
+    title: mt('addToPlaylist'),
+    element,
+    actions: [
+      { key: 'pl-new', label: mt('newPlaylistFrom'), run: () => { if (createLocalPlaylist(name, songs)) showMusicToast(mt('addedToPlaylist', { name })) } },
+      ...listLocalPlaylists().filter((p) => !(local && p.id === id)).map((p) => ({ key: `pl-${p.id}`, label: p.title, run: () => showMusicToast(mt(addToLocalPlaylist(p.id, songs) > 0 ? 'addedToPlaylist' : 'alreadyInPlaylist', { name: p.title })) })),
+    ],
+  })
   const openMenu = (t: Track, element: HTMLElement | null) => setMenu({
     title: t.title,
     element,
@@ -160,6 +175,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
       { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
       { key: 'radio', label: mt('startRadio'), run: () => radioOn(t) },
+      { key: 'playlist', label: mt('addToPlaylist'), run: () => pickPlaylist([t], t.title, element) },
     ],
   })
   const collection: OfflineCollection = { kind, id, sourceId, title: head.title, ...(artist ? { artist } : {}), ...(head.coverId ? { coverId: head.coverId } : {}) }
@@ -171,6 +187,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       actions: [
         { key: 'queue', label: mt('addToQueue'), run: enqueueAll },
         ...(tracks.length > 0 ? [{ key: 'radio', label: mt('startRadio'), run: () => radioOn(tracks[0]!) }] : []),
+        ...(tracks.length > 0 ? [{ key: 'playlist', label: mt('addToPlaylist'), run: () => pickPlaylist(tracks, head.title, moreRef.current) }] : []),
         ...(tracks.length > 0 && state.done >= tracks.length ? [{ key: 'rm-dl', label: mt('removeDownload'), run: () => { void removeCollection(collection) } }] : []),
         ...(local ? [{ key: 'rm-pl', label: mt('removePlaylist'), run: () => setRemoving(true) }] : []),
       ],

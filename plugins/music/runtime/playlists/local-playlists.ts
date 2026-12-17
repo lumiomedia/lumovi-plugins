@@ -73,6 +73,26 @@ export function saveLocalPlaylist(input: { title: string; tracks: Track[]; origi
   return id
 }
 
+/** EGEN SPELLISTA (Jerry 2026-12-17): skapas ur låtarna man står på, med deras namn; id:t tillbaka. */
+export function createLocalPlaylist(title: string, tracks: Track[]): string {
+  return saveLocalPlaylist({ title, tracks })
+}
+
+/** Lägg låtar sist i en egen spellista; de som redan finns hoppas över. Antalet tillagda tillbaka. */
+export function addToLocalPlaylist(id: string, tracks: Track[]): number {
+  const list = listLocalPlaylists()
+  const at = list.findIndex((p) => p.id === id)
+  if (at < 0) return 0
+  const p = list[at]!
+  const have = new Set(p.tracks.map((t) => `${t.sourceId}:${t.id}`))
+  const fresh = tracks.filter((t) => { const k = `${t.sourceId}:${t.id}`; if (have.has(k)) return false; have.add(k); return true })
+  if (fresh.length === 0) return 0
+  const next = [...list]
+  next[at] = { ...p, tracks: [...p.tracks, ...fresh.map(ref)].slice(0, MAX_TRACKS) }
+  write(next)
+  return fresh.length
+}
+
 export function getLocalPlaylist(id: string): LocalPlaylist | null {
   return listLocalPlaylists().find((p) => p.id === id) ?? null
 }

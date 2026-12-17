@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer } from '../../player/engine'
 import { AlbumView } from '../album-view'
+import { listLocalPlaylists } from '../../playlists/local-playlists'
 import { fakeClient, track } from './fake-client'
 
 const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
@@ -53,6 +54,25 @@ describe('AlbumView', () => {
     expect(menu.textContent).toContain('Add to queue')
     fireEvent.click(screen.getByText('Add to queue'))
     expect(dispatch).toHaveBeenCalledWith({ type: 'enqueue', track: expect.objectContaining({ id: '2' }) })
+  })
+
+  it('a song or the whole album goes into a new playlist named after it, or into one of your own', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('music-track-dots-1'))
+    fireEvent.click(await screen.findByText('Add to playlist'))
+    fireEvent.click(await screen.findByText('New playlist'))
+    await waitFor(() => expect(listLocalPlaylists()).toHaveLength(1))
+    const mine = listLocalPlaylists()[0]!
+    expect(mine.title).toBe('Song 2')
+    expect(mine.tracks.map((t) => t.id)).toEqual(['2'])
+    // Nästa låt läggs i den egna listan.
+    fireEvent.click(screen.getByTestId('music-track-dots-2'))
+    fireEvent.click(await screen.findByText('Add to playlist'))
+    const pick = await waitFor(() => { const m = screen.getAllByTestId('music-glass-menu').at(-1)!; const row = within(m).getByText('Song 2'); return row })
+    fireEvent.click(pick)
+    await waitFor(() => expect(listLocalPlaylists()[0]!.tracks.map((t) => t.id)).toEqual(['2', '3']))
   })
 
   it('OK on the dots opens the menu without playing the row', async () => {

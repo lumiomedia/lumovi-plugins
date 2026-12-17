@@ -8,13 +8,15 @@ import { getPlayerSnapshot, _resetPlayerForTest } from '../../player/engine'
 import { useFakeAudio } from './player-fixture'
 import { _resetPoolForTest } from '../../library/pool'
 import { toggleFavoriteTrack } from '../../library/favorites'
+import { _browseBackdropForTest, _focusBackdropForTest, _resetBackdropForTest } from '../backdrop-store'
+import { _resetSourceHealthForTest, _setSourceDeadlineForTest } from '../../sources/deadline'
 
 const SRC = { kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u', id: 'src-1' }
 const nav = () => ({ openAlbum: vi.fn(), openPlaylist: vi.fn(), openSources: vi.fn() })
 const pool = Array.from({ length: 40 }, (_, i) => track(String(i + 1), { genre: i % 2 ? 'Ambient' : 'Rock', year: 2010 + (i % 3), albumId: `al${i % 4}`, album: `Rec ${i % 4}` }))
 
 beforeEach(() => { __resetScopedStorage(); _resetPoolForTest() })
-afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest(); _resetBackdropForTest(); _setSourceDeadlineForTest(null); _resetSourceHealthForTest() })
 
 describe('music home v2', () => {
   useFakeAudio()
@@ -65,5 +67,31 @@ describe('music home v2', () => {
     await waitFor(() => expect(screen.getByTestId('music-quick-random')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-quick-random'))
     expect(n.openAlbum).toHaveBeenCalled()
+  })
+
+  it('stepping the hero puts that album in focus for the background; leaving the home lets it go', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))
+    const view = render(<MusicHome platform="desktop" {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-featured')).toBeTruthy())
+    // Bara att stå där färgar inte över musiken …
+    expect(_focusBackdropForTest()).toBeNull()
+    fireEvent.click(screen.getByTestId('music-featured-next'))
+    // … men ett album man bläddrat fram gör det.
+    await waitFor(() => expect(_focusBackdropForTest()).not.toBeNull())
+    view.unmount()
+    expect(_focusBackdropForTest()).toBeNull()
+    expect(_browseBackdropForTest()).toBeNull()
+  })
+
+  it('Shuffle all starts with the sources that answered instead of waiting for one that never does', async () => {
+    _setSourceDeadlineForTest(2000, 40)
+    saveSource(SRC)
+    saveSource({ ...SRC, id: 'src-2', label: 'Away', url: 'http://away.local:4533' })
+    _setClientFactoryForTest((src) => fakeClient({ randomSongs: vi.fn(src.id === 'src-2' ? () => new Promise<typeof pool>(() => {}) : async () => pool) }))
+    render(<MusicHome platform="desktop" {...nav()} />)
+    const quick = await screen.findByTestId('music-quick-shuffle')
+    fireEvent.click(quick)
+    await waitFor(() => expect(getPlayerSnapshot().queue.current).not.toBeNull(), { timeout: 1000 })
   })
 })

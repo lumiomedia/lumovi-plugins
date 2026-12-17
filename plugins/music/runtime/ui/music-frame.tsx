@@ -193,11 +193,11 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       <div aria-hidden="true" style={{ ...layer, backgroundImage: tint, transition: 'opacity 600ms ease' }} />
       <div style={{ position: 'relative', flex: 1, minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: dp(isTv ? 4 : 8), overflowY: 'auto',
         padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
-        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} />
-        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} />)}
+        <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('back')} />
+        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps(it.key)} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}
-        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} />
+        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} {...railSteps('sources')} />
       </div>
     </nav>
   )
@@ -210,8 +210,23 @@ const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }`
 
+/**
+ * ▴/▾ I MENYN GÅR TILL POSTEN OVANFÖR/UNDER, aldrig ut i sidan (Jerry
+ * 2026-12-17: "neråt hoppar ur rail-menyn från Search", "på Radio i railen,
+ * neråt hoppar till Clear igen istället för neråt"). Motorns pilar är
+ * geometriska: en knapp i sidan som låg närmare än nästa post vann. Varje
+ * post pekar därför ut sina grannar; första postens ▴ och sista postens ▾
+ * stannar kvar på posten själv.
+ */
+export function railSteps(key: Key): { up: string; down: string } {
+  const order: Key[] = ['back', ...ITEMS.map((it) => it.key), 'sources']
+  const i = order.indexOf(key)
+  const at = (j: number) => `[data-testid="music-rail-${order[Math.max(0, Math.min(order.length - 1, j))]}"]`
+  return { up: at(i - 1), down: at(i + 1) }
+}
+
 /** En post med Live TV-rälsens mått: ikonen överst, etiketten under. Posterna delar på höjden. */
-function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void }) {
+function RailItem({ item, active, isTv, narrow, onPick, up, down }: { item: Item; active: boolean; isTv: boolean; narrow: boolean; onPick(k: Key): void; up: string; down: string }) {
   const { mt } = useMusicText()
   const label = mt(item.label)
   const style: CSSProperties = {
@@ -220,7 +235,7 @@ function RailItem({ item, active, isTv, narrow, onPick }: { item: Item; active: 
     background: active ? TV.s14 : 'transparent', color: active ? TV.text : 'rgba(243,244,248,0.62)',
   }
   return (
-    <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
+    <div {...station(() => onPick(item.key), undefined, { 'data-testid': `music-rail-${item.key}`, 'data-f-up': up, 'data-f-down': down, 'aria-label': label, title: label, ...(active ? { 'aria-current': 'page', 'data-current': '' } : {}) })} style={style}>
       {item.icon(dp(isTv ? 30 : 24))}
       {narrow ? null : <span style={{ fontSize: dp(isTv ? (label.length > 11 ? 15 : 18) : label.length > 11 ? 13 : 15), fontWeight: 600, lineHeight: 1.1, maxWidth: '100%', padding: `0 ${dp(6)}px`, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
     </div>

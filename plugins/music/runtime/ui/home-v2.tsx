@@ -6,12 +6,14 @@ import type { Album, MusicSource, Track } from '../model'
 import { useMusicText, type MusicStringKey } from '../music-strings'
 import { musicPlayer } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
+import { settleSources } from '../sources/deadline'
 import { listFavoriteTracks, useFavorites } from '../library/favorites'
 import { listPlayStats, usePlayStats } from '../library/play-stats'
 import { MOODS, buildMixes, moodTracks, seededShuffle, yearsIn, type Mix, type MixId, type Mood } from '../library/mixes'
 import { Cover, coverUrl, tvSize, type Platform } from './cover'
 import { useCoverTone } from './cover-tone'
-import { setFeaturedBackdrop } from './backdrop-store'
+import { setFeaturedBackdrop, setFocusBackdrop } from './backdrop-store'
+import { useArrowSteps } from './arrow-keys'
 import { requestNowPlaying } from './music-nav'
 import { useAsync } from './use-async'
 import { checked, useChoiceMenu } from './v2-parts'
@@ -64,6 +66,7 @@ async function albumTracks(a: Album): Promise<Track[]> {
 export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corner }: { albums: Album[]; platform: Platform; openAlbum(a: Album): void; /** Utan ruta och luft: albumet står direkt på sidans bakgrund (skrivbordet, Jerry 2026-12-15). */ bare?: boolean; /** Nedre vänstra hörnet (Festläge). */ corner?: ReactNode }) {
   const { mt } = useMusicText()
   const [index, setIndex] = useState(0)
+  const [stepped, setStepped] = useState(false)
   const a = albums[Math.min(index, albums.length - 1)]
   const tone = useCoverTone(a ? coverUrl(a.sourceId, a.coverId, 64) : null)
   const detail = useAsync(async () => (a ? albumTracks(a) : []), [a?.sourceId, a?.id])
@@ -81,6 +84,10 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   }, [platform, bare, ready])
   // Sidans och menyns bakgrund innan något spelas.
   useEffect(() => { setFeaturedBackdrop(a?.sourceId, a?.coverId) }, [a?.sourceId, a?.coverId])
+  useEffect(() => { if (stepped) setFocusBackdrop(a?.sourceId, a?.coverId) }, [stepped, a?.sourceId, a?.coverId])
+  useEffect(() => () => setFocusBackdrop(), [])
+  // Datorn: vänster/höger bläddrar i heron (arrow-keys.ts). Före den tidiga returen nedan, som alla krokar.
+  useArrowSteps((d) => { setStepped(true); setIndex((i) => (albums.length ? (i + d + albums.length) % albums.length : 0)) }, platform === 'desktop' && albums.length > 1)
   if (!a) return null
   const phone = platform === 'phone'
   const tv = platform === 'tv'
@@ -91,7 +98,8 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   const color = tone ?? 'rgb(var(--accent-500))'
   const play = () => { if (!tracks.length) return; musicPlayer.play(tracks, 0, a.title); if (platform === 'desktop') requestNowPlaying() }
   const enqueue = () => { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }) }
-  const step = (d: number) => setIndex((i) => (i + d + albums.length) % albums.length)
+  // Ett album man själv bläddrat fram färgar sidan även medan musik spelar (backdrop-store).
+  const step = (d: number) => { setStepped(true); setIndex((i) => (i + d + albums.length) % albums.length) }
   const bg = `linear-gradient(90deg, rgba(8,8,10,0.72) 0%, rgba(8,8,10,0.35) 55%, rgba(8,8,10,0.15) 100%), linear-gradient(135deg, ${color} 0%, rgba(20,20,24,1) 120%)`
 
   if (phone) {
@@ -233,8 +241,10 @@ export function QuickPicks({ platform, sources, pool, albums, songTotal, openAlb
   const phone = platform === 'phone'
 
   const shuffleAll = async () => {
-    const per = await Promise.all(sources.map((s) => clientFor(s).randomSongs(100).catch(() => [] as Track[])))
-    const all = shuffledCopy(per.flat())
+    // Jerry 2026-12-17: "inget händer förrän nåt börjar spela ca 30 s in". En källa som inte nås hängde hela
+    // blandningen tills nätverket gav upp; nu spelas det som kommit när de andra fått sin korta frist (settleSources).
+    const per = await settleSources(sources, (s) => clientFor(s).randomSongs(100))
+    const all = shuffledCopy(per.flatMap((o) => (o.ok ? o.value : [])))
     if (all.length) musicPlayer.play(all, 0, mt('shuffleAll'))
   }
   const randomAlbum = () => {

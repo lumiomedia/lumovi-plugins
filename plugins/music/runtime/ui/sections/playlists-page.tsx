@@ -41,6 +41,8 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
   }, [key], { cache: sources.length ? `playlists|${key}` : undefined, keep: (d) => d.lists.length > 0 })
   if (sources.length === 0 && local.length === 0) return <SectionPage id="playlists" title={mt('navPlaylists')} platform={platform}><NoSourcesCard platform={platform} openSources={openSources} /></SectionPage>
   const all: Playlist[] = [...local.map(asPlaylist), ...(remote.data?.lists ?? [])]
+  // Märket SPOTIFY bara på importerade listor; egna listor står utan.
+  const spotifyIds = new Set(local.filter((p) => p.origin === 'spotify').map((p) => p.id))
   const q = query.trim().toLowerCase()
   const shown = sortPlaylists(q ? all.filter((p) => p.title.toLowerCase().includes(q)) : all, sort)
   const sortLabel = (s: PlaylistSort) => mt(s === 'default' ? 'sortDefault' : s === 'title' ? 'sortTitle' : 'sortMostSongs')
@@ -59,7 +61,7 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
         {shown.map((p, i) => (
           <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title}
             sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={tvSize(platform, 150, 200, 220)} onPress={() => openPlaylist(p)}
-            tag={p.sourceId === LOCAL_SOURCE_ID ? 'SPOTIFY' : undefined} />
+            tag={p.sourceId === LOCAL_SOURCE_ID && spotifyIds.has(p.id) ? 'SPOTIFY' : undefined} />
         ))}
       </CardGrid>
       {menu.node}

@@ -5,7 +5,7 @@ import { saveSource, _setClientFactoryForTest } from '../../sources/source-store
 import { _resetBackdropForTest, setFeaturedBackdrop } from '../backdrop-store'
 import { fakeClient } from './fake-client'
 import { announcePlugin } from '../../../../_shared/plugin-presence'
-import { MusicFrame, musicBack } from '../music-frame'
+import { MusicFrame, musicBack, railSteps } from '../music-frame'
 import { _resetMusicNavForTest, getMusicNav, onMusicQueueRequest, setMusicFrom } from '../music-nav'
 
 const props = (over: Record<string, unknown> = {}) => ({ platform: 'desktop' as const, onNavigate: vi.fn(), onExit: vi.fn(), onInset: vi.fn(), onInsetBottom: vi.fn(), activePageId: 'music', ...over })
@@ -171,5 +171,14 @@ describe('music tab bar (phone)', () => {
     render(<MusicFrame {...p} />)
     fireEvent.click(screen.getByTestId('music-tab-back'))
     expect(p.onExit).toHaveBeenCalled()
+  })
+
+  it('up and down in the rail go to the item above and below, never out into the page', () => {
+    expect(railSteps('search')).toEqual({ up: '[data-testid="music-rail-home"]', down: '[data-testid="music-rail-stats"]' })
+    expect(railSteps('back').up).toBe('[data-testid="music-rail-back"]')
+    expect(railSteps('sources').down).toBe('[data-testid="music-rail-sources"]')
+    // Posten före Kugghjulet leder ner till Kugghjulet.
+    const before = railSteps('sources').up
+    expect(before).not.toBe('[data-testid="music-rail-sources"]')
   })
 })

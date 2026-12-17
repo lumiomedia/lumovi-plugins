@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useArrowSteps } from './arrow-keys'
 import { Icons, TV, station } from "../../../_shared/tv-kit/tv-ui"
 import type { Album, Track } from "../model"
 import { useMusicText } from "../music-strings"
@@ -130,6 +131,8 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
   const rootRef = useRef<HTMLDivElement | null>(null)
   const live = useRef({ index, count: list.length, onIndex })
   live.current = { index, count: list.length, onIndex }
+  // Datorn: vänster/höger bläddrar (arrow-keys.ts); coverflow ligger över hemmet och tar då tangenterna från heron.
+  useArrowSteps((d) => { const next = flowIndex(live.current.index + d, live.current.count, live.current.count >= FLOW_WRAP_MIN); if (next !== live.current.index) live.current.onIndex(next) }, !tv && list.length > 1)
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   // TV går inte runt: i ändarna ska fjärrens vänster/höger kunna lämna raden.
   const wrap = !tv && list.length >= FLOW_WRAP_MIN

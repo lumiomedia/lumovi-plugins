@@ -1,3 +1,4 @@
+import { MusicStyles } from '../music-styles'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
@@ -220,5 +221,12 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     __setTvModeForTests(false)
     render(<SourcesSettings platform="phone" pushLayer={pushLayer} />)
     expect(screen.getByTestId('music-sources').style.margin).toBe('')
+  })
+
+  it('the coverflow on TV has no blue frame around the row; the album in the middle glows instead', () => {
+    render(<MusicStyles />)
+    const css = Array.from(document.querySelectorAll('style')).map((el) => el.textContent ?? '').join('\n')
+    expect(css).toMatch(/\[data-testid="music-flow"\]\[data-f\]\[data-fcur="1"\] \{ box-shadow: none !important; outline: none !important; \}/)
+    expect(css).toMatch(/\[data-testid="music-flow-centre"\] \{ box-shadow: 0 0 0 3px/)
   })
 })

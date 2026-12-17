@@ -25,7 +25,8 @@ const LEFT_SELECTOR = '[data-quick-menu] [data-qm-from-corner]'
 /*
   Fokus är en ljus glasplatta utan ram (Jerry: "ta bort border, kanske ha glass
   som bakgrund"). Värdens fokusring är en global regel på `[data-fcur]`, så
-  reglerna här måste vara `!important` för att ersätta den.
+  reglerna här måste vara `!important` för att ersätta den. Ingen skugga,
+  varken runt plattan eller på knapparna (Jerry 2026-12-17).
 */
 /**
  * SAMMA STORLEK SOM KLOCKAN (Jerry 2026-12-14: "ska ju vara exakt samma font
@@ -44,7 +45,7 @@ export function cornerSignSizes(tv: boolean): { button: number; icon: number; mi
 
 const SIGN_CSS = [
   '[data-music-corner] [data-f]{outline:none;transition:background .15s}',
-  '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible,:root:not([data-input="touch"]) [data-music-corner] [data-f]:hover{background:rgba(255,255,255,0.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 6px 20px rgba(0,0,0,0.35) !important;outline:none !important;border:0 !important}',
+  '[data-music-corner] [data-f][data-fcur="1"],[data-music-corner] [data-f]:focus-visible,:root:not([data-input="touch"]) [data-music-corner] [data-f]:hover{background:rgba(255,255,255,0.16) !important;box-shadow:none !important;outline:none !important;border:0 !important}',
 ].join('')
 
 /**

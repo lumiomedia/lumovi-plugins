@@ -54,6 +54,11 @@ export function MusicStyles() {
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) { z-index: 2; }
 [data-tv="1"] [data-music-card][data-fx="vinyl"]:is([data-f]:focus, [data-f][data-fcur="1"]) [data-music-vinyl] { transform: translateX(40%) rotate(140deg); transition-delay: 120ms; }
 :root[data-reduce-motion='1'] [data-music-vinyl], :root[data-perf='1'] [data-music-vinyl] { display: none !important; }
+/* COVERFLOW PÅ TV: ingen blå ram runt hela raden (Jerry 2026-12-17: "vill ej ha blå markering på coverflow, hellre nån form av glow på mittenalbumet").
+   Appens generella ring på [data-f] tas bort här; albumet i mitten får en ljus kant och ett sken. Skenet är litet: raden klipper (overflow) åtta pixlar ovanför och under. */
+[data-tv="1"] [data-testid="music-flow"][data-f]:focus,
+[data-tv="1"] [data-testid="music-flow"][data-f][data-fcur="1"] { box-shadow: none !important; outline: none !important; }
+[data-tv="1"] [data-testid="music-flow"]:is(:focus, [data-fcur="1"]) [data-testid="music-flow-centre"] { box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 0 14px 2px rgba(255,255,255,0.45); transition: box-shadow 180ms ease; }
 [data-music-card]:is([data-fx="off"], [data-fx="expand"]) .poster-card-radius::before { content: none !important; animation: none !important; }
 /*
   EXPANDERA: kortet fälls ut åt höger. Omslaget behåller sin storlek; en
