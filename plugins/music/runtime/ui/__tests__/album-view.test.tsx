@@ -4,7 +4,7 @@ import { __resetScopedStorage } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer } from '../../player/engine'
 import { AlbumView } from '../album-view'
-import { listLocalPlaylists } from '../../playlists/local-playlists'
+import { createLocalPlaylist, getLocalPlaylist, listLocalPlaylists } from '../../playlists/local-playlists'
 import { fakeClient, track } from './fake-client'
 
 const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
@@ -73,6 +73,24 @@ describe('AlbumView', () => {
     const pick = await waitFor(() => { const m = screen.getAllByTestId('music-glass-menu').at(-1)!; const row = within(m).getByText('Song 2'); return row })
     fireEvent.click(pick)
     await waitFor(() => expect(listLocalPlaylists()[0]!.tracks.map((t) => t.id)).toEqual(['2', '3']))
+  })
+
+  it('your own playlist can be renamed (Jerry 2026-12-17: "fixa namnbyte av playlists")', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    const id = createLocalPlaylist('Song 2', [track('2')])
+    render(<AlbumView kind="playlist" id={id} sourceId="local" platform="desktop" pushLayer={pushLayer} />)
+    fireEvent.click(await screen.findByTestId('music-playlist-rename'))
+    const field = screen.getByTestId('music-playlist-rename-field') as HTMLInputElement
+    expect(field.value).toBe('Song 2')
+    fireEvent.change(field, { target: { value: '  Kvällslistan ' } })
+    fireEvent.click(screen.getByTestId('music-playlist-rename-save'))
+    expect(getLocalPlaylist(id)!.title).toBe('Kvällslistan')
+    await waitFor(() => expect(screen.queryByTestId('music-playlist-rename-field')).toBeNull())
+    // Ett tomt namn sparas inte.
+    fireEvent.click(screen.getByTestId('music-playlist-rename'))
+    fireEvent.change(screen.getByTestId('music-playlist-rename-field'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByTestId('music-playlist-rename-save'))
+    expect(getLocalPlaylist(id)!.title).toBe('Kvällslistan')
   })
 
   it('OK on the dots opens the menu without playing the row', async () => {

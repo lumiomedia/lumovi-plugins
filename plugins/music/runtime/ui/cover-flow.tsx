@@ -118,6 +118,8 @@ export interface CoverFlowTv {
   tilt: boolean
   /** OK på raden: spela albumet i mitten (när man bläddrat bort från det som spelas). */
   onActivate?: () => void
+  /** ▴ från raden: dit (Spelas nu-lägets Omslag/Delad/Text, som annars inte gick att nå med fjärren). */
+  up?: string
 }
 
 export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; index: number; onIndex(i: number): void; /** TV: fjärrstyrd rad, se CoverFlowTv. */ tv?: CoverFlowTv }) {
@@ -227,7 +229,7 @@ export function CoverFlow({ list, index, onIndex, tv }: { list: FlowAlbum[]; ind
     }
     const current = list[index]
     return (
-      <div ref={rootRef} data-testid="music-flow" data-f="" tabIndex={0} role="listbox" aria-label={current ? `${mt("flowBrowse")}: ${current.title} – ${current.artist}` : mt("flowBrowse")} data-flow-tv={tv.tilt ? "tilt" : "flat"}
+      <div ref={rootRef} data-testid="music-flow" data-f="" tabIndex={0} role="listbox" aria-label={current ? `${mt("flowBrowse")}: ${current.title} – ${current.artist}` : mt("flowBrowse")} data-flow-tv={tv.tilt ? "tilt" : "flat"} {...(tv.up ? { "data-f-up": tv.up } : {})}
         onKeyDown={onKeyDown} onKeyUp={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation() }}
         style={{ ["--music-cf" as never]: `${tv.size}px`, position: "relative", width: "100%", height: tv.size + 16, borderRadius: 20, flexShrink: 0, overflow: "hidden" }}>
         {slots}

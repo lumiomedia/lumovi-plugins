@@ -69,6 +69,9 @@ export interface NowPlayingProps {
 const NO_LAYER = () => () => {}
 
 /** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
+/** Det valda läget i Spelas nu-raden (Omslag/Delad/Text): coverflows väg uppåt på TV. */
+const NP_MODE_SELECTED = '[data-testid^="music-np-mode-"][aria-checked="true"]'
+
 export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onOpenAlbum, onStartParty, onCloseToAlbum }: NowPlayingProps) {
   const { mt, lang } = useMusicText()
   const fill = usePageFill()
@@ -333,7 +336,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
             <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
               {MODES.map((m) => (
-                <div key={m} {...station(() => setMode(m), undefined, { 'data-testid': `music-np-mode-${m}`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
+                <div key={m} {...station(() => setMode(m), undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': '[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]', 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
                   style={{ minHeight: tv ? 48 : 36, padding: tv ? '6px 20px' : '4px 14px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tv ? 19 : 14, fontWeight: 600,
                     background: mode === m ? 'rgba(255,255,255,0.18)' : 'transparent', color: mode === m ? TV.text : TV.muted }}>
                   {mt(m === 'cover' ? 'modeCover' : m === 'split' ? 'modeSplit' : 'modeLyrics')}
@@ -431,7 +434,7 @@ function FlowStage({ track, queue, format, errorNote, timeline, center, tools, o
   return (
     // Skrivbordet: scenen är radens måttstock (`100cqw` i CF_SIZE), se cover-flow.tsx.
     <div data-music-flow-stage="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: tv ? 20 : 18, ...(tv ? null : { containerType: 'inline-size' as const, width: '100%' }) }}>
-      <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} tv={tv ? { size: 400, tilt: tv.tilt, onActivate: away && a.id ? playBrowsed : undefined } : undefined} />
+      <CoverFlow list={flow.list} index={flow.index} onIndex={flow.go} tv={tv ? { size: 400, tilt: tv.tilt, onActivate: away && a.id ? playBrowsed : undefined, up: NP_MODE_SELECTED } : undefined} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', maxWidth: '100%', marginTop: 8 }}>
         <div data-testid="music-flow-title" style={{ fontSize: tv ? 44 : 28, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{flow.away ? a.title : track.title}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>

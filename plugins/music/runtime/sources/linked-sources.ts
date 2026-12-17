@@ -12,14 +12,18 @@ import type { MusicSource } from '../model'
  * `linkedCredentials` först när en klient byggs, och hamnar aldrig i fel,
  * loggar eller toasts.
  *
- * Användaren kan slå av en kopplad källa för musiken (`LINKED_OFF_KEY`); den
- * står då kvar i inställningslistan men är ingen musikkälla.
+ * EN KOPPLAD KÄLLA ÄR AVSLAGEN FÖR MUSIKEN TILLS ANVÄNDAREN SLÅR PÅ DEN
+ * (`LINKED_ON_KEY`). Den står i inställningslistan så fort man är inloggad,
+ * men blir musikkälla först efter ett aktivt val (Jerry 2026-12-17: "har man
+ * Plex, Emby etc ska det inte default vara en källa på musik"). Förut var de
+ * påslagna från början och kunde slås av (`music_linked_off_v1`, används inte
+ * längre).
  */
 
 export type LinkedKind = 'jellyfin' | 'emby' | 'plex'
 
 export const LINKED_KINDS: readonly LinkedKind[] = ['jellyfin', 'emby', 'plex']
-export const LINKED_OFF_KEY = 'music_linked_off_v1'
+export const LINKED_ON_KEY = 'music_linked_on_v2'
 
 /** Fönsterhändelserna media-pluginen skickar när inloggningen ändras. */
 export const LINKED_CHANGE_EVENTS = [
@@ -92,9 +96,9 @@ function read(kind: LinkedKind): Read | null {
   }
 }
 
-function offList(): LinkedKind[] {
+function onList(): LinkedKind[] {
   try {
-    const v: unknown = JSON.parse(getScopedStorageItem(LINKED_OFF_KEY) ?? '[]')
+    const v: unknown = JSON.parse(getScopedStorageItem(LINKED_ON_KEY) ?? '[]')
     return Array.isArray(v) ? v.filter((k): k is LinkedKind => LINKED_KINDS.includes(k as LinkedKind)) : []
   } catch {
     return []
@@ -103,12 +107,12 @@ function offList(): LinkedKind[] {
 
 /** Alla inloggade media-servrar, också de som är avslagna för musiken. */
 export function listLinkedSources(): LinkedEntry[] {
-  const off = offList()
+  const on = onList()
   const out: LinkedEntry[] = []
   for (const kind of LINKED_KINDS) {
     const r = read(kind)
     if (!r) continue
-    out.push({ source: { id: kind, kind, label: r.label, url: r.url, user: r.user }, enabled: !off.includes(kind) })
+    out.push({ source: { id: kind, kind, label: r.label, url: r.url, user: r.user }, enabled: on.includes(kind) })
   }
   return out
 }
@@ -131,7 +135,7 @@ export function linkedCredentials(kind: LinkedKind): LinkedCredentials | null {
 /** Nyckeln allt som påverkar de kopplade källorna läses ur — för cachning. */
 export function linkedStorageSignature(): string {
   return [
-    LINKED_OFF_KEY, 'jellyfin_settings', 'emby_settings', 'plex_settings', 'plex_auth',
+    LINKED_ON_KEY, 'jellyfin_settings', 'emby_settings', 'plex_settings', 'plex_auth',
   ].map((k) => getScopedStorageItem(k) ?? '').join('\u0001')
 }
 
@@ -141,7 +145,7 @@ export function isLinkedKind(kind: string): kind is LinkedKind {
 
 /** Slå på/av en kopplad källa för musiken. Påverkar inte media-pluginet. */
 export function setLinkedEnabled(kind: LinkedKind, enabled: boolean): void {
-  const off = offList().filter((k) => k !== kind)
-  setScopedStorageItem(LINKED_OFF_KEY, JSON.stringify(enabled ? off : [...off, kind]))
+  const on = onList().filter((k) => k !== kind)
+  setScopedStorageItem(LINKED_ON_KEY, JSON.stringify(enabled ? [...on, kind] : on))
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(LINKED_TOGGLE_EVENT))
 }

@@ -77,16 +77,22 @@ export function useCornerSlot(enabled: boolean): HTMLElement | null {
       wait = window.setTimeout(() => { wait = 0; if (again) { again = false; read() } }, 200)
     })
     observer.observe(document.body, { childList: true, subtree: true })
-    return () => { if (wait) window.clearTimeout(wait); observer.disconnect() }
+    // En sida som döljs eller visas igen med en stil (filmspelaren över appen) ändrar inga barnlistor: läs om varje sekund också.
+    const tick = window.setInterval(read, 1000)
+    return () => { if (wait) window.clearTimeout(wait); window.clearInterval(tick); observer.disconnect() }
   }, [enabled])
   return slot
 }
 
+/** Platsen och alla dess föräldrar synliga: en sida som döljs bakom en film (display: none högre upp) duger inte. */
 function slotUsable(el: HTMLElement): boolean {
   if (!el.isConnected || el.closest('[aria-hidden="true"], [hidden], [inert]')) return false
   if (typeof getComputedStyle !== 'function') return true
-  const cs = getComputedStyle(el)
-  return cs.display !== 'none' && cs.visibility !== 'hidden'
+  if (getComputedStyle(el).visibility === 'hidden') return false
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    if (getComputedStyle(node).display === 'none') return false
+  }
+  return true
 }
 
 /**
@@ -132,19 +138,26 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     ligger under titelraden. Bara i skrivbordsappen (`__LUMIO_DESKTOP_HOST__`),
     aldrig på TV eller telefon.
   */
+  /*
+    Mäts på PLATSEN, inte på skylten: skyltens egen ruta innehåller knuffen,
+    och medan sidan var dold (en film spelade över den) mättes den till noll,
+    så knuffen växte för varje mätning tills skylten låg utanför bild (Jerry
+    2026-12-17: "startade en film, avbröt, nu är det ingenting där"). En dold
+    plats (noll i storlek) mäts inte alls.
+  */
   const [push, setPush] = useState(0)
   useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root || typeof window === 'undefined' || !(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__) return
+    if (typeof window === 'undefined' || !(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__) return
     const read = () => {
-      const top = root.getBoundingClientRect().top - push
-      setPush(Math.max(0, Math.ceil(TITLE_BAR_PX - top)))
+      const r = slot.getBoundingClientRect()
+      if (r.width === 0 && r.height === 0) return
+      const next = Math.max(0, Math.ceil(TITLE_BAR_PX - r.top))
+      setPush((now) => (now === next ? now : next))
     }
     read()
     window.addEventListener('resize', read)
     return () => window.removeEventListener('resize', read)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slot, push])
+  }, [slot])
   const textRef = useRef<HTMLDivElement | null>(null)
   const toggleRef = useRef<HTMLDivElement | null>(null)
   const restTimer = useRef(0)

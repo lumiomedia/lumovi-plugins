@@ -15,6 +15,12 @@ export function MusicStyles() {
 [data-live-tv-tv-root] [data-music-card][data-f]:hover { background-image: none !important; }
 /* Mixkorten är platta färgytor: hover ljusar dem inte med en platta. */
 [data-live-tv-tv-root] [data-music-mix-flat][data-f]:hover { background-image: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)) !important; }
+/* Mixkortens fokus INUTI kortet: biljetthacken är en mask, och masken klipper bort allt utanför kortet — också fokusramen och skenet,
+   så kortet fick ingen markering på TV (Jerry 2026-12-17). Samma ram, dragen innanför kanten. */
+:root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f]:focus,
+:root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f][data-fcur="1"],
+[data-tv="1"] [data-music-mix-flat][data-f]:focus,
+[data-tv="1"] [data-music-mix-flat][data-f][data-fcur="1"] { outline: 3px solid rgb(var(--accent-500)) !important; outline-offset: -3px !important; box-shadow: inset 0 0 22px color-mix(in srgb, rgb(var(--accent-500)) 40%, transparent) !important; }
 /*
   SYNLÄGET (appens stora text på telefon, <html data-large-text>). Appen zoomar
   redan hela sidan ett stycke; resten av textskalan ligger i --lt-text.

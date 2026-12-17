@@ -38,7 +38,16 @@ describe('settleSources', () => {
     expect(Date.now() - t0).toBeLessThan(200)
     expect(out[0]).toEqual({ ok: true, value: [1] })
     expect(out[1]!.ok).toBe(false)
-    expect(isSourceDown('b')).toBe(true)
+    // Bara sen den här gången, inte nere: nästa fråga till b får sin fulla chans
+    // (Jerry 2026-12-17: "sök funkade en gång, men inte sen").
+    expect(isSourceDown('b')).toBe(false)
+  })
+
+  it('a source that misses the short grace still gets its whole time on the next question', async () => {
+    _setSourceDeadlineForTest(400, 20)
+    await settleSources([src('a'), src('b')], (s) => (s.id === 'a' ? Promise.resolve(1) : wait(60).then(() => 2)))
+    const out = await settleSources([src('b')], () => wait(60).then(() => 3))
+    expect(out).toEqual([{ ok: true, value: 3 }])
   })
 
   it('a slow source that answers within the grace is kept', async () => {

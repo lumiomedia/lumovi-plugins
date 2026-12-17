@@ -75,8 +75,9 @@ export function settleSources<T>(sources: MusicSource[], ask: (s: MusicSource) =
         graceTimer = setTimeout(() => {
           sources.forEach((s, j) => {
             if (out[j]) return
-            down.add(s.id)
-            works[j]?.then(() => { down.delete(s.id) }, () => {})
+            // Sen, inte nere: bara frågans hårda gräns (withSourceDeadline) räknar en källa som nere.
+            // Förut märktes en stor källa som nere så fort en liten hunnit svara, och nästa sökning
+            // hoppade över den direkt (Jerry 2026-12-17: "sök funkade en gång, men inte sen").
             put(j, { ok: false, unsupported: false, error: unreachable() })
           })
         }, grace)

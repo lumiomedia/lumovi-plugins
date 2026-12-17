@@ -279,4 +279,36 @@ describe('the now-playing sign in the clock corner', () => {
       expect(screen.queryByTestId('music-corner-toggle')).toBeNull()
     })
   })
+
+  it('a slot whose page is hidden (a film plays over it) is not used, and the sign comes back when the page does', async () => {
+    const page = document.createElement('div')
+    page.appendChild(slot)
+    document.body.appendChild(page)
+    await start()
+    expect(slot.querySelector('[data-testid="music-corner-sign"]')).not.toBeNull()
+    page.style.display = 'none'
+    await act(async () => { await new Promise((r) => setTimeout(r, 1300)) })
+    expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeNull()
+    page.style.display = ''
+    await act(async () => { await new Promise((r) => setTimeout(r, 1300)) })
+    expect(slot.querySelector('[data-testid="music-corner-sign"]')).not.toBeNull()
+    page.remove()
+  })
+
+  it('the push below the Mac title bar is measured from the slot, so it never grows while the page is hidden', async () => {
+    ;(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ = true
+    try {
+      // Platsen ligger 10 px från överkanten; skylten ska skjutas ner 20 px, en gång.
+      slot.getBoundingClientRect = () => ({ top: 10, bottom: 50, left: 0, right: 100, width: 100, height: 40, x: 0, y: 10, toJSON() {} }) as DOMRect
+      await start()
+      const sign = screen.getByTestId('music-corner-sign')
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+      expect(sign.style.top).toBe('20px')
+      // Dold sida: platsen mäts till noll — ingen ny knuff.
+      slot.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} }) as DOMRect
+      window.dispatchEvent(new Event('resize'))
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+      expect(sign.style.top).toBe('20px')
+    } finally { delete (window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ }
+  })
 })

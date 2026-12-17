@@ -229,4 +229,21 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(css).toMatch(/\[data-testid="music-flow"\]\[data-f\]\[data-fcur="1"\] \{ box-shadow: none !important; outline: none !important; \}/)
     expect(css).toMatch(/\[data-testid="music-flow-centre"\] \{ box-shadow: 0 0 0 3px/)
   })
+
+  it('Up from the coverflow on TV reaches the Cover / Split / Lyrics buttons, and Down from them comes back', async () => {
+    const { CoverFlow } = await import('../cover-flow')
+    render(<CoverFlow list={[{ sourceId: 's', id: 'a', title: 'A', artist: 'X' }, { sourceId: 's', id: 'b', title: 'B', artist: 'Y' }] as never} index={0} onIndex={() => {}} tv={{ size: 400, tilt: false, up: '[data-testid^="music-np-mode-"][aria-checked="true"]' }} />)
+    expect(screen.getByTestId('music-flow').getAttribute('data-f-up')).toBe('[data-testid^="music-np-mode-"][aria-checked="true"]')
+    // @ts-ignore -- pluginets tsconfig saknar Nodes typer; testet körs i Node.
+    const { readFileSync } = (await import('node:fs')) as { readFileSync(p: string, e: string): string }
+    const src = readFileSync('runtime/ui/now-playing.tsx', 'utf8')
+    expect(src).toContain('up: NP_MODE_SELECTED')
+    expect(src).toMatch(/'data-testid': `music-np-mode-\$\{m\}`, 'data-f-down': '\[data-testid="music-flow"\]/)
+  })
+
+  it('the mix tickets on TV draw their focus inside the card (the ticket notches are a mask that cuts everything outside)', () => {
+    render(<MusicStyles />)
+    const css = Array.from(document.querySelectorAll('style')).map((el) => el.textContent ?? '').join('\n')
+    expect(css).toMatch(/\[data-tv="1"\] \[data-music-mix-flat\]\[data-f\]\[data-fcur="1"\] \{ outline: 3px solid rgb\(var\(--accent-500\)\) !important; outline-offset: -3px !important;/)
+  })
 })

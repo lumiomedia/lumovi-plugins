@@ -93,6 +93,19 @@ export function addToLocalPlaylist(id: string, tracks: Track[]): number {
   return fresh.length
 }
 
+/** Byt namn på en egen spellista. Ett tomt namn ändrar ingenting; sant när namnet byttes. */
+export function renameLocalPlaylist(id: string, title: string): boolean {
+  const name = title.trim()
+  if (!name) return false
+  const list = listLocalPlaylists()
+  const at = list.findIndex((p) => p.id === id)
+  if (at < 0) return false
+  const next = [...list]
+  next[at] = { ...list[at]!, title: name.slice(0, 120) }
+  write(next)
+  return true
+}
+
 export function getLocalPlaylist(id: string): LocalPlaylist | null {
   return listLocalPlaylists().find((p) => p.id === id) ?? null
 }

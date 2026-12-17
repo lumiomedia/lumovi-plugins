@@ -15,7 +15,7 @@ import { PillButton } from './music-home'
 import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
-import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist } from '../playlists/local-playlists'
+import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist } from '../playlists/local-playlists'
 import { useAsync } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
@@ -26,6 +26,7 @@ import { showMusicToast } from './toast'
 import { LyricsCard } from './lyrics-card'
 import { setAlbumBackdrop } from './backdrop-store'
 import { useMusicFrameActive } from './music-nav'
+import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -84,6 +85,9 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const radioOn = (t: Track) => { setRadioEmpty(false); void startRadio(t, mt('radioOf', { title: t.title })).then((ok) => { if (!ok) setRadioEmpty(true) }) }
   const local = kind === 'playlist' && sourceId === LOCAL_SOURCE_ID
   const [removing, setRemoving] = useState(false)
+  // Namnbyte på en egen spellista (Jerry 2026-12-17): fältet står där knapparna stod, som borttagningens fråga.
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const nameGate = useTvTextGate(platform === 'tv')
   const moreRef = useRef<HTMLDivElement | null>(null)
   const load = useAsync<Loaded>(async () => {
     if (local) {
@@ -189,6 +193,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         ...(tracks.length > 0 ? [{ key: 'radio', label: mt('startRadio'), run: () => radioOn(tracks[0]!) }] : []),
         ...(tracks.length > 0 ? [{ key: 'playlist', label: mt('addToPlaylist'), run: () => pickPlaylist(tracks, head.title, moreRef.current) }] : []),
         ...(tracks.length > 0 && state.done >= tracks.length ? [{ key: 'rm-dl', label: mt('removeDownload'), run: () => { void removeCollection(collection) } }] : []),
+        ...(local ? [{ key: 'rn-pl', label: mt('renamePlaylist'), run: () => setRenaming(head.title) }] : []),
         ...(local ? [{ key: 'rm-pl', label: mt('removePlaylist'), run: () => setRemoving(true) }] : []),
       ],
     })
@@ -349,8 +354,20 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             <PillButton platform={platform} testId="music-playlist-remove-cancel" onPress={() => setRemoving(false)}>{mt('cancel')}</PillButton>
           </div>
         </div>
+      ) : renaming !== null ? (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', justifyContent: phone ? 'center' : 'flex-start' }}>
+          <input data-testid="music-playlist-rename-field" data-f="" data-init="" autoFocus={!tv} {...nameGate} aria-label={mt('playlistName')} value={renaming}
+            onChange={(e) => setRenaming(e.target.value)}
+            onKeyDown={(e) => { nameGate.onKeyDown?.(e); if (!tv && e.key === 'Enter') { if (renameLocalPlaylist(id, renaming)) setRenaming(null) } else if (!tv && e.key === 'Escape') setRenaming(null) }}
+            style={{ width: tv ? 520 : 320, maxWidth: '100%', height: tvSize(platform, 44, 40, 64), boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${TV.lineCard}`, background: TV.s08, color: TV.text, padding: '0 18px', fontSize: tvSize(platform, 16, 14, 23), fontFamily: 'inherit', outline: 'none' }} />
+          <PillButton platform={platform} testId="music-playlist-rename-save" accent onPress={() => { if (renameLocalPlaylist(id, renaming)) setRenaming(null) }}>{mt('save')}</PillButton>
+          <PillButton platform={platform} testId="music-playlist-rename-cancel" onPress={() => setRenaming(null)}>{mt('cancel')}</PillButton>
+        </div>
       ) : local ? (
-        <div><PillButton platform={platform} testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton></div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <PillButton platform={platform} testId="music-playlist-rename" onPress={() => setRenaming(head.title)}>{mt('renamePlaylist')}</PillButton>
+          <PillButton platform={platform} testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton>
+        </div>
       ) : null}
       {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 14, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
 

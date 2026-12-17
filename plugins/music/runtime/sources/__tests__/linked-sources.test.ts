@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { __resetScopedStorage, getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
-import { LINKED_OFF_KEY, linkedCredentials, listLinkedSources, setLinkedEnabled } from '../linked-sources'
+import { LINKED_ON_KEY, linkedCredentials, listLinkedSources, setLinkedEnabled } from '../linked-sources'
 import { listSources, onSourcesChanged, saveSource } from '../source-store'
 
 afterEach(() => __resetScopedStorage())
@@ -18,7 +18,7 @@ describe('linked music sources (Jellyfin, Emby, Plex logins the app already has)
   it('a signed-in Jellyfin shows up as a source named after the server', () => {
     setScopedStorageItem('jellyfin_settings', JSON.stringify(JELLYFIN))
     expect(listLinkedSources()).toEqual([
-      { source: { id: 'jellyfin', kind: 'jellyfin', label: 'Hemmabio', url: 'http://jf.local:8096', user: 'jerry' }, enabled: true },
+      { source: { id: 'jellyfin', kind: 'jellyfin', label: 'Hemmabio', url: 'http://jf.local:8096', user: 'jerry' }, enabled: false },
     ])
   })
 
@@ -56,19 +56,21 @@ describe('linked music sources (Jellyfin, Emby, Plex logins the app already has)
     expect(linkedCredentials('plex')).toEqual({ base: 'http://plex.local:32400', userId: '', token: 'tok-plex', deviceId: 'cid' })
   })
 
-  it('switched off: stays in the settings list but is not a music source', () => {
+  it('a signed-in media server is listed but off for music until you switch it on (Jerry 2026-12-17: "ett aktivt val")', () => {
     setScopedStorageItem('jellyfin_settings', JSON.stringify(JELLYFIN))
-    setLinkedEnabled('jellyfin', false)
     expect(listLinkedSources()[0].enabled).toBe(false)
     expect(listSources().map((s) => s.id)).toEqual([])
-    expect(JSON.parse(getScopedStorageItem(LINKED_OFF_KEY)!)).toEqual(['jellyfin'])
     setLinkedEnabled('jellyfin', true)
+    expect(JSON.parse(getScopedStorageItem(LINKED_ON_KEY)!)).toEqual(['jellyfin'])
     expect(listSources().map((s) => s.id)).toEqual(['jellyfin'])
+    setLinkedEnabled('jellyfin', false)
+    expect(listSources().map((s) => s.id)).toEqual([])
   })
 
   it('listSources has the own sources first, then the linked ones', () => {
     const own = saveSource({ kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
     setScopedStorageItem('jellyfin_settings', JSON.stringify(JELLYFIN))
+    setLinkedEnabled('jellyfin', true)
     expect(listSources().map((s) => s.id)).toEqual([own.id, 'jellyfin'])
   })
 
@@ -88,6 +90,7 @@ describe('clientFor picks the client by kind', () => {
     setScopedStorageItem('jellyfin_settings', JSON.stringify(JELLYFIN))
     setScopedStorageItem('emby_settings', JSON.stringify(EMBY))
     setScopedStorageItem('plex_settings', JSON.stringify(PLEX_SETTINGS))
+    for (const k of ['jellyfin', 'emby', 'plex'] as const) setLinkedEnabled(k, true)
     const byId = Object.fromEntries(listSources().map((s) => [s.id, s]))
     expect(clientFor(byId.jellyfin).streamUrl('t1')).toContain('http://jf.local:8096/Audio/t1/universal')
     expect(clientFor(byId.emby).streamUrl('t1')).toContain('http://emby.local:8096/emby/Audio/t1/universal')
@@ -97,6 +100,7 @@ describe('clientFor picks the client by kind', () => {
   it('a new token after signing in again gives a new client', async () => {
     const { clientFor } = await import('../source-store')
     setScopedStorageItem('jellyfin_settings', JSON.stringify(JELLYFIN))
+    setLinkedEnabled('jellyfin', true)
     const src = listSources()[0]
     const first = clientFor(src)
     setScopedStorageItem('jellyfin_settings', JSON.stringify({ ...JELLYFIN, accessToken: 'tok-new' }))
