@@ -12,9 +12,10 @@ export interface PlaylistAction { key: string; label: string; run: () => void }
  * sedan de egna listorna. `skipId` = listan man står i (en lista läggs inte i
  * sig själv).
  */
-export function playlistPickerActions(songs: Track[], name: string, mt: Mt, skipId?: string): PlaylistAction[] {
+export function playlistPickerActions(songs: Track[], name: string, mt: Mt, skipId?: string, askName?: (songs: Track[], name: string) => void): PlaylistAction[] {
   return [
-    { key: 'pl-new', label: mt('newPlaylistFrom'), run: () => { if (createLocalPlaylist(name, songs)) showMusicToast(mt('addedToPlaylist', { name })) } },
+    // Med en namnruta (useNewPlaylistDialog) väljer man namnet; utan den får listan låtens eller albumets namn.
+    { key: 'pl-new', label: `${mt('newPlaylistFrom')}…`, run: () => { if (askName) { askName(songs, name); return } if (createLocalPlaylist(name, songs)) showMusicToast(mt('addedToPlaylist', { name })) } },
     ...listLocalPlaylists().filter((p) => p.id !== skipId).map((p) => ({
       key: `pl-${p.id}`,
       label: p.title,

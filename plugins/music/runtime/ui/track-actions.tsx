@@ -7,6 +7,7 @@ import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/f
 import { tvSize, type Platform } from './cover'
 import { HeartIcon, useChoiceMenu } from './v2-parts'
 import { openPlaylistPicker, playlistPickerActions } from './playlist-menu'
+import { useNewPlaylistDialog } from './new-playlist-dialog'
 
 const NO_LAYER = () => () => {}
 
@@ -51,14 +52,15 @@ export function PlaylistAddIcon({ size }: { size: number }) {
 export function useTrackMenu(platform: Platform, pushLayer: (close: () => void) => () => void = NO_LAYER) {
   const { mt } = useMusicText()
   const menu = useChoiceMenu(platform, pushLayer)
-  const openPicker = (songs: Track[], name: string, el: HTMLElement | null) => menu.open(mt('addToPlaylist'), el, playlistPickerActions(songs, name, mt))
+  const dialog = useNewPlaylistDialog(platform)
+  const openPicker = (songs: Track[], name: string, el: HTMLElement | null) => menu.open(mt('addToPlaylist'), el, playlistPickerActions(songs, name, mt, undefined, (s, n) => openPlaylistPicker(() => dialog.ask(s, n))))
   const openTrack = (t: Track, el: HTMLElement | null) => menu.open(t.title, el, [
     { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
     { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
     { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
     { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => openPicker([t], t.title, el)) },
   ])
-  return { node: menu.node, openTrack, openPicker }
+  return { node: <>{menu.node}{dialog.node}</>, openTrack, openPicker }
 }
 
 /** Hjärta, spellisteknapp och tre prickar längst till höger i en låtrad. */

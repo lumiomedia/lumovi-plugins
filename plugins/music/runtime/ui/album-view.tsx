@@ -29,6 +29,7 @@ import { useMusicFrameActive } from './music-nav'
 import { playlistPickerActions } from './playlist-menu'
 import { PlaylistAddIcon } from './track-actions'
 import { PlaylistAddSongs } from './playlist-add-songs'
+import { useNewPlaylistDialog } from './new-playlist-dialog'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
 
 export interface AlbumViewProps {
@@ -91,6 +92,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   // Namnbyte på en egen spellista (Jerry 2026-12-17): fältet står där knapparna stod, som borttagningens fråga.
   const [renaming, setRenaming] = useState<string | null>(() => (local && takeFreshPlaylist(id) ? (getLocalPlaylist(id)?.title ?? '') : null))
   const nameGate = useTvTextGate(platform === 'tv')
+  const newPlaylist = useNewPlaylistDialog(platform)
   const moreRef = useRef<HTMLDivElement | null>(null)
   // En egen lista läses om när den ändras (tillagda låtar, nytt namn).
   const localNow = useLocalPlaylists().find((p) => p.id === id)
@@ -169,7 +171,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   */
   // Öppnas efter att den första menyn stängts (menyn stänger sig själv efter valet, i samma tryck).
   const pickPlaylist = (songs: Track[], name: string, element: HTMLElement | null) => { setTimeout(() => showPlaylistMenu(songs, name, element), 0) }
-  const showPlaylistMenu = (songs: Track[], name: string, element: HTMLElement | null) => setMenu({ title: mt('addToPlaylist'), element, actions: playlistPickerActions(songs, name, mt, local ? id : undefined) })
+  const showPlaylistMenu = (songs: Track[], name: string, element: HTMLElement | null) => setMenu({ title: mt('addToPlaylist'), element, actions: playlistPickerActions(songs, name, mt, local ? id : undefined, (s, n) => { setTimeout(() => newPlaylist.ask(s, n), 0) }) })
   const openMenu = (t: Track, element: HTMLElement | null) => setMenu({
     title: t.title,
     element,
@@ -397,6 +399,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         </div>
       ) : trackList}
 
+      {newPlaylist.node}
       {menu && !tv && menu.element ? (
         // Skrivbord och telefon: musikens glasmeny vid knappen (se glass-menu.tsx).
         <MusicGlassMenu title={menu.title} element={menu.element} actions={menu.actions} onClose={() => setMenu(null)} pushLayer={pushLayer} />

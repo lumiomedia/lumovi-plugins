@@ -26,7 +26,8 @@ describe('add to playlist wherever a song is (Jerry 2026-12-17: "överallt där 
   it('Songs and artist top songs: a visible button on each row makes a new list from the song', async () => {
     render(<TrackList tracks={[track('1'), track('2')]} platform="desktop" label="Songs" />)
     fireEvent.click(screen.getByTestId('music-song-2-playlist'))
-    await pick('New playlist')
+    await pick('New playlist…')
+    fireEvent.click(await screen.findByTestId('music-new-playlist-save'))
     await waitFor(() => expect(listLocalPlaylists().map((p) => p.title)).toEqual(['Song 2']))
   })
 
@@ -43,7 +44,8 @@ describe('add to playlist wherever a song is (Jerry 2026-12-17: "överallt där 
     await flush()
     render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
     fireEvent.click(screen.getByTestId('music-np-playlist'))
-    await pick('New playlist')
+    await pick('New playlist…')
+    fireEvent.click(await screen.findByTestId('music-new-playlist-save'))
     await waitFor(() => expect(listLocalPlaylists()[0]!.tracks.map((t) => t.id)).toEqual(['5']))
   })
 
@@ -52,12 +54,26 @@ describe('add to playlist wherever a song is (Jerry 2026-12-17: "överallt där 
     await flush()
     render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={() => () => {}} />)
     fireEvent.click(screen.getByTestId('music-queue-row-0-playlist'))
-    await pick('New playlist')
+    await pick('New playlist…')
+    fireEvent.click(await screen.findByTestId('music-new-playlist-save'))
     await waitFor(() => expect(listLocalPlaylists()[0]!.tracks.map((t) => t.id)).toEqual(['8']))
   })
 
   it('on TV the song rows carry the button too', () => {
     render(<TrackList tracks={[track('1')]} platform="tv" label="Songs" />)
     expect(screen.getByTestId('music-song-1-playlist').hasAttribute('data-f')).toBe(true)
+  })
+
+  it('a new playlist gets the name you type; cancel makes nothing', async () => {
+    render(<TrackList tracks={[track('1')]} platform="desktop" label="Songs" />)
+    fireEvent.click(screen.getByTestId('music-song-1-playlist'))
+    await pick('New playlist…')
+    fireEvent.click(await screen.findByTestId('music-new-playlist-cancel'))
+    expect(listLocalPlaylists()).toHaveLength(0)
+    fireEvent.click(screen.getByTestId('music-song-1-playlist'))
+    await pick('New playlist…')
+    fireEvent.change(await screen.findByTestId('music-new-playlist-name'), { target: { value: 'Nattlistan' } })
+    fireEvent.click(screen.getByTestId('music-new-playlist-save'))
+    expect(listLocalPlaylists().map((p) => p.title)).toEqual(['Nattlistan'])
   })
 })

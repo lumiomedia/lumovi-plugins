@@ -62,7 +62,12 @@ describe('AlbumView', () => {
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     fireEvent.click(screen.getByTestId('music-track-dots-1'))
     fireEvent.click(await screen.findByText('Add to playlist'))
-    fireEvent.click(await screen.findByText('New playlist'))
+    fireEvent.click(await screen.findByText('New playlist…'))
+    // Namnet går att välja; förifyllt med låtens namn (Jerry 2026-12-17: "vill kunna sätta namn").
+    const name = await screen.findByTestId('music-new-playlist-name') as HTMLInputElement
+    expect(name.value).toBe('Song 2')
+    fireEvent.change(name, { target: { value: 'Song 2' } })
+    fireEvent.click(screen.getByTestId('music-new-playlist-save'))
     await waitFor(() => expect(listLocalPlaylists()).toHaveLength(1))
     const mine = listLocalPlaylists()[0]!
     expect(mine.title).toBe('Song 2')

@@ -21,6 +21,7 @@ import { useTvFlow } from './cover-flow-model'
 import { setBrowseBackdrop } from './backdrop-store'
 import { openPlaylistPicker, playlistPickerActions } from './playlist-menu'
 import { PlaylistAddIcon } from './track-actions'
+import { useNewPlaylistDialog } from './new-playlist-dialog'
 import type { FlowAlbum } from './cover-flow-model'
 import type { QueueState } from '../player/queue'
 
@@ -92,6 +93,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
   const menu = useChoiceMenu(platform, pushLayer)
   const playlistRef = useRef<HTMLSpanElement | null>(null)
+  const newPlaylist = useNewPlaylistDialog(platform)
+  const askName = (s: Track[], n: string) => openPlaylistPicker(() => newPlaylist.ask(s, n))
   const [ownTab, setOwnTab] = useState<'queue' | 'lyrics'>('queue')
   const tvFlow = useTvFlow()
   // Coverflow: bakgrunden följer albumet man bläddrat till (Jerry 2026-12-15); null = det som spelas.
@@ -141,7 +144,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const openMore = (el: HTMLElement | null) => menu.open(t.title, el, [
     { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
     ...(onGoToAlbum && t.albumId ? [{ key: 'album', label: mt('goToAlbum'), run: () => onGoToAlbum(t) }] : []),
-    { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => menu.open(mt('addToPlaylist'), el, playlistPickerActions([t], t.title, mt))) },
+    { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => menu.open(mt('addToPlaylist'), el, playlistPickerActions([t], t.title, mt, undefined, askName))) },
     ...(onStartParty ? [{ key: 'party', label: mt('startParty'), run: onStartParty }] : []),
   ])
 
@@ -183,7 +186,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   )
   // Synlig "Lägg i spellista" bredvid hjärtat (Jerry 2026-12-17: "man ska inte behöva leta").
   const playlistBtn = (size: number) => (
-    <span ref={playlistRef} style={{ display: 'inline-flex' }}><RoundButton testId="music-np-playlist" label={mt('addToPlaylist')} size={size} onPress={() => menu.open(mt('addToPlaylist'), playlistRef.current, playlistPickerActions([t], t.title, mt))} style={{ color: TV.text, background: TV.s10 }}><PlaylistAddIcon size={Math.round(size * 0.46)} /></RoundButton></span>
+    <span ref={playlistRef} style={{ display: 'inline-flex' }}><RoundButton testId="music-np-playlist" label={mt('addToPlaylist')} size={size} onPress={() => menu.open(mt('addToPlaylist'), playlistRef.current, playlistPickerActions([t], t.title, mt, undefined, askName))} style={{ color: TV.text, background: TV.s10 }}><PlaylistAddIcon size={Math.round(size * 0.46)} /></RoundButton></span>
   )
 
   const backdrop = <NpBackdrop track={browsed && sideClosed ? { ...t, sourceId: browsed.sourceId, coverId: browsed.coverId } : t} platform={platform} tone={tone} />
@@ -227,7 +230,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             </div>
           </div>
         </div>
-        {menu.node}
+        {menu.node}{newPlaylist.node}
         {children}
       </div>
     )
@@ -279,7 +282,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             {tabs}
           </div>
           <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} timeline={<TimelineWithTimes track={t} platform={platform} />} center={center} tools={tools} onOpenAlbum={onOpenAlbum} onBrowse={setBrowsed} />
-          {menu.node}
+          {menu.node}{newPlaylist.node}
         </div>
       )
     }
@@ -317,7 +320,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             {sideTab === 'queue' ? children : <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '16px 24px 24px' }}><LyricsView track={t} platform={platform} /></div>}
           </div>
         </div>
-        {menu.node}
+        {menu.node}{newPlaylist.node}
       </div>
     )
   }
@@ -412,7 +415,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           </>
         )}
       </div>
-      {menu.node}
+      {menu.node}{newPlaylist.node}
       {tvQueue ? null : children}
     </div>
   )
