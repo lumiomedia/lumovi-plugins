@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, useMusicPlayer } from '../player/engine'
@@ -125,11 +126,20 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   // Skrivbordet (skärm 13 v2) och TV: bottenlist i tre zoner.
   const format = formatLabel(t, lang)
   const sm = tv ? 56 : 36
+  const desktopTv = tv && typeof window !== 'undefined' && !!(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__
   const small = (testId: string, label: string, run: () => void, child: ReactNode, active = false) => (
     <RoundButton testId={testId} label={label} size={sm} active={active} onPress={run} style={active ? undefined : { background: 'transparent' }}>{child}</RoundButton>
   )
-  return (
-    <div data-testid="music-mini" data-music-mini-bar="" style={{ position: 'sticky', bottom: 0, margin: 0, height: tv ? 112 : 76, flexShrink: 0, boxSizing: "border-box", borderRadius: 0, background: tv ? 'rgba(14,14,17,0.97)' : MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, ...(tv ? null : { backdropFilter: 'blur(30px)' }), display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr)', alignItems: 'center', gap: tv ? 28 : 20, padding: tv ? '0 32px' : '0 20px', zIndex: 20 }}>
+  /*
+    DESKTOP-APPENS TV-LÄGE (Jerry 2026-12-17: "står fortfarande mitt på
+    sidan"). Där fäste listen i en behållare som slutar en bit upp i fönstret,
+    så den stod mitt på sidan med innehåll under. Den läggs därför direkt i
+    scenen (<body>, som TV-läget skalar till fönstrets mått) längst ner, till
+    höger om menyn, och sidan får lika mycket luft i slutet så sista raden går
+    att rulla fram. Den riktiga TV:n (Android) står redan rätt och rörs inte.
+  */
+  const bar = (
+    <div data-testid="music-mini" data-music-mini-bar="" style={{ position: desktopTv ? 'relative' : 'sticky', bottom: 0, margin: 0, height: tv ? 112 : 76, flexShrink: 0, boxSizing: "border-box", borderRadius: 0, background: tv ? 'rgba(14,14,17,0.97)' : MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, ...(tv ? null : { backdropFilter: 'blur(30px)' }), display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr)', alignItems: 'center', gap: tv ? 28 : 20, padding: tv ? '0 32px' : '0 20px', zIndex: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: tv ? 18 : 12, minWidth: 0, cursor: 'pointer', borderRadius: 12 }}>
           <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 76 : 52} radius={8} />
@@ -165,6 +175,15 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
       </div>
     </div>
   )
+  if (desktopTv && typeof document !== 'undefined') {
+    return (
+      <>
+        {createPortal(<div data-music-mini-dock="" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0, zIndex: 45 }}>{bar}</div>, document.body)}
+        <div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} />
+      </>
+    )
+  }
+  return bar
 }
 
 const ShuffleIcon = () => <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>

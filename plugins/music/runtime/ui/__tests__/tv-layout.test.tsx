@@ -151,6 +151,28 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(document.querySelector('[data-music-mini-corner]')).toBeNull()
     })
 
+    it("in the desktop app's TV mode the bar is pinned to the window bottom beside the rail, with room after the page (Jerry 2026-12-17: står mitt på sidan)", async () => {
+      ;(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ = true
+      try {
+        frame(true)
+        saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+        musicPlayer.play([track('1'), track('2')], 0)
+        await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
+        mountInPage()
+        const mini = await screen.findByTestId('music-mini')
+        const dock = mini.parentElement as HTMLElement
+        expect(dock.parentElement).toBe(document.body)
+        expect(dock.style.position).toBe('fixed')
+        expect(dock.style.bottom).toBe('0px')
+        // happy-dom tappar var() ur style-objektet; kontrollen görs på källan.
+        // @ts-ignore -- pluginets tsconfig saknar Nodes typer; testet körs i Node.
+        const { readFileSync } = (await import('node:fs')) as { readFileSync(p: string, e: string): string }
+        expect(readFileSync('runtime/ui/mini-player.tsx', 'utf8')).toContain("data-music-mini-dock=\"\" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0")
+        expect(mini.style.position).toBe('relative')
+        expect(document.querySelector('[data-music-root] [data-music-mini-room]')).not.toBeNull()
+      } finally { delete (window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ }
+    })
+
     it('a centred view is centred in the page itself: no lift, and the header starts at the top', async () => {
       frame(true)
       mountInPage()
