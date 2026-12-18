@@ -457,7 +457,7 @@ function FlowStage({ track, queue, format, errorNote, timeline, center, tools, o
   const pill = (testId: string, text: string, run: () => void, solid = false) => (
     <div {...station(run, undefined, { 'data-testid': testId })}
       style={{ minHeight: tv ? 56 : 40, boxSizing: 'border-box', padding: tv ? '0 26px' : '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: tv ? 21 : 14, fontWeight: 600, whiteSpace: 'nowrap',
-        background: solid ? TV.acc : TV.s10, color: solid ? TV.onAcc : TV.text }}>{text}</div>
+        background: solid ? '#fff' : TV.s10, color: solid ? '#000' : TV.text }}>{text}</div>
   )
   const playBrowsed = () => { void playFlowAlbum(a).then((ok) => { if (ok) flow.backToPlaying(); else showMusicToast(mt('playbackError')) }) }
   return (

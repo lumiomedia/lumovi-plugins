@@ -244,7 +244,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     <div {...station(() => (phone && playingHere ? musicPlayer.toggle() : playFrom(0)), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': pauseHere ? mt('pause') : mt('play') })}
       style={phone
         ? { flex: 1, minWidth: 0, height: 52, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 16, fontWeight: 700, cursor: 'pointer' }
-        : { height: tv ? 64 : 40, padding: tv ? '0 34px' : '0 18px', borderRadius: 999, background: TV.acc, color: TV.onAcc, display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, fontSize: tv ? 23 : 14, fontWeight: tv ? 700 : 600, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>
+        : { height: tv ? 64 : 40, padding: tv ? '0 34px' : '0 18px', borderRadius: 999, background: '#fff', color: '#000', display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, fontSize: tv ? 23 : 14, fontWeight: tv ? 700 : 600, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>
       {pauseHere ? <Icons.Pause size={20} /> : <Icons.Play size={phone ? 20 : tv ? 22 : 16} />}{phone ? (pauseHere ? mt('pause') : mt('play')) : mt('play')}
     </div>
   )

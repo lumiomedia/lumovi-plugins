@@ -322,6 +322,7 @@ export function HomeTop({ title, sub, phone, topRight, children }: { title: stri
   )
 }
 
+/** Huvudknappen är vit med svart text, som hemmets Spela (Jerry 2026-12-18: "samma överallt"). */
 export function PillButton({ children, onPress, accent = false, testId, init = false, style, platform }: { children: ReactNode; onPress(): void; accent?: boolean; testId?: string; init?: boolean; style?: CSSProperties; /** Skrivbordets mått (40 hög, 14 px) gäller bara när sidan säger att den är skrivbordet. */ platform?: Platform }) {
   // TV: Live TV:s knappmått (56 hög, 21 px text, 26 i sidled).
   const tv = useTvMode()
@@ -331,7 +332,7 @@ export function PillButton({ children, onPress, accent = false, testId, init = f
       {...station(onPress, undefined, { ...(testId ? { 'data-testid': testId } : {}), ...(init ? { 'data-init': '' } : {}) })}
       style={{
         minHeight: tv ? 56 : desktop ? 40 : 52, ...(desktop ? { boxSizing: 'border-box' as const } : null), padding: tv ? '8px 26px' : desktop ? '0 18px' : '10px 24px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: desktop ? 8 : 10,
-        background: accent ? TV.acc : TV.s10, color: accent ? TV.onAcc : TV.text, fontSize: tv ? 21 : desktop ? 14 : 18, fontWeight: 600, cursor: 'pointer',
+        background: accent ? '#fff' : TV.s10, color: accent ? '#000' : TV.text, fontSize: tv ? 21 : desktop ? 14 : 18, fontWeight: 600, cursor: 'pointer',
         border: `1px solid ${accent ? 'transparent' : TV.lineCard}`, textAlign: 'center', lineHeight: 1.2, ...style,
       }}
     >
