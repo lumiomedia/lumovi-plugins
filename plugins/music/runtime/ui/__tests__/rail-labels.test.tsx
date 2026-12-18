@@ -16,6 +16,8 @@ describe('music rail labels (Jerry 2026-12-17)', () => {
     expect(rail.getAttribute('data-music-rail-labels')).toBe('focus')
     const css = rail.querySelector('style[data-music-rail-focus]')!.textContent ?? ''
     expect(css).toContain('[data-music-rail-labels="focus"] [data-music-rail-label]')
+    // Den valda sidan visar alltid sitt namn, inte bara den med fokusramen
+    expect(css).toContain('[data-current]) [data-music-rail-label]')
     expect(screen.getByTestId('music-rail-home').querySelector('[data-music-rail-label]')).not.toBeNull()
   })
 

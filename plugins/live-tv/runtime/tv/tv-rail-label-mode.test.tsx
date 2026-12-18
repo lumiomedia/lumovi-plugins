@@ -32,6 +32,7 @@ describe('rail labels: only on the focused item by default, with a setting (Jerr
     expect(getByTestId('tv-rail').getAttribute('data-live-tv-rail-labels')).toBe('focus')
     const css = Array.from(container.querySelectorAll('style')).map((s) => s.textContent).join('\n')
     expect(css).toContain('[data-live-tv-rail-labels="focus"] [data-live-tv-rail-label]')
-    expect(css).toContain(':is(:focus, [data-fcur="1"]) [data-live-tv-rail-label]')
+    expect(css).toContain(':is(:focus, [data-fcur="1"]')
+    expect(css).toContain('[data-current]) [data-live-tv-rail-label]')
   })
 })

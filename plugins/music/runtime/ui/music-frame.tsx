@@ -297,7 +297,7 @@ const RAIL_FOCUS_CSS = `[data-music-frame] [data-f] { outline: none; }
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f]:focus,
 :root:not([data-focus-source="pointer"]) [data-music-frame] [data-f][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }
 [data-music-rail-labels="focus"] [data-music-rail-label] { opacity: 0; transition: opacity 140ms ease; }
-[data-music-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"]) [data-music-rail-label] { opacity: 1; }`
+[data-music-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"], [data-current]) [data-music-rail-label] { opacity: 1; }`
 
 /**
  * ▴/▾ I MENYN GÅR TILL POSTEN OVANFÖR/UNDER, aldrig ut i sidan (Jerry

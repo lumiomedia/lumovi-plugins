@@ -114,7 +114,7 @@ export function shellRailActive(view: TvView, redirecting: boolean): RailKey | n
 }
 
 const RAIL_LABEL_FOCUS_CSS = `[data-live-tv-rail-labels="focus"] [data-live-tv-rail-label] { opacity: 0; transition: opacity 140ms ease; }
-[data-live-tv-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"]) [data-live-tv-rail-label] { opacity: 1; }`
+[data-live-tv-rail-labels="focus"] [data-f]:is(:focus, [data-fcur="1"], [data-current]) [data-live-tv-rail-label] { opacity: 1; }`
 
 export function TvRail({ active, onSelect, isTv, narrow, labels: railLabels, labelMode = 'always', showRecordings: recordingsEnabled = false }: TvRailProps) {
   // Plus (supporter.ts): Sport döljs tyst när sportläget är låst; Inspelningar
