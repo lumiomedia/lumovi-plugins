@@ -4,7 +4,7 @@ import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import { useTvMode } from '@/lib/plugin-sdk'
 import type { Album, MusicSource, Track } from '../model'
 import { useMusicText, type MusicStringKey } from '../music-strings'
-import { musicPlayer } from '../player/engine'
+import { getPlayerSnapshot, musicPlayer, usePlayerField } from '../player/engine'
 import { clientFor, listSources } from '../sources/source-store'
 import { settleSources } from '../sources/deadline'
 import { listFavoriteTracks, useFavorites } from '../library/favorites'
@@ -88,6 +88,9 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   useEffect(() => () => setFocusBackdrop(), [])
   // Datorn: vänster/höger bläddrar i heron (arrow-keys.ts). Före den tidiga returen nedan, som alla krokar.
   useArrowSteps((d) => { setStepped(true); setIndex((i) => (albums.length ? (i + d + albums.length) % albums.length : 0)) }, platform === 'desktop' && albums.length > 1)
+  // Köns nycklar för Lägg i kö-växeln — kroken före returen.
+  const keyOf = (t: Track) => `${t.sourceId}:${t.id}`
+  const queuedKeys = usePlayerField((p) => [p.queue.current, ...p.queue.upNext].filter(Boolean).map((t) => keyOf(t as Track)).join('|'))
   if (!a) return null
   const phone = platform === 'phone'
   const tv = platform === 'tv'
@@ -97,7 +100,16 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
     .filter((x): x is string | number => x !== undefined && x !== '')
   const color = tone ?? 'rgb(var(--accent-500))'
   const play = () => { if (!tracks.length) return; musicPlayer.play(tracks, 0, a.title); if (platform === 'desktop') requestNowPlaying() }
-  const enqueue = () => { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }) }
+  // Lägg i kö växlar: står albumet redan i kön tar ett andra tryck bort det (Jerry 2026-12-18).
+  const queued = tracks.length > 0 && tracks.every((t) => queuedKeys.split('|').includes(keyOf(t)))
+  const enqueue = () => {
+    if (!queued) { for (const t of tracks) musicPlayer.dispatch({ type: 'enqueue', track: t }); return }
+    const mine = new Set(tracks.map(keyOf))
+    const upNext = getPlayerSnapshot().queue.upNext
+    // Bakifrån så att indexen inte flyttar sig medan vi tar bort.
+    for (let i = upNext.length - 1; i >= 0; i--) if (mine.has(keyOf(upNext[i]))) musicPlayer.dispatch({ type: 'remove', index: i })
+  }
+  const queueLabel = queued ? mt('addedToQueue') : mt('addToQueue')
   // Ett album man själv bläddrat fram färgar sidan även medan musik spelar (backdrop-store).
   const step = (d: number) => { setStepped(true); setIndex((i) => (i + d + albums.length) % albums.length) }
   const bg = `linear-gradient(90deg, rgba(8,8,10,0.72) 0%, rgba(8,8,10,0.35) 55%, rgba(8,8,10,0.15) 100%), linear-gradient(135deg, ${color} 0%, rgba(20,20,24,1) 120%)`
@@ -145,7 +157,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
             ) : null}
             <div style={{ display: 'flex', gap: tv ? 12 : 10, flexWrap: 'wrap', alignItems: 'center', marginTop: tv ? 8 : 6 }}>
               <Pill testId="music-featured-play" onPress={play} variant="white" platform={platform} small={!tv} init={tv}><Icons.Play size={tv ? 22 : 12} />{mt('playAlbum')}</Pill>
-              <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform} small={!tv}>{mt('addToQueue')}</Pill>
+              <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform} small={!tv}>{queueLabel}</Pill>
               <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform} small={!tv}>{mt('viewAlbum')}</Pill>
             </div>
           </div>
@@ -175,7 +187,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
         ) : null}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
           <Pill testId="music-featured-play" onPress={play} variant="white" platform={platform}><Icons.Play size={tv ? 22 : 18} />{mt('playAlbum')}</Pill>
-          <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform}>{mt('addToQueue')}</Pill>
+          <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform}>{queueLabel}</Pill>
           <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform}>{mt('viewAlbum')}</Pill>
         </div>
       </div>

@@ -33,6 +33,24 @@ describe('music home v2', () => {
     expect(screen.getByTestId('music-mood-energy')).toBeTruthy()
   })
 
+  it('Add to queue says Added to queue once done, and a second press takes the album out of the queue again (Jerry 2026-12-18)', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))
+    const { musicPlayer } = await import('../../player/engine')
+    musicPlayer.play([track('900')], 0, 'Other')
+    render(<MusicHome platform="desktop" {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-featured').textContent).toContain('3 songs'))
+    const btn = () => screen.getByTestId('music-featured-queue')
+    expect(btn().textContent).toBe('Add to queue')
+    fireEvent.click(btn())
+    await waitFor(() => expect(btn().textContent).toBe('Added to queue'))
+    expect(getPlayerSnapshot().queue.upNext.length).toBe(3)
+    fireEvent.click(btn())
+    await waitFor(() => expect(btn().textContent).toBe('Add to queue'))
+    expect(getPlayerSnapshot().queue.upNext.length).toBe(0)
+    expect(getPlayerSnapshot().queue.current?.id).toBe('900')
+  })
+
   it('the featured album plays its songs; the pager moves to the next', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))
