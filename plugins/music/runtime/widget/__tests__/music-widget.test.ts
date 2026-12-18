@@ -97,4 +97,15 @@ describe('music home-screen widget (Android)', () => {
     expect(sent.length).toBe(count + 1)
     off()
   })
+  it('reads the app accent at most every few seconds, not on every time tick (forced a full style pass, Mi Box 2026-12-18)', async () => {
+    let now = 1000
+    const off = mountMusicWidget(async () => {}, true, () => now)
+    musicPlayer.play([track('1', { durationSec: 200 })], 0)
+    await tick()
+    const spy = vi.spyOn(window, 'getComputedStyle')
+    for (let i = 1; i <= 20; i++) { now += 50; musicPlayer.seek(i) }
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(1)
+    spy.mockRestore()
+    off()
+  })
 })

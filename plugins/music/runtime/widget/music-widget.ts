@@ -62,9 +62,14 @@ export function mountMusicWidget(post: Post = nativePost, enabled: boolean = isA
   let last = ''
   let lastProgress = -1
   let lastAt = 0
+  // Accentfärgen läses högst var femte sekund: getComputedStyle på <html> vid varje tidstick tvingade fram
+  // en stilberäkning av hela sidan fyra gånger i sekunden medan musiken spelade (Mi Box S 2026-12-18).
+  let accent = ''
+  let accentAt = -Infinity
   const push = () => {
     const s = getPlayerSnapshot()
-    const state = widgetStateOf(s.queue.current, s.playing, window.location.origin, { positionSec: s.positionSec, durationSec: s.durationSec, accent: appAccent() })
+    if (now() - accentAt >= PROGRESS_PUSH_MS) { accent = appAccent(); accentAt = now() }
+    const state = widgetStateOf(s.queue.current, s.playing, window.location.origin, { positionSec: s.positionSec, durationSec: s.durationSec, accent })
     // Låt, artist, spelläge, omslag och färg skickas genast. Tiden tickar hela tiden: linjen flyttas högst var femte sekund.
     const signature = JSON.stringify({ ...state, progress: 0 })
     if (signature === last) {
