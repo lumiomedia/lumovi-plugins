@@ -147,6 +147,22 @@ describe('AlbumView', () => {
     expect(openLyrics).not.toHaveBeenCalled()
   })
 
+  it('TV: right from the last button in the action row goes to Find, not down to the lyrics card (the page jumped, Jerry 2026-12-18)', async () => {
+    const { _resetPlayerForTest } = await import('../../player/engine')
+    _resetPlayerForTest()
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} openFullscreen={() => {}} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    const find = '[data-testid="music-album-find"]'
+    expect(screen.getByTestId('music-album-more').getAttribute('data-f-right')).toBe(find)
+    act(() => { musicPlayer.play([track('77')], 0) })
+    await screen.findByTestId('music-album-fullscreen')
+    expect(screen.getByTestId('music-album-fullscreen').getAttribute('data-f-right')).toBe(find)
+    expect(screen.getByTestId('music-album-more').hasAttribute('data-f-right')).toBe(false)
+    // Tangentbordet kommer på OK, inte när fokus landar i fältet.
+    expect((screen.getByTestId('music-album-find') as HTMLInputElement).readOnly).toBe(true)
+  })
+
   it('no separate Radio button: radio lives in the ⋯ menu (Jerry 2026-12-18)', async () => {
     _setClientFactoryForTest(() => fakeClient())
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)

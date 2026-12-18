@@ -94,6 +94,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   // Namnbyte på en egen spellista (Jerry 2026-12-17): fältet står där knapparna stod, som borttagningens fråga.
   const [renaming, setRenaming] = useState<string | null>(() => (local && takeFreshPlaylist(id) ? (getLocalPlaylist(id)?.title ?? '') : null))
   const nameGate = useTvTextGate(platform === 'tv')
+  // Sökfältet: tangentbordet på OK, inte när fokus landar i fältet (samma spärr som namnfältet).
+  const findGate = useTvTextGate(platform === 'tv', 'search')
   const newPlaylist = useNewPlaylistDialog(platform)
   const moreRef = useRef<HTMLDivElement | null>(null)
   // En egen lista läses om när den ändras (tillagda låtar, nytt namn).
@@ -211,8 +213,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const GlassMenu = getTvGlassMenu()
   const roundSize = phone ? 44 : tv ? 64 : 40
 
-  const round = (testId: string, label: string, onPress: () => void, child: ReactNode, active = false, ref?: (el: HTMLDivElement | null) => void) => (
-    <div ref={ref} {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...(active ? { 'aria-pressed': 'true' } : {}) })}
+  const round = (testId: string, label: string, onPress: () => void, child: ReactNode, active = false, ref?: (el: HTMLDivElement | null) => void, extra?: Record<string, string>) => (
+    <div ref={ref} {...station(onPress, undefined, { 'data-testid': testId, 'aria-label': label, ...(active ? { 'aria-pressed': 'true' } : {}), ...extra })}
       style={{ width: roundSize, height: roundSize, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, background: active ? TV.accMix(25) : TV.s10, color: active ? TV.acc : TV.text, border: `1px solid ${TV.lineCard}` }}>
       {child}
     </div>
@@ -226,6 +228,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       <input
         data-testid="music-album-find"
         data-f=""
+        {...findGate}
         type="search"
         value={find}
         placeholder={isAlbum ? mt('findInAlbum') : mt('findInPlaylist')}
@@ -250,12 +253,16 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   )
   const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
   const download = tracks.length > 0 ? <DownloadButton tracks={tracks} collection={collection} platform={platform} /> : null
-  const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el })
+  // TV: ▸ från radens sista knapp går till sökfältet. Utan det valde fokusmotorn textkortet snett nedanför,
+  // och sidan rullade ner för att visa det (Jerry 2026-12-18: "hoppar det ner").
+  const toFind = tv ? { 'data-f-right': '[data-testid="music-album-find"]' } : undefined
+  const fullscreenShown = !!(current && openFullscreen)
+  const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el }, fullscreenShown ? undefined : toFind)
   // Helskärm som egen knapp i raden (Jerry 2026-12-16: "open in fullscreen måste vara mer tillgänglig").
   // Syns så fort något spelar, också från ett annat album, och öppnar Spelas nu som vanligt — inte i textläget
   // (Jerry 2026-12-18: "ingen helskärmsknapp som tar en till coverflow").
-  const fullscreen = current && openFullscreen ? round('music-album-fullscreen', mt('openFullscreen'), openFullscreen,
-    <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>) : null
+  const fullscreen = fullscreenShown && openFullscreen ? round('music-album-fullscreen', mt('openFullscreen'), openFullscreen,
+    <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>, false, undefined, toFind) : null
 
   const trackList = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10), flex: 1, minWidth: 0 }}>
