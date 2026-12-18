@@ -282,4 +282,25 @@ describe('music tab bar (phone)', () => {
       page.remove()
     } finally { __setTvModeForTests(false) }
   })
+
+  it('on TV, right from the rail skips a hidden start item (the home view kept under an album page) and goes to the visible one (Jerry 2026-12-18)', async () => {
+    __setTvModeForTests(true)
+    try {
+      const page = document.createElement('div')
+      page.setAttribute('data-music-root', '')
+      const hidden = document.createElement('button')
+      hidden.setAttribute('data-f', ''); hidden.setAttribute('data-init', '')
+      hidden.getClientRects = () => ([] as unknown as DOMRectList)
+      const play = document.createElement('button')
+      play.setAttribute('data-f', ''); play.setAttribute('data-init', '')
+      page.append(hidden, play)
+      document.body.appendChild(page)
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+      act(() => { screen.getByTestId('music-rail-albums').focus() })
+      act(() => { __emitTvFocusEdgeForTests('right') })
+      await act(async () => { await Promise.resolve() })
+      expect(document.activeElement).toBe(play)
+      page.remove()
+    } finally { __setTvModeForTests(false) }
+  })
 })

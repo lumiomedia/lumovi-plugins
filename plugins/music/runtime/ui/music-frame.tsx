@@ -231,7 +231,10 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         const back = returnTo.current
         const visible = (el: HTMLElement | null): el is HTMLElement => !!el && el.isConnected && el.getClientRects().length > 0 && !rootRef.current?.contains(el)
         const page = document.querySelector<HTMLElement>('[data-music-root]')
-        const target = visible(back) ? back : (page?.querySelector<HTMLElement>('[data-init]') ?? page?.querySelector<HTMLElement>('[data-f]') ?? null)
+        // Bara synliga poster: under en albumsida ligger hemvyn kvar dold, med ett eget startelement först (Jerry 2026-12-18).
+        const seen = (el: HTMLElement) => el.getClientRects().length > 0
+        const firstSeen = (sel: string) => [...(page?.querySelectorAll<HTMLElement>(sel) ?? [])].find(seen) ?? null
+        const target = visible(back) ? back : (firstSeen('[data-init]') ?? firstSeen('[data-f]'))
         if (target) { meta?.claim(); target.focus({ preventScroll: true }) }
       })
     })
