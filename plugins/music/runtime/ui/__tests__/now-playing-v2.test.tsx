@@ -6,6 +6,7 @@ import { musicPlayer, getPlayerSnapshot, _resetPlayerForTest } from '../../playe
 import { isFavoriteTrack } from '../../library/favorites'
 import { recordPlay } from '../../library/play-stats'
 import { NowPlaying } from '../now-playing'
+import { QueuePanel } from '../queue-panel'
 import { fakeClient, track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
 
@@ -27,6 +28,12 @@ const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}) => {
 }
 
 describe('now playing v2', () => {
+  it('TV: the queue inside Now Playing is not its own focus area, and down from Cover/Split reaches the queue (Jerry 2026-12-18: "når ej cover/split menyn")', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    expect(screen.getByTestId('music-queue').hasAttribute('data-panel-root')).toBe(false)
+    expect(screen.getByTestId('music-np-mode-cover').getAttribute('data-f-down')).toContain('music-queue-clear')
+  })
+
   it('on the TV the background is a colour wash, never the sharp cover (no blur there)', async () => {
     await open({ platform: 'tv' })
     for (const glow of document.querySelectorAll<HTMLElement>('[data-music-np-glow]')) expect(glow.style.backgroundImage).toBe('')

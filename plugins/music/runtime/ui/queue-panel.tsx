@@ -81,7 +81,8 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   return (
     <div
       data-testid="music-queue"
-      data-panel-root=""
+      // Som kolumn i Spelas nu är kön inget eget fokusområde: annars nåddes inte Cover/Split ovanför (Jerry 2026-12-18).
+      data-panel-root={docked ? undefined : ''}
       style={docked
         // Skrivbordet: en kolumn under flikarna. TV: högerkolumnen i Spelas nu:s delade vy (ingen panel över vyn).
         ? { position: 'relative', flex: 1, minHeight: 0, minWidth: 0, padding: tv ? '0 0 0 8px' : '16px 24px 24px', display: 'flex', flexDirection: 'column' }

@@ -280,7 +280,8 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     const { readFileSync } = (await import('node:fs')) as { readFileSync(p: string, e: string): string }
     const src = readFileSync('runtime/ui/now-playing.tsx', 'utf8')
     expect(src).toContain('up: NP_MODE_SELECTED')
-    expect(src).toMatch(/'data-testid': `music-np-mode-\$\{m\}`, 'data-f-down': '\[data-testid="music-flow"\]/)
+    // Med kön öppen på TV står köns knappar först (Jerry 2026-12-18); annars coverflowen.
+    expect(src).toMatch(/'data-testid': `music-np-mode-\$\{m\}`, 'data-f-down': `\$\{tvQueue \? [^}]*\}\[data-testid="music-flow"\]/)
   })
 
   it('the mix tickets on TV draw their focus inside the card (the ticket notches are a mask that cuts everything outside)', () => {
