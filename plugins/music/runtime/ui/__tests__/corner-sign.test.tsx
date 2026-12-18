@@ -44,6 +44,14 @@ describe('the now-playing sign in the clock corner', () => {
     expect(screen.getByTestId('music-corner-progress')).toBeTruthy()
   })
 
+  it('the progress fill moves with a transform, not a width (a width write every tick re-laid out the TV home behind it, Mi Box 2026-12-18)', async () => {
+    await start()
+    const fill = screen.getByTestId('music-corner-progress').firstElementChild as HTMLElement
+    expect(fill.style.width).toBe('100%')
+    expect(fill.style.transform).toMatch(/^scaleX\(/)
+    expect(fill.style.transformOrigin).toBe('left center')
+  })
+
   it('uses exactly the clock\'s type sizes: 13 and 11 units, real pixels on the desktop and TV units on TV', () => {
     // Klockan (värdens tv-clock.tsx): rad 1 0.8125rem / calc(13 * var(--tv-u)), rad 2 0.6875rem / calc(11 * var(--tv-u)).
     // Ett uttryck för båda: utan --tv-u (skrivbordet) är enheten 1/16 rem = 1 px.

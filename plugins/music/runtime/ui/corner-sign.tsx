@@ -311,7 +311,8 @@ function ProgressLine() {
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
   return (
     <div data-testid="music-corner-progress" style={{ margin: '4px 0 0 14px', height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
-      <div style={{ height: '100%', width: `${progress * 100}%`, background: '#fff', borderRadius: 2 }} />
+      {/* transform, inte width: en bredd per tick lade om layouten bakom hörnet (Mi Box S 2026-12-18). */}
+      <div style={{ height: '100%', width: '100%', transform: `scaleX(${Math.max(0, Math.min(1, progress))})`, transformOrigin: 'left center', background: '#fff' }} />
     </div>
   )
 }

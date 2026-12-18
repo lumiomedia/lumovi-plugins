@@ -161,7 +161,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
           <span>{formatDuration(positionSec)}</span>
           {/* TV: en tunn linje i stället för vågformen (ingen station till att stanna på med fjärren). */}
           <div style={{ flex: 1, minWidth: 0 }}>{tv
-            ? <div data-testid="music-mini-line" style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${progress * 100}%`, background: TV.acc }} /></div>
+            ? <div data-testid="music-mini-line" style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}><div style={{ height: '100%', width: '100%', transform: `scaleX(${Math.max(0, Math.min(1, progress))})`, transformOrigin: 'left center', background: TV.acc }} /></div>
             : <Waveform track={t} bars={80} platform={platform} height={14} accent testId="music-mini-wave" />}</div>
           <span>{formatDuration(durationSec || t.durationSec)}</span>
         </div>
