@@ -7,6 +7,7 @@ import { track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
 import { MusicPage } from '../music-page'
 import { requestNowPlaying } from '../music-nav'
+import { setNpStartMode } from '../np-start-mode'
 import { fakeClient } from './fake-client'
 
 const props = { pageId: 'music', onNavigate: vi.fn(), onOpenDetails: vi.fn() }
@@ -132,6 +133,27 @@ describe('MusicPage', () => {
     window.dispatchEvent(ev)
     expect(ev.defaultPrevented).toBe(true)
     await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+  })
+
+  it('TV: full screen from an album follows the setting, Cover by default — even after Split was picked last time (Jerry 2026-12-18)', async () => {
+    __setTvModeForTests(true)
+    try {
+      musicPlayer.play([track('9')], 0, 'Other')
+      render(<MusicPage {...props} />)
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy())
+      fireEvent.click(screen.getByTestId('music-album-a1'))
+      fireEvent.click(await screen.findByTestId('music-album-fullscreen'))
+      fireEvent.click(await screen.findByTestId('music-np-mode-split'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      fireEvent.click(await screen.findByTestId('music-album-fullscreen'))
+      await waitFor(() => expect(screen.getByTestId('music-np-mode-cover').getAttribute('aria-checked')).toBe('true'))
+      cleanup()
+      setNpStartMode('split')
+      render(<MusicPage {...props} />)
+      fireEvent.click(await screen.findByTestId('music-album-a1'))
+      fireEvent.click(await screen.findByTestId('music-album-fullscreen'))
+      await waitFor(() => expect(screen.getByTestId('music-np-mode-split').getAttribute('aria-checked')).toBe('true'))
+    } finally { __setTvModeForTests(false) }
   })
 
   it('Back on the home view is left to the host', async () => {

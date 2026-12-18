@@ -152,9 +152,11 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     const onFocusIn = (e: FocusEvent) => {
       const el = e.target instanceof HTMLElement ? e.target : null
       if (!el) return
-      const top = el.closest<HTMLElement>('[data-testid="music-queue-clear"], [data-testid="music-queue-done"]')
-      if (top) { for (const c of controls()) c.setAttribute('data-f-up', `[data-testid="${top.getAttribute('data-testid')}"]`); return }
-      if (el.closest('[data-testid="music-queue"]')) for (const c of controls()) c.removeAttribute('data-f-up')
+      if (el.matches(NP_PLAYER_CONTROLS)) return
+      // Från listan: vanlig geometri. Annars tillbaka till posten man kom ifrån (Rensa, Cover/Split …).
+      const id = el.getAttribute('data-testid')
+      const inList = !!el.closest('[data-testid="music-queue"]') && !el.closest('[data-testid="music-queue-clear"], [data-testid="music-queue-done"]')
+      for (const c of controls()) { if (inList || !id) c.removeAttribute('data-f-up'); else c.setAttribute('data-f-up', `[data-testid="${id}"]`) }
     }
     root.addEventListener('focusin', onFocusIn)
     return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) c.removeAttribute('data-f-up') }

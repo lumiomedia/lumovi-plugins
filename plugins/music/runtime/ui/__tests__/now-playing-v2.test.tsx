@@ -58,10 +58,16 @@ describe('now playing v2', () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     const clear = screen.getByTestId('music-queue-clear')
     expect(clear.getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
+    // ◂ från Rensa går till låtarna (Jerry 2026-12-18).
+    expect(clear.getAttribute('data-f-left')).toBe('[data-testid^="music-queue-row-"]')
     act(() => { clear.focus() })
     const toggle = screen.getByTestId('music-np-toggle')
     act(() => { toggle.focus() })
     expect(toggle.getAttribute('data-f-up')).toBe('[data-testid="music-queue-clear"]')
+    // Från lägesknapparna: tillbaka dit (Jerry 2026-12-18: "inte cover (eller där man var)").
+    act(() => { screen.getByTestId('music-np-mode-cover').focus() })
+    act(() => { toggle.focus() })
+    expect(toggle.getAttribute('data-f-up')).toBe('[data-testid="music-np-mode-cover"]')
     // Kommer man från listan gäller vanlig geometri igen.
     act(() => { screen.getByTestId('music-queue-current').focus() })
     act(() => { toggle.focus() })
