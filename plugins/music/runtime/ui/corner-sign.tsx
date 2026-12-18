@@ -56,15 +56,21 @@ export function useCornerSlot(enabled: boolean): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') { setSlot(null); return }
-    const read = () => {
+    // Senast lästa listan med platser: en ändring på sidan som inte rör den behöver ingen synlighetskoll.
+    // getComputedStyle uppåt genom förfäderna tvingade fram en stilberäkning för hela sidan mitt i
+    // varje scrollning så fort musik spelade (Mi Box, Jerry 2026-12-18: "inte alls lika smooth").
+    let seen: HTMLElement[] = []
+    const read = (full: boolean) => {
       // Den sista SYNLIGA platsen: en klocka som ligger kvar monterad under
       // ett dolt lager får inte svälja skylten.
-      const all = document.querySelectorAll<HTMLElement>(CORNER_SLOT_SELECTOR)
+      const all = Array.from(document.querySelectorAll<HTMLElement>(CORNER_SLOT_SELECTOR))
+      if (!full && all.length === seen.length && all.every((el, i) => el === seen[i])) return
+      seen = all
       let found: HTMLElement | null = null
       for (let i = all.length - 1; i >= 0 && !found; i--) if (slotUsable(all[i]!)) found = all[i]!
       setSlot(found)
     }
-    read()
+    read(true)
     if (typeof MutationObserver === 'undefined') return
     // Första ändringen läses direkt (platsen kommer tillbaka när en panel
     // stängs, och klockan ska inte hinna blinka till); sedan högst en läsning
@@ -73,13 +79,20 @@ export function useCornerSlot(enabled: boolean): HTMLElement | null {
     let again = false
     const observer = new MutationObserver(() => {
       if (wait) { again = true; return }
-      read()
-      wait = window.setTimeout(() => { wait = 0; if (again) { again = false; read() } }, 200)
+      read(false)
+      wait = window.setTimeout(() => { wait = 0; if (again) { again = false; read(false) } }, 200)
     })
     observer.observe(document.body, { childList: true, subtree: true })
-    // En sida som döljs eller visas igen med en stil (filmspelaren över appen) ändrar inga barnlistor: läs om varje sekund också.
-    const tick = window.setInterval(read, 1000)
-    return () => { if (wait) window.clearTimeout(wait); window.clearInterval(tick); observer.disconnect() }
+    // En sida som döljs eller visas igen med en stil (filmspelaren över appen) ändrar inga barnlistor: läs om varje sekund också —
+    // när appen är i vila, så kollen aldrig hamnar mitt i en rörelse.
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void })
+    let idleId = 0
+    const tick = window.setInterval(() => {
+      if (idleId) return
+      if (idle.requestIdleCallback) idleId = idle.requestIdleCallback(() => { idleId = 0; read(true) }, { timeout: 1000 })
+      else read(true)
+    }, 1000)
+    return () => { if (wait) window.clearTimeout(wait); window.clearInterval(tick); if (idleId) idle.cancelIdleCallback?.(idleId); observer.disconnect() }
   }, [enabled])
   return slot
 }

@@ -206,6 +206,20 @@ describe('the now-playing sign in the clock corner', () => {
     } finally { hidden.remove() }
   })
 
+  it('page changes that do not touch the corner slot never force a style read (scrolling stayed jerky on Mi Box, Jerry 2026-12-18)', async () => {
+    await start()
+    expect(screen.getByTestId('music-corner-sign')).toBeTruthy()
+    const spy = vi.spyOn(window, 'getComputedStyle')
+    try {
+      await act(async () => {
+        for (let i = 0; i < 5; i++) document.body.appendChild(document.createElement('div'))
+        await new Promise((r) => setTimeout(r, 250))
+      })
+      expect(spy).not.toHaveBeenCalled()
+      expect(screen.getByTestId('music-corner-sign')).toBeTruthy()
+    } finally { spy.mockRestore() }
+  })
+
   it('a corner slot that appears is taken at once, not a beat later', async () => {
     slot.remove()
     await start()
