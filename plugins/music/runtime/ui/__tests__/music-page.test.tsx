@@ -474,3 +474,21 @@ describe('the Playing item in the side menu (Jerry 2026-12-17: "händer inget n�
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('music-np-toggle')))
   })
 })
+
+describe('every music page starts at the top (Jerry 2026-12-18: "gick in på songs, hamnade långt ner")', () => {
+  it('switching section scrolls the page and the host scroller back up', async () => {
+    const { setMusicSection } = await import('../music-nav')
+    const scroller = document.createElement('div')
+    scroller.setAttribute('data-scroll', '')
+    document.body.appendChild(scroller)
+    render(<MusicPage {...props} />, { container: scroller })
+    await act(async () => { setMusicSection('home') })
+    const root = document.querySelector<HTMLElement>('[data-music-root]')!
+    scroller.scrollTop = 600
+    root.scrollTop = 500
+    await act(async () => { setMusicSection('songs') })
+    expect(scroller.scrollTop).toBe(0)
+    expect(root.scrollTop).toBe(0)
+    scroller.remove()
+  })
+})

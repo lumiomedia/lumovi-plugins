@@ -203,6 +203,23 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkKey])
 
+  /*
+    NY SIDA BÖRJAR ÖVERST (Jerry 2026-12-18: "gick in på songs, hamnade långt
+    ner"). Hemmet ligger kvar monterat under en undersida och rullytan delas,
+    så Songs ärvde hemmets läge. Vid varje sidbyte rullas sidan, dess egen
+    rullyta och värdens rullyta (närmaste [data-scroll] utanför) till toppen —
+    före målningen, så det aldrig syns en bildruta längre ner.
+  */
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    root.scrollTop = 0
+    const own = root.querySelector<HTMLElement>(`:scope > [${SCROLL_ATTR}]`)
+    if (own) own.scrollTop = 0
+    const host = root.parentElement?.closest<HTMLElement>('[data-scroll]')
+    if (host) host.scrollTop = 0
+  }, [nav.section])
+
   // Nytt lager: fokus till dess data-init (TV), annars överst.
   useEffect(() => {
     const root = rootRef.current

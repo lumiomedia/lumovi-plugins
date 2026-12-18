@@ -20,6 +20,12 @@ export function MusicStyles() {
 [data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) { outline: none !important; box-shadow: none !important; }
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art],
 [data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art] { box-shadow: 0 0 0 3px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 45%, transparent) !important; }
+/* Musikens KORT får ingen fokusram på TV (Jerry 2026-12-18: "vill inte ha ram", "gör ej större", "ta bort skuggan med").
+   Bara korten — låtraderna behåller den blå ringen ("bättre"). Prefixet slår Live TV-ramens egen ring. VHS-korten: ingenting. */
+:root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f][data-music-card]:is(:focus, [data-fcur="1"]),
+[data-music-root] [data-f][data-music-card]:is(:focus, [data-fcur="1"]) { outline: none !important; box-shadow: none !important; transition: box-shadow 160ms ease !important; }
+:root[data-vhs]:not([data-vhs="off"]) [data-live-tv-tv-root] [data-music-card][data-f]:has(.vhs-box):is(:focus, [data-fcur="1"]),
+:root[data-vhs]:not([data-vhs="off"]) [data-music-root] [data-f]:has(.vhs-box):is(:focus, [data-fcur="1"]) { box-shadow: none !important; }
 /* Mixkortens fokus INUTI kortet: biljetthacken är en mask, och masken klipper bort allt utanför kortet — också fokusramen och skenet,
    så kortet fick ingen markering på TV (Jerry 2026-12-17). Samma ram, dragen innanför kanten. */
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f]:focus,

@@ -40,9 +40,9 @@ export function ArtistsSection({ platform, openSources, openArtist, pushLayer }:
       {/* Runda porträtt i rutnät på alla plattformar (Jerry 2026-12-15 skrivbord och TV; telefonen 2026-12-16, två per rad). Namnet centrerat under. */}
         <CardGrid platform={platform} grid="artists">
           {items.map((a, i) => (
-            <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
+            <div key={a.name} {...station(() => openArtist(a), undefined, { 'data-testid': `music-artist-${a.name}`, 'data-music-round': '', ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : phone ? '0 10px 6px' : '4px 4px 8px' }}>
-              <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
+              <div className="poster-card-radius" data-music-card-art="" data-music-round-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
                 <Cover sourceId={a.coverSourceId ?? a.refs[0]!.sourceId} coverId={a.coverId} title={a.name} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
               </div>
               <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : phone ? 15 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{a.name}</div>

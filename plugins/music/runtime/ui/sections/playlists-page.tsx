@@ -74,9 +74,9 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
         {shown.map((p, i) => {
           const sub = [p.sourceId === LOCAL_SOURCE_ID && spotifyIds.has(p.id) ? 'Spotify' : '', p.songCount !== undefined ? (p.songCount === 1 ? mt('songsOne') : mt('songs', { count: p.songCount })) : ''].filter(Boolean).join(' · ')
           return (
-            <div key={`${p.sourceId}:${p.id}`} {...station(() => openPlaylist(p), undefined, { 'data-testid': `music-playlist-${p.id}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
+            <div key={`${p.sourceId}:${p.id}`} {...station(() => openPlaylist(p), undefined, { 'data-testid': `music-playlist-${p.id}`, 'data-music-round': '', ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : phone ? '0 10px 6px' : '4px 4px 8px' }}>
-              <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
+              <div className="poster-card-radius" data-music-card-art="" data-music-round-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
                 <Cover sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
               </div>
               <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : phone ? 15 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{p.title}</div>
