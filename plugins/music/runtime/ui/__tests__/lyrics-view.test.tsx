@@ -116,6 +116,14 @@ describe('lyrics in Now Playing', () => {
 describe('the lyrics card on the album page', () => {
   const LONG = { synced: Array.from({ length: 30 }, (_, i) => ({ timeSec: 2 + i * 4, text: `Line ${i + 1}` })), plain: null }
 
+  it('has no "Open in full screen" line: the action row has the full screen button (Jerry 2026-12-18)', async () => {
+    await start(LONG)
+    render(<LyricsCard track={track('1')} platform="tv" onOpen={() => {}} fill />)
+    const card = await screen.findByTestId('music-lyrics-card')
+    await waitFor(() => expect(card.textContent).toContain('Line 1'))
+    expect(card.textContent).not.toContain('Open in full screen')
+  })
+
   it('desktop: runs the full height beside the track list, with the lines that follow', async () => {
     await start(LONG)
     render(<LyricsCard track={track('1')} platform="desktop" onOpen={() => {}} fill />)

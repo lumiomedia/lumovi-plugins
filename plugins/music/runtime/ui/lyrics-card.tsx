@@ -64,7 +64,7 @@ export function LyricsCard({ track, platform, onOpen, fill = false }: { track: T
           <div key={i} style={{ fontSize: tvSize(platform, 15, i === win.current ? 18 : 15, 25), fontWeight: 700, lineHeight: 1.3, color: i === win.current ? '#fff' : 'rgba(255,255,255,0.45)', overflowWrap: 'anywhere' }}>{line}</div>
         ))}
       </div>
-      <div style={{ position: 'relative', fontSize: tvSize(platform, 13, 13, 19), fontWeight: 600, color: TV.text }}>{mt('openFullscreen')}</div>
+      {/* Ingen "Öppna i helskärm"-rad: knappraden har helskärmsknappen (Jerry 2026-12-18). */}
     </div>
   )
 }
