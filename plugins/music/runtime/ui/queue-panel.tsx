@@ -64,7 +64,8 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   )
   const label = (text: string) => <div style={{ fontSize: tv ? 19 : phone ? 12 : 11, fontWeight: tv || phone ? 600 : 700, letterSpacing: '0.14em', color: TV.dim, margin: '14px 0 6px' }}>{text.toUpperCase()}</div>
   const act = (text: string, testId: string, run: () => void, plain = false) => (
-    <div {...station(run, undefined, { 'data-testid': testId })} style={plain
+    // TV i Spelas nu: ▾ från Rensa/Klar går till spelaren, inte ner i listan (Jerry 2026-12-18: "svårt att nå playern").
+    <div {...station(run, undefined, { 'data-testid': testId, ...(tv && docked ? { 'data-f-down': '[data-testid="music-np-toggle"]' } : {}) })} style={plain
       ? { minHeight: 36, boxSizing: 'border-box', padding: '6px 12px', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: TV.text }
       : { minHeight: tv ? 56 : phone ? 44 : 36, boxSizing: 'border-box', padding: tv ? '8px 26px' : phone ? '8px 16px' : '6px 14px', borderRadius: 999, background: TV.s12, fontSize: tv ? 21 : phone ? 15 : 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>{text}</div>
   )

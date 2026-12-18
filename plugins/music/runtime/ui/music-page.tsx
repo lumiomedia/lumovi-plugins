@@ -306,7 +306,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       {platform === 'phone' ? <div aria-hidden="true" data-music-mini-room="" style={{ height: 84, flexShrink: 0 }} /> : null}
       </div>
       {npOpen ? (
-        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
+        <NowPlaying platform={platform} onClose={closeNowPlaying} onOpenQueue={showQueue} queueOpen={queueOpen} onCloseQueue={closeQueue} pushLayer={pushLayer} side={desktop ? npSide : undefined} onSide={setNpSide}
           onGoToAlbum={(t) => { if (t.albumId) toPlayingAlbum(t) }}
           onCloseToAlbum={toPlayingAlbum}
           onOpenAlbum={(a) => { closeNowPlaying(); openAlbum(a) }}

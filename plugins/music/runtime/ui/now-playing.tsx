@@ -71,6 +71,8 @@ export interface NowPlayingProps {
   children?: ReactNode
   /** Skrivbord: kön (children) står som en kolumn bredvid i stället för över vyn. */
   queueOpen?: boolean
+  /** Stänger kön (TV: ett läge valt med kön öppen ska synas, Jerry 2026-12-18). */
+  onCloseQueue?: () => void
   /** Lager för valmenyer och ark (sömntimer, övergång, "…"). */
   pushLayer?: (close: () => void) => () => void
   onGoToAlbum?: (t: Track) => void
@@ -85,9 +87,10 @@ const NO_LAYER = () => () => {}
 
 /** Spelas nu (skärm 10 v2): Omslag, Delad och Bara text, vågform, sömntimer och övergång. */
 /** Det valda läget i Spelas nu-raden (Omslag/Delad/Text): coverflows väg uppåt på TV. */
+const NP_PLAYER_CONTROLS = ['timeline', 'sleep', 'transition', 'shuffle', 'prev', 'toggle', 'next', 'repeat', 'lyrics', 'queue'].map((id) => `[data-testid="music-np-${id}"]`).join(', ')
 const NP_MODE_SELECTED = '[data-testid^="music-np-mode-"][aria-checked="true"]'
 
-export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onOpenAlbum, onStartParty, onCloseToAlbum }: NowPlayingProps) {
+export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen = false, onCloseQueue, side, onSide, pushLayer = NO_LAYER, onGoToAlbum, onOpenAlbum, onStartParty, onCloseToAlbum }: NowPlayingProps) {
   const { mt, lang } = useMusicText()
   const fill = usePageFill()
   useFavorites()
@@ -138,6 +141,24 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       if (before?.isConnected) setTimeout(() => { if (before.isConnected) before.focus() }, 0)
     }
   }, [platform, hasTrack])
+  // TV med kön: ▴ från spelaren går tillbaka till Rensa/Klar om man kom därifrån, inte in i listan (Jerry 2026-12-18:
+  // "upp hamnar på låtlistan från playern, fast man inte kom därifrån"). Kommer man från listan gäller geometrin.
+  const tvQueueOpen = platform === 'tv' && queueOpen
+  useEffect(() => {
+    if (!tvQueueOpen) return
+    const root = rootRef.current
+    if (!root) return
+    const controls = () => [...root.querySelectorAll<HTMLElement>(NP_PLAYER_CONTROLS)]
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (!el) return
+      const top = el.closest<HTMLElement>('[data-testid="music-queue-clear"], [data-testid="music-queue-done"]')
+      if (top) { for (const c of controls()) c.setAttribute('data-f-up', `[data-testid="${top.getAttribute('data-testid')}"]`); return }
+      if (el.closest('[data-testid="music-queue"]')) for (const c of controls()) c.removeAttribute('data-f-up')
+    }
+    root.addEventListener('focusin', onFocusIn)
+    return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) c.removeAttribute('data-f-up') }
+  }, [tvQueueOpen])
   if (!t) return null
   const phone = platform === 'phone'
   // TV: Live TV:s mått och inga helskärmsfilter (Mi Box).
@@ -365,7 +386,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
             <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
               {MODES.map((m) => (
-                <div key={m} {...station(() => setMode(m), undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': `${tvQueue ? '[data-testid="music-queue-clear"], [data-testid="music-queue-done"], ' : ''}[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
+                <div key={m} {...station(() => { setMode(m); if (tvQueue) onCloseQueue?.() }, undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': `${tvQueue ? '[data-testid="music-queue-clear"], [data-testid="music-queue-done"], ' : ''}[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
                   style={{ minHeight: tv ? 48 : 36, padding: tv ? '6px 20px' : '4px 14px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tv ? 19 : 14, fontWeight: 600,
                     background: mode === m ? 'rgba(255,255,255,0.18)' : 'transparent', color: mode === m ? TV.text : TV.muted }}>
                   {mt(m === 'cover' ? 'modeCover' : m === 'split' ? 'modeSplit' : 'modeLyrics')}

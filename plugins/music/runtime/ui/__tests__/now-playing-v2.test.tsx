@@ -28,6 +28,28 @@ const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}) => {
 }
 
 describe('now playing v2', () => {
+  it('TV queue: Cover/Split/Lyrics close the queue and switch the view (Jerry 2026-12-18: "gör inget här")', async () => {
+    const onCloseQueue = vi.fn()
+    await open({ platform: 'tv', queueOpen: true, onCloseQueue, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    fireEvent.click(screen.getByTestId('music-np-mode-split'))
+    expect(onCloseQueue).toHaveBeenCalled()
+    expect(screen.getByTestId('music-np-mode-split').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('TV queue: down from Clear goes to the player, and up from the player goes back to Clear, not into the list (Jerry 2026-12-18)', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const clear = screen.getByTestId('music-queue-clear')
+    expect(clear.getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
+    act(() => { clear.focus() })
+    const toggle = screen.getByTestId('music-np-toggle')
+    act(() => { toggle.focus() })
+    expect(toggle.getAttribute('data-f-up')).toBe('[data-testid="music-queue-clear"]')
+    // Kommer man från listan gäller vanlig geometri igen.
+    act(() => { screen.getByTestId('music-queue-current').focus() })
+    act(() => { toggle.focus() })
+    expect(toggle.hasAttribute('data-f-up')).toBe(false)
+  })
+
   it('TV: the queue inside Now Playing is not its own focus area, and down from Cover/Split reaches the queue (Jerry 2026-12-18: "når ej cover/split menyn")', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     expect(screen.getByTestId('music-queue').hasAttribute('data-panel-root')).toBe(false)
