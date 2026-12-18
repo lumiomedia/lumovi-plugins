@@ -303,4 +303,27 @@ describe('music tab bar (phone)', () => {
       page.remove()
     } finally { __setTvModeForTests(false) }
   })
+
+  it('on TV, right from the rail never lands in the player bar at the bottom while the page is still loading (Jerry 2026-12-18: "hamnade längst ner")', async () => {
+    __setTvModeForTests(true)
+    try {
+      const page = document.createElement('div')
+      page.setAttribute('data-music-root', '')
+      const bar = document.createElement('div')
+      bar.setAttribute('data-music-mini-bar', '')
+      const shuffle = document.createElement('button')
+      shuffle.setAttribute('data-f', '')
+      shuffle.getClientRects = () => ([{}] as unknown as DOMRectList)
+      bar.append(shuffle)
+      page.append(bar)
+      document.body.appendChild(page)
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+      const entry = screen.getByTestId('music-rail-songs')
+      act(() => { entry.focus() })
+      act(() => { __emitTvFocusEdgeForTests('right') })
+      await act(async () => { await Promise.resolve() })
+      expect(document.activeElement).not.toBe(shuffle)
+      page.remove()
+    } finally { __setTvModeForTests(false) }
+  })
 })

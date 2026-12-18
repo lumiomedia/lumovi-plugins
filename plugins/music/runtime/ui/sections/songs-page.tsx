@@ -24,7 +24,7 @@ export function SongsSection({ platform, openSources, pushLayer }: SectionProps)
   }
   return (
     <SectionPage id="songs" title={mt('navSongs')} platform={platform}
-      actions={list.items.length ? <PillButton platform={platform} accent testId="music-songs-shuffle" onPress={shuffleAll}>{mt('shuffleAll')}</PillButton> : undefined}>
+      actions={list.items.length ? <PillButton platform={platform} accent init testId="music-songs-shuffle" onPress={shuffleAll}>{mt('shuffleAll')}</PillButton> : undefined}>
       {list.loading && list.items.length === 0 ? <EmptyNote testId="music-songs-loading" text={mt('loading')} platform={platform} /> : null}
       <TrackList tracks={list.items} platform={platform} label={mt('navSongs')} pushLayer={pushLayer} />
       <LoadMore platform={platform} testId="music-songs-more" more={list.more} loading={list.loading} onMore={list.loadMore} />

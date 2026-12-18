@@ -232,7 +232,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         const visible = (el: HTMLElement | null): el is HTMLElement => !!el && el.isConnected && el.getClientRects().length > 0 && !rootRef.current?.contains(el)
         const page = document.querySelector<HTMLElement>('[data-music-root]')
         // Bara synliga poster: under en albumsida ligger hemvyn kvar dold, med ett eget startelement först (Jerry 2026-12-18).
-        const seen = (el: HTMLElement) => el.getClientRects().length > 0
+        // Aldrig spelaren längst ner: medan sidan laddar var den första posten som syntes (Jerry 2026-12-18: "hamnade längst ner").
+        const seen = (el: HTMLElement) => el.getClientRects().length > 0 && !el.closest('[data-music-mini-bar], [data-music-mini-dock], [data-music-mini-tv-push]')
         const firstSeen = (sel: string) => [...(page?.querySelectorAll<HTMLElement>(sel) ?? [])].find(seen) ?? null
         const target = visible(back) ? back : (firstSeen('[data-init]') ?? firstSeen('[data-f]'))
         if (target) { meta?.claim(); target.focus({ preventScroll: true }) }
