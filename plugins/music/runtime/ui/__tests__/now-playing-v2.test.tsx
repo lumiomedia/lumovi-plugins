@@ -77,7 +77,14 @@ describe('now playing v2', () => {
   it('TV: the queue inside Now Playing is not its own focus area, and down from Cover/Split reaches the queue (Jerry 2026-12-18: "når ej cover/split menyn")', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     expect(screen.getByTestId('music-queue').hasAttribute('data-panel-root')).toBe(false)
-    expect(screen.getByTestId('music-np-mode-cover').getAttribute('data-f-down')).toContain('music-queue-clear')
+    // ▾ från Cover/Split går till spelaren (Jerry 2026-12-18: "når playern från cover neråt").
+    expect(screen.getByTestId('music-np-mode-cover').getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
+  })
+
+  it('TV: opening the queue puts focus on the first song (Jerry 2026-12-18)', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+    expect((document.activeElement as HTMLElement).getAttribute("data-testid")).toBe("music-queue-row-0")
   })
 
   it('on the TV the background is a colour wash, never the sharp cover (no blur there)', async () => {

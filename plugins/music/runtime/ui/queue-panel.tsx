@@ -31,6 +31,12 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   const deskDock = docked && !tv
   // Valet följer med en flyttad rad och släpps när raden försvinner.
   useEffect(() => { if (sel !== null && sel >= queue.upNext.length) setSel(null) }, [sel, queue.upNext.length])
+  // TV i Spelas nu: kön öppnas med första låten markerad (Jerry 2026-12-18).
+  useEffect(() => {
+    if (!tv || !docked) return
+    const id = setTimeout(() => document.querySelector<HTMLElement>('[data-testid="music-queue-row-0"]')?.focus({ preventScroll: true }), 0)
+    return () => clearTimeout(id)
+  }, [tv, docked])
 
   const playAt = (i: number) => { musicPlayer.dispatch({ type: 'jumpTo', index: i }); setSel(null) }
   // TV: OK spelar låten direkt; resten ligger i hållmenyn i stället för fem knappar under raden (Jerry 2026-12-18).
