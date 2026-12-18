@@ -314,7 +314,7 @@ export function HomeTop({ title, sub, phone, topRight, children }: { title: stri
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: phone ? 10 : 16, paddingTop: phone ? 12 : 0, marginBottom: phone ? 0 : tv ? 4 : 0 }}>
       <div style={{ marginRight: phone ? 'auto' : 8, minWidth: 0 }}>
         <h1 style={{ margin: 0, fontSize: phone ? 26 : tv ? 34 : 20, fontWeight: 600, lineHeight: tv || phone ? undefined : 1.3 }}>{title}</h1>
-        {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : tv ? 15 : 13, color: TV.faint, marginTop: 2 }}>{sub}</div> : null}
+        {sub ? <div data-testid="music-stats" style={{ fontSize: phone ? 12 : tv ? 21 : 13, color: tv ? TV.muted : TV.faint, marginTop: tv ? 4 : 2 }}>{sub}</div> : null}
       </div>
       {children}
       {topRight ? <div style={{ marginLeft: 'auto' }}>{topRight}</div> : null}

@@ -15,6 +15,11 @@ export function MusicStyles() {
 [data-live-tv-tv-root] [data-music-card][data-f]:hover { background-image: none !important; }
 /* Mixkorten är platta färgytor: hover ljusar dem inte med en platta. */
 [data-live-tv-tv-root] [data-music-mix-flat][data-f]:hover { background-image: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)) !important; }
+/* Runda kort (radiostationer, Jerry 2026-12-18): fokusringen går runt den runda bilden, inte runt kortets fyrkant. */
+:root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-round][data-f]:is(:focus, [data-fcur="1"]),
+[data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) { outline: none !important; box-shadow: none !important; }
+:root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art],
+[data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art] { box-shadow: 0 0 0 3px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 45%, transparent) !important; }
 /* Mixkortens fokus INUTI kortet: biljetthacken är en mask, och masken klipper bort allt utanför kortet — också fokusramen och skenet,
    så kortet fick ingen markering på TV (Jerry 2026-12-17). Samma ram, dragen innanför kanten. */
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f]:focus,

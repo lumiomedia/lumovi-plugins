@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetScopedStorage } from '@/lib/plugin-sdk'
+import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
+import { MusicStyles } from '../music-styles'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { recordPlay } from '../../library/play-stats'
 import { listLocalPlaylists, saveLocalPlaylist, takeFreshPlaylist } from '../../playlists/local-playlists'
@@ -110,6 +111,23 @@ describe('music sections, step 1', () => {
     fireEvent.click(screen.getByTestId('music-radio-Oskar Berg'))
     await act(async () => {})
     expect(startRadio).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }), expect.stringContaining('Oskar Berg'))
+  })
+
+  it('Radio on TV: the focus ring goes round the round picture, not the card; the line under the heading is TV size (Jerry 2026-12-18)', async () => {
+    recordPlay(track('1', { artist: 'Oskar Berg' }), 1)
+    __setTvModeForTests(true)
+    try {
+      render(<RadioSection {...nav()} platform="tv" />)
+      const card = screen.getByTestId('music-radio-Oskar Berg')
+      expect(card.hasAttribute('data-music-round')).toBe(true)
+      expect(card.querySelector('[data-music-round-art]')).toBeTruthy()
+      const sub = screen.getByTestId('music-stats')
+      expect(parseInt(sub.style.fontSize, 10)).toBeGreaterThanOrEqual(21)
+      render(<MusicStyles />)
+      const css = document.querySelector('[data-music-styles]')!.textContent ?? ''
+      expect(css).toMatch(/\[data-music-round\][^{]*\{[^}]*outline: none/)
+      expect(css).toMatch(/\[data-music-round-art\][^{]*\{[^}]*box-shadow: 0 0 0 3px rgb\(var\(--accent-500\)\)/)
+    } finally { __setTvModeForTests(false) }
   })
 
   it('Radio: nothing played or saved says how to get stations', () => {

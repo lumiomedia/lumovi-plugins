@@ -37,9 +37,9 @@ export function RadioSection({ platform }: SectionProps) {
         <CardGrid platform={platform}>
           {seeds.map((s, i) => (
             // En station öppnar Spelas nu med kön direkt (Jerry 2026-12-16), så man ser vad radion valde.
-            <div key={s.artist} {...station(() => { void startRadio(s.seed, mt('radioOf', { title: s.artist })).then((ok) => { if (ok) requestMusicQueue() }) }, undefined, { 'data-testid': `music-radio-${s.artist}`, ...(i === 0 ? { 'data-init': '' } : {}) })}
+            <div key={s.artist} {...station(() => { void startRadio(s.seed, mt('radioOf', { title: s.artist })).then((ok) => { if (ok) requestMusicQueue() }) }, undefined, { 'data-testid': `music-radio-${s.artist}`, 'data-music-round': '', ...(i === 0 ? { 'data-init': '' } : {}) })}
               style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 14 }}>
-              <div style={{ position: 'relative' }}>
+              <div data-music-round-art="" style={{ position: 'relative', borderRadius: 999 }}>
                 <Cover sourceId={s.seed.sourceId} coverId={s.seed.coverId} title={s.artist} size={size} radius={999} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
                 <span style={{ position: 'absolute', left: 10, bottom: 10, fontSize: tvSize(platform, 11, 11, 15), fontWeight: 800, letterSpacing: '0.12em', padding: '4px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.6)', color: TV.text }}>RADIO</span>
               </div>
