@@ -74,6 +74,19 @@ describe('now playing v2', () => {
     expect(toggle.hasAttribute('data-f-up')).toBe(false)
   })
 
+  it('TV queue: left/right along the player row stays in the row, never into the list behind it (Jerry 2026-12-18: "höger från transition hoppar upp")', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const transition = screen.getByTestId('music-np-transition')
+    act(() => { transition.focus() })
+    expect(transition.getAttribute('data-f-right')).toBe('[data-testid="music-np-shuffle"]')
+    expect(transition.getAttribute('data-f-left')).toBe('[data-testid="music-np-sleep"]')
+    const shuffle = screen.getByTestId('music-np-shuffle')
+    act(() => { shuffle.focus() })
+    expect(shuffle.getAttribute('data-f-left')).toBe('[data-testid="music-np-transition"]')
+    // Tidslinjen ovanför är inte med i raden.
+    expect(screen.getByTestId('music-np-timeline').hasAttribute('data-f-right')).toBe(false)
+  })
+
   it('TV: the queue inside Now Playing is not its own focus area, and down from Cover/Split reaches the queue (Jerry 2026-12-18: "når ej cover/split menyn")', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     expect(screen.getByTestId('music-queue').hasAttribute('data-panel-root')).toBe(false)

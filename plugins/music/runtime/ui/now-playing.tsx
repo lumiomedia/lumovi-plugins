@@ -153,14 +153,23 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     const onFocusIn = (e: FocusEvent) => {
       const el = e.target instanceof HTMLElement ? e.target : null
       if (!el) return
-      if (el.matches(NP_PLAYER_CONTROLS)) return
+      if (el.matches(NP_PLAYER_CONTROLS)) {
+        // ◂/▸ längs spelarraden stannar i raden: kölistan sträcker sig ner bakom den, och geometrin tog
+        // en låt i stället för Shuffle (Jerry 2026-12-18: "höger från transition hoppar upp, inte till playern").
+        const row = controls().filter((c) => c.getAttribute('data-testid') !== 'music-np-timeline')
+        row.forEach((c, i) => {
+          const link = (attr: string, n: HTMLElement | undefined) => { if (n) c.setAttribute(attr, `[data-testid="${n.getAttribute('data-testid')}"]`); else c.removeAttribute(attr) }
+          link('data-f-left', row[i - 1]); link('data-f-right', row[i + 1])
+        })
+        return
+      }
       // Från listan: vanlig geometri. Annars tillbaka till posten man kom ifrån (Rensa, Cover/Split …).
       const id = el.getAttribute('data-testid')
       const inList = !!el.closest('[data-testid="music-queue"]') && !el.closest('[data-testid="music-queue-clear"], [data-testid="music-queue-done"]')
       for (const c of controls()) { if (inList || !id) c.removeAttribute('data-f-up'); else c.setAttribute('data-f-up', `[data-testid="${id}"]`) }
     }
     root.addEventListener('focusin', onFocusIn)
-    return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) c.removeAttribute('data-f-up') }
+    return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) { c.removeAttribute('data-f-up'); c.removeAttribute('data-f-left'); c.removeAttribute('data-f-right') } }
   }, [tvQueueOpen])
   // Ett läge valt från kön: Bakåt på fjärren går tillbaka till kön (Jerry 2026-12-18: "måste kunna gå tillbaka till que").
   const backToQueue = useRef<(() => void) | null>(null)
