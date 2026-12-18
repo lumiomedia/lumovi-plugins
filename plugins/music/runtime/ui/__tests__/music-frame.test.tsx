@@ -220,4 +220,24 @@ describe('music tab bar (phone)', () => {
     // Utan låt finns posten inte; med låt skickar den begäran med märket "från menyn".
     expect(asked).toEqual([])
   })
+
+  it('on TV, right from the rail with nowhere to go back to goes to the page (Jerry 2026-12-18: "kan inte hoppa över till playlists med fjärren")', async () => {
+    __setTvModeForTests(true)
+    try {
+      const page = document.createElement('div')
+      page.setAttribute('data-music-root', '')
+      const first = document.createElement('button')
+      first.setAttribute('data-f', '')
+      first.setAttribute('data-init', '')
+      page.appendChild(first)
+      document.body.appendChild(page)
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+      // Rakt in i menyn utan att komma från sidan (relatedTarget saknas).
+      act(() => { screen.getByTestId('music-rail-playlists').focus() })
+      act(() => { __emitTvFocusEdgeForTests('right') })
+      await act(async () => { await Promise.resolve() })
+      expect(document.activeElement).toBe(first)
+      page.remove()
+    } finally { __setTvModeForTests(false) }
+  })
 })

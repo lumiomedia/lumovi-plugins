@@ -224,8 +224,13 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       if (dir !== 'right') return
       queueMicrotask(() => {
         if (meta?.claimed) return
+        // Tillbaka dit man kom ifrån om den posten finns kvar och syns; annars sidans första post
+        // (Jerry 2026-12-18: "kan inte hoppa över till playlists med fjärren" — man hade bytt sida via menyn och stod kvar i den).
         const back = returnTo.current
-        if (back && back.isConnected) { meta?.claim(); back.focus({ preventScroll: true }) }
+        const visible = (el: HTMLElement | null): el is HTMLElement => !!el && el.isConnected && el.getClientRects().length > 0 && !rootRef.current?.contains(el)
+        const page = document.querySelector<HTMLElement>('[data-music-root]')
+        const target = visible(back) ? back : (page?.querySelector<HTMLElement>('[data-init]') ?? page?.querySelector<HTMLElement>('[data-f]') ?? null)
+        if (target) { meta?.claim(); target.focus({ preventScroll: true }) }
       })
     })
   }, [railFocused])
