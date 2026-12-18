@@ -185,7 +185,8 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
     )
   }
   // TV: listen ligger över sidans nederkant — motorn ska rulla fram sista posten ovanför den, och sidan får luft i slutet.
-  if (tv) return <><TvRevealReserve />{bar}<div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /></>
+  // Luften FÖRE listen (sista posten kan rullas upp ovanför den), och listen längst ner även när sidan är kort (marginTop auto i sidans flexkolumn) — Jerry 2026-12-18: "hamnar en bit ut".
+  if (tv) return <><TvRevealReserve /><div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20 }}>{bar}</div></>
   return bar
 }
 

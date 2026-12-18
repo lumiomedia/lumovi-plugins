@@ -198,7 +198,7 @@ describe('home details', () => {
     expect(box.querySelector('.vhs-spine > span')?.textContent).toBe('Album a1')
     expect(box.querySelector('.poster-card-radius img')).toBeTruthy()
     // Skrivbordet: versalraden först, sedan titeln — som appens radkort.
-    const caption = card.querySelector('[data-card-caption]')!
+    const caption = card.querySelector('[data-music-card-caption]')!
     expect((caption.children[0] as HTMLElement).style.textTransform).toBe('uppercase')
     expect(caption.children[1]!.textContent).toBe('Album a1')
   })

@@ -79,7 +79,9 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(row.style.padding).toBe('10px')
     expect(row.style.margin).toBe('-10px')
     expect(card.style.width).toBe('240px')
-    const caption = card.querySelector('[data-card-caption]')!
+    // Musikens egen märkning: appens [data-card-caption] döljs i TV-läget (heron speglar titeln där), och då syntes inga spellistnamn (Jerry 2026-12-18).
+    expect(card.querySelector('[data-card-caption]')).toBeNull()
+    const caption = card.querySelector('[data-music-card-caption]')!
     // Samma mall som skrivbordet: versalraden (19) först, sedan titeln (23).
     expect((caption.children[1] as HTMLElement).style.fontSize).toBe('23px')
     expect((caption.children[0] as HTMLElement).style.fontSize).toBe('19px')
@@ -159,7 +161,12 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       mountInPage()
       await screen.findByTestId('music-mini')
       expect(document.documentElement.getAttribute('data-tv-reveal-bottom')).toBe('112')
-      expect(document.querySelector('[data-music-root] [data-music-mini-room]')).not.toBeNull()
+      const room = document.querySelector('[data-music-root] [data-music-mini-room]')!
+      expect(room).not.toBeNull()
+      // Luften står FÖRE listen, och listen trycks ner till botten på en kort sida (Jerry 2026-12-18: "hamnar en bit ut").
+      const push = document.querySelector<HTMLElement>('[data-music-mini-tv-push]')!
+      expect(room.nextElementSibling).toBe(push)
+      expect(push.style.marginTop).toBe('auto')
       cleanup()
       expect(document.documentElement.hasAttribute('data-tv-reveal-bottom')).toBe(false)
     })

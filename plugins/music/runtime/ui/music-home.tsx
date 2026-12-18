@@ -484,7 +484,8 @@ export function SquareCard({ testId, init = false, sourceId, coverId, title, sub
         </div>
       ) : art}
       {/* Samma mall överallt utom på telefonens små kort: spärrad versalrad, sedan titeln. TV: Live TV:s TV-skala (titel 23, mindre text 19). */}
-      <div data-card-caption="" style={{ padding: tv ? '12px 6px 0' : small ? '8px 2px 0' : '10px 10px 0', ...(expand ? { width: size, boxSizing: 'border-box' as const } : null) }}>
+      {/* Egen märkning, inte appens [data-card-caption]: den döljs i TV-läget (heron speglar titeln på startsidan), och då syntes inga namn under spellistor och album i Musik (Jerry 2026-12-18). */}
+      <div data-music-card-caption="" style={{ padding: tv ? '12px 6px 0' : small ? '8px 2px 0' : '10px 10px 0', ...(expand ? { width: size, boxSizing: 'border-box' as const } : null) }}>
         {sub ? <div style={{ fontSize: tv ? 19 : small ? 11 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : small ? '0.14em' : '0.22em', color: 'rgba(203,213,225,0.6)', lineHeight: tv ? 1.3 : 1.5, overflowWrap: 'anywhere' }}>{sub}</div> : null}
         {/* Titeln radbryts och klipps aldrig (synläget). */}
         <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 23 : small ? 14 : 12.8, fontWeight: 600, lineHeight: tv ? 1.25 : 1.375, color: '#fff', overflowWrap: 'anywhere' }}>{title}</div>
