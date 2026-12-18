@@ -97,6 +97,21 @@ function subscribeFrame(cb: () => void): () => void {
 }
 export function useMusicFrameActive(): boolean { return useSyncExternalStore(subscribeFrame, getFrameActive, getFrameActive) }
 
+/** Står en undersida (album, artist, spellista) överst? Menyn markerar då ingen post (Jerry 2026-12-18). */
+let subPageOpen = false
+const subPageListeners = new Set<() => void>()
+export function setMusicSubPageOpen(on: boolean): void {
+  if (subPageOpen === on) return
+  subPageOpen = on
+  for (const l of subPageListeners) l()
+}
+const getSubPageOpen = () => subPageOpen
+function subscribeSubPage(cb: () => void): () => void {
+  subPageListeners.add(cb)
+  return () => { subPageListeners.delete(cb) }
+}
+export function useMusicSubPageOpen(): boolean { return useSyncExternalStore(subscribeSubPage, getSubPageOpen, getSubPageOpen) }
+
 /** Är Spelas nu öppen? Menyn markerar då Spelas i stället för sidan under (Jerry 2026-12-18). */
 let npOpen = false
 const npOpenListeners = new Set<() => void>()
@@ -112,4 +127,4 @@ function subscribeNpOpen(cb: () => void): () => void {
 }
 export function useNowPlayingOpen(): boolean { return useSyncExternalStore(subscribeNpOpen, getNpOpen, getNpOpen) }
 
-export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; npOpen = false; notify(); for (const l of frameListeners) l(); for (const l of npOpenListeners) l() }
+export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; npOpen = false; subPageOpen = false; notify(); for (const l of frameListeners) l(); for (const l of npOpenListeners) l(); for (const l of subPageListeners) l() }

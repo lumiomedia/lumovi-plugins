@@ -241,6 +241,16 @@ describe('music tab bar (phone)', () => {
     expect(document.querySelector('[data-testid="music-rail"] [data-current]')).toBeNull()
   })
 
+  it('on a sub page (album, artist, playlist) no rail entry is marked (Jerry 2026-12-18: "ingen post markerad på undersidor")', async () => {
+    const { setMusicSubPageOpen } = await import('../music-nav')
+    render(<MusicFrame {...props({ platform: 'tv' })} />)
+    expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(true)
+    act(() => setMusicSubPageOpen(true))
+    expect(document.querySelector('[data-testid="music-rail"] [data-current]')).toBeNull()
+    act(() => setMusicSubPageOpen(false))
+    expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(true)
+  })
+
   it('the Playing item asks for the player from the rail (the page opens it on every platform, not only on the desktop)', () => {
     const asked: boolean[] = []
     const off = onNowPlayingRequest((fromRail) => asked.push(fromRail))

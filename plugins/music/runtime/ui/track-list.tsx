@@ -1,0 +1,29 @@
+import type { Track } from '../model'
+import { musicPlayer } from '../player/engine'
+import { TV, station } from '../../../_shared/tv-kit/tv-ui'
+import { Cover, formatDuration, tvSize, type Platform } from './cover'
+import { TrackRowTools, useTrackMenu } from './track-actions'
+
+/** Spårrader: omslag, titel, artist — album, längd. Ett klick spelar listan från raden. */
+export function TrackList({ tracks, platform, label, testPrefix = 'music-song', pushLayer }: { tracks: Track[]; platform: Platform; label: string; testPrefix?: string; pushLayer?: (close: () => void) => () => void }) {
+  const tv = platform === 'tv'
+  const menu = useTrackMenu(platform, pushLayer)
+  return (
+    // TV: större rader, varje låt ett eget block med luft emellan (Jerry 2026-12-18, förhandsvisat på Mi Box).
+    <div style={{ display: 'flex', flexDirection: 'column', gap: tv ? 16 : 2 }}>
+      {tracks.map((t, i) => (
+        <div key={`${t.sourceId}:${t.id}:${i}`} {...station(() => musicPlayer.play(tracks, i, label), (el) => menu.openTrack(t, el), { 'data-testid': `${testPrefix}-${t.id}` })}
+          style={{ display: 'flex', alignItems: 'center', gap: tvSize(platform, 12, 10, 20), padding: platform === 'desktop' ? '6px 12px' : tv ? '9px 12px' : '6px 10px', borderRadius: platform === 'desktop' ? 10 : tv ? 14 : 12, cursor: 'pointer', background: platform === 'phone' ? 'transparent' : tv ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.03)' }}>
+          <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tvSize(platform, 44, 40, 72)} radius={8} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: tvSize(platform, 15, 14, 30), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+            <div style={{ fontSize: tvSize(platform, 13, 12, 24), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+          </div>
+          <span style={{ fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(t.durationSec)}</span>
+          <TrackRowTools t={t} platform={platform} testId={`${testPrefix}-${t.id}`} menu={menu} />
+        </div>
+      ))}
+      {menu.node}
+    </div>
+  )
+}

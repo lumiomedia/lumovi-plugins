@@ -42,6 +42,8 @@ export interface AlbumViewProps {
   onClose?: () => void
   /** Textkortet: öppna Spelas nu i läget Delad. */
   openLyrics?: () => void
+  /** Helskärmsknappen: öppna Spelas nu i det läge den öppnas i (Cover som standard). */
+  openFullscreen?: () => void
 }
 
 type Loaded = { head: Album | Playlist; tracks: Track[] }
@@ -75,7 +77,7 @@ function rowStop(run: (el: HTMLElement) => void) {
   }
 }
 
-export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, openLyrics }: AlbumViewProps) {
+export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, openLyrics, openFullscreen }: AlbumViewProps) {
   const fill = usePageFill()
   const framed = useMusicFrameActive()
   const { mt, lang } = useMusicText()
@@ -176,6 +178,8 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     title: t.title,
     element,
     actions: [
+      // TV: hjärtat bor i hållmenyn, raden har inga ikoner (Jerry 2026-12-18).
+      ...(tv ? [{ key: 'fav', label: isFavoriteTrack(t) ? mt('favRemove') : mt('favAdd'), run: () => { void toggleFavoriteTrack(t) } }] : []),
       { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
       { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
       { key: 'radio', label: mt('startRadio'), run: () => radioOn(t) },
@@ -215,7 +219,6 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   )
   const iconSize = phone ? 20 : tv ? 26 : 18
   const shuffleIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.2 0 2.1-.4 2.9-1.1M14.6 8.1c.8-.7 1.7-1.1 2.9-1.1H21M18 4l3 3-3 3M18 13l3 3-3 3" /></svg>
-  const radioIcon = <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><circle cx="12" cy="12" r="2" /><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></svg>
   const dotsIcon = <Icons.Dots />
 
   const findField = (
@@ -248,8 +251,10 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
   const download = tracks.length > 0 ? <DownloadButton tracks={tracks} collection={collection} platform={platform} /> : null
   const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el })
-  // Helskärm som egen knapp i raden (Jerry 2026-12-16: "open in fullscreen måste vara mer tillgänglig"): samma väg som textkortets länk, när en låt härifrån spelas.
-  const fullscreen = playingHere && openLyrics ? round('music-album-fullscreen', mt('openFullscreen'), openLyrics,
+  // Helskärm som egen knapp i raden (Jerry 2026-12-16: "open in fullscreen måste vara mer tillgänglig").
+  // Syns så fort något spelar, också från ett annat album, och öppnar Spelas nu som vanligt — inte i textläget
+  // (Jerry 2026-12-18: "ingen helskärmsknapp som tar en till coverflow").
+  const fullscreen = current && openFullscreen ? round('music-album-fullscreen', mt('openFullscreen'), openFullscreen,
     <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>) : null
 
   const trackList = (
@@ -265,31 +270,32 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
             style={phone
               ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 2px', cursor: 'pointer', borderBottom: `1px solid ${TV.line}` }
               // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
-              : { display: 'grid', gridTemplateColumns: `${tv ? 56 : 36}px ${isAlbum ? '' : `${tv ? 52 : 40}px `}minmax(0, 1fr) ${tv ? 56 : 40}px ${tv ? 56 : 40}px ${tv ? 92 : 56}px ${tv ? 56 : 40}px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
+              // TV: inga ikoner i raden, samma storlek som Songs (Jerry 2026-12-18: "konsekvent där dessa rader finns").
+              : { display: 'grid', gridTemplateColumns: tv ? `56px ${isAlbum ? '' : '72px '}minmax(0, 1fr) 92px` : `36px ${isAlbum ? '' : '40px '}minmax(0, 1fr) 40px 40px 56px 40px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}
           >
-            <div style={{ width: phone ? 26 : undefined, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 13, 21), flexShrink: 0 }}>
+            <div style={{ width: phone ? 26 : undefined, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 13, 24), flexShrink: 0 }}>
               {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
             </div>
-            {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : tv ? 52 : 40} radius={8} /> : null}
+            {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : tv ? 72 : 40} radius={8} /> : null}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: tvSize(platform, 15, 14, 23), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
-              {phone && isAlbum ? null : <div style={{ fontSize: tvSize(platform, 13, 12, 19), color: TV.dim }}>{t.artist}</div>}
+              <div style={{ fontSize: tvSize(platform, 15, 14, 30), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
+              {phone && isAlbum ? null : <div style={{ fontSize: tvSize(platform, 13, 12, 24), color: TV.dim }}>{t.artist}</div>}
             </div>
             {/* Hjärtat finns på varje rad också på telefonen (Jerry 2026-12-16; ritningen hade det inte, och då gick en låt bara att hjärta från Spelas nu). */}
-            {<div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
+            {tv ? null : <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`music-track-heart-${i}`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'}
               style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? TV.acc : 'rgba(255,255,255,0.3)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <HeartIcon on={fav} size={tvSize(platform, 20, 18, 24)} />
             </div>}
             {/* Synlig "Lägg i spellista" på varje rad (Jerry 2026-12-17: "man ska inte behöva leta"). */}
-            <div {...rowStop((el) => pickPlaylist([t], t.title, el))} data-testid={`music-track-playlist-${i}`} aria-label={mt('addToPlaylist')} title={mt('addToPlaylist')}
+            {tv ? null : <div {...rowStop((el) => pickPlaylist([t], t.title, el))} data-testid={`music-track-playlist-${i}`} aria-label={mt('addToPlaylist')} title={mt('addToPlaylist')}
               style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.45)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <PlaylistAddIcon size={tvSize(platform, 20, 18, 24)} />
-            </div>
-            <div style={{ fontSize: tvSize(platform, 13, 13, 20), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
-            <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
+            </div>}
+            <div style={{ fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
+            {tv ? null : <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <Icons.Dots />
-            </div>
+            </div>}
           </div>
         )
       })}
@@ -341,7 +347,6 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
         <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 12, flexWrap: 'wrap' }}>
           {playPill}
           {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
-          {tracks.length > 0 ? round('music-radio', mt('radio'), () => radioOn(tracks[0]!), radioIcon) : null}
           {heart}
           {download}
           {more}{fullscreen}
@@ -368,12 +373,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
           <PillButton platform={platform} testId="music-playlist-rename-save" accent onPress={() => { if (renameLocalPlaylist(id, renaming)) setRenaming(null) }}>{mt('save')}</PillButton>
           <PillButton platform={platform} testId="music-playlist-rename-cancel" onPress={() => setRenaming(null)}>{mt('cancel')}</PillButton>
         </div>
-      ) : local ? (
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <PillButton platform={platform} testId="music-playlist-rename" onPress={() => setRenaming(head.title)}>{mt('renamePlaylist')}</PillButton>
-          <PillButton platform={platform} testId="music-playlist-remove" onPress={() => setRemoving(true)}>{mt('removePlaylist')}</PillButton>
-        </div>
-      ) : null}
+      ) : null /* Byt namn och Ta bort ligger i ⋯-menyn (Jerry 2026-12-18: "så blir det renare"). */}
       {local ? <PlaylistAddSongs playlistId={id} platform={platform} /> : null}
       {radioEmpty ? <div role="status" style={{ fontSize: tvSize(platform, 14, 14, 21), color: TV.muted }}>{mt('radioEmpty')}</div> : null}
 

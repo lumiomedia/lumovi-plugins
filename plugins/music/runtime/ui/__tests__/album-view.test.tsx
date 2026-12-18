@@ -9,6 +9,8 @@ import { fakeClient, track } from './fake-client'
 
 const SRC = { id: 'src-1', kind: 'subsonic' as const, label: 'NAS', url: 'http://nas.local:4533', user: 'u' }
 const pushLayer = () => () => {}
+// Rename och Remove ligger i ⋯-menyn, inte som en egen knapprad (Jerry 2026-12-18: "så blir det renare").
+const fromMore = async (label: string) => { fireEvent.click(await screen.findByTestId('music-album-more')); const menus = await screen.findAllByTestId('music-glass-menu'); fireEvent.click(within(menus.at(-1)!).getByText(label)) }
 
 beforeEach(() => { __resetScopedStorage(); saveSource(SRC) })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); vi.restoreAllMocks() })
@@ -84,7 +86,8 @@ describe('AlbumView', () => {
     _setClientFactoryForTest(() => fakeClient())
     const id = createLocalPlaylist('Song 2', [track('2')])
     render(<AlbumView kind="playlist" id={id} sourceId="local" platform="desktop" pushLayer={pushLayer} />)
-    fireEvent.click(await screen.findByTestId('music-playlist-rename'))
+    expect(screen.queryByTestId('music-playlist-rename')).toBeNull()
+    await fromMore('Rename')
     const field = screen.getByTestId('music-playlist-rename-field') as HTMLInputElement
     expect(field.value).toBe('Song 2')
     fireEvent.change(field, { target: { value: '  Kvällslistan ' } })
@@ -92,7 +95,7 @@ describe('AlbumView', () => {
     expect(getLocalPlaylist(id)!.title).toBe('Kvällslistan')
     await waitFor(() => expect(screen.queryByTestId('music-playlist-rename-field')).toBeNull())
     // Ett tomt namn sparas inte.
-    fireEvent.click(screen.getByTestId('music-playlist-rename'))
+    await fromMore('Rename')
     fireEvent.change(screen.getByTestId('music-playlist-rename-field'), { target: { value: '   ' } })
     fireEvent.click(screen.getByTestId('music-playlist-rename-save'))
     expect(getLocalPlaylist(id)!.title).toBe('Kvällslistan')
@@ -120,26 +123,37 @@ describe('AlbumView', () => {
     await waitFor(() => expect(screen.getAllByText('Into My Arms').length).toBeGreaterThan(1))
   })
 
-  it('OK on the dots opens the menu without playing the row', async () => {
+  it('on TV holding a row opens its menu without playing it (the row has no dots there)', async () => {
     _setClientFactoryForTest(() => fakeClient())
     const play = vi.spyOn(musicPlayer, 'play').mockImplementation(() => {})
     render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
-    fireEvent.keyDown(screen.getByTestId('music-track-dots-0'), { key: 'Enter' })
+    fireEvent.contextMenu(screen.getByTestId('music-track-0'))
     expect(await screen.findByTestId('tv-glass-menu')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('music-track-dots-0'))
     expect(play).not.toHaveBeenCalled()
   })
 
-  it('a full screen button stands in the action row while a song from the album plays', async () => {
+  it('a full screen button stands in the action row whenever something plays, and opens Now Playing as it opens (Jerry 2026-12-18: "ingen helskärmsknapp som tar en till coverflow")', async () => {
     _setClientFactoryForTest(() => fakeClient())
     const openLyrics = vi.fn()
-    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} openLyrics={openLyrics} />)
+    const openFullscreen = vi.fn()
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} openLyrics={openLyrics} openFullscreen={openFullscreen} />)
     await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
     expect(screen.queryByTestId('music-album-fullscreen')).toBeNull()
-    act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0) })
+    // En låt från ett annat album räcker.
+    act(() => { musicPlayer.play([track('77')], 0) })
     fireEvent.click(await screen.findByTestId('music-album-fullscreen'))
-    expect(openLyrics).toHaveBeenCalledTimes(1)
+    expect(openFullscreen).toHaveBeenCalledTimes(1)
+    expect(openLyrics).not.toHaveBeenCalled()
+  })
+
+  it('no separate Radio button: radio lives in the ⋯ menu (Jerry 2026-12-18)', async () => {
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    expect(screen.queryByTestId('music-radio')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-album-more'))
+    expect(within(await screen.findByTestId('tv-glass-menu')).getByText('Start radio')).toBeTruthy()
   })
 
   it('phone: every song row has its heart', async () => {
@@ -197,7 +211,7 @@ describe('AlbumView', () => {
       expect(row.style.background).not.toBe('')
       expect(row.style.minHeight).toBe('76px')
       expect((row.parentElement as HTMLElement).style.gap).toBe('10px')
-      expect(screen.getByText('Song 1').style.fontSize).toBe('23px')
+      expect(screen.getByText('Song 1').style.fontSize).toBe('30px')
       expect(screen.getByText('ALBUM').style.fontSize).toBe('19px')
       expect(screen.getByTestId('music-album-meta').style.fontSize).toBe('23px')
     })
@@ -210,7 +224,8 @@ describe('AlbumView', () => {
       const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
       render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
       await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
-      fireEvent.click(screen.getByTestId('music-radio'))
+      fireEvent.click(screen.getByTestId('music-album-more'))
+      fireEvent.click(within(await screen.findByTestId('tv-glass-menu')).getByText('Start radio'))
       await waitFor(() => expect(playRadio).toHaveBeenCalled())
       expect(playRadio.mock.calls[0]![0].map((t) => t.id)).toEqual(['1', '8', '9'])
       expect(playRadio.mock.calls[0]![1]).toBe('Radio: Song 1')
@@ -220,9 +235,10 @@ describe('AlbumView', () => {
     it('says so when the server has no similar songs, and plays nothing', async () => {
       _setClientFactoryForTest(() => fakeClient())
       const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
-      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="desktop" pushLayer={pushLayer} />)
+      render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
       await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
-      fireEvent.click(screen.getByTestId('music-radio'))
+      fireEvent.click(screen.getByTestId('music-album-more'))
+      fireEvent.click(within(await screen.findByTestId('tv-glass-menu')).getByText('Start radio'))
       expect(await screen.findByText('No similar songs found')).toBeTruthy()
       expect(playRadio).not.toHaveBeenCalled()
     })
@@ -232,7 +248,7 @@ describe('AlbumView', () => {
       const playRadio = vi.spyOn(musicPlayer, 'playRadio').mockImplementation(() => {})
       render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
       await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
-      fireEvent.click(screen.getByTestId('music-track-dots-1'))
+      fireEvent.contextMenu(screen.getByTestId('music-track-1'))
       fireEvent.click(await screen.findByText('Start radio'))
       await waitFor(() => expect(playRadio).toHaveBeenCalled())
       expect(playRadio.mock.calls[0]![0].map((t) => t.id)).toEqual(['2', '9'])
@@ -254,7 +270,8 @@ describe('AlbumView', () => {
       expect(play.mock.calls[0]![0].map((t) => t.id)).toEqual(['1', '2'])
       expect(play.mock.calls[0]![1]).toBe(1)
       // Removing asks first.
-      fireEvent.click(screen.getByTestId('music-playlist-remove'))
+      expect(screen.queryByTestId('music-playlist-remove')).toBeNull()
+      await fromMore('Remove playlist')
       expect(listLocalPlaylists().length).toBe(1)
       fireEvent.click(screen.getByTestId('music-playlist-remove-confirm'))
       expect(listLocalPlaylists().length).toBe(0)

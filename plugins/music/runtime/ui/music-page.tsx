@@ -24,7 +24,7 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
-import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav, setNowPlayingOpen } from './music-nav'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav, setNowPlayingOpen, setMusicSubPageOpen } from './music-nav'
 import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
@@ -96,6 +96,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const closeTopPage = () => { closers.current[closers.current.length - 1]?.() }
   // Menyns Tillbaka stänger den översta undersidan (Spelas nu först, om den står öppen).
   useEffect(() => { setMusicSubDepth(stack.length + (npOpenRef.current ? 1 : 0)); return () => setMusicSubDepth(0) })
+  useEffect(() => { setMusicSubPageOpen(stack.length > 0) }, [stack.length])
+  useEffect(() => () => setMusicSubPageOpen(false), [])
   const subBack = useRef<() => void>(() => {})
   useEffect(() => onMusicSubBack(() => subBack.current()), [])
   const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId })
@@ -293,9 +295,9 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : top.view === 'artist' ? (
-        <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} />
+        <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} openFullscreen={showNowPlaying} />
       ) : (
-        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} />
+        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} openFullscreen={showNowPlaying} />
       )}
       {/* Spelaren står sist på sidan och fäster i botten, på skrivbord och TV lika (TV hade förut ett pill uppe till höger). */}
       {mini}

@@ -59,9 +59,11 @@ describe('add to playlist wherever a song is (Jerry 2026-12-17: "överallt där 
     await waitFor(() => expect(listLocalPlaylists()[0]!.tracks.map((t) => t.id)).toEqual(['8']))
   })
 
-  it('on TV the song rows carry the button too', () => {
+  it('on TV the row has no button; holding it offers Add to playlist (Jerry 2026-12-18)', async () => {
     render(<TrackList tracks={[track('1')]} platform="tv" label="Songs" />)
-    expect(screen.getByTestId('music-song-1-playlist').hasAttribute('data-f')).toBe(true)
+    expect(screen.queryByTestId('music-song-1-playlist')).toBeNull()
+    fireEvent.contextMenu(screen.getByTestId('music-song-1'))
+    expect(within(await screen.findByTestId('tv-glass-menu')).getByText('Add to playlist')).toBeTruthy()
   })
 
   it('a new playlist gets the name you type; cancel makes nothing', async () => {

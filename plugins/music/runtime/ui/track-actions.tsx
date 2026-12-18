@@ -54,19 +54,24 @@ export function useTrackMenu(platform: Platform, pushLayer: (close: () => void) 
   const menu = useChoiceMenu(platform, pushLayer)
   const dialog = useNewPlaylistDialog(platform)
   const openPicker = (songs: Track[], name: string, el: HTMLElement | null) => menu.open(mt('addToPlaylist'), el, playlistPickerActions(songs, name, mt, undefined, (s, n) => openPlaylistPicker(() => dialog.ask(s, n))))
+  // TV: raden har inga ikoner, så hjärtat bor i hållmenyn (Jerry 2026-12-18: "lägg in dom i long press-menyn istället").
+  const favItem = (t: Track) => ({ key: 'fav', label: isFavoriteTrack(t) ? mt('favRemove') : mt('favAdd'), run: () => { void toggleFavoriteTrack(t) } })
   const openTrack = (t: Track, el: HTMLElement | null) => menu.open(t.title, el, [
+    ...(platform === 'tv' ? [favItem(t)] : []),
     { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
     { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
     { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
     { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => openPicker([t], t.title, el)) },
   ])
-  return { node: <>{menu.node}{dialog.node}</>, openTrack, openPicker }
+  return { node: <>{menu.node}{dialog.node}</>, openTrack, openPicker, favItem }
 }
 
 /** Hjärta, spellisteknapp och tre prickar längst till höger i en låtrad. */
 export function TrackRowTools({ t, platform, testId, menu }: { t: Track; platform: Platform; testId: string; menu: ReturnType<typeof useTrackMenu> }) {
   const { mt } = useMusicText()
   useFavorites()
+  // TV: inga ikoner i raden — allt ligger i hållmenyn, likadant överallt där låtrader finns (Jerry 2026-12-18).
+  if (platform === 'tv') return null
   const fav = isFavoriteTrack(t)
   const box = tvSize(platform, 40, 36, 48)
   const btn = { width: box, height: box, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' } as const

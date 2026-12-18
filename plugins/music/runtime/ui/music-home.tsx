@@ -10,6 +10,7 @@ import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
 import { TrackRowTools, useTrackMenu } from './track-actions'
+import { TrackList } from './track-list'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
@@ -560,6 +561,7 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
       ) : null}
       {results.tracks.length > 0 ? (
         <Section title={mt('tracks')} phone={phone}>
+          {tv ? <TrackList tracks={results.tracks} platform="tv" label={mt('tracks')} testPrefix="music-search-track" /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {results.tracks.map((t, i) => (
               <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), (el) => trackMenu.openTrack(t, el), { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', borderRadius: desktop ? 10 : 12, cursor: 'pointer' }}>
@@ -572,6 +574,7 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
               </div>
             ))}
           </div>
+          )}
           {trackMenu.node}
         </Section>
       ) : null}
