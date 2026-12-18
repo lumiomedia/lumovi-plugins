@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText, type MusicStringKey } from '../music-strings'
 import { tvSize, type Platform } from './cover'
 import { setMusicSection, type MusicSection } from './music-nav'
+import { usePlayerField } from '../player/engine'
 
 /**
  * INSTÄLLNINGAR (Jerry 2026-12-15): kugghjulet i menyn leder hit. En egen
@@ -20,6 +21,10 @@ export function SettingsLayout({ platform, active, children }: { platform: Platf
   const { mt } = useMusicText()
   const phone = platform === 'phone'
   const tv = platform === 'tv'
+  const playing = usePlayerField((p) => p.queue.current !== null)
+  // Varje inställningssida börjar högst upp, inte där förra sidan var scrollad (Jerry 2026-12-18: "så man inte hamnar i mitten").
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => { const sc = rootRef.current?.closest<HTMLElement>('[data-scroll]'); if (sc) sc.scrollTop = 0 }, [active])
   const item = (key: SettingsSection, i: number) => {
     const on = key === active
     return (
@@ -33,15 +38,18 @@ export function SettingsLayout({ platform, active, children }: { platform: Platf
   }
   if (phone) {
     return (
-      <div data-testid="music-settings" style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', minWidth: 0 }}>
+      <div ref={rootRef} data-testid="music-settings" style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', minWidth: 0 }}>
         <div role="tablist" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 16px 4px', scrollbarWidth: 'none' }}>{SETTINGS_SECTIONS.map(item)}</div>
         {children}
       </div>
     )
   }
+  // TV: spelarens reserv längst ner (rummet + raden, 2 × 112) gör sidan längre än skärmen; kolumnen täcker den också,
+  // så den inte tar slut ovanför spelaren när sidan scrollats ner (Jerry 2026-12-18). Den negativa marginalen håller sidan lika lång.
+  const reserve = tv && playing ? 224 : 0
   return (
-    <div data-testid="music-settings" style={{ display: 'flex', alignItems: 'stretch', flex: '1 0 auto', minWidth: 0 }}>
-      <aside data-testid="music-settings-menu" style={{ width: tv ? 300 : 208, flexShrink: 0, boxSizing: 'border-box', borderRight: `1px solid ${TV.line}`, background: 'rgba(255,255,255,0.025)', minHeight: tv ? 1080 : undefined }}>
+    <div ref={rootRef} data-testid="music-settings" style={{ display: 'flex', alignItems: 'stretch', flex: '1 0 auto', minWidth: 0 }}>
+      <aside data-testid="music-settings-menu" style={{ width: tv ? 300 : 208, flexShrink: 0, boxSizing: 'border-box', borderRight: `1px solid ${TV.line}`, background: 'rgba(255,255,255,0.025)', minHeight: tv ? 1080 + reserve : undefined, marginBottom: tv && reserve ? -reserve : undefined }}>
         <div role="tablist" aria-label={mt('navSettings')} style={{ position: 'sticky', top: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: tv ? '38px 16px 24px' : '32px 10px 24px' }}>
           <div style={{ fontSize: tvSize(platform, 20, 20, 34), fontWeight: 600, lineHeight: 1.3, padding: tv ? '0 18px 14px' : '0 12px 12px' }}>{mt('navSettings')}</div>
           {SETTINGS_SECTIONS.map(item)}
