@@ -160,7 +160,8 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('1'))
       mountInPage()
       await screen.findByTestId('music-mini')
-      expect(document.documentElement.getAttribute('data-tv-reveal-bottom')).toBe('112')
+      // Raden (112) plus luft, så ett fokuserat korts nederkant inte hamnar bakom spelaren (Audio, Jerry 2026-12-18).
+      expect(document.documentElement.getAttribute('data-tv-reveal-bottom')).toBe('152')
       const room = document.querySelector('[data-music-root] [data-music-mini-room]')!
       expect(room).not.toBeNull()
       // Luften står FÖRE listen, och listen trycks ner till botten på en kort sida (Jerry 2026-12-18: "hamnar en bit ut").

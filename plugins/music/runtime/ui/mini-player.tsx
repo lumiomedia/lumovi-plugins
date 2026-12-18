@@ -199,7 +199,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
 function TvRevealReserve() {
   useEffect(() => {
     const root = document.documentElement
-    root.setAttribute('data-tv-reveal-bottom', '112')
+    root.setAttribute('data-tv-reveal-bottom', '152')
     return () => root.removeAttribute('data-tv-reveal-bottom')
   }, [])
   return null
