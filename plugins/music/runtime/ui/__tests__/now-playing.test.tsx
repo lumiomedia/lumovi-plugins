@@ -80,10 +80,11 @@ describe('queue panel', () => {
     expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['3', '2', '4'])
   })
 
-  it('moving a row keeps focus on the move button (TV)', async () => {
+  // TV har inga knappar under raden längre (hållmenyn, Jerry 2026-12-18); telefonen behåller dem.
+  it('moving a row keeps focus on the move button (phone)', async () => {
     musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
     await flush()
-    render(<QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} />)
+    render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.click(screen.getByTestId('music-queue-row-2'))
     const up = screen.getByTestId('music-queue-up')
     up.focus()

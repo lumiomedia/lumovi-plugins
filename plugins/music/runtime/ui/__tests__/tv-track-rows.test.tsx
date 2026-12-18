@@ -8,6 +8,8 @@ import { TrackList } from '../sections/songs-page'
 import { SearchResults } from '../music-home'
 import { AlbumView } from '../album-view'
 import { ArtistView } from '../artist-view'
+import { QueuePanel } from '../queue-panel'
+import { getPlayerSnapshot } from '../../player/engine'
 import { musicPlayer } from '../../player/engine'
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
@@ -78,5 +80,18 @@ describe('song rows on TV: no icons in the row, everything in the hold menu (Jer
     act(() => { musicPlayer.play([track('1')], 0) })
     fireEvent.click(await screen.findByTestId('music-artist-fullscreen'))
     expect(openFullscreen).toHaveBeenCalledTimes(1)
+  })
+
+  it('queue on TV: OK on a song plays it at once; holding it opens the menu with the rest (Jerry 2026-12-18: "den borde bara spela")', async () => {
+    musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album')
+    render(<QueuePanel platform="tv" docked onClose={() => {}} pushLayer={pushLayer} />)
+    fireEvent.contextMenu(screen.getByTestId('music-queue-row-1'))
+    expect(await menuLabels()).toEqual(['Play now', 'Add to playlist', 'Up', 'Down', 'Remove'])
+    expect(screen.queryByTestId('music-queue-play')).toBeNull()
+    fireEvent.click(within(screen.getByTestId('tv-glass-menu')).getByText('Remove'))
+    await waitFor(() => expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['2']))
+    fireEvent.click(screen.getByTestId('music-queue-row-0'))
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('2'))
+    expect(screen.queryByTestId('music-queue-play')).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ import { useMusicText } from '../music-strings'
 import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, type Platform, tvSize } from './cover'
 import { PHONE_BOTTOM_INSET } from './mini-player'
+import { useChoiceMenu } from './v2-parts'
 
 /**
  * Kön (skärm 12). Välj en rad → Spela nu / Upp / Ned / Ta bort. Glaspanel till
@@ -32,8 +33,17 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   useEffect(() => { if (sel !== null && sel >= queue.upNext.length) setSel(null) }, [sel, queue.upNext.length])
 
   const playAt = (i: number) => { musicPlayer.dispatch({ type: 'jumpTo', index: i }); setSel(null) }
-  const row = (t: Track, key: string, testId: string, selected: boolean, onPress?: () => void, playing = false, playIndex = -1) => (
-    <div key={key} {...(onPress ? station(onPress, undefined, { 'data-testid': testId }) : { 'data-testid': testId, ...(playing ? { 'data-playing': '1' } : {}) })}
+  // TV: OK spelar låten direkt; resten ligger i hållmenyn i stället för fem knappar under raden (Jerry 2026-12-18).
+  const holdMenu = useChoiceMenu(platform, pushLayer)
+  const rowMenu = (t: Track, i: number, el: HTMLElement) => holdMenu.open(t.title, el, [
+    { key: 'play', label: mt('playNow'), run: () => playAt(i) },
+    { key: 'playlist', label: mt('addToPlaylist'), run: () => trackMenu.openPicker([t], t.title, el) },
+    { key: 'up', label: mt('moveUp'), run: () => { if (i > 0) musicPlayer.dispatch({ type: 'move', index: i, delta: -1 }) } },
+    { key: 'down', label: mt('moveDown'), run: () => { if (i < queue.upNext.length - 1) musicPlayer.dispatch({ type: 'move', index: i, delta: 1 }) } },
+    { key: 'remove', label: mt('remove'), run: () => musicPlayer.dispatch({ type: 'remove', index: i }) },
+  ])
+  const row = (t: Track, key: string, testId: string, selected: boolean, onPress?: () => void, playing = false, playIndex = -1, onHold?: (el: HTMLElement) => void) => (
+    <div key={key} {...(onPress ? station(onPress, onHold, { 'data-testid': testId }) : { 'data-testid': testId, ...(playing ? { 'data-playing': '1' } : {}) })}
       {...(selected ? { 'data-selected': '' } : {})}
       onDoubleClick={playIndex >= 0 && !tv ? () => playAt(playIndex) : undefined}
       style={{ display: 'flex', alignItems: 'center', gap: tv ? 16 : 12, padding: tv ? 10 : phone ? 8 : '4px 8px', minHeight: tv || phone ? undefined : 52, boxSizing: tv || phone ? undefined : 'border-box', borderRadius: tv || phone ? 12 : 10, background: selected ? TV.s10 : 'transparent', cursor: onPress ? 'pointer' : 'default' }}>
@@ -100,7 +110,8 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
       <div style={deskDock ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         {deskDock ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
         {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, deskDock) : null}
-        {deskDock ? null : act(mt('done'), 'music-queue-done', onClose, false)}
+        {/* Klar behövs inte där kön är en kolumn i Spelas nu (lägesknapparna ovanför byter vy, Jerry 2026-12-18). */}
+        {docked ? null : act(mt('done'), 'music-queue-done', onClose, false)}
       </div>
       {/* Luften runt raderna ger fokusramen plats: listans kant kapade den förut. */}
       <div style={{ overflowY: 'auto', minHeight: 0, padding: '4px 6px', margin: '0 -6px' }}>
@@ -112,8 +123,10 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
           // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina
           // element, så fokus står kvar på Upp/Ned på TV.
           <div key={rowKeys[i]}>
-            {row(t, `n${i}`, `music-queue-row-${i}`, sel === i, () => setSel(sel === i ? null : i), false, i)}
-            {sel === i ? (
+            {tv
+              ? row(t, `n${i}`, `music-queue-row-${i}`, false, () => playAt(i), false, i, (el) => rowMenu(t, i, el))
+              : row(t, `n${i}`, `music-queue-row-${i}`, sel === i, () => setSel(sel === i ? null : i), false, i)}
+            {!tv && sel === i ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 8px 10px' }}>
                 {act(mt('playNow'), 'music-queue-play', () => playAt(i))}
                 {act(mt('addToPlaylist'), 'music-queue-playlist', () => trackMenu.openPicker([t], t.title, document.activeElement as HTMLElement | null))}
@@ -126,6 +139,7 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
         ))}
       </div>
       {trackMenu.node}
+      {holdMenu.node}
     </div>
   )
 }

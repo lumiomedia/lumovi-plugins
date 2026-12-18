@@ -36,6 +36,12 @@ describe('now playing v2', () => {
     expect(screen.getByTestId('music-np-mode-split').getAttribute('aria-checked')).toBe('true')
   })
 
+  it('TV queue inside Now Playing has no Done button (Jerry 2026-12-18: "ta bort done knappen")', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    expect(screen.queryByTestId('music-queue-done')).toBeNull()
+    expect(screen.getByTestId('music-queue-clear')).toBeTruthy()
+  })
+
   it('TV queue: down from Clear goes to the player, and up from the player goes back to Clear, not into the list (Jerry 2026-12-18)', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     const clear = screen.getByTestId('music-queue-clear')
