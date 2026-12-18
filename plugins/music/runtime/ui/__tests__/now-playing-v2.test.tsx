@@ -36,6 +36,18 @@ describe('now playing v2', () => {
     expect(screen.getByTestId('music-np-mode-split').getAttribute('aria-checked')).toBe('true')
   })
 
+  it('TV: a view picked from the queue — Back on the remote returns to the queue (Jerry 2026-12-18)', async () => {
+    const onOpenQueue = vi.fn()
+    const layers: Array<() => void> = []
+    const pushLayer = (close: () => void) => { layers.push(close); return () => { const i = layers.indexOf(close); if (i >= 0) layers.splice(i, 1) } }
+    await open({ platform: 'tv', queueOpen: true, onOpenQueue, onCloseQueue: () => {}, pushLayer, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const before = layers.length
+    fireEvent.click(screen.getByTestId('music-np-mode-cover'))
+    expect(layers.length).toBe(before + 1)
+    act(() => { layers[layers.length - 1]() })
+    expect(onOpenQueue).toHaveBeenCalled()
+  })
+
   it('TV queue inside Now Playing has no Done button (Jerry 2026-12-18: "ta bort done knappen")', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     expect(screen.queryByTestId('music-queue-done')).toBeNull()

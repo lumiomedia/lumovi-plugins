@@ -159,6 +159,16 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     root.addEventListener('focusin', onFocusIn)
     return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) c.removeAttribute('data-f-up') }
   }, [tvQueueOpen])
+  // Ett läge valt från kön: Bakåt på fjärren går tillbaka till kön (Jerry 2026-12-18: "måste kunna gå tillbaka till que").
+  const backToQueue = useRef<(() => void) | null>(null)
+  useEffect(() => { if (queueOpen && backToQueue.current) { backToQueue.current(); backToQueue.current = null } }, [queueOpen])
+  useEffect(() => () => { backToQueue.current?.(); backToQueue.current = null }, [])
+  const leaveQueueFor = (m: NpMode) => {
+    setMode(m)
+    onCloseQueue?.()
+    backToQueue.current?.()
+    backToQueue.current = pushLayer(() => { backToQueue.current = null; onOpenQueue() })
+  }
   if (!t) return null
   const phone = platform === 'phone'
   // TV: Live TV:s mått och inga helskärmsfilter (Mi Box).
@@ -386,7 +396,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
             <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
               {MODES.map((m) => (
-                <div key={m} {...station(() => { setMode(m); if (tvQueue) onCloseQueue?.() }, undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': `${tvQueue ? '[data-testid="music-queue-clear"], [data-testid="music-queue-done"], ' : ''}[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
+                <div key={m} {...station(() => { if (tvQueue) leaveQueueFor(m); else setMode(m) }, undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': `${tvQueue ? '[data-testid="music-queue-clear"], [data-testid="music-queue-done"], ' : ''}[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]`, 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
                   style={{ minHeight: tv ? 48 : 36, padding: tv ? '6px 20px' : '4px 14px', borderRadius: 999, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tv ? 19 : 14, fontWeight: 600,
                     background: mode === m ? 'rgba(255,255,255,0.18)' : 'transparent', color: mode === m ? TV.text : TV.muted }}>
                   {mt(m === 'cover' ? 'modeCover' : m === 'split' ? 'modeSplit' : 'modeLyrics')}
