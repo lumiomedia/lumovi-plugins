@@ -9,7 +9,7 @@ import { useBackdropCover } from './backdrop-store'
 import { coverUrl } from './cover'
 import { usePlayerField } from '../player/engine'
 import { useRailHidden, useRailLabelMode, type RailLabelMode } from './rail-labels'
-import { getMusicSubDepth, requestMusicQueue, requestNowPlaying, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, type MusicSection } from './music-nav'
+import { getMusicSubDepth, requestMusicQueue, requestNowPlaying, requestMusicSubBack, setMusicFrameActive, setMusicSection, useMusicNav, useNowPlayingOpen, type MusicSection } from './music-nav'
 
 /**
  * MUSIKENS EGEN MENY (Jerry 2026-12-14, alternativ 1): ersätter Live TV:s
@@ -173,6 +173,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     en S21, 2026-12-16).
   */
   const hasTrack = usePlayerField((p) => p.queue.current !== null)
+  const npOpen = useNowPlayingOpen()
   const labelMode = useRailLabelMode()
   const overlay = useRailHidden() && isTv
   const [open, setOpen] = useState(false)
@@ -235,6 +236,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     })
   }, [railFocused])
   const showPlaying = isTv && hasTrack
+  // Med helskärmen öppen är det Spelas man står i, inte sidan under (Jerry 2026-12-18: "jag är inte längre i home").
+  const inPlayer = npOpen && showPlaying
   if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
   const tint = tone
     ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
@@ -278,11 +281,11 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
         <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('back', showPlaying)} />
         {/* TV: genvägen till spelaren medan något spelar (Jerry 2026-12-17: "nån genväg behövs") — bottenlisten nås annars bara genom att rulla till slutet. */}
-        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={false} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('playing', true)} /> : null}
-        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps(it.key, showPlaying)} />)}
+        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={inPlayer} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('playing', true)} /> : null}
+        {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={!inPlayer && it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps(it.key, showPlaying)} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}
-        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout'} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('sources', showPlaying)} />
+        <RailItem item={{ key: 'sources', label: 'navSettings', icon: ICON.sources }} active={!inPlayer && (nav.section === 'sources' || nav.section === 'audio' || nav.section === 'layout')} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('sources', showPlaying)} />
       </div>
     </nav>
   )

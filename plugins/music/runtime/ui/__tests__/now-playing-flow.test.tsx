@@ -191,6 +191,15 @@ describe("now playing cover flow (TV)", () => {
     expect(getPlayerSnapshot().queue.contextLabel).toBe("Album a2")
   })
 
+  it("the menu follows the album browsed with the remote, and lets it go when Now Playing closes (Jerry 2026-12-18)", async () => {
+    const view = await openTv()
+    fireEvent.keyDown(screen.getByTestId("music-flow"), { key: "ArrowRight" })
+    await flush()
+    expect(getBrowseForTest()).toEqual({ sourceId: "src-1", coverId: "al-a2" })
+    view.unmount()
+    expect(getBrowseForTest()).toBeNull()
+  })
+
   it("the setting turns it off (the old cover view) or tilts the covers", async () => {
     const { setTvFlow } = await import("../cover-flow-model")
     setTvFlow("off")

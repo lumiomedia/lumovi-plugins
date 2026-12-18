@@ -97,4 +97,19 @@ function subscribeFrame(cb: () => void): () => void {
 }
 export function useMusicFrameActive(): boolean { return useSyncExternalStore(subscribeFrame, getFrameActive, getFrameActive) }
 
-export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; notify(); for (const l of frameListeners) l() }
+/** Är Spelas nu öppen? Menyn markerar då Spelas i stället för sidan under (Jerry 2026-12-18). */
+let npOpen = false
+const npOpenListeners = new Set<() => void>()
+export function setNowPlayingOpen(on: boolean): void {
+  if (npOpen === on) return
+  npOpen = on
+  for (const l of npOpenListeners) l()
+}
+const getNpOpen = () => npOpen
+function subscribeNpOpen(cb: () => void): () => void {
+  npOpenListeners.add(cb)
+  return () => { npOpenListeners.delete(cb) }
+}
+export function useNowPlayingOpen(): boolean { return useSyncExternalStore(subscribeNpOpen, getNpOpen, getNpOpen) }
+
+export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; npOpen = false; notify(); for (const l of frameListeners) l(); for (const l of npOpenListeners) l() }

@@ -24,7 +24,7 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
-import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav } from './music-nav'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav, setNowPlayingOpen } from './music-nav'
 import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
@@ -121,6 +121,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const openQueue = () => { layerOffs.current.queue = openLayer(setQueueOpen) }
   const closeQueue = () => { layerOffs.current.queue?.(); setQueueOpen(false) }
   npOpenRef.current = npOpen
+  useEffect(() => { setNowPlayingOpen(npOpen); return () => setNowPlayingOpen(false) }, [npOpen])
   subBack.current = () => { if (npOpen) closeNowPlaying(); else closeTopPage() }
   const hasCurrent = usePlayerField((p) => p.queue.current !== null)
   useEffect(() => { if (npOpen && !hasCurrent) closeNowPlaying() })

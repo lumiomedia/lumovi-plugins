@@ -209,6 +209,29 @@ describe('music tab bar (phone)', () => {
     } finally { __setTvModeForTests(false) }
   })
 
+  it('with full screen open the rail marks Playing, not the page under it (Jerry 2026-12-18: "jag är inte längre i home")', async () => {
+    const { musicPlayer, _resetPlayerForTest } = await import('../../player/engine')
+    const { track } = await import('./fake-client')
+    const { useFakeAudio } = await import('./player-fixture')
+    const { setNowPlayingOpen } = await import('../music-nav')
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    _setClientFactoryForTest(() => fakeClient())
+    useFakeAudio()
+    __setTvModeForTests(true)
+    try {
+      musicPlayer.play([track('1')], 0, 'X')
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+      render(<MusicFrame {...props({ platform: 'tv' })} />)
+      expect(screen.queryByTestId('music-rail-playing')).not.toBeNull()
+      expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(true)
+      act(() => setNowPlayingOpen(true))
+      expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(false)
+      expect(screen.getByTestId('music-rail-playing').hasAttribute('data-current')).toBe(true)
+      act(() => setNowPlayingOpen(false))
+      expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(true)
+    } finally { __setTvModeForTests(false); _resetPlayerForTest(); _setClientFactoryForTest(null) }
+  })
+
   it('the Playing item asks for the player from the rail (the page opens it on every platform, not only on the desktop)', () => {
     const asked: boolean[] = []
     const off = onNowPlayingRequest((fromRail) => asked.push(fromRail))

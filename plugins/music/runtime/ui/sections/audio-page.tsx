@@ -8,8 +8,10 @@ import { tvSize } from '../cover'
 import { Section } from '../music-home'
 import { FLOW_SOURCES, TV_FLOWS, setFlowSource, setTvFlow, useFlowSource, useTvFlow, type FlowSource, type TvFlow } from '../cover-flow-model'
 import { ScrobbleSettings } from '../scrobble-settings'
+import { NP_START_MODES, setNpStartMode, useNpStartMode, type NpStartMode } from '../np-start-mode'
 import { SectionPage, type SectionProps } from './section-shell'
 
+const NP_START_LABEL: Record<NpStartMode, MusicStringKey> = { cover: 'modeCover', split: 'modeSplit', lyrics: 'modeLyrics', last: 'npStartLast' }
 const FLOW_LABEL: Record<FlowSource, MusicStringKey> = { library: 'flowLibrary', recent: 'flowRecent', queue: 'flowQueue' }
 
 const TRANSITIONS: Array<{ key: Transition; label: MusicStringKey }> = [
@@ -27,6 +29,7 @@ export function AudioSection({ platform }: SectionProps) {
   const miniIdle = useMiniIdle()
   const railLabels = useRailLabelMode()
   const railHidden = useRailHidden()
+  const npStart = useNpStartMode()
   const TV_FLOW_LABEL: Record<TvFlow, MusicStringKey> = { flat: 'flowTvFlat', tilt: 'flowTvTilt', off: 'off' }
   return (
     <SectionPage id="audio" title={mt('navAudio')} platform={platform}>
@@ -68,6 +71,17 @@ export function AudioSection({ platform }: SectionProps) {
           </div>
         </Section>
       ) : null}
+      <Section title={mt('npStartTitle')} sub={mt('npStartSub')} phone={phone} tv={tv}>
+        <div role="radiogroup" data-testid="music-audio-np-start" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: phone ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
+          {NP_START_MODES.filter((m) => !(phone && m === 'split')).map((m) => (
+            <div key={m} {...station(() => setNpStartMode(m), undefined, { 'data-testid': `music-audio-np-start-${m}`, role: 'radio', 'aria-checked': npStart === m ? 'true' : 'false' })}
+              style={{ minHeight: tvSize(platform, 44, 40, 56), boxSizing: 'border-box', padding: platform === 'desktop' ? '0 18px' : '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: tvSize(platform, 15, 14, 21), fontWeight: 600,
+                background: npStart === m ? TV.accMix(32) : 'transparent', color: npStart === m ? MUSIC_ACC_TEXT : TV.text }}>
+              {mt(NP_START_LABEL[m])}
+            </div>
+          ))}
+        </div>
+      </Section>
       <Section title={mt('miniIdleTitle')} sub={mt('miniIdleSub')} phone={phone} tv={tv}>
         <div role="radiogroup" data-testid="music-audio-mini-idle" style={{ ...cardStyle, padding: 6, display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 4, alignSelf: phone ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
           {MINI_IDLE_CHOICES.map((min) => (

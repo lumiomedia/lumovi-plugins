@@ -96,7 +96,9 @@ describe('LyricsView', () => {
 })
 
 describe('lyrics in Now Playing', () => {
-  it('the Lyrics button switches the view on and off, and the choice is remembered', async () => {
+  it('the Lyrics button switches the view on and off, and with "Last used" the choice is remembered', async () => {
+    const { setNpStartMode } = await import('../np-start-mode')
+    setNpStartMode('last')
     await start(SYNCED)
     const view = render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} />)
     expect(screen.queryByTestId('music-lyrics')).toBeNull()

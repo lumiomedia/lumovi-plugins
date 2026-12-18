@@ -54,7 +54,9 @@ describe('now playing v2', () => {
     expect(isFavoriteTrack(song)).toBe(true)
   })
 
-  it('the mode switcher changes the view and is remembered', async () => {
+  it('the mode switcher changes the view and, with "Last used", is remembered', async () => {
+    const { setNpStartMode } = await import('../np-start-mode')
+    setNpStartMode('last')
     const view = await open()
     fireEvent.click(screen.getByTestId('music-np-mode-lyrics'))
     expect(screen.getByTestId('music-np-mode-lyrics').getAttribute('aria-checked')).toBe('true')

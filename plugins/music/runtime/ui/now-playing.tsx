@@ -19,6 +19,7 @@ import { showMusicToast } from './toast'
 import { CoverFlow, playFlowAlbum, useCoverFlow } from './cover-flow'
 import { useTvFlow } from './cover-flow-model'
 import { setBrowseBackdrop } from './backdrop-store'
+import { getNpStartMode } from './np-start-mode'
 import { openPlaylistPicker, playlistPickerActions } from './playlist-menu'
 import { PlaylistAddIcon } from './track-actions'
 import { useNewPlaylistDialog } from './new-playlist-dialog'
@@ -33,7 +34,7 @@ const OLD_LYRICS_KEY = 'music_np_lyrics_v1'
 export type NpMode = 'cover' | 'split' | 'lyrics'
 const MODES: NpMode[] = ['cover', 'split', 'lyrics']
 
-function storedMode(): NpMode {
+function lastMode(): NpMode {
   try {
     const v = getScopedStorageItem(MODE_KEY) as NpMode | null
     if (v && MODES.includes(v)) return v
@@ -41,8 +42,19 @@ function storedMode(): NpMode {
   } catch { return 'cover' }
 }
 
+/** Läget som begärts för nästa öppning (textkortet på albumsidan); gäller en gång. */
+let requested: NpMode | null = null
+
+/** Startläget: en begäran först, annars inställningen (np-start-mode.ts), där `last` är det senast valda. */
+function storedMode(): NpMode {
+  if (requested) return requested
+  const start = getNpStartMode()
+  return start === 'last' ? lastMode() : start
+}
+
 /** Öppna Spelas nu i ett visst läge (textkortet på albumsidan). */
 export function setNowPlayingMode(mode: NpMode): void {
+  requested = mode
   try { setScopedStorageItem(MODE_KEY, mode) } catch { /* fullt */ }
 }
 
@@ -90,7 +102,9 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
   const t = queue.current
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [mode, setModeState] = useState<NpMode>(storedMode)
-  const setMode = (m: NpMode) => { setNowPlayingMode(m); setModeState(m) }
+  const setMode = (m: NpMode) => { try { setScopedStorageItem(MODE_KEY, m) } catch { /* fullt */ } setModeState(m) }
+  // Begäran är förbrukad när vyn öppnats (i en effekt, så att Reacts dubbla initiering i dev inte äter den).
+  useEffect(() => { requested = null }, [])
   const menu = useChoiceMenu(platform, pushLayer)
   const playlistRef = useRef<HTMLSpanElement | null>(null)
   const newPlaylist = useNewPlaylistDialog(platform)
@@ -363,7 +377,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         </div>
 
         {tvFlowOn ? (
-          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} tv={{ tilt: tvFlow === 'tilt' }} onOpenAlbum={onOpenAlbum}
+          <FlowStage track={t} queue={queue} format={format} errorNote={errorNote} tv={{ tilt: tvFlow === 'tilt' }} onOpenAlbum={onOpenAlbum} onBrowse={setBrowsed}
             timeline={<TimelineWithTimes track={t} platform={platform} />} center={center}
             tools={<div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>{heartBtn(56)}{playlistBtn(56)}{sleepChip}{transitionChip}{lyricsBtn}{queueBtn}</div>} />
         ) : (
