@@ -81,6 +81,19 @@ describe('now playing v2', () => {
     expect(screen.getByTestId('music-np-mode-cover').getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
   })
 
+  it('TV queue: no close arrow or Playing from; Queue, Clear and Cover/Split share the top row; the cover sits at the top (Jerry 2026-12-18)', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    expect(screen.queryByTestId('music-np-close')).toBeNull()
+    expect(screen.queryByText('PLAYING FROM')).toBeNull()
+    const head = screen.getByTestId('music-np-mode-cover').closest('[data-np-head]') as HTMLElement
+    expect(head.style.position).toBe('absolute')
+    const queueHead = screen.getByTestId('music-queue-clear').parentElement as HTMLElement
+    // happy-dom tappar var() i stilen; märket visar att raden lämnar plats åt lägesknapparna.
+    expect(queueHead.hasAttribute('data-np-head-room')).toBe(true)
+    const row = screen.getByTestId('music-np-queue-column').parentElement as HTMLElement
+    expect(row.style.alignItems).toBe('flex-start')
+  })
+
   it('TV queue: the cover is the same size as the home hero cover (320) (Jerry 2026-12-18)', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     const col = screen.getByTestId('music-np-queue-column').previousElementSibling as HTMLElement

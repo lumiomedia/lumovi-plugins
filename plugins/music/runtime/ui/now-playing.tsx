@@ -1,5 +1,5 @@
 import { MUSIC_ACC_TEXT } from './accent'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, useLayoutEffect } from 'react'
 import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Track } from '../model'
@@ -172,6 +172,18 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
     backToQueue.current?.()
     backToQueue.current = pushLayer(() => { backToQueue.current = null; onOpenQueue() })
   }
+  // Lägesknapparnas bredd till köns rad, så Rensa hamnar bredvid dem i stället för under (--np-head-w).
+  const headRef = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    const head = headRef.current
+    const split = head?.parentElement
+    if (!tvQueueOpen || !head || !split) return
+    const sync = () => split.style.setProperty('--np-head-w', `${head.offsetWidth + 16}px`)
+    sync()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync)
+    ro?.observe(head)
+    return () => { ro?.disconnect(); split.style.removeProperty('--np-head-w') }
+  }, [tvQueueOpen])
   if (!t) return null
   const phone = platform === 'phone'
   // TV: Live TV:s mått och inga helskärmsfilter (Mi Box).
@@ -393,9 +405,10 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
         högerkolumnen. Förut en panel som låg över halva omslaget, titeln och knapparna.
       */}
       <div data-np-queue-split={tvQueue ? '1' : undefined} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? '32px 56px 40px' : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
-          <div>{closeBtn}</div>
-          {contextBlock}
+        {/* Kön på TV: ingen stängpil och inget Spelas från — lägesknapparna står uppe till höger på köns rad (Jerry 2026-12-18). */}
+        <div ref={headRef} data-np-head="" style={tvQueue ? { position: 'absolute', top: 32, right: 56, zIndex: 3, display: 'flex' } : { display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
+          {tvQueue ? null : <div>{closeBtn}</div>}
+          {tvQueue ? null : contextBlock}
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
             <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
               {MODES.map((m) => (
@@ -416,7 +429,7 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             tools={<div data-testid="music-np-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>{heartBtn(56)}{playlistBtn(56)}{sleepChip}{transitionChip}{lyricsBtn}{queueBtn}</div>} />
         ) : (
           <>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: tv ? 64 : 56 }}>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: tvQueue ? 'flex-start' : 'center', gap: tv ? 64 : 56 }}>
             {mode === 'lyrics' && !tvQueue ? (
               <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex' }}>
                 <LyricsView track={t} platform={platform} />

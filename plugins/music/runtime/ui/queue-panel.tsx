@@ -113,7 +113,7 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
     >
       {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
       {/* Dockad: Rensa/Klar på flikradens höjd (flikarna står ovanför panelen). */}
-      <div style={deskDock ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <div data-np-head-room={tv && docked ? '' : undefined} style={deskDock ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, ...(tv && docked ? { paddingRight: 'var(--np-head-w, 0px)', minHeight: 64 } : {}) }}>
         {deskDock ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
         {queue.upNext.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, deskDock) : null}
         {/* Klar behövs inte där kön är en kolumn i Spelas nu (lägesknapparna ovanför byter vy, Jerry 2026-12-18). */}
