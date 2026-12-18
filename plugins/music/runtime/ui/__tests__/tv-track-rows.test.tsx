@@ -94,4 +94,14 @@ describe('song rows on TV: no icons in the row, everything in the hold menu (Jer
     await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('2'))
     expect(screen.queryByTestId('music-queue-play')).toBeNull()
   })
+
+  it('queue on the desktop works the same way: a click plays the song, a right click opens the menu', async () => {
+    musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album')
+    render(<QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={pushLayer} />)
+    fireEvent.contextMenu(screen.getByTestId('music-queue-row-1'))
+    expect(await screen.findByTestId('music-glass-menu')).toBeTruthy()
+    expect(screen.queryByTestId('music-queue-play')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-queue-row-0'))
+    await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('2'))
+  })
 })

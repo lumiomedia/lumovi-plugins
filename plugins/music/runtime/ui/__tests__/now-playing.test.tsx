@@ -70,10 +70,11 @@ describe('now playing', () => {
 })
 
 describe('queue panel', () => {
-  it('queue select then up moves row', async () => {
+  // Datorn och TV:n spelar vid klick och har resten i menyn (Jerry 2026-12-18); knapparna under raden finns på telefonen.
+  it('queue select then up moves row (phone)', async () => {
     musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
     await flush()
-    render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={pushLayer} />)
+    render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.click(screen.getByTestId('music-queue-row-1'))
     fireEvent.click(screen.getByTestId('music-queue-up'))
     await flush()

@@ -39,7 +39,7 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   }, [tv, docked])
 
   const playAt = (i: number) => { musicPlayer.dispatch({ type: 'jumpTo', index: i }); setSel(null) }
-  // TV: OK spelar låten direkt; resten ligger i hållmenyn i stället för fem knappar under raden (Jerry 2026-12-18).
+  // TV och dator: OK/klick spelar låten direkt; resten ligger i hållmenyn (högerklick på datorn) i stället för fem knappar under raden (Jerry 2026-12-18). Telefonen behåller knapparna.
   const holdMenu = useChoiceMenu(platform, pushLayer)
   const rowMenu = (t: Track, i: number, el: HTMLElement) => holdMenu.open(t.title, el, [
     { key: 'play', label: mt('playNow'), run: () => playAt(i) },
@@ -129,10 +129,10 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
           // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina
           // element, så fokus står kvar på Upp/Ned på TV.
           <div key={rowKeys[i]}>
-            {tv
+            {!phone
               ? row(t, `n${i}`, `music-queue-row-${i}`, false, () => playAt(i), false, i, (el) => rowMenu(t, i, el))
               : row(t, `n${i}`, `music-queue-row-${i}`, sel === i, () => setSel(sel === i ? null : i), false, i)}
-            {!tv && sel === i ? (
+            {phone && sel === i ? (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 8px 10px' }}>
                 {act(mt('playNow'), 'music-queue-play', () => playAt(i))}
                 {act(mt('addToPlaylist'), 'music-queue-playlist', () => trackMenu.openPicker([t], t.title, document.activeElement as HTMLElement | null))}
