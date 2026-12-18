@@ -33,6 +33,17 @@ describe('music home v2', () => {
     expect(screen.getByTestId('music-mood-energy')).toBeTruthy()
   })
 
+  it('TV: the pager sits on the same row as Play album, so no empty row is left under the hero (Jerry 2026-12-18)', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))
+    render(<MusicHome platform="tv" framed {...nav()} />)
+    await waitFor(() => expect(screen.getByTestId('music-featured-next')).toBeTruthy())
+    const row = screen.getByTestId('music-featured-play').parentElement!
+    expect(row.contains(screen.getByTestId('music-featured-next'))).toBe(true)
+    // Fjärrens höger från View album når pilarna i stället för att hoppa ner i nästa rad.
+    expect(screen.getByTestId('music-featured-view').getAttribute('data-f-right')).toBe('[data-testid="music-featured-prev"]')
+  })
+
   it('Add to queue says Added to queue once done, and a second press takes the album out of the queue again (Jerry 2026-12-18)', async () => {
     saveSource(SRC)
     _setClientFactoryForTest(() => fakeClient({ randomSongs: vi.fn(async () => pool) }))

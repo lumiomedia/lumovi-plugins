@@ -158,14 +158,16 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
             <div style={{ display: 'flex', gap: tv ? 12 : 10, flexWrap: 'wrap', alignItems: 'center', marginTop: tv ? 8 : 6 }}>
               <Pill testId="music-featured-play" onPress={play} variant="white" platform={platform} small={!tv} init={tv}><Icons.Play size={tv ? 22 : 12} />{mt('playAlbum')}</Pill>
               <Pill testId="music-featured-queue" onPress={enqueue} variant="glass" platform={platform} small={!tv}>{queueLabel}</Pill>
-              <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform} small={!tv}>{mt('viewAlbum')}</Pill>
+              <Pill testId="music-featured-view" onPress={() => openAlbum(a)} variant="text" platform={platform} small={!tv} right={tv && albums.length > 1 ? '[data-testid="music-featured-prev"]' : undefined}>{mt('viewAlbum')}</Pill>
+              {/* TV: bläddringen i samma rad som knapparna, längst till höger — ingen tom rad under heron (Jerry 2026-12-18). */}
+              {tv && albums.length > 1 ? <div style={{ marginLeft: 'auto' }}><Pager count={albums.length} index={index} step={step} platform={platform} /></div> : null}
             </div>
           </div>
         </div>
-        {corner || albums.length > 1 ? (
+        {corner || (!tv && albums.length > 1) ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: tv ? 56 : 40 }}>
             {corner}
-            {albums.length > 1 ? <div style={{ marginLeft: 'auto' }}><Pager count={albums.length} index={index} step={step} platform={platform} /></div> : null}
+            {!tv && albums.length > 1 ? <div style={{ marginLeft: 'auto' }}><Pager count={albums.length} index={index} step={step} platform={platform} /></div> : null}
           </div>
         ) : null}
       </div>
@@ -200,11 +202,11 @@ function Eyebrow({ children, platform }: { children: ReactNode; platform: Platfo
   return <div style={{ fontSize: tvSize(platform, 11, 11, 17), fontWeight: 700, letterSpacing: '0.14em', color: TV.text, textTransform: 'uppercase' }}>{children}</div>
 }
 
-function Pill({ children, onPress, variant, testId, platform, small = false, init = false }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Skrivbordets mindre knapp (36 px, text 13). */ small?: boolean; /** TV: sidans första fokus. */ init?: boolean }) {
+function Pill({ children, onPress, variant, testId, platform, small = false, init = false, right }: { children: ReactNode; onPress(): void; variant: 'white' | 'glass' | 'text'; testId: string; platform: Platform; /** Fjärrens höger går hit (väljare). */ right?: string; /** Skrivbordets mindre knapp (36 px, text 13). */ small?: boolean; /** TV: sidans första fokus. */ init?: boolean }) {
   const tv = platform === 'tv'
   const look = variant === 'white' ? { background: '#fff', color: '#111' } : variant === 'glass' ? { background: 'rgba(255,255,255,0.14)', color: TV.text, border: `1px solid ${TV.lineCard}` } : { background: 'transparent', color: TV.text }
   return (
-    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}) })} style={{ minHeight: tv ? 56 : small ? 36 : 48, padding: tv ? '8px 28px' : small ? '4px 18px' : '8px 22px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: small ? 8 : 10, fontSize: tv ? 21 : small ? 13 : 17, fontWeight: 600, cursor: 'pointer', lineHeight: 1.2, ...look }}>
+    <div {...station(onPress, undefined, { 'data-testid': testId, ...(init ? { 'data-init': '' } : {}), ...(right ? { 'data-f-right': right } : {}) })} style={{ minHeight: tv ? 56 : small ? 36 : 48, padding: tv ? '8px 28px' : small ? '4px 18px' : '8px 22px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: small ? 8 : 10, fontSize: tv ? 21 : small ? 13 : 17, fontWeight: 600, cursor: 'pointer', lineHeight: 1.2, ...look }}>
       {children}
     </div>
   )
