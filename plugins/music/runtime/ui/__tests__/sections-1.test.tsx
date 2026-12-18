@@ -89,6 +89,16 @@ describe('music sections, step 1', () => {
     expect(takeFreshPlaylist(mine[0]!.id)).toBe(false)
   })
 
+  it('Playlists: the cards look like the artist cards: round picture, the name, and the song count under it (Jerry 2026-12-18)', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ playlists: vi.fn(async () => [playlist('p1', { title: 'Morning', songCount: 12 })]) }))
+    render(<PlaylistsSection {...nav()} />)
+    const card = await screen.findByTestId('music-playlist-p1')
+    expect((card.querySelector('[data-music-card-art]') as HTMLElement).style.borderRadius).toBe('50%')
+    expect(card.textContent).toContain('Morning')
+    expect(card.textContent).toContain('12 songs')
+  })
+
   it('Playlists: no sources shows the empty card', () => {
     render(<PlaylistsSection {...nav()} />)
     expect(screen.getByTestId('music-empty-card')).toBeTruthy()

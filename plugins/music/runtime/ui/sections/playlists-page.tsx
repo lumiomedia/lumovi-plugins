@@ -7,9 +7,10 @@ import { useMusicText } from '../../music-strings'
 import { clientFor, useSources } from '../../sources/source-store'
 import { settleSources } from '../../sources/deadline'
 import { LOCAL_SOURCE_ID, asPlaylist, createLocalPlaylist, getLocalPlaylist, markFreshPlaylist, useLocalPlaylists } from '../../playlists/local-playlists'
-import { TV } from '../../../../_shared/tv-kit/tv-ui'
-import { tvSize, type Platform } from '../cover'
-import { NoSourcesCard, PillButton, SquareCard } from '../music-home'
+import { TV, station } from '../../../../_shared/tv-kit/tv-ui'
+import { Cover, tvSize, type Platform } from '../cover'
+import { NoSourcesCard, PillButton } from '../music-home'
+import { useCardFx } from '../card-fx'
 import { useAsync } from '../use-async'
 import { EmptyNote, SectionPage, type SectionProps } from './section-shell'
 
@@ -31,6 +32,9 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
   const menu = useChoiceMenu(platform, pushLayer)
   const sources = useSources()
   const local = useLocalPlaylists()
+  const fx = useCardFx()
+  const tv = platform === 'tv'
+  const phone = platform === 'phone'
   const key = sources.map((s) => `${s.id}:${s.url}:${s.user}`).join('|')
   const remote = useAsync(async () => {
     const per = await settleSources(sources, (s) => clientFor(s).playlists())
@@ -66,11 +70,20 @@ export function PlaylistsSection({ platform, openPlaylist, openSources, pushLaye
       {remote.loading && all.length === 0 ? <EmptyNote testId="music-playlists-loading" text={mt('loading')} platform={platform} /> : null}
       {!remote.loading && all.length > 0 && shown.length === 0 ? <EmptyNote testId="music-playlists-none" text={mt('noResults')} platform={platform} /> : null}
       <CardGrid platform={platform} grid="playlists">
-        {shown.map((p, i) => (
-          <SquareCard key={`${p.sourceId}:${p.id}`} testId={`music-playlist-${p.id}`} init={i === 0} sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title}
-            sub={p.songCount !== undefined ? mt('songs', { count: p.songCount }) : ''} size={tvSize(platform, 150, 200, 220)} onPress={() => openPlaylist(p)}
-            tag={p.sourceId === LOCAL_SOURCE_ID && spotifyIds.has(p.id) ? 'SPOTIFY' : undefined} />
-        ))}
+        {/* Samma kort som Artists (Jerry 2026-12-18): rund bild, namnet under och antalet låtar där artisten har antalet album. */}
+        {shown.map((p, i) => {
+          const sub = [p.sourceId === LOCAL_SOURCE_ID && spotifyIds.has(p.id) ? 'Spotify' : '', p.songCount !== undefined ? (p.songCount === 1 ? mt('songsOne') : mt('songs', { count: p.songCount })) : ''].filter(Boolean).join(' · ')
+          return (
+            <div key={`${p.sourceId}:${p.id}`} {...station(() => openPlaylist(p), undefined, { 'data-testid': `music-playlist-${p.id}`, ...(i === 0 ? { 'data-init': '' } : {}) })} className="group" data-music-card="" data-fx={fx === 'expand' ? 'glare' : fx}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, cursor: 'pointer', borderRadius: tv ? 18 : 12, padding: tv ? '8px 8px 12px' : phone ? '0 10px 6px' : '4px 4px 8px' }}>
+              <div className="poster-card-radius" data-music-card-art="" style={{ position: 'relative', overflow: 'hidden', borderRadius: '50%', width: '100%', boxShadow: '0 10px 26px rgba(0,0,0,0.35)' }}>
+                <Cover sourceId={p.coverSourceId ?? p.sourceId} coverId={p.coverId} title={p.title} size={240} radius={0} style={{ width: '100%', height: 'auto', aspectRatio: '1' }} />
+              </div>
+              <div style={{ marginTop: tv ? 14 : 10, fontSize: tv ? 23 : phone ? 15 : 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: 'center', overflowWrap: 'anywhere', color: '#fff' }}>{p.title}</div>
+              {sub ? <div style={{ marginTop: tv ? 4 : 2, fontSize: tv ? 19 : phone ? 11 : 9, textTransform: 'uppercase', letterSpacing: tv ? '0.12em' : phone ? '0.14em' : '0.22em', color: 'rgba(203,213,225,0.6)', textAlign: 'center' }}>{sub}</div> : null}
+            </div>
+          )
+        })}
       </CardGrid>
       {menu.node}
     </SectionPage>
