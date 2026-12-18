@@ -237,7 +237,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   }, [railFocused])
   const showPlaying = isTv && hasTrack
   // Med helskärmen öppen är det Spelas man står i, inte sidan under (Jerry 2026-12-18: "jag är inte längre i home").
-  const inPlayer = npOpen && showPlaying
+  // Desktop saknar Spelas-posten, men sidan under ska inte heller vara markerad där (Jerry 2026-12-18, desktop).
+  const inPlayer = npOpen
   if (phone) return <PhoneTabBar section={nav.section} pick={pick} onInsetBottom={onInsetBottom} />
   const tint = tone
     ? `linear-gradient(180deg, ${rgba(tone, 0.82)} 0%, ${rgba(tone, 0.7)} 55%, ${rgba(PAGE_RGB, 0.78)} 100%)`
@@ -281,7 +282,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         padding: `${belowTitleBar(dp(narrow ? 16 : isTv ? 28 : 36))} 0 ${dp(narrow ? 16 : isTv ? 24 : 32)}px` }}>
         <RailItem item={{ key: 'back', label: 'navBack', icon: ICON.back }} active={false} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('back', showPlaying)} />
         {/* TV: genvägen till spelaren medan något spelar (Jerry 2026-12-17: "nån genväg behövs") — bottenlisten nås annars bara genom att rulla till slutet. */}
-        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={inPlayer} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('playing', true)} /> : null}
+        {showPlaying ? <RailItem item={{ key: 'playing', label: 'navPlaying', icon: ICON.playing }} active={inPlayer && showPlaying} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps('playing', true)} /> : null}
         {ITEMS.map((it) => <RailItem key={it.key} item={{ ...it, icon: ICON[it.key] }} active={!inPlayer && it.key === nav.section} isTv={isTv} narrow={narrow} onPick={pick} labels={labelMode} {...railSteps(it.key, showPlaying)} />)}
         <div aria-hidden="true" style={{ flex: '1 1 0px' }} />
         {/* Kugghjulet är Inställningar: Källor, Ljud och Startsidan bor där (settings-layout.tsx). */}

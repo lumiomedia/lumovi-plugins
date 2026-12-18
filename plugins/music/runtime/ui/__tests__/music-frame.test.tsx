@@ -232,6 +232,15 @@ describe('music tab bar (phone)', () => {
     } finally { __setTvModeForTests(false); _resetPlayerForTest(); _setClientFactoryForTest(null) }
   })
 
+  it('on the desktop, with full screen open, no page entry is marked (there is no Playing entry there)', async () => {
+    const { setNowPlayingOpen } = await import('../music-nav')
+    render(<MusicFrame {...props()} />)
+    expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(true)
+    act(() => setNowPlayingOpen(true))
+    expect(screen.getByTestId('music-rail-home').hasAttribute('data-current')).toBe(false)
+    expect(document.querySelector('[data-testid="music-rail"] [data-current]')).toBeNull()
+  })
+
   it('the Playing item asks for the player from the rail (the page opens it on every platform, not only on the desktop)', () => {
     const asked: boolean[] = []
     const off = onNowPlayingRequest((fromRail) => asked.push(fromRail))
