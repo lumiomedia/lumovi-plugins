@@ -81,6 +81,13 @@ describe('now playing v2', () => {
     expect(screen.getByTestId('music-np-mode-cover').getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
   })
 
+  it('TV queue: the cover is the same size as the home hero cover (320) (Jerry 2026-12-18)', async () => {
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    const col = screen.getByTestId('music-np-queue-column').previousElementSibling as HTMLElement
+    const cover = col.firstElementChild as HTMLElement
+    expect(cover.style.width).toBe('320px')
+  })
+
   it('TV: opening the queue puts focus on the first song (Jerry 2026-12-18)', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
     await act(async () => { await new Promise((r) => setTimeout(r, 0)) })

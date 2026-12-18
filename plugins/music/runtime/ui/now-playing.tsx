@@ -424,7 +424,8 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
             ) : mode === 'split' || tvQueue ? (
               <>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flexShrink: 0, width: tv ? 420 : 360, maxWidth: '36%' }}>
-                  <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
+                  {/* Kön på TV: omslaget lika stort som hemmets (320, Jerry 2026-12-18). */}
+                  <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tvQueue ? 320 : tv ? 420 : 360} radius={18} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.6)', maxWidth: '100%', height: 'auto', aspectRatio: '1' }} />
                   <div>
                     <div style={{ fontSize: tv ? 40 : 34, fontWeight: 800, lineHeight: 1.08, overflowWrap: 'anywhere' }}>{t.title}</div>
                     <div style={{ fontSize: tv ? 26 : 20, color: TV.muted, marginTop: 4 }}>{t.artist}</div>
