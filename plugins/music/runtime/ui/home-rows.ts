@@ -84,6 +84,27 @@ export function randomAlbums(albums: Album[], now = Date.now()): Album[] {
 }
 
 /** Mest spelade album ur appens egen spelräknare (bara de som går att öppna). */
+const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+
+/**
+ * OMSLAG UR BIBLIOTEKET (Jerry 2026-12-19: "en del skivor får inget omslag,
+ * fast de syns på andra ställen"). Spelräknarens låtar saknar ibland omslag;
+ * samma album i biblioteket har ett. Samma id i samma källa: omslaget kopieras.
+ * Samma titel och artist i en annan källa: bibliotekets album tar platsen,
+ * eftersom omslaget bara går att hämta från sin egen källa.
+ */
+export function withLibraryCovers(albums: Album[], library: Album[]): Album[] {
+  const byId = new Map(library.filter((a) => a.coverId).map((a) => [`${a.sourceId}:${a.id}`, a]))
+  const byName = new Map<string, Album>()
+  for (const a of library) { if (!a.coverId) continue; const k = `${norm(a.title)}\u0000${norm(a.artist)}`; if (!byName.has(k)) byName.set(k, a) }
+  return albums.map((a) => {
+    if (a.coverId) return a
+    const same = byId.get(`${a.sourceId}:${a.id}`)
+    if (same) return { ...a, coverId: same.coverId }
+    return byName.get(`${norm(a.title)}\u0000${norm(a.artist)}`) ?? a
+  })
+}
+
 export function mostPlayedAlbums(): Album[] {
   return topAlbums(ROW_MAX).filter((a) => a.seed.albumId).map((a) => ({ id: a.seed.albumId!, sourceId: a.seed.sourceId, title: a.album, artist: a.artist, ...(a.seed.year ? { year: a.seed.year } : {}), ...(a.seed.coverId ? { coverId: a.seed.coverId } : {}) }))
 }

@@ -31,6 +31,19 @@ describe('music statistics', () => {
     expect(recentlyPlayed(2).map((s) => s.t.id)).toEqual(['3', '2'])
   })
 
+  it('the same album from two sources (or a downloaded copy) is one entry, shown with a cover when any of its songs has one (Jerry 2026-12-19)', () => {
+    const nas = track('10', { sourceId: 'nas', artist: 'Bad Religion', album: 'Against the Grain', albumId: 'x1', coverId: undefined })
+    const nas2 = track('11', { sourceId: 'nas', artist: 'Bad Religion', album: 'Against the Grain', albumId: 'x1', coverId: undefined })
+    const jf = track('12', { sourceId: 'jf', artist: 'bad religion', album: 'Against The Grain ', albumId: 'y9', coverId: 'cov-y9' })
+    recordPlay(nas, 1); recordPlay(nas, 2); recordPlay(nas2, 3); recordPlay(jf, 4)
+    const top = topAlbums(5)
+    expect(top).toHaveLength(1)
+    expect(top[0]!.plays).toBe(4)
+    // Representanten är en låt med omslag, så kortet får en bild.
+    expect(top[0]!.seed.coverId).toBe('cov-y9')
+    expect(top[0]!.seed.sourceId).toBe('jf')
+  })
+
   it('nothing played: empty lists and zero', () => {
     expect(topTracks(5)).toEqual([])
     expect(topArtists(5)).toEqual([])

@@ -13,7 +13,7 @@ import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
-import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, ROW_MIN, type HomeRowId } from './home-rows'
+import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
 import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
@@ -244,7 +244,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
             </Section>
           ) : null,
             random: albumRow('music-row-random', mt('homeRowRandom'), randomAlbums(libraryAlbums)),
-            mostPlayed: albumRow('music-row-most-played', mt('statsTopAlbums'), mostPlayedAlbums()),
+            mostPlayed: albumRow('music-row-most-played', mt('statsTopAlbums'), withLibraryCovers(mostPlayedAlbums(), libraryAlbums)),
             genres: <>{genreRows(libraryAlbums).map((g) => <Fragment key={g.key}>{albumRow(`music-row-genre-${g.key.replace(/[^a-z0-9]+/g, '-')}`, g.label, g.albums)}</Fragment>)}</>,
             decades: <>{decadeRows(libraryAlbums).map((d) => <Fragment key={d.key}>{albumRow(`music-row-decade-${d.key}`, mt('decadeLabel', { decade: d.key }), d.albums)}</Fragment>)}</>,
             moods: poolTracks.length > 0 ? (
