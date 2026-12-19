@@ -233,6 +233,7 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
 
     it('the queue: row text 23/19, 56 px actions, and no backdrop blur', async () => {
       await start()
+      musicPlayer.dispatch({ type: 'enqueue', track: track('2') })
       render(<QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} />)
       expect(screen.getByTestId('music-queue-done').style.minHeight).toBe('56px')
       expect(screen.getByText('Song 2').style.fontSize).toBe('23px')

@@ -90,7 +90,8 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
   useArrowSteps((d) => { setStepped(true); setIndex((i) => (albums.length ? (i + d + albums.length) % albums.length : 0)) }, platform === 'desktop' && albums.length > 1)
   // Köns nycklar för Lägg i kö-växeln — kroken före returen.
   const keyOf = (t: Track) => `${t.sourceId}:${t.id}`
-  const queuedKeys = usePlayerField((p) => [p.queue.current, ...p.queue.upNext].filter(Boolean).map((t) => keyOf(t as Track)).join('|'))
+  // Bara det man själv köat: ett album man spelar står inte "i kö" (Jerry 2026-12-19).
+  const queuedKeys = usePlayerField((p) => p.queue.upNext.filter((t) => t.queued).map(keyOf).join('|'))
   if (!a) return null
   const phone = platform === 'phone'
   const tv = platform === 'tv'
@@ -107,7 +108,7 @@ export function FeaturedAlbum({ albums, platform, openAlbum, bare = false, corne
     const mine = new Set(tracks.map(keyOf))
     const upNext = getPlayerSnapshot().queue.upNext
     // Bakifrån så att indexen inte flyttar sig medan vi tar bort.
-    for (let i = upNext.length - 1; i >= 0; i--) if (mine.has(keyOf(upNext[i]))) musicPlayer.dispatch({ type: 'remove', index: i })
+    for (let i = upNext.length - 1; i >= 0; i--) if (upNext[i]!.queued && mine.has(keyOf(upNext[i]!))) musicPlayer.dispatch({ type: 'remove', index: i })
   }
   const queueLabel = queued ? mt('addedToQueue') : mt('addToQueue')
   // Ett album man själv bläddrat fram färgar sidan även medan musik spelar (backdrop-store).

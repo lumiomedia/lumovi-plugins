@@ -72,7 +72,7 @@ describe('now playing', () => {
 describe('queue panel', () => {
   // Datorn och TV:n spelar vid klick och har resten i menyn (Jerry 2026-12-18); knapparna under raden finns på telefonen.
   it('queue select then up moves row (phone)', async () => {
-    musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
+    musicPlayer.play([track('1')], 0); for (const id of ['2', '3', '4']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     await flush()
     render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.click(screen.getByTestId('music-queue-row-1'))
@@ -83,7 +83,7 @@ describe('queue panel', () => {
 
   // TV har inga knappar under raden längre (hållmenyn, Jerry 2026-12-18); telefonen behåller dem.
   it('moving a row keeps focus on the move button (phone)', async () => {
-    musicPlayer.play([track('1'), track('2'), track('3'), track('4')], 0)
+    musicPlayer.play([track('1')], 0); for (const id of ['2', '3', '4']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     await flush()
     render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.click(screen.getByTestId('music-queue-row-2'))
@@ -101,7 +101,7 @@ describe('queue panel', () => {
   })
 
   it('queue remove drops row', async () => {
-    musicPlayer.play([track('1'), track('2'), track('3')], 0)
+    musicPlayer.play([track('1')], 0); for (const id of ['2', '3']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     await flush()
     render(<QueuePanel platform="phone" onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.click(screen.getByTestId('music-queue-row-0'))
@@ -213,7 +213,7 @@ describe('TV and performance', () => {
 
   it('queue panel does not re-render on time updates', async () => {
     const audio = useFakeAudio()
-    musicPlayer.play([track('1'), track('2'), track('3')], 0)
+    musicPlayer.play([track('1')], 0); for (const id of ['2', '3']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     await flush()
     let commits = 0
     render(<Profiler id="q" onRender={() => { commits += 1 }}><QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} /></Profiler>)

@@ -27,7 +27,7 @@ import { LyricsCard } from './lyrics-card'
 import { setAlbumBackdrop } from './backdrop-store'
 import { useMusicFrameActive } from './music-nav'
 import { playlistPickerActions } from './playlist-menu'
-import { PlaylistAddIcon } from './track-actions'
+import { PlaylistAddIcon, QueuedMark, queueMenuItem } from './track-actions'
 import { PlaylistAddSongs } from './playlist-add-songs'
 import { useNewPlaylistDialog } from './new-playlist-dialog'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
@@ -183,7 +183,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       // TV: hjärtat bor i hållmenyn, raden har inga ikoner (Jerry 2026-12-18).
       ...(tv ? [{ key: 'fav', label: isFavoriteTrack(t) ? mt('favRemove') : mt('favAdd'), run: () => { void toggleFavoriteTrack(t) } }] : []),
       { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
-      { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
+      queueMenuItem(t, mt),
       { key: 'radio', label: mt('startRadio'), run: () => radioOn(t) },
       { key: 'playlist', label: mt('addToPlaylist'), run: () => pickPlaylist([t], t.title, element) },
     ],
@@ -298,7 +298,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
               style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.45)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <PlaylistAddIcon size={tvSize(platform, 20, 18, 24)} />
             </div>}
-            <div style={{ fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}>{formatDuration(t.durationSec)}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</div>
             {tv ? null : <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <Icons.Dots />

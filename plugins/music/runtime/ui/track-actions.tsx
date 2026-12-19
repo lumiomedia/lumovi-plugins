@@ -1,7 +1,7 @@
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 import type { Track } from '../model'
 import { useMusicText } from '../music-strings'
-import { musicPlayer } from '../player/engine'
+import { getPlayerSnapshot, musicPlayer, usePlayerField } from '../player/engine'
 import { startRadio } from '../player/radio'
 import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
 import { tvSize, type Platform } from './cover'
@@ -43,6 +43,55 @@ export function PlaylistAddIcon({ size }: { size: number }) {
   )
 }
 
+const trackKey = (t: Track) => `${t.sourceId}:${t.id}`
+
+/** Ikonen för en låt man själv lagt i kön: tre rader med en pil. */
+export function QueuedIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6h12M4 11h12M4 16h7M15 15l3 3 3-3M18 11v7" />
+    </svg>
+  )
+}
+
+/** Står låten i den egna kön (Lägg i kö / Spela härnäst)? */
+export function isTrackQueued(t: Track): boolean {
+  const key = trackKey(t)
+  return getPlayerSnapshot().queue.upNext.some((x) => x.queued && trackKey(x) === key)
+}
+
+/** Ta bort låtens första förekomst ur den egna kön. */
+export function removeTrackFromQueue(t: Track): void {
+  const key = trackKey(t)
+  const at = getPlayerSnapshot().queue.upNext.findIndex((x) => x.queued && trackKey(x) === key)
+  if (at >= 0) musicPlayer.dispatch({ type: 'remove', index: at })
+}
+
+/**
+ * KÖMÄRKET (Jerry 2026-12-19: "en ikon bredvid tidsstämpeln, så ser man att den
+ * redan är tillagd"). Alla enheter. Raden ritas om bara när den egna köns
+ * innehåll ändras, inte vid tidsuppdateringar.
+ */
+export function QueuedMark({ t, platform }: { t: Track; platform: Platform }) {
+  const { mt } = useMusicText()
+  const key = trackKey(t)
+  const on = usePlayerField((s) => s.queue.upNext.some((x) => x.queued && trackKey(x) === key))
+  if (!on) return null
+  return (
+    <span data-testid="music-queued-mark" role="img" aria-label={mt('inQueue')} title={mt('inQueue')}
+      style={{ display: 'inline-flex', alignItems: 'center', color: TV.acc, flexShrink: 0 }}>
+      <QueuedIcon size={tvSize(platform, 17, 16, 24)} />
+    </span>
+  )
+}
+
+/** Lägg i kö, eller Ta bort från kön när låten redan står där. */
+export function queueMenuItem(t: Track, mt: ReturnType<typeof useMusicText>['mt']) {
+  return isTrackQueued(t)
+    ? { key: 'unqueue', label: mt('removeFromQueue'), run: () => removeTrackFromQueue(t) }
+    : { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) }
+}
+
 /**
  * LÅTENS MENY OCH "LÄGG I SPELLISTA" ÖVERALLT (Jerry 2026-12-17: "man ska inte
  * behöva leta efter lägg till i playlist"). Varje låtrad får hjärta, en synlig
@@ -59,7 +108,7 @@ export function useTrackMenu(platform: Platform, pushLayer: (close: () => void) 
   const openTrack = (t: Track, el: HTMLElement | null) => menu.open(t.title, el, [
     ...(platform === 'tv' ? [favItem(t)] : []),
     { key: 'next', label: mt('playNext'), run: () => musicPlayer.dispatch({ type: 'playNext', track: t }) },
-    { key: 'queue', label: mt('addToQueue'), run: () => musicPlayer.dispatch({ type: 'enqueue', track: t }) },
+    queueMenuItem(t, mt),
     { key: 'radio', label: mt('startRadio'), run: () => { void startRadio(t, mt('radioOf', { title: t.title })) } },
     { key: 'playlist', label: mt('addToPlaylist'), run: () => openPlaylistPicker(() => openPicker([t], t.title, el)) },
   ])

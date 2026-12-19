@@ -9,7 +9,7 @@ import { clientFor, listSources, useSources } from '../sources/source-store'
 import { useTvMode } from '@/lib/plugin-sdk'
 import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
-import { TrackRowTools, useTrackMenu } from './track-actions'
+import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
@@ -571,6 +571,7 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
                   <div style={{ fontSize: phone ? 15 : tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
                   <div style={{ fontSize: phone ? 13 : tv ? 15 : 12, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
                 </div>
+                <QueuedMark t={t} platform={platform} />
                 <TrackRowTools t={t} platform={platform} testId={`music-search-track-${t.id}`} menu={trackMenu} />
               </div>
             ))}

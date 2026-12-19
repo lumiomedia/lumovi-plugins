@@ -50,7 +50,7 @@ describe('add to playlist wherever a song is (Jerry 2026-12-17: "överallt där 
   })
 
   it('the queue: a button on each row', async () => {
-    musicPlayer.play([track('7'), track('8')], 0)
+    musicPlayer.play([track('7')], 0); for (const id of ['8']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     await flush()
     render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={() => () => {}} />)
     fireEvent.click(screen.getByTestId('music-queue-row-0-playlist'))

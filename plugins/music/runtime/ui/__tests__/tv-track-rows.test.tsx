@@ -83,12 +83,12 @@ describe('song rows on TV: no icons in the row, everything in the hold menu (Jer
   })
 
   it('queue on TV: OK on a song plays it at once; holding it opens the menu with the rest (Jerry 2026-12-18: "den borde bara spela")', async () => {
-    musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album')
+    musicPlayer.play([track('1')], 0, 'Album'); for (const id of ['2', '3']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     render(<QueuePanel platform="tv" docked onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.contextMenu(screen.getByTestId('music-queue-row-1'))
-    expect(await menuLabels()).toEqual(['Play now', 'Add to playlist', 'Up', 'Down', 'Remove'])
+    expect(await menuLabels()).toEqual(['Play now', 'Add to playlist', 'Up', 'Down', 'Remove from queue'])
     expect(screen.queryByTestId('music-queue-play')).toBeNull()
-    fireEvent.click(within(screen.getByTestId('tv-glass-menu')).getByText('Remove'))
+    fireEvent.click(within(screen.getByTestId('tv-glass-menu')).getByText('Remove from queue'))
     await waitFor(() => expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['2']))
     fireEvent.click(screen.getByTestId('music-queue-row-0'))
     await waitFor(() => expect(getPlayerSnapshot().queue.current?.id).toBe('2'))
@@ -96,7 +96,7 @@ describe('song rows on TV: no icons in the row, everything in the hold menu (Jer
   })
 
   it('queue on the desktop works the same way: a click plays the song, a right click opens the menu', async () => {
-    musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album')
+    musicPlayer.play([track('1')], 0, 'Album'); for (const id of ['2', '3']) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
     render(<QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={pushLayer} />)
     fireEvent.contextMenu(screen.getByTestId('music-queue-row-1'))
     expect(await screen.findByTestId('music-glass-menu')).toBeTruthy()

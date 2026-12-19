@@ -43,6 +43,8 @@ export interface Track {
   starred?: boolean
   /** Källans spelräknare. Appen räknar också själv (play-stats.ts). */
   playCount?: number
+  /** Bara i kön: användaren lade själv till låten (Lägg i kö / Spela härnäst), player/queue.ts. */
+  queued?: boolean
   bitDepth?: number
   /** Hz, t.ex. 44100. */
   sampleRate?: number

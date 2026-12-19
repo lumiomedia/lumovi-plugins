@@ -36,6 +36,14 @@ export type QueueAction =
   | { type: 'clearUpNext' }
 
 const keyOf = (t: Track) => `${t.sourceId}:${t.id}`
+/*
+  EGEN KÖ (Jerry 2026-12-19: "Kö ska vara nåt man lägger till själv"). Som Spotify:
+  låtar man själv lägger till märks `queued` och står först i upNext, före det som
+  återstår av albumet/spellistan. Kö-vyn visar bara de märkta.
+*/
+const mark = (t: Track): Track => ({ ...t, queued: true })
+const unmark = (t: Track): Track => (t.queued ? (({ queued: _q, ...rest }) => rest)(t) : t)
+const isQueued = (t: Track) => t.queued === true
 
 export const EMPTY_QUEUE: QueueState = { current: null, upNext: [], history: [], shuffle: false, repeat: 'off' }
 
@@ -54,7 +62,7 @@ function advance(s: QueueState, wrap: boolean): QueueState {
   // på 500 låtar loopar alla 500. Historiken är bara referenser till låtar
   // som redan finns i listan användaren valde.
   const history = s.current ? [...s.history, s.current] : s.history
-  if (s.upNext.length > 0) return { ...s, current: s.upNext[0], upNext: s.upNext.slice(1), history }
+  if (s.upNext.length > 0) return { ...s, current: unmark(s.upNext[0]!), upNext: s.upNext.slice(1), history }
   if (wrap && history.length > 0) return { ...s, current: history[0], upNext: history.slice(1), history: [] }
   return { ...s, current: null, upNext: [], history }
 }
@@ -68,7 +76,8 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
       return {
         ...s,
         current,
-        upNext: s.shuffle ? shuffled(rest, rng) : rest,
+        // Det man själv köat står kvar, före det nya albumet.
+        upNext: [...s.upNext.filter(isQueued), ...(s.shuffle ? shuffled(rest, rng) : rest)],
         history: a.tracks.slice(0, index),
         contextLabel: a.contextLabel,
         radio: a.radio === true ? true : undefined,
@@ -101,9 +110,14 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
       return { ...s, upNext, history }
     }
     case 'playNext':
-      return s.current ? { ...s, upNext: [a.track, ...s.upNext] } : { ...s, current: a.track }
-    case 'enqueue':
-      return s.current ? { ...s, upNext: [...s.upNext, a.track] } : { ...s, current: a.track }
+      return s.current ? { ...s, upNext: [mark(a.track), ...s.upNext] } : { ...s, current: unmark(a.track) }
+    case 'enqueue': {
+      if (!s.current) return { ...s, current: unmark(a.track) }
+      // Efter det man redan köat, före resten av albumet.
+      let at = 0
+      while (at < s.upNext.length && isQueued(s.upNext[at]!)) at++
+      return { ...s, upNext: [...s.upNext.slice(0, at), mark(a.track), ...s.upNext.slice(at)] }
+    }
     case 'next':
       return advance(s, s.repeat !== 'off')
     case 'ended':
@@ -112,11 +126,18 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
     case 'prev': {
       if (s.history.length === 0) return s
       const prev = s.history[s.history.length - 1]
-      return { ...s, current: prev, history: s.history.slice(0, -1), upNext: s.current ? [s.current, ...s.upNext] : s.upNext }
+      // Låten som spelades läggs tillbaka efter de köade, som en vanlig albumlåt.
+      if (!s.current) return { ...s, current: prev, history: s.history.slice(0, -1) }
+      const at = s.upNext.findIndex((x) => !isQueued(x))
+      const cut = at < 0 ? s.upNext.length : at
+      return { ...s, current: prev, history: s.history.slice(0, -1), upNext: [...s.upNext.slice(0, cut), unmark(s.current), ...s.upNext.slice(cut)] }
     }
     case 'move': {
-      const to = a.index + a.delta
-      if (a.index < 0 || a.index >= s.upNext.length || to < 0 || to >= s.upNext.length) return s
+      let to = a.index + a.delta
+      if (a.index < 0 || a.index >= s.upNext.length) return s
+      // En köad låt byter plats med närmaste köade granne, aldrig med albumets låtar.
+      if (isQueued(s.upNext[a.index]!)) { while (to >= 0 && to < s.upNext.length && !isQueued(s.upNext[to]!)) to += a.delta }
+      if (to < 0 || to >= s.upNext.length) return s
       const upNext = [...s.upNext]
       ;[upNext[a.index], upNext[to]] = [upNext[to], upNext[a.index]]
       return { ...s, upNext }
@@ -124,17 +145,19 @@ export function queueReducer(s: QueueState, a: QueueAction, rng: () => number = 
     case 'jumpTo': {
       const pick = s.upNext[a.index]
       if (!pick) return s
-      return { ...s, current: pick, upNext: s.upNext.filter((_, i) => i !== a.index), history: s.current ? [...s.history, s.current] : s.history }
+      return { ...s, current: unmark(pick), upNext: s.upNext.filter((_, i) => i !== a.index), history: s.current ? [...s.history, s.current] : s.history }
     }
     case 'remove':
       if (a.index < 0 || a.index >= s.upNext.length) return s
       return { ...s, upNext: s.upNext.filter((_, i) => i !== a.index) }
     case 'toggleShuffle':
-      return { ...s, shuffle: !s.shuffle, upNext: s.shuffle ? s.upNext : shuffled(s.upNext, rng) }
+      // Det köade står kvar först; bara resten blandas.
+      return { ...s, shuffle: !s.shuffle, upNext: s.shuffle ? s.upNext : [...s.upNext.filter(isQueued), ...shuffled(s.upNext.filter((x) => !isQueued(x)), rng)] }
     case 'cycleRepeat':
       return { ...s, repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' }
     case 'clearUpNext':
-      return s.upNext.length === 0 ? s : { ...s, upNext: [] }
+      // Kö-vyns Rensa: bara det man själv köat; albumet spelar vidare.
+      return s.upNext.some(isQueued) ? { ...s, upNext: s.upNext.filter((x) => !isQueued(x)) } : s
     case 'clear':
       return { ...s, current: null, upNext: [], history: [], contextLabel: undefined, radio: undefined }
   }

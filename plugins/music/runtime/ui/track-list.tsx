@@ -2,7 +2,7 @@ import type { Track } from '../model'
 import { musicPlayer } from '../player/engine'
 import { TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { Cover, formatDuration, tvSize, type Platform } from './cover'
-import { TrackRowTools, useTrackMenu } from './track-actions'
+import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 
 /** Spårrader: omslag, titel, artist — album, längd. Ett klick spelar listan från raden. */
 export function TrackList({ tracks, platform, label, testPrefix = 'music-song', pushLayer }: { tracks: Track[]; platform: Platform; label: string; testPrefix?: string; pushLayer?: (close: () => void) => () => void }) {
@@ -19,7 +19,7 @@ export function TrackList({ tracks, platform, label, testPrefix = 'music-song', 
             <div style={{ fontSize: tvSize(platform, 15, 14, 30), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
             <div style={{ fontSize: tvSize(platform, 13, 12, 24), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
           </div>
-          <span style={{ fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(t.durationSec)}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</span>
           <TrackRowTools t={t} platform={platform} testId={`${testPrefix}-${t.id}`} menu={menu} />
         </div>
       ))}
