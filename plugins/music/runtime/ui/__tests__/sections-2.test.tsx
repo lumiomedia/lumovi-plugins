@@ -127,6 +127,40 @@ describe('music sections, step 2', () => {
   })
 })
 
+describe('Songs on TV (Jerry 2026-12-19: "hamnar mitt i, inte på start")', () => {
+  const songsTv = async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ songs: vi.fn(async () => [track('1'), track('2')]) }))
+    render(<SongsSection {...nav()} platform="tv" />)
+    await waitFor(() => expect(screen.getByTestId('music-song-1')).toBeTruthy())
+    return screen.getByTestId('music-songs-shuffle')
+  }
+
+  it('Shuffle all is where the page starts; down goes to the first song, right to the player', async () => {
+    const shuffle = await songsTv()
+    expect(shuffle.hasAttribute('data-init')).toBe(true)
+    expect(shuffle.getAttribute('data-f-down')).toBe('[data-testid^="music-song-"]')
+    expect(shuffle.getAttribute('data-f-right')).toBe('[data-music-mini-tv-push] [data-testid="music-mini-toggle"]')
+  })
+
+  it('up from the player goes back to Shuffle all when you came from there, otherwise the usual way', async () => {
+    const shuffle = await songsTv()
+    const bar = document.createElement('div')
+    bar.setAttribute('data-music-mini-tv-push', '')
+    const toggle = document.createElement('button')
+    toggle.setAttribute('data-f', '')
+    bar.append(toggle)
+    document.body.append(bar)
+    shuffle.focus()
+    toggle.focus()
+    expect(toggle.getAttribute('data-f-up')).toBe('[data-testid="music-songs-shuffle"]')
+    screen.getByTestId('music-song-2').focus()
+    toggle.focus()
+    expect(toggle.hasAttribute('data-f-up')).toBe(false)
+    bar.remove()
+  })
+})
+
 describe('phone: settings', () => {
   it('the transition block stretches like the other cards', async () => {
     const { AudioSection } = await import('../sections/audio-page')

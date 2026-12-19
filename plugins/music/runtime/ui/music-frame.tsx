@@ -108,6 +108,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   const isTv = platform === 'tv'
   const phone = platform === 'phone'
   const rootRef = useRef<HTMLElement | null>(null)
+  // TV: posten man kom ifrån till menyn. Ny sida vald → glöms, så ▸ går till sidans start (Jerry 2026-12-19).
+  const returnTo = useRef<HTMLElement | null>(null)
   const narrow = useNarrowSurface(rootRef) && !isTv
   // Med en undersida öppen (album, artist …) går Tillbaka ett steg; annars ut ur Musik.
   const back = () => { if (!phone && getMusicSubDepth() > 0) requestMusicSubBack(); else musicBack(onNavigate, onExit, nav.from) }
@@ -115,7 +117,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     if (key === 'back') back()
     else if (key === 'queue') requestMusicQueue()
     else if (key === 'playing') requestNowPlaying(true)
-    else setMusicSection(key)
+    else { returnTo.current = null; setMusicSection(key) }
   }
 
   // Sidan vet att menyn står runt den (sök och källor flyttar hit).
@@ -219,7 +221,6 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
     dit man kom ifrån.
   */
   const [railFocused, setRailFocused] = useState(false)
-  const returnTo = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!railFocused) return
     return onTvFocusEdge((dir, meta) => {
@@ -233,9 +234,10 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
         const page = document.querySelector<HTMLElement>('[data-music-root]')
         // Bara synliga poster: under en albumsida ligger hemvyn kvar dold, med ett eget startelement först (Jerry 2026-12-18).
         // Aldrig spelaren längst ner: medan sidan laddar var den första posten som syntes (Jerry 2026-12-18: "hamnade längst ner").
+        // Inte heller tillbaka in i spelaren, även om man kom därifrån (Jerry 2026-12-19: "▸ från railen går till playern").
         const seen = (el: HTMLElement) => el.getClientRects().length > 0 && !el.closest('[data-music-mini-bar], [data-music-mini-dock], [data-music-mini-tv-push]')
         const firstSeen = (sel: string) => [...(page?.querySelectorAll<HTMLElement>(sel) ?? [])].find(seen) ?? null
-        const target = visible(back) ? back : (firstSeen('[data-init]') ?? firstSeen('[data-f]'))
+        const target = visible(back) && seen(back) ? back : (firstSeen('[data-init]') ?? firstSeen('[data-f]'))
         if (target) { meta?.claim(); target.focus({ preventScroll: true }) }
       })
     })
