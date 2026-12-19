@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _resetSourceHealthForTest, _setSourceDeadlineForTest, isSourceDown, settleSources, withSourceDeadline } from '../deadline'
+import { _resetSourceHealthForTest, _setSourceClockForTest, _setSourceDeadlineForTest, isSourceDown, onSourceRecovered, settleSources, sourceDeadlineMs, withSourceDeadline } from '../deadline'
 import type { MusicSource } from '../../model'
 
 const never = (): Promise<never> => new Promise(() => {})
@@ -21,6 +21,30 @@ describe('source health', () => {
     await wait(0)
     expect(isSourceDown('a')).toBe(false)
     expect(await withSourceDeadline(Promise.resolve(2), 'a')).toBe(2)
+  })
+
+  it('tells listeners when a source that was down answers again, so views showing the error reload (Jerry 2026-12-19)', async () => {
+    _setSourceDeadlineForTest(20)
+    const heard: number[] = []
+    const off = onSourceRecovered(() => heard.push(1))
+    let answer!: (v: number) => void
+    await expect(withSourceDeadline(new Promise<number>((r) => { answer = r }), 'a')).rejects.toThrow()
+    expect(heard).toHaveLength(0)
+    answer(1)
+    await wait(0)
+    expect(heard).toHaveLength(1)
+    // Redan frisk: inget nytt besked.
+    expect(await withSourceDeadline(Promise.resolve(2), 'a')).toBe(2)
+    expect(heard).toHaveLength(1)
+    off()
+  })
+
+  it('the first minute after start a source gets 15 s instead of 5 s (the app is busy starting, Jerry 2026-12-19)', () => {
+    _setSourceClockForTest(0)
+    expect(sourceDeadlineMs(10_000)).toBe(15_000)
+    expect(sourceDeadlineMs(59_000)).toBe(15_000)
+    expect(sourceDeadlineMs(61_000)).toBe(5000)
+    _setSourceClockForTest(null)
   })
 
   it('without a source id nothing is remembered', async () => {

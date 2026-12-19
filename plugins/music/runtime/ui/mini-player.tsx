@@ -141,7 +141,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
     att rulla fram. Den riktiga TV:n (Android) står redan rätt och rörs inte.
   */
   const bar = (
-    <div data-testid="music-mini" data-music-mini-bar="" style={{ position: desktopTv ? 'relative' : 'sticky', bottom: 0, margin: 0, height: tv ? 112 : 76, flexShrink: 0, boxSizing: "border-box", borderRadius: 0, background: tv ? 'rgba(14,14,17,0.97)' : MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, ...(tv ? null : { backdropFilter: 'blur(30px)' }), display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr)', alignItems: 'center', gap: tv ? 28 : 20, padding: tv ? '0 32px' : '0 20px', zIndex: 20 }}>
+    <div data-testid="music-mini" data-music-mini-bar="" style={{ position: desktopTv ? 'relative' : 'sticky', bottom: 0, margin: 0, ...(tv ? null : { marginTop: 'auto' }), height: tv ? 112 : 76, flexShrink: 0, boxSizing: "border-box", borderRadius: 0, background: tv ? 'rgba(14,14,17,0.97)' : MINI_GLASS, borderTop: `1px solid ${MINI_GLASS_LINE}`, ...(tv ? null : { backdropFilter: 'blur(30px)' }), display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr)', alignItems: 'center', gap: tv ? 28 : 20, padding: tv ? '0 32px' : '0 20px', zIndex: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div {...station(onOpen, undefined, { 'data-testid': 'music-mini-open' })} style={{ display: 'flex', alignItems: 'center', gap: tv ? 18 : 12, minWidth: 0, cursor: 'pointer', borderRadius: 12 }}>
           <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 76 : 52} radius={8} />
@@ -191,7 +191,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   // Luften FÖRE listen (sista posten kan rullas upp ovanför den), och listen längst ner även när sidan är kort (marginTop auto i sidans flexkolumn) — Jerry 2026-12-18: "hamnar en bit ut".
   if (tv) return <><TvRevealReserve />{covered ? null : <HoldDownToPlayer />}<div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" {...(covered ? { 'aria-hidden': true } : {})} style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20, ...(covered ? { visibility: 'hidden' as const } : null) }}>{bar}</div></>
   // Skrivbordet: samma — dold under Spelas nu, platsen kvar.
-  return covered ? <div aria-hidden="true" style={{ visibility: 'hidden', position: 'sticky', bottom: 0 }}>{bar}</div> : bar
+  return covered ? <div aria-hidden="true" style={{ visibility: 'hidden', position: 'sticky', bottom: 0, marginTop: 'auto' }}>{bar}</div> : bar
 }
 
 /**

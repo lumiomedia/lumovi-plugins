@@ -319,7 +319,10 @@ describe('mini player v2', () => {
     const bar = screen.getByTestId('music-mini')
     expect(bar.style.position).toBe('sticky')
     expect(bar.style.bottom).toBe('0px')
-    expect(bar.style.margin).toBe('0px')
+    // Längst ner även när sidan är kort (laddar, fel): auto ovanför i sidans flexkolumn (Jerry 2026-12-19: "hamnar i mitten").
+    expect(bar.style.marginTop).toBe('auto')
+    expect(bar.style.marginBottom).toBe('0px')
+    expect(bar.style.marginLeft).toBe('0px')
     expect(bar.style.borderRadius).toBe('0px')
   })
 })

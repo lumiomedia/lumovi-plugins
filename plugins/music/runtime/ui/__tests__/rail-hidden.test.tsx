@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __emitTvFocusEdgeForTests, __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { MusicFrame } from '../music-frame'
 import { AudioSection } from '../sections/audio-page'
+import { HomeRowsSettings } from '../home-rows-settings'
 import { getRailHidden, setRailHidden } from '../rail-labels'
 
 const props = (over: Record<string, unknown> = {}) => ({ platform: 'tv' as const, onNavigate: vi.fn(), onExit: vi.fn(), onInset: vi.fn(), onInsetBottom: vi.fn(), activePageId: 'music', ...over })
@@ -39,9 +40,19 @@ describe('hide the music side menu on TV (Jerry 2026-12-17: "setting att dölja 
     outside.remove()
   })
 
-  it('the setting sits in Settings › Audio on TV', () => {
-    render(<AudioSection platform="tv" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} pushLayer={() => () => {}} />)
-    fireEvent.click(screen.getByTestId('music-audio-rail-hidden-on'))
+  it('the setting sits in Settings › Home page on TV, not under Audio (Jerry 2026-12-19)', () => {
+    const audio = render(<AudioSection platform="tv" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} pushLayer={() => () => {}} />)
+    expect(screen.queryByTestId('music-rail-hidden-on')).toBeNull()
+    expect(screen.queryByTestId('music-audio-rail-hidden')).toBeNull()
+    audio.unmount()
+    render(<HomeRowsSettings platform="tv" />)
+    fireEvent.click(screen.getByTestId('music-rail-hidden-on'))
     expect(getRailHidden()).toBe(true)
+    expect(screen.getByTestId('music-rail-hidden-on').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('not on the desktop or phone (there is no hidden rail there)', () => {
+    render(<HomeRowsSettings platform="desktop" />)
+    expect(screen.queryByTestId('music-rail-hidden')).toBeNull()
   })
 })

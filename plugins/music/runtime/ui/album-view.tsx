@@ -16,7 +16,7 @@ import { usePageFill } from './page-fill'
 import { rememberPlayed } from './recent'
 import { startRadio } from '../player/radio'
 import { LOCAL_SOURCE_ID, addToLocalPlaylist, asPlaylist, createLocalPlaylist, getLocalPlaylist, listLocalPlaylists, removeLocalPlaylist, renameLocalPlaylist, takeFreshPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
-import { useAsync } from './use-async'
+import { useAsync, useReloadOnRecover } from './use-async'
 import { collectionState, downloadCollection, offlineTracksOf, removeCollection, useMusicOffline, type OfflineCollection } from '../offline/music-offline'
 import { useMusicFeature } from '../plus'
 import type { MusicStringKey } from '../music-strings'
@@ -147,6 +147,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   */
   useChainedRow(rowRef, tv, shown[0] ? byTestId(`music-track-${shown[0].i}`) : null)
   usePlayerUpTo(tv, byTestId('music-play-all'), '[data-testid="music-album-page"]')
+  useReloadOnRecover(!!load.error, load.reload)
   if (load.error) {
     return (
       <div style={{ padding: phone ? 16 : 40, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>

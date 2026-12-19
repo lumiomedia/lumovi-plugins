@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cacheGet, cachePeek, cachePut } from '../library/disk-cache'
+import { onSourceRecovered } from '../sources/deadline'
 
 export interface AsyncState<T> {
   data?: T
@@ -45,4 +46,14 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[], opts
   }, [...deps, tick])
   const reload = useCallback(() => setTick((n) => n + 1), [])
   return { data: state.data, error: state.error, loading: state.loading, reload }
+}
+
+/**
+ * Visar vyn "Can't reach the server"? Då laddar den om så fort en källa som var
+ * nere svarar igen, i stället för att stå kvar med felet (Jerry 2026-12-19).
+ */
+export function useReloadOnRecover(failed: boolean, reload: () => void): void {
+  const reloadRef = useRef(reload)
+  reloadRef.current = reload
+  useEffect(() => (failed ? onSourceRecovered(() => reloadRef.current()) : undefined), [failed])
 }

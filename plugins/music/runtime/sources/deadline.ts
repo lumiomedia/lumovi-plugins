@@ -16,25 +16,56 @@ import { SourceError, type MusicSource } from '../model'
  */
 const SOURCE_DEADLINE_MS = 5000
 const SOURCE_GRACE_MS = 1500
+/*
+  STARTEN ÄR SEG (Jerry 2026-12-19: "tar lång tid att ladda in biblioteket när man startat
+  appen … Can't reach the server"). Medan appen startar tar varje plugin processorn, och
+  första frågan till servern hann inte inom 5 s: källan märktes som nere och varje vy sa
+  "Can't reach" fast servern var uppe. Första minuten får en källa därför 15 s.
+*/
+const COLD_START_MS = 60_000
+const COLD_DEADLINE_MS = 15_000
+let startedAt: number = Date.now()
 let deadlineMs: number | null = null
 let graceMs: number | null = null
 const down = new Set<string>()
+const recoveredListeners = new Set<() => void>()
 
 export function _setSourceDeadlineForTest(ms: number | null, grace: number | null = null): void { deadlineMs = ms; graceMs = grace }
 export function _resetSourceHealthForTest(): void { down.clear() }
+/** Flytta "starten" i test (null = nu). */
+export function _setSourceClockForTest(start: number | null): void { startedAt = start ?? Date.now() }
 export function isSourceDown(sourceId: string): boolean { return down.has(sourceId) }
+
+/** Gränsen för en fråga just nu: längre första minuten efter start. */
+export function sourceDeadlineMs(now: number = Date.now()): number {
+  return now - startedAt < COLD_START_MS ? COLD_DEADLINE_MS : SOURCE_DEADLINE_MS
+}
+
+/**
+ * En källa som var nere har svarat igen. Vyer som visar "Can't reach" laddar då
+ * om av sig själva (Jerry 2026-12-19: "säger att den ej når servern fast andra
+ * vyer funkar").
+ */
+export function onSourceRecovered(cb: () => void): () => void {
+  recoveredListeners.add(cb)
+  return () => { recoveredListeners.delete(cb) }
+}
+function markUp(sourceId: string): void {
+  if (!down.delete(sourceId)) return
+  for (const l of [...recoveredListeners]) l()
+}
 
 const unreachable = () => new SourceError('unreachable', "Can't reach the music server")
 
 export function withSourceDeadline<T>(work: Promise<T>, sourceId?: string, ownMs?: number): Promise<T> {
-  const ms = ownMs ?? deadlineMs ?? SOURCE_DEADLINE_MS
+  const ms = ownMs ?? deadlineMs ?? sourceDeadlineMs()
   if (sourceId && down.has(sourceId)) {
-    work.then(() => { down.delete(sourceId) }, () => {})
+    work.then(() => markUp(sourceId), () => {})
     return Promise.reject(unreachable())
   }
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      if (sourceId) { down.add(sourceId); work.then(() => { down.delete(sourceId) }, () => {}) }
+      if (sourceId) { down.add(sourceId); work.then(() => markUp(sourceId), () => {}) }
       reject(unreachable())
     }, ms)
     work.then((v) => { clearTimeout(timer); resolve(v) }, (e: unknown) => { clearTimeout(timer); reject(e) })

@@ -9,6 +9,7 @@ import { ROW_FX, type CardFx } from './card-fx'
 import { checked, useChoiceMenu } from './v2-parts'
 import { useRef } from 'react'
 import { SectionPage } from './sections/section-shell'
+import { setRailHidden, useRailHidden } from './rail-labels'
 
 /**
  * Startsidans rader: slå av och på, flytta upp och ner, och välj kortens
@@ -78,6 +79,8 @@ export function HomeRowsSettings({ platform, pushLayer = NO_LAYER }: { platform:
       {/* Blänket är grunden för alla kort; en rad väljer själv något annat (Vinyl, Expandera, Av). Det gemensamma valet finns inte längre. */}
       {phone ? <div aria-hidden="true" style={{ height: 8 }} /> : null}
       {menu.node}
+      {/* Sidomenyn: alltid framme eller dold tills ◂ vid kanten (TV). Flyttad hit från Ljud (Jerry 2026-12-19). */}
+      {tv ? <RailHiddenChoice /> : null}
     </SectionPage>
   )
 }
@@ -93,5 +96,23 @@ function RowFxTab({ platform, id, value, label, onPress }: { platform: Platform;
       {label}
       <svg width={tv ? 14 : 10} height={tv ? 14 : 10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </div>
+  )
+}
+
+function RailHiddenChoice() {
+  const { mt } = useMusicText()
+  const railHidden = useRailHidden()
+  return (
+    <Section title={mt('railHiddenTitle')} sub={mt('railHiddenSub')} phone={false} tv>
+      <div role="radiogroup" data-testid="music-rail-hidden" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
+        {([false, true] as const).map((on) => (
+          <div key={String(on)} {...station(() => setRailHidden(on), undefined, { 'data-testid': `music-rail-hidden-${on ? 'on' : 'off'}`, role: 'radio', 'aria-checked': railHidden === on ? 'true' : 'false' })}
+            style={{ minHeight: 56, boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 21, fontWeight: 600,
+              background: railHidden === on ? TV.accMix(32) : 'transparent', color: railHidden === on ? MUSIC_ACC_TEXT : TV.text }}>
+            {mt(on ? 'railHiddenOn' : 'railHiddenOff')}
+          </div>
+        ))}
+      </div>
+    </Section>
   )
 }

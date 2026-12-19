@@ -21,7 +21,7 @@ import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
 import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
-import { useAsync } from './use-async'
+import { useAsync, useReloadOnRecover } from './use-async'
 import { listOfflineCollections, useMusicOffline } from '../offline/music-offline'
 import { loadPool } from '../library/pool'
 import { FeaturedAlbum, MixCard, MoodGrid, QuickPicks, albumsFromPool, featuredAlbums, useMixes, useMoods } from './home-v2'
@@ -127,6 +127,9 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
     const firstError = per.find((p) => !p.ok)
     return { albums: interleave(ok.map((r) => r.albums)), tracks: interleave(ok.map((r) => r.tracks)), failed: ok.length === 0 && firstError && !firstError.ok ? (firstError.error ?? new Error('unreachable')) : null }
   }, [debounced, activeKey])
+  // Felkortet försvinner av sig självt när källan svarar igen (före alla tidiga return: krokarnas ordning).
+  useReloadOnRecover(!!(home.error ?? (home.data ?? cachedHome)?.failed), home.reload)
+  useReloadOnRecover(!!results.data?.failed, results.reload)
 
   const phone = platform === 'phone'
   const coverSize = tvSize(platform, 140, 196, 240)

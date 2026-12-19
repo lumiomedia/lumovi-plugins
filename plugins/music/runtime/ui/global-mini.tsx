@@ -65,12 +65,21 @@ export function GlobalMiniPlayer() {
     wasOpen.current = pageOpen
   }, [pageOpen])
   useEffect(() => { if (playing) setWanted(true) }, [playing])
-  // Pausad härifrån: efter en stund (Inställningar → Ljud, 5 min som förval) lämnar spelaren plats åt klockan igen.
+  /*
+    Pausad härifrån: efter en stund (Inställningar → Ljud, 5 min som förval) lämnar spelaren plats åt klockan igen.
+    VÄGGKLOCKAN RÄKNAR (Jerry 2026-12-19: "byter ej till klockan efter en stund"). En timer står still medan
+    Macen sover och släpar i ett fönster i bakgrunden, så pausens tidpunkt jämförs med klockan var 15:e sekund
+    och så fort fönstret syns igen.
+  */
   const idleMin = useMiniIdle()
   useEffect(() => {
     if (playing || !wanted || pageOpen || idleMin === 0) return
-    const timer = window.setTimeout(() => setWanted(false), idleMin * 60_000)
-    return () => window.clearTimeout(timer)
+    const since = Date.now()
+    const check = () => { if (Date.now() - since >= idleMin * 60_000) setWanted(false) }
+    const tick = window.setInterval(check, 15_000)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => { window.clearInterval(tick); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check) }
   }, [playing, wanted, pageOpen, idleMin])
   const shown = hasCurrent && !pageOpen && !videoOpen && wanted
   // TV och skrivbord: sidor med klocka lånar ut hörnet uppe till höger, och

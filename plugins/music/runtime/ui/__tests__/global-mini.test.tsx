@@ -152,6 +152,42 @@ describe('global mini player', () => {
     } finally { vi.useRealTimers() }
   }))
 
+  it('desktop: paused outside Music, the clock corner goes back to the clock after the chosen time (Jerry 2026-12-19)', async () => {
+    const slot = clockCorner()
+    try {
+      render(<GlobalMiniPlayer />)
+      musicPlayer.play([track('1')], 0)
+      await flush()
+      expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeTruthy()
+      vi.useFakeTimers()
+      try {
+        act(() => { musicPlayer.pause() })
+        act(() => { vi.advanceTimersByTime(4 * 60_000) })
+        expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeTruthy()
+        act(() => { vi.advanceTimersByTime(61_000) })
+        expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeNull()
+      } finally { vi.useRealTimers() }
+    } finally { slot.remove() }
+  })
+
+  it('desktop: counts wall-clock time, so a Mac that slept (timers stand still) still gives the corner back as soon as the window shows again', async () => {
+    const slot = clockCorner()
+    try {
+      render(<GlobalMiniPlayer />)
+      musicPlayer.play([track('1')], 0)
+      await flush()
+      vi.useFakeTimers()
+      try {
+        act(() => { musicPlayer.pause() })
+        // Datorn sov: klockan gick sex minuter men inga timers hann gå.
+        vi.setSystemTime(Date.now() + 6 * 60_000)
+        expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeTruthy()
+        act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+        expect(slot.querySelector('[data-testid="music-corner-sign"]')).toBeNull()
+      } finally { vi.useRealTimers() }
+    } finally { slot.remove() }
+  })
+
   it('unmounting (the plugin was turned off) stops the music and empties the queue', async () => {
     const { unmount } = render(<GlobalMiniPlayer />)
     musicPlayer.play([track('1')], 0)

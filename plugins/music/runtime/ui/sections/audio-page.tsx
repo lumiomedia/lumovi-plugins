@@ -1,5 +1,5 @@
 import { MUSIC_ACC_TEXT } from '../accent'
-import { RAIL_LABEL_MODES, setRailHidden, setRailLabelMode, useRailHidden, useRailLabelMode } from '../rail-labels'
+import { RAIL_LABEL_MODES, setRailLabelMode, useRailLabelMode } from '../rail-labels'
 import { MINI_IDLE_CHOICES, setMiniIdle, useMiniIdle } from '../mini-idle'
 import { useMusicText, type MusicStringKey } from '../../music-strings'
 import { musicPlayer, usePlayerField, type Transition } from '../../player/engine'
@@ -28,7 +28,6 @@ export function AudioSection({ platform }: SectionProps) {
   const tv = platform === 'tv'
   const miniIdle = useMiniIdle()
   const railLabels = useRailLabelMode()
-  const railHidden = useRailHidden()
   const npStart = useNpStartMode()
   const TV_FLOW_LABEL: Record<TvFlow, MusicStringKey> = { flat: 'flowTvFlat', tilt: 'flowTvTilt', off: 'off' }
   return (
@@ -106,19 +105,6 @@ export function AudioSection({ platform }: SectionProps) {
           </div>
         </Section>
       )}
-      {tv ? (
-        <Section title={mt('railHiddenTitle')} sub={mt('railHiddenSub')} phone={false} tv>
-          <div role="radiogroup" data-testid="music-audio-rail-hidden" style={{ ...cardStyle, padding: 6, display: 'flex', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }}>
-            {([false, true] as const).map((on) => (
-              <div key={String(on)} {...station(() => setRailHidden(on), undefined, { 'data-testid': `music-audio-rail-hidden-${on ? 'on' : 'off'}`, role: 'radio', 'aria-checked': railHidden === on ? 'true' : 'false' })}
-                style={{ minHeight: 56, boxSizing: 'border-box', padding: '0 20px', borderRadius: 12, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 21, fontWeight: 600,
-                  background: railHidden === on ? TV.accMix(32) : 'transparent', color: railHidden === on ? MUSIC_ACC_TEXT : TV.text }}>
-                {mt(on ? 'railHiddenOn' : 'railHiddenOff')}
-              </div>
-            ))}
-          </div>
-        </Section>
-      ) : null}
       <ScrobbleSettings platform={platform} />
     </SectionPage>
   )

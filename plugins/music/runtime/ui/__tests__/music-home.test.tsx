@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage, __setLangForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { SourceError } from '../../model'
@@ -180,6 +180,28 @@ describe('home details', () => {
     fireEvent.change(screen.getByTestId('music-search'), { target: { value: 'hamn' } })
     await waitFor(() => expect(screen.getByText('Can’t reach the server')).toBeTruthy(), { timeout: 2000 })
     expect(screen.queryByText('Nothing found')).toBeNull()
+  })
+
+  it('a source that timed out and then answers: the error goes away and the home loads by itself (Jerry 2026-12-19)', async () => {
+    const { _setSourceDeadlineForTest, _resetSourceHealthForTest } = await import('../../sources/deadline')
+    _setSourceDeadlineForTest(30, 10)
+    try {
+      saveSource({ ...SRC, id: 'src-1' })
+      let wake!: () => void
+      const slow = new Promise<void>((r) => { wake = r })
+      let first = true
+      const base = fakeClient()
+      _setClientFactoryForTest(() => fakeClient({
+        newestAlbums: vi.fn(async (n: number) => { if (first) { await slow } return base.newestAlbums(n) }),
+        playlists: vi.fn(async () => { if (first) { await slow } return base.playlists() }),
+      }))
+      render(<MusicHome platform="desktop" {...nav()} />)
+      await waitFor(() => expect(screen.getByTestId('music-error-retry')).toBeTruthy(), { timeout: 2000 })
+      first = false
+      await act(async () => { wake() })
+      await waitFor(() => expect(screen.getByTestId('music-album-a1')).toBeTruthy(), { timeout: 2000 })
+      expect(screen.queryByTestId('music-error-retry')).toBeNull()
+    } finally { _setSourceDeadlineForTest(null); _resetSourceHealthForTest() }
   })
 
   it('TV focus starts on the first Continue card when there is one', async () => {
