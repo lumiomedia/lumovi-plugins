@@ -1,4 +1,5 @@
 import { TV } from '../../../_shared/tv-kit/tv-ui'
+import { PHONE_ROW_ICON } from './phone-row'
 import type { Track } from '../model'
 import { useMusicText } from '../music-strings'
 import { getPlayerSnapshot, musicPlayer, usePlayerField } from '../player/engine'
@@ -122,11 +123,12 @@ export function TrackRowTools({ t, platform, testId, menu }: { t: Track; platfor
   // TV: inga ikoner i raden — allt ligger i hållmenyn, likadant överallt där låtrader finns (Jerry 2026-12-18).
   if (platform === 'tv') return null
   const fav = isFavoriteTrack(t)
-  const box = tvSize(platform, 40, 36, 48)
+  // Telefonen: tätt ihop bredvid titeln (phone-row.tsx).
+  const box = tvSize(platform, PHONE_ROW_ICON, 36, 48)
   const btn = { width: box, height: box, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' } as const
   const icon = tvSize(platform, 20, 18, 24)
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: platform === 'phone' ? 0 : 2, flexShrink: 0 }}>
       <div {...rowStop(() => { void toggleFavoriteTrack(t) })} data-testid={`${testId}-heart`} aria-label={mt('favorite')} aria-pressed={fav ? 'true' : 'false'} style={{ ...btn, color: fav ? TV.acc : 'rgba(255,255,255,0.35)' }}>
         <HeartIcon on={fav} size={icon} />
       </div>

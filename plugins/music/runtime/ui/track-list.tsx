@@ -24,8 +24,8 @@ export function TrackList({ tracks, platform, label, testPrefix = 'music-song', 
           {(() => {
             const sub = [own && t.artist.trim().toLowerCase() === own ? '' : t.artist, t.album].filter(Boolean).join(' — ')
             const tools = <TrackRowTools t={t} platform={platform} testId={`${testPrefix}-${t.id}`} menu={menu} />
-            // Telefonen: titeln över hela bredden, ikonerna på raden under (phone-row.tsx).
-            if (phone) return <PhoneSongRow title={t.title} sub={sub} tools={tools} lengthTestId={`${testPrefix}-${t.id}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} cover={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={8} />} />
+            // Telefonen: standardraden (phone-row.tsx).
+            if (phone) return <PhoneSongRow title={t.title} sub={sub} tools={tools} lengthTestId={`${testPrefix}-${t.id}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} lead={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={8} />} />
             return (
               <>
                 <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tvSize(platform, 44, 40, 72)} radius={8} />

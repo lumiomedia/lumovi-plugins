@@ -586,8 +586,8 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
                 {(() => {
                   const sub = [t.artist, t.album].filter(Boolean).join(' · ')
                   const tools = <TrackRowTools t={t} platform={platform} testId={`music-search-track-${t.id}`} menu={trackMenu} />
-                  // Telefonen: titeln över hela bredden, ikonerna på raden under (phone-row.tsx).
-                  if (phone) return <PhoneSongRow title={t.title} sub={sub} tools={tools} lengthTestId={`music-search-track-${t.id}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} cover={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={8} />} />
+                  // Telefonen: standardraden (phone-row.tsx).
+                  if (phone) return <PhoneSongRow title={t.title} sub={sub} tools={tools} lengthTestId={`music-search-track-${t.id}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} lead={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={8} />} />
                   return (
                     <>
                       <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 52 : 40} radius={8} />
