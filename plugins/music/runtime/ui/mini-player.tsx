@@ -5,7 +5,6 @@ import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
 import { musicPlayer, useMusicPlayer } from '../player/engine'
 import { Cover, coverUrl, formatDuration, tvSize, type Platform } from './cover'
-import { useCoverTone } from './cover-tone'
 import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
 import { HeartIcon, RoundButton, VolumeControl, Waveform, formatLabel } from './v2-parts'
 import { MT } from '../../../_shared/tv-kit/mobile/mobile-tokens'
@@ -50,6 +49,21 @@ export const MINI_GLASS_LINE = 'rgba(255,255,255,0.14)'
  * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
  * TV, kort ovanför botten på telefon. Döljs när inget spelas.
  */
+/**
+ * TELEFONENS MINISPELARE ÄR GLAS (Jerry 2026-12-19, förhandsvisat på telefonen:
+ * "kan den bli mer glass? nu är den bara grå"). Kortet var en tät yta i
+ * omslagets ton, och ett grått omslag gav en grå platta. Nu halvgenomskinligt
+ * med oskärpa bakom, så sidan skymtar igenom. Ett enda kort på skärmen: där har
+ * telefonen råd med oskärpan (låtraderna har ingen, de är hundratals).
+ */
+export const PHONE_MINI_GLASS = {
+  background: 'rgba(28,28,34,0.50)',
+  backdropFilter: 'blur(26px) saturate(150%)',
+  WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+  border: '1px solid rgba(255,255,255,0.14)',
+  boxShadow: '0 8px 30px rgba(0,0,0,0.35)',
+} as const
+
 export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onOpenQueue, covered = false }: {
   platform: Platform; onOpen(): void
   /** Spelas nu (med egen spelare) ligger över: listen döljs men behåller sin plats (Jerry 2026-12-19). */ covered?: boolean
@@ -60,7 +74,6 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   useFavorites()
   const { queue, playing, positionSec, durationSec, error } = useMusicPlayer()
   const t = queue.current
-  const tone = useCoverTone(t && platform === 'phone' ? coverUrl(t.sourceId, t.coverId, 64) : null)
   if (!t) return error ? <PlaybackErrorNotice platform={platform} /> : null
   const progress = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0
   const tv = platform === 'tv'
@@ -103,10 +116,9 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   )
 
   if (platform === 'phone') {
-    // Ett kort i omslagets ton ovanför flikraden (ritningen "Hem – mobil"): omslag, titel, play/paus och nästa.
-    const bg = tone ? `color-mix(in srgb, ${tone} 42%, #141416)` : 'rgba(38,39,45,0.98)'
+    // Ett glaskort ovanför flikraden: omslag, titel, play/paus och nästa.
     return (
-      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 60, borderRadius: 14, background: bg, border: `1px solid ${MINI_GLASS_LINE}`, display: 'flex', alignItems: 'center', gap: 2, padding: '0 6px 0 8px', zIndex: 40, overflow: 'hidden', boxShadow: '0 10px 28px rgba(0,0,0,0.45)' }}>
+      <div data-testid="music-mini" data-music-mini-phone={inline ? undefined : ''} style={{ ...(inline ? { position: 'relative' as const } : { position: 'fixed' as const, left: 8, right: 8 }), height: 60, borderRadius: 14, ...PHONE_MINI_GLASS, display: 'flex', alignItems: 'center', gap: 2, padding: '0 6px 0 8px', zIndex: 40, overflow: 'hidden' }}>
         {titleBlock(false)}
         {/* Föregående: börjar om låten, eller går till den förra när man står i början. */}
         {skip('prev')}
