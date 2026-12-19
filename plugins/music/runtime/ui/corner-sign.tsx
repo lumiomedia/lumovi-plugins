@@ -278,13 +278,14 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   return createPortal(
     <div ref={rootRef} data-testid="music-corner-sign" data-music-corner="" onBlur={onBlur} onFocus={onFocus} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} onClick={onClick} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
       data-no-window-drag=""
+      // Vit text utan skugga och sidans eget typsnitt, precis som klockan den byter plats med.
       // Över fönstrets dragremsa och utanför dragytan: annars tog remsan trycken på knapparnas övre del.
-      style={{ display: 'grid', justifyItems: 'end', color: TV.text, fontFamily: TV.font, textShadow: '0 1px 8px rgba(0,0,0,0.6)', pointerEvents: 'auto', cursor: 'pointer', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag', ...(push > 0 ? { top: push } : null) }}>
+      style={{ display: 'grid', justifyItems: 'end', color: '#fff', pointerEvents: 'auto', cursor: 'pointer', position: 'relative', zIndex: 40, ['WebkitAppRegion' as never]: 'no-drag', ...(push > 0 ? { top: push } : null) }}>
       <style>{SIGN_CSS}</style>
       {/* Texten ligger kvar som breddmall i knappläget, men är då inget fjärrstopp. */}
       <div aria-hidden={controls ? 'true' : undefined} style={{ gridArea: '1 / 1', visibility: controls ? 'hidden' : undefined, minWidth: 0 }}>
         <div ref={textRef} {...stop(station(openControls, undefined, { 'data-testid': 'music-corner-text', 'data-corner-entry': '', 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))}
-          style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, minWidth: sz.minWidth, maxWidth: sz.maxWidth, boxSizing: 'border-box', cursor: 'pointer' }}>
+          style={{ textAlign: 'right', borderRadius: 14, padding: '8px 14px', marginRight: -14, marginTop: -8, minWidth: sz.minWidth, maxWidth: sz.maxWidth, boxSizing: 'border-box', cursor: 'pointer' }}>
           <div style={{ fontSize: CORNER_TITLE_FONT, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
           <div style={{ fontSize: CORNER_SUB_FONT, lineHeight: 1.2, marginTop: 3, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
         </div>

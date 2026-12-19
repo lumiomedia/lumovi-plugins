@@ -52,6 +52,26 @@ describe('the now-playing sign in the clock corner', () => {
     expect(fill.style.transformOrigin).toBe('left center')
   })
 
+  it('draws its text like the clock beside it: pure white, no shadow and the page\'s own typeface', async () => {
+    // Klockan (värdens tv-clock.tsx) har text-white, ingen textskugga och ärver sidans typsnitt.
+    // Skylten byter plats med den, så minsta avvikelse syns som "annan font" (Jerry, Mi Box 2026-12-19).
+    await start()
+    const sign = screen.getByTestId('music-corner-sign')
+    expect(sign.style.textShadow).toBe('')
+    expect(sign.style.fontFamily).toBe('')
+    expect(sign.style.color).toMatch(/^(#fff|rgb\(255, 255, 255\))$/)
+  })
+
+  it('the first line starts on the clock\'s line: the focus padding is pulled back on top as on the right', async () => {
+    // Fokusytans luft (8 px upptill, 14 till höger) får inte flytta texten från klockans plats.
+    await start()
+    const text = screen.getByTestId('music-corner-text')
+    expect(text.style.paddingTop).toBe('8px')
+    expect(text.style.marginTop).toBe('-8px')
+    expect(text.style.paddingRight).toBe('14px')
+    expect(text.style.marginRight).toBe('-14px')
+  })
+
   it('uses exactly the clock\'s type sizes: 13 and 11 units, real pixels on the desktop and TV units on TV', () => {
     // Klockan (värdens tv-clock.tsx): rad 1 0.8125rem / calc(13 * var(--tv-u)), rad 2 0.6875rem / calc(11 * var(--tv-u)).
     // Ett uttryck för båda: utan --tv-u (skrivbordet) är enheten 1/16 rem = 1 px.
