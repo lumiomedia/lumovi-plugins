@@ -2,6 +2,7 @@ import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { withSourceDeadline } from '../sources/deadline'
 import { findTwinAlbum } from '../library/twins'
+import { PHONE_ROW_GAP, PHONE_ROW_GLASS } from './phone-row'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
@@ -288,7 +289,7 @@ export function AlbumView({ kind, id, sourceId, hint, platform, pushLayer, onClo
     <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>) : null
 
   const trackList = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10), flex: 1, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, PHONE_ROW_GAP, 8, 10), flex: 1, minWidth: 0 }}>
       {shown.length === 0 ? <div style={{ color: TV.dim, fontSize: tvSize(platform, 15, 14, 21), padding: 8 }}>{mt('noResults')}</div> : null}
       {shown.map(({ t, i }) => {
         const playing = isCurrent(t)
@@ -299,7 +300,8 @@ export function AlbumView({ kind, id, sourceId, hint, platform, pushLayer, onClo
             key={`${t.sourceId}:${t.id}:${i}`}
             {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}`, ...(lastShown ? { 'data-f-down': PLAYER_TOGGLE } : {}) })}
             style={phone
-              ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 2px', cursor: 'pointer', borderBottom: `1px solid ${TV.line}` }
+              // Telefonen: en glasplatta per låt (phone-row.ts), inte linjerade rader.
+              ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 8px', cursor: 'pointer', ...PHONE_ROW_GLASS }
               // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
               // TV: inga ikoner i raden, samma storlek som Songs (Jerry 2026-12-18: "konsekvent där dessa rader finns").
               : { display: 'grid', gridTemplateColumns: tv ? `56px ${isAlbum ? '' : '72px '}minmax(0, 1fr) 92px` : `36px ${isAlbum ? '' : '40px '}minmax(0, 1fr) 40px 40px 56px 40px`, alignItems: 'center', columnGap: tv ? 14 : 10, padding: tv ? '10px 14px' : '6px 12px', minHeight: tv ? 76 : 52, boxSizing: 'border-box', borderRadius: tv ? 16 : 10, cursor: 'pointer', background: playing ? TV.s12 : TV.s06, border: `1px solid ${TV.line}` }}

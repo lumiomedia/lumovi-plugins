@@ -11,6 +11,7 @@ import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
 import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
+import { PHONE_ROW_GAP, PHONE_ROW_GLASS } from './phone-row'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, preferReachable, randomAlbums, sourceUnusable, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
@@ -579,9 +580,9 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
       {results.tracks.length > 0 ? (
         <Section title={mt('tracks')} phone={phone}>
           {tv ? <TrackList tracks={results.tracks} platform="tv" label={mt('tracks')} testPrefix="music-search-track" /> : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? PHONE_ROW_GAP : 4 }}>
             {results.tracks.map((t, i) => (
-              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), (el) => trackMenu.openTrack(t, el), { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', borderRadius: desktop ? 10 : 12, cursor: 'pointer' }}>
+              <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), (el) => trackMenu.openTrack(t, el), { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', cursor: 'pointer', boxSizing: 'border-box', ...(phone ? PHONE_ROW_GLASS : { borderRadius: desktop ? 10 : 12 }) }}>
                 <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : tv ? 52 : 40} radius={8} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: phone ? 15 : tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
