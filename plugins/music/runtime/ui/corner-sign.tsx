@@ -39,6 +39,9 @@ const LEFT_SELECTOR = '[data-quick-menu] [data-qm-from-corner]'
 export const CORNER_TITLE_FONT = 'calc(13 * var(--tv-u, 0.0625rem))'
 export const CORNER_SUB_FONT = 'calc(11 * var(--tv-u, 0.0625rem))'
 /** Knappar och bredd: TV:ns mått, och samma delat med 1,54 på skrivbordet. */
+/** Luften mellan knapparna: de står ihop som en grupp mot högerkanten, inte utspridda över textens bredd. */
+export const CORNER_CONTROL_GAP = 'calc(10 * var(--tv-u, 0.0625rem))'
+
 export function cornerSignSizes(tv: boolean): { button: number; icon: number; minWidth: number; maxWidth: number } {
   return tv ? { button: 52, icon: 24, minWidth: 230, maxWidth: 340 } : { button: 34, icon: 16, minWidth: 150, maxWidth: 220 }
 }
@@ -224,8 +227,11 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
   }
   // ▴ gör ingenting här, som i menyraden bredvid: skylten står överst, så
   // motorns uppkant hade öppnat sidomenyn av ett tryck för mycket.
+  // ▸ gör heller ingenting på skyltens högerkant (texten och Nästa): den står
+  // längst till höger, och motorn hittade annars närmaste stopp långt ner på sidan.
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowUp') return
+    const edge = e.key === 'ArrowRight' && !!(e.target as HTMLElement).closest?.('[data-testid="music-corner-text"], [data-testid="music-corner-next"]')
+    if (e.key !== 'ArrowUp' && !edge) return
     e.preventDefault()
     e.stopPropagation()
   }
@@ -292,7 +298,7 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
         {controls ? null : <ProgressLine />}
       </div>
       {controls ? (
-        <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginRight: -14, padding: '0 0 0 0' }}>
+        <div style={{ gridArea: '1 / 1', alignSelf: 'center', justifySelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: CORNER_CONTROL_GAP, marginRight: -14 }}>
           <div {...stop(station(() => step('prev'), undefined, { 'data-testid': 'music-corner-prev', 'aria-label': mt('previous'), 'data-f-down': DOWN_SELECTOR, 'data-f-left': LEFT_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}><SkipIcon dir="prev" size={sz.icon} /></div>
           <div ref={toggleRef} {...stop(station(() => { musicPlayer.toggle(); armRest() }, undefined, { 'data-testid': 'music-corner-toggle', 'aria-label': playing ? mt('pause') : mt('play'), 'data-f-down': DOWN_SELECTOR, 'data-tv-no-mirror': '' }))} style={button}>
             {playing ? <svg width={sz.icon} height={sz.icon} viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5" width="4.5" height="14" rx="1" /><rect x="14" y="5" width="4.5" height="14" rx="1" /></svg> : <Icons.Play size={sz.icon} />}

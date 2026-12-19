@@ -4,7 +4,7 @@ import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { musicPlayer, _resetPlayerForTest, getPlayerSnapshot } from '../../player/engine'
 import { GlobalMiniPlayer } from '../global-mini'
-import { CORNER_SIGN_REST_MS, CORNER_SUB_FONT, CORNER_TITLE_FONT, cornerSignSizes } from '../corner-sign'
+import { CORNER_CONTROL_GAP, CORNER_SIGN_REST_MS, CORNER_SUB_FONT, CORNER_TITLE_FONT, cornerSignSizes } from '../corner-sign'
 import { fakeClient, track } from './fake-client'
 import { useFakeAudio } from './player-fixture'
 
@@ -106,6 +106,32 @@ describe('the now-playing sign in the clock corner', () => {
     await flush()
     expect(screen.getByTestId('music-corner-prev').getAttribute('data-f-left')).toBe('[data-quick-menu] [data-qm-from-corner]')
     expect(screen.getByTestId('music-corner-toggle').getAttribute('data-f-left')).toBeNull()
+  })
+
+  it('Right at the sign\'s right edge does nothing: on the text and on Next, but Play still steps to Next', async () => {
+    // Skylten står längst till höger. Motorns ▸ hittade annars närmaste stopp långt ner på sidan (Jerry, Mi Box 2026-12-19).
+    await start()
+    const press = (id: string) => {
+      const ev = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+      let reachedWindow = false
+      const onWin = () => { reachedWindow = true }
+      window.addEventListener('keydown', onWin)
+      try { act(() => { screen.getByTestId(id).dispatchEvent(ev) }) } finally { window.removeEventListener('keydown', onWin) }
+      return { stopped: ev.defaultPrevented, reachedWindow }
+    }
+    expect(press('music-corner-text')).toEqual({ stopped: true, reachedWindow: false })
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    expect(press('music-corner-next')).toEqual({ stopped: true, reachedWindow: false })
+    expect(press('music-corner-toggle')).toEqual({ stopped: false, reachedWindow: true })
+    expect(press('music-corner-prev')).toEqual({ stopped: false, reachedWindow: true })
+  })
+
+  it('the three buttons stand together against the right edge, not spread over the text\'s width', async () => {
+    await start()
+    fireEvent.click(screen.getByTestId('music-corner-text'))
+    const row = screen.getByTestId('music-corner-toggle').parentElement as HTMLElement
+    expect(row.style.justifyContent).toBe('flex-end')
+    expect(CORNER_CONTROL_GAP).toBe('calc(10 * var(--tv-u, 0.0625rem))')
   })
 
   it('Up on the sign does nothing, like the menu row beside it (the top edge would open the side menu)', async () => {
