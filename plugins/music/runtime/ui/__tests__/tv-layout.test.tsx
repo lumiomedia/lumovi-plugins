@@ -1,6 +1,6 @@
 import { MusicStyles } from '../music-styles'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetScopedStorage, __setTvModeForTests } from '@/lib/plugin-sdk'
 import { saveSource, _setClientFactoryForTest } from '../../sources/source-store'
 import { getPlayerSnapshot, musicPlayer, _resetPlayerForTest } from '../../player/engine'
@@ -186,6 +186,17 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       const push = document.querySelector<HTMLElement>('[data-music-mini-tv-push]')!
       expect(room.nextElementSibling).toBe(push)
       expect(push.style.marginTop).toBe('auto')
+      // Fokus i själva listen: reserven släpps, annars rullade sidan 80 px per tryck åt sidan (Jerry 2026-12-19).
+      act(() => { screen.getByTestId('music-mini-next').focus() })
+      expect(Number(document.documentElement.getAttribute('data-tv-reveal-bottom'))).toBeLessThan(0)
+      act(() => { screen.getByTestId('music-mini-open').focus() })
+      expect(Number(document.documentElement.getAttribute('data-tv-reveal-bottom'))).toBeLessThan(0)
+      // Tillbaka ute på sidan gäller reserven igen.
+      const outside = document.createElement('button')
+      document.body.appendChild(outside)
+      act(() => { outside.focus() })
+      expect(document.documentElement.getAttribute('data-tv-reveal-bottom')).toBe('152')
+      outside.remove()
       cleanup()
       expect(document.documentElement.hasAttribute('data-tv-reveal-bottom')).toBe(false)
     })
@@ -251,10 +262,10 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
 
     it('the queue: row text 23/19, 56 px actions, and no backdrop blur', async () => {
       await start()
-      musicPlayer.dispatch({ type: 'enqueue', track: track('2') })
+      musicPlayer.dispatch({ type: 'enqueue', track: track('9') })
       render(<QueuePanel platform="tv" onClose={() => {}} pushLayer={pushLayer} />)
       expect(screen.getByTestId('music-queue-done').style.minHeight).toBe('56px')
-      expect(screen.getByText('Song 2').style.fontSize).toBe('23px')
+      expect(screen.getByText('Song 9').style.fontSize).toBe('23px')
       expect(screen.getByTestId('music-queue').style.backdropFilter ?? '').toBe('')
     })
 

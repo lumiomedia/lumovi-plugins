@@ -386,14 +386,43 @@ describe('MusicPage with its own menu', () => {
     expect(albums).toHaveBeenCalledTimes(1)
   })
 
-  it('the menu Queue opens Now Playing with the queue', async () => {
+  it('the menu Queue opens the queue page, not Now Playing, also while an album plays (Jerry 2026-12-19: "queue hoppade till playing, det ska den inte")', async () => {
     useFakeAudio()
     const nav = await import('../music-nav')
-    render(<MusicPage {...props} />)
+    nav._resetMusicNavForTest()
+    const seen: boolean[] = []
+    const Probe = () => { seen.push(nav.useMusicQueuePageOpen()); return null }
+    render(<><MusicPage {...props} /><Probe /></>)
     act(() => { musicPlayer.play([track('1'), track('2')], 0) })
     act(() => nav.requestMusicQueue())
-    await waitFor(() => expect(screen.getByTestId('music-now-playing')).toBeTruthy())
-    expect(screen.getByTestId('music-queue')).toBeTruthy()
+    const page = await screen.findByTestId('music-queue-page')
+    expect(screen.queryByTestId('music-now-playing')).toBeNull()
+    // Albumets låtar är inte köade: bara beskedet.
+    expect(page.querySelector('[data-testid="music-queue-empty"]')).toBeTruthy()
+    await waitFor(() => expect(seen[seen.length - 1]).toBe(true))
+    // Något man själv köat står på sidan, utan att man lämnar den.
+    act(() => { musicPlayer.dispatch({ type: 'enqueue', track: track('9') }) })
+    await waitFor(() => expect(page.querySelector('[data-testid="music-queue-row-0"]')?.textContent).toContain('Song 9'))
+    expect(page.querySelector('[data-testid="music-queue-empty"]')).toBeNull()
+    // Ett annat val i menyn lämnar sidan, och Kö är inte längre posten man står i.
+    act(() => nav.setMusicSection('albums'))
+    await waitFor(() => expect(screen.queryByTestId('music-queue-page')).toBeNull())
+    await waitFor(() => expect(seen[seen.length - 1]).toBe(false))
+    nav._resetMusicNavForTest()
+  })
+
+  it('Queue from inside Now Playing closes the player and lands on the queue page', async () => {
+    useFakeAudio()
+    const nav = await import('../music-nav')
+    nav._resetMusicNavForTest()
+    render(<MusicPage {...props} />)
+    act(() => { musicPlayer.play([track('1'), track('2')], 0) })
+    act(() => nav.requestNowPlaying(true))
+    await screen.findByTestId('music-now-playing')
+    act(() => nav.requestMusicQueue())
+    await screen.findByTestId('music-queue-page')
+    await waitFor(() => expect(screen.queryByTestId('music-now-playing')).toBeNull())
+    nav._resetMusicNavForTest()
   })
 
   it('remembers where it was opened from, and a section in the link opens it', async () => {

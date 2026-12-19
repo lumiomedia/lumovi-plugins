@@ -221,7 +221,7 @@ describe('queue v2', () => {
     const { QueuePanel } = await import('../queue-panel')
     musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Kvällsljus')
     await flush()
-    render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={() => () => {}} />)
+    render(<QueuePanel platform="desktop" page onClose={() => {}} pushLayer={() => () => {}} />)
     expect(screen.getByTestId('music-queue-empty')).toBeTruthy()
     queueOwn('9')
     expect(screen.getByTestId('music-queue-row-0').textContent).toContain(track('9').title)

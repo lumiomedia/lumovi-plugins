@@ -19,7 +19,7 @@ import { setMusicSection } from './music-nav'
  * inte en egen ram: ramen dubblades av appens fokusram vid hover och kapades
  * av listans kant.
  */
-export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void; /** Skrivbord: en kolumn i Spelas nu (flikarna står ovanför), inte en panel över. */ docked?: boolean }) {
+export function QueuePanel({ platform, onClose, docked = false, page = false, pushLayer }: { platform: Platform; onClose(): void; pushLayer: (close: () => void) => () => void; /** Kösidan: listan står i sidan (ingen panel), med bara det man själv köat. */ page?: boolean; /** Skrivbord: en kolumn i Spelas nu (flikarna står ovanför), inte en panel över. */ docked?: boolean }) {
   const { mt } = useMusicText()
   // Bara kön: listan ska inte ritas om vid varje tidsuppdatering (Mi Box).
   const queue = usePlayerField((s) => s.queue)
@@ -32,11 +32,13 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
   const deskDock = docked && !tv
   // Valet följer med en flyttad rad och släpps när raden försvinner.
   /*
-    BARA DET MAN SJÄLV KÖAT (Jerry 2026-12-19: "Kö ska bara visa låtar man själv
-    lagt till"). Albumets resterande låtar spelas fortfarande, men hör inte hit.
-    `at` är platsen i upNext, som åtgärderna räknar med.
+    TVÅ LISTOR (Jerry 2026-12-19). Kösidan (`page`) visar bara det man själv
+    köat. I Spelas nu visar listan det som spelas: låten som går och resten av
+    albumet eller spellistan, med det köade först. `at` är platsen i upNext,
+    som åtgärderna räknar med.
   */
-  const own = queue.upNext.flatMap((t, at) => (t.queued ? [{ t, at }] : []))
+  const own = queue.upNext.flatMap((t, at) => (!page || t.queued ? [{ t, at }] : []))
+  const current = page ? null : queue.current
   useEffect(() => { if (sel !== null && sel >= own.length) setSel(null) }, [sel, own.length])
   // TV i Spelas nu: kön öppnas med första låten markerad (Jerry 2026-12-18).
   useEffect(() => {
@@ -107,8 +109,10 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
     <div
       data-testid="music-queue"
       // Som kolumn i Spelas nu är kön inget eget fokusområde: annars nåddes inte Cover/Split ovanför (Jerry 2026-12-18).
-      data-panel-root={docked ? undefined : ''}
-      style={docked
+      data-panel-root={docked || page ? undefined : ''}
+      style={page
+        ? { position: 'relative', minWidth: 0, display: 'flex', flexDirection: 'column', gap: tv ? 12 : 8 }
+        : docked
         // Skrivbordet: en kolumn under flikarna. TV: högerkolumnen i Spelas nu:s delade vy (ingen panel över vyn).
         ? { position: 'relative', flex: 1, minHeight: 0, minWidth: 0, padding: tv ? '0 0 0 8px' : '16px 24px 24px', display: 'flex', flexDirection: 'column' }
         : phone
@@ -119,17 +123,18 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
           ? { position: 'fixed', top: 0, right: 0, bottom: 0, width: 640, zIndex: 70, background: 'rgba(20,21,25,0.97)', borderLeft: `1px solid ${TV.line}`, padding: '32px 28px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-fade 160ms ease-out' }
           : { position: 'fixed', top: 0, right: 0, bottom: 0, width: 560, zIndex: 70, background: 'rgba(20,21,25,0.92)', backdropFilter: 'blur(30px)', borderLeft: `1px solid ${TV.line}`, padding: '28px 24px', display: 'flex', flexDirection: 'column', animation: 'lumio-music-fade 160ms ease-out' }}
     >
-      {phone ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
+      {phone && !page ? <div aria-hidden="true" style={{ width: 40, height: 4, borderRadius: 2, background: TV.s18, alignSelf: 'center', marginBottom: 8 }} /> : null}
       {/* Dockad: Rensa/Klar på flikradens höjd (flikarna står ovanför panelen). */}
       <div data-np-head-room={tv && docked ? '' : undefined} style={deskDock ? { position: 'absolute', top: -38, right: 18, display: 'flex', alignItems: 'center', gap: 8 } : { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, ...(tv && docked ? { paddingRight: 'var(--np-head-w, 0px)', minHeight: 64 } : {}) }}>
-        {deskDock ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt('queue')}</div>}
-        {own.length > 0 ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, deskDock) : null}
+        {deskDock || page ? <div style={{ marginRight: 'auto' }} /> : <div style={{ fontSize: tvSize(platform, 19, 20, 28), fontWeight: 600, marginRight: 'auto' }}>{mt(tv && docked ? 'upNext' : 'queue')}</div>}
+        {own.some(({ t }) => t.queued) ? act(mt('clearQueue'), 'music-queue-clear', () => { musicPlayer.dispatch({ type: 'clearUpNext' }); setSel(null) }, deskDock) : null}
         {/* Klar behövs inte där kön är en kolumn i Spelas nu (lägesknapparna ovanför byter vy, Jerry 2026-12-18). */}
-        {docked ? null : act(mt('done'), 'music-queue-done', onClose, false)}
+        {docked || page ? null : act(mt('done'), 'music-queue-done', onClose, false)}
       </div>
       {/* Luften runt raderna ger fokusramen plats: listans kant kapade den förut. */}
-      <div style={{ overflowY: 'auto', minHeight: 0, padding: '4px 6px', margin: '0 -6px' }}>
-        {own.length === 0 ? <QueueEmpty platform={platform} /> : null}
+      <div style={page ? { padding: '4px 6px', margin: '0 -6px' } : { overflowY: 'auto', minHeight: 0, padding: '4px 6px', margin: '0 -6px' }}>
+        {current ? row(current, 'current', 'music-queue-current', false, undefined, true) : null}
+        {own.length === 0 && !current ? <QueueEmpty platform={platform} /> : null}
         {own.map(({ t }, i) => (
           // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina
           // element, så fokus står kvar på Upp/Ned på TV.

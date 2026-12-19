@@ -127,4 +127,19 @@ function subscribeNpOpen(cb: () => void): () => void {
 }
 export function useNowPlayingOpen(): boolean { return useSyncExternalStore(subscribeNpOpen, getNpOpen, getNpOpen) }
 
-export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; npOpen = false; subPageOpen = false; notify(); for (const l of frameListeners) l(); for (const l of npOpenListeners) l(); for (const l of subPageListeners) l() }
+export function _resetMusicNavForTest(): void { state = INITIAL; frameActive = false; subDepth = 0; npOpen = false; subPageOpen = false; queuePageOpen = false; notify(); for (const l of frameListeners) l(); for (const l of npOpenListeners) l(); for (const l of subPageListeners) l() }
+
+/**
+ * KÖN ÄR EN EGEN SIDA (Jerry 2026-12-19: "Kö ska bli aktivt i menyn, du ska vara
+ * kvar där"). Sidan anmäler när kösidan står överst, så menyn kan markera Kö.
+ */
+let queuePageOpen = false
+const queuePageListeners = new Set<() => void>()
+export function setMusicQueuePageOpen(open: boolean): void {
+  if (queuePageOpen === open) return
+  queuePageOpen = open
+  for (const l of queuePageListeners) l()
+}
+const subscribeQueuePage = (cb: () => void) => { queuePageListeners.add(cb); return () => { queuePageListeners.delete(cb) } }
+const getQueuePageOpen = () => queuePageOpen
+export function useMusicQueuePageOpen(): boolean { return useSyncExternalStore(subscribeQueuePage, getQueuePageOpen, getQueuePageOpen) }

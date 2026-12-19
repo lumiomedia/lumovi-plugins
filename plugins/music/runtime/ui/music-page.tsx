@@ -24,7 +24,7 @@ import { LOCAL_SOURCE_ID } from '../playlists/local-playlists'
 import { getPlayerSnapshot, usePlayerField } from '../player/engine'
 import { markMusicPageMounted } from './page-presence'
 import { PAGE_FILL_ATTR, PAGE_FILL_RULE, PageFill, useHostFrame } from './page-fill'
-import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav, setNowPlayingOpen, setMusicSubPageOpen } from './music-nav'
+import { isMusicSection, type MusicSection, onMusicQueueRequest, onMusicSubBack, setMusicSubDepth, onNowPlayingRequest, setMusicFrom, setMusicSection, useMusicFrameActive, useMusicNav, setNowPlayingOpen, setMusicSubPageOpen, setMusicQueuePageOpen } from './music-nav'
 import { musicBack } from './music-frame'
 import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
@@ -137,7 +137,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
   // Skrivbordet: Spelas nu öppnas i coverflow (panelen stängd), från minispelaren och från en Spela-knapp.
   const showNowPlaying = () => { if (desktop) setNpSide('closed'); if (!npOpen) openNowPlaying() }
-  const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} covered={npOpen} />
+  const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={platform === 'tv' ? () => queueReq.current() : showQueue} covered={npOpen} />
   const npReq = useRef<(fromRail: boolean) => void>(() => {})
   npReq.current = (fromRail) => {
     if (!getPlayerSnapshot().queue.current) return
@@ -183,13 +183,19 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
     if (npOpen) closeNowPlaying()
     for (const close of [...closers.current].reverse()) close()
   }, [nav.seq]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Menyns Kö: Spelas nu med kön.
+  /*
+    MENYNS KÖ ÄR EN EGEN SIDA (Jerry 2026-12-19: "Kö hoppade till Playing, det
+    ska den inte. Kö ska bli aktivt i menyn, du ska vara kvar där"). Sidan visar
+    det man själv köat, eller beskedet att inget är köat. Spelas nu stängs om
+    den står öppen, så man hamnar på kösidan och inte bakom spelaren.
+  */
   const queueReq = useRef<() => void>(() => {})
   queueReq.current = () => {
-    // Inget spelas: en egen sida med tomma köns besked, i stället för att trycket inte gör något (Jerry 2026-12-19).
-    if (!getPlayerSnapshot().queue.current) { if (top?.view !== 'queue') open({ view: 'queue' }); return }
-    showQueue()
+    if (npOpen) closeNowPlaying()
+    if (top?.view !== 'queue') open({ view: 'queue' })
   }
+  const queueOnTop = top?.view === 'queue'
+  useEffect(() => { setMusicQueuePageOpen(queueOnTop); return () => setMusicQueuePageOpen(false) }, [queueOnTop])
   useEffect(() => onMusicQueueRequest(() => queueReq.current()), [])
 
   // Länk in (global mini-spelare, djuplänk): ?album=&source= / ?playlist=&source=
@@ -314,7 +320,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
       ) : top.view === 'queue' ? (
-        <QueuePage platform={platform} />
+        <QueuePage platform={platform} pushLayer={pushLayer} />
       ) : top.view === 'artist' ? (
         <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} openFullscreen={showNowPlaying} />
       ) : (
@@ -355,20 +361,21 @@ function Section({ section, props, openArtist }: { section: Exclude<MusicSection
   }
 }
 
-/** Kön när inget spelas: rubriken och tomma köns besked; fokus på + Lägg till låtar på TV. */
-function QueuePage({ platform }: { platform: Platform }) {
+/** Kösidan: det man själv köat, eller tomma köns besked med + Lägg till låtar. TV: fokus på första raden eller knappen. */
+function QueuePage({ platform, pushLayer }: { platform: Platform; pushLayer: (close: () => void) => () => void }) {
   const { mt } = useMusicText()
+  const hasOwn = usePlayerField((p) => p.queue.upNext.some((t) => t.queued === true))
   // En tick efter sidans lagerfokus (första [data-init] i roten, som annars är det dolda hemmets kort).
   useEffect(() => {
     if (platform !== 'tv') return
     let inner: ReturnType<typeof setTimeout> | undefined
-    const outer = setTimeout(() => { inner = setTimeout(() => document.querySelector<HTMLElement>('[data-testid="music-queue-add-songs"]')?.focus({ preventScroll: true }), 0) }, 0)
+    const outer = setTimeout(() => { inner = setTimeout(() => document.querySelector<HTMLElement>('[data-testid="music-queue-page"] [data-testid="music-queue-row-0"], [data-testid="music-queue-add-songs"]')?.focus({ preventScroll: true }), 0) }, 0)
     return () => { clearTimeout(outer); if (inner) clearTimeout(inner) }
   }, [platform])
   return (
     <div data-testid="music-queue-page" style={{ display: 'contents' }}>
       <SectionPage id="queue" underBack title={mt('queue')} platform={platform}>
-        <QueueEmpty platform={platform} init />
+        {hasOwn ? <QueuePanel platform={platform} onClose={() => {}} pushLayer={pushLayer} page /> : <QueueEmpty platform={platform} init />}
       </SectionPage>
     </div>
   )

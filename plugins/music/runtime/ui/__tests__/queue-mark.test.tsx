@@ -48,10 +48,10 @@ describe('queued songs are marked in song lists', () => {
   })
 })
 
-describe('the queue view shows only what the user queued', () => {
+describe('the queue page shows only what the user queued', () => {
   it('playing an album leaves the queue empty, with a message in the middle', () => {
     act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album') })
-    render(<QueuePanel platform="tv" docked onClose={() => {}} pushLayer={pushLayer} />)
+    render(<QueuePanel platform="tv" page onClose={() => {}} pushLayer={pushLayer} />)
     expect(screen.getByTestId('music-queue-empty')).toBeTruthy()
     expect(screen.queryByTestId('music-queue-row-0')).toBeNull()
     expect(screen.queryByTestId('music-queue-clear')).toBeNull()
@@ -60,9 +60,36 @@ describe('the queue view shows only what the user queued', () => {
   it('a queued song is listed; the album rest is not', () => {
     act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album') })
     act(() => { musicPlayer.dispatch({ type: 'enqueue', track: track('9') }) })
-    render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={pushLayer} />)
+    render(<QueuePanel platform="desktop" page onClose={() => {}} pushLayer={pushLayer} />)
     expect(screen.getByTestId('music-queue-row-0').textContent).toContain('Song 9')
     expect(screen.queryByTestId('music-queue-row-1')).toBeNull()
     expect(screen.queryByTestId('music-queue-empty')).toBeNull()
+    // Sidan har sin egen rubrik och ingen Klar-knapp; den som spelas hör till Spelas nu.
+    expect(screen.queryByTestId('music-queue-done')).toBeNull()
+    expect(screen.queryByTestId('music-queue-current')).toBeNull()
+  })
+})
+
+describe('the list inside Now Playing shows what is playing (Jerry 2026-12-19: "Playing ska visa albumet som spelas, låtar")', () => {
+  it.each(['tv', 'desktop'] as const)('%s: the playing song first, then the rest of the album; no empty note, no Clear without own songs', (platform) => {
+    act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album') })
+    render(<QueuePanel platform={platform} docked onClose={() => {}} pushLayer={pushLayer} />)
+    const current = screen.getByTestId('music-queue-current')
+    expect(current.textContent).toContain('Song 1')
+    expect(current.getAttribute('data-playing')).toBe('1')
+    expect(screen.getByTestId('music-queue-row-0').textContent).toContain('Song 2')
+    expect(screen.getByTestId('music-queue-row-1').textContent).toContain('Song 3')
+    expect(screen.queryByTestId('music-queue-empty')).toBeNull()
+    expect(screen.queryByTestId('music-queue-clear')).toBeNull()
+  })
+
+  it('a song you queued stands first, and pressing an album row jumps to that song', () => {
+    act(() => { musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Album') })
+    act(() => { musicPlayer.dispatch({ type: 'enqueue', track: track('9') }) })
+    render(<QueuePanel platform="tv" docked onClose={() => {}} pushLayer={pushLayer} />)
+    expect(screen.getByTestId('music-queue-row-0').textContent).toContain('Song 9')
+    expect(screen.getByTestId('music-queue-clear')).toBeTruthy()
+    act(() => { screen.getByTestId('music-queue-row-2').click() })
+    expect(getPlayerSnapshot().queue.current?.id).toBe('3')
   })
 })

@@ -151,11 +151,43 @@ describe('Songs on TV (Jerry 2026-12-19: "hamnar mitt i, inte på start")', () =
     return screen.getByTestId('music-songs-shuffle')
   }
 
-  it('Shuffle all is where the page starts; down goes to the first song, right to the player', async () => {
+  it('Shuffle all is where the page starts; down goes to the first song, right to the find field and on to the player', async () => {
     const shuffle = await songsTv()
     expect(shuffle.hasAttribute('data-init')).toBe(true)
     expect(shuffle.getAttribute('data-f-down')).toBe('[data-testid^="music-song-"]')
-    expect(shuffle.getAttribute('data-f-right')).toBe('[data-music-mini-bar] [data-testid="music-mini-toggle"]')
+    expect(shuffle.getAttribute('data-f-right')).toBe('[data-testid="music-songs-find"]')
+    const find = screen.getByTestId('music-songs-find')
+    expect(find.getAttribute('data-f-left')).toBe('[data-testid="music-songs-shuffle"]')
+    expect(find.getAttribute('data-f-down')).toBe('[data-testid^="music-song-"]')
+    expect(find.getAttribute('data-f-right')).toBe('[data-music-mini-bar] [data-testid="music-mini-toggle"]')
+    expect(find.style.height).toBe('56px')
+    expect(find.style.fontSize).toBe('21px')
+  })
+
+  it('the find field asks the sources and lists the hits; × brings the whole list back (Jerry 2026-12-19: "vill ha en sök i songs bredvid shuffle")', async () => {
+    saveSource(SRC)
+    const search = vi.fn(async () => ({ albums: [], tracks: [track('7')] }))
+    _setClientFactoryForTest(() => fakeClient({ songs: vi.fn(async () => [track('1'), track('2')]), search }))
+    render(<SongsSection {...nav()} />)
+    await screen.findByTestId('music-songs-shuffle')
+    const find = screen.getByTestId('music-songs-find') as HTMLInputElement
+    expect(find.placeholder).toBe('Find a song')
+    fireEvent.change(find, { target: { value: 'seven' } })
+    await waitFor(() => expect(search).toHaveBeenCalledWith('seven', 60))
+    await waitFor(() => expect(screen.getByText('Song 7')).toBeTruthy())
+    expect(screen.queryByText('Song 1')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-songs-find-clear'))
+    await waitFor(() => expect(screen.getByText('Song 1')).toBeTruthy())
+    expect(screen.queryByText('Song 7')).toBeNull()
+  })
+
+  it('no hits says so', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ songs: vi.fn(async () => [track('1')]), search: vi.fn(async () => ({ albums: [], tracks: [] })) }))
+    render(<SongsSection {...nav()} />)
+    const find = await screen.findByTestId('music-songs-find')
+    fireEvent.change(find, { target: { value: 'zzz' } })
+    await waitFor(() => expect(screen.getByTestId('music-songs-none').textContent).toBe('Nothing found'))
   })
 
   it('up from the player goes back to Shuffle all when you came from there, otherwise the usual way', async () => {

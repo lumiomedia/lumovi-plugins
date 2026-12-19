@@ -206,11 +206,24 @@ function HoldDownToPlayer() {
   return null
 }
 
+/*
+  FOKUS I SJÄLVA LISTEN RULLAR INTE SIDAN (Jerry 2026-12-19: "för varje klick åt
+  sidan i miniplayern hoppar låtlistan uppåt"). Listen ligger i det reserverade
+  bandet, så motorn såg varje knapp i den som skymd och rullade sidan 80 px per
+  tryck — och listen sitter fast, så det tog aldrig slut. Medan fokus står i
+  listen är reserven därför negativ: inget där räknas som skymt.
+*/
+export const TV_REVEAL_RESERVE = '152'
+export const TV_REVEAL_IN_BAR = '-400'
 function TvRevealReserve() {
   useEffect(() => {
     const root = document.documentElement
-    root.setAttribute('data-tv-reveal-bottom', '152')
-    return () => root.removeAttribute('data-tv-reveal-bottom')
+    const set = (inBar: boolean) => root.setAttribute('data-tv-reveal-bottom', inBar ? TV_REVEAL_IN_BAR : TV_REVEAL_RESERVE)
+    set(!!document.activeElement?.closest?.('[data-music-mini-bar]'))
+    // focusin går före motorns rullning: den fokuserar först och rullar sedan.
+    const onFocusIn = (e: FocusEvent) => set(e.target instanceof Element && !!e.target.closest('[data-music-mini-bar]'))
+    document.addEventListener('focusin', onFocusIn, true)
+    return () => { document.removeEventListener('focusin', onFocusIn, true); root.removeAttribute('data-tv-reveal-bottom') }
   }, [])
   return null
 }

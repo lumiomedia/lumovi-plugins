@@ -80,6 +80,22 @@ describe('music rail (desktop and TV)', () => {
     expect(getMusicNav().section).toBe('home')
   })
 
+  it('Queue is the marked entry while the queue page is on top, and no other entry is (Jerry 2026-12-19: "que ska bli aktivt i menyn")', async () => {
+    const nav = await import('../music-nav')
+    nav._resetMusicNavForTest()
+    render(<MusicFrame {...props()} />)
+    const queue = screen.getByTestId('music-rail-queue')
+    const home = screen.getByTestId('music-rail-home')
+    expect(queue.hasAttribute('data-current')).toBe(false)
+    expect(home.hasAttribute('data-current')).toBe(true)
+    act(() => { nav.setMusicSubPageOpen(true); nav.setMusicQueuePageOpen(true) })
+    expect(queue.hasAttribute('data-current')).toBe(true)
+    expect(home.hasAttribute('data-current')).toBe(false)
+    act(() => { nav.setMusicSubPageOpen(false); nav.setMusicQueuePageOpen(false) })
+    expect(queue.hasAttribute('data-current')).toBe(false)
+    nav._resetMusicNavForTest()
+  })
+
   it('Back goes to Live TV when the page came from there', () => {
     announcePlugin('com.lumio.live-tv')
     setMusicFrom('live-tv-browse')
