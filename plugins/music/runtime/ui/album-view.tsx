@@ -2,7 +2,7 @@ import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { withSourceDeadline } from '../sources/deadline'
 import { findTwinAlbum } from '../library/twins'
-import { PHONE_ROW_GAP, PHONE_ROW_GLASS } from './phone-row'
+import { PHONE_ROW_GAP, PHONE_ROW_GLASS, PhoneCoverColumn } from './phone-row'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
@@ -309,7 +309,9 @@ export function AlbumView({ kind, id, sourceId, hint, platform, pushLayer, onClo
             <div style={{ width: phone ? 26 : undefined, textAlign: 'center', color: TV.dim, fontSize: tvSize(platform, 14, 13, 24), flexShrink: 0 }}>
               {playing ? <Equalizer playing={isPlaying} /> : (t.track ?? i + 1)}
             </div>
-            {!isAlbum ? <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 40 : tv ? 72 : 40} radius={8} /> : null}
+            {isAlbum ? null : phone
+              ? <PhoneCoverColumn testId={`music-track-${i}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} cover={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={40} radius={8} />} />
+              : <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 72 : 40} radius={8} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: tvSize(platform, 15, 14, 30), fontWeight: 600, color: playing ? TV.acc : TV.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{t.title}</div>
               {phone && isAlbum ? null : <div style={{ fontSize: tvSize(platform, 13, 12, 24), color: TV.dim }}>{t.artist}</div>}
@@ -324,7 +326,8 @@ export function AlbumView({ kind, id, sourceId, hint, platform, pushLayer, onClo
               style={{ width: tvSize(platform, 40, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.45)', flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <PlaylistAddIcon size={tvSize(platform, 20, 18, 24)} />
             </div>}
-            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</div>
+            {/* Telefonens spellistrader har längden under omslaget (phone-row.tsx). */}
+            {phone && !isAlbum ? null : <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums', flexShrink: 0, textAlign: 'right' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</div>}
             {tv ? null : <div {...rowStop((el) => openMenu(t, el))} data-testid={`music-track-dots-${i}`} aria-label={mt('more')}
               style={{ width: tvSize(platform, 44, 40, 44), height: tvSize(platform, 44, 40, 44), borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TV.muted, flexShrink: 0, cursor: 'pointer', justifySelf: 'center' }}>
               <Icons.Dots />

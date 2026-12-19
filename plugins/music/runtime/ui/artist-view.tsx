@@ -40,7 +40,7 @@ export function ArtistView({ entry, platform, openAlbum, openFullscreen }: { ent
           </>
         ) : undefined}>
         {data.loading && !data.data ? <EmptyNote testId="music-artist-loading" text={mt('loading')} platform={platform} /> : null}
-        {top.length ? <Section title={mt('topSongs')} phone={phone} tv={platform === 'tv'}><TrackList tracks={top} platform={platform} label={entry.name} testPrefix="music-artist-song" durationBelow /></Section> : null}
+        {top.length ? <Section title={mt('topSongs')} phone={phone} tv={platform === 'tv'}><TrackList tracks={top} platform={platform} label={entry.name} testPrefix="music-artist-song" ownArtist={entry.name} /></Section> : null}
         {albums.length ? (
           <Section title={mt('navAlbums')} phone={phone} tv={platform === 'tv'}>
             <CardGrid platform={platform}>

@@ -11,7 +11,7 @@ import { usePageFill } from './page-fill'
 import { useGridFluid } from './grid-prefs'
 import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
-import { PHONE_ROW_GAP, PHONE_ROW_GLASS } from './phone-row'
+import { PHONE_ROW_GAP, PHONE_ROW_GLASS, PhoneSongRow } from './phone-row'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
 import { decadeRows, genreRows, mostPlayedAlbums, preferReachable, randomAlbums, sourceUnusable, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
@@ -19,7 +19,7 @@ import { isSourceDown, onSourceHealth, sourceHealthVersion } from '../sources/de
 import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
-import { Cover, centredOnScreen, pagePad, tvSize, type Platform } from './cover'
+import { Cover, centredOnScreen, formatDuration, pagePad, tvSize, type Platform } from './cover'
 import { errorKey } from './errors'
 import { rememberPlayed, useRecent, type RecentItem } from './recent'
 import { asPlaylist, useLocalPlaylists } from '../playlists/local-playlists'
@@ -583,13 +583,23 @@ export function SearchResults({ results, loading, phone, coverSize, openAlbum }:
           <div style={{ display: 'flex', flexDirection: 'column', gap: phone ? PHONE_ROW_GAP : 4 }}>
             {results.tracks.map((t, i) => (
               <div key={`${t.sourceId}:${t.id}`} {...station(() => musicPlayer.play(results.tracks, i, mt('tracks')), (el) => trackMenu.openTrack(t, el), { 'data-testid': `music-search-track-${t.id}` })} style={{ display: 'flex', alignItems: 'center', gap: desktop ? 10 : 14, padding: desktop ? '6px 12px' : '8px 10px', cursor: 'pointer', boxSizing: 'border-box', ...(phone ? PHONE_ROW_GLASS : { borderRadius: desktop ? 10 : 12 }) }}>
-                <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={phone ? 44 : tv ? 52 : 40} radius={8} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: phone ? 15 : tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
-                  <div style={{ fontSize: phone ? 13 : tv ? 15 : 12, color: TV.dim }}>{[t.artist, t.album].filter(Boolean).join(' · ')}</div>
-                </div>
-                <QueuedMark t={t} platform={platform} />
-                <TrackRowTools t={t} platform={platform} testId={`music-search-track-${t.id}`} menu={trackMenu} />
+                {(() => {
+                  const sub = [t.artist, t.album].filter(Boolean).join(' · ')
+                  const tools = <TrackRowTools t={t} platform={platform} testId={`music-search-track-${t.id}`} menu={trackMenu} />
+                  // Telefonen: titeln över hela bredden, ikonerna på raden under (phone-row.tsx).
+                  if (phone) return <PhoneSongRow title={t.title} sub={sub} tools={tools} lengthTestId={`music-search-track-${t.id}-length`} length={formatDuration(t.durationSec)} mark={<QueuedMark t={t} platform={platform} />} cover={<Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={44} radius={8} />} />
+                  return (
+                    <>
+                      <Cover sourceId={t.sourceId} coverId={t.coverId} title={t.title} size={tv ? 52 : 40} radius={8} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: tv ? 19 : 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
+                        <div style={{ fontSize: tv ? 15 : 12, color: TV.dim }}>{sub}</div>
+                      </div>
+                      <QueuedMark t={t} platform={platform} />
+                      {tools}
+                    </>
+                  )
+                })()}
               </div>
             ))}
           </div>
