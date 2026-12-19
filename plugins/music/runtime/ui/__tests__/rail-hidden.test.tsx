@@ -25,10 +25,14 @@ describe('hide the music side menu on TV (Jerry 2026-12-17: "setting att dölja 
     const rail = screen.getByTestId('music-rail')
     expect(rail.getAttribute('data-music-rail-overlay')).toBe('closed')
     expect(rail.hasAttribute('inert')).toBe(true)
+    // Värdens fokusmotor hoppar bara över aria-hidden, inte inert: utan det tog första ◂ en menypost
+    // som inte gick att fokusera, och menyn kom först på andra trycket (Jerry 2026-12-19).
+    expect(rail.getAttribute('aria-hidden')).toBe('true')
     expect(p.onInset).toHaveBeenLastCalledWith(0)
     act(() => { __emitTvFocusEdgeForTests('left') })
     expect(rail.getAttribute('data-music-rail-overlay')).toBe('open')
     expect(rail.hasAttribute('inert')).toBe(false)
+    expect(rail.hasAttribute('aria-hidden')).toBe(false)
     expect(document.activeElement).toBe(screen.getByTestId('music-rail-home'))
     act(() => { outside.focus() })
     expect(rail.getAttribute('data-music-rail-overlay')).toBe('closed')

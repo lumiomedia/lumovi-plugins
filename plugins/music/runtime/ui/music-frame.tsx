@@ -178,6 +178,8 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
   const npOpen = useNowPlayingOpen()
   const subPage = useMusicSubPageOpen()
   const labelMode = useRailLabelMode()
+  // Stängd: inert OCH aria-hidden. Värdens fokusmotor hoppar över dolda lager men inte inert, så
+  // första ◂ "flyttade" till en menypost som inte gick att fokusera och menyn kom först på andra trycket (Jerry 2026-12-19).
   const overlay = useRailHidden() && isTv
   const [open, setOpen] = useState(false)
   const focusPending = useRef(false)
@@ -261,7 +263,7 @@ export function MusicFrame({ platform, onNavigate, onExit, onInset, onInsetBotto
       data-music-rail-glass={blur && glassImg ? '1' : undefined}
       data-music-rail-tint={tone ? `rgb(${tone.join(',')})` : undefined}
       data-music-rail-labels={labelMode}
-      {...(overlay ? { 'data-music-rail-overlay': open ? 'open' : 'closed', ...(open ? {} : { inert: true }) } : {})}
+      {...(overlay ? { 'data-music-rail-overlay': open ? 'open' : 'closed', ...(open ? {} : { inert: true, 'aria-hidden': true }) } : {})}
       {...(isTv && railFocused ? { 'data-panel-root': '' } : {})}
       onFocusCapture={isTv ? (e) => {
         const from = e.relatedTarget as HTMLElement | null
