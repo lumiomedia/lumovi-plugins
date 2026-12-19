@@ -41,7 +41,7 @@ import { ArtistsSection } from './sections/artists-page'
 import { SongsSection } from './sections/songs-page'
 
 type Sub =
-  | { view: 'album' | 'playlist'; id: string; sourceId: string }
+  | { view: 'album' | 'playlist'; id: string; sourceId: string; /** Titel och artist från kortet: albumsidan hittar samma skiva på en annan server om källan är nere. */ hint?: { title: string; artist: string } }
   | { view: 'sources' }
   | { view: 'import' }
   | { view: 'party' }
@@ -101,7 +101,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   useEffect(() => () => setMusicSubPageOpen(false), [])
   const subBack = useRef<() => void>(() => {})
   useEffect(() => onMusicSubBack(() => subBack.current()), [])
-  const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId })
+  const openAlbum = (a: Album) => open({ view: 'album', id: a.id, sourceId: a.sourceId, ...(a.title ? { hint: { title: a.title, artist: a.artist ?? '' } } : {}) })
   const openPlaylist = (p: Playlist) => open({ view: 'playlist', id: p.id, sourceId: p.sourceId })
   const openSources = () => open({ view: 'sources' })
   const openImport = () => open({ view: 'import' })
@@ -324,7 +324,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
       ) : top.view === 'artist' ? (
         <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} openFullscreen={showNowPlaying} />
       ) : (
-        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} openFullscreen={showNowPlaying} />
+        <AlbumView key={`${top.view}:${top.sourceId}:${top.id}`} kind={top.view} id={top.id} sourceId={top.sourceId} hint={top.hint} platform={platform} pushLayer={pushLayer} onClose={closeTopPage} openLyrics={showLyrics} openFullscreen={showNowPlaying} />
       )}
       {/* Spelaren står sist på sidan och fäster i botten, på skrivbord och TV lika (TV hade förut ett pill uppe till höger). */}
       {mini}

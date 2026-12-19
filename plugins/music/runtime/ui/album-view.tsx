@@ -1,5 +1,7 @@
 import { MUSIC_ACC_TEXT } from './accent'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { withSourceDeadline } from '../sources/deadline'
+import { findTwinAlbum } from '../library/twins'
 import { getTvGlassMenu, type TvGlassMenuAction, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { MobileSheet } from '../../../_shared/tv-kit/mobile/mobile-sheet'
@@ -37,6 +39,8 @@ export interface AlbumViewProps {
   kind: 'album' | 'playlist'
   id: string
   sourceId: string
+  /** Albumets titel och artist från kortet som öppnade sidan: svarar inte källan letas samma album upp på en annan. */
+  hint?: { title: string; artist: string }
   platform: Platform
   pushLayer: (close: () => void) => () => void
   /** Stäng vyn (spellistan togs bort). */
@@ -78,7 +82,7 @@ function rowStop(run: (el: HTMLElement) => void) {
   }
 }
 
-export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, openLyrics, openFullscreen }: AlbumViewProps) {
+export function AlbumView({ kind, id, sourceId, hint, platform, pushLayer, onClose, openLyrics, openFullscreen }: AlbumViewProps) {
   const fill = usePageFill()
   const framed = useMusicFrameActive()
   const { mt, lang } = useMusicText()
@@ -113,12 +117,21 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       const src = listSources().find((s) => s.id === sourceId)
       if (!src) throw new Error('Source not found')
       const c = clientFor(src)
-      if (kind === 'album') { const r = await c.album(id); return { head: r.album, tracks: r.tracks } }
-      const r = await c.playlist(id); return { head: r.playlist, tracks: r.tracks }
+      // Under källans gräns: en server som är nere faller direkt i stället för att sidan står på "Loading…".
+      if (kind === 'album') { const r = await withSourceDeadline(c.album(id), sourceId); return { head: r.album, tracks: r.tracks } }
+      const r = await withSourceDeadline(c.playlist(id), sourceId); return { head: r.playlist, tracks: r.tracks }
     } catch (e) {
       // Utan nät (eller utan källan): det nedladdade räcker för att lyssna.
       const offline = offlineTracksOf({ kind, id, sourceId, title: '' })
-      if (offline.length === 0) throw e
+      if (offline.length === 0) {
+        // Samma album på en server som svarar (Jerry 2026-12-19: jobbet onåbart hemifrån, hemmaservern har skivan).
+        const twin = kind === 'album' && hint ? await findTwinAlbum(sourceId, hint.title, hint.artist).catch(() => null) : null
+        const twinSrc = twin ? listSources().find((s) => s.id === twin.sourceId) : undefined
+        if (!twin || !twinSrc) throw e
+        const r = await withSourceDeadline(clientFor(twinSrc).album(twin.id), twin.sourceId).catch(() => null)
+        if (!r) throw e
+        return { head: r.album, tracks: r.tracks }
+      }
       const first = offline[0]!
       const head = kind === 'album'
         ? { id, sourceId, title: first.album, artist: first.artist, coverId: first.coverId, songCount: offline.length }

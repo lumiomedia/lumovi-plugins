@@ -31,7 +31,7 @@ const down = new Set<string>()
 const recoveredListeners = new Set<() => void>()
 
 export function _setSourceDeadlineForTest(ms: number | null, grace: number | null = null): void { deadlineMs = ms; graceMs = grace }
-export function _resetSourceHealthForTest(): void { down.clear() }
+export function _resetSourceHealthForTest(): void { down.clear(); healthVersion += 1 }
 /** Flytta "starten" i test (null = nu). */
 export function _setSourceClockForTest(start: number | null): void { startedAt = start ?? Date.now() }
 export function isSourceDown(sourceId: string): boolean { return down.has(sourceId) }
@@ -50,9 +50,32 @@ export function onSourceRecovered(cb: () => void): () => void {
   recoveredListeners.add(cb)
   return () => { recoveredListeners.delete(cb) }
 }
+/**
+ * En källa gick ner eller kom tillbaka. Kort och omslag byter då till samma
+ * album på en server som svarar (Jerry 2026-12-19: två servrar, jobbet onåbart
+ * hemifrån — omslagen stod tomma och albumet sa "Can't reach the server").
+ */
+const healthListeners = new Set<() => void>()
+let healthVersion = 0
+export function onSourceHealth(cb: () => void): () => void {
+  healthListeners.add(cb)
+  return () => { healthListeners.delete(cb) }
+}
+/** Ett tal som byts varje gång någon källas hälsa ändras (för useSyncExternalStore). */
+export function sourceHealthVersion(): number { return healthVersion }
+function healthChanged(): void {
+  healthVersion += 1
+  for (const l of [...healthListeners]) l()
+}
 function markUp(sourceId: string): void {
   if (!down.delete(sourceId)) return
   for (const l of [...recoveredListeners]) l()
+  healthChanged()
+}
+function markDown(sourceId: string): void {
+  if (down.has(sourceId)) return
+  down.add(sourceId)
+  healthChanged()
 }
 
 const unreachable = () => new SourceError('unreachable', "Can't reach the music server")
@@ -65,7 +88,7 @@ export function withSourceDeadline<T>(work: Promise<T>, sourceId?: string, ownMs
   }
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      if (sourceId) { down.add(sourceId); work.then(() => markUp(sourceId), () => {}) }
+      if (sourceId) { markDown(sourceId); work.then(() => markUp(sourceId), () => {}) }
       reject(unreachable())
     }, ms)
     work.then((v) => { clearTimeout(timer); resolve(v) }, (e: unknown) => { clearTimeout(timer); reject(e) })

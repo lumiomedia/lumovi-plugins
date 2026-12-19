@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
@@ -13,7 +13,8 @@ import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
-import { decadeRows, genreRows, mostPlayedAlbums, randomAlbums, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
+import { decadeRows, genreRows, mostPlayedAlbums, preferReachable, randomAlbums, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
+import { isSourceDown, onSourceHealth, sourceHealthVersion } from '../sources/deadline'
 import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
 import { useTvTextGate } from './tv-text-gate'
@@ -108,6 +109,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
   const cachedHome = homeCache.get(activeKey)?.home
   const countsData = counts.data ?? homeCache.get(`counts|${countsKey}`)?.counts
   const recent = useRecent().filter((r) => sources.some((s) => s.id === r.sourceId))
+  // Raderna ritas om när en källa går ner eller kommer tillbaka: korten byter då server (preferReachable).
+  useSyncExternalStore(onSourceHealth, sourceHealthVersion, sourceHealthVersion)
   const pool = useAsync(() => loadPool(active), [activeKey])
   const poolTracks = pool.data ?? EMPTY_TRACKS
   const mixes = useMixes(poolTracks)
@@ -195,7 +198,8 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
         (() => {
           // Raderna ritas i användarens ordning (home-rows.ts); en rad utan innehåll hoppas över.
           const libraryAlbums = (() => { const seen = new Set<string>(); return [...albumsFromPool(poolTracks), ...(data?.albums ?? [])].filter((a) => { const k = `${a.sourceId}:${a.id}`; if (seen.has(k)) return false; seen.add(k); return true }) })()
-          const albumRow = (testId: string, title: string, albums: Album[]) => (albums.length >= ROW_MIN ? (
+          // Ett album vars server är nere visas från en server som svarar, om den har samma skiva.
+          const albumRow = (testId: string, title: string, listed: Album[]) => { const albums = preferReachable(listed, libraryAlbums, isSourceDown); return (albums.length >= ROW_MIN ? (
             <div data-testid={testId}>
               <Section title={title} phone={phone} tv={platform === 'tv'}>
                 <ScrollRow phone={phone}>
@@ -203,7 +207,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
                 </ScrollRow>
               </Section>
             </div>
-          ) : null)
+          ) : null) }
           const rows: Record<HomeRowId, ReactNode> = {
             featured: data && featured.length > 0 ? <FeaturedAlbum albums={featured} platform={platform} openAlbum={openAlbum} bare={bare} /> : null,
             quick: <QuickPicks platform={platform} sources={active} pool={poolTracks} albums={data?.albums ?? []} songTotal={songTotal} openAlbum={openAlbum} pushLayer={pushLayer} openParty={bare ? openParty : undefined} />,

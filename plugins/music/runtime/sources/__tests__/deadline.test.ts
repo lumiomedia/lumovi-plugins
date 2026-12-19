@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _resetSourceHealthForTest, _setSourceClockForTest, _setSourceDeadlineForTest, isSourceDown, onSourceRecovered, settleSources, sourceDeadlineMs, withSourceDeadline } from '../deadline'
+import { _resetSourceHealthForTest, _setSourceClockForTest, _setSourceDeadlineForTest, isSourceDown, onSourceHealth, onSourceRecovered, settleSources, sourceDeadlineMs, withSourceDeadline } from '../deadline'
 import type { MusicSource } from '../../model'
 
 const never = (): Promise<never> => new Promise(() => {})
@@ -92,5 +92,21 @@ describe('settleSources', () => {
     const out = await settleSources([src('a'), src('b')], (s) => (s.id === 'a' ? Promise.resolve('x') : wait(90).then(() => 'y')), { deadlineMs: 400, graceMs: 300 })
     expect(out).toEqual([{ ok: true, value: 'x' }, { ok: true, value: 'y' }])
     expect(isSourceDown('b')).toBe(false)
+  })
+})
+
+describe('source health listeners', () => {
+  it('tells listeners both when a source goes down and when it answers again (cards switch to a copy on another server)', async () => {
+    _setSourceDeadlineForTest(20)
+    let heard = 0
+    const off = onSourceHealth(() => { heard += 1 })
+    let answer!: (v: number) => void
+    const late = new Promise<number>((r) => { answer = r })
+    await expect(withSourceDeadline(late, 'a')).rejects.toThrow()
+    expect(heard).toBe(1)
+    answer(1)
+    await wait(0)
+    expect(heard).toBe(2)
+    off()
   })
 })

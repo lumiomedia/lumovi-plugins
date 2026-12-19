@@ -105,6 +105,29 @@ export function withLibraryCovers(albums: Album[], library: Album[]): Album[] {
   })
 }
 
+/**
+ * SAMMA ALBUM PÅ EN SERVER SOM SVARAR (Jerry 2026-12-19: två servrar med samma
+ * skivor, jobbet onåbart hemifrån — omslagen stod tomma och albumet sa "Can't
+ * reach the server"). Spelräknaren, cachen och "senast spelat" minns vilken
+ * server en skiva spelades från. Är den servern nere tar bibliotekets kopia
+ * med samma titel och artist platsen, så både omslag och klick går dit.
+ */
+export function preferReachable(albums: Album[], library: Album[], isDown: (sourceId: string) => boolean): Album[] {
+  if (!albums.some((a) => isDown(a.sourceId))) return albums
+  const up = new Map<string, Album>()
+  for (const a of library) { if (isDown(a.sourceId)) continue; const k = `${norm(a.title)}\u0000${norm(a.artist)}`; if (!up.has(k)) up.set(k, a) }
+  const seen = new Set<string>()
+  const out: Album[] = []
+  for (const a of albums) {
+    const pick = isDown(a.sourceId) ? (up.get(`${norm(a.title)}\u0000${norm(a.artist)}`) ?? a) : a
+    const k = `${pick.sourceId}:${pick.id}`
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(pick)
+  }
+  return out
+}
+
 export function mostPlayedAlbums(): Album[] {
   return topAlbums(ROW_MAX).filter((a) => a.seed.albumId).map((a) => ({ id: a.seed.albumId!, sourceId: a.seed.sourceId, title: a.album, artist: a.artist, ...(a.seed.year ? { year: a.seed.year } : {}), ...(a.seed.coverId ? { coverId: a.seed.coverId } : {}) }))
 }

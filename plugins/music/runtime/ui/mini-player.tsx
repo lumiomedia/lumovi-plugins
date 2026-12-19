@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { BarAnchor } from './bar-anchor'
 import { createPortal } from 'react-dom'
 import { Icons, TV, station } from '../../../_shared/tv-kit/tv-ui'
 import { useMusicText } from '../music-strings'
@@ -191,7 +192,8 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   // Luften FÖRE listen (sista posten kan rullas upp ovanför den), och listen längst ner även när sidan är kort (marginTop auto i sidans flexkolumn) — Jerry 2026-12-18: "hamnar en bit ut".
   if (tv) return <><TvRevealReserve />{covered ? null : <HoldDownToPlayer />}<div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" {...(covered ? { 'aria-hidden': true } : {})} style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20, ...(covered ? { visibility: 'hidden' as const } : null) }}>{bar}</div></>
   // Skrivbordet: samma — dold under Spelas nu, platsen kvar.
-  return covered ? <div aria-hidden="true" style={{ visibility: 'hidden', position: 'sticky', bottom: 0, marginTop: 'auto' }}>{bar}</div> : bar
+  // `BarAnchor` före listen: luften som fattas på en kort sida (bar-anchor.tsx).
+  return <><BarAnchor />{covered ? <div aria-hidden="true" style={{ visibility: 'hidden', position: 'sticky', bottom: 0, marginTop: 'auto' }}>{bar}</div> : bar}</>
 }
 
 /**

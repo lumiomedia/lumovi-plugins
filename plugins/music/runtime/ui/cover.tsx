@@ -1,6 +1,7 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 import { clientFor, listSources } from '../sources/source-store'
+import { isSourceDown, onSourceHealth, sourceHealthVersion } from '../sources/deadline'
 
 export type Platform = 'tv' | 'desktop' | 'phone'
 
@@ -57,8 +58,12 @@ export function Cover({ sourceId, coverId, title, size, radius = 14, style }: {
   style?: CSSProperties
 }) {
   const [failed, setFailed] = useState(false)
+  // En källa som är nere ger ingen bild: platshållaren ritas direkt i stället för en tom ruta
+  // som väntar på nätverkets tidsgräns (Jerry 2026-12-19). Kommer källan tillbaka ritas bilden.
+  useSyncExternalStore(onSourceHealth, sourceHealthVersion, sourceHealthVersion)
+  const down = isSourceDown(sourceId)
   // Begär dubbel upplösning (skärpa på TV och retina), max 1024.
-  const src = failed ? null : coverUrl(sourceId, coverId, Math.min(1024, Math.round(size * 2)))
+  const src = failed || down ? null : coverUrl(sourceId, coverId, Math.min(1024, Math.round(size * 2)))
   const box: CSSProperties = { width: size, height: size, borderRadius: radius, overflow: 'hidden', flexShrink: 0, position: 'relative', ...style }
   if (src) {
     return (
