@@ -492,3 +492,27 @@ describe('every music page starts at the top (Jerry 2026-12-18: "gick in på son
     scroller.remove()
   })
 })
+
+describe('Queue with nothing queued (Jerry 2026-12-19: "klick på kö gör inget när den är tom")', () => {
+  it.each(['tv', 'desktop'] as const)('%s: nothing playing — Queue still opens a page with the empty note focused on its + Add songs, which goes to Songs', async (mode) => {
+    if (mode === 'tv') __setTvModeForTests(true)
+    const { requestMusicQueue, getMusicNav, _resetMusicNavForTest } = await import('../music-nav')
+    _resetMusicNavForTest()
+    render(<MusicPage {...props} />)
+    await screen.findByTestId('music-source-menu')
+    act(() => { requestMusicQueue() })
+    const page = await screen.findByTestId('music-queue-page')
+    expect(page.querySelector('[data-testid="music-queue-empty"]')).toBeTruthy()
+    const add = screen.getByTestId('music-queue-add-songs')
+    expect(add.textContent).toContain('Add songs')
+    expect(add.hasAttribute('data-init')).toBe(true)
+    if (mode === 'tv') await waitFor(() => expect(document.activeElement?.getAttribute('data-testid')).toBe('music-queue-add-songs'))
+    // Ett andra tryck öppnar inte en sida till.
+    act(() => { requestMusicQueue() })
+    expect(screen.getAllByTestId('music-queue-page')).toHaveLength(1)
+    fireEvent.click(add)
+    await waitFor(() => expect(screen.queryByTestId('music-queue-page')).toBeNull())
+    expect(getMusicNav().section).toBe('songs')
+    _resetMusicNavForTest()
+  })
+})

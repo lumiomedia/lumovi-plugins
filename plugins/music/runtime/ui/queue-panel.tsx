@@ -7,6 +7,7 @@ import { musicPlayer, usePlayerField } from '../player/engine'
 import { Cover, type Platform, tvSize } from './cover'
 import { PHONE_BOTTOM_INSET } from './mini-player'
 import { useChoiceMenu } from './v2-parts'
+import { setMusicSection } from './music-nav'
 
 /**
  * Kön (skärm 12). Välj en rad → Spela nu / Upp / Ned / Ta bort. Glaspanel till
@@ -128,14 +129,7 @@ export function QueuePanel({ platform, onClose, docked = false, pushLayer }: { p
       </div>
       {/* Luften runt raderna ger fokusramen plats: listans kant kapade den förut. */}
       <div style={{ overflowY: 'auto', minHeight: 0, padding: '4px 6px', margin: '0 -6px' }}>
-        {own.length === 0 ? (
-          // Tom kö: ett besked mitt i ytan om hur man fyller den.
-          <div data-testid="music-queue-empty" style={{ minHeight: tv ? 360 : phone ? 180 : 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: tv ? 10 : 6, padding: tv ? 24 : 16 }}>
-            <div aria-hidden="true" style={{ color: TV.dim }}><QueuedIcon size={tv ? 44 : phone ? 32 : 28} /></div>
-            <div style={{ fontSize: tvSize(platform, 17, 16, 26), fontWeight: 700 }}>{mt('queueEmpty')}</div>
-            <div style={{ fontSize: tvSize(platform, 14, 13, 21), color: TV.muted, maxWidth: tv ? 520 : 340, lineHeight: 1.35 }}>{mt('queueEmptyHint')}</div>
-          </div>
-        ) : null}
+        {own.length === 0 ? <QueueEmpty platform={platform} /> : null}
         {own.map(({ t }, i) => (
           // Nyckeln följer LÅTEN, inte platsen: en flyttad rad behåller sina
           // element, så fokus står kvar på Upp/Ned på TV.
@@ -167,6 +161,29 @@ function PlayingBars({ size }: { size: number }) {
   return (
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 8, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
       {[0.55, 1, 0.75].map((f, i) => <div key={i} style={{ width: 4, height: Math.round(h * f), borderRadius: 2, background: TV.acc }} />)}
+    </div>
+  )
+}
+
+/**
+ * TOM KÖ: ett besked mitt i ytan om hur man fyller den, och + Lägg till låtar
+ * som går till Låtar (Jerry 2026-12-19). Används i köpanelen och på kösidan
+ * som öppnas när inget spelas.
+ */
+export function QueueEmpty({ platform, init = false }: { platform: Platform; init?: boolean }) {
+  const { mt } = useMusicText()
+  const tv = platform === 'tv'
+  const phone = platform === 'phone'
+  return (
+    <div data-testid="music-queue-empty" style={{ minHeight: tv ? 360 : phone ? 180 : 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: tv ? 10 : 6, padding: tv ? 24 : 16 }}>
+      <div aria-hidden="true" style={{ color: TV.dim }}><QueuedIcon size={tv ? 44 : phone ? 32 : 28} /></div>
+      <div style={{ fontSize: tvSize(platform, 17, 16, 26), fontWeight: 700 }}>{mt('queueEmpty')}</div>
+      <div style={{ fontSize: tvSize(platform, 14, 13, 21), color: TV.muted, maxWidth: tv ? 520 : 340, lineHeight: 1.35 }}>{mt('queueEmptyHint')}</div>
+      <div {...station(() => setMusicSection('songs'), undefined, { 'data-testid': 'music-queue-add-songs', ...(init ? { 'data-init': '' } : {}) })}
+        style={{ marginTop: tv ? 14 : 10, minHeight: tv ? 56 : phone ? 48 : 40, boxSizing: 'border-box', padding: tv ? '8px 26px' : '0 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 10 : 8, background: '#fff', color: '#000', fontSize: tvSize(platform, 14, 16, 21), fontWeight: 600, cursor: 'pointer', lineHeight: 1.2 }}>
+        <svg width={tv ? 22 : 16} height={tv ? 22 : 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        {mt('addSongs')}
+      </div>
     </div>
   )
 }

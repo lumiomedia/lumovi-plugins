@@ -16,7 +16,7 @@ import { HomeRowsSettings } from './home-rows-settings'
 import { SettingsLayout, isSettingsSection } from './settings-layout'
 import { CoverBackdrop, coverUrl } from './cover'
 import { MusicToast } from './toast'
-import { QueuePanel } from './queue-panel'
+import { QueueEmpty, QueuePanel } from './queue-panel'
 import { SourcesSettings } from './sources-settings'
 import { SpotifyImport } from './spotify-import'
 import { PartyView } from './party-view'
@@ -30,7 +30,7 @@ import { SCROLL_ATTR, UNSCALED_ATTR, UNSCALE_CSS } from './unscale'
 import type { ArtistEntry } from '../library/catalog'
 import { ArtistView } from './artist-view'
 import { SearchSection } from './sections/search-page'
-import type { SectionProps } from './sections/section-shell'
+import { SectionPage, type SectionProps } from './sections/section-shell'
 import { StatsSection } from './sections/stats-page'
 import { PlaylistsSection } from './sections/playlists-page'
 import { RadioSection } from './sections/radio-page'
@@ -46,6 +46,7 @@ type Sub =
   | { view: 'import' }
   | { view: 'party' }
   | { view: 'artist'; entry: ArtistEntry }
+  | { view: 'queue' }
 
 export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -136,7 +137,7 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   const showQueue = () => { if (!npOpen) openNowPlaying(); if (desktop) setNpSide('queue'); else if (!queueOpen) openQueue() }
   // Skrivbordet: Spelas nu öppnas i coverflow (panelen stängd), från minispelaren och från en Spela-knapp.
   const showNowPlaying = () => { if (desktop) setNpSide('closed'); if (!npOpen) openNowPlaying() }
-  const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} />
+  const mini = <MiniPlayer platform={platform} onOpen={showNowPlaying} onOpenLyrics={showLyrics} onOpenQueue={showQueue} covered={npOpen} />
   const npReq = useRef<(fromRail: boolean) => void>(() => {})
   npReq.current = (fromRail) => {
     if (!getPlayerSnapshot().queue.current) return
@@ -185,7 +186,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
   // Menyns Kö: Spelas nu med kön.
   const queueReq = useRef<() => void>(() => {})
   queueReq.current = () => {
-    if (!getPlayerSnapshot().queue.current) return
+    // Inget spelas: en egen sida med tomma köns besked, i stället för att trycket inte gör något (Jerry 2026-12-19).
+    if (!getPlayerSnapshot().queue.current) { if (top?.view !== 'queue') open({ view: 'queue' }); return }
     showQueue()
   }
   useEffect(() => onMusicQueueRequest(() => queueReq.current()), [])
@@ -311,6 +313,8 @@ export function MusicPage({ params, onNavigate }: BrowsePageProps) {
         <PartyView platform={platform} />
       ) : top.view === 'import' ? (
         <SpotifyImport platform={platform} onCreated={openImported} />
+      ) : top.view === 'queue' ? (
+        <QueuePage platform={platform} />
       ) : top.view === 'artist' ? (
         <ArtistView key={top.entry.name} entry={top.entry} platform={platform} openAlbum={openAlbum} openFullscreen={showNowPlaying} />
       ) : (
@@ -349,4 +353,23 @@ function Section({ section, props, openArtist }: { section: Exclude<MusicSection
     case 'radio': return <RadioSection {...props} />
     case 'downloads': return <DownloadsSection {...props} />
   }
+}
+
+/** Kön när inget spelas: rubriken och tomma köns besked; fokus på + Lägg till låtar på TV. */
+function QueuePage({ platform }: { platform: Platform }) {
+  const { mt } = useMusicText()
+  // En tick efter sidans lagerfokus (första [data-init] i roten, som annars är det dolda hemmets kort).
+  useEffect(() => {
+    if (platform !== 'tv') return
+    let inner: ReturnType<typeof setTimeout> | undefined
+    const outer = setTimeout(() => { inner = setTimeout(() => document.querySelector<HTMLElement>('[data-testid="music-queue-add-songs"]')?.focus({ preventScroll: true }), 0) }, 0)
+    return () => { clearTimeout(outer); if (inner) clearTimeout(inner) }
+  }, [platform])
+  return (
+    <div data-testid="music-queue-page" style={{ display: 'contents' }}>
+      <SectionPage id="queue" underBack title={mt('queue')} platform={platform}>
+        <QueueEmpty platform={platform} init />
+      </SectionPage>
+    </div>
+  )
 }

@@ -49,8 +49,9 @@ export const MINI_GLASS_LINE = 'rgba(255,255,255,0.14)'
  * Mini-spelaren (skärm 13): bottenlist på skrivbordet, pill i toppraden på
  * TV, kort ovanför botten på telefon. Döljs när inget spelas.
  */
-export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onOpenQueue }: {
+export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onOpenQueue, covered = false }: {
   platform: Platform; onOpen(): void
+  /** Spelas nu (med egen spelare) ligger över: listen döljs men behåller sin plats (Jerry 2026-12-19). */ covered?: boolean
   /** Den globala spelaren placerar själv: ingen fixed/sticky här. */ inline?: boolean
   /** Skrivbordets list: Texter och Kö till höger. */ onOpenLyrics?: () => void; onOpenQueue?: () => void
 }) {
@@ -180,16 +181,17 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
     return (
       <>
         <TvRevealReserve />
-        <HoldDownToPlayer />
-        {createPortal(<div data-music-mini-dock="" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0, zIndex: 45 }}>{bar}</div>, document.body)}
+        {covered ? null : <HoldDownToPlayer />}
+        {covered ? null : createPortal(<div data-music-mini-dock="" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0, zIndex: 45 }}>{bar}</div>, document.body)}
         <div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} />
       </>
     )
   }
   // TV: listen ligger över sidans nederkant — motorn ska rulla fram sista posten ovanför den, och sidan får luft i slutet.
   // Luften FÖRE listen (sista posten kan rullas upp ovanför den), och listen längst ner även när sidan är kort (marginTop auto i sidans flexkolumn) — Jerry 2026-12-18: "hamnar en bit ut".
-  if (tv) return <><TvRevealReserve /><HoldDownToPlayer /><div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20 }}>{bar}</div></>
-  return bar
+  if (tv) return <><TvRevealReserve />{covered ? null : <HoldDownToPlayer />}<div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" {...(covered ? { 'aria-hidden': true } : {})} style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20, ...(covered ? { visibility: 'hidden' as const } : null) }}>{bar}</div></>
+  // Skrivbordet: samma — dold under Spelas nu, platsen kvar.
+  return covered ? <div aria-hidden="true" style={{ visibility: 'hidden', position: 'sticky', bottom: 0 }}>{bar}</div> : bar
 }
 
 /**

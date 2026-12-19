@@ -88,6 +88,22 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
     expect(screen.getByTestId('music-search').style.height).toBe('56px')
   })
 
+  it('Albums grid on TV: the ARTIST · YEAR line is smaller than in the rows, so narrow columns do not wrap it (Jerry 2026-12-19)', async () => {
+    saveSource({ id: 'src-1', kind: 'subsonic', label: 'NAS', url: 'http://nas.local:4533', user: 'u' })
+    const { AlbumsSection } = await import('../sections/albums-page')
+    vi.stubGlobal('IntersectionObserver', undefined)
+    const { album } = await import('./fake-client')
+    _setClientFactoryForTest(() => fakeClient({ albums: vi.fn(async () => [album('a1', { artist: 'Nick Cave & The Bad Seeds', year: 1996 })]) }))
+    render(<AlbumsSection platform="tv" openAlbum={() => {}} openPlaylist={() => {}} openSources={() => {}} pushLayer={() => () => {}} />)
+    await waitFor(() => expect(document.querySelector('[data-music-grid] [data-music-card]')).toBeTruthy())
+    const card = document.querySelector('[data-music-grid] [data-music-card]')!
+    vi.unstubAllGlobals()
+    const caption = card.querySelector('[data-music-card-caption]')!
+    expect((caption.children[0] as HTMLElement).style.fontSize).toBe('16px')
+    expect((caption.children[0] as HTMLElement).style.letterSpacing).toBe('0.08em')
+    expect((caption.children[1] as HTMLElement).style.fontSize).toBe('23px')
+  })
+
   describe("inside Live TV's rail (the host draws the frame and reports its width)", () => {
     const frame = (on: boolean) => {
       if (on) document.documentElement.style.setProperty('--library-frame-inset', '152px')
@@ -136,6 +152,8 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       fireEvent.click(await screen.findByTestId('music-mini-open'))
       expect((await screen.findByTestId('music-now-playing')).getAttribute('data-beside-rail')).toBe('1')
       expect(document.querySelector('[data-music-root] style[data-music-fill-rule]')!.textContent).toContain('[data-beside-rail="1"] { left: var(--library-frame-inset, 0px) !important; }')
+      // Spelas nu har en egen spelare: bottenlisten döljs under den (Jerry 2026-12-19).
+      expect(document.querySelector('[data-music-mini-tv-push]')!.getAttribute('aria-hidden')).toBe('true')
     })
 
     it('on an album page the mini player is the bottom bar, as on the desktop (the old pill lay over the album title)', async () => {
@@ -249,6 +267,24 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(screen.getByTestId('music-mini-prev').style.width).toBe('56px')
       expect(screen.getByTestId('music-mini-close')).toBeTruthy()
       expect(screen.queryByTestId('music-mini-volume')).toBeNull()
+    })
+
+    it('covered by Now Playing (it has its own player): the bar is hidden but keeps its room; the desktop TV dock is not drawn (Jerry 2026-12-19)', async () => {
+      await start()
+      const { unmount } = render(<MiniPlayer platform="tv" onOpen={() => {}} covered />)
+      const push = document.querySelector<HTMLElement>('[data-music-mini-tv-push]')!
+      expect(push.getAttribute('aria-hidden')).toBe('true')
+      expect(push.style.visibility).toBe('hidden')
+      expect(document.querySelector('[data-music-mini-room]')).toBeTruthy()
+      unmount()
+      ;(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ = true
+      try {
+        const v = render(<MiniPlayer platform="tv" onOpen={() => {}} covered />)
+        expect(document.querySelector('[data-music-mini-dock]')).toBeNull()
+        expect(document.querySelector('[data-music-mini-room]')).toBeTruthy()
+        v.rerender(<MiniPlayer platform="tv" onOpen={() => {}} />)
+        expect(document.querySelector('[data-music-mini-dock]')).toBeTruthy()
+      } finally { delete (window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ }
     })
 
     it('holding ▾ for two seconds anywhere jumps to the bar’s play button (Jerry 2026-12-19)', async () => {
