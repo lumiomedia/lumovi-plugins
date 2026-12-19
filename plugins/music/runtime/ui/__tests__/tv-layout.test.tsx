@@ -250,6 +250,23 @@ describe('music on TV: centred, Live TV type sizes, the app background', () => {
       expect(screen.getByTestId('music-mini-close')).toBeTruthy()
       expect(screen.queryByTestId('music-mini-volume')).toBeNull()
     })
+
+    it('holding ▾ for two seconds anywhere jumps to the bar’s play button (Jerry 2026-12-19)', async () => {
+      await start()
+      vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+      const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+      const row = document.createElement('div')
+      row.tabIndex = 0
+      document.body.appendChild(row)
+      render(<MiniPlayer platform="tv" onOpen={() => {}} />)
+      row.focus()
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      now.mockReturnValue(3100)
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', repeat: true, bubbles: true, cancelable: true }))
+      expect(document.activeElement).toBe(screen.getByTestId('music-mini-toggle'))
+      row.remove()
+      vi.restoreAllMocks()
+    })
   })
 
   it('desktop keeps its smaller sizes', () => {

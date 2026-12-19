@@ -158,9 +158,53 @@ describe('AlbumView', () => {
     act(() => { musicPlayer.play([track('77')], 0) })
     await screen.findByTestId('music-album-fullscreen')
     expect(screen.getByTestId('music-album-fullscreen').getAttribute('data-f-right')).toBe(find)
-    expect(screen.getByTestId('music-album-more').hasAttribute('data-f-right')).toBe(false)
+    expect(screen.getByTestId('music-album-more').getAttribute('data-f-right')).toBe('[data-testid="music-album-fullscreen"]')
     // Tangentbordet kommer på OK, inte när fokus landar i fältet.
     expect((screen.getByTestId('music-album-find') as HTMLInputElement).readOnly).toBe(true)
+  })
+
+  it('TV: the button row is one chain from Play to Find and back; down from any of them is the first song; down from the last song is the player (Jerry 2026-12-19)', async () => {
+    const { _resetPlayerForTest } = await import('../../player/engine')
+    _resetPlayerForTest()
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform="tv" pushLayer={pushLayer} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    const sel = (id: string) => `[data-testid="${id}"]`
+    const row = ['music-play-all', 'music-shuffle', 'music-album-heart', 'music-download', 'music-album-more', 'music-album-find']
+    row.forEach((id, i) => {
+      const el = screen.getByTestId(id)
+      expect(el.getAttribute('data-f-right')).toBe(row[i + 1] ? sel(row[i + 1]!) : null)
+      expect(el.getAttribute('data-f-left')).toBe(i > 0 ? sel(row[i - 1]!) : null)
+      expect(el.getAttribute('data-f-down')).toBe(sel('music-track-0'))
+    })
+    expect(screen.getByTestId('music-track-2').getAttribute('data-f-down')).toBe('[data-music-mini-bar] [data-testid="music-mini-toggle"]')
+    expect(screen.getByTestId('music-track-1').hasAttribute('data-f-down')).toBe(false)
+    // Filtrerat: ▾ går till den första låten som syns.
+    fireEvent.change(screen.getByTestId('music-album-find'), { target: { value: 'Song 2' } })
+    await waitFor(() => expect(screen.getByTestId('music-play-all').getAttribute('data-f-down')).toBe(sel('music-track-1')))
+    expect(screen.getByTestId('music-track-1').getAttribute('data-f-down')).toBe('[data-music-mini-bar] [data-testid="music-mini-toggle"]')
+  })
+
+  it.each(['tv', 'desktop'] as const)('%s: Play turns into Pause once the album plays, and Pause pauses (Jerry 2026-12-19)', async (platform) => {
+    const { _resetPlayerForTest } = await import('../../player/engine')
+    const { useFakeAudio } = await import('./player-fixture')
+    _resetPlayerForTest()
+    useFakeAudio()
+    _setClientFactoryForTest(() => fakeClient())
+    render(<AlbumView kind="album" id="a1" sourceId="src-1" platform={platform} pushLayer={pushLayer} />)
+    await waitFor(() => expect(screen.getByText('Song 3')).toBeTruthy())
+    const btn = () => screen.getByTestId('music-play-all')
+    expect(btn().getAttribute('aria-label')).toBe('Play')
+    await act(async () => { fireEvent.click(btn()) })
+    await waitFor(() => expect(btn().getAttribute('aria-label')).toBe('Pause'))
+    expect(btn().textContent).toContain('Pause')
+    await act(async () => { fireEvent.click(btn()) })
+    await waitFor(() => expect(btn().getAttribute('aria-label')).toBe('Play'))
+    // Pausat, inte omstartat: samma låt står kvar.
+    const { getPlayerSnapshot } = await import('../../player/engine')
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    expect(getPlayerSnapshot().playing).toBe(false)
+    _resetPlayerForTest()
   })
 
   it('no separate Radio button: radio lives in the ⋯ menu (Jerry 2026-12-18)', async () => {

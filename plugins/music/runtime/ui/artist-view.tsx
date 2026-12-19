@@ -19,12 +19,17 @@ export function ArtistView({ entry, platform, openAlbum, openFullscreen }: { ent
   const albums = data.data?.albums ?? []
   const phone = platform === 'phone'
   const playing = usePlayerField((p) => p.queue.current !== null)
+  // Spela blir Pausa medan topplåtarna spelar (Jerry 2026-12-19); pausat fortsätter samma låt.
+  const currentKey = usePlayerField((p) => (p.queue.current ? `${p.queue.current.sourceId}:${p.queue.current.id}` : ''))
+  const isPlaying = usePlayerField((p) => p.playing)
+  const fromTop = currentKey !== '' && top.some((t) => `${t.sourceId}:${t.id}` === currentKey)
+  const pauseHere = fromTop && isPlaying
   return (
     <div data-testid="music-artist-view" style={{ display: 'contents' }}>
       <SectionPage id="artist" underBack title={entry.name} platform={platform} sub={entry.albumCount ? (entry.albumCount === 1 ? mt('albumCountOne') : mt('albumCount', { count: entry.albumCount })) : undefined}
         actions={top.length || (playing && openFullscreen) ? (
           <>
-            {top.length ? <PillButton platform={platform} accent init testId="music-artist-play" onPress={() => musicPlayer.play(top, 0, entry.name)}><Icons.Play size={tvSize(platform, 20, 16, 20)} />{mt('play')}</PillButton> : null}
+            {top.length ? <PillButton platform={platform} accent init testId="music-artist-play" attrs={{ 'aria-label': pauseHere ? mt('pause') : mt('play') }} onPress={() => (fromTop ? musicPlayer.toggle() : musicPlayer.play(top, 0, entry.name))}>{pauseHere ? <Icons.Pause size={tvSize(platform, 20, 16, 20)} /> : <Icons.Play size={tvSize(platform, 20, 16, 20)} />}{pauseHere ? mt('pause') : mt('play')}</PillButton> : null}
             {/* Till spelaren härifrån också (Jerry 2026-12-18: "samma från artist"). */}
             {playing && openFullscreen ? (
               <PillButton platform={platform} testId="music-artist-fullscreen" onPress={openFullscreen}>

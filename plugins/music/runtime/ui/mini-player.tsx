@@ -8,6 +8,7 @@ import { useCoverTone } from './cover-tone'
 import { isFavoriteTrack, toggleFavoriteTrack, useFavorites } from '../library/favorites'
 import { HeartIcon, RoundButton, VolumeControl, Waveform, formatLabel } from './v2-parts'
 import { MT } from '../../../_shared/tv-kit/mobile/mobile-tokens'
+import { useHoldDownToPlayer } from './player-bar-focus'
 
 /** Svart glas (Jerry 2026-12-13): inte den gamla grå plattan. TV får ingen oskärpa, den kostar för mycket där. */
 /**
@@ -179,6 +180,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
     return (
       <>
         <TvRevealReserve />
+        <HoldDownToPlayer />
         {createPortal(<div data-music-mini-dock="" style={{ position: 'fixed', left: 'var(--library-frame-inset, 0px)', right: 0, bottom: 0, zIndex: 45 }}>{bar}</div>, document.body)}
         <div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} />
       </>
@@ -186,7 +188,7 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
   }
   // TV: listen ligger över sidans nederkant — motorn ska rulla fram sista posten ovanför den, och sidan får luft i slutet.
   // Luften FÖRE listen (sista posten kan rullas upp ovanför den), och listen längst ner även när sidan är kort (marginTop auto i sidans flexkolumn) — Jerry 2026-12-18: "hamnar en bit ut".
-  if (tv) return <><TvRevealReserve /><div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20 }}>{bar}</div></>
+  if (tv) return <><TvRevealReserve /><HoldDownToPlayer /><div aria-hidden="true" data-music-mini-room="" style={{ height: 112, flexShrink: 0 }} /><div data-music-mini-tv-push="" style={{ marginTop: 'auto', position: 'sticky', bottom: 0, zIndex: 20 }}>{bar}</div></>
   return bar
 }
 
@@ -196,6 +198,12 @@ export function MiniPlayer({ platform, onOpen, inline = false, onOpenLyrics, onO
  * på TV står `data-tv-reveal-bottom` på <html> (värdens lib/tv-reveal.ts läser
  * det), så det fokuserade elementet aldrig hamnar under listen.
  */
+/** Hållen ▾ i två sekunder hoppar ner till listen (se player-bar-focus.ts). Bor här, så den bara finns när listen finns. */
+function HoldDownToPlayer() {
+  useHoldDownToPlayer(true)
+  return null
+}
+
 function TvRevealReserve() {
   useEffect(() => {
     const root = document.documentElement

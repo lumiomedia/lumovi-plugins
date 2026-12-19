@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactN
 import { Icons, TV, cardStyle, station } from '../../../_shared/tv-kit/tv-ui'
 import type { Album, MusicSource, Playlist, Track } from '../model'
 import { useMusicText } from '../music-strings'
-import { musicPlayer } from '../player/engine'
+import { musicPlayer, usePlayerField } from '../player/engine'
 import { settleSources, withSourceDeadline } from '../sources/deadline'
 import { ChipButton, checked, useChoiceMenu } from './v2-parts'
 import { clientFor, listSources, useSources } from '../sources/source-store'
@@ -510,6 +510,14 @@ function ContinueCard({ item, phone, onOpen, init = false, wide }: { item: Recen
     } catch { /* källan svarar inte — kortet öppnar fortfarande vyn */ }
   }
   const tv = useTvMode()
+  // Spela blir Pausa medan just det här albumet/spellistan spelar (Jerry 2026-12-19); pausat fortsätter samma låt.
+  const here = usePlayerField((p) => {
+    const cur = p.queue.current
+    if (!cur || p.queue.contextLabel !== item.title) return false
+    return item.kind !== 'album' || cur.albumId === undefined || cur.albumId === item.id
+  })
+  const pauseHere = usePlayerField((p) => p.playing) && here
+  const press = () => { if (here) musicPlayer.toggle(); else void play() }
   return (
     <div {...station(onOpen, undefined, { 'data-testid': `music-continue-${item.id}`, ...(init ? { 'data-init': '' } : {}) })} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: 14, padding: 10, cursor: 'pointer', ...(wide ? { flex: `0 0 ${wide === 'peek' ? 'calc(100% - 36px)' : '100%'}`, boxSizing: 'border-box' as const, minWidth: 0, scrollSnapAlign: 'start' as const } : null) }}>
       <Cover sourceId={item.sourceId} coverId={item.coverId} title={item.title} size={phone ? 48 : tv ? 96 : 48} radius={10} />
@@ -522,14 +530,14 @@ function ContinueCard({ item, phone, onOpen, init = false, wide }: { item: Recen
         data-f=""
         tabIndex={0}
         role="button"
-        aria-label={mt('play')}
+        aria-label={pauseHere ? mt('pause') : mt('play')}
         data-testid={`music-continue-play-${item.id}`}
-        onClick={(e) => { e.stopPropagation(); void play() }}
+        onClick={(e) => { e.stopPropagation(); press() }}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return
           e.preventDefault()
           e.stopPropagation()
-          void play()
+          press()
         }}
         onKeyUp={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
@@ -537,7 +545,7 @@ function ContinueCard({ item, phone, onOpen, init = false, wide }: { item: Recen
         onContextMenu={(e) => e.stopPropagation()}
         style={{ width: phone ? 36 : tv ? 56 : 40, height: phone ? 36 : tv ? 56 : 40, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}
       >
-        <Icons.Play size={phone ? 16 : tv ? 20 : 16} />
+        {pauseHere ? <Icons.Pause size={phone ? 16 : tv ? 20 : 16} /> : <Icons.Play size={phone ? 16 : tv ? 20 : 16} />}
       </div>
     </div>
   )

@@ -31,6 +31,7 @@ import { PlaylistAddIcon, QueuedMark, queueMenuItem } from './track-actions'
 import { PlaylistAddSongs } from './playlist-add-songs'
 import { useNewPlaylistDialog } from './new-playlist-dialog'
 import { useTvTextGate } from '../../../_shared/tv-kit/tv-text-gate'
+import { PLAYER_TOGGLE, byTestId, useChainedRow, usePlayerUpTo } from './player-bar-focus'
 
 export interface AlbumViewProps {
   kind: 'album' | 'playlist'
@@ -98,6 +99,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
   const findGate = useTvTextGate(platform === 'tv', 'search')
   const newPlaylist = useNewPlaylistDialog(platform)
   const moreRef = useRef<HTMLDivElement | null>(null)
+  const rowRef = useRef<HTMLDivElement | null>(null)
   // En egen lista läses om när den ändras (tillagda låtar, nytt namn).
   const localNow = useLocalPlaylists().find((p) => p.id === id)
   const load = useAsync<Loaded>(async () => {
@@ -136,6 +138,15 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
 
   const phone = platform === 'phone'
   const tv = platform === 'tv'
+  const needle = find.trim().toLowerCase()
+  const shown = (load.data?.tracks ?? []).map((t, i) => ({ t, i })).filter(({ t }) => !needle || t.title.toLowerCase().includes(needle) || t.artist.toLowerCase().includes(needle))
+  /*
+    TV (Jerry 2026-12-19): knappraden är en kedja från Spela till Sök och tillbaka,
+    ▾ från vilken som helst av dem går till första låten som syns, ▾ från sista
+    låten går till spelaren och ▴ från spelaren tillbaka till Spela.
+  */
+  useChainedRow(rowRef, tv, shown[0] ? byTestId(`music-track-${shown[0].i}`) : null)
+  usePlayerUpTo(tv, byTestId('music-play-all'), '[data-testid="music-album-page"]')
   if (load.error) {
     return (
       <div style={{ padding: phone ? 16 : 40, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>
@@ -205,8 +216,6 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     })
   }
 
-  const needle = find.trim().toLowerCase()
-  const shown = tracks.map((t, i) => ({ t, i })).filter(({ t }) => !needle || t.title.toLowerCase().includes(needle) || t.artist.toLowerCase().includes(needle))
 
   const coverSize = phone ? 236 : tv ? 340 : 232
   const coverSource = ('coverSourceId' in head ? head.coverSourceId : undefined) ?? head.sourceId
@@ -242,27 +251,27 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
     </div>
   )
 
-  const pauseHere = phone && !!playingHere && isPlaying
+  // Spela blir Pausa när albumet spelar, på alla enheter (Jerry 2026-12-19); pausat fortsätter samma låt.
+  const pauseHere = !!playingHere && isPlaying
   const playPill = (
-    <div {...station(() => (phone && playingHere ? musicPlayer.toggle() : playFrom(0)), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': pauseHere ? mt('pause') : mt('play') })}
+    <div {...station(() => (playingHere ? musicPlayer.toggle() : playFrom(0)), undefined, { 'data-testid': 'music-play-all', 'data-init': '', 'aria-label': pauseHere ? mt('pause') : mt('play') })}
       style={phone
         ? { flex: 1, minWidth: 0, height: 52, borderRadius: 999, background: '#fff', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 16, fontWeight: 700, cursor: 'pointer' }
         : { height: tv ? 64 : 40, padding: tv ? '0 34px' : '0 18px', borderRadius: 999, background: '#fff', color: '#000', display: 'inline-flex', alignItems: 'center', gap: tv ? 10 : 8, fontSize: tv ? 23 : 14, fontWeight: tv ? 700 : 600, cursor: 'pointer', boxShadow: `0 12px 32px ${TV.accMix(45)}`, flexShrink: 0 }}>
-      {pauseHere ? <Icons.Pause size={20} /> : <Icons.Play size={phone ? 20 : tv ? 22 : 16} />}{phone ? (pauseHere ? mt('pause') : mt('play')) : mt('play')}
+      {pauseHere ? <Icons.Pause size={phone ? 20 : tv ? 22 : 16} /> : <Icons.Play size={phone ? 20 : tv ? 22 : 16} />}{pauseHere ? mt('pause') : mt('play')}
     </div>
   )
   const heart = albumHead ? round('music-album-heart', mt('favorite'), heartAlbum, <HeartIcon on={albumOn} size={iconSize} />, albumOn) : null
   const download = tracks.length > 0 ? <DownloadButton tracks={tracks} collection={collection} platform={platform} /> : null
   // TV: ▸ från radens sista knapp går till sökfältet. Utan det valde fokusmotorn textkortet snett nedanför,
   // och sidan rullade ner för att visa det (Jerry 2026-12-18: "hoppar det ner").
-  const toFind = tv ? { 'data-f-right': '[data-testid="music-album-find"]' } : undefined
   const fullscreenShown = !!(current && openFullscreen)
-  const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el }, fullscreenShown ? undefined : toFind)
+  const more = round('music-album-more', mt('more'), openMore, dotsIcon, false, (el) => { moreRef.current = el })
   // Helskärm som egen knapp i raden (Jerry 2026-12-16: "open in fullscreen måste vara mer tillgänglig").
   // Syns så fort något spelar, också från ett annat album, och öppnar Spelas nu som vanligt — inte i textläget
   // (Jerry 2026-12-18: "ingen helskärmsknapp som tar en till coverflow").
   const fullscreen = fullscreenShown && openFullscreen ? round('music-album-fullscreen', mt('openFullscreen'), openFullscreen,
-    <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>, false, undefined, toFind) : null
+    <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>) : null
 
   const trackList = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: tvSize(platform, 2, 8, 10), flex: 1, minWidth: 0 }}>
@@ -270,10 +279,11 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
       {shown.map(({ t, i }) => {
         const playing = isCurrent(t)
         const fav = isFavoriteTrack(t)
+        const lastShown = tv && i === shown[shown.length - 1]?.i
         return (
           <div
             key={`${t.sourceId}:${t.id}:${i}`}
-            {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}` })}
+            {...station(() => playFrom(i), (el) => openMenu(t, el), { 'data-testid': `music-track-${i}`, ...(lastShown ? { 'data-f-down': PLAYER_TOGGLE } : {}) })}
             style={phone
               ? { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, boxSizing: 'border-box', padding: '4px 2px', cursor: 'pointer', borderBottom: `1px solid ${TV.line}` }
               // Utanför telefonen: en grå rad per låt med luft emellan (Jerry 2026-12-13).
@@ -351,7 +361,7 @@ export function AlbumView({ kind, id, sourceId, platform, pushLayer, onClose, op
               </div>
             </div>
           </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 12, flexWrap: 'wrap' }}>
+        <div ref={rowRef} style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 12, flexWrap: 'wrap' }}>
           {playPill}
           {round('music-shuffle', mt('shuffle'), playShuffled, shuffleIcon)}
           {heart}

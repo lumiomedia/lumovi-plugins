@@ -132,6 +132,21 @@ describe('Continue listening card', () => {
     expect(n.openAlbum).not.toHaveBeenCalled()
   })
 
+  it('the play button turns into Pause while that album plays, and pauses it (Jerry 2026-12-19)', async () => {
+    seed()
+    render(<MusicHome platform="tv" {...nav()} />)
+    const btn = () => screen.getByTestId('music-continue-play-a1')
+    await screen.findByTestId('music-continue-play-a1')
+    expect(btn().getAttribute('aria-label')).toBe('Play')
+    fireEvent.click(btn())
+    await waitFor(() => expect(btn().getAttribute('aria-label')).toBe('Pause'))
+    fireEvent.click(btn())
+    await waitFor(() => expect(getPlayerSnapshot().playing).toBe(false))
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    expect(btn().getAttribute('aria-label')).toBe('Play')
+    _resetPlayerForTest()
+  })
+
   it('Enter on the play button plays without opening the album', async () => {
     seed()
     const n = nav()

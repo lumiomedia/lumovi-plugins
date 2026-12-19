@@ -103,6 +103,21 @@ describe('music sections, step 2', () => {
     expect(n.openAlbum).toHaveBeenCalledWith(expect.objectContaining({ id: 'al9' }))
   })
 
+  it('Artist page: Play turns into Pause while the top songs play, and pauses (Jerry 2026-12-19)', async () => {
+    saveSource(SRC)
+    _setClientFactoryForTest(() => fakeClient({ artistAlbums: vi.fn(async () => []), topSongs: vi.fn(async () => [track('1'), track('2')]) }))
+    render(<ArtistView entry={{ name: 'ABBA', refs: [{ id: 'r1', sourceId: 'src-1', name: 'ABBA' }] }} platform="tv" openAlbum={() => {}} />)
+    const btn = await screen.findByTestId('music-artist-play')
+    expect(btn.getAttribute('aria-label')).toBe('Play')
+    fireEvent.click(btn)
+    await waitFor(() => expect(screen.getByTestId('music-artist-play').getAttribute('aria-label')).toBe('Pause'))
+    expect(screen.getByTestId('music-artist-play').textContent).toContain('Pause')
+    fireEvent.click(screen.getByTestId('music-artist-play'))
+    await waitFor(() => expect(getPlayerSnapshot().playing).toBe(false))
+    expect(getPlayerSnapshot().queue.current?.id).toBe('1')
+    expect(screen.getByTestId('music-artist-play').getAttribute('aria-label')).toBe('Play')
+  })
+
   it('Artist page: the heading sits below the floating Back button (desktop and phone, not TV)', () => {
     const entry = { name: 'ABBA', refs: [{ id: 'r1', sourceId: 'src-1', name: 'ABBA' }] }
     const { unmount } = render(<ArtistView entry={entry} platform="desktop" openAlbum={() => {}} />)
@@ -140,13 +155,13 @@ describe('Songs on TV (Jerry 2026-12-19: "hamnar mitt i, inte på start")', () =
     const shuffle = await songsTv()
     expect(shuffle.hasAttribute('data-init')).toBe(true)
     expect(shuffle.getAttribute('data-f-down')).toBe('[data-testid^="music-song-"]')
-    expect(shuffle.getAttribute('data-f-right')).toBe('[data-music-mini-tv-push] [data-testid="music-mini-toggle"]')
+    expect(shuffle.getAttribute('data-f-right')).toBe('[data-music-mini-bar] [data-testid="music-mini-toggle"]')
   })
 
   it('up from the player goes back to Shuffle all when you came from there, otherwise the usual way', async () => {
     const shuffle = await songsTv()
     const bar = document.createElement('div')
-    bar.setAttribute('data-music-mini-tv-push', '')
+    bar.setAttribute('data-music-mini-bar', '')
     const toggle = document.createElement('button')
     toggle.setAttribute('data-f', '')
     bar.append(toggle)
