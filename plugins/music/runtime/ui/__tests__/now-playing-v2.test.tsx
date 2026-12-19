@@ -21,11 +21,15 @@ beforeEach(async () => {
 })
 afterEach(() => { cleanup(); _setClientFactoryForTest(null); _resetPlayerForTest() })
 
-const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}) => {
+const open = async (props: Partial<Parameters<typeof NowPlaying>[0]> = {}, own: string[] = []) => {
   musicPlayer.play([song, track('2')], 0, 'Kvällsljus')
+  for (const id of own) musicPlayer.dispatch({ type: 'enqueue', track: track(id) })
   await flush()
   return render(<NowPlaying platform="desktop" onClose={() => {}} onOpenQueue={() => {}} {...props} />)
 }
+
+// Kön visar bara det man själv lagt till (Jerry 2026-12-19), så köa en låt först.
+const queueOwn = (...ids: string[]) => act(() => { for (const id of ids) musicPlayer.dispatch({ type: 'enqueue', track: track(id) }) })
 
 describe('now playing v2', () => {
   it('TV queue: Cover/Split/Lyrics close the queue and switch the view (Jerry 2026-12-18: "gör inget här")', async () => {
@@ -50,12 +54,14 @@ describe('now playing v2', () => {
 
   it('TV queue inside Now Playing has no Done button (Jerry 2026-12-18: "ta bort done knappen")', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    queueOwn('9')
     expect(screen.queryByTestId('music-queue-done')).toBeNull()
     expect(screen.getByTestId('music-queue-clear')).toBeTruthy()
   })
 
   it('TV queue: down from Clear goes to the player, and up from the player goes back to Clear, not into the list (Jerry 2026-12-18)', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    queueOwn('9')
     const clear = screen.getByTestId('music-queue-clear')
     expect(clear.getAttribute('data-f-down')).toBe('[data-testid="music-np-toggle"]')
     // ◂ från Rensa går till låtarna (Jerry 2026-12-18).
@@ -68,10 +74,32 @@ describe('now playing v2', () => {
     act(() => { screen.getByTestId('music-np-mode-cover').focus() })
     act(() => { toggle.focus() })
     expect(toggle.getAttribute('data-f-up')).toBe('[data-testid="music-np-mode-cover"]')
-    // Kommer man från listan gäller vanlig geometri igen.
-    act(() => { screen.getByTestId('music-queue-current').focus() })
+    // Kommer man från listan: ▴ från knapparna når tidslinjen, och ▴ därifrån går till lägesmenyn uppe
+    // till höger, inte till närmaste låt (Jerry 2026-12-19).
+    act(() => { screen.getByTestId('music-queue-row-0').focus() })
     act(() => { toggle.focus() })
     expect(toggle.hasAttribute('data-f-up')).toBe(false)
+    expect(screen.getByTestId('music-np-timeline').getAttribute('data-f-up')).toBe('[data-testid="music-np-mode-cover"]')
+  })
+
+  it('TV: a view picked from the queue has a back arrow before Cover and no close arrow; the arrow opens the queue again (Jerry 2026-12-19)', async () => {
+    const onOpenQueue = vi.fn()
+    const { rerender } = await open({ platform: 'tv', queueOpen: true, onOpenQueue, onCloseQueue: () => {}, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> }, ['9'])
+    expect(screen.queryByTestId('music-np-back-to-queue')).toBeNull()
+    fireEvent.click(screen.getByTestId('music-np-mode-split'))
+    rerender(<NowPlaying platform="tv" onClose={() => {}} onOpenQueue={onOpenQueue} onCloseQueue={() => {}} queueOpen={false} />)
+    const back = screen.getByTestId('music-np-back-to-queue')
+    expect(screen.queryByTestId('music-np-close')).toBeNull()
+    expect(back.compareDocumentPosition(screen.getByTestId('music-np-mode-cover')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(back.getAttribute('aria-label')).toBe('Back')
+    fireEvent.click(back)
+    expect(onOpenQueue).toHaveBeenCalled()
+  })
+
+  it('TV: Now Playing opened normally keeps its close arrow and has no back arrow', async () => {
+    await open({ platform: 'tv' })
+    expect(screen.getByTestId('music-np-close')).toBeTruthy()
+    expect(screen.queryByTestId('music-np-back-to-queue')).toBeNull()
   })
 
   it('TV queue: left/right along the player row stays in the row, never into the list behind it (Jerry 2026-12-18: "höger från transition hoppar upp")', async () => {
@@ -96,6 +124,7 @@ describe('now playing v2', () => {
 
   it('TV queue: no close arrow or Playing from; Queue, Clear and Cover/Split share the top row; the cover sits at the top (Jerry 2026-12-18)', async () => {
     await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    queueOwn('9')
     expect(screen.queryByTestId('music-np-close')).toBeNull()
     expect(screen.queryByText('PLAYING FROM')).toBeNull()
     const head = screen.getByTestId('music-np-mode-cover').closest('[data-np-head]') as HTMLElement
@@ -115,7 +144,7 @@ describe('now playing v2', () => {
   })
 
   it('TV: opening the queue puts focus on the first song (Jerry 2026-12-18)', async () => {
-    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> })
+    await open({ platform: 'tv', queueOpen: true, children: <QueuePanel platform="tv" docked onClose={() => {}} pushLayer={() => () => {}} /> }, ['9'])
     await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
     expect((document.activeElement as HTMLElement).getAttribute("data-testid")).toBe("music-queue-row-0")
   })
@@ -188,15 +217,17 @@ describe('now playing v2', () => {
 })
 
 describe('queue v2', () => {
-  it('says where the songs come from, and Clear empties what is waiting', async () => {
+  it('lists only songs added by hand; Clear empties them and the album keeps playing (Jerry 2026-12-19)', async () => {
     const { QueuePanel } = await import('../queue-panel')
     musicPlayer.play([track('1'), track('2'), track('3')], 0, 'Kvällsljus')
     await flush()
     render(<QueuePanel platform="desktop" onClose={() => {}} pushLayer={() => () => {}} />)
-    expect(screen.getByTestId('music-queue-from').textContent).toBe('From Kvällsljus')
+    expect(screen.getByTestId('music-queue-empty')).toBeTruthy()
+    queueOwn('9')
+    expect(screen.getByTestId('music-queue-row-0').textContent).toContain(track('9').title)
     fireEvent.click(screen.getByTestId('music-queue-clear'))
     await flush()
-    expect(getPlayerSnapshot().queue.upNext).toEqual([])
+    expect(getPlayerSnapshot().queue.upNext.map((t) => t.id)).toEqual(['2', '3'])
     expect(getPlayerSnapshot().queue.current?.id).toBe('1')
   })
 })
@@ -243,10 +274,10 @@ describe('now playing with the queue docked (desktop)', () => {
     expect(screen.getByTestId('music-np-sleep').textContent).toContain('30 min')
   })
 
-  it('the queue marks the song that plays and shows artist — album on each row', async () => {
+  it('the queue shows artist — album on each row', async () => {
     const { QueuePanel } = await import('../queue-panel')
     await open({ queueOpen: true, children: <QueuePanel platform="desktop" docked onClose={() => {}} pushLayer={() => () => {}} /> })
-    expect(screen.getByTestId('music-queue-current').getAttribute('data-playing')).toBe('1')
+    queueOwn('2')
     const t2 = track('2')
     expect(screen.getByTestId('music-queue-row-0').textContent).toContain([t2.artist, t2.album].filter(Boolean).join(' — '))
   })

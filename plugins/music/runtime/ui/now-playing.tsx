@@ -167,19 +167,28 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       const id = el.getAttribute('data-testid')
       const inList = !!el.closest('[data-testid="music-queue"]') && !el.closest('[data-testid="music-queue-clear"], [data-testid="music-queue-done"]')
       for (const c of controls()) { if (inList || !id) c.removeAttribute('data-f-up'); else c.setAttribute('data-f-up', `[data-testid="${id}"]`) }
+      // Från listan: ▴ från tidslinjen går till det valda läget uppe till höger, inte till närmaste låt
+      // (Jerry 2026-12-19: "ska hoppa till menyn uppe i högra hörnet").
+      if (inList) {
+        const on = root.querySelector('[data-testid^="music-np-mode-"][aria-checked="true"]')?.getAttribute('data-testid') ?? 'music-np-mode-cover'
+        root.querySelector('[data-testid="music-np-timeline"]')?.setAttribute('data-f-up', `[data-testid="${on}"]`)
+      }
     }
     root.addEventListener('focusin', onFocusIn)
     return () => { root.removeEventListener('focusin', onFocusIn); for (const c of controls()) { c.removeAttribute('data-f-up'); c.removeAttribute('data-f-left'); c.removeAttribute('data-f-right') } }
   }, [tvQueueOpen])
   // Ett läge valt från kön: Bakåt på fjärren går tillbaka till kön (Jerry 2026-12-18: "måste kunna gå tillbaka till que").
   const backToQueue = useRef<(() => void) | null>(null)
-  useEffect(() => { if (queueOpen && backToQueue.current) { backToQueue.current(); backToQueue.current = null } }, [queueOpen])
+  // Vald från kön: tillbakapil före Cover i stället för stängpilen (Jerry 2026-12-19: "kan inte komma tillbaka till que").
+  const [fromQueue, setFromQueue] = useState(false)
+  useEffect(() => { if (queueOpen) setFromQueue(false); if (queueOpen && backToQueue.current) { backToQueue.current(); backToQueue.current = null } }, [queueOpen])
   useEffect(() => () => { backToQueue.current?.(); backToQueue.current = null }, [])
   const leaveQueueFor = (m: NpMode) => {
     setMode(m)
     onCloseQueue?.()
     backToQueue.current?.()
-    backToQueue.current = pushLayer(() => { backToQueue.current = null; onOpenQueue() })
+    setFromQueue(true)
+    backToQueue.current = pushLayer(() => { backToQueue.current = null; setFromQueue(false); onOpenQueue() })
   }
   // Lägesknapparnas bredd till köns rad, så Rensa hamnar bredvid dem i stället för under (--np-head-w).
   const headRef = useRef<HTMLDivElement | null>(null)
@@ -416,9 +425,12 @@ export function NowPlaying({ platform, onClose, onOpenQueue, children, queueOpen
       <div data-np-queue-split={tvQueue ? '1' : undefined} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', padding: tv ? '32px 56px 40px' : '28px 44px 32px', gap: tv ? 24 : 20, boxSizing: 'border-box' }}>
         {/* Kön på TV: ingen stängpil och inget Spelas från — lägesknapparna står uppe till höger på köns rad (Jerry 2026-12-18). */}
         <div ref={headRef} data-np-head="" style={tvQueue ? { position: 'absolute', top: 32, right: 56, zIndex: 3, display: 'flex' } : { display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 16 }}>
-          {tvQueue ? null : <div>{closeBtn}</div>}
+          {tvQueue ? null : <div>{fromQueue ? null : closeBtn}</div>}
           {tvQueue ? null : contextBlock}
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
+            {fromQueue && !tvQueue ? (
+              <RoundButton testId="music-np-back-to-queue" label={mt('back')} size={tv ? 56 : 48} onPress={() => { setFromQueue(false); onOpenQueue() }} style={{ background: TV.s10 }}><Icons.ChevronLeft /></RoundButton>
+            ) : null}
             <div role="radiogroup" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: `1px solid ${TV.line}` }}>
               {MODES.map((m) => (
                 <div key={m} {...station(() => { if (tvQueue) leaveQueueFor(m); else setMode(m) }, undefined, { 'data-testid': `music-np-mode-${m}`, 'data-f-down': tvQueue ? '[data-testid="music-np-toggle"]' : '[data-testid="music-flow"], [data-testid="music-np-lyricbox"], [data-testid="music-np-timeline"]', 'aria-checked': mode === m ? 'true' : 'false', role: 'radio' })}
