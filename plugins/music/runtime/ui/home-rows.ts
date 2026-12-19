@@ -105,6 +105,12 @@ export function withLibraryCovers(albums: Album[], library: Album[]): Album[] {
   })
 }
 
+/** Går källan inte att använda? Nere, eller borttagen ur appen (spelräknaren minns den ändå). */
+export function sourceUnusable(sources: Array<{ id: string }>, isDown: (sourceId: string) => boolean): (sourceId: string) => boolean {
+  const known = new Set(sources.map((s) => s.id))
+  return (sourceId) => !known.has(sourceId) || isDown(sourceId)
+}
+
 /**
  * SAMMA ALBUM PÅ EN SERVER SOM SVARAR (Jerry 2026-12-19: två servrar med samma
  * skivor, jobbet onåbart hemifrån — omslagen stod tomma och albumet sa "Can't

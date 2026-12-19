@@ -13,7 +13,7 @@ import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { TrackList } from './track-list'
 import { RowCardFx, centerExpandedCard, setHeldCard, useCardFxHere, useHeldCard } from './card-fx'
 import { showMusicToast } from './toast'
-import { decadeRows, genreRows, mostPlayedAlbums, preferReachable, randomAlbums, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
+import { decadeRows, genreRows, mostPlayedAlbums, preferReachable, randomAlbums, sourceUnusable, useHomeLayout, visibleRows, withLibraryCovers, ROW_MIN, type HomeRowId } from './home-rows'
 import { isSourceDown, onSourceHealth, sourceHealthVersion } from '../sources/deadline'
 import { usePlayStats } from '../library/play-stats'
 import { setMusicSection } from './music-nav'
@@ -199,7 +199,7 @@ export function MusicHome({ platform, openAlbum, openPlaylist, openSources, open
           // Raderna ritas i användarens ordning (home-rows.ts); en rad utan innehåll hoppas över.
           const libraryAlbums = (() => { const seen = new Set<string>(); return [...albumsFromPool(poolTracks), ...(data?.albums ?? [])].filter((a) => { const k = `${a.sourceId}:${a.id}`; if (seen.has(k)) return false; seen.add(k); return true }) })()
           // Ett album vars server är nere visas från en server som svarar, om den har samma skiva.
-          const albumRow = (testId: string, title: string, listed: Album[]) => { const albums = preferReachable(listed, libraryAlbums, isSourceDown); return (albums.length >= ROW_MIN ? (
+          const albumRow = (testId: string, title: string, listed: Album[]) => { const albums = preferReachable(listed, libraryAlbums, sourceUnusable(sources, isSourceDown)); return (albums.length >= ROW_MIN ? (
             <div data-testid={testId}>
               <Section title={title} phone={phone} tv={platform === 'tv'}>
                 <ScrollRow phone={phone}>

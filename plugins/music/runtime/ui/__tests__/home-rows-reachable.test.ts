@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { preferReachable } from '../home-rows'
+import { preferReachable, sourceUnusable } from '../home-rows'
 import type { Album } from '../../model'
 
 const al = (over: Partial<Album>): Album => ({ id: 'x', sourceId: 's', title: 'T', artist: 'A', ...over })
@@ -31,5 +31,20 @@ describe('preferReachable (Jerry 2026-12-19: two servers, one not reachable — 
   it('changes nothing while every server answers', () => {
     const row = [library[1]!, library[0]!]
     expect(preferReachable(row, library, () => false)).toBe(row)
+  })
+})
+
+describe('sourceUnusable (Jerry 2026-12-19, phone: the work server was removed and "Live Seeds" lost its cover in Most played but kept it in other rows)', () => {
+  it('a server that has been removed counts like one that is down', () => {
+    const unusable = sourceUnusable([{ id: 'home' }], (id) => id === 'slow')
+    expect(unusable('home')).toBe(false)
+    expect(unusable('removed-work')).toBe(true)
+    expect(unusable('slow')).toBe(true)
+  })
+
+  it('so a played album that points at the removed server takes the copy with the same title and artist', () => {
+    const library = [al({ id: 'x', sourceId: 'home', title: 'Live Seeds', artist: 'Nick Cave & The Bad Seeds', coverId: 'c-home' })]
+    const played = al({ id: 'x', sourceId: 'removed-work', title: 'Live Seeds', artist: 'Nick Cave & The Bad Seeds', coverId: 'c-work' })
+    expect(preferReachable([played], library, sourceUnusable([{ id: 'home' }], () => false))).toEqual(library)
   })
 })
