@@ -6,8 +6,14 @@ import { QueuedMark, TrackRowTools, useTrackMenu } from './track-actions'
 import { PHONE_ROW_GAP, PHONE_ROW_GLASS } from './phone-row'
 
 /** Spårrader: omslag, titel, artist — album, längd. Ett klick spelar listan från raden. */
-export function TrackList({ tracks, platform, label, testPrefix = 'music-song', pushLayer }: { tracks: Track[]; platform: Platform; label: string; testPrefix?: string; pushLayer?: (close: () => void) => () => void }) {
+export function TrackList({ tracks, platform, label, testPrefix = 'music-song', pushLayer, durationBelow = false }: {
+  tracks: Track[]; platform: Platform; label: string; testPrefix?: string; pushLayer?: (close: () => void) => () => void
+  /** Telefonen: längden som en tredje rad under "artist — album" i stället för en egen kolumn,
+   *  så titeln och albumet får radens bredd (Jerry 2026-12-19, artistsidan). */
+  durationBelow?: boolean
+}) {
   const tv = platform === 'tv'
+  const below = durationBelow && platform === 'phone'
   const menu = useTrackMenu(platform, pushLayer)
   return (
     // TV: större rader, varje låt ett eget block med luft emellan (Jerry 2026-12-18, förhandsvisat på Mi Box).
@@ -19,8 +25,9 @@ export function TrackList({ tracks, platform, label, testPrefix = 'music-song', 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: tvSize(platform, 15, 14, 30), fontWeight: 600, overflowWrap: 'anywhere' }}>{t.title}</div>
             <div style={{ fontSize: tvSize(platform, 13, 12, 24), color: TV.dim, overflowWrap: 'anywhere' }}>{[t.artist, t.album].filter(Boolean).join(' — ')}</div>
+            {below ? <div data-testid={`${testPrefix}-${t.id}-length`} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, fontSize: 12, color: TV.dim, fontVariantNumeric: 'tabular-nums' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</div> : null}
           </div>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</span>
+          {below ? null : <span data-testid={`${testPrefix}-${t.id}-length`} style={{ display: 'inline-flex', alignItems: 'center', gap: tvSize(platform, 6, 6, 10), fontSize: tvSize(platform, 13, 13, 24), color: TV.dim, fontVariantNumeric: 'tabular-nums' }}><QueuedMark t={t} platform={platform} />{formatDuration(t.durationSec)}</span>}
           <TrackRowTools t={t} platform={platform} testId={`${testPrefix}-${t.id}`} menu={menu} />
         </div>
       ))}

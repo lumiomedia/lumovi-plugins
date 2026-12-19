@@ -53,6 +53,25 @@ describe('song rows on the phone are glass plates', () => {
     expect(row.parentElement!.style.gap).toBe('8px')
   })
 
+  it('the artist page\'s songs put the length under the album line, so title and album get the row\'s width (Jerry 2026-12-19: "tiden ska vara under albumet här")', () => {
+    render(<TrackList tracks={[track('1')]} platform="phone" label="Artist" testPrefix="music-artist-song" durationBelow />)
+    const row = screen.getByTestId('music-artist-song-1')
+    const length = screen.getByTestId('music-artist-song-1-length')
+    // Längden är textblockets tredje rad, inte en egen kolumn mellan texten och ikonerna.
+    expect(length.parentElement).toBe(row.children[1])
+    expect(row.children[1]!.lastElementChild).toBe(length)
+    expect(length.textContent).toContain('3:18')
+    expect([...row.children].filter((c) => c.tagName === 'SPAN')).toHaveLength(0)
+  })
+
+  it('without the flag the length keeps its own column (Songs), and never moves on desktop or TV', () => {
+    render(<><TrackList tracks={[track('1')]} platform="phone" label="Songs" /><TrackList tracks={[track('2')]} platform="desktop" label="Songs" testPrefix="d" durationBelow /></>)
+    for (const id of ['music-song-1', 'd-2']) {
+      const row = screen.getByTestId(id)
+      expect(screen.getByTestId(`${id}-length`).parentElement).toBe(row)
+    }
+  })
+
   it('desktop and TV rows are left as they were', () => {
     render(<TrackList tracks={[track('1')]} platform="desktop" label="Songs" />)
     expect(screen.getByTestId('music-song-1').style.background).toBe('rgba(255, 255, 255, 0.03)')
