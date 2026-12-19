@@ -379,4 +379,23 @@ describe('the now-playing sign in the clock corner', () => {
       expect(sign.style.top).toBe('20px')
     } finally { delete (window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ }
   })
+
+  it('a slot measured while the page is scrolled never pushes the sign further than the title bar, and scrolling back restores it', async () => {
+    ;(window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ = true
+    const rect = (top: number) => ({ top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40, x: 0, y: top, toJSON() {} }) as DOMRect
+    try {
+      // Sidan är nedrullad 500 px när skylten kommer till: platsen ligger ovanför fönstret.
+      slot.getBoundingClientRect = () => rect(-500)
+      await start()
+      const sign = screen.getByTestId('music-corner-sign')
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+      // Knuffen var 530 px och låg kvar när sidan rullades upp (Jerry 2026-12-19: skylten mitt i bilden).
+      expect(sign.style.top).toBe('30px')
+      // Tillbaka i toppen: platsen står 10 px ner, och en rullning räcker för ny mätning.
+      slot.getBoundingClientRect = () => rect(10)
+      document.dispatchEvent(new Event('scroll'))
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)) })
+      expect(sign.style.top).toBe('20px')
+    } finally { delete (window as { __LUMIO_DESKTOP_HOST__?: boolean }).__LUMIO_DESKTOP_HOST__ }
+  })
 })

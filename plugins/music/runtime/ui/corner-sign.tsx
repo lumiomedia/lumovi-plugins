@@ -167,12 +167,22 @@ export function CornerSign({ slot }: { slot: HTMLElement }) {
     const read = () => {
       const r = slot.getBoundingClientRect()
       if (r.width === 0 && r.height === 0) return
-      const next = Math.max(0, Math.ceil(TITLE_BAR_PX - r.top))
+      /*
+        Aldrig mer än titelradens höjd, och mätt på nytt när sidan rullar. På
+        skrivbordet följer platsen med sidan: mättes den medan sidan var
+        nedrullad låg den flera hundra px ovanför fönstret, knuffen blev lika
+        stor och låg kvar, så skylten (och toppmenyn som linjerar mot den) stod
+        mitt i bilden när man rullade upp (Jerry 2026-12-19).
+      */
+      const next = Math.min(TITLE_BAR_PX, Math.max(0, Math.ceil(TITLE_BAR_PX - r.top)))
       setPush((now) => (now === next ? now : next))
     }
     read()
+    let frame = 0
+    const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; read() }) }
     window.addEventListener('resize', read)
-    return () => window.removeEventListener('resize', read)
+    document.addEventListener('scroll', later, { capture: true, passive: true })
+    return () => { window.removeEventListener('resize', read); document.removeEventListener('scroll', later, { capture: true }); if (frame) cancelAnimationFrame(frame) }
   }, [slot])
   const textRef = useRef<HTMLDivElement | null>(null)
   const toggleRef = useRef<HTMLDivElement | null>(null)
