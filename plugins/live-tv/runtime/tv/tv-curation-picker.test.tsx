@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
+import { __resetForTests, writePluginJson, TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR } from '@/lib/plugin-sdk'
 import { TvCurationPicker } from './tv-curation-picker'
 import { LIVE_TV_PLUGIN_ID, getLiveTvLists, type LiveTvList } from '../live-tv-data'
 
@@ -55,6 +55,64 @@ describe('TvCurationPicker', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(getLiveTvLists()[0].curationSeen).toBe(true)
     expect(getLiveTvLists()[0].curation).toBeUndefined()
+  })
+
+  describe('telefonen (2026-12-20): tätt sidhuvud i stället för en knapp per rad', () => {
+    const narrow = () => {
+      const box = document.createElement('div')
+      box.setAttribute(TV_SCENE_BOX_ATTR, '1')
+      box.setAttribute(TV_SCENE_NARROW_ATTR, '1')
+      document.body.appendChild(box)
+      return () => box.remove()
+    }
+    it('Spara står uppe till höger på bakåtpilens rad, ingen rubrik, och åtgärderna är piller i EN rad', async () => {
+      const off = narrow()
+      try {
+        render(<TvCurationPicker nav={nav} list={list} mode="settings" keyboard={keyboard} onClose={() => {}} />)
+        await screen.findByTestId('curation-row-News')
+        const panel = screen.getByTestId('curation-picker')
+        const back = screen.getByTestId('curation-picker-back')
+        const save = screen.getByTestId('curation-save')
+        expect(back.parentElement!.contains(save)).toBe(true)
+        expect(panel.getAttribute('aria-label')).toBe('Categories · Lista')
+        // Listans namn står kvar, men som en dämpad rad — inte som stor rubrik.
+        expect(screen.getByTestId('curation-summary')).toHaveTextContent('Lista')
+        // Avbryt finns inte som egen knapp: bakåtpilen är vägen ut utan att spara.
+        expect(screen.queryByTestId('curation-skip')).toBeNull()
+        const actions = screen.getByTestId('curation-actions')
+        for (const id of ['curation-show-all', 'curation-hide-all', 'curation-invert', 'curation-merge-mode']) {
+          expect(actions.contains(screen.getByTestId(id))).toBe(true)
+        }
+        // Raderna i listan börjar direkt med kategorierna.
+        const scroll = panel.querySelector('[data-scroll]') as HTMLElement
+        expect(scroll.contains(save)).toBe(false)
+        expect(scroll.contains(actions)).toBe(false)
+        expect(scroll.firstElementChild!.getAttribute('data-testid')).toMatch(/^curation-row-/)
+      } finally { off() }
+    })
+    it('pillerna gör samma sak som raderna gjorde: dölj alla, invertera, spara', async () => {
+      const off = narrow()
+      try {
+        const onClose = vi.fn()
+        render(<TvCurationPicker nav={nav} list={list} mode="settings" keyboard={keyboard} onClose={onClose} />)
+        await screen.findByTestId('curation-row-News')
+        fireEvent.click(screen.getByTestId('curation-hide-all'))
+        fireEvent.click(screen.getByTestId('curation-row-Sport'))
+        fireEvent.click(screen.getByTestId('curation-save'))
+        await waitFor(() => expect(onClose).toHaveBeenCalled())
+        expect(getLiveTvLists()[0].curation).toEqual({ hidden: ['News'], merges: [] })
+      } finally { off() }
+    })
+    it('efter en import finns Hoppa över kvar som piller', async () => {
+      const off = narrow()
+      try {
+        const onClose = vi.fn()
+        render(<TvCurationPicker nav={nav} list={list} mode="after-import" keyboard={keyboard} onClose={onClose} />)
+        fireEvent.click(await screen.findByTestId('curation-skip'))
+        await waitFor(() => expect(onClose).toHaveBeenCalled())
+        expect(getLiveTvLists()[0].curationSeen).toBe(true)
+      } finally { off() }
+    })
   })
 
   describe('landsfiltret (2026-12-13)', () => {
