@@ -386,8 +386,8 @@ export function TvLibrary({ model, nav }: TvViewProps) {
             {tt('librarySub', { playlist: playlistName, count: cats.total })}
           </div>
           {/* Sök direkt här — footerns sök når bara kanaler och tablån (Jerry 2026-09-29).
-              I dropdown-läget bär fältet även kategorivalet, till höger om textrutan. */}
-          <div data-testid="library-search-field" style={{ display: 'flex', alignItems: 'center', gap: dp(6), minHeight: 44, marginTop: dp(12), marginBottom: categoryDropdown ? dp(14) : 0, borderRadius: 14, background: MT.s10, paddingRight: categoryDropdown && pickerSource ? dp(5) : 0, boxSizing: 'border-box' }}>
+              Fältet bär även kategorivalet, till höger om textrutan — permanent, i båda lägena (Jerry 2026-12-20). */}
+          <div data-testid="library-search-field" style={{ display: 'flex', alignItems: 'center', gap: dp(6), minHeight: 44, marginTop: dp(12), marginBottom: categoryDropdown ? dp(14) : 0, borderRadius: 14, background: MT.s10, paddingRight: pickerSource ? dp(5) : 0, boxSizing: 'border-box' }}>
             <input
               data-testid="library-search-input"
               type="text"
@@ -404,7 +404,7 @@ export function TvLibrary({ model, nav }: TvViewProps) {
                 outline: 'none', fontFamily: MT.font, boxSizing: 'border-box',
               }}
             />
-            {categoryDropdown ? choiceStation(true) : null}
+            {choiceStation(true)}
           </div>
         </div>
         {pendingBox}
@@ -446,7 +446,6 @@ export function TvLibrary({ model, nav }: TvViewProps) {
               </div>
             )
           })}
-          {choiceStation(true)}
         </div>
         )}
         <div

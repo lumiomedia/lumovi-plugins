@@ -319,6 +319,31 @@ describe('Sök med film & serier', () => {
 })
 
 describe('Biblioteket på smal yta', () => {
+  it('kategoripanelen på telefon: ingen rubrik, Film/Serier står uppe till höger på bakåtpilens rad', async () => {
+    const box = document.createElement('div')
+    box.setAttribute(TV_SCENE_BOX_ATTR, '1')
+    box.setAttribute(TV_SCENE_NARROW_ATTR, '1')
+    document.body.appendChild(box)
+    try {
+      seedLiveTvIndex({ vod: { [SOURCE]: LIBRARY } })
+      render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'library' }} onNavigate={vi.fn()} onOpenDetails={() => {}} />)
+      await waitFor(() => expect(screen.getAllByTestId('library-card').length).toBeGreaterThan(0))
+      fireEvent.click(screen.getByTestId('library-choose-categories'))
+      const panel = await screen.findByTestId('vod-categories-picker')
+      expect(panel.textContent).not.toContain('Movie and series categories')
+      expect(panel.getAttribute('aria-label')).toBe('Movie and series categories')
+      const back = screen.getByTestId('vod-categories-picker-back')
+      const kinds = screen.getByTestId('vod-picker-kinds')
+      // Samma rad som bakåtpilen, efter den och skjuten till höger.
+      expect(back.parentElement!.contains(kinds)).toBe(true)
+      expect(back.compareDocumentPosition(kinds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect((kinds.parentElement as HTMLElement).style.marginLeft).toBe('auto')
+      expect(kinds.textContent).toContain('Movies')
+      expect(kinds.textContent).toContain('Series')
+    } finally {
+      box.remove()
+    }
+  })
   it('med inställningen dropdown: kategorierna väljs i en glasmeny i stället för i chipsraden', async () => {
     const box = document.createElement('div')
     box.setAttribute(TV_SCENE_BOX_ATTR, '1')
@@ -379,6 +404,14 @@ describe('Biblioteket på smal yta', () => {
       expect(grid.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
       // Sektionsrubrikerna faller bort på telefonen — höjden är dyrast där.
       expect(screen.queryByText('FILM')).toBeNull()
+      // Med inställningen rullande rad: chipsen finns, och kategorivalet ligger
+      // ÄNDÅ inne i sökfältet — den placeringen är permanent, inte ett läge.
+      act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
+      expect(screen.getAllByTestId('library-category').length).toBeGreaterThan(0)
+      expect(screen.queryByTestId('library-categories-dropdown')).toBeNull()
+      const choose = screen.getByTestId('library-choose-categories')
+      expect(screen.getByTestId('library-search-field').contains(choose)).toBe(true)
+      expect(screen.getAllByTestId('library-category')[0]!.parentElement!.contains(choose)).toBe(false)
     } finally {
       box.remove()
     }

@@ -12,9 +12,7 @@ describe('Guiden · Nu på telefon', () => {
   it('dropdown-läget: kategoriknappen står i sidhuvudet till höger om titeln, ovanför Nu/Tablå/Listor, och chipraden är borta', async () => {
     try {
       // Monteringen nollställer lagringen, så inställningen sätts efteråt (vyn lyssnar på den).
-      mountPhone({ view: 'guide' })
-      await screen.findByTestId('guide-phone')
-      act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) })
+      mountPhone({ view: 'guide' }, { groupFilter: 'default' })
       const button = await screen.findByTestId('guide-groups-dropdown')
       // Samma rad som titeln ("Guide" står även i flikraden): knappen ligger i sidhuvudets högerdel, efter titeln.
       const title = screen.getAllByText('Guide').find((el) => el.parentElement!.contains(button))
@@ -25,9 +23,7 @@ describe('Guiden · Nu på telefon', () => {
       expect(button.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.queryByTestId('guide-groups')).toBeNull()
       expect(screen.getAllByTestId('guide-row').length).toBeGreaterThan(0)
-    } finally {
-      act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
-    }
+    } finally { /* monteringen nollställer */ }
   })
   it('segment Now/Timeline/Lists, chips, kanalrader; ingen förhandsvisning', async () => {
     mountPhone({ view: 'guide' })

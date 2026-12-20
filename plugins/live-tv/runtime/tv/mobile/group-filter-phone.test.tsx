@@ -4,7 +4,7 @@ import { PhoneGroupFilter } from './group-filter-phone'
 import { setTvSettings } from '../tv-settings-store'
 import { MORE_GROUPS } from '../group-chips'
 
-afterEach(() => { cleanup(); act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) }) })
+afterEach(() => { cleanup(); act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) }) })
 
 const items = [
   { key: null, label: 'All', id: 'all' },
@@ -15,15 +15,15 @@ const items = [
 const layer = () => vi.fn((_close: () => void) => () => {})
 
 describe('PhoneGroupFilter', () => {
-  it('ritar den rullande chipraden som standard', () => {
+  it('med inställningen rullande rad: chipraden, ingen dropdown', () => {
+    act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
     render(<PhoneGroupFilter items={items} value="Sport" onChange={vi.fn()} testId="guide-groups" pushLayer={layer()} />)
     expect(screen.getByTestId('guide-groups')).toHaveAttribute('data-row')
     expect(screen.getByTestId('chip-Sport').getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByTestId('guide-groups-dropdown')).toBeNull()
   })
 
-  it('med inställningen dropdown: en knapp med den valda kategorin, och ingen chiprad', () => {
-    act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) })
+  it('dropdown är standard: en knapp med den valda kategorin, och ingen chiprad', () => {
     render(<PhoneGroupFilter items={items} value="Sport" onChange={vi.fn()} testId="guide-groups" pushLayer={layer()} />)
     const button = screen.getByTestId('guide-groups-dropdown')
     expect(button).toHaveTextContent('Sport')

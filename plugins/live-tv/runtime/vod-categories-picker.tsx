@@ -13,6 +13,7 @@ import { applyVodCategoryChoice } from './vod-category-apply'
 import type { TvNav } from './tv/tv-shell'
 import { Check, PickerPanel } from './tv/picker-panel'
 import { Chip, TV, dp, station } from './tv/tv-ui'
+import { useNarrowSurface } from './hooks/useNarrowSurface'
 
 /**
  * VÄLJAREN för film- och seriekategorier — samma utkast på tre ytor:
@@ -241,6 +242,7 @@ export function TvVodCategoryPicker({ nav, source, onClose }: { nav: TvNav; sour
   const keyboard = useTextPrompt({ pushLayer: nav.pushLayer })
   const [kind, setKind] = useState<VodKind>('movie')
   const [error, setError] = useState<string | null>(null)
+  const phone = useNarrowSurface()
   const merges = draft.mergesOf(kind)
   const rows = draft.plainOf(kind)
   const any = draft.byKind[kind].length > 0
@@ -252,6 +254,17 @@ export function TvVodCategoryPicker({ nav, source, onClose }: { nav: TvNav; sour
       setError(code ? mergeErrorText(tt, code) : null)
     })
   }
+  // Telefonen: ingen rubrik — Film/Serier står uppe till höger på bakåtpilens
+  // rad, som kategoriknappen i guiden och Biblioteket (Jerry 2026-12-20).
+  const kindChips = (
+    <div data-row="" data-testid="vod-picker-kinds" style={{ display: 'flex', gap: dp(8) }}>
+      {(['movie', 'series'] as const).map((k) => (
+        <Chip key={k} active={kind === k} {...station(() => { setKind(k); draft.stopMarking(); setError(null) })} style={{ height: dp(40), minHeight: dp(40), fontSize: dp(16), padding: `0 ${dp(18)}px` }}>
+          {k === 'movie' ? tt('vodCategoriesMovies') : tt('vodCategoriesSeries')} ({draft.byKind[k].length})
+        </Chip>
+      ))}
+    </div>
+  )
   return (
     <>
     <PickerPanel
@@ -260,15 +273,8 @@ export function TvVodCategoryPicker({ nav, source, onClose }: { nav: TvNav; sour
       testId="vod-categories-picker"
       backButton={tt('back')}
       onClose={onClose}
-      chips={(
-        <div data-row="" style={{ display: 'flex', gap: dp(8) }}>
-          {(['movie', 'series'] as const).map((k) => (
-            <Chip key={k} active={kind === k} {...station(() => { setKind(k); draft.stopMarking(); setError(null) })} style={{ height: dp(40), minHeight: dp(40), fontSize: dp(16), padding: `0 ${dp(18)}px` }}>
-              {k === 'movie' ? tt('vodCategoriesMovies') : tt('vodCategoriesSeries')} ({draft.byKind[k].length})
-            </Chip>
-          ))}
-        </div>
-      )}
+      chips={phone ? null : kindChips}
+      headerRight={phone ? kindChips : undefined}
       rows={(close) => (
         <>
           <div data-testid="vod-picker-save" {...station(() => { if (draft.categories !== null) void draft.save(); close() }, undefined, { 'data-init': '' })} style={{ ...rowStyle, color: TV.acc }}>{tt('vodCategoriesSave')}</div>

@@ -62,7 +62,7 @@ export function nextListRefreshHours(current: ListRefreshHours): ListRefreshHour
 export type TimelineZoom = '2h' | '6h' | 'day'
 const TIMELINE_ZOOMS: TimelineZoom[] = ['2h', '6h', 'day']
 
-/** Telefonens kategorival: rullande chiprad (standard) eller dropdown. */
+/** Telefonens kategorival: dropdown (standard, Jerry 2026-12-20) eller rullande chiprad. */
 export type PhoneGroupFilterMode = 'chips' | 'dropdown'
 
 export interface TvSettings {
@@ -211,7 +211,7 @@ const DEFAULTS: TvSettings = {
   listRefreshHours: 24,
   listRefreshOnSwitch: false,
   wrapLists: false,
-  phoneGroupFilter: 'chips',
+  phoneGroupFilter: 'dropdown',
   sportAutoSwitch: false,
   groupCustomOrder: [],
   favouritesOnly: false,
@@ -279,7 +279,7 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
-    phoneGroupFilter: r.phoneGroupFilter === 'dropdown' ? 'dropdown' : 'chips',
+    phoneGroupFilter: r.phoneGroupFilter === 'chips' ? 'chips' : 'dropdown',
     sportAutoSwitch: r.sportAutoSwitch === true,
     groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
     favouritesOnly: r.favouritesOnly === true,
@@ -338,7 +338,7 @@ export function nextRailLabelMode(current: RailLabelMode): RailLabelMode {
 }
 
 export function nextPhoneGroupFilter(current: PhoneGroupFilterMode): PhoneGroupFilterMode {
-  return current === 'chips' ? 'dropdown' : 'chips'
+  return current === 'dropdown' ? 'chips' : 'dropdown'
 }
 
 export function getTvSettings(): TvSettings {

@@ -32,7 +32,7 @@ describe('tv-settings-store', () => {
       alwaysExternal: false,
       listRefreshOnSwitch: false, wrapLists: false, sportAutoSwitch: false, groupCustomOrder: [], favouritesOnly: false, skipDescriptions: false, idOnlyMatch: false, infoNeighbours: true, compactPreview: false, playerMenuHidden: [], streamQuality: 'auto', tunneling: false,
       channelSort: 'playlist',
-      phoneGroupFilter: 'chips',
+      phoneGroupFilter: 'dropdown',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,
@@ -197,10 +197,10 @@ describe('tv-settings-store', () => {
     expect(nextRecordEndLate(15)).toBe(0)
   })
 
-  it('telefonens kategorival: rullande rad som standard, dropdown sparas, okänt värde faller tillbaka', () => {
-    expect(getTvSettings().phoneGroupFilter).toBe('chips')
-    expect(setTvSettings({ phoneGroupFilter: 'dropdown' }).phoneGroupFilter).toBe('dropdown')
+  it('telefonens kategorival: dropdown som standard, rullande rad sparas, okänt värde faller tillbaka på dropdown', () => {
     expect(getTvSettings().phoneGroupFilter).toBe('dropdown')
-    expect(setTvSettings({ phoneGroupFilter: 'sidebar' as never }).phoneGroupFilter).toBe('chips')
+    expect(setTvSettings({ phoneGroupFilter: 'chips' }).phoneGroupFilter).toBe('chips')
+    expect(getTvSettings().phoneGroupFilter).toBe('chips')
+    expect(setTvSettings({ phoneGroupFilter: 'sidebar' as never }).phoneGroupFilter).toBe('dropdown')
   })
 })

@@ -24,6 +24,7 @@ export function PickerPanel({
   backButton,
   doneButton = false,
   doneLabel,
+  headerRight,
 }: {
   /** Bara lagret behövs — sportens inställningar har ingen hel `TvNav`. */
   nav: { pushLayer: (close: () => void) => () => void }
@@ -58,6 +59,12 @@ export function PickerPanel({
   backButton?: string
   /** Synlig Klar-knapp nederst — för flervalspaneler som inte stänger på OK. */
   doneButton?: boolean
+  /**
+   * Telefonens täta sidhuvud: i stället för rubriken står det här till höger
+   * på bakåtpilens rad (t.ex. Film/Serier-knapparna), och rubriken blir bara
+   * panelens namn för skärmläsare. Kräver `backButton`.
+   */
+  headerRight?: ReactNode
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -87,6 +94,7 @@ export function PickerPanel({
     <div
       ref={rootRef}
       data-testid={testId}
+      aria-label={headerRight && backButton ? title : undefined}
       data-panel-root=""
       data-live-tv-layer=""
       style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: `min(${dp(640)}px, 100%)`, zIndex: 60, background: TV.panel, borderLeft: `1px solid ${TV.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: 'flex', flexDirection: 'column', gap: dp(18), boxSizing: 'border-box', ...surface }}
@@ -101,7 +109,7 @@ export function PickerPanel({
           >
             <svg width={dp(22)} height={dp(22)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" /></svg>
           </div>
-          <div style={{ fontSize: dp(28), fontWeight: 600, minWidth: 0 }}>{title}</div>
+          {headerRight ? <div style={{ marginLeft: 'auto', minWidth: 0 }}>{headerRight}</div> : <div style={{ fontSize: dp(28), fontWeight: 600, minWidth: 0 }}>{title}</div>}
         </div>
       ) : (
         <div style={{ fontSize: dp(28), fontWeight: 600 }}>{title}</div>

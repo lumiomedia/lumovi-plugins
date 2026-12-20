@@ -4,7 +4,7 @@ import { TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR, TV_SCENE_PHONE_ATTR, __resetFo
 import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../../live-tv-data'
 import type { EpgCacheEntry } from '../../epg/types'
-import { GUIDE_MODE_KEY, type GuideMode } from '../tv-settings-store'
+import { GUIDE_MODE_KEY, setTvSettings, type GuideMode } from '../tv-settings-store'
 import { LiveTvTvShell } from '../tv-shell'
 
 /**
@@ -45,6 +45,12 @@ export interface MountPhoneOptions {
   guideMode?: GuideMode
   /** `false` monterar samma sida utan telefonattribut (skrivbordsjämförelse). */
   phone?: boolean
+  /**
+   * Telefonens kategorival. Standard här är den RULLANDE CHIPRADEN, eftersom
+   * de flesta telefontester läser av chipsen; appens egen standard är
+   * dropdown (`'default'` lämnar lagringen orörd och provar just den).
+   */
+  groupFilter?: 'chips' | 'dropdown' | 'default'
 }
 
 /** Monterar skalet i en låda märkt som värdens `applyTvSceneBox` gör på en telefon. */
@@ -54,6 +60,7 @@ export function mountPhone(params: Record<string, string> = {}, opts: MountPhone
   writePluginJson(LIVE_TV_PLUGIN_ID, 'lists', opts.lists ?? [phoneList])
   writePluginJson(LIVE_TV_PLUGIN_ID, 'pins', opts.pins ?? phonePins)
   if (opts.guideMode) writePluginJson(LIVE_TV_PLUGIN_ID, GUIDE_MODE_KEY, opts.guideMode)
+  if (opts.groupFilter !== 'default') setTvSettings({ phoneGroupFilter: opts.groupFilter ?? 'chips' })
   seedLiveTvIndex(opts.cache ? { cache: opts.cache } : {})
   const onNavigate = vi.fn()
   const page = <LiveTvTvShell pageId="live-tv-browse" params={params} onNavigate={onNavigate} onOpenDetails={() => {}} />
