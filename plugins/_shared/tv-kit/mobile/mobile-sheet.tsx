@@ -49,7 +49,7 @@ export function MobileSheet({ title, subtitle, art, body, list, items, onClose, 
   useEffect(() => pushLayer(() => onCloseRef.current()), [pushLayer])
   return (
     <>
-      <div data-testid="sheet-scrim" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 70, background: MT.scrim }} />
+      <div data-testid="sheet-scrim" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,0.35)' }} />
       <div
         role="dialog"
         aria-modal="true"
@@ -58,8 +58,15 @@ export function MobileSheet({ title, subtitle, art, body, list, items, onClose, 
         data-panel-root=""
         style={{
           position: 'fixed', left: 8, right: 8, bottom: 8, zIndex: 71, borderRadius: 26, boxSizing: 'border-box',
-          background: MT.sheet, border: `1px solid ${MT.line10}`,
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 64px rgba(0,0,0,0.6)',
+          /* GLAS, som kategorimenyn (group-filter-phone.tsx): halvgenomskinlig
+             fyllning med en skiftning uppifrån och oskärpa av sidan bakom
+             (Jerry 2026-12-20: "more menyn … kan du göra den till glas med",
+             "även playlist dropdownen på home"). Skuggan över sidan är därför
+             lättare än förut — vid 60 % svart fanns inget kvar för glaset att visa. */
+          backgroundColor: 'rgba(52,56,66,0.60)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))',
+          backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+          border: '1px solid rgba(255,255,255,0.20)',
+          boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
           color: MT.text, fontFamily: MT.font, overflow: 'hidden', paddingBottom: MT.SAFE_BOTTOM,
         }}
       >

@@ -13,6 +13,14 @@ describe('MobileSheet', () => {
     expect(screen.getByText('Watch now')).toBeInTheDocument()
     expect(screen.getByText('Cancel')).toBeInTheDocument()
   })
+  it('arket är glas: oskärpa bakom, halvgenomskinlig fyllning, och en lättare skugga över sidan', () => {
+    render(<MobileSheet title="More" items={items} onClose={vi.fn()} pushLayer={() => () => {}} />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.style.backdropFilter).toContain('blur(26px)')
+    expect(dialog.style.backgroundColor.replace(/ /g, '')).toContain('rgba(52,56,66,0.6')
+    // Skuggan över sidan är lättare än förut (0.6), annars finns inget kvar för glaset att visa.
+    expect(screen.getByTestId('sheet-scrim').style.background.replace(/ /g, '')).toContain('rgba(0,0,0,0.35)')
+  })
   it('en post kör run och stänger', () => {
     const onClose = vi.fn()
     render(<MobileSheet title="SVT1" items={items} onClose={onClose} pushLayer={() => () => {}} />)
