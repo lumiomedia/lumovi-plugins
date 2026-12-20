@@ -13,8 +13,10 @@ import { useTvSettings } from '../tv-settings-store'
  * swiping line"). Båda får samma poster och ropar samma `onChange`, så
  * "Alla grupper (N)" öppnar anroparens grupplista i båda lägena.
  *
- * Dropdownen är Musikens glasmeny i mått och yta (radie 22, oskärpa 26 px med
- * mättnad, mörk glasfyllning, pillrader, bock i accentfärg): ritad i en portal
+ * Dropdownen är Musikens glasmeny i mått (radie 22, oskärpa 26 px med mättnad,
+ * pillrader, bock i accentfärg) men med LJUSARE fyllning och en skiftning
+ * uppifrån: guidens sida är nästan svart, och där fanns inget för glaset att
+ * visa (Jerry 2026-12-20: "library har glass men inte guide"): ritad i en portal
  * på <body>, under knappen, och aldrig under statusraden eller flikraden.
  */
 export interface GroupFilterItem<K> { key: K; label: string; id: string; /** Antal i kategorin, dämpat efter namnet (Biblioteket). */ count?: number }
@@ -60,7 +62,7 @@ function GroupMenu<K>({ anchor, items, value, onPick, onClose, pushLayer }: {
     <div data-testid="group-menu-shade" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
       <div ref={ref} role="listbox" data-testid="group-menu" onClick={(e) => e.stopPropagation()}
         style={{ position: 'fixed', left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', minWidth: 'min(240px, calc(100vw - 24px))', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box',
-          borderRadius: 22, padding: 8, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(28,30,33,0.55)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+          borderRadius: 22, padding: 8, border: '1px solid rgba(255,255,255,0.20)', backgroundColor: 'rgba(52,56,66,0.60)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
           color: '#fff', fontFamily: TV.font }}>
         <div data-scroll="" style={{ maxHeight: pos ? pos.maxHeight - 18 : undefined, overflowY: 'auto' }}>
           {items.map((item) => {
@@ -102,7 +104,7 @@ export function PhoneDropdown<K>({ items, value, onChange, testId, pushLayer }: 
         data-testid={testId}
         {...station(() => setAnchor(buttonRef.current), undefined, { 'aria-haspopup': 'listbox', 'aria-expanded': String(anchor !== null) })}
         style={{ minHeight: 44, maxWidth: '100%', boxSizing: 'border-box', padding: '0 14px 0 18px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 10,
-          background: MT.s16, border: `1px solid ${MT.line20}`, color: MT.text, fontSize: lt(15, large), fontWeight: 600, cursor: 'pointer' }}
+          background: MT.s16, border: `1px solid ${MT.line20}`, color: MT.text, fontSize: lt(14, large), fontWeight: 600, cursor: 'pointer' }}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label ?? ''}</span>
         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, opacity: 0.75 }}><path d="M6 9l6 6 6-6" /></svg>

@@ -29,6 +29,8 @@ describe('PhoneGroupFilter', () => {
     expect(button).toHaveTextContent('Sport')
     expect(button.getAttribute('aria-expanded')).toBe('false')
     expect(parseFloat(button.style.minHeight)).toBeGreaterThanOrEqual(44)
+    // Samma textstorlek som Nu/Tablå/Listor-väljaren ovanför (14 px), inte större.
+    expect(button.style.fontSize).toBe('14px')
     expect(screen.queryByTestId('chip-News')).toBeNull()
     expect(screen.queryByTestId('group-menu')).toBeNull()
   })
@@ -40,6 +42,8 @@ describe('PhoneGroupFilter', () => {
     fireEvent.click(screen.getByTestId('guide-groups-dropdown'))
     const menu = screen.getByTestId('group-menu')
     expect(menu.style.backdropFilter).toContain('blur')
+    // Ljus glasfyllning med skiftning: läses som glas även mot guidens mörka sida.
+    expect(menu.style.backgroundColor.replace(/ /g, '')).toContain('rgba(52,56,66,0.6')
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['All', 'Sport', 'News', 'All groups (40)'])
     expect(screen.getByTestId('group-menu-Sport').getAttribute('aria-selected')).toBe('true')
     expect(screen.getByTestId('group-menu-News').getAttribute('aria-selected')).toBe('false')
