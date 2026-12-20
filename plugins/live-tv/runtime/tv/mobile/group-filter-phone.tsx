@@ -49,7 +49,9 @@ function GroupMenu<K>({ anchor, items, value, onPick, onClose, pushLayer }: {
     const w = ref.current?.getBoundingClientRect().width ?? 260
     // Under knappen; listan rullar i sig själv när den inte ryms ned till flikraden.
     const top = Math.max(ceil, Math.min(below, floor - 160))
-    setPos({ left: Math.max(12, Math.min(window.innerWidth - w - 12, r.left)), top, maxHeight: Math.max(160, floor - top) })
+    // En knapp i skärmens högra halva (sidhuvudet) får menyn högerställd mot sig.
+    const wanted = r.left + r.width / 2 > window.innerWidth / 2 ? r.right - w : r.left
+    setPos({ left: Math.max(12, Math.min(window.innerWidth - w - 12, wanted)), top, maxHeight: Math.max(160, floor - top) })
   }, [anchor, items.length])
   // Bakåt stänger menyn och inget annat.
   const closeRef = useRef(onClose)
@@ -86,19 +88,21 @@ function GroupMenu<K>({ anchor, items, value, onPick, onClose, pushLayer }: {
 }
 
 /** Dropdownen för sig: knappen med det valda och glasmenyn under den. */
-export function PhoneDropdown<K>({ items, value, onChange, testId, pushLayer }: {
+export function PhoneDropdown<K>({ items, value, onChange, testId, pushLayer, inHeader = false }: {
   items: GroupFilterItem<K>[]
   value: K
   onChange: (key: K) => void
   testId: string
   pushLayer: (close: () => void) => () => void
+  /** I sidhuvudet, till höger om titeln: ingen egen radluft, och knappen får högst drygt halva bredden så titeln behåller sin plats. */
+  inHeader?: boolean
 }) {
   const large = useLargeText()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const buttonRef = useRef<HTMLDivElement | null>(null)
   const current = items.find((item) => item.key === value) ?? items[0]
   return (
-    <div style={{ display: 'flex', minWidth: 0, padding: '5px 0' }}>
+    <div style={{ display: 'flex', minWidth: 0, padding: inHeader ? 0 : '5px 0', maxWidth: inHeader ? 'min(58vw, 260px)' : undefined }}>
       <div
         ref={buttonRef}
         data-testid={testId}

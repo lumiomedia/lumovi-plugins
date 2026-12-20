@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { mountPhone } from './__phone-mount'
-import { getGuideMode } from '../tv-settings-store'
+import { getGuideMode, setTvSettings } from '../tv-settings-store'
 import { phoneGuideMode } from './guide-phone'
 
 // Spelaren (runtime/live-tv-player, två steg upp) mockas till en markör så
@@ -9,6 +9,26 @@ import { phoneGuideMode } from './guide-phone'
 vi.mock('../../live-tv-player', () => ({ LiveTvPlayer: ({ channel }: { channel: { name: string } }) => <div data-testid="player">{channel.name}</div> }))
 
 describe('Guiden · Nu på telefon', () => {
+  it('dropdown-läget: kategoriknappen står i sidhuvudet till höger om titeln, ovanför Nu/Tablå/Listor, och chipraden är borta', async () => {
+    try {
+      // Monteringen nollställer lagringen, så inställningen sätts efteråt (vyn lyssnar på den).
+      mountPhone({ view: 'guide' })
+      await screen.findByTestId('guide-phone')
+      act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) })
+      const button = await screen.findByTestId('guide-groups-dropdown')
+      // Samma rad som titeln ("Guide" står även i flikraden): knappen ligger i sidhuvudets högerdel, efter titeln.
+      const title = screen.getAllByText('Guide').find((el) => el.parentElement!.contains(button))
+      expect(title).toBeDefined()
+      expect(title!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Före lägesväljaren i dokumentet, alltså ovanför den.
+      const mode = screen.getByTestId('guide-mode')
+      expect(button.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.queryByTestId('guide-groups')).toBeNull()
+      expect(screen.getAllByTestId('guide-row').length).toBeGreaterThan(0)
+    } finally {
+      act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
+    }
+  })
   it('segment Now/Timeline/Lists, chips, kanalrader; ingen förhandsvisning', async () => {
     mountPhone({ view: 'guide' })
     expect(await screen.findByText('Timeline')).toBeInTheDocument()

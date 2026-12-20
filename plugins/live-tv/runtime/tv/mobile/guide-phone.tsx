@@ -12,7 +12,9 @@ import { useGroupPicker } from '../tv-group-picker'
 import { MT } from './mobile-tokens'
 import { MobileHeader } from './mobile-header'
 import { MobileSegment } from './mobile-segment'
-import { PhoneGroupFilter } from './group-filter-phone'
+import { MobileChips } from './mobile-chips'
+import { PhoneDropdown } from './group-filter-phone'
+import { useTvSettings } from '../tv-settings-store'
 import { MobileChannelRow } from './mobile-channel-row'
 
 /**
@@ -63,6 +65,10 @@ export function TvGuideNowPhone({ model, nav, params, mode, onModeChange }: TvVi
   const groups = useGuideGroups(model, tt, group)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
   const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts, value: group, onPick: setGroup })
+  // Dropdown-läget (inställningen "Kategorier på telefonen"): knappen står i
+  // sidhuvudet till höger om titeln, ovanför Nu/Tablå/Listor (Jerry 2026-12-20).
+  const dropdown = useTvSettings().phoneGroupFilter === 'dropdown'
+  const pickGroup = (k: string | null) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))
   const rows = useMemo(() => filterByGroup(model, group), [model, group])
   const [visible, setVisible] = useState(ROW_STEP)
   useEffect(() => { setVisible(ROW_STEP) }, [group])
@@ -73,9 +79,9 @@ export function TvGuideNowPhone({ model, nav, params, mode, onModeChange }: TvVi
     <div data-testid="guide-phone" data-scroll="" style={{ flex: 1, overflowY: 'auto', padding: `0 ${MT.PAD}px`, paddingBottom: MT.SCROLL_PAD_BOTTOM, display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Sidhuvudet äger sina egna kanter (60 px vänster för värdens menychip,
           16 höger) — kolumnens 16 px-luft dras tillbaka runt det. */}
-      <div style={{ margin: `0 -${MT.PAD}px` }}><MobileHeader title={tt('guideTitle')} /></div>
+      <div style={{ margin: `0 -${MT.PAD}px` }}><MobileHeader title={tt('guideTitle')} right={dropdown ? <PhoneDropdown inHeader items={groups} value={group} onChange={pickGroup} testId="guide-groups-dropdown" pushLayer={nav.pushLayer} /> : undefined} /></div>
       <PhoneGuideModeBar mode={mode} onChange={onModeChange} />
-      <PhoneGroupFilter items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" pushLayer={nav.pushLayer} />
+      {dropdown ? null : <MobileChips items={groups} value={group} onChange={pickGroup} testId="guide-groups" />}
 
       {rows.length === 0 ? (
         // Kanalerna kommer ur appens index: tomt betyder "hämtar" tills

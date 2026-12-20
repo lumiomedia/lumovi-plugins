@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { flushLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, type LiveTvList } from '../../live-tv-data'
 import { startOfLocalDay } from '../../live-tv-model'
@@ -43,6 +43,19 @@ const mountGrid = async () => {
 }
 
 describe('Guiden · Tablå (Timeline) på telefon', () => {
+  it('dropdown-läget: kategoriknappen står i sidhuvudet bredvid titeln, ovanför lägesväljaren', async () => {
+    const { setTvSettings } = await import('../tv-settings-store')
+    try {
+      await mountGrid()
+      act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) })
+      const button = await screen.findByTestId('guide-groups-dropdown')
+      expect(screen.getAllByText('Guide').some((el) => el.parentElement!.contains(button))).toBe(true)
+      expect(button.compareDocumentPosition(screen.getByTestId('guide-mode')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.queryByTestId('guide-groups')).toBeNull()
+    } finally {
+      act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
+    }
+  })
   it('scrollytan, nu-linjen, segmentet, chipsen och datumraden finns; ingen dagväljare eller detaljremsa', async () => {
     await mountGrid()
     const scroll = screen.getByTestId('grid-phone-scroll')

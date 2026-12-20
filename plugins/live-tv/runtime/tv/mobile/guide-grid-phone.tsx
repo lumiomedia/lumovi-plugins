@@ -17,7 +17,9 @@ import { lt, useLargeText } from './use-large-text'
 import { MT, clamp2, ellipsis } from './mobile-tokens'
 import { MobileHeader } from './mobile-header'
 import { MobileLogo } from './mobile-logo'
-import { PhoneGroupFilter } from './group-filter-phone'
+import { MobileChips } from './mobile-chips'
+import { PhoneDropdown } from './group-filter-phone'
+import { useTvSettings } from '../tv-settings-store'
 import { PhoneGuideModeBar, type PhoneGuideMode } from './guide-phone'
 import { cachedDateTimeFormat } from '../../intl-cache'
 import { displayTitle } from '../../display-title'
@@ -58,6 +60,9 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
   const groups = useGuideGroups(model, tt, group)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
   const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts, value: group, onPick: setGroup })
+  // Dropdown-läget: knappen i sidhuvudet till höger om titeln, som i Nu-vyn (guide-phone.tsx).
+  const dropdown = useTvSettings().phoneGroupFilter === 'dropdown'
+  const pickGroup = (k: string | null) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))
   const [visibleRows, setVisibleRows] = useState(MAX_ROWS)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const { nowMs } = model
@@ -100,10 +105,10 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
 
   return (
     <div data-testid="grid-phone" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <MobileHeader title={tt('guideTitle')} />
+      <MobileHeader title={tt('guideTitle')} right={dropdown ? <PhoneDropdown inHeader items={groups} value={group} onChange={pickGroup} testId="guide-groups-dropdown" pushLayer={nav.pushLayer} /> : undefined} />
       <div style={{ padding: `0 ${MT.PAD}px`, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
         <PhoneGuideModeBar mode={mode} onChange={onModeChange} />
-        <PhoneGroupFilter items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" pushLayer={nav.pushLayer} />
+        {dropdown ? null : <MobileChips items={groups} value={group} onChange={pickGroup} testId="guide-groups" />}
         {/* Datumraden med Nu-knappen. Pillen är 30 px som i handoffen, men
             träffytan är stationen runt den — 44 px hög. */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
