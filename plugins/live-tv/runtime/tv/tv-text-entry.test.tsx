@@ -38,6 +38,16 @@ describe('useTextPrompt', () => {
     expect(screen.getByRole('textbox')).toBeInTheDocument()
   })
 
+  it('rutan är glas: oskärpa bakom, halvgenomskinlig fyllning och en lättare skugga över sidan (2026-12-20)', () => {
+    __setTvModeForTests(false)
+    render(<Harness onDone={() => {}} />)
+    fireEvent.click(screen.getByText('open'))
+    const box = screen.getByTestId('text-prompt-box')
+    expect(box.style.backdropFilter).toContain('blur(26px)')
+    expect(box.style.backgroundColor.replace(/ /g, '')).toContain('rgba(52,56,66,0.6')
+    expect(screen.getByTestId('text-prompt-dialog').style.background.replace(/ /g, '')).toContain('rgba(0,0,0,0.35)')
+  })
+
   it('Enter i fältet kör onDone med värdet', () => {
     __setTvModeForTests(false)
     const onDone = vi.fn()

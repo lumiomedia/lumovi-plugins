@@ -167,9 +167,14 @@ function TextPromptDialog({ title, initial, kind, pushLayer, onDone, onCancel }:
     <div
       data-testid="text-prompt-dialog"
       data-panel-root=""
-      style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', background: TV.scrim }}
+      style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)' }}
     >
-      <div style={{ width: dp(420), borderRadius: dp(14), background: TV.panel, border: `1px solid ${TV.line}`, padding: dp(24), display: 'flex', flexDirection: 'column', gap: dp(16) }}>
+      {/* GLAS, som telefonens meny och ark (Jerry 2026-12-20: "olika popups i settings … ha glas på dom med").
+          Rutan ritas bara utanför TV-läget (TV har värdens tangentbordspanel), så oskärpan kostar ingenting på TV-boxarna. */}
+      <div data-testid="text-prompt-box" style={{ width: dp(420), maxWidth: 'calc(100vw - 24px)', boxSizing: 'border-box', borderRadius: dp(22),
+        backgroundColor: 'rgba(52,56,66,0.60)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))',
+        backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+        border: '1px solid rgba(255,255,255,0.20)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', padding: dp(24), display: 'flex', flexDirection: 'column', gap: dp(16) }}>
         <div style={{ fontSize: dp(20), fontWeight: 600 }}>{title}</div>
         <input
           ref={inputRef}
