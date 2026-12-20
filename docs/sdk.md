@@ -1,9 +1,10 @@
-# Lumio Plugin SDK
+# Lumovi Plugin SDK
 
-This document describes the plugin-facing contracts used by official Lumio
-plugins, as they exist in the app today (0.1.639). Members that arrived after
+This document describes the plugin-facing contracts used by official Lumovi
+plugins, as they exist in the app today (0.1.658). Members that arrived after
 0.1.615 say so in their section; call them guarded and raise `minAppVersion`
-when your plugin depends on them.
+when your plugin depends on them. Where a section names a version, that
+version is safe to use as `minAppVersion` for the member.
 
 The design goal is:
 
@@ -16,7 +17,7 @@ The design goal is:
 ## Who this is for
 
 - plugin authors
-- maintainers of official Lumio plugins
+- maintainers of official Lumovi plugins
 - developers forking an existing plugin
 - teams building private plugins against the same SDK
 
@@ -44,8 +45,15 @@ Surfaces:
   the host's own library-scoped home
 - browse pages, main menu items, topbar items
 - bootstrap mounts (headless logic that runs once at startup)
-- media detail actions and download actions
+- media detail actions and download actions; a detail action can opt in to
+  the TV button row and the phone's icon row
 - overview status (the status card under Settings → Overview)
+- calendar sources: films in the calendar, Coming up and the schedule panel
+  (`registerCalendarSource`)
+- profile modules: a card and a view on the profile page
+  (`registerProfileModule`)
+- avatar packs for the profile avatar picker (`registerAvatarPack`)
+- notices in the app's own notice stack
 
 Accounts and identity:
 
@@ -70,14 +78,19 @@ Phone, remote and voice:
 - the remote's extra keys (Info, Guide, Menu, Last, Search) reach the page as
   ordinary key events on Android TV
 - voice input through the system speech dialog (`listenForVoice`)
+- couch mode can also organise the plugin's channels from the phone
+  (`registerCouchChannels`)
+- media keys for a plugin that plays its own audio (`onHostMediaKey`)
+- picture-in-picture on phones (`registerPip`)
+- a channel row on the Android TV home screen (`syncTvChannelRow`)
 
-Everything that used to be app-local — HomeKit, Trakt, Live TV, Plex,
-Jellyfin, Twitch, Live TV — now ships as a plugin on these contracts. The
+Everything that used to be app-local — HomeKit, Trakt, Live TV, Music, Plex,
+Jellyfin, Emby, Twitch — now ships as a plugin on these contracts. The
 scraper/stream engine is not part of the app at all; source plugins provide it.
 
-## How a plugin fits into Lumio
+## How a plugin fits into Lumovi
 
-A plugin declares what it contributes; Lumio renders those contributions in the
+A plugin declares what it contributes; Lumovi renders those contributions in the
 right places, on every device it runs on: desktop, phone, and TV with a remote.
 The plugin does not own navigation or app state outside the SDK.
 
@@ -100,7 +113,7 @@ Read the runtime boundary before writing code:
 ## Runtime model
 
 - `runtime/` is the editable source; `dist/runtime.js` is the self-contained
-  IIFE Lumio installs and caches; `runtimeBundlePath` in `plugin.json` and
+  IIFE Lumovi installs and caches; `runtimeBundlePath` in `plugin.json` and
   `marketplace.json` says where it lives.
 - `@/lib/plugin-sdk` is compiled **into** the bundle. Module state is not shared
   with the host: registries in your bundle are empty, and only `ctx`
@@ -241,10 +254,22 @@ orientation when your page closes.
 - Player: `openMpvPlayer` / `closeMpvPlayer`, `openNativePlayer` /
   `closeNativePlayer`, `useMpvPlayer`, `useNativePlayer`, `VideoPlayerModal`,
   `capturePlayerFrame` / `playerFrameUrl`, `createVideoSurface` and
-  `getVideoSurfaceCapabilities` for extra video surfaces (multiview).
+  `getVideoSurfaceCapabilities` for extra video surfaces (multiview). See
+  *Player extras* below for tracks, mpv commands and the Android surface.
 - Desktop host: `isPluginDesktopHost`, `pickPluginFolder`, `pickPluginFiles`,
   `scanPluginDirectory`, `checkPluginPathExists`, `executePluginDesktopCommand`,
   `spawnPluginDesktopCommand`, `launchPluginProgram`, `fetchDesktopApiJson`.
+- A folder on every device (0.1.658): `pickPluginFolderAnywhere()` opens the
+  system dialog in the desktop app and the app's own folder browser on an
+  Android phone, on TV and in the browser. Resolves with the path or `null`.
+  On a host without the browser it behaves like `pickPluginFolder`.
+- Links and external players: `openExternalUrl(url)` opens a link outside the
+  app (`window.open` and `target=_blank` open nothing in the webview, and on
+  Android they replace the app). `openStreamInExternalPlayer(url)` (0.1.658)
+  hands a stream to the user's external player, the same way the film
+  player's "Open in external player" does.
+- Content region (0.1.649): `getContentRegion()` resolves with the country
+  code (`"SE"`) the app's own rows follow.
 - Operating system: `hostOs()` returns `'windows'`, `'macos'` or `null`
   (Android, browser, LAN client). Use it for anything OS-specific — library
   extensions (`.dll` / `.dylib`), paths, key labels — instead of reading the
@@ -455,7 +480,7 @@ change event the host's rows react to.
 **Syncing watched titles or watchlists.** A tracker that pulls from a service
 writes locally with `source: 'tracker'`. A realtime bridge that pushes
 local changes must forward only `isUserMutation(mutation.source)`, which is
-`true` only for changes the user made in Lumio. Otherwise a change from one
+`true` only for changes the user made in Lumovi. Otherwise a change from one
 service echoes to another. Some services sync with each other on their own,
 and history APIs are not idempotent. `planWatchlistSync` is the same
 three-way merge the built-in Trakt sync uses.
@@ -464,6 +489,254 @@ three-way merge the built-in Trakt sync uses.
 is starting. A plugin bundle carries its own copy of the SDK, so this call
 goes through the host bridge. A background job that waits on it never
 competes with a title the user just pressed play on.
+
+## Calendar sources (app 0.1.649)
+
+A calendar source adds **films** to the calendar, Coming up and the schedule
+panel, next to the episodes of the series the user follows. The plugin owns
+fetching and caching; the host asks for a date window and draws the cards.
+
+```ts
+ctx.registerCalendarSource?.({
+  id: 'my-releases',
+  label: { en: 'My releases', sv: 'Mina premiärer' },
+  // Local dates, YYYY-MM-DD, both inclusive. Answer quickly from cache.
+  loadMovies: async (from, to) => [
+    { tmdbId: '603', title: 'The Matrix', posterUrl: null, releaseDate: '2026-12-24', releaseType: 'digital' },
+  ],
+})
+```
+
+`releaseType` is the TMDb type (`"4"`) or its name (`"digital"`) and decides
+the word under the title ("Digital release", "In cinemas"). Call
+`notifyCalendarSourcesChanged()` when the source's data changed (the service
+was connected or disconnected) and the calendars read again. Both go through
+the host bridge, so they work from a bundle.
+
+## Profile modules (app 0.1.649)
+
+A profile module is a card in the profile page's "More about you" grid that
+opens a full view. The host draws the card frame, the view header (back,
+name, title, description) and the back handling; the plugin draws only the
+content.
+
+```ts
+ctx.registerProfileModule?.({
+  id: 'my-stats',
+  name: { en: 'My service', sv: 'Min tjänst' },   // kicker on the card and in the header
+  line: { en: 'Your year in numbers' },            // one line on the card
+  title: { en: 'Your statistics' },                // the view's heading
+  desc: { en: 'Everything you watched this year.' },
+  note: { en: 'Data from My service' },            // small print, top right
+  noteUrl: 'https://example.org',                  // makes the note a link out
+  tab: { en: 'Stats' },                            // optional: also a tab, shown inline
+  first: false,                                    // true: first in the grid
+  isVisible: () => connected,                      // false: not shown at all
+  subscribe: (listener) => onConnectionChanged(listener),
+  Preview,  // drawn inside the card's 140 px well
+  View,
+})
+```
+
+`Preview` and `View` receive `ProfileModuleProps`:
+
+- `tv`: the view is driven by the remote, so focusable elements need `data-f`.
+- `phone`: the view is shown in a bottom sheet (narrow, touch).
+- `onOpenDetails(item)`: open a title's details page from a `MediaItem`.
+- `openTitle({ mediaType, tmdbId })`: the same from a TMDb id; the host looks
+  the title up.
+- `addListRow(listSourceId, listId)`: add one of the plugin's own
+  `registerListSource` lists as a home row, last among the rows. Returns
+  `'added'`, `'exists'` or `'full'`.
+
+## Avatar packs (app 0.1.642)
+
+`ctx.registerAvatarPack?.(pack)` adds avatars to the profile avatar picker on
+desktop and TV.
+
+```ts
+ctx.registerAvatarPack?.({
+  id: 'classic',
+  name: { en: 'Classic avatars', sv: 'Klassiska avatarer' },
+  groups: [
+    {
+      id: 'robots',
+      name: 'Robots',
+      items: [{ id: 'robot_one', name: 'Robot one', url: 'https://example.org/avatars/robot_one.webp' }],
+    },
+  ],
+})
+```
+
+- `name` (pack, group, item) is a string or `{ en, sv, de, fr, es }`.
+- `url` must be `http:` or `https:`; anything else is dropped. The plugin hosts
+  its own images (square, 384×384 WebP recommended).
+- `id` is what the profile stores. Ids are global: a core avatar id always
+  wins, and the first plugin to register an id owns it.
+- Each group is shown after the core packs, labelled with the plugin's name.
+- The pack is hidden while the plugin is disabled or removed. Profiles keep
+  their choice and get the image back when the pack registers again.
+- The core does not gate plugin packs. A plugin that wants to can ask
+  `ctx.supporter?.hasFeature('avatarPacks')` itself.
+
+## Supporter level
+
+`ctx.supporter` (optional, call it guarded) answers what the user's supporter
+level allows:
+
+- `hasFeature(id)`: synchronous against the last known status, and `false`
+  until it has been fetched. Takes a feature id or a level name
+  (`'supporter'`, `'plus'`).
+- `status()`: resolves with the current status, or `null` when the server
+  does not answer.
+- `subscribe(listener)`: called when the status changes (sign-in, sign-out,
+  renewal). Use it to redraw.
+
+## Detail actions on TV and phone (app 0.1.649)
+
+A `registerMediaDetailsAction` button is drawn in the desktop row by default.
+Two optional fields opt it in elsewhere:
+
+- `tv: true`: TV mode draws the action in the button row next to Play and
+  passes `tvFocusProps` (`data-f`, `data-f-down` …). Spread them on the button
+  so the remote can reach it. Without them the button is drawn for mouse and
+  touch.
+- `phone: true`: the action is drawn in the phone's icon row next to Play and
+  receives `surface: 'phone'`. The row is 40 px high and scrolls sideways.
+
+A `registerMediaDownloadAction` button receives `season` and `episode` when
+the details page has an episode selected, so a downloader can ask for the
+episode and not only the series.
+
+## Settings: the heading inside the card (app 0.1.649)
+
+A settings section may set `headingInside: true`. The host then draws no
+heading above it and passes `props.heading` (`{ label, hint }`, for example
+"SIMKL" and "From the SIMKL plugin.") for the section to draw at the top of
+its own card: one card per service, with its status in the corner.
+`props.heading` is absent when the section has a page of its own, since the
+page title already names it.
+
+## Home rows: what the row receives
+
+A `Row` component gets `HomeRowProps`. Honour them so a plugin row behaves
+like the app's own rows:
+
+- `layout` (`'slider' | 'grid' | 'full'`), `count`, `sliderCardWidth`
+- `option`: the row's own choice when the source declares one
+- `expandCards` (0.1.658): the row's "Expand cards" setting. The app's own
+  cards read it from a React context that does not reach a plugin bundle, so
+  it is passed here.
+- `vhs` (0.1.658): `'auto' | 'focus' | 'shelf' | 'off'`. Set it as
+  `data-row-vhs` on the row's `.vhs-box` (no attribute for `'auto'`) and the
+  app's CSS does the rest.
+
+Older hosts never pass the last three, so a row must work without them.
+`sections` on the contribution (`'home' | 'movies' | 'series' | 'trending'`)
+chooses which section pages the row renders on; the default is `['home']`.
+
+## Browse pages inside a frame (app 0.1.658)
+
+A browse page may name the library frame it belongs to with `frame: '<frame
+id>'` on its contribution. The host then draws that frame around the page and
+hides its own menu, also when the page is opened from the app's menu. The
+opener's `params.frame` wins. When the frame does not exist (the plugin is
+missing or disabled) the page stands as usual.
+
+## App notices (app 0.1.649)
+
+The app has one notice stack, drawn by the host. The state lives in the host,
+so it is reached through the bridge and never through an SDK function (a
+function would be compiled into the bundle with its own invisible stack):
+
+```ts
+const toasts = window.__lumioPluginRuntime?.sdk?.appToasts // AppToastsBridge | undefined
+const id = toasts?.push({
+  kicker: 'Reminder',
+  title: 'The match starts now',
+  body: 'Channel 4',
+  watchLabel: 'Watch',
+  onWatch: () => openChannel(),   // the notice closes first, then this runs
+  dismissLabel: 'Close',
+  timeoutMs: 20_000,              // capped at ten minutes
+  key: 'match-123',               // a new notice with the same key replaces the visible one
+})
+toasts?.dismiss(id)
+```
+
+`onDismiss` runs only on an active close (the button or Back), never on the
+timeout or on Watch. `has()` says whether any notice is showing. The types
+(`AppToast`, `AppToastInput`, `AppToastsBridge`) are exported from the SDK.
+
+## Media keys for a plugin's own audio (app 0.1.658)
+
+`onHostMediaKey(listener)` registers for the media keys (the Android remote's
+play/pause, the computer's media keys) and returns an unsubscribe function.
+It registers with the **host**: the host counts listeners to decide whether a
+key was handled (otherwise Android lets it pass on) and whether the computer's
+keys are sent at all. On an older host it falls back to the
+`lumio-media-key` window event.
+
+## Player extras
+
+- **mpv (desktop).** `getMpvAudioTracks()`, `getMpvSubtitleTracks()` and
+  `getMpvSid()` return the track lists and the selected subtitle
+  (`MpvAudioTrack`: `aid`, `language`, `title`, `codec`, `channels`,
+  `selected`; `MpvSubtitleTrack`: `sid`, `language`, `title`, `external`,
+  `selected`, `forced`). `mpvCommand(args)` sends an mpv command and
+  `mpvSetPropertyStrings([{ name, value }])` sets properties. Safe from
+  0.1.658.
+- **Android player.** `nativeSetAudioDelay(ms)` (clamped to ±2000) moves the
+  sound against the picture, `nativeSetNowPlaying(title, subtitle?)` sets the
+  text in the background-audio notification, and `switchNativeSource({ url,
+  paused, atEnd })` changes source without closing the surface. `NativeTrack`
+  describes an audio or subtitle track. Safe from 0.1.658.
+- **The video surface above the webview (0.1.655).**
+  `nativeSetSurfaceOnTop(onTop)` draws the Android video surface above the
+  page instead of under it, for a mini player that stays over the rest of the
+  app. Touches still go to the webview. Resolves `false` when the device
+  cannot (Android below 11, an older app); keep the cut-outs then.
+- **Picture-in-picture on phones.** One player at a time registers its
+  actions: `registerPip({ prevNextKind: 'seek' | 'channel', onPlayPause,
+  onPrev, onNext, onClosed, isPlaying }, video?)` returns an unregister
+  function. `canPip()` / `usePipAvailable()` say whether it is possible,
+  `enterPip()` starts it and `usePipMode()` is `true` while it is active.
+- **Scene box scale.** `tvSceneBoxScale(element)` returns the factor from
+  design pixels to screen pixels for the scene box the element stands in
+  (`1` on a host without a box).
+
+## Kids profile and PIN
+
+A plugin reads the kids profile; the host owns the timer and the lock.
+
+- `isKidsProfileActive()`, `getKidsSettings()`, `onKidsSettingsChanged(fn)`:
+  whether the active profile is a kids profile, and its settings.
+- `getKidsRemainingSeconds()`: time left today, or `null` without a budget or
+  a kids profile. The player announces itself with the `lumio-player-open`
+  window event (`{ open, id }`) and must stop on `lumio-kids-time-up`.
+- `kidsAllowedTitles([{ type: 'movie' | 'tv', id }])` (0.1.649): resolves
+  with a `Map` keyed `movie:123` / `tv:456` saying which TMDb titles are
+  allowed for the profile's age limit. An unknown rating, an invalid id and
+  every error mean "not allowed". On a host without it, show nothing.
+- `activeProfileHasPin()` and `verifyActiveProfilePin(pin)`: the plugin never
+  sees the hash, only "is there a PIN?" and "is this the right one?".
+- `activeProfileHasRecoveryWord()` and
+  `resetActiveProfilePinWithRecoveryWord(word)` (0.1.658): a forgotten PIN is
+  removed with the right recovery word. Nothing can be reset in guest mode.
+
+## A channel row on the Android TV home screen (app 0.1.658)
+
+`syncTvChannelRow(items, { row?, name? })` mirrors a list of channels to a
+row on the Android TV home screen; an empty list removes the row. `row` is
+`'favorites'` (default) or `'recent'`, and `name` is the title of the recent
+row. An item is `{ id, title, logoUrl? }`, where `id` is `ch-` plus 16 hex
+digits: the plugin's own hash, never the channel key, since what leaves the
+app lands in the system's TV database. `logoUrl` must be https without
+credentials or a query string. Resolves `true` when the device has the row.
+
+`onTvChannelRowOpen(listener)` is called with the card's id when the user
+presses a card; the plugin looks the channel up itself. Both are no-ops
+outside the Android app on a TV device.
 
 ## Couch mode: the paired phone
 
@@ -494,6 +767,13 @@ SDK (`CouchSurface`, `CouchPlayerHandlers`, `CouchCommand`, `CouchPlayer`,
   room for a `TipMatchInfo` (`matchId`, `sport`, `league`, `home`, `away`,
   `kickoffMs`, `backdrop`, `autoResult`). `false` when a room is already open
   or the host has no Tip.
+
+- `registerCouchChannels(surface)` (0.1.658): the phone organises the
+  plugin's channels (hide and move groups, favourites, hidden channels).
+  `surface.snapshot()` returns the `CouchChannels` state or `null`,
+  `surface.run(cmd)` executes a `ChannelsCommand` and `surface.query(q)`
+  answers a read. Call `notifyCouchChannels()` when the snapshot changed. A
+  no-op on a host without the channel surface.
 
 The phone's own D-pad and channel up/down (0.1.639) arrive at the host as
 ordinary key presses, so a plugin page needs nothing extra for them.

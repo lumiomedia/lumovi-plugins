@@ -1,6 +1,6 @@
-# Lumio Plugin Contracts
+# Lumovi Plugin Contracts
 
-This is the reference for everything a plugin can contribute to Lumio, how each
+This is the reference for everything a plugin can contribute to Lumovi, how each
 contribution surfaces in the app, and the compatibility rules a published
 plugin must follow. It reflects the architecture where the app core is a
 neutral media client and every source-specific feature — including the entire
@@ -62,7 +62,7 @@ cannot actually play.
 
 | Method | What it contributes |
 | --- | --- |
-| `registerSettingsSection` | A settings section: `{ id, label, Section }` where `Section` is a full React component. |
+| `registerSettingsSection` | A settings section: `{ id, label, Section }` where `Section` is a full React component. Optional `rows` gives the TV shell the same settings as typed rows, and `headingInside: true` lets the section draw its heading inside its own card (`props.heading`). |
 
 Where a section lands:
 
@@ -91,10 +91,14 @@ with the section id and the page where it belongs.
 | `registerHomeSource` | A source for user-configurable home sections. Optional `option` (`{ label, choices() }`) gives the row one per-row setting in the row editor; the row receives it as `option` (app with home-row options; older apps omit it). |
 | `registerHero` | A hero override for Home. |
 | `registerHomeOverride` | A full custom Home view replacing native rows (user-armed). |
-| `registerBrowsePage` | A browsable page owned by the plugin. |
+| `registerBrowsePage` | A browsable page owned by the plugin. Optional fields: `hideHero`, `keepsTvTopChrome`, `tvSceneBox` and `frame` (the library frame the page belongs to). |
+| `registerLibraryFrame` | A plugin-drawn frame (for example a side rail) around the host's library-scoped home and around browse pages that name it. |
 | `registerMainMenuItem` / `registerTopbarItem` | Navigation entries. |
 | `registerBootstrap` | A background mount rendered once at startup (headless logic, syncing, listeners). Unmounted when the plugin is disabled. |
 | `registerListSource` | Lists from a service shown as ordinary home rows (`plugin_list:<id>`). The host stores the chosen list in the row and draws the cards on desktop, phone and TV. *App 0.1.622+.* |
+| `registerCalendarSource` | Films in the calendar, Coming up and the schedule panel: `{ id, label, loadMovies(from, to) }`. Optional on older hosts. *App 0.1.649+.* |
+| `registerProfileModule` | A card in the profile page's "More about you" grid that opens a full view (`Preview`, `View`), optionally also a tab. Optional on older hosts. *App 0.1.649+.* |
+| `registerAvatarPack` | Avatars for the profile avatar picker, hosted by the plugin. Optional on older hosts. *App 0.1.642+.* |
 
 #### Main menu entries
 
@@ -148,8 +152,8 @@ useful before the first sync as well.
 
 | Method | What it contributes |
 | --- | --- |
-| `registerMediaDetailsAction` | An action button in the detail header. |
-| `registerMediaDownloadAction` | A download button (`Button` component) in the detail header. |
+| `registerMediaDetailsAction` | An action button in the detail header. `tv: true` also draws it in TV mode's button row (the button receives `tvFocusProps`), `phone: true` in the phone's icon row (`surface: 'phone'`). *The two fields: app 0.1.649+.* |
+| `registerMediaDownloadAction` | A download button (`Button` component) in the detail header. It receives `season` and `episode` when an episode is selected. |
 
 ### Accounts & identity
 
@@ -158,12 +162,13 @@ useful before the first sync as well.
 | `registerAuthCapabilityProvider` | Connect/disconnect state for the generic plugin-auth settings UI. |
 | `registerManagedAuthConsumer` | Declares the plugin consumes a core-managed auth provider. |
 | `registerSyncIdentityProvider` | Identity used by watch-state/watchlist sync flows. |
+| `supporter` | Not a registration: `ctx.supporter?.hasFeature(id)`, `status()` and `subscribe(listener)` answer what the user's supporter level allows. Optional on older hosts. |
 | `registerTracker` | Receives the player's scrobbles: start, pause, stop and the 30-second pulse. The host gates on a usable id and drops repeats within 5 s. *App 0.1.622+.* |
 
 A tracker that syncs watched titles or a watchlist writes the remote state
 locally with `source: 'tracker'`, and pushes only changes for which
 `isUserMutation(source)` is true. This keeps two services that sync with each
-other from echoing through Lumio. `planWatchlistSync` (the built-in three-way
+other from echoing through Lumovi. `planWatchlistSync` (the built-in three-way
 merge) and `waitForStartIdle` (the host's start gate, reached through the
 bridge) are exported for this. See [sdk.md](./sdk.md#trackers-and-list-sources).
 
@@ -185,8 +190,13 @@ What a plugin can do today:
   release.
 - Keep playback alive across sessions (`ResumeRefreshProvider`) and short-cut
   slow indirect URLs (`PlayableUrlRewriter`).
-- Hand off to external players through SDK host helpers (desktop command
-  helpers, file pickers) rather than importing Tauri directly.
+- Hand off to external players through SDK host helpers
+  (`openStreamInExternalPlayer`, the desktop command helpers, file pickers)
+  rather than importing Tauri directly.
+- Read the player's audio and subtitle tracks, send mpv commands, set the
+  Android audio delay and the background-audio notification text, register
+  for media keys and for picture-in-picture, and put notices in the app's
+  notice stack. See [sdk.md](./sdk.md#player-extras).
 
 What stays host-owned:
 
@@ -222,7 +232,7 @@ Boundary rules (checked by `scripts/check-runtime-boundaries.mjs`):
 
 - import from `@/lib/plugin-sdk`
 - import from relative plugin-local files
-- do not import app-internal Lumio modules
+- do not import app-internal Lumovi modules
 
 Two practical consequences worth knowing:
 
