@@ -368,42 +368,47 @@ export function TvLibrary({ model, nav }: TvViewProps) {
           använder — MT.SAFE_TOP_GUARD — så måttet bor på ett ställe.
         */}
         <div style={{ padding: `calc(${MT.SAFE_TOP_GUARD} + ${dp(20)}px) ${dp(20)}px 0` }}>
-          <div style={{ fontSize: dp(26), fontWeight: 600 }}>{tt('library')}</div>
+          {/* Dropdown-läget: kategoriknappen uppe till höger på titelns rad, som i guiden (Jerry 2026-12-20). */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: dp(12) }}>
+            <div style={{ fontSize: dp(26), fontWeight: 600, minWidth: 0 }}>{tt('library')}</div>
+            {categoryDropdown ? (
+              <PhoneDropdown
+                inHeader
+                items={[{ key: ALL_CATEGORY, label: tt('libraryAll'), id: 'all', count: cats.total }, ...cats.categories.map((c) => ({ key: c.id, label: c.name, id: `${c.kind}:${c.id}`, count: c.count }))]}
+                value={validSelected}
+                onChange={chooseCategory}
+                testId="library-categories-dropdown"
+                pushLayer={nav.pushLayer}
+              />
+            ) : null}
+          </div>
           <div style={{ fontSize: dp(13), color: 'rgba(243,244,248,0.5)' }}>
             {tt('librarySub', { playlist: playlistName, count: cats.total })}
           </div>
-          {/* Sök direkt här — footerns sök når bara kanaler och tablån (Jerry 2026-09-29). */}
-          <input
-            data-testid="library-search-input"
-            type="text"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={tt('librarySearchPlaceholder')}
-            aria-label={tt('librarySearchPlaceholder')}
-            style={{
-              display: 'block', width: '100%', minHeight: 44, marginTop: dp(12), borderRadius: 14, background: MT.s10,
-              border: '1px solid transparent', padding: '0 14px', fontSize: 16, color: MT.text, caretColor: MT.acc,
-              outline: 'none', fontFamily: MT.font, boxSizing: 'border-box',
-            }}
-          />
+          {/* Sök direkt här — footerns sök når bara kanaler och tablån (Jerry 2026-09-29).
+              I dropdown-läget bär fältet även kategorivalet, till höger om textrutan. */}
+          <div data-testid="library-search-field" style={{ display: 'flex', alignItems: 'center', gap: dp(6), minHeight: 44, marginTop: dp(12), marginBottom: categoryDropdown ? dp(14) : 0, borderRadius: 14, background: MT.s10, paddingRight: categoryDropdown && pickerSource ? dp(5) : 0, boxSizing: 'border-box' }}>
+            <input
+              data-testid="library-search-input"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={tt('librarySearchPlaceholder')}
+              aria-label={tt('librarySearchPlaceholder')}
+              style={{
+                flex: 1, minWidth: 0, minHeight: 44, borderRadius: 14, background: 'transparent',
+                border: '1px solid transparent', padding: '0 14px', fontSize: 16, color: MT.text, caretColor: MT.acc,
+                outline: 'none', fontFamily: MT.font, boxSizing: 'border-box',
+              }}
+            />
+            {categoryDropdown ? choiceStation(true) : null}
+          </div>
         </div>
         {pendingBox}
-        {/* Inställningen "Kategorier på telefonen": dropdown i glas i stället för chipsraden — menyn rullar i sig själv, så den bär även hundratals kategorier. */}
-        {categoryDropdown ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: dp(8), padding: `${dp(9)}px ${dp(20)}px` }}>
-            <PhoneDropdown
-              items={[{ key: ALL_CATEGORY, label: tt('libraryAll'), id: 'all', count: cats.total }, ...cats.categories.map((c) => ({ key: c.id, label: c.name, id: `${c.kind}:${c.id}`, count: c.count }))]}
-              value={validSelected}
-              onChange={chooseCategory}
-              testId="library-categories-dropdown"
-              pushLayer={nav.pushLayer}
-            />
-            {choiceStation(true)}
-          </div>
-        ) : (
+        {categoryDropdown ? null : (
         <div
           data-row=""
           style={{ display: 'flex', gap: dp(8), overflowX: 'auto', padding: `${dp(14)}px ${dp(20)}px` }}

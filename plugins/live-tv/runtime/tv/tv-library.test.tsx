@@ -330,6 +330,17 @@ describe('Biblioteket på smal yta', () => {
       render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'library' }} onNavigate={vi.fn()} onOpenDetails={() => {}} />)
       await waitFor(() => expect(screen.getAllByTestId('library-card').length).toBeGreaterThan(0))
       const button = screen.getByTestId('library-categories-dropdown')
+      // Knappen står uppe till höger, på samma rad som titeln (som i guiden).
+      const title = screen.getAllByText('Library').find((el) => el.parentElement!.parentElement!.contains(button))
+      expect(title).toBeDefined()
+      expect(title!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Kategorivalet ligger inne i sökfältet, till höger om textrutan.
+      const field = screen.getByTestId('library-search-field')
+      const input = screen.getByTestId('library-search-input')
+      const choose = screen.getByTestId('library-choose-categories')
+      expect(field.contains(input)).toBe(true)
+      expect(field.contains(choose)).toBe(true)
+      expect(input.compareDocumentPosition(choose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.queryByTestId('library-category')).toBeNull()
       expect(screen.queryByTestId('library-category-all')).toBeNull()
       fireEvent.click(button)
