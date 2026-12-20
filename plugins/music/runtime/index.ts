@@ -13,7 +13,7 @@ const NAME = { en: 'Music', sv: 'Musik', de: 'Musik', fr: 'Musique', es: 'Músic
 const MusicPlugin: LumioPlugin = {
   id: MUSIC_PLUGIN_ID,
   name: NAME,
-  version: '0.1.0',
+  version: '0.1.1',
   description: {
     en: 'Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.',
     sv: 'Spela din egen musik från Navidrome/Subsonic, med kö, Spelas nu och mini-spelare.',

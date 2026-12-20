@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.26.15
+
+Needs app 0.1.658.
+
+- Guide: history for 1, 3 or 7 days, programme search a week ahead and back, recent searches, a Just started row, icons on guide groups, a smaller preview, guide time shift per channel, and linking a channel to another channel's guide.
+- Catch-up for M3U lists, a Replay badge, and watching a live match from the start through the channel's archive. Timeshift can be 2 hours.
+- Channels: own channel numbers, channel order, country filter, show only favourites, own group order, tidy channel names, and organising groups and favourites from the phone.
+- Player: sleep timer, audio track, subtitles and audio sync saved per channel, picture format per channel, statistics overlay, fixed video quality, previous and next channel in the info bar, Screen off for music channels, format fallback remembered per channel, and an error screen with Try again, Next channel and Other source.
+- Locks: PIN for groups and for settings, a lockout after five wrong PINs, and Forgot PIN through the profile's recovery word.
+- Playlists: turn lists off, reorder them, update interval, User-Agent per list, and a clear message when an import fails.
+- Recordings: delete after 7, 14, 30 or 90 days, or the oldest when space runs out.
+- Android TV: favourite and recent channels on the Android TV home screen.
+- The side rail shows names on the focused item, and opens Music when the Music plugin is on.
+
 ## 0.26.13
 
 - Phone: tapping the small player outside Live TV now takes you back to the channel with its controls, also when Home is your start view.
