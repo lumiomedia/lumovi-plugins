@@ -17,7 +17,7 @@ import { lt, useLargeText } from './use-large-text'
 import { MT, clamp2, ellipsis } from './mobile-tokens'
 import { MobileHeader } from './mobile-header'
 import { MobileLogo } from './mobile-logo'
-import { MobileChips } from './mobile-chips'
+import { PhoneGroupFilter } from './group-filter-phone'
 import { PhoneGuideModeBar, type PhoneGuideMode } from './guide-phone'
 import { cachedDateTimeFormat } from '../../intl-cache'
 import { displayTitle } from '../../display-title'
@@ -103,7 +103,7 @@ export function TvGuideGridPhone({ model, nav, mode, onModeChange }: TvViewProps
       <MobileHeader title={tt('guideTitle')} />
       <div style={{ padding: `0 ${MT.PAD}px`, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
         <PhoneGuideModeBar mode={mode} onChange={onModeChange} />
-        <MobileChips items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" />
+        <PhoneGroupFilter items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" pushLayer={nav.pushLayer} />
         {/* Datumraden med Nu-knappen. Pillen är 30 px som i handoffen, men
             träffytan är stationen runt den — 44 px hög. */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

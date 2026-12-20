@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { __resetForTests, __setTvModeForTests, writePluginJson, TV_SCENE_BOX_ATTR, TV_SCENE_NARROW_ATTR } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex, type VodItemFixture } from '../../src/__test-stubs__/live-tv-index'
 import { getLiveTvUrlsKey, LIVE_TV_PLUGIN_ID, type LiveTvList } from '../live-tv-data'
-import { ACTIVE_PLAYLIST_KEY } from './tv-settings-store'
+import { ACTIVE_PLAYLIST_KEY, setTvSettings } from './tv-settings-store'
 import { getVodMode, setVodMode } from '../vod-data'
 import { getLiveTvLists, getXtreamLogins } from '../live-tv-data'
 
@@ -319,6 +319,34 @@ describe('Sök med film & serier', () => {
 })
 
 describe('Biblioteket på smal yta', () => {
+  it('med inställningen dropdown: kategorierna väljs i en glasmeny i stället för i chipsraden', async () => {
+    const box = document.createElement('div')
+    box.setAttribute(TV_SCENE_BOX_ATTR, '1')
+    box.setAttribute(TV_SCENE_NARROW_ATTR, '1')
+    document.body.appendChild(box)
+    act(() => { setTvSettings({ phoneGroupFilter: 'dropdown' }) })
+    try {
+      seedLiveTvIndex({ vod: { [SOURCE]: LIBRARY } })
+      render(<LiveTvTvShell pageId="live-tv-browse" params={{ view: 'library' }} onNavigate={vi.fn()} onOpenDetails={() => {}} />)
+      await waitFor(() => expect(screen.getAllByTestId('library-card').length).toBeGreaterThan(0))
+      const button = screen.getByTestId('library-categories-dropdown')
+      expect(screen.queryByTestId('library-category')).toBeNull()
+      expect(screen.queryByTestId('library-category-all')).toBeNull()
+      fireEvent.click(button)
+      const options = screen.getAllByRole('option')
+      // Alla + varje kategori, film först; den valda (Alla) är markerad.
+      expect(options.length).toBeGreaterThan(2)
+      expect(options[0]!.getAttribute('aria-selected')).toBe('true')
+      const pick = options[1]!
+      const name = pick.querySelector('span')!.textContent!
+      fireEvent.click(pick)
+      expect(screen.queryByTestId('group-menu')).toBeNull()
+      await waitFor(() => expect(screen.getByTestId('library-categories-dropdown')).toHaveTextContent(name))
+    } finally {
+      act(() => { setTvSettings({ phoneGroupFilter: 'chips' }) })
+      box.remove()
+    }
+  })
   it('byter kategorikolumnen mot en chipsrad och rutnätet till två kolumner', async () => {
     // Smal yta signaleras av värdens scenlåda, inte av window.innerWidth.
     const box = document.createElement('div')

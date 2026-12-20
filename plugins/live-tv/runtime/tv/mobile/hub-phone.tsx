@@ -21,7 +21,7 @@ import { MIcons } from './mobile-icons'
 import { MobileHeader } from './mobile-header'
 import { MobileSheet } from './mobile-sheet'
 import { MobileLogo } from './mobile-logo'
-import { MobileChips } from './mobile-chips'
+import { PhoneGroupFilter } from './group-filter-phone'
 import { displayTitle } from '../../display-title'
 import { isNewlyAdded, recentlyAdded, useRecentlyAddedMarks } from '../../recently-added'
 import { useTvSettings } from '../tv-settings-store'
@@ -272,7 +272,7 @@ export function TvHubPhone({ model, nav }: TvViewProps) {
       {/* Alla kanaler: chips i sidoscroll, rutnät i två kolumner, Visa fler i steg. */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
         <SectionTitle title={tt('allChannelsCount', { count: filtered.length.toLocaleString(locale) })} />
-        <MobileChips items={chipItems} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : pickGroup(k))} testId="all-channels-filter-row" />
+        <PhoneGroupFilter items={chipItems} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : pickGroup(k))} testId="all-channels-filter-row" pushLayer={nav.pushLayer} />
         <div data-testid="all-channels" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           {shown.map((channel, index) => {
             const info = model.nowFor(channel)

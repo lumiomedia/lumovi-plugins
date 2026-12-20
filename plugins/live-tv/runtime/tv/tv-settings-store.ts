@@ -62,6 +62,9 @@ export function nextListRefreshHours(current: ListRefreshHours): ListRefreshHour
 export type TimelineZoom = '2h' | '6h' | 'day'
 const TIMELINE_ZOOMS: TimelineZoom[] = ['2h', '6h', 'day']
 
+/** Telefonens kategorival: rullande chiprad (standard) eller dropdown. */
+export type PhoneGroupFilterMode = 'chips' | 'dropdown'
+
 export interface TvSettings {
   previewEnabled: boolean
   startOnLastChannel: boolean
@@ -108,6 +111,8 @@ export interface TvSettings {
   listRefreshOnSwitch: boolean
   /** Loopande listor: ▼ på guidens sista kanal går till första, ▲ på första till sista (guide-pin.tsx). */
   wrapLists: boolean
+  /** Telefonens kategorival i guiden och kanallistan: rullande chiprad eller en dropdown i glas (mobile/group-filter-phone.tsx). */
+  phoneGroupFilter: PhoneGroupFilterMode
   /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
   sportAutoSwitch: boolean
   /** Egen gruppordning (gruppordningen 'custom', group-order.ts). */
@@ -206,6 +211,7 @@ const DEFAULTS: TvSettings = {
   listRefreshHours: 24,
   listRefreshOnSwitch: false,
   wrapLists: false,
+  phoneGroupFilter: 'chips',
   sportAutoSwitch: false,
   groupCustomOrder: [],
   favouritesOnly: false,
@@ -273,6 +279,7 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshHours: (LIST_REFRESH_HOURS_OPTIONS as readonly number[]).includes(r.listRefreshHours as number) ? (r.listRefreshHours as ListRefreshHours) : DEFAULTS.listRefreshHours,
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
+    phoneGroupFilter: r.phoneGroupFilter === 'dropdown' ? 'dropdown' : 'chips',
     sportAutoSwitch: r.sportAutoSwitch === true,
     groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
     favouritesOnly: r.favouritesOnly === true,
@@ -328,6 +335,10 @@ function railLabelModeOf(r: Partial<Record<keyof TvSettings, unknown>>): RailLab
 }
 export function nextRailLabelMode(current: RailLabelMode): RailLabelMode {
   return RAIL_LABEL_MODES[(RAIL_LABEL_MODES.indexOf(current) + 1) % RAIL_LABEL_MODES.length]!
+}
+
+export function nextPhoneGroupFilter(current: PhoneGroupFilterMode): PhoneGroupFilterMode {
+  return current === 'chips' ? 'dropdown' : 'chips'
 }
 
 export function getTvSettings(): TvSettings {

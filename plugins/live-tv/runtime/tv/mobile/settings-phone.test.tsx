@@ -66,6 +66,17 @@ describe('Inställningar på telefon', () => {
     fireEvent.click(row)
     expect(getTvSettings().tidyNames).toBe(false)
   })
+  it('Kategorier på telefonen: rullande rad som standard, raden växlar till dropdown och tillbaka (2026-12-20)', async () => {
+    mountPhone({ view: 'settings' })
+    const row = await screen.findByTestId('setting-phoneGroupFilter')
+    expect(row).toHaveTextContent('Categories on the phone')
+    expect(row).toHaveTextContent('Scrolling row')
+    fireEvent.click(row)
+    expect(getTvSettings().phoneGroupFilter).toBe('dropdown')
+    expect(await screen.findByText('Dropdown')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('setting-phoneGroupFilter'))
+    expect(getTvSettings().phoneGroupFilter).toBe('chips')
+  })
   it('Senaste kanaler finns på telefonen och växlar (2026-12-13)', async () => {
     mountPhone({ view: 'settings' })
     const row = await screen.findByTestId('setting-historyLimit')

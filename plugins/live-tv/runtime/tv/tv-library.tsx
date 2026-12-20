@@ -12,6 +12,8 @@ import type { TvViewProps } from './tv-shell'
 import { TV, dp, station } from './tv-ui'
 import { MT } from './mobile/mobile-tokens'
 import { useTvText } from './tv-strings'
+import { useTvSettings } from './tv-settings-store'
+import { PhoneDropdown } from './mobile/group-filter-phone'
 import { vodKidsAllowed } from '../kids-vod'
 
 /**
@@ -119,6 +121,7 @@ export function TvLibrary({ model, nav }: TvViewProps) {
    * scenlådan skalar TV-layouten till innehållsytan.
    */
   const narrow = useNarrowSurface()
+  const categoryDropdown = useTvSettings().phoneGroupFilter === 'dropdown'
   const isTv = useTvMode()
   const columns = isTv ? GRID_COLUMNS_TV : GRID_COLUMNS
   const source = model.activeSource
@@ -388,6 +391,19 @@ export function TvLibrary({ model, nav }: TvViewProps) {
           />
         </div>
         {pendingBox}
+        {/* Inställningen "Kategorier på telefonen": dropdown i glas i stället för chipsraden — menyn rullar i sig själv, så den bär även hundratals kategorier. */}
+        {categoryDropdown ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: dp(8), padding: `${dp(9)}px ${dp(20)}px` }}>
+            <PhoneDropdown
+              items={[{ key: ALL_CATEGORY, label: tt('libraryAll'), id: 'all', count: cats.total }, ...cats.categories.map((c) => ({ key: c.id, label: c.name, id: `${c.kind}:${c.id}`, count: c.count }))]}
+              value={validSelected}
+              onChange={chooseCategory}
+              testId="library-categories-dropdown"
+              pushLayer={nav.pushLayer}
+            />
+            {choiceStation(true)}
+          </div>
+        ) : (
         <div
           data-row=""
           style={{ display: 'flex', gap: dp(8), overflowX: 'auto', padding: `${dp(14)}px ${dp(20)}px` }}
@@ -427,6 +443,7 @@ export function TvLibrary({ model, nav }: TvViewProps) {
           })}
           {choiceStation(true)}
         </div>
+        )}
         <div
           style={{
             display: 'grid',

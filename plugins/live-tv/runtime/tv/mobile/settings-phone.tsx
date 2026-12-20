@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import type { TvViewProps } from '../tv-shell'
 import { station } from '../tv-ui'
 import { useTvText } from '../tv-strings'
-import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode } from '../tv-settings-store'
+import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, nextPhoneGroupFilter, setGuideMode, setTvSettings, useGuideMode } from '../tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, HelpTab, ParentalTab, PhoneCaret, PlaylistsTab, Row } from '../settings-tabs'
 import { hubText } from '../../hub-strings'
 import { ChannelOverridesSection } from '../channel-overrides-settings'
@@ -130,6 +130,7 @@ export function TvSettingsPhone(props: TvViewProps) {
           {liveBufferSupported() ? <Row phone testId="setting-liveBuffer" label={tt('settingLiveBuffer')} right={tt(liveBufferLabelKey(settings.liveBuffer))} onOk={() => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) })} /> : null}
           <Row phone testId="setting-streamQuality" label={tt('settingStreamQuality')} right={tt(({ auto: 'streamQualityAuto', best: 'streamQualityBest', lowest: 'streamQualityLowest' } as const)[settings.streamQuality])} onOk={() => setTvSettings({ streamQuality: nextStreamQuality(settings.streamQuality) })} />
           {isAndroidApp() ? <ToggleRow testId="setting-tunneling" label={tt('settingTunneling')} on={settings.tunneling} onOk={() => setTvSettings({ tunneling: !settings.tunneling })} /> : null}
+          <Row phone testId="setting-phoneGroupFilter" label={tt('settingPhoneGroupFilter')} right={tt(settings.phoneGroupFilter === 'dropdown' ? 'phoneGroupFilterDropdown' : 'phoneGroupFilterChips')} onOk={() => setTvSettings({ phoneGroupFilter: nextPhoneGroupFilter(settings.phoneGroupFilter) })} />
           <Row phone testId="setting-groupOrder" label={tt('settingGroupOrder')} right={tt(groupOrderLabelKey(settings.groupOrder))} onOk={() => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) })} />
           <ToggleRow testId="setting-tidyNames" label={tt('settingTidyNames')} on={settings.tidyNames} onOk={() => setTvSettings({ tidyNames: !settings.tidyNames })} />
           <Row phone testId="setting-historyLimit" label={tt('settingHistoryLimit')} right={String(settings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) })} />

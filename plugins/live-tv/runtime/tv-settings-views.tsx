@@ -21,7 +21,7 @@ import { EPG_WATCH_MIN_QUERY, addEpgWatch, epgWatchAction, nextEpgWatchAction, r
 import { useVodLibrarySources } from './hooks/useVodLibrarySources'
 import { TvVodCategoriesPanel, useSourceHasVod } from './vod-categories-picker'
 import { useTvText } from './tv/tv-strings'
-import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setTvSettings, useTvSettings } from './tv/tv-settings-store'
+import { nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, nextPhoneGroupFilter, setTvSettings, useTvSettings } from './tv/tv-settings-store'
 import { liveBufferLabelKey, nextLiveBuffer } from './live-buffer'
 import { isAndroidApp, liveBufferSupported } from './tv/guide-surface'
 import { nextStreamQuality } from './stream-quality'
@@ -175,6 +175,7 @@ export function TvSettingsPage() {
       <TvRow testId="tv-tidy-names" label={tt('settingTidyNames')} hint={tt('settingTidyNamesHint')} toggle={tvSettings.tidyNames} onToggle={(tidyNames) => setTvSettings({ tidyNames })} />
       <TvRow testId="tv-history-limit" label={tt('settingHistoryLimit')} hint={tt('settingHistoryLimitHint')} value={String(tvSettings.historyLimit)} onOk={() => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) })} />
       <TvRow testId="tv-sport-auto-switch" label={tt('settingSportAutoSwitch')} hint={tt('settingSportAutoSwitchHint')} toggle={tvSettings.sportAutoSwitch} onToggle={(sportAutoSwitch) => setTvSettings({ sportAutoSwitch })} />
+      <TvRow testId="tv-phone-group-filter" label={tt('settingPhoneGroupFilter')} hint={tt('settingPhoneGroupFilterHint')} value={tt(tvSettings.phoneGroupFilter === 'dropdown' ? 'phoneGroupFilterDropdown' : 'phoneGroupFilterChips')} onOk={() => setTvSettings({ phoneGroupFilter: nextPhoneGroupFilter(tvSettings.phoneGroupFilter) })} />
       <TvRow testId="tv-wrap-lists" label={tt('settingWrapLists')} hint={tt('settingWrapListsHint')} toggle={tvSettings.wrapLists} onToggle={(wrapLists) => setTvSettings({ wrapLists })} />
       <TvRow testId="tv-guide-history" label={tt('settingGuideHistory')} hint={tt('settingGuideHistoryHint')} value={tvSettings.guideHistoryDays > 0 ? tt('guideHistoryDays', { n: tvSettings.guideHistoryDays }) : tt('listRefreshOff')} onOk={() => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(tvSettings.guideHistoryDays) })} />
       <TvRow testId="tv-list-refresh" label={tt('settingListRefresh')} hint={tt('settingListRefreshHint')} value={tvSettings.listRefreshHours > 0 ? tt('listRefreshEvery', { n: tvSettings.listRefreshHours }) : tt('listRefreshOff')} onOk={() => setTvSettings({ listRefreshHours: nextListRefreshHours(tvSettings.listRefreshHours) })} />

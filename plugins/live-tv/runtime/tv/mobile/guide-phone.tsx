@@ -12,7 +12,7 @@ import { useGroupPicker } from '../tv-group-picker'
 import { MT } from './mobile-tokens'
 import { MobileHeader } from './mobile-header'
 import { MobileSegment } from './mobile-segment'
-import { MobileChips } from './mobile-chips'
+import { PhoneGroupFilter } from './group-filter-phone'
 import { MobileChannelRow } from './mobile-channel-row'
 
 /**
@@ -75,7 +75,7 @@ export function TvGuideNowPhone({ model, nav, params, mode, onModeChange }: TvVi
           16 höger) — kolumnens 16 px-luft dras tillbaka runt det. */}
       <div style={{ margin: `0 -${MT.PAD}px` }}><MobileHeader title={tt('guideTitle')} /></div>
       <PhoneGuideModeBar mode={mode} onChange={onModeChange} />
-      <MobileChips items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" />
+      <PhoneGroupFilter items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="guide-groups" pushLayer={nav.pushLayer} />
 
       {rows.length === 0 ? (
         // Kanalerna kommer ur appens index: tomt betyder "hämtar" tills

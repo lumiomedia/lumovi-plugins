@@ -16,7 +16,7 @@ import { MT, ellipsis } from './mobile-tokens'
 import { MIcons } from './mobile-icons'
 import { MobileHeader } from './mobile-header'
 import { MobileSheet } from './mobile-sheet'
-import { MobileChips } from './mobile-chips'
+import { PhoneGroupFilter } from './group-filter-phone'
 import { MobileChannelRow } from './mobile-channel-row'
 import { displayTitle } from '../../display-title'
 
@@ -158,7 +158,7 @@ export function TvMultiviewPhone({ model, nav }: TvViewProps) {
           title={tt('selectChannel')}
           body={
             <>
-              <MobileChips items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="mv-picker-groups" />
+              <PhoneGroupFilter items={groups} value={group} onChange={(k) => (k === MORE_GROUPS ? groupPicker.open() : setGroup(k))} testId="mv-picker-groups" pushLayer={nav.pushLayer} />
               <div>
                 {pickerRows.map((channel) => {
                   const key = channelKey(channel)
