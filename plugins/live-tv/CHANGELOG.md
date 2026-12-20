@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.16
+
+Phone polish.
+
+- Categories on the phone are a dropdown by default: a button beside the page title in the guide and the library, opening a glass menu. Prefer the old scrolling row? Switch it under Settings → Categories on the phone.
+- Library: the Categories button sits inside the search field.
+- The playlist categories panel is compact: Save is top right, the other actions are pills, and the list starts right away.
+- The film and series categories panel drops its title and puts Movies and Series top right.
+- The More menu, the playlist menu, the channel menu and the text prompts are glass.
+
 ## 0.26.15
 
 Needs app 0.1.658.

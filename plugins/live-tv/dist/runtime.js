@@ -23485,7 +23485,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -52557,6 +52556,10 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitch: "Switch to the match at kickoff",
         settingSportAutoSwitchHint: "When a team you follow is about to play and a channel is on, Live TV switches to the match one minute before kickoff.",
         sportAutoSwitched: "Switched to {title}",
+        settingPhoneGroupFilter: "Categories on the phone",
+        settingPhoneGroupFilterHint: "A scrolling row of categories, or a dropdown menu. Applies to the guide, the channel list and the library.",
+        phoneGroupFilterChips: "Scrolling row",
+        phoneGroupFilterDropdown: "Dropdown",
         settingWrapLists: "Loop lists",
         settingWrapListsHint: "Down on the last channel in the guide goes to the first, and up on the first goes to the last.",
         settingListRefreshOnSwitchHint: "When you switch to a playlist, it is fetched again in the background if it is older than 10 minutes.",
@@ -53734,6 +53737,10 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitch: "Byt till matchen vid avspark",
         settingSportAutoSwitchHint: "N\xE4r ett lag du f\xF6ljer ska spela och en kanal \xE4r p\xE5 byter Live TV till matchen en minut f\xF6re avspark.",
         sportAutoSwitched: "Bytte till {title}",
+        settingPhoneGroupFilter: "Kategorier p\xE5 telefonen",
+        settingPhoneGroupFilterHint: "En rullande rad med kategorier, eller en rullgardinsmeny. G\xE4ller guiden, kanallistan och biblioteket.",
+        phoneGroupFilterChips: "Rullande rad",
+        phoneGroupFilterDropdown: "Rullgardinsmeny",
         settingWrapLists: "Loopande listor",
         settingWrapListsHint: "Ned p\xE5 guidens sista kanal g\xE5r till den f\xF6rsta, och upp p\xE5 den f\xF6rsta g\xE5r till den sista.",
         settingListRefreshOnSwitchHint: "N\xE4r du byter till en spellista h\xE4mtas den om i bakgrunden, om den \xE4r \xE4ldre \xE4n 10 minuter.",
@@ -54902,6 +54909,10 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitch: "Zum Anpfiff zum Spiel wechseln",
         settingSportAutoSwitchHint: "Wenn ein Team, dem du folgst, gleich spielt und ein Sender l\xE4uft, wechselt Live TV eine Minute vor Anpfiff zum Spiel.",
         sportAutoSwitched: "Gewechselt zu {title}",
+        settingPhoneGroupFilter: "Kategorien auf dem Handy",
+        settingPhoneGroupFilterHint: "Eine scrollbare Reihe von Kategorien oder ein Dropdown-Men\xFC. Gilt f\xFCr den Guide, die Senderliste und die Bibliothek.",
+        phoneGroupFilterChips: "Scrollbare Reihe",
+        phoneGroupFilterDropdown: "Dropdown-Men\xFC",
         settingWrapLists: "Listen durchlaufen",
         settingWrapListsHint: "Nach unten auf dem letzten Sender im Guide springt zum ersten, nach oben auf dem ersten zum letzten.",
         settingListRefreshOnSwitchHint: "Wechselst du zu einer Playlist, wird sie im Hintergrund neu geladen, wenn sie \xE4lter als 10 Minuten ist.",
@@ -56073,6 +56084,10 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitch: "Passer au match au coup d\u2019envoi",
         settingSportAutoSwitchHint: "Quand une \xE9quipe que vous suivez va jouer et qu\u2019une cha\xEEne est allum\xE9e, Live TV passe au match une minute avant le coup d\u2019envoi.",
         sportAutoSwitched: "Pass\xE9 \xE0 {title}",
+        settingPhoneGroupFilter: "Cat\xE9gories sur le t\xE9l\xE9phone",
+        settingPhoneGroupFilterHint: "Une rang\xE9e de cat\xE9gories d\xE9filante, ou un menu d\xE9roulant. S\u2019applique au guide, \xE0 la liste des cha\xEEnes et \xE0 la biblioth\xE8que.",
+        phoneGroupFilterChips: "Rang\xE9e d\xE9filante",
+        phoneGroupFilterDropdown: "Menu d\xE9roulant",
         settingWrapLists: "Listes en boucle",
         settingWrapListsHint: "Bas sur la derni\xE8re cha\xEEne du guide revient \xE0 la premi\xE8re, et haut sur la premi\xE8re va \xE0 la derni\xE8re.",
         settingListRefreshOnSwitchHint: "Quand vous passez \xE0 une playlist, elle est recharg\xE9e en arri\xE8re-plan si elle date de plus de 10 minutes.",
@@ -57244,6 +57259,10 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitch: "Cambiar al partido en el saque inicial",
         settingSportAutoSwitchHint: "Cuando un equipo que sigues va a jugar y hay un canal puesto, Live TV cambia al partido un minuto antes del inicio.",
         sportAutoSwitched: "Cambiado a {title}",
+        settingPhoneGroupFilter: "Categor\xEDas en el tel\xE9fono",
+        settingPhoneGroupFilterHint: "Una fila de categor\xEDas deslizable o un men\xFA desplegable. Se aplica a la gu\xEDa, la lista de canales y la biblioteca.",
+        phoneGroupFilterChips: "Fila deslizable",
+        phoneGroupFilterDropdown: "Men\xFA desplegable",
         settingWrapLists: "Listas en bucle",
         settingWrapListsHint: "Abajo en el \xFAltimo canal de la gu\xEDa va al primero, y arriba en el primero va al \xFAltimo.",
         settingListRefreshOnSwitchHint: "Al cambiar a una lista, se vuelve a cargar en segundo plano si tiene m\xE1s de 10 minutos.",
@@ -58767,6 +58786,7 @@ ${cue.text}`).join("\n\n")}
       listRefreshHours: LIST_REFRESH_HOURS_OPTIONS.includes(r.listRefreshHours) ? r.listRefreshHours : DEFAULTS3.listRefreshHours,
       listRefreshOnSwitch: r.listRefreshOnSwitch === true,
       wrapLists: r.wrapLists === true,
+      phoneGroupFilter: r.phoneGroupFilter === "chips" ? "chips" : "dropdown",
       sportAutoSwitch: r.sportAutoSwitch === true,
       groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set(r.groupCustomOrder.filter((g) => typeof g === "string" && g.length > 0))].slice(0, 2e3) : [],
       favouritesOnly: r.favouritesOnly === true,
@@ -58816,6 +58836,9 @@ ${cue.text}`).join("\n\n")}
   }
   function nextRailLabelMode(current8) {
     return RAIL_LABEL_MODES[(RAIL_LABEL_MODES.indexOf(current8) + 1) % RAIL_LABEL_MODES.length];
+  }
+  function nextPhoneGroupFilter(current8) {
+    return current8 === "dropdown" ? "chips" : "dropdown";
   }
   function getTvSettings() {
     return sanitize6(readPluginJson(LIVE_TV_PLUGIN_ID2, TV_SETTINGS_KEY, DEFAULTS3));
@@ -58905,6 +58928,7 @@ ${cue.text}`).join("\n\n")}
         listRefreshHours: 24,
         listRefreshOnSwitch: false,
         wrapLists: false,
+        phoneGroupFilter: "dropdown",
         sportAutoSwitch: false,
         groupCustomOrder: [],
         favouritesOnly: false,
@@ -62089,8 +62113,23 @@ ${cue.text}`).join("\n\n")}
       {
         "data-testid": "text-prompt-dialog",
         "data-panel-root": "",
-        style: { position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: TV2.scrim },
-        children: /* @__PURE__ */ jsxs("div", { style: { width: dp(420), borderRadius: dp(14), background: TV2.panel, border: `1px solid ${TV2.line}`, padding: dp(24), display: "flex", flexDirection: "column", gap: dp(16) }, children: [
+        style: { position: "fixed", inset: 0, zIndex: 70, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)" },
+        children: /* @__PURE__ */ jsxs("div", { "data-testid": "text-prompt-box", style: {
+          width: dp(420),
+          maxWidth: "calc(100vw - 24px)",
+          boxSizing: "border-box",
+          borderRadius: dp(22),
+          backgroundColor: "rgba(52,56,66,0.60)",
+          backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))",
+          backdropFilter: "blur(26px) saturate(150%)",
+          WebkitBackdropFilter: "blur(26px) saturate(150%)",
+          border: "1px solid rgba(255,255,255,0.20)",
+          boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
+          padding: dp(24),
+          display: "flex",
+          flexDirection: "column",
+          gap: dp(16)
+        }, children: [
           /* @__PURE__ */ jsx("div", { style: { fontSize: dp(20), fontWeight: 600 }, children: title }),
           /* @__PURE__ */ jsx(
             "input",
@@ -62270,7 +62309,7 @@ ${cue.text}`).join("\n\n")}
     });
     useEffect(() => pushLayer(() => onCloseRef.current()), [pushLayer]);
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: MT.scrim } }),
+      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.35)" } }),
       /* @__PURE__ */ jsxs(
         "div",
         {
@@ -62287,9 +62326,17 @@ ${cue.text}`).join("\n\n")}
             zIndex: 71,
             borderRadius: 26,
             boxSizing: "border-box",
-            background: MT.sheet,
-            border: `1px solid ${MT.line10}`,
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 64px rgba(0,0,0,0.6)",
+            /* GLAS, som kategorimenyn (group-filter-phone.tsx): halvgenomskinlig
+               fyllning med en skiftning uppifrån och oskärpa av sidan bakom
+               (Jerry 2026-12-20: "more menyn … kan du göra den till glas med",
+               "även playlist dropdownen på home"). Skuggan över sidan är därför
+               lättare än förut — vid 60 % svart fanns inget kvar för glaset att visa. */
+            backgroundColor: "rgba(52,56,66,0.60)",
+            backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))",
+            backdropFilter: "blur(26px) saturate(150%)",
+            WebkitBackdropFilter: "blur(26px) saturate(150%)",
+            border: "1px solid rgba(255,255,255,0.20)",
+            boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
             color: MT.text,
             fontFamily: MT.font,
             overflow: "hidden",
@@ -77224,7 +77271,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     surface,
     backButton,
     doneButton = false,
-    doneLabel
+    doneLabel,
+    headerRight
   }) {
     const rootRef = useRef(null);
     const openerRef = useRef(null);
@@ -77252,6 +77300,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       {
         ref: rootRef,
         "data-testid": testId,
+        "aria-label": headerRight && backButton ? title : void 0,
         "data-panel-root": "",
         "data-live-tv-layer": "",
         style: { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${dp(640)}px, 100%)`, zIndex: 60, background: TV2.panel, borderLeft: `1px solid ${TV2.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: "flex", flexDirection: "column", gap: dp(18), boxSizing: "border-box", ...surface },
@@ -77267,7 +77316,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 children: /* @__PURE__ */ jsx("svg", { width: dp(22), height: dp(22), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.4", "aria-hidden": "true", children: /* @__PURE__ */ jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", d: "M15 18l-6-6 6-6" }) })
               }
             ),
-            /* @__PURE__ */ jsx("div", { style: { fontSize: dp(28), fontWeight: 600, minWidth: 0 }, children: title })
+            headerRight ? /* @__PURE__ */ jsx("div", { style: { marginLeft: "auto", minWidth: 0 }, children: headerRight }) : /* @__PURE__ */ jsx("div", { style: { fontSize: dp(28), fontWeight: 600, minWidth: 0 }, children: title })
           ] }) : /* @__PURE__ */ jsx("div", { style: { fontSize: dp(28), fontWeight: 600 }, children: title }),
           chips,
           /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, minHeight: 0, overflowY: "auto", padding: `${dp(8)}px ${dp(10)}px`, margin: `0 ${-dp(10)}px` }, children: typeof rows === "function" ? rows(() => closeRef.current?.()) : rows }),
@@ -77300,6 +77349,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_tv_ui2();
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
+  init_useNarrowSurface();
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/vod-categories-picker.tsx
   init_jsx_runtime_shim();
   function useVodCategoryDraft(source) {
     const [categories, setCategories] = useState(null);
@@ -77511,6 +77565,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const keyboard = useTextPrompt({ pushLayer: nav.pushLayer });
     const [kind, setKind] = useState("movie");
     const [error, setError] = useState(null);
+    const phone = useNarrowSurface();
     const merges = draft.mergesOf(kind);
     const rows = draft.plainOf(kind);
     const any = draft.byKind[kind].length > 0;
@@ -77525,6 +77580,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         setError(code ? mergeErrorText(tt, code) : null);
       });
     };
+    const kindChips = /* @__PURE__ */ jsx("div", { "data-row": "", "data-testid": "vod-picker-kinds", style: { display: "flex", gap: dp(8) }, children: ["movie", "series"].map((k) => /* @__PURE__ */ jsxs(Chip, { active: kind === k, ...station(() => {
+      setKind(k);
+      draft.stopMarking();
+      setError(null);
+    }), style: { height: dp(40), minHeight: dp(40), fontSize: dp(16), padding: `0 ${dp(18)}px` }, children: [
+      k === "movie" ? tt("vodCategoriesMovies") : tt("vodCategoriesSeries"),
+      " (",
+      draft.byKind[k].length,
+      ")"
+    ] }, k)) });
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(
         PickerPanel2,
@@ -77534,16 +77599,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           testId: "vod-categories-picker",
           backButton: tt("back"),
           onClose,
-          chips: /* @__PURE__ */ jsx("div", { "data-row": "", style: { display: "flex", gap: dp(8) }, children: ["movie", "series"].map((k) => /* @__PURE__ */ jsxs(Chip, { active: kind === k, ...station(() => {
-            setKind(k);
-            draft.stopMarking();
-            setError(null);
-          }), style: { height: dp(40), minHeight: dp(40), fontSize: dp(16), padding: `0 ${dp(18)}px` }, children: [
-            k === "movie" ? tt("vodCategoriesMovies") : tt("vodCategoriesSeries"),
-            " (",
-            draft.byKind[k].length,
-            ")"
-          ] }, k)) }),
+          chips: phone ? null : kindChips,
+          headerRight: phone ? kindChips : void 0,
           rows: (close2) => /* @__PURE__ */ jsxs(Fragment2, { children: [
             /* @__PURE__ */ jsx("div", { "data-testid": "vod-picker-save", ...station(() => {
               if (draft.categories !== null) void draft.save();
@@ -78256,6 +78313,51 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       onClose();
     };
     const dismiss = mode === "after-import" ? skip : onClose;
+    const phone = useNarrowSurface();
+    const showAll = () => setDraft((d) => ({ ...d, hidden: [] }));
+    const hideAll = () => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name) }));
+    const invert = () => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name).filter((name) => !d.hidden.includes(name)) }));
+    const toggleMerge = () => {
+      setMergeMode((m) => !m);
+      setMarked(/* @__PURE__ */ new Set());
+      setError(null);
+    };
+    const vodLabel = vodChoiceMade ? tt("vodCategoriesTitle") : tt("vodChoicePendingTitle");
+    const showVod = hasVod && Boolean(list.source);
+    const pill = (active5 = false) => ({
+      minHeight: 40,
+      padding: "0 14px",
+      borderRadius: 999,
+      display: "inline-flex",
+      alignItems: "center",
+      flexShrink: 0,
+      whiteSpace: "nowrap",
+      fontSize: 14,
+      fontWeight: active5 ? 600 : 400,
+      cursor: "pointer",
+      boxSizing: "border-box",
+      background: active5 ? TV2.accMix(18) : TV2.s08,
+      color: active5 ? TV2.acc : TV2.text
+    });
+    const phoneHeader = phone ? /* @__PURE__ */ jsx("div", { "data-testid": "curation-save", ...station(save2, void 0, { "data-init": "" }), style: { minHeight: 44, padding: "0 22px", borderRadius: 999, display: "inline-flex", alignItems: "center", fontSize: 15, fontWeight: 600, cursor: "pointer", background: TV2.acc, color: "#111" }, children: tt("save") }) : void 0;
+    const phoneChips = /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "curation-summary", style: { fontSize: 13, color: TV2.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: [
+        list.name,
+        " \xB7 ",
+        mode === "after-import" ? tt("curationIntro") : summary
+      ] }),
+      /* @__PURE__ */ jsxs("div", { "data-testid": "curation-actions", "data-row": "", style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: [
+        mode === "after-import" ? /* @__PURE__ */ jsx("div", { "data-testid": "curation-skip", ...station(dismiss), style: pill(), children: tt("skip") }) : null,
+        /* @__PURE__ */ jsx("div", { "data-testid": "curation-show-all", ...station(showAll), style: pill(), children: tt("showAll") }),
+        /* @__PURE__ */ jsx("div", { "data-testid": "curation-hide-all", ...station(hideAll), style: pill(), children: tt("hideAll") }),
+        /* @__PURE__ */ jsx("div", { "data-testid": "curation-invert", ...station(invert), style: pill(), children: tt("invertVisibility") }),
+        /* @__PURE__ */ jsx("div", { "data-testid": "curation-merge-mode", ...station(toggleMerge), style: pill(mergeMode), children: tt("mergeInto") }),
+        showVod ? /* @__PURE__ */ jsxs("div", { "data-testid": "curation-vod-categories", ...station(() => setVodOpen(true)), style: pill(!vodChoiceMade), children: [
+          vodLabel,
+          " \u203A"
+        ] }) : null
+      ] })
+    ] });
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(
         PickerPanel2,
@@ -78265,29 +78367,20 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           testId: "curation-picker",
           backButton: tt("back"),
           onClose: dismiss,
-          chips: /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.dim }, children: mode === "after-import" ? tt("curationIntro") : summary }),
+          headerRight: phoneHeader,
+          chips: phone ? phoneChips : /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: TV2.dim }, children: mode === "after-import" ? tt("curationIntro") : summary }),
           rows: /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("div", { "data-testid": "curation-save", ...station(save2, void 0, { "data-init": "" }), style: { ...rowStyle, color: TV2.acc }, children: tt("save") }),
-            /* @__PURE__ */ jsx("div", { "data-testid": "curation-skip", ...station(dismiss), style: rowStyle, children: mode === "after-import" ? tt("skip") : tt("cancel") }),
-            /* @__PURE__ */ jsx("div", { ...station(() => setDraft((d) => ({ ...d, hidden: [] }))), style: rowStyle, children: tt("showAll") }),
-            /* @__PURE__ */ jsx("div", { ...station(() => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name) }))), style: rowStyle, children: tt("hideAll") }),
-            /* @__PURE__ */ jsx("div", { "data-testid": "curation-invert", ...station(() => setDraft((d) => ({ ...d, hidden: plain.map((g) => g.name).filter((name) => !d.hidden.includes(name)) }))), style: rowStyle, children: tt("invertVisibility") }),
-            /* @__PURE__ */ jsx(
-              "div",
-              {
-                "data-testid": "curation-merge-mode",
-                ...station(() => {
-                  setMergeMode((m) => !m);
-                  setMarked(/* @__PURE__ */ new Set());
-                  setError(null);
-                }),
-                style: { ...rowStyle, color: mergeMode ? TV2.acc : void 0 },
-                children: tt("mergeInto")
-              }
-            ),
+            phone ? null : /* @__PURE__ */ jsxs(Fragment2, { children: [
+              /* @__PURE__ */ jsx("div", { "data-testid": "curation-save", ...station(save2, void 0, { "data-init": "" }), style: { ...rowStyle, color: TV2.acc }, children: tt("save") }),
+              /* @__PURE__ */ jsx("div", { "data-testid": "curation-skip", ...station(dismiss), style: rowStyle, children: mode === "after-import" ? tt("skip") : tt("cancel") }),
+              /* @__PURE__ */ jsx("div", { ...station(showAll), style: rowStyle, children: tt("showAll") }),
+              /* @__PURE__ */ jsx("div", { ...station(hideAll), style: rowStyle, children: tt("hideAll") }),
+              /* @__PURE__ */ jsx("div", { "data-testid": "curation-invert", ...station(invert), style: rowStyle, children: tt("invertVisibility") }),
+              /* @__PURE__ */ jsx("div", { "data-testid": "curation-merge-mode", ...station(toggleMerge), style: { ...rowStyle, color: mergeMode ? TV2.acc : void 0 }, children: tt("mergeInto") })
+            ] }),
             mergeMode ? /* @__PURE__ */ jsx("div", { "data-testid": "curation-merge-done", ...station(finishMerge), style: { ...rowStyle, color: marked.size >= 2 ? TV2.acc : TV2.dim }, children: tt("mergeSelected", { n: marked.size }) }) : null,
-            hasVod && list.source ? /* @__PURE__ */ jsxs("div", { "data-testid": "curation-vod-categories", ...station(() => setVodOpen(true)), style: { ...rowStyle, ...vodChoiceMade ? null : { color: TV2.acc, fontWeight: 600 } }, children: [
-              vodChoiceMade ? tt("vodCategoriesTitle") : tt("vodChoicePendingTitle"),
+            showVod && !phone ? /* @__PURE__ */ jsxs("div", { "data-testid": "curation-vod-categories", ...station(() => setVodOpen(true)), style: { ...rowStyle, ...vodChoiceMade ? null : { color: TV2.acc, fontWeight: 600 } }, children: [
+              vodLabel,
               " \u203A"
             ] }) : null,
             countries.length >= 2 && !mergeMode ? /* @__PURE__ */ jsxs(Fragment2, { children: [
@@ -82134,6 +82227,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-tidy-names", label: tt("settingTidyNames"), hint: tt("settingTidyNamesHint"), toggle: tvSettings.tidyNames, onToggle: (tidyNames) => setTvSettings({ tidyNames }) }),
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-history-limit", label: tt("settingHistoryLimit"), hint: tt("settingHistoryLimitHint"), value: String(tvSettings.historyLimit), onOk: () => setTvSettings({ historyLimit: nextHistoryLimit(tvSettings.historyLimit) }) }),
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-sport-auto-switch", label: tt("settingSportAutoSwitch"), hint: tt("settingSportAutoSwitchHint"), toggle: tvSettings.sportAutoSwitch, onToggle: (sportAutoSwitch) => setTvSettings({ sportAutoSwitch }) }),
+      /* @__PURE__ */ jsx(TvRow, { testId: "tv-phone-group-filter", label: tt("settingPhoneGroupFilter"), hint: tt("settingPhoneGroupFilterHint"), value: tt(tvSettings.phoneGroupFilter === "dropdown" ? "phoneGroupFilterDropdown" : "phoneGroupFilterChips"), onOk: () => setTvSettings({ phoneGroupFilter: nextPhoneGroupFilter(tvSettings.phoneGroupFilter) }) }),
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-wrap-lists", label: tt("settingWrapLists"), hint: tt("settingWrapListsHint"), toggle: tvSettings.wrapLists, onToggle: (wrapLists) => setTvSettings({ wrapLists }) }),
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-guide-history", label: tt("settingGuideHistory"), hint: tt("settingGuideHistoryHint"), value: tvSettings.guideHistoryDays > 0 ? tt("guideHistoryDays", { n: tvSettings.guideHistoryDays }) : tt("listRefreshOff"), onOk: () => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(tvSettings.guideHistoryDays) }) }),
       /* @__PURE__ */ jsx(TvRow, { testId: "tv-list-refresh", label: tt("settingListRefresh"), hint: tt("settingListRefreshHint"), value: tvSettings.listRefreshHours > 0 ? tt("listRefreshEvery", { n: tvSettings.listRefreshHours }) : tt("listRefreshOff"), onOk: () => setTvSettings({ listRefreshHours: nextListRefreshHours(tvSettings.listRefreshHours) }) }),
@@ -87211,9 +87305,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_live_tv_ui();
   init_channel_locks();
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/hooks/useNarrowSurface.ts
-  init_useNarrowSurface();
-
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/_shared/tv-kit/hooks/usePhoneSurface.ts
   init_react_shim();
   init_plugin_sdk();
@@ -90196,6 +90287,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_mobile_sheet2();
   init_mobile_logo();
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/group-filter-phone.tsx
+  init_react_shim();
+  var import_react_dom11 = __toESM(require_react_dom(), 1);
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/_shared/tv-kit/mobile/mobile-chips.tsx
   init_use_large_text2();
   init_tv_ui();
@@ -90245,6 +90340,153 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         id
       );
     }) });
+  }
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/group-filter-phone.tsx
+  init_mobile_tokens2();
+  init_use_large_text3();
+  init_tv_ui2();
+  init_tv_settings_store();
+  init_jsx_runtime_shim();
+  function safeEdges() {
+    if (typeof document === "undefined") return { top: 0, bottom: 0 };
+    const cs = getComputedStyle(document.documentElement);
+    const px = (name) => {
+      const n = parseFloat(cs.getPropertyValue(name));
+      return Number.isFinite(n) ? n : 0;
+    };
+    return { top: px("--android-inset-top"), bottom: Math.max(px("--library-frame-inset-bottom"), px("--lumio-phone-tab-bar"), px("--android-inset-bottom")) };
+  }
+  function GroupMenu({ anchor, items: items2, value, onPick, onClose, pushLayer }) {
+    const large = useLargeText2();
+    const ref = useRef(null);
+    const [pos, setPos] = useState(null);
+    useLayoutEffect(() => {
+      const r = anchor.getBoundingClientRect();
+      const edge = safeEdges();
+      const floor = window.innerHeight - edge.bottom - 12;
+      const ceil = edge.top + 12;
+      const below = r.bottom + 8;
+      const w = ref.current?.getBoundingClientRect().width ?? 260;
+      const top2 = Math.max(ceil, Math.min(below, floor - 160));
+      const wanted = r.left + r.width / 2 > window.innerWidth / 2 ? r.right - w : r.left;
+      setPos({ left: Math.max(12, Math.min(window.innerWidth - w - 12, wanted)), top: top2, maxHeight: Math.max(160, floor - top2) });
+    }, [anchor, items2.length]);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
+    useEffect(() => pushLayer(() => closeRef.current()), []);
+    useEffect(() => {
+      ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+    }, [pos !== null]);
+    return (0, import_react_dom11.createPortal)(
+      /* @__PURE__ */ jsx("div", { "data-testid": "group-menu-shade", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 9999 }, children: /* @__PURE__ */ jsx(
+        "div",
+        {
+          ref,
+          role: "listbox",
+          "data-testid": "group-menu",
+          onClick: (e) => e.stopPropagation(),
+          style: {
+            position: "fixed",
+            left: pos?.left ?? 0,
+            top: pos?.top ?? 0,
+            visibility: pos ? "visible" : "hidden",
+            minWidth: "min(240px, calc(100vw - 24px))",
+            maxWidth: "min(360px, calc(100vw - 24px))",
+            boxSizing: "border-box",
+            borderRadius: 22,
+            padding: 8,
+            border: "1px solid rgba(255,255,255,0.20)",
+            backgroundColor: "rgba(52,56,66,0.60)",
+            backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))",
+            boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
+            backdropFilter: "blur(26px) saturate(150%)",
+            WebkitBackdropFilter: "blur(26px) saturate(150%)",
+            color: "#fff",
+            fontFamily: TV2.font
+          },
+          children: /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { maxHeight: pos ? pos.maxHeight - 18 : void 0, overflowY: "auto" }, children: items2.map((item) => {
+            const selected = item.key === value;
+            return /* @__PURE__ */ jsxs(
+              "div",
+              {
+                role: "option",
+                "aria-selected": selected ? "true" : "false",
+                "data-testid": `group-menu-${item.id}`,
+                onClick: () => {
+                  onClose();
+                  onPick(item.key);
+                },
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  minHeight: 44,
+                  boxSizing: "border-box",
+                  borderRadius: 999,
+                  padding: "10px 14px",
+                  fontSize: lt(15, large),
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  background: selected ? "#fcfcff2e" : void 0,
+                  color: selected ? "#fff" : "#cfd4d8"
+                },
+                children: [
+                  /* @__PURE__ */ jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: item.label }),
+                  item.count !== void 0 && !selected ? /* @__PURE__ */ jsx("span", { "data-count": "", style: { flexShrink: 0, fontSize: lt(13, large), color: "rgba(243,244,248,0.45)" }, children: item.count }) : null,
+                  selected ? /* @__PURE__ */ jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: TV2.acc, strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flexShrink: 0 }, children: /* @__PURE__ */ jsx("path", { d: "M5 12.5l4.5 4.5L19 7.5" }) }) : null
+                ]
+              },
+              item.id
+            );
+          }) })
+        }
+      ) }),
+      document.body
+    );
+  }
+  function PhoneDropdown({ items: items2, value, onChange, testId, pushLayer, inHeader = false }) {
+    const large = useLargeText2();
+    const [anchor, setAnchor] = useState(null);
+    const buttonRef = useRef(null);
+    const current8 = items2.find((item) => item.key === value) ?? items2[0];
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", minWidth: 0, padding: inHeader ? 0 : "5px 0", maxWidth: inHeader ? "min(58vw, 260px)" : void 0 }, children: [
+      /* @__PURE__ */ jsxs(
+        "div",
+        {
+          ref: buttonRef,
+          "data-testid": testId,
+          ...station(() => setAnchor(buttonRef.current), void 0, { "aria-haspopup": "listbox", "aria-expanded": String(anchor !== null) }),
+          style: {
+            minHeight: 44,
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            padding: "0 14px 0 18px",
+            borderRadius: 999,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            background: MT.s16,
+            border: `1px solid ${MT.line20}`,
+            color: MT.text,
+            fontSize: lt(14, large),
+            fontWeight: 600,
+            cursor: "pointer"
+          },
+          children: [
+            /* @__PURE__ */ jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: current8?.label ?? "" }),
+            /* @__PURE__ */ jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flexShrink: 0, opacity: 0.75 }, children: /* @__PURE__ */ jsx("path", { d: "M6 9l6 6 6-6" }) })
+          ]
+        }
+      ),
+      anchor ? /* @__PURE__ */ jsx(GroupMenu, { anchor, items: items2, value, onPick: onChange, onClose: () => setAnchor(null), pushLayer }) : null
+    ] });
+  }
+  function PhoneGroupFilter({ items: items2, value, onChange, testId, pushLayer }) {
+    const mode = useTvSettings().phoneGroupFilter;
+    if (mode !== "dropdown") return /* @__PURE__ */ jsx(MobileChips, { items: items2, value, onChange, testId });
+    return /* @__PURE__ */ jsx(PhoneDropdown, { items: items2, value, onChange, testId: `${testId}-dropdown`, pushLayer });
   }
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/hub-phone.tsx
@@ -90415,7 +90657,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       ] }) : null,
       /* @__PURE__ */ jsxs("section", { style: { display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }, children: [
         /* @__PURE__ */ jsx(SectionTitle, { title: tt("allChannelsCount", { count: filtered.length.toLocaleString(locale) }) }),
-        /* @__PURE__ */ jsx(MobileChips, { items: chipItems, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : pickGroup(k), testId: "all-channels-filter-row" }),
+        /* @__PURE__ */ jsx(PhoneGroupFilter, { items: chipItems, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : pickGroup(k), testId: "all-channels-filter-row", pushLayer: nav.pushLayer }),
         /* @__PURE__ */ jsx("div", { "data-testid": "all-channels", style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }, children: shown.map((channel, index2) => {
           const info = model.nowFor(channel);
           const number = model.channelNumber(channel);
@@ -90677,6 +90919,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   }
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/guide-phone.tsx
+  init_tv_settings_store();
   init_mobile_channel_row();
   init_jsx_runtime_shim();
   function phoneGuideMode(stored) {
@@ -90701,6 +90944,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const groups = useGuideGroups(model, tt, group);
     const counts3 = useMemo(() => groupCounts(model.channels), [model.channels]);
     const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts: counts3, value: group, onPick: setGroup });
+    const dropdown = useTvSettings().phoneGroupFilter === "dropdown";
+    const pickGroup = (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k);
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
     const [visible, setVisible] = useState(ROW_STEP);
     useEffect(() => {
@@ -90709,9 +90954,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
     return /* @__PURE__ */ jsxs("div", { "data-testid": "guide-phone", "data-scroll": "", style: { flex: 1, overflowY: "auto", padding: `0 ${MT.PAD}px`, paddingBottom: MT.SCROLL_PAD_BOTTOM, display: "flex", flexDirection: "column", gap: 10 }, children: [
-      /* @__PURE__ */ jsx("div", { style: { margin: `0 -${MT.PAD}px` }, children: /* @__PURE__ */ jsx(MobileHeader2, { title: tt("guideTitle") }) }),
+      /* @__PURE__ */ jsx("div", { style: { margin: `0 -${MT.PAD}px` }, children: /* @__PURE__ */ jsx(MobileHeader2, { title: tt("guideTitle"), right: dropdown ? /* @__PURE__ */ jsx(PhoneDropdown, { inHeader: true, items: groups, value: group, onChange: pickGroup, testId: "guide-groups-dropdown", pushLayer: nav.pushLayer }) : void 0 }) }),
       /* @__PURE__ */ jsx(PhoneGuideModeBar, { mode, onChange: onModeChange }),
-      /* @__PURE__ */ jsx(MobileChips, { items: groups, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k), testId: "guide-groups" }),
+      dropdown ? null : /* @__PURE__ */ jsx(MobileChips, { items: groups, value: group, onChange: pickGroup, testId: "guide-groups" }),
       rows.length === 0 ? (
         // Kanalerna kommer ur appens index: tomt betyder "hämtar" tills
         // sidhämtningen är klar, annars saknar kategorin kanaler.
@@ -91163,6 +91408,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_use_large_text3();
   init_mobile_tokens2();
   init_mobile_logo();
+  init_tv_settings_store();
   init_intl_cache();
   init_display_title();
   init_jsx_runtime_shim();
@@ -91184,6 +91430,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const groups = useGuideGroups(model, tt, group);
     const counts3 = useMemo(() => groupCounts(model.channels), [model.channels]);
     const groupPicker = useGroupPicker({ nav, phone: true, groups: model.groups, counts: counts3, value: group, onPick: setGroup });
+    const dropdown = useTvSettings().phoneGroupFilter === "dropdown";
+    const pickGroup = (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k);
     const [visibleRows, setVisibleRows] = useState(MAX_ROWS);
     const scrollRef = useRef(null);
     const { nowMs } = model;
@@ -91216,10 +91464,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const isLive2 = (programme) => programme.start <= nowMs && programme.stop > nowMs;
     const dateLabel = cachedDateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(nowMs));
     return /* @__PURE__ */ jsxs("div", { "data-testid": "grid-phone", style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
-      /* @__PURE__ */ jsx(MobileHeader2, { title: tt("guideTitle") }),
+      /* @__PURE__ */ jsx(MobileHeader2, { title: tt("guideTitle"), right: dropdown ? /* @__PURE__ */ jsx(PhoneDropdown, { inHeader: true, items: groups, value: group, onChange: pickGroup, testId: "guide-groups-dropdown", pushLayer: nav.pushLayer }) : void 0 }),
       /* @__PURE__ */ jsxs("div", { style: { padding: `0 ${MT.PAD}px`, display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }, children: [
         /* @__PURE__ */ jsx(PhoneGuideModeBar, { mode, onChange: onModeChange }),
-        /* @__PURE__ */ jsx(MobileChips, { items: groups, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k), testId: "guide-groups" }),
+        dropdown ? null : /* @__PURE__ */ jsx(MobileChips, { items: groups, value: group, onChange: pickGroup, testId: "guide-groups" }),
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
           /* @__PURE__ */ jsx("span", { "data-testid": "grid-phone-date", style: { fontSize: 13, color: MT.dim, ...ellipsis2 }, children: dateLabel }),
           /* @__PURE__ */ jsx("div", { "data-testid": "grid-now-btn", ...station(scrollToNow), style: { minHeight: MT.HIT, display: "flex", alignItems: "center", paddingLeft: 12, flexShrink: 0, cursor: "pointer" }, children: /* @__PURE__ */ jsx("span", { style: { minHeight: 30, padding: "0 14px", borderRadius: 999, background: MT.accMix(18), fontSize: 13, fontWeight: 600, display: "inline-flex", alignItems: "center" }, children: tt("gridNow") }) })
@@ -94295,7 +94543,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           testId: "mv-picker-sheet",
           title: tt("selectChannel"),
           body: /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx(MobileChips, { items: groups, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k), testId: "mv-picker-groups" }),
+            /* @__PURE__ */ jsx(PhoneGroupFilter, { items: groups, value: group, onChange: (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k), testId: "mv-picker-groups", pushLayer: nav.pushLayer }),
             /* @__PURE__ */ jsx("div", { children: pickerRows.map((channel) => {
               const key = channelKey(channel);
               return /* @__PURE__ */ jsx(
@@ -94543,6 +94791,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui2();
   init_mobile_tokens2();
   init_tv_strings();
+  init_tv_settings_store();
   init_jsx_runtime_shim();
   var LEFT_W = 380;
   var LEFT_W_TV = 440;
@@ -94604,6 +94853,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   function TvLibrary({ model, nav }) {
     const { tt } = useTvText();
     const narrow = useNarrowSurface();
+    const categoryDropdown = useTvSettings().phoneGroupFilter === "dropdown";
     const isTv = useTvMode();
     const columns = isTv ? GRID_COLUMNS_TV : GRID_COLUMNS;
     const source = model.activeSource;
@@ -94811,41 +95061,56 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     if (narrow) {
       return /* @__PURE__ */ jsxs("div", { "data-scroll": "", "data-testid": "tv-library", style: { flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: dp(24) }, children: [
         /* @__PURE__ */ jsxs("div", { style: { padding: `calc(${MT.SAFE_TOP_GUARD} + ${dp(20)}px) ${dp(20)}px 0` }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: dp(26), fontWeight: 600 }, children: tt("library") }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: dp(13), color: "rgba(243,244,248,0.5)" }, children: tt("librarySub", { playlist: playlistName, count: cats.total }) }),
-          /* @__PURE__ */ jsx(
-            "input",
-            {
-              "data-testid": "library-search-input",
-              type: "text",
-              inputMode: "search",
-              enterKeyHint: "search",
-              autoComplete: "off",
-              value: query,
-              onChange: (event2) => setQuery(event2.target.value),
-              placeholder: tt("librarySearchPlaceholder"),
-              "aria-label": tt("librarySearchPlaceholder"),
-              style: {
-                display: "block",
-                width: "100%",
-                minHeight: 44,
-                marginTop: dp(12),
-                borderRadius: 14,
-                background: MT.s10,
-                border: "1px solid transparent",
-                padding: "0 14px",
-                fontSize: 16,
-                color: MT.text,
-                caretColor: MT.acc,
-                outline: "none",
-                fontFamily: MT.font,
-                boxSizing: "border-box"
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: dp(12) }, children: [
+            /* @__PURE__ */ jsx("div", { style: { fontSize: dp(26), fontWeight: 600, minWidth: 0 }, children: tt("library") }),
+            categoryDropdown ? /* @__PURE__ */ jsx(
+              PhoneDropdown,
+              {
+                inHeader: true,
+                items: [{ key: ALL_CATEGORY, label: tt("libraryAll"), id: "all", count: cats.total }, ...cats.categories.map((c) => ({ key: c.id, label: c.name, id: `${c.kind}:${c.id}`, count: c.count }))],
+                value: validSelected,
+                onChange: chooseCategory,
+                testId: "library-categories-dropdown",
+                pushLayer: nav.pushLayer
               }
-            }
-          )
+            ) : null
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { fontSize: dp(13), color: "rgba(243,244,248,0.5)" }, children: tt("librarySub", { playlist: playlistName, count: cats.total }) }),
+          /* @__PURE__ */ jsxs("div", { "data-testid": "library-search-field", style: { display: "flex", alignItems: "center", gap: dp(6), minHeight: 44, marginTop: dp(12), marginBottom: categoryDropdown ? dp(14) : 0, borderRadius: 14, background: MT.s10, paddingRight: pickerSource ? dp(5) : 0, boxSizing: "border-box" }, children: [
+            /* @__PURE__ */ jsx(
+              "input",
+              {
+                "data-testid": "library-search-input",
+                type: "text",
+                inputMode: "search",
+                enterKeyHint: "search",
+                autoComplete: "off",
+                value: query,
+                onChange: (event2) => setQuery(event2.target.value),
+                placeholder: tt("librarySearchPlaceholder"),
+                "aria-label": tt("librarySearchPlaceholder"),
+                style: {
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 44,
+                  borderRadius: 14,
+                  background: "transparent",
+                  border: "1px solid transparent",
+                  padding: "0 14px",
+                  fontSize: 16,
+                  color: MT.text,
+                  caretColor: MT.acc,
+                  outline: "none",
+                  fontFamily: MT.font,
+                  boxSizing: "border-box"
+                }
+              }
+            ),
+            choiceStation(true)
+          ] })
         ] }),
         pendingBox,
-        /* @__PURE__ */ jsxs(
+        categoryDropdown ? null : /* @__PURE__ */ jsxs(
           "div",
           {
             "data-row": "",
@@ -94885,8 +95150,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                   },
                   `${category.kind}:${category.id}`
                 );
-              }),
-              choiceStation(true)
+              })
             ]
           }
         ),
@@ -96176,6 +96440,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         liveBufferSupported() ? /* @__PURE__ */ jsx(Row, { phone: true, testId: "setting-liveBuffer", label: tt("settingLiveBuffer"), right: tt(liveBufferLabelKey(settings.liveBuffer)), onOk: () => setTvSettings({ liveBuffer: nextLiveBuffer(settings.liveBuffer) }) }) : null,
         /* @__PURE__ */ jsx(Row, { phone: true, testId: "setting-streamQuality", label: tt("settingStreamQuality"), right: tt({ auto: "streamQualityAuto", best: "streamQualityBest", lowest: "streamQualityLowest" }[settings.streamQuality]), onOk: () => setTvSettings({ streamQuality: nextStreamQuality(settings.streamQuality) }) }),
         isAndroidApp() ? /* @__PURE__ */ jsx(ToggleRow, { testId: "setting-tunneling", label: tt("settingTunneling"), on: settings.tunneling, onOk: () => setTvSettings({ tunneling: !settings.tunneling }) }) : null,
+        /* @__PURE__ */ jsx(Row, { phone: true, testId: "setting-phoneGroupFilter", label: tt("settingPhoneGroupFilter"), right: tt(settings.phoneGroupFilter === "dropdown" ? "phoneGroupFilterDropdown" : "phoneGroupFilterChips"), onOk: () => setTvSettings({ phoneGroupFilter: nextPhoneGroupFilter(settings.phoneGroupFilter) }) }),
         /* @__PURE__ */ jsx(Row, { phone: true, testId: "setting-groupOrder", label: tt("settingGroupOrder"), right: tt(groupOrderLabelKey(settings.groupOrder)), onOk: () => setTvSettings({ groupOrder: nextGroupOrder(settings.groupOrder) }) }),
         /* @__PURE__ */ jsx(ToggleRow, { testId: "setting-tidyNames", label: tt("settingTidyNames"), on: settings.tidyNames, onOk: () => setTvSettings({ tidyNames: !settings.tidyNames }) }),
         /* @__PURE__ */ jsx(Row, { phone: true, testId: "setting-historyLimit", label: tt("settingHistoryLimit"), right: String(settings.historyLimit), onOk: () => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) }) }),
@@ -102480,7 +102745,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.26.15"
+      version: "0.26.16"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -102501,7 +102766,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.26.15",
+    version: "0.26.16",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",
