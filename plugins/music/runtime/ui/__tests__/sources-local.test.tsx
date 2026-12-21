@@ -14,7 +14,7 @@ beforeEach(() => {
   pingFails = false
   _setClientFactoryForTest(() => fakeClient(pingFails ? { ping: async () => { throw new SourceError('unreachable', 'x') } } : {}))
 })
-afterEach(() => { cleanup(); _setClientFactoryForTest(null) })
+afterEach(() => { cleanup(); _setClientFactoryForTest(null); delete (window as unknown as { __LUMOVI_SERVER__?: boolean }).__LUMOVI_SERVER__ })
 
 describe('Sources: a folder on this device', () => {
   it('choose a folder, test it and save it; no address, user or password', async () => {
@@ -46,5 +46,17 @@ describe('Sources: a folder on this device', () => {
     saveSource({ id: 'loc-1', kind: 'local', label: 'Musik', url: 'C:\\Users\\j\\Music', user: '' })
     render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
     expect(screen.getByTestId('music-src-row-loc-1').textContent).toContain('Folder on this device · C:\\Users\\j\\Music')
+  })
+
+  it('against a Lumovi server the folder is on the server, and says so', () => {
+    ;(window as unknown as { __LUMOVI_SERVER__?: boolean }).__LUMOVI_SERVER__ = true
+    saveSource({ id: 'loc-2', kind: 'local', label: 'Musik', url: '/srv/data/media/Music', user: '' })
+    render(<SourcesSettings platform="desktop" pushLayer={pushLayer} />)
+    expect(screen.getByTestId('music-src-row-loc-2').textContent).toContain('Folder on the server · /srv/data/media/Music')
+    fireEvent.click(screen.getByTestId('music-src-add'))
+    expect(screen.getByTestId('music-src-kind-local').textContent).toBe('Folder on the server')
+    fireEvent.click(screen.getByTestId('music-src-kind-local'))
+    // Ingen hemmapp att föreslå: mappen väljs bland serverns tillåtna mappar.
+    expect((screen.getByTestId('music-src-folder') as HTMLInputElement).placeholder).toBe('')
   })
 })

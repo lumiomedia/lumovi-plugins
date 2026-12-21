@@ -7,6 +7,7 @@ import { useMusicText } from '../music-strings'
 import { createLocalPlaylist } from '../playlists/local-playlists'
 import { tvSize, type Platform } from './cover'
 import { showMusicToast } from './toast'
+import { MUSIC_GLASS } from './glass-menu'
 
 /**
  * NAMNET PÅ EN NY SPELLISTA (Jerry 2026-12-17: "fick ej välja namn, vill
@@ -46,8 +47,8 @@ function NameDialog({ platform, initial, onSave, onCancel }: { platform: Platfor
   return (
     <div data-testid="music-new-playlist-dialog" data-panel-root="" role="dialog" aria-label={mt('newPlaylistFrom')}
       onKeyDown={(e) => { if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopPropagation(); onCancel() } }}
-      style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.55)' }}>
-      <div style={{ width: tv ? 640 : 420, maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', padding: tv ? 32 : 22, borderRadius: tv ? 24 : 18, background: 'rgba(20,20,24,0.96)', border: `1px solid ${TV.lineCard}`, display: 'flex', flexDirection: 'column', gap: tv ? 20 : 14, color: TV.text, fontFamily: TV.font }}>
+      style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)' }}>
+      <div data-testid="music-new-playlist-box" style={{ width: tv ? 640 : 420, maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', padding: tv ? 32 : 22, borderRadius: 22, ...MUSIC_GLASS, display: 'flex', flexDirection: 'column', gap: tv ? 20 : 14, color: TV.text, fontFamily: TV.font }}>
         <div style={{ fontSize: tvSize(platform, 18, 17, 26), fontWeight: 700 }}>{mt('newPlaylistFrom')}</div>
         <input data-testid="music-new-playlist-name" data-f="" data-init="" {...gate} ref={(el) => { ref.current = el; (gate.ref as { current: HTMLInputElement | null }).current = el }} aria-label={mt('playlistName')} value={name}
           onChange={(e) => setName(e.target.value)}

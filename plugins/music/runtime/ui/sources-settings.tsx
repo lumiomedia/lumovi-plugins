@@ -19,6 +19,18 @@ import { usePageFill } from './page-fill'
 import { useAsync } from './use-async'
 
 /**
+ * MOT EN LUMOVI-SERVER LIGGER MAPPEN PÅ SERVERN (Jerry 2026-12-21: "folder on
+ * this device låter fel"). Webbklienten har ingen egen disk att läsa: mappen
+ * väljs bland serverns tillåtna mediemappar. Värden sätter flaggan i sidan.
+ */
+function isServerHost(): boolean {
+  return typeof window !== 'undefined' && (window as unknown as { __LUMOVI_SERVER__?: boolean }).__LUMOVI_SERVER__ === true
+}
+function localKindKey(): 'kindServerFolder' | 'kindLocal' {
+  return isServerHost() ? 'kindServerFolder' : 'kindLocal'
+}
+
+/**
  * Adressen som användaren skrev, utan avslutande snedstreck. Utan schema
  * blir det https://. Ett uttryckligt http:// behålls — Navidrome i hemmanätet
  * kör ofta utan TLS.
@@ -246,7 +258,7 @@ function SourceRow({ source, platform, confirming, onEdit, onRemove, onConfirmRe
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, overflowWrap: 'anywhere' }}>{source.label}</div>
-          <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : source.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')} · {source.kind === 'local' ? source.url : hostOf(source.url)}</div>
+          <div style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint, overflowWrap: 'anywhere' }}>{source.kind === 'webdav' ? mt('sourceTypeWebdav') : source.kind === 'local' ? mt(localKindKey()) : mt('sourceType')} · {source.kind === 'local' ? source.url : hostOf(source.url)}</div>
           <div style={{ fontSize: tvSize(platform, 13, 13, 19), marginTop: 4, color: ok ? TV.text : TV.muted, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: ping.loading ? TV.s16 : ok ? '#3ccf6e' : '#e5a03a' }} />
             <span>{status}</span>
@@ -433,12 +445,12 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
     <div data-testid="music-src-form" style={{ ...cardStyle, background: TV.panel, padding: tvSize(platform, 16, 20, 32), display: 'flex', flexDirection: 'column', gap: tvSize(platform, 12, 16, 20), textAlign: 'left' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: tvSize(platform, 18, 20, 28), fontWeight: 600 }}>{existing ? mt('editSource') : mt('newSource')}</h2>
-        {existing ? <span style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : f.kind === 'local' ? mt('sourceTypeLocal') : mt('sourceType')}</span> : null}
+        {existing ? <span style={{ fontSize: tvSize(platform, 13, 13, 19), color: TV.faint }}>{f.kind === 'webdav' ? mt('sourceTypeWebdav') : f.kind === 'local' ? mt(localKindKey()) : mt('sourceType')}</span> : null}
       </div>
       {!existing ? (
         <div role="radiogroup" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {(['subsonic', 'webdav', 'local'] as const).map((k) => (
-            <PillButton platform={platform} key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : k === 'local' ? mt('kindLocal') : mt('kindNavidrome')}</PillButton>
+            <PillButton platform={platform} key={k} testId={`music-src-kind-${k}`} accent={f.kind === k} onPress={() => set({ kind: k })}>{k === 'webdav' ? mt('kindWebdav') : k === 'local' ? mt(localKindKey()) : mt('kindNavidrome')}</PillButton>
           ))}
         </div>
       ) : null}
@@ -451,7 +463,7 @@ function SourceForm({ initial, existing, platform, onDone }: { initial: Form; ex
             <Field label={mt('fieldFolder')} platform={platform}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                  <TextInput testId="music-src-folder" value={f.address} onChange={(v) => set({ address: v })} placeholder={platform === 'phone' ? '/storage/emulated/0/Music' : '~/Music'} platform={platform} />
+                  <TextInput testId="music-src-folder" value={f.address} onChange={(v) => set({ address: v })} placeholder={isServerHost() ? '' : platform === 'phone' ? '/storage/emulated/0/Music' : '~/Music'} platform={platform} />
                 </div>
                 <PillButton platform={platform} testId="music-src-pick-folder" onPress={() => { void pickPluginFolderAnywhere().then((path) => { if (path) set({ address: path }) }) }}>{mt('pickFolder')}</PillButton>
               </div>

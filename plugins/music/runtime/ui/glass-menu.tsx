@@ -2,6 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 import { TV } from '../../../_shared/tv-kit/tv-ui'
 
+/** Musikens glas: menyerna och rutorna delar samma yta. */
+export const MUSIC_GLASS = {
+  border: '1px solid rgba(255,255,255,0.14)',
+  background: 'rgba(28,30,33,0.55)',
+  boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
+  backdropFilter: 'blur(26px) saturate(150%)',
+  WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+} as const
+
 export interface GlassMenuAction { key: string; label: ReactNode; run(): void }
 
 /**
@@ -60,7 +69,7 @@ export function GlassMenu({ title, element, actions, onClose, pushLayer }: { tit
     <div data-testid="music-glass-menu-shade" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }} style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
       <div ref={ref} role="listbox" aria-label={title} data-testid="music-glass-menu" onClick={(e) => e.stopPropagation()}
         style={{ position: 'fixed', left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', minWidth: 'min(240px, calc(100vw - 24px))', maxWidth: 'min(360px, calc(100vw - 24px))', boxSizing: 'border-box', padding: 18, borderRadius: 22, overflow: 'hidden',
-          border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(28,30,33,0.55)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+          ...MUSIC_GLASS,
           color: '#fff', fontFamily: TV.font }}>
         <div style={{ margin: '0 -4px', padding: '0 4px', maxHeight: 'min(360px, 46vh)', overflowY: 'auto' }}>
           {actions.map((a) => {
