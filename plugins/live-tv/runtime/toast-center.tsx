@@ -5,6 +5,18 @@ import { onTvFocusEdge, useTvMode } from '@/lib/plugin-sdk'
 import { playingChannel } from './sport/goal-alerts'
 import { displayTitle } from './display-title'
 
+/**
+ * NOTISERNA ÄR GLAS (Jerry 2026-12-21). Samma yta som appens egen notisstapel
+ * och menyerna: sidan eller bilden bakom syns suddigt genom rutan.
+ */
+const TOAST_GLASS = {
+  backgroundColor: 'rgba(28,30,33,0.55)',
+  border: '1px solid rgba(255,255,255,0.14)',
+  boxShadow: '0 18px 40px rgba(0,0,0,0.45)',
+  backdropFilter: 'blur(26px) saturate(150%)',
+  WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+} as const
+
 /*
   NOTISERNA I APPEN (mål och avspark) — användbara med fjärren (Jerry
   2026-10-12: målnotisen gick inte att nå på TV).
@@ -201,7 +213,7 @@ export function ToastCenter() {
           const left = Math.max(0, (t.expiresAt ?? Date.now() + t.timeoutMs) - Date.now())
           return (
             <div key={t.id} data-toast={t.id} data-toast-look="goal" role="status"
-              style={{ position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: s.pad - 4, padding: s.pad, borderRadius: 18, background: 'rgba(18,18,22,0.88)', border: '1px solid rgba(255,255,255,0.16)', boxShadow: '0 18px 40px rgba(0,0,0,0.45)', color: '#f3f4f8', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+              style={{ position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: s.pad - 4, padding: s.pad, borderRadius: 18, ...TOAST_GLASS, color: '#f3f4f8' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
                 {t.badge ? (
                   <div data-testid="toast-badge" style={{ width: s.badge, height: s.badge, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(252,252,255,0.14)', fontSize: Math.round(s.badge * 0.3), fontWeight: 700, letterSpacing: 0.5 }}>{t.badge}</div>
@@ -219,7 +231,7 @@ export function ToastCenter() {
         }
         return (
           <div key={t.id} data-toast={t.id} role="status"
-            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: `${s.pad}px ${s.pad + 2}px`, borderRadius: 16, background: '#141519', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 18px 40px rgba(0,0,0,0.45)', color: '#f3f4f8' }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: `${s.pad}px ${s.pad + 2}px`, borderRadius: 16, ...TOAST_GLASS, color: '#f3f4f8' }}>
             <div style={{ minWidth: 0, flex: 1 }}>
               {t.kicker ? <div style={{ fontSize: s.kicker, letterSpacing: 0.8, textTransform: 'uppercase', color: 'rgba(243,244,248,0.7)' }}>{t.kicker}</div> : null}
               <div style={{ fontSize: s.title, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayTitle(t.title)}</div>

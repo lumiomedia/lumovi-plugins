@@ -160,6 +160,21 @@ describe('onDismiss (Soffläge: ett aktivt Stäng stänger målet överallt)', (
   })
 })
 
+describe('glas (Jerry 2026-12-21: "notispopuperna ... vill jag ha i glass")', () => {
+  it('båda utseendena ritas som glas', () => {
+    render(<ToastCenter />)
+    act(() => { pushToast({ ...toast('Avspark om 5 min', () => {}), key: 'vanlig' }) })
+    act(() => { pushToast({ ...toast('Malmö FF 2–1', () => {}), key: 'mål', look: 'goal', badge: 'MFF' }) })
+    const all = [...document.querySelectorAll<HTMLElement>('[data-toast]')]
+    expect(all).toHaveLength(2)
+    for (const el of all) {
+      // happy-dom tappar sammansatta bakgrunder: färgen och oskärpan är beviset.
+      expect(el.style.backgroundColor).toBe('rgba(28, 30, 33, 0.55)')
+      expect(el.style.backdropFilter).toBe('blur(26px) saturate(150%)')
+    }
+  })
+})
+
 describe('notiser med nyckel', () => {
   it('samma nyckel ersätter den synliga notisen i stället för att lägga en till', () => {
     __resetToastsForTests()
