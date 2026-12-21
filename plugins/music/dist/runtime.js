@@ -16188,6 +16188,7 @@
     sourceTypeWebdav: "WebDAV",
     sourceTypeLocal: "Folder on this device",
     kindLocal: "Folder on this device",
+    kindServerFolder: "Folder on the server",
     fieldFolder: "Folder",
     pickFolder: "Choose folder",
     fillFolder: "Choose a folder",
@@ -16543,6 +16544,7 @@
     sourceTypeWebdav: "WebDAV",
     sourceTypeLocal: "Mapp p\xE5 enheten",
     kindLocal: "Mapp p\xE5 enheten",
+    kindServerFolder: "Mapp p\xE5 servern",
     fieldFolder: "Mapp",
     pickFolder: "V\xE4lj mapp",
     fillFolder: "V\xE4lj en mapp",
@@ -16898,6 +16900,7 @@
     sourceTypeWebdav: "WebDAV",
     sourceTypeLocal: "Ordner auf diesem Ger\xE4t",
     kindLocal: "Ordner auf diesem Ger\xE4t",
+    kindServerFolder: "Ordner auf dem Server",
     fieldFolder: "Ordner",
     pickFolder: "Ordner w\xE4hlen",
     fillFolder: "W\xE4hle einen Ordner",
@@ -17253,6 +17256,7 @@
     sourceTypeWebdav: "WebDAV",
     sourceTypeLocal: "Dossier sur cet appareil",
     kindLocal: "Dossier sur cet appareil",
+    kindServerFolder: "Dossier sur le serveur",
     fieldFolder: "Dossier",
     pickFolder: "Choisir un dossier",
     fillFolder: "Choisissez un dossier",
@@ -17608,6 +17612,7 @@
     sourceTypeWebdav: "WebDAV",
     sourceTypeLocal: "Carpeta en este dispositivo",
     kindLocal: "Carpeta en este dispositivo",
+    kindServerFolder: "Carpeta en el servidor",
     fieldFolder: "Carpeta",
     pickFolder: "Elegir carpeta",
     fillFolder: "Elige una carpeta",
@@ -21397,7 +21402,7 @@ ${c.id}`;
     });
     useEffect(() => pushLayer(() => onCloseRef.current()), [pushLayer]);
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: MT.scrim } }),
+      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.35)" } }),
       /* @__PURE__ */ jsxs(
         "div",
         {
@@ -21414,9 +21419,17 @@ ${c.id}`;
             zIndex: 71,
             borderRadius: 26,
             boxSizing: "border-box",
-            background: MT.sheet,
-            border: `1px solid ${MT.line10}`,
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 64px rgba(0,0,0,0.6)",
+            /* GLAS, som kategorimenyn (group-filter-phone.tsx): halvgenomskinlig
+               fyllning med en skiftning uppifrån och oskärpa av sidan bakom
+               (Jerry 2026-12-20: "more menyn … kan du göra den till glas med",
+               "även playlist dropdownen på home"). Skuggan över sidan är därför
+               lättare än förut — vid 60 % svart fanns inget kvar för glaset att visa. */
+            backgroundColor: "rgba(52,56,66,0.60)",
+            backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05))",
+            backdropFilter: "blur(26px) saturate(150%)",
+            WebkitBackdropFilter: "blur(26px) saturate(150%)",
+            border: "1px solid rgba(255,255,255,0.20)",
+            boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
             color: MT.text,
             fontFamily: MT.font,
             overflow: "hidden",
@@ -21538,6 +21551,13 @@ ${c.id}`;
   init_react_shim();
   var import_react_dom8 = __toESM(require_react_dom(), 1);
   init_jsx_runtime_shim();
+  var MUSIC_GLASS = {
+    border: "1px solid rgba(255,255,255,0.14)",
+    background: "rgba(28,30,33,0.55)",
+    boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
+    backdropFilter: "blur(26px) saturate(150%)",
+    WebkitBackdropFilter: "blur(26px) saturate(150%)"
+  };
   var CHECK = "\u2713 ";
   function safeEdges() {
     if (typeof document === "undefined") return { top: 0, bottom: 0 };
@@ -21594,11 +21614,7 @@ ${c.id}`;
             padding: 18,
             borderRadius: 22,
             overflow: "hidden",
-            border: "1px solid rgba(255,255,255,0.14)",
-            background: "rgba(28,30,33,0.55)",
-            boxShadow: "0 30px 70px rgba(0,0,0,0.6)",
-            backdropFilter: "blur(26px) saturate(150%)",
-            WebkitBackdropFilter: "blur(26px) saturate(150%)",
+            ...MUSIC_GLASS,
             color: "#fff",
             fontFamily: TV2.font
           },
@@ -23073,8 +23089,8 @@ ${c.id}`;
             onCancel();
           }
         },
-        style: { position: "fixed", inset: 0, zIndex: 120, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)" },
-        children: /* @__PURE__ */ jsxs("div", { style: { width: tv ? 640 : 420, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box", padding: tv ? 32 : 22, borderRadius: tv ? 24 : 18, background: "rgba(20,20,24,0.96)", border: `1px solid ${TV2.lineCard}`, display: "flex", flexDirection: "column", gap: tv ? 20 : 14, color: TV2.text, fontFamily: TV2.font }, children: [
+        style: { position: "fixed", inset: 0, zIndex: 120, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)" },
+        children: /* @__PURE__ */ jsxs("div", { "data-testid": "music-new-playlist-box", style: { width: tv ? 640 : 420, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box", padding: tv ? 32 : 22, borderRadius: 22, ...MUSIC_GLASS, display: "flex", flexDirection: "column", gap: tv ? 20 : 14, color: TV2.text, fontFamily: TV2.font }, children: [
           /* @__PURE__ */ jsx("div", { style: { fontSize: tvSize(platform, 18, 17, 26), fontWeight: 700 }, children: mt("newPlaylistFrom") }),
           /* @__PURE__ */ jsx(
             "input",
@@ -27394,6 +27410,12 @@ ${c.id}`;
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/music/runtime/ui/sources-settings.tsx
   init_jsx_runtime_shim();
+  function isServerHost() {
+    return typeof window !== "undefined" && window.__LUMOVI_SERVER__ === true;
+  }
+  function localKindKey() {
+    return isServerHost() ? "kindServerFolder" : "kindLocal";
+  }
   function normalizeAddress(raw) {
     const s2 = raw.trim().replace(/\/+$/, "");
     if (!s2) return "";
@@ -27593,7 +27615,7 @@ ${c.id}`;
         /* @__PURE__ */ jsxs("div", { style: { flex: "1 1 240px", minWidth: 0 }, children: [
           /* @__PURE__ */ jsx("div", { style: { fontSize: tvSize(platform, 16, 14, 23), fontWeight: 600, overflowWrap: "anywhere" }, children: source.label }),
           /* @__PURE__ */ jsxs("div", { style: { fontSize: tvSize(platform, 13, 13, 19), color: TV2.faint, overflowWrap: "anywhere" }, children: [
-            source.kind === "webdav" ? mt("sourceTypeWebdav") : source.kind === "local" ? mt("sourceTypeLocal") : mt("sourceType"),
+            source.kind === "webdav" ? mt("sourceTypeWebdav") : source.kind === "local" ? mt(localKindKey()) : mt("sourceType"),
             " \xB7 ",
             source.kind === "local" ? source.url : hostOf(source.url)
           ] }),
@@ -27800,14 +27822,14 @@ ${c.id}`;
     return /* @__PURE__ */ jsxs("div", { "data-testid": "music-src-form", style: { ...cardStyle, background: TV2.panel, padding: tvSize(platform, 16, 20, 32), display: "flex", flexDirection: "column", gap: tvSize(platform, 12, 16, 20), textAlign: "left" }, children: [
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }, children: [
         /* @__PURE__ */ jsx("h2", { style: { margin: 0, fontSize: tvSize(platform, 18, 20, 28), fontWeight: 600 }, children: existing ? mt("editSource") : mt("newSource") }),
-        existing ? /* @__PURE__ */ jsx("span", { style: { fontSize: tvSize(platform, 13, 13, 19), color: TV2.faint }, children: f.kind === "webdav" ? mt("sourceTypeWebdav") : f.kind === "local" ? mt("sourceTypeLocal") : mt("sourceType") }) : null
+        existing ? /* @__PURE__ */ jsx("span", { style: { fontSize: tvSize(platform, 13, 13, 19), color: TV2.faint }, children: f.kind === "webdav" ? mt("sourceTypeWebdav") : f.kind === "local" ? mt(localKindKey()) : mt("sourceType") }) : null
       ] }),
-      !existing ? /* @__PURE__ */ jsx("div", { role: "radiogroup", style: { display: "flex", gap: 10, flexWrap: "wrap" }, children: ["subsonic", "webdav", "local"].map((k) => /* @__PURE__ */ jsx(PillButton, { platform, testId: `music-src-kind-${k}`, accent: f.kind === k, onPress: () => set3({ kind: k }), children: k === "webdav" ? mt("kindWebdav") : k === "local" ? mt("kindLocal") : mt("kindNavidrome") }, k)) }) : null,
+      !existing ? /* @__PURE__ */ jsx("div", { role: "radiogroup", style: { display: "flex", gap: 10, flexWrap: "wrap" }, children: ["subsonic", "webdav", "local"].map((k) => /* @__PURE__ */ jsx(PillButton, { platform, testId: `music-src-kind-${k}`, accent: f.kind === k, onPress: () => set3({ kind: k }), children: k === "webdav" ? mt("kindWebdav") : k === "local" ? mt(localKindKey()) : mt("kindNavidrome") }, k)) }) : null,
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 32, alignItems: "flex-start" }, children: [
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: tvSize(platform, 12, 16, 20) }, children: [
           /* @__PURE__ */ jsx(Field, { label: mt("fieldName"), platform, children: /* @__PURE__ */ jsx(TextInput, { testId: "music-src-name", value: f.name, onChange: (v) => set3({ name: v }), placeholder: f.address && f.kind !== "local" ? hostOf(normalizeAddress(f.address)) : "", platform, init: true }) }),
           f.kind === "local" ? /* @__PURE__ */ jsx(Field, { label: mt("fieldFolder"), platform, children: /* @__PURE__ */ jsxs("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-            /* @__PURE__ */ jsx("div", { style: { flex: "1 1 240px", minWidth: 0 }, children: /* @__PURE__ */ jsx(TextInput, { testId: "music-src-folder", value: f.address, onChange: (v) => set3({ address: v }), placeholder: platform === "phone" ? "/storage/emulated/0/Music" : "~/Music", platform }) }),
+            /* @__PURE__ */ jsx("div", { style: { flex: "1 1 240px", minWidth: 0 }, children: /* @__PURE__ */ jsx(TextInput, { testId: "music-src-folder", value: f.address, onChange: (v) => set3({ address: v }), placeholder: isServerHost() ? "" : platform === "phone" ? "/storage/emulated/0/Music" : "~/Music", platform }) }),
             /* @__PURE__ */ jsx(PillButton, { platform, testId: "music-src-pick-folder", onPress: () => {
               void pickPluginFolderAnywhere().then((path) => {
                 if (path) set3({ address: path });
@@ -29945,7 +29967,7 @@ ${c.id}`;
   var MusicPlugin = {
     id: MUSIC_PLUGIN_ID,
     name: NAME,
-    version: "0.1.1",
+    version: "0.1.2",
     description: {
       en: "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
       sv: "Spela din egen musik fr\xE5n Navidrome/Subsonic, med k\xF6, Spelas nu och mini-spelare.",

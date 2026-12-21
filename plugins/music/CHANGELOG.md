@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- On a Lumovi server the folder source is called "Folder on the server", since the folder is on the server and not on the device you are holding.
+- The name box for a new playlist is glass, like the menus.
+
 ## 0.1.1
 
 First public version. Needs app 0.1.658.
