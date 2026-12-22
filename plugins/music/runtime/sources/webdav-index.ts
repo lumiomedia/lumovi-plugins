@@ -220,9 +220,13 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
     }
     const year = rows.find((r) => r.year !== undefined)?.year
     if (year !== undefined) album.year = year
+    // Låtarna bär albumets år: rader som byggs ur låtar (mixarnas låtlista)
+    // tappar annars året, och årtiondesraderna försvinner när listan laddats.
+    if (year !== undefined) for (const t of tracks) t.year = year
     if (first.track.coverId) album.coverId = first.track.coverId
     const genre = mostCommon(tracks.map((t) => t.genre))
     if (genre) album.genre = genre
+    if (genre) for (const t of tracks) if (!t.genre) t.genre = genre
     if (total > 0) album.durationSec = total
     albums.push(album)
     newest.set(albumId, Math.max(...rows.map((r) => r.mtime)))

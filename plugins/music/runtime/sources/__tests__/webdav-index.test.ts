@@ -107,6 +107,12 @@ describe('the music index from a WebDAV file list', () => {
     expect(idx.albums.find((a) => a.title === 'Kvällsljus')!.coverId).toBe('/Lina Holm/Kvällsljus (2021)/cover.jpg')
   })
 
+  it('every song carries its album\'s year, so rows built from songs keep the decades', () => {
+    const idx = buildWebdavIndex('dav1', files, { '/Other/Album/01 - X.mp3': { year: 1994 } })
+    expect(idx.tracks.filter((t) => t.album === 'Kvällsljus').map((t) => t.year)).toEqual([2021, 2021])
+    expect(idx.tracks.find((t) => t.id === '/Other/Album/01 - X.mp3')!.year).toBe(1994)
+  })
+
   it('an album without a cover file has no cover', () => {
     const idx = buildWebdavIndex('dav1', files, {})
     expect(idx.albums.find((a) => a.id === '/Other/Album')!.coverId).toBeUndefined()
