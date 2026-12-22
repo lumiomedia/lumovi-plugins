@@ -13302,7 +13302,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -19463,9 +19462,14 @@ ${c.id}`;
     snapshot2 = { ...snapshot2, ...patch };
     for (const l of listeners5) l();
   }
-  function isStreamLoading() {
-    for (const a of [audio, spare]) if (a && a.src && a.networkState === 2) return true;
-    return false;
+  function isStreamSettled() {
+    for (const a of [audio, spare]) {
+      if (!a || !a.src) continue;
+      const d = a.duration;
+      const b = a.buffered;
+      if (!Number.isFinite(d) || d <= 0 || !b || b.length === 0 || b.end(b.length - 1) < d - 1) return false;
+    }
+    return true;
   }
   function streamFor(track) {
     const local = offlineUrlFor(track);
@@ -21542,13 +21546,14 @@ ${c.id}`;
   var MAX_CACHED = 60;
   var FLOOR = 0.08;
   var QUIET_FIRST_MS = 400;
-  var QUIET_POLL_MS = 500;
-  var QUIET_MAX_MS = 5 * 6e4;
+  var QUIET_POLL_MS = 1e3;
+  var QUIET_MAX_MS = 10 * 6e4;
   function whenPlayerQuiet() {
     return new Promise((resolve) => {
       const started = Date.now();
       const check = () => {
-        if (!isStreamLoading() || Date.now() - started > QUIET_MAX_MS) resolve();
+        if (isStreamSettled()) resolve(true);
+        else if (Date.now() - started > QUIET_MAX_MS) resolve(false);
         else setTimeout(check, QUIET_POLL_MS);
       };
       setTimeout(check, QUIET_FIRST_MS);
@@ -21595,13 +21600,17 @@ ${c.id}`;
     if (cache4.has(key)) return Promise.resolve(cache4.get(key) ?? null);
     const running = pending4.get(key);
     if (running) return running;
+    let gaveUp = false;
     const job = (async () => {
       if ((t.durationSec ?? 0) > MAX_DURATION_SEC) return null;
       if ((t.sizeBytes ?? 0) > MAX_BYTES) return null;
       const url = deps.url(t);
       if (!url) return null;
       try {
-        await deps.whenQuiet?.();
+        if (deps.whenQuiet && !await deps.whenQuiet()) {
+          gaveUp = true;
+          return null;
+        }
         const res = await deps.fetch(url);
         if (!res.ok) return null;
         if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) return null;
@@ -21611,6 +21620,7 @@ ${c.id}`;
       }
     })().then((bars) => {
       pending4.delete(key);
+      if (gaveUp) return bars;
       cache4.set(key, bars);
       if (cache4.size > MAX_CACHED) cache4.delete(cache4.keys().next().value);
       return bars;
@@ -30039,7 +30049,7 @@ ${c.id}`;
   var MusicPlugin = {
     id: MUSIC_PLUGIN_ID,
     name: NAME,
-    version: "0.1.3",
+    version: "0.1.4",
     description: {
       en: "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
       sv: "Spela din egen musik fr\xE5n Navidrome/Subsonic, med k\xF6, Spelas nu och mini-spelare.",

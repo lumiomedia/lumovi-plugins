@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The waveform is drawn only once the whole song has been buffered, so it can no longer interrupt a song that is still streaming over a slow connection.
+
 ## 0.1.3
 
 - Playback starts right away on slow connections. The waveform used to download the whole song at the same moment and could hold the music back for half a minute.
