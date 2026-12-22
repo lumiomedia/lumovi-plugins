@@ -18,6 +18,7 @@ export function localEndpoints(folder: string): FolderEndpoints {
     files: `/api/local-music/files?${q}`,
     tags: `/api/local-music/tags?${q}`,
     stream: (path) => `/api/local-files/stream?${new URLSearchParams({ path: `${root}${path}`, folder: root }).toString()}`,
+    art: (path) => `/api/local-music/art?${new URLSearchParams({ path: `${root}${path}`, folder: root }).toString()}`,
     tagsAlways: true,
   }
 }

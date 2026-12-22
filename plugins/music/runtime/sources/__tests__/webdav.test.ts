@@ -74,6 +74,11 @@ describe('WebDAV music client', () => {
     expect(c.coverUrl('/Lina Holm/Kvällsljus/cover.jpg', 300)).toContain('/api/webdav-library/stream?source=dav1&path=')
   })
 
+  it('a cover from inside a song is asked for by the song\'s path', () => {
+    const { c } = make({})
+    expect(c.coverUrl('art:/Other/Album/01 - X.mp3', 300)).toBe('/api/webdav-library/art?source=dav1&path=%2FOther%2FAlbum%2F01+-+X.mp3')
+  })
+
   it('the .lrc next to a song is its synced lyrics', async () => {
     const { c } = make({
       '/api/webdav-library/files?source=dav1&kind=audio': { status: 200, body: { files: FILES } },

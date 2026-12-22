@@ -82,6 +82,31 @@ describe('the music index from a WebDAV file list', () => {
     expect(idx.search('lina', 10).albums.map((a) => a.title)).toEqual(['Kvällsljus'])
   })
 
+  it('the genre in the tags reaches the song, and the album takes its most common one', () => {
+    const tags: Record<string, DavTags> = {
+      '/Lina Holm/Kvällsljus (2021)/01 - Små eldar.flac': { genre: 'Indie' },
+      '/Lina Holm/Kvällsljus (2021)/02 - Vind.flac': { genre: 'Folk' },
+      '/Lina Holm/Kvällsljus (2021)/03 - Hav.flac': { genre: 'Folk' },
+    }
+    const more = [...files, f('/Lina Holm/Kvällsljus (2021)/03 - Hav.flac')]
+    const idx = buildWebdavIndex('dav1', more, tags)
+    expect(idx.tracks.find((t) => t.id === '/Lina Holm/Kvällsljus (2021)/01 - Små eldar.flac')!.genre).toBe('Indie')
+    expect(idx.albums.find((a) => a.title === 'Kvällsljus')!.genre).toBe('Folk')
+    expect(idx.albums.find((a) => a.id === '/Other/Album')!.genre).toBeUndefined()
+  })
+
+  it('a picture inside the song is the cover when the folder has no cover file', () => {
+    const tags: Record<string, DavTags> = { '/Other/Album/01 - X.mp3': { art: { offset: 100, len: 5000, mime: 'image/jpeg' } } }
+    const idx = buildWebdavIndex('dav1', files, tags)
+    expect(idx.albums.find((a) => a.id === '/Other/Album')!.coverId).toBe('art:/Other/Album/01 - X.mp3')
+  })
+
+  it('a cover file in the folder wins over a picture inside the song', () => {
+    const tags: Record<string, DavTags> = { '/Lina Holm/Kvällsljus (2021)/01 - Små eldar.flac': { art: { offset: 1, len: 2, mime: 'image/png' } } }
+    const idx = buildWebdavIndex('dav1', files, tags)
+    expect(idx.albums.find((a) => a.title === 'Kvällsljus')!.coverId).toBe('/Lina Holm/Kvällsljus (2021)/cover.jpg')
+  })
+
   it('an album without a cover file has no cover', () => {
     const idx = buildWebdavIndex('dav1', files, {})
     expect(idx.albums.find((a) => a.id === '/Other/Album')!.coverId).toBeUndefined()

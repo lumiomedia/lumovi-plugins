@@ -28,7 +28,13 @@ export interface DavTags {
   disc?: number
   year?: number
   durationSec?: number
+  genre?: string
+  /** Var en bild ligger inuti filen (värden hämtar den); bara att den finns spelar roll här. */
+  art?: { offset: number; len: number; mime: string }
 }
+
+/** Omslag ur en bild inuti en låt: `art:` + låtens sökväg. */
+export const ART_PREFIX = 'art:'
 
 export interface ParsedPath {
   artist: string
@@ -137,6 +143,15 @@ export interface WebdavIndex {
 
 const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+/** Det vanligaste värdet; vid lika vinner det som kom först. */
+function mostCommon(values: Array<string | undefined>): string | undefined {
+  const count = new Map<string, number>()
+  for (const v of values) if (v) count.set(v, (count.get(v) ?? 0) + 1)
+  let best: string | undefined
+  for (const [v, n] of count) if (best === undefined || n > count.get(best)!) best = v
+  return best
+}
+
 /** Indexet ur fillistan och de taggar som hunnit läsas. Ren funktion. */
 export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Record<string, DavTags>): WebdavIndex {
   const covers = new Map<string, string>()
@@ -150,7 +165,7 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
     }
   }
 
-  interface Row { track: Track; disc: number; mtime: number; year?: number; albumArtist?: string }
+  interface Row { track: Track; disc: number; mtime: number; year?: number; albumArtist?: string; art: boolean }
   const byAlbum = new Map<string, Row[]>()
   for (const file of files) {
     if (!isAudioPath(file.path)) continue
@@ -173,10 +188,12 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
     const durationSec = tag.durationSec
     if (durationSec !== undefined) track.durationSec = durationSec
     if (coverId) track.coverId = coverId
+    const genre = tag.genre?.trim()
+    if (genre) track.genre = genre
     const n = tag.track ?? parsed.track
     if (n !== undefined) track.track = n
     const rows = byAlbum.get(albumId) ?? []
-    rows.push({ track, disc: tag.disc ?? parsed.disc ?? 1, mtime: file.mtime ?? 0, year: tag.year ?? parsed.year, albumArtist: tag.albumArtist || parsed.albumArtist })
+    rows.push({ track, disc: tag.disc ?? parsed.disc ?? 1, mtime: file.mtime ?? 0, year: tag.year ?? parsed.year, albumArtist: tag.albumArtist || parsed.albumArtist, art: Boolean(tag.art) })
     byAlbum.set(albumId, rows)
   }
 
@@ -185,6 +202,11 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
   const newest = new Map<string, number>()
   for (const [albumId, rows] of byAlbum) {
     rows.sort((a, b) => a.disc - b.disc || (a.track.track ?? 9999) - (b.track.track ?? 9999) || a.track.title.localeCompare(b.track.title))
+    // Ingen omslagsfil i mappen: första låten med en bild inuti lånar ut den till hela albumet.
+    if (!rows[0].track.coverId) {
+      const withArt = rows.find((r) => r.art)
+      if (withArt) for (const r of rows) r.track.coverId = `${ART_PREFIX}${withArt.track.id}`
+    }
     const tracks = rows.map((r) => r.track)
     tracksByAlbum.set(albumId, tracks)
     const first = rows[0]
@@ -199,6 +221,8 @@ export function buildWebdavIndex(sourceId: string, files: DavFile[], tags: Recor
     const year = rows.find((r) => r.year !== undefined)?.year
     if (year !== undefined) album.year = year
     if (first.track.coverId) album.coverId = first.track.coverId
+    const genre = mostCommon(tracks.map((t) => t.genre))
+    if (genre) album.genre = genre
     if (total > 0) album.durationSec = total
     albums.push(album)
     newest.set(albumId, Math.max(...rows.map((r) => r.mtime)))

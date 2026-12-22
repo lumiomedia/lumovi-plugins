@@ -22,6 +22,7 @@ describe('local music folder', () => {
     expect(ep.files).toBe('/api/local-music/files?folder=%2Fstorage%2Femulated%2F0%2FMusic')
     expect(ep.tags).toBe('/api/local-music/tags?folder=%2Fstorage%2Femulated%2F0%2FMusic')
     expect(ep.stream('/Robyn/Honey/01 - Missing U.flac')).toBe('/api/local-files/stream?path=%2Fstorage%2Femulated%2F0%2FMusic%2FRobyn%2FHoney%2F01+-+Missing+U.flac&folder=%2Fstorage%2Femulated%2F0%2FMusic')
+    expect(ep.art('/Robyn/Honey/01 - Missing U.flac')).toBe('/api/local-music/art?path=%2Fstorage%2Femulated%2F0%2FMusic%2FRobyn%2FHoney%2F01+-+Missing+U.flac&folder=%2Fstorage%2Femulated%2F0%2FMusic')
     expect(ep.tagsAlways).toBe(true)
   })
 

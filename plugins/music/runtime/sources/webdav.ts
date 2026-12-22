@@ -2,7 +2,7 @@ import { getScopedStorageItem, setScopedStorageItem } from '@/lib/plugin-sdk'
 import { SourceError, type Artist, type MusicSource, type Track } from '../model'
 import { parseLrc, plainLines } from '../lyrics/lrc'
 import type { ServerLyrics } from '../lyrics/lyrics-source'
-import { buildWebdavIndex, type DavFile, type DavTags, type WebdavIndex } from './webdav-index'
+import { ART_PREFIX, buildWebdavIndex, type DavFile, type DavTags, type WebdavIndex } from './webdav-index'
 import type { MusicClient } from './subsonic'
 
 /**
@@ -68,6 +68,8 @@ export interface FolderEndpoints {
   files: string
   tags: string
   stream(path: string): string
+  /** Bilden inuti en låt (omslag utan omslagsfil). */
+  art(path: string): string
   /** Lokala taggar kostar ingen nedladdning: läses alltid. */
   tagsAlways?: boolean
 }
@@ -77,6 +79,7 @@ export function webdavEndpoints(sourceId: string): FolderEndpoints {
     files: `/api/webdav-library/files?${new URLSearchParams({ source: sourceId, kind: 'audio' }).toString()}`,
     tags: `/api/webdav-library/tags?${new URLSearchParams({ source: sourceId }).toString()}`,
     stream: (path) => streamPath(sourceId, path),
+    art: (path) => `/api/webdav-library/art?${new URLSearchParams({ source: sourceId, path }).toString()}`,
   }
 }
 
@@ -229,7 +232,7 @@ export function createFolderClient(src: MusicSource, ep: FolderEndpoints, deps: 
       return ep.stream(trackId)
     },
     coverUrl(coverId) {
-      return ep.stream(coverId)
+      return coverId.startsWith(ART_PREFIX) ? ep.art(coverId.slice(ART_PREFIX.length)) : ep.stream(coverId)
     },
     async lyrics(trackId): Promise<ServerLyrics | null> {
       try {
