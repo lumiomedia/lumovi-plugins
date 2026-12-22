@@ -1,5 +1,5 @@
 import type { Track } from '../model'
-import { isStreamLoading, streamFor } from './engine'
+import { isStreamSettled, streamFor } from './engine'
 
 /**
  * VÅGFORMEN i Spelas nu och mini-spelaren (skärm 10, 13). Låten hämtas och
@@ -16,26 +16,29 @@ export interface WaveformDeps {
   fetch: typeof fetch
   decode(buf: ArrayBuffer): Promise<Float32Array[]>
   url(t: Track): string | null
-  /** Klar när spelaren inte längre laddar sin ström. Saknas den hämtas låten direkt. */
-  whenQuiet?(): Promise<void>
+  /** `true` när spelaren har hela sitt ljud buffrat; `false` = gav upp, hämta inte. Saknas den hämtas låten direkt. */
+  whenQuiet?(): Promise<boolean>
 }
 
 /*
   VÅGFORMEN VÄNTAR PÅ UPPSPELNINGEN (Jerry 2026-12-22: play på servern gav
   tystnad). Vågformen hämtar hela filen en gång till; på en långsam värd tog
   den hämtningen all fart och låten började först 31 s senare (mätt mot
-  webbhotellet, mp3 på 8,7 MB). Nu hämtas den först när spelaren laddat klart
-  eller buffrat nog för att vila.
+  webbhotellet, mp3 på 8,7 MB). Första rättningen väntade bara tills
+  webbläsaren vilade från buffringen — då tog vågformen linan mitt i låten
+  och uppspelningen bröts. Nu hämtas den först när spelaren har HELA låten;
+  hinner den aldrig dit (långsam lina, mycket stor fil) blir det jämna staplar.
 */
 const QUIET_FIRST_MS = 400
-const QUIET_POLL_MS = 500
-const QUIET_MAX_MS = 5 * 60_000
+const QUIET_POLL_MS = 1000
+const QUIET_MAX_MS = 10 * 60_000
 
-function whenPlayerQuiet(): Promise<void> {
+function whenPlayerQuiet(): Promise<boolean> {
   return new Promise((resolve) => {
     const started = Date.now()
     const check = () => {
-      if (!isStreamLoading() || Date.now() - started > QUIET_MAX_MS) resolve()
+      if (isStreamSettled()) resolve(true)
+      else if (Date.now() - started > QUIET_MAX_MS) resolve(false)
       else setTimeout(check, QUIET_POLL_MS)
     }
     setTimeout(check, QUIET_FIRST_MS)
@@ -86,13 +89,15 @@ export function loadWaveform(t: Track, buckets: number): Promise<number[] | null
   if (cache.has(key)) return Promise.resolve(cache.get(key) ?? null)
   const running = pending.get(key)
   if (running) return running
+  // Gav spelaren upp väntan sparas inget: nästa gång låten visas provas det igen.
+  let gaveUp = false
   const job = (async () => {
     if ((t.durationSec ?? 0) > MAX_DURATION_SEC) return null
     if ((t.sizeBytes ?? 0) > MAX_BYTES) return null
     const url = deps.url(t)
     if (!url) return null
     try {
-      await deps.whenQuiet?.()
+      if (deps.whenQuiet && !(await deps.whenQuiet())) { gaveUp = true; return null }
       const res = await deps.fetch(url)
       if (!res.ok) return null
       if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) return null
@@ -102,6 +107,7 @@ export function loadWaveform(t: Track, buckets: number): Promise<number[] | null
     }
   })().then((bars) => {
     pending.delete(key)
+    if (gaveUp) return bars
     cache.set(key, bars)
     if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value as string)
     return bars

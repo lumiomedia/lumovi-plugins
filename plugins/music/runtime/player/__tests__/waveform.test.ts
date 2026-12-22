@@ -48,16 +48,23 @@ describe('loadWaveform', () => {
 })
 
 describe('loadWaveform waits for playback', () => {
-  it('does not download the song while the player is still loading its stream', async () => {
-    const fetch = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-length': '1000' }), arrayBuffer: async () => new ArrayBuffer(8) }))
-    let release!: () => void
-    const quiet = new Promise<void>((r) => { release = r })
+  const ok = () => vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-length': '1000' }), arrayBuffer: async () => new ArrayBuffer(8) }))
+  it('does not download the song until the player has all of it', async () => {
+    const fetch = ok()
+    let release!: (v: boolean) => void
+    const quiet = new Promise<boolean>((r) => { release = r })
     _setWaveformDepsForTest({ fetch: fetch as never, decode: async () => [new Float32Array(120).fill(0.3)], url: () => '/stream/1', whenQuiet: () => quiet })
     const job = loadWaveform(t('1'), 60)
     await new Promise((r) => setTimeout(r, 20))
     expect(fetch).not.toHaveBeenCalled()
-    release()
+    release(true)
     expect(await job).toHaveLength(60)
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+  it('never downloads it when the player gave up waiting (a slow link keeps the even bars)', async () => {
+    const fetch = ok()
+    _setWaveformDepsForTest({ fetch: fetch as never, decode: async () => [new Float32Array(120).fill(0.3)], url: () => '/stream/1', whenQuiet: async () => false })
+    expect(await loadWaveform(t('1'), 60)).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

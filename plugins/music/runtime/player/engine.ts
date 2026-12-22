@@ -91,10 +91,18 @@ function set(patch: Partial<PlayerSnapshot>): void {
   for (const l of listeners) l()
 }
 
-/** Spelaren hämtar just nu ljud över nätet (låten som spelas eller nästa, förberedd). */
-export function isStreamLoading(): boolean {
-  for (const a of [audio, spare]) if (a && a.src && a.networkState === 2) return true
-  return false
+/**
+ * Spelaren behöver inte nätet mer: inget ljud är laddat, eller allt som är
+ * laddat (låten som spelas och nästa, förberedd) är buffrat till slutet.
+ */
+export function isStreamSettled(): boolean {
+  for (const a of [audio, spare]) {
+    if (!a || !a.src) continue
+    const d = a.duration
+    const b = a.buffered
+    if (!Number.isFinite(d) || d <= 0 || !b || b.length === 0 || b.end(b.length - 1) < d - 1) return false
+  }
+  return true
 }
 
 export function streamFor(track: Track): string | null {
