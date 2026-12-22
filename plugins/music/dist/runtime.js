@@ -13302,6 +13302,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -18674,9 +18675,13 @@
       };
       const year = rows.find((r) => r.year !== void 0)?.year;
       if (year !== void 0) album2.year = year;
+      if (year !== void 0) for (const t of tracks) t.year = year;
       if (first.track.coverId) album2.coverId = first.track.coverId;
       const genre = mostCommon(tracks.map((t) => t.genre));
       if (genre) album2.genre = genre;
+      if (genre) {
+        for (const t of tracks) if (!t.genre) t.genre = genre;
+      }
       if (total > 0) album2.durationSec = total;
       albums.push(album2);
       newest.set(albumId, Math.max(...rows.map((r) => r.mtime)));
@@ -30049,7 +30054,7 @@ ${c.id}`;
   var MusicPlugin = {
     id: MUSIC_PLUGIN_ID,
     name: NAME,
-    version: "0.1.4",
+    version: "0.1.5",
     description: {
       en: "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
       sv: "Spela din egen musik fr\xE5n Navidrome/Subsonic, med k\xF6, Spelas nu och mini-spelare.",

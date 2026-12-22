@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Folder sources keep their decade rows on Home. They used to disappear once the song list for the mixes had loaded, because the songs carried no year.
+
 ## 0.1.4
 
 - The waveform is drawn only once the whole song has been buffered, so it can no longer interrupt a song that is still streaming over a slow connection.
