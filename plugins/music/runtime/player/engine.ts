@@ -93,7 +93,7 @@ function set(patch: Partial<PlayerSnapshot>): void {
 
 /** Spelaren hämtar just nu ljud över nätet (låten som spelas eller nästa, förberedd). */
 export function isStreamLoading(): boolean {
-  for (const a of [audio, spare]) if (a && a.getAttribute('src') && a.networkState === 2) return true
+  for (const a of [audio, spare]) if (a && a.src && a.networkState === 2) return true
   return false
 }
 
