@@ -46,3 +46,18 @@ describe('loadWaveform', () => {
     expect(await loadWaveform(t('4'), 60)).toBeNull()
   })
 })
+
+describe('loadWaveform waits for playback', () => {
+  it('does not download the song while the player is still loading its stream', async () => {
+    const fetch = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-length': '1000' }), arrayBuffer: async () => new ArrayBuffer(8) }))
+    let release!: () => void
+    const quiet = new Promise<void>((r) => { release = r })
+    _setWaveformDepsForTest({ fetch: fetch as never, decode: async () => [new Float32Array(120).fill(0.3)], url: () => '/stream/1', whenQuiet: () => quiet })
+    const job = loadWaveform(t('1'), 60)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(fetch).not.toHaveBeenCalled()
+    release()
+    expect(await job).toHaveLength(60)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})

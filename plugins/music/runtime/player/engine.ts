@@ -91,6 +91,12 @@ function set(patch: Partial<PlayerSnapshot>): void {
   for (const l of listeners) l()
 }
 
+/** Spelaren hämtar just nu ljud över nätet (låten som spelas eller nästa, förberedd). */
+export function isStreamLoading(): boolean {
+  for (const a of [audio, spare]) if (a && a.getAttribute('src') && a.networkState === 2) return true
+  return false
+}
+
 export function streamFor(track: Track): string | null {
   // Nedladdad: från enheten, också utan nät eller när källan är borta.
   const local = offlineUrlFor(track)

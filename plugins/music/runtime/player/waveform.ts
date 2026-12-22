@@ -1,5 +1,5 @@
 import type { Track } from '../model'
-import { streamFor } from './engine'
+import { isStreamLoading, streamFor } from './engine'
 
 /**
  * VÅGFORMEN i Spelas nu och mini-spelaren (skärm 10, 13). Låten hämtas och
@@ -16,6 +16,30 @@ export interface WaveformDeps {
   fetch: typeof fetch
   decode(buf: ArrayBuffer): Promise<Float32Array[]>
   url(t: Track): string | null
+  /** Klar när spelaren inte längre laddar sin ström. Saknas den hämtas låten direkt. */
+  whenQuiet?(): Promise<void>
+}
+
+/*
+  VÅGFORMEN VÄNTAR PÅ UPPSPELNINGEN (Jerry 2026-12-22: play på servern gav
+  tystnad). Vågformen hämtar hela filen en gång till; på en långsam värd tog
+  den hämtningen all fart och låten började först 31 s senare (mätt mot
+  webbhotellet, mp3 på 8,7 MB). Nu hämtas den först när spelaren laddat klart
+  eller buffrat nog för att vila.
+*/
+const QUIET_FIRST_MS = 400
+const QUIET_POLL_MS = 500
+const QUIET_MAX_MS = 5 * 60_000
+
+function whenPlayerQuiet(): Promise<void> {
+  return new Promise((resolve) => {
+    const started = Date.now()
+    const check = () => {
+      if (!isStreamLoading() || Date.now() - started > QUIET_MAX_MS) resolve()
+      else setTimeout(check, QUIET_POLL_MS)
+    }
+    setTimeout(check, QUIET_FIRST_MS)
+  })
 }
 
 async function decodeInBrowser(buf: ArrayBuffer): Promise<Float32Array[]> {
@@ -31,7 +55,7 @@ async function decodeInBrowser(buf: ArrayBuffer): Promise<Float32Array[]> {
   }
 }
 
-const realDeps: WaveformDeps = { fetch: (...a) => fetch(...a), decode: decodeInBrowser, url: (t) => streamFor(t) }
+const realDeps: WaveformDeps = { fetch: (...a) => fetch(...a), decode: decodeInBrowser, url: (t) => streamFor(t), whenQuiet: whenPlayerQuiet }
 let deps: WaveformDeps = realDeps
 const cache = new Map<string, number[] | null>()
 const pending = new Map<string, Promise<number[] | null>>()
@@ -68,6 +92,7 @@ export function loadWaveform(t: Track, buckets: number): Promise<number[] | null
     const url = deps.url(t)
     if (!url) return null
     try {
+      await deps.whenQuiet?.()
       const res = await deps.fetch(url)
       if (!res.ok) return null
       if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) return null
