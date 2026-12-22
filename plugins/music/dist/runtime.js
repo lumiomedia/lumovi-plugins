@@ -1633,6 +1633,9 @@
         showLess: "Show less",
         recommendations: "Recommendations",
         follow: "Follow",
+        seriesStatusWatching: "Watching",
+        seriesStatusPaused: "Paused",
+        seriesStatusDropped: "Dropped",
         following: "Following \u2713",
         movieWatchlistAdd: "My list",
         movieWatchlistAdded: "My list \u2713",
@@ -1860,6 +1863,7 @@
         keywordsPlaceholderTmdb: "Keyword",
         keywordsPlaceholderCatalog: "Keyword",
         clearSearch: "Clear search",
+        voiceSearch: "Search by voice",
         keywordsHelperTmdb: "Type at least 2 characters. Use the arrow keys and Enter to select faster. You can only add keywords that exist in TMDb.",
         keywordsHelperCatalog: "Type at least 2 characters. Use the arrow keys and Enter to select faster. You can only add keywords that exist in the catalog.",
         searchingKeywords: "Searching keywords...",
@@ -1921,6 +1925,13 @@
         subtitleVariants: "Subtitles Variants",
         subtitleSettings: "Subtitles Settings",
         subtitleLoadFile: "Open subtitle file\u2026",
+        speechSubsCreate: "Create from the audio",
+        speechSubsLabel: "From the audio",
+        speechSubsSetting: "Subtitles from the audio",
+        speechSubsSettingDesc: 'Offers "Create from the audio" in the player: this device listens to the speech and writes the subtitles. A speech model of about 140 MB is downloaded the first time.',
+        speechSubsGettingModel: "Getting the speech model\u2026 {percent}%",
+        speechSubsWorking: "Listening\u2026 {percent}%",
+        speechSubsStop: "Stop",
         subtitleExternalGroup: "Own file",
         subtitleEmbeddedTrack: "Embedded track",
         subtitleLibraryTrack: "From your server",
@@ -4433,6 +4444,13 @@
         stremioAddonAdded: "Installed {{name}}",
         stremioAddonNoCatalog: "This addon doesn't expose any catalogs.",
         shortcutsTitle: "Shortcuts",
+        shortcutSheetOpen: "Show this list",
+        shortcutSheetGamepad: "Gamepad",
+        shortcutSheetPadMove: "Move",
+        shortcutSheetPadSelect: "Select",
+        shortcutSheetPadBack: "Back",
+        shortcutSheetHint: "Press ? anywhere in the app to see every shortcut.",
+        shortcutSheetChange: "Change the keys in Settings",
         shortcutsGeneral: "General",
         shortcutsPlayer: "Player",
         shortcutsNavigateMenus: "Navigate Between Menus",
@@ -5155,6 +5173,7 @@
         pluginUpdatedWhatsNew: "What\u2019s new",
         pluginUpdatedLess: "Less",
         pluginUpdatedClose: "OK",
+        appUpdatedTitle: "Lumovi updated to {version}",
         pluginUpdateNoticeLabel: "Show a notice when a plugin updates",
         pluginUpdateNoticeHint: "Plugins update by themselves in the background. With this on, Lumovi says which one and what changed, once per update.",
         heroPageMinRatingShort: "Minimum rating (IMDb)",
@@ -14879,6 +14898,21 @@
     }
   });
 
+  // lib/speech-subs.ts
+  var init_speech_subs = __esm({
+    "lib/speech-subs.ts"() {
+      "use client";
+      init_app_storage();
+    }
+  });
+
+  // lib/speech-subs-run.ts
+  var init_speech_subs_run = __esm({
+    "lib/speech-subs-run.ts"() {
+      init_speech_subs();
+    }
+  });
+
   // lib/tauri-avplayer.ts
   var import_core6;
   var init_tauri_avplayer = __esm({
@@ -15308,6 +15342,8 @@
       init_user_delay();
       init_diag();
       init_mpv_swap();
+      init_speech_subs();
+      init_speech_subs_run();
       init_tauri_mpv();
       init_tauri_native_player();
       init_tauri_avplayer();
@@ -18495,6 +18531,7 @@
   }
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/music/runtime/sources/webdav-index.ts
+  var ART_PREFIX = "art:";
   var AUDIO_EXTS = ["mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav"];
   var COVER_NAMES = ["cover", "folder", "front", "album"];
   var IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"];
@@ -18569,6 +18606,13 @@
     return out;
   }
   var fold = (s2) => s2.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function mostCommon(values) {
+    const count = /* @__PURE__ */ new Map();
+    for (const v of values) if (v) count.set(v, (count.get(v) ?? 0) + 1);
+    let best;
+    for (const [v, n] of count) if (best === void 0 || n > count.get(best)) best = v;
+    return best;
+  }
   function buildWebdavIndex(sourceId, files, tags) {
     const covers = /* @__PURE__ */ new Map();
     const lrc = /* @__PURE__ */ new Set();
@@ -18601,10 +18645,12 @@
       const durationSec = tag.durationSec;
       if (durationSec !== void 0) track.durationSec = durationSec;
       if (coverId) track.coverId = coverId;
+      const genre = tag.genre?.trim();
+      if (genre) track.genre = genre;
       const n = tag.track ?? parsed.track;
       if (n !== void 0) track.track = n;
       const rows = byAlbum.get(albumId) ?? [];
-      rows.push({ track, disc: tag.disc ?? parsed.disc ?? 1, mtime: file.mtime ?? 0, year: tag.year ?? parsed.year, albumArtist: tag.albumArtist || parsed.albumArtist });
+      rows.push({ track, disc: tag.disc ?? parsed.disc ?? 1, mtime: file.mtime ?? 0, year: tag.year ?? parsed.year, albumArtist: tag.albumArtist || parsed.albumArtist, art: Boolean(tag.art) });
       byAlbum.set(albumId, rows);
     }
     const albums = [];
@@ -18612,6 +18658,10 @@
     const newest = /* @__PURE__ */ new Map();
     for (const [albumId, rows] of byAlbum) {
       rows.sort((a, b) => a.disc - b.disc || (a.track.track ?? 9999) - (b.track.track ?? 9999) || a.track.title.localeCompare(b.track.title));
+      if (!rows[0].track.coverId) {
+        const withArt = rows.find((r) => r.art);
+        if (withArt) for (const r of rows) r.track.coverId = `${ART_PREFIX}${withArt.track.id}`;
+      }
       const tracks = rows.map((r) => r.track);
       tracksByAlbum.set(albumId, tracks);
       const first = rows[0];
@@ -18626,6 +18676,8 @@
       const year = rows.find((r) => r.year !== void 0)?.year;
       if (year !== void 0) album2.year = year;
       if (first.track.coverId) album2.coverId = first.track.coverId;
+      const genre = mostCommon(tracks.map((t) => t.genre));
+      if (genre) album2.genre = genre;
       if (total > 0) album2.durationSec = total;
       albums.push(album2);
       newest.set(albumId, Math.max(...rows.map((r) => r.mtime)));
@@ -18677,7 +18729,8 @@
     return {
       files: `/api/webdav-library/files?${new URLSearchParams({ source: sourceId, kind: "audio" }).toString()}`,
       tags: `/api/webdav-library/tags?${new URLSearchParams({ source: sourceId }).toString()}`,
-      stream: (path) => streamPath(sourceId, path)
+      stream: (path) => streamPath(sourceId, path),
+      art: (path) => `/api/webdav-library/art?${new URLSearchParams({ source: sourceId, path }).toString()}`
     };
   }
   function createWebdavClient(src, deps2 = {}) {
@@ -18824,7 +18877,7 @@
         return ep.stream(trackId);
       },
       coverUrl(coverId) {
-        return ep.stream(coverId);
+        return coverId.startsWith(ART_PREFIX) ? ep.art(coverId.slice(ART_PREFIX.length)) : ep.stream(coverId);
       },
       async lyrics(trackId) {
         try {
@@ -18863,6 +18916,7 @@
       files: `/api/local-music/files?${q}`,
       tags: `/api/local-music/tags?${q}`,
       stream: (path) => `/api/local-files/stream?${new URLSearchParams({ path: `${root}${path}`, folder: root }).toString()}`,
+      art: (path) => `/api/local-music/art?${new URLSearchParams({ path: `${root}${path}`, folder: root }).toString()}`,
       tagsAlways: true
     };
   }
@@ -19408,6 +19462,10 @@ ${c.id}`;
   function set(patch) {
     snapshot2 = { ...snapshot2, ...patch };
     for (const l of listeners5) l();
+  }
+  function isStreamLoading() {
+    for (const a of [audio, spare]) if (a && a.src && a.networkState === 2) return true;
+    return false;
   }
   function streamFor(track) {
     const local = offlineUrlFor(track);
@@ -21483,6 +21541,19 @@ ${c.id}`;
   var MAX_DURATION_SEC = 15 * 60;
   var MAX_CACHED = 60;
   var FLOOR = 0.08;
+  var QUIET_FIRST_MS = 400;
+  var QUIET_POLL_MS = 500;
+  var QUIET_MAX_MS = 5 * 6e4;
+  function whenPlayerQuiet() {
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const check = () => {
+        if (!isStreamLoading() || Date.now() - started > QUIET_MAX_MS) resolve();
+        else setTimeout(check, QUIET_POLL_MS);
+      };
+      setTimeout(check, QUIET_FIRST_MS);
+    });
+  }
   async function decodeInBrowser(buf) {
     const Ctx = window.AudioContext ?? window.webkitAudioContext;
     if (!Ctx) throw new Error("No audio decoding here");
@@ -21495,7 +21566,7 @@ ${c.id}`;
       });
     }
   }
-  var realDeps = { fetch: (...a) => fetch(...a), decode: decodeInBrowser, url: (t) => streamFor(t) };
+  var realDeps = { fetch: (...a) => fetch(...a), decode: decodeInBrowser, url: (t) => streamFor(t), whenQuiet: whenPlayerQuiet };
   var deps = realDeps;
   var cache4 = /* @__PURE__ */ new Map();
   var pending4 = /* @__PURE__ */ new Map();
@@ -21530,6 +21601,7 @@ ${c.id}`;
       const url = deps.url(t);
       if (!url) return null;
       try {
+        await deps.whenQuiet?.();
         const res = await deps.fetch(url);
         if (!res.ok) return null;
         if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) return null;
@@ -29967,7 +30039,7 @@ ${c.id}`;
   var MusicPlugin = {
     id: MUSIC_PLUGIN_ID,
     name: NAME,
-    version: "0.1.2",
+    version: "0.1.3",
     description: {
       en: "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
       sv: "Spela din egen musik fr\xE5n Navidrome/Subsonic, med k\xF6, Spelas nu och mini-spelare.",

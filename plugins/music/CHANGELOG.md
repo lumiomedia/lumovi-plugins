@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Playback starts right away on slow connections. The waveform used to download the whole song at the same moment and could hold the music back for half a minute.
+- Folder sources (WebDAV and a folder on the device) show the cover stored inside the songs when the album folder has no cover file, and read the genre from the tags. Both need a newer app or server than 0.1.658; older ones keep working as before.
+
 ## 0.1.2
 
 - On a Lumovi server the folder source is called "Folder on the server", since the folder is on the server and not on the device you are holding.

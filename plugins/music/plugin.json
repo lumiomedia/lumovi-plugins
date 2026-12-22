@@ -2,7 +2,7 @@
   "id": "com.lumio.music",
   "slug": "music",
   "name": { "en": "Music", "sv": "Musik", "de": "Musik", "fr": "Musique", "es": "Música" },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": {
     "en": "Play your own music from Navidrome/Subsonic, with a queue, now playing and a mini player.",
     "sv": "Spela din egen musik från Navidrome/Subsonic, med kö, Spelas nu och mini-spelare."
