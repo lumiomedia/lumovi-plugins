@@ -18,10 +18,12 @@ import type { TvPlayerChromeProps } from '../tv-player-chrome'
 import { P2, P2_SCRIM, glassSurface } from './tokens'
 import { getTimeline, nextBufferAnchor, seekBy, timelineInput, type BufferAnchor } from './timeline-model'
 import { cleanChannelName, cleanEventChannel, cleanProgrammeTitle } from './title-clean'
-import { NAV_INITIAL, type NavCtx, type NavEffect, type NavState } from './player-nav'
+import { NAV_INITIAL, type NavCtx, type NavEffect, type NavState, type PanelTab } from './player-nav'
 import { usePlayerKeys } from './use-player-keys'
 import { useZap } from './use-zap'
 import { ZapCard } from './zap-card'
+import { SidePanel, multiviewKeyFor, panelModel, playerSources, sourceButtonLabel } from './side-panel'
+import { matchesForPlayer } from '../../sport/tv/player-sport'
 import { PlayerTimeline } from './timeline'
 import { TitleBlock } from './title-block'
 import { NextBlock } from './next-block'
@@ -59,6 +61,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const [screenOff, setScreenOff] = useState(false)
   // PIN-rutan måste synas: väck skärmen.
   useEffect(() => { if (tv.gateOpen) setScreenOff(false) }, [tv.gateOpen])
+  /** Matcher markerade för multiview (match-id). */
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
   const [noSeek, setNoSeek] = useState(false)
   useEffect(() => {
     if (!noSeek) return
@@ -119,10 +123,17 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const meta = [cleaned?.kind ?? null, minutesLeft !== null ? tt('playerMinLeft', { n: minutesLeft }) : null].filter(Boolean).join(' · ') || null
   const nextTitle = displayTitle(info.next?.title)
 
-  const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: false, hasAv: !!controls?.av, canRecord: rec.enabled })
+  const sources = playerSources(channel, tv, tv.nowMs)
+  const liveMatches = tv.sport ? (() => { const m = matchesForPlayer(tv.sport.matches, key, tv.nowMs); return m.onChannel.length + m.live.length })() : 0
+  const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(sources.length > 1 ? ['sources' as const] : [])]
+  const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled })
+  const panelTab = tabs.includes(nav.tab) ? nav.tab : 'channels'
+  const panel = panelModel({ tab: panelTab, channel, tv, sources, nowMs: tv.nowMs, picked })
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
-  ctxRef.current = { controls: ids, tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind, seekable: tl.seekable, guideChannels: 0, avSyncRow: null }
+  // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
+  const channelsModel = panelTab === 'channels' ? panel : panelModel({ tab: 'channels', channel, tv, sources, nowMs: tv.nowMs, picked })
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: 0, avSyncRow: null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -144,6 +155,31 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       case 'noSeek': setNoSeek(true); return
       case 'playHere': if (paused) onTogglePause(); return
       case 'close': onClose(); return
+      case 'pickRow': {
+        const picked_ = panelModel({ tab: effect.tab, channel, tv, sources, nowMs: tv.nowMs, picked }).rows[effect.row]
+        if (!picked_) return
+        if (picked_.kind === 'channel') { if (!picked_.playing) tv.onSwitchChannel(picked_.channel) }
+        else if (picked_.kind === 'match') tv.sport?.onSwitchMatch(picked_.match)
+        else if (picked_.kind === 'source') { if (!picked_.source.current) picked_.source.pick() }
+        else if (picked_.kind === 'together' && tv.sport) {
+          const sport = tv.sport
+          const keys = sport.matches.filter((m) => picked.has(m.id)).map((m) => multiviewKeyFor(m, sport)).filter((k): k is string => k !== null).slice(0, 4)
+          if (keys.length >= 2) sport.onOpenMultiview(keys)
+        }
+        return
+      }
+      case 'markRow': {
+        const marked = panel.rows[effect.row]
+        if (!marked || marked.kind !== 'match' || !tv.sport || multiviewKeyFor(marked.match, tv.sport) === null) return
+        const id = marked.match.id
+        setPicked((prev) => {
+          const next = new Set(prev)
+          if (next.has(id)) next.delete(id)
+          else if (next.size < 4) next.add(id)
+          return next
+        })
+        return
+      }
       case 'act':
         switch (effect.id) {
           case 'pause': onTogglePause(); return
@@ -236,14 +272,15 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
                 recordLocked: rec.locked,
                 sleepLabel: sleepOn && controls?.sleep ? liveSleepLabel(controls.sleep, tt) : null,
                 pictureLabel: controls?.aspectLabel ?? '',
-                sourceLabel: null,
-                matchCount: null,
+                sourceLabel: sources.length > 1 ? sourceButtonLabel(sources, tv.quality ?? names.quality) : null,
+                matchCount: liveMatches > 0 ? liveMatches : null,
               }}
               surface="tv"
             />
           </div>
         </div>
       ) : null}
+      {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>

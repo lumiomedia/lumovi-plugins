@@ -1,0 +1,147 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { channelKey } from '../../live-tv-data'
+import type { LiveTvPlayerTvProps, PlayerSportProps } from '../tv-player-types'
+import { HOUR, MIN, fxMatch, fxSource } from '../../sport/__sport-fixture'
+import { PANEL_WINDOW, SidePanel, panelModel, playerSources, sourceButtonLabel } from './side-panel'
+import { P2 } from './tokens'
+
+afterEach(cleanup)
+
+const now = Date.now()
+const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
+const channels = [ch('SVT 1'), ch('SVT2'), ch('V Sport Premium FHD SE'), ch('Viaplay Sport')]
+const nowFor = (c: { name: string }) => (c.name === 'SVT2'
+  ? { now: { title: 'Fanny och Alexander', start: now - 30 * MIN, stop: now + 28 * MIN }, next: null, later: null }
+  : { now: null, next: null, later: null })
+
+function tv(over: Partial<LiveTvPlayerTvProps> = {}): LiveTvPlayerTvProps {
+  return { channelNumber: 2, quality: null, favourite: false, bannerHideMs: 0, neighbours: channels, pinnedKeys: [], nowFor, nowMs: now, locale: 'en-GB', gateOpen: false, phone: false, fullscreenOnRotate: true, keepAwake: true, onToggleFavourite: vi.fn(), onOpenChannelDetails: vi.fn(), onOpenMultiview: vi.fn(), onOpenGuide: vi.fn(), onAddToMultiview: vi.fn(), onSwitchChannel: vi.fn(), ...over }
+}
+const here = fxSource('B')
+const other = { ...fxSource('C'), sourceId: 'src-a' }
+const onHere = fxMatch({ id: 'here', home: 'Coventry', away: 'Chelsea', start: now - 30 * MIN, stop: now + HOUR, sources: [here, other] })
+const elsewhere = fxMatch({ id: 'else', home: 'Arsenal', away: 'Bayern', start: now - 20 * MIN, stop: now + HOUR, sources: [fxSource('C')] })
+const soon = fxMatch({ id: 'soon', home: 'AIK', away: 'Hammarby', start: now + HOUR, sources: [fxSource('A')] })
+function sport(over: Partial<PlayerSportProps> = {}): PlayerSportProps {
+  return { matches: [onHere, elsewhere, soon], overrides: {}, view: 'matchday', onSwitchMatch: vi.fn(), onSwitchSource: vi.fn(), onOpenMultiview: vi.fn(), isKnownChannel: () => true, playlistName: (id) => (id === 'src-a' ? 'Xtream' : 'Other'), ...over }
+}
+const channelB = { name: 'B', logo: null, group: 'Sport', url: 'http://x/B', tvgId: null }
+
+describe('panelens modell', () => {
+  it('Channels: favoriter först, och raden för kanalen som spelas', () => {
+    const m = panelModel({ tab: 'channels', channel: channels[2], tv: tv({ pinnedKeys: [channelKey(channels[3])] }), sources: [], nowMs: now, picked: new Set() })
+    expect(m.rows.map((r) => (r.kind === 'channel' ? r.channel.name : ''))).toEqual(['Viaplay Sport', 'SVT 1', 'SVT2', 'V Sport Premium FHD SE'])
+    expect(m.playingRow).toBe(3)
+    expect(m.multiRows).toBe(0)
+  })
+  it('Matches: live först, sedan kommande; Watch N together när två är markerade', () => {
+    const a = panelModel({ tab: 'matches', channel: channelB, tv: tv({ sport: sport() }), sources: [], nowMs: now, picked: new Set() })
+    expect(a.rows.map((r) => (r.kind === 'match' ? r.match.id : r.kind))).toEqual(['here', 'else', 'soon'])
+    expect(a.multiRows).toBe(3)
+    const b = panelModel({ tab: 'matches', channel: channelB, tv: tv({ sport: sport() }), sources: [], nowMs: now, picked: new Set(['here', 'else']) })
+    expect(b.rows[b.rows.length - 1]).toMatchObject({ kind: 'together', count: 2 })
+    expect(b.count).toBe(4)
+    expect(b.multiRows).toBe(3)
+  })
+  it('inga matcher: en tom rad', () => {
+    const m = panelModel({ tab: 'matches', channel: channelB, tv: tv({ sport: sport({ matches: [] }) }), sources: [], nowMs: now, picked: new Set() })
+    expect(m.rows).toEqual([{ kind: 'empty' }])
+    expect(m.multiRows).toBe(0)
+  })
+})
+
+describe('källorna', () => {
+  it('matchens källor, den som spelas markerad, etiketten säger vilken av hur många', () => {
+    const t = tv({ sport: sport(), quality: 'FHD' })
+    const sources = playerSources(channelB, t, now)
+    expect(sources).toHaveLength(2)
+    expect(sources.map((s) => s.current)).toEqual([true, false])
+    expect(sourceButtonLabel(sources, 'FHD')).toBe('FHD 1/2')
+    expect(sourceButtonLabel(sources, null)).toBe('1/2')
+    sources[1].pick()
+    expect(t.sport!.onSwitchSource).toHaveBeenCalledWith(other)
+  })
+  it('en enda källa: ingen lista', () => {
+    expect(playerSources(channels[0], tv(), now)).toEqual([])
+  })
+  it('samma kanal i en annan kvalitet i listan räknas som källa', () => {
+    const list = [ch('V Sport Premium FHD'), ch('V Sport Premium HD'), ch('SVT 1')]
+    const t = tv({ neighbours: list })
+    const sources = playerSources(list[0], t, now)
+    expect(sources.map((s) => s.label)).toEqual(['V Sport Premium FHD', 'V Sport Premium HD'])
+    sources[1].pick()
+    expect(t.onSwitchChannel).toHaveBeenCalledWith(list[1])
+  })
+})
+
+describe('SidePanel', () => {
+  const draw = (over: Partial<Parameters<typeof SidePanel>[0]> = {}) => {
+    const t = over.tv ?? tv()
+    const channel = over.channel ?? channels[2]
+    const model = over.model ?? panelModel({ tab: over.tab ?? 'channels', channel, tv: t, sources: [], nowMs: now, picked: new Set() })
+    return render(<SidePanel tab="channels" tabs={['channels', 'matches', 'sources']} row={1} col={0} channel={channel} tv={t} model={model} picked={new Set()} nowMs={now} {...over} />)
+  }
+  it('fokusraden är vit och raden som spelas mörkblå, samtidigt', () => {
+    draw()
+    const rows = screen.getAllByTestId('p2-row')
+    expect(rows[1].style.background).toBe(P2.focus)
+    expect(rows[2].style.background).toBe(P2.selected)
+    expect(rows[1]).toHaveTextContent('Fanny och Alexander')
+    expect(rows[1]).toHaveTextContent('28 min')
+  })
+  it('kanal utan tablå visar bara namnet, städat', () => {
+    draw()
+    const row = screen.getAllByTestId('p2-row')[2]
+    expect(row).toHaveTextContent('V Sport Premium')
+    expect(row).not.toHaveTextContent('FHD')
+    expect(screen.getByTestId('p2-panel')).not.toHaveTextContent('No programme information')
+  })
+  it('20 000 kanaler: högst ett fönster av rader ritas och nowFor anropas bara för dem', () => {
+    const many = Array.from({ length: 20_000 }, (_, i) => ch(`Kanal ${i}`))
+    const counting = vi.fn(() => ({ now: null, next: null, later: null }))
+    const t = tv({ neighbours: many, nowFor: counting })
+    const model = panelModel({ tab: 'channels', channel: many[9000], tv: t, sources: [], nowMs: now, picked: new Set() })
+    counting.mockClear()
+    render(<SidePanel tab="channels" tabs={['channels']} row={model.playingRow} col={0} channel={many[9000]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    expect(screen.getAllByTestId('p2-row').length).toBeLessThanOrEqual(PANEL_WINDOW)
+    expect(counting.mock.calls.length).toBeLessThanOrEqual(PANEL_WINDOW)
+  })
+  it('flikraden: fliken i fokus är vit när raden är −1, annars markerad som vald', () => {
+    draw({ row: -1 })
+    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.background).toBe(P2.focus)
+    cleanup()
+    draw({ row: 0 })
+    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.background).not.toBe(P2.focus)
+    expect(document.querySelector('[data-p2-tab="channels"]')).toHaveAttribute('aria-selected', 'true')
+  })
+  it('Matches: städad titel med tankstreck, multiviewknapp, markerad match', () => {
+    const t = tv({ sport: sport() })
+    const model = panelModel({ tab: 'matches', channel: channelB, tv: t, sources: [], nowMs: now, picked: new Set(['here', 'else']) })
+    render(<SidePanel tab="matches" tabs={['channels', 'matches']} row={0} col={1} channel={channelB} tv={t} model={model} picked={new Set(['here', 'else'])} nowMs={now} />)
+    const rows = screen.getAllByTestId('p2-row')
+    expect(rows[0]).toHaveTextContent('Coventry – Chelsea')
+    expect(rows[0]).toHaveTextContent('LIVE')
+    const multi = screen.getAllByTestId('p2-multi')
+    expect(multi[0].style.background).toBe(P2.focus)
+    expect(multi[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('p2-panel')).toHaveTextContent('Watch 2 together')
+  })
+  it('inga livematcher säger det', () => {
+    const t = tv({ sport: sport({ matches: [] }) })
+    const model = panelModel({ tab: 'matches', channel: channelB, tv: t, sources: [], nowMs: now, picked: new Set() })
+    render(<SidePanel tab="matches" tabs={['channels', 'matches']} row={0} col={0} channel={channelB} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    expect(screen.getByTestId('p2-panel')).toHaveTextContent('No live matches right now')
+  })
+  it('Sources: bock på den aktiva, ingen adress i texten', () => {
+    const t = tv({ sport: sport() })
+    const sources = playerSources(channelB, t, now)
+    const model = panelModel({ tab: 'sources', channel: channelB, tv: t, sources, nowMs: now, picked: new Set() })
+    render(<SidePanel tab="sources" tabs={['channels', 'matches', 'sources']} row={1} col={0} channel={channelB} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    const rows = screen.getAllByTestId('p2-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
+    expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
+    expect(screen.getByTestId('p2-panel').textContent).not.toContain('http')
+  })
+})

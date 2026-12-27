@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __resetForTests, __setTvModeForTests, TV_HOLD_MS } from '@/lib/plugin-sdk'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-types'
 import { TvPlayerChromeTv } from './chrome-tv'
+import { HOUR, MIN, fxMatch, fxSource } from '../../sport/__sport-fixture'
+import type { PlayerSportProps } from '../tv-player-types'
 
 const now = (() => { const noon = new Date(); noon.setHours(12, 0, 0, 0); return noon.getTime() })()
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -149,5 +151,53 @@ describe('nya spelarens fjärrstyrning på TV', () => {
     act(() => { fireEvent.keyDown(window, { key: 'ArrowLeft' }) })
     for (let i = 0; i < 5; i += 1) { act(() => { vi.advanceTimersByTime(50); fireEvent.keyDown(window, { key: 'ArrowLeft', repeat: true }) }) }
     expect(ts.onSeek).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('panelen via fjärren', () => {
+  it('ned från kontrollerna öppnar kanallistan på kanalen som spelas; OK på en annan rad byter och gömmer', () => {
+    const { tv: props } = draw()
+    press('Enter'); press('ArrowDown')
+    expect(screen.getByTestId('p2-panel')).toBeTruthy()
+    const rows = screen.getAllByTestId('p2-row')
+    expect(rows[1]).toHaveAttribute('aria-current', 'true')
+    press('ArrowDown'); press('Enter')
+    expect(props.onSwitchChannel).toHaveBeenCalledWith(channels[2])
+    expect(screen.queryByTestId('p2-panel')).toBeNull()
+    expect(screen.queryByTestId('p2-controls')).toBeNull()
+  })
+  it('panelen göms inte av sig själv, och Back går tillbaka till kontrollerna', () => {
+    draw()
+    press('Enter'); press('ArrowDown')
+    act(() => { vi.advanceTimersByTime(10_000) })
+    expect(screen.getByTestId('p2-panel')).toBeTruthy()
+    press('Escape')
+    expect(screen.queryByTestId('p2-panel')).toBeNull()
+    expect(focused()).toBe('pause')
+  })
+  it('flikarna: upp förbi första raden, höger byter till Matches', () => {
+    const here = fxSource('B')
+    const sport: PlayerSportProps = { matches: [fxMatch({ id: 'here', home: 'Coventry', away: 'Chelsea', start: Date.now() - 30 * MIN, stop: Date.now() + HOUR, sources: [here] }), fxMatch({ id: 'else', home: 'Arsenal', away: 'Bayern', start: Date.now() - 20 * MIN, stop: Date.now() + HOUR, sources: [fxSource('C')] })], overrides: {}, view: 'matchday', onSwitchMatch: vi.fn(), onSwitchSource: vi.fn(), onOpenMultiview: vi.fn(), isKnownChannel: () => true, playlistName: () => 'Xtream' }
+    draw({ tv: tv({ sport }) })
+    press('Enter'); press('ArrowDown')
+    press('ArrowUp'); press('ArrowUp')
+    press('ArrowRight')
+    expect(document.querySelector('[data-p2-tab="matches"]')).toHaveAttribute('aria-selected', 'true')
+    // Två matcher markeras med höger + OK, sedan Watch 2 together.
+    press('ArrowDown'); press('ArrowRight'); press('Enter')
+    press('ArrowDown'); press('ArrowRight'); press('Enter')
+    expect(screen.getByTestId('p2-panel')).toHaveTextContent('Watch 2 together')
+    press('ArrowDown'); press('Enter')
+    expect(sport.onOpenMultiview).toHaveBeenCalledWith([here.channelKey, fxSource('C').channelKey])
+  })
+  it('knappen Matches visar antalet livematcher och öppnar fliken', () => {
+    const sport: PlayerSportProps = { matches: [fxMatch({ id: 'else', home: 'Arsenal', away: 'Bayern', start: Date.now() - 20 * MIN, stop: Date.now() + HOUR, sources: [fxSource('C')] })], overrides: {}, view: 'matchday', onSwitchMatch: vi.fn(), onSwitchSource: vi.fn(), onOpenMultiview: vi.fn(), isKnownChannel: () => true, playlistName: () => 'Xtream' }
+    draw({ tv: tv({ sport }) })
+    press('Enter')
+    expect(document.querySelector('[data-p2-control="matches"]')).toHaveTextContent('1')
+    press('ArrowRight'); press('ArrowRight'); press('Enter')
+    expect(document.querySelector('[data-p2-tab="matches"]')).toHaveAttribute('aria-selected', 'true')
+    press('Enter')
+    expect(sport.onSwitchMatch).toHaveBeenCalledTimes(1)
   })
 })
