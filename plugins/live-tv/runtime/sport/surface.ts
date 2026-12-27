@@ -73,7 +73,7 @@ export type FocusKind = 'card' | 'circle' | 'tab' | 'table-row' | 'none' | 'on-a
 export const focusAttr = (kind: FocusKind): Record<string, string> => ({ 'data-focus': kind })
 
 const ACC = 'rgb(var(--accent-500))'
-const TINT = `color-mix(in srgb, ${ACC} 18%, transparent)`
+const TINT = 'rgb(var(--accent-500) / 18%)'
 const ON = ':root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-sport-stage]'
 /** `inner`: ett barn till stationen (t.ex. cirkeln) — läggs på VARJE del av listan, inte bara den sista. */
 const F = (extra = '', inner = '') => [`${ON} [data-f]${extra}:focus${inner}`, `${ON} [data-f]${extra}[data-fcur="1"]${inner}`].join(', ')

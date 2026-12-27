@@ -26,7 +26,7 @@ export const GUIDE_CHANNEL_W = 380
 export const GUIDE_CELL_RADIUS = 12
 export const ACCENT = 'rgb(var(--accent-500))'
 /** Accenten blandad med genomskinligt (appens accent, inte handoffens fasta korall). */
-export const accentMix = (pct: number) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct}%, transparent)`
+export const accentMix = (pct: number) => `rgb(var(--accent-500) / ${pct}%)`
 
 export const ellipsis: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 

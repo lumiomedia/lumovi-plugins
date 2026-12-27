@@ -19,7 +19,7 @@ export function MusicStyles() {
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-round][data-f]:is(:focus, [data-fcur="1"]),
 [data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) { outline: none !important; box-shadow: none !important; }
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art],
-[data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art] { box-shadow: 0 0 0 3px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 45%, transparent) !important; }
+[data-tv="1"] [data-music-round][data-f]:is(:focus, [data-fcur="1"]) [data-music-round-art] { box-shadow: 0 0 0 3px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 45%) !important; }
 /* Musikens KORT får ingen fokusram på TV (Jerry 2026-12-18: "vill inte ha ram", "gör ej större", "ta bort skuggan med").
    Bara korten — låtraderna behåller den blå ringen ("bättre"). Prefixet slår Live TV-ramens egen ring. VHS-korten: ingenting. */
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f][data-music-card]:is(:focus, [data-fcur="1"]),
@@ -31,7 +31,7 @@ export function MusicStyles() {
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f]:focus,
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-music-mix-flat][data-f][data-fcur="1"],
 [data-tv="1"] [data-music-mix-flat][data-f]:focus,
-[data-tv="1"] [data-music-mix-flat][data-f][data-fcur="1"] { outline: 3px solid rgb(var(--accent-500)) !important; outline-offset: -3px !important; box-shadow: inset 0 0 22px color-mix(in srgb, rgb(var(--accent-500)) 40%, transparent) !important; }
+[data-tv="1"] [data-music-mix-flat][data-f][data-fcur="1"] { outline: 3px solid rgb(var(--accent-500)) !important; outline-offset: -3px !important; box-shadow: inset 0 0 22px rgb(var(--accent-500) / 40%) !important; }
 /*
   SYNLÄGET (appens stora text på telefon, <html data-large-text>). Appen zoomar
   redan hela sidan ett stycke; resten av textskalan ligger i --lt-text.

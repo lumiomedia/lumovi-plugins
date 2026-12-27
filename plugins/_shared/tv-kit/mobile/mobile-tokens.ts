@@ -17,7 +17,7 @@ export const MT = {
   s10: 'rgba(252,252,255,0.10)', s12: 'rgba(252,252,255,0.12)', s14: 'rgba(252,252,255,0.14)', s16: 'rgba(252,252,255,0.16)',
   line07: 'rgba(255,255,255,0.07)', line08: 'rgba(255,255,255,0.08)', line10: 'rgba(255,255,255,0.10)', line14: 'rgba(255,255,255,0.14)', line20: 'rgba(255,255,255,0.2)',
   sheet: 'rgba(38,39,45,0.98)', scrim: 'rgba(0,0,0,0.6)',
-  acc: 'rgb(var(--accent-500))', accMix: (pct: number) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct}%, transparent)`, onAcc: '#fff',
+  acc: 'rgb(var(--accent-500))', accMix: (pct: number) => `rgb(var(--accent-500) / ${pct}%)`, onAcc: '#fff',
   live: '#fb7185', liveSoft: 'rgba(251,113,133,0.22)', liveText: '#fecdd3',
   warnSoft: 'rgba(244,132,95,0.2)', warnText: '#f9c3ad',
   font: "'Avenir Next', 'Trebuchet MS', sans-serif",

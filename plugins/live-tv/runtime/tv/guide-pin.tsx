@@ -27,7 +27,7 @@ import { getTvSettings } from './tv-settings-store'
  */
 
 const ACCENT = 'rgb(var(--accent-500))'
-const accentMix = (pct: number) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct}%, transparent)`
+const accentMix = (pct: number) => `rgb(var(--accent-500) / ${pct}%)`
 
 /** Radens fästläge: den fästa raden överst, originalraden i listan, eller ingenting. */
 export type PinState = 'none' | 'sticky' | 'origin'

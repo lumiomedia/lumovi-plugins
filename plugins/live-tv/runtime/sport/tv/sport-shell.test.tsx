@@ -79,7 +79,7 @@ describe('Sportskalet', () => {
     mountSport({}, { days: { [today]: [live] } })
     await screen.findByTestId('sport-hero')
     const css = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n')
-    expect(css).toMatch(/:root:not\(\[data-focus-source="pointer"\]\) \[data-live-tv-tv-root\]:not\(\[data-lt-phone="1"\]\) \[data-sport-stage\] \[data-f\]:focus[^{]*\{ outline: none !important; border-color: transparent !important; box-shadow: inset 0 0 0 2px rgb\(var\(--accent-500\)\) !important; background-image: linear-gradient\(color-mix\(in srgb, rgb\(var\(--accent-500\)\) 18%, transparent\)/)
+    expect(css).toMatch(/:root:not\(\[data-focus-source="pointer"\]\) \[data-live-tv-tv-root\]:not\(\[data-lt-phone="1"\]\) \[data-sport-stage\] \[data-f\]:focus[^{]*\{ outline: none !important; border-color: transparent !important; box-shadow: inset 0 0 0 2px rgb\(var\(--accent-500\)\) !important; background-image: linear-gradient\(rgb\(var\(--accent-500\) \/ 18%\)/)
     expect(css).toMatch(/120ms/)
     expect(screen.getByTestId('sport-stage').hasAttribute('data-sport-stage')).toBe(true)
     // Flikarna är fliksorten (ton + accenttext, understrykningen betyder vald).

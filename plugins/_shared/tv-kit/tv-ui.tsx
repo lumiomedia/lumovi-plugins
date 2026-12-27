@@ -63,7 +63,7 @@ export const TV = {
   lineCard: 'rgba(255,255,255,0.10)',
   lineStrong: 'rgba(255,255,255,0.22)',
   acc: 'rgb(var(--accent-500))',
-  accMix: (pct: number) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct}%, transparent)`,
+  accMix: (pct: number) => `rgb(var(--accent-500) / ${pct}%)`,
   accText: '#ffd9c9',
   onAcc: '#fff',
   live: '#fb7185',
@@ -161,7 +161,7 @@ export function TvFocusStyle() {
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f][data-fcur="1"] {
   outline: 2px solid rgb(var(--accent-500)) !important;
   outline-offset: 3px;
-  box-shadow: 0 0 28px color-mix(in srgb, rgb(var(--accent-500)) 45%, transparent) !important;
+  box-shadow: 0 0 28px rgb(var(--accent-500) / 45%) !important;
 }
 [data-live-tv-tv-root] [data-f] { outline: none; }
 [data-live-tv-tv-root] [data-f] { user-select: none; -webkit-user-select: none; }

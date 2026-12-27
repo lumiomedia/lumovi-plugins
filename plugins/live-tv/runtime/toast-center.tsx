@@ -86,7 +86,7 @@ function useToasts(): Toast[] {
 
 const BACK_KEYS = new Set(['Escape', 'Backspace', 'GoBack', 'BrowserBack'])
 const ACC = 'rgb(var(--accent-500, 244 132 95))'
-const TINT = `color-mix(in srgb, ${ACC} 18%, transparent)`
+const TINT = 'rgb(var(--accent-500, 244 132 95) / 18%)'
 /** Handoff 2a: MÅL! och nedräkningslinjen. */
 const GOAL_CORAL = '#f4845f'
 /** Samma fokusspråk som Sport: ton + kant innanför; accentknappen får vit kant och ljusning. */
