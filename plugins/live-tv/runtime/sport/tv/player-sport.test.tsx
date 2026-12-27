@@ -5,7 +5,8 @@ import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey } from '../../live-tv-data'
 import type { LiveTvModel } from '../../live-tv-model'
 // Den gamla kromen (TvPlayerChromeDesktop) testas direkt: TV och skrivbordet ritar nu player2/, och den här kromen tas bort när telefonens del är byggd.
-import { TvPlayerChrome, TvPlayerChromeDesktop } from '../../tv/tv-player-chrome'
+import { TvPlayerChromeDesktop } from '../../tv/tv-player-chrome'
+import { TvPlayerChromePhone } from '../../tv/mobile/player-chrome-phone'
 import { playerScale } from '../../tv/player-chrome-parts'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../../tv/tv-player-types'
 import { PLAYER_SPORT_DELAY_MS, PlayerMatchesDrawer, currentMatchSources, matchesForPlayer, multiviewFor, usePlayerSport } from './player-sport'
@@ -134,7 +135,7 @@ describe('Matcher-lådan', () => {
 describe('telefonens Matcher-ark', () => {
   it('samma tidsgrupper, tryck byter match, Multiview-ikonerna ger Öppna i Multiview', () => {
     const sport = sportProps()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromePhone channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} landscape={false} />)
     fireEvent.click(screen.getByTestId('phone-matches'))
     const sheet = screen.getByTestId('phone-matches-sheet')
     const groups = within(sheet).getAllByTestId('phone-matches-group')
@@ -151,7 +152,7 @@ describe('telefonens Matcher-ark', () => {
   })
   it('tryck på en rad byter till matchens kanal och stänger arket', () => {
     const sport = sportProps()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromePhone channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} landscape={false} />)
     fireEvent.click(screen.getByTestId('phone-matches'))
     fireEvent.click(within(screen.getByTestId('phone-matches-sheet')).getAllByTestId('phone-match-row')[1]!)
     expect(sport.onSwitchMatch).toHaveBeenCalledWith(elsewhere)
@@ -247,7 +248,7 @@ describe('källorna för matchen som spelar', () => {
   })
   it('telefonen: knappen öppnar ett ark med källorna, den som spelar bockad', () => {
     const sport = props()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromePhone channel={channelB} tv={tv({ sport, phone: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} landscape={false} />)
     fireEvent.click(screen.getByTestId('phone-sources'))
     const sheet = screen.getByTestId('phone-sources-sheet')
     const items = sheet.querySelectorAll('[data-sheet-item]')

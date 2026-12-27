@@ -12,7 +12,7 @@ import { P2, P2_SIZE, type P2Surface } from './tokens'
  * sett (rött live, gult efter), blekt gult fram till live, rött live-streck,
  * vit prick. Mått ur TV.dc.html; övriga ytor läser sina ur `P2_SIZE`.
  */
-export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, timeZone, onSeekPct }: {
+export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, timeZone, onSeekPct, labels = true }: {
   tl: Timeline
   surface: P2Surface
   /** Fjärrens fokus (TV) eller hovring/drag (pekare): tjockare spår, större prick, bubbla. */
@@ -26,6 +26,8 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
   timeZone?: string
   /** Klick/drag på linjen (pekare). Saknas på TV. */
   onSeekPct?(pct: number): void
+  /** Tiderna i ändarna. Av i stående telefon, där de står ovanför linjen. */
+  labels?: boolean
 }) {
   const { tt } = useTvText()
   const size = P2_SIZE[surface]
@@ -51,7 +53,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 28 : 14 }}>
-      <span data-testid="tl-from" style={labelStyle}>{fromLabel}</span>
+      {labels ? <span data-testid="tl-from" style={labelStyle}>{fromLabel}</span> : null}
       <div
         data-testid="tl-hit"
         role="slider"
@@ -80,7 +82,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
           </span>
         ) : null}
       </div>
-      <span data-testid="tl-to" style={{ ...labelStyle, textAlign: 'right' }}>{toLabel}</span>
+      {labels ? <span data-testid="tl-to" style={{ ...labelStyle, textAlign: 'right' }}>{toLabel}</span> : null}
     </div>
   )
 }

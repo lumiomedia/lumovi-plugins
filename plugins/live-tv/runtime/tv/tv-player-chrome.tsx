@@ -18,6 +18,7 @@ import { PlayerAvPanel } from './player-av-panel'
 import { timeshiftModel } from '../timeshift'
 import { TvPlayerChromeTv } from './player2/chrome-tv'
 import { PlayerChromeDesktop } from './player2/chrome-desktop'
+import { PlayerChromePhone } from './player2/chrome-phone'
 import { PlayerStatsPanel, ScreenOffLayer } from './player-overlays'
 import { REMOTE_ACTION_EVENT } from './use-remote-keys'
 import type { RemoteAction } from './remote-keys'
@@ -43,9 +44,9 @@ export interface TvPlayerChromeProps {
 export function TvPlayerChrome(props: TvPlayerChromeProps) {
   if (props.tv.phone) {
     const { phoneLandscape, ...rest } = props
-    // Liggande har den nya spelaren (player2/); stående behåller telefonkromet tills dess del är byggd.
+    // Telefonen har den nya spelaren (player2/): liggande delar krom med desktop, stående har sin egen.
     if (phoneLandscape) return <PlayerChromeDesktop {...rest} surface="phoneLandscape" />
-    return <TvPlayerChromePhone {...rest} landscape={false} />
+    return <PlayerChromePhone {...rest} />
   }
   return <TvOrDesktopChrome {...props} />
 }
