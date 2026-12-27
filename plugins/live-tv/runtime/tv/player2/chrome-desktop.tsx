@@ -416,7 +416,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                   {m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: true, tone: recOn ? 'rec' : undefined, text: !recOn && m.rec.locked ? tt('plusBadge') : null }) : null}
                   {controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null}
                   {controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null}
-                  {tool('more', 'multiview', tt('moreActions'), () => togglePanel('more'), { on: panel === 'more' })}
+                  {tool('more', 'more', tt('moreActions'), () => togglePanel('more'), { on: panel === 'more' })}
                   {phone ? tool('lock', 'lock', tt('playerLock'), () => { closeLayers(); setLocked(true) }) : null}
                   {controls && !phone ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}
                 </div>

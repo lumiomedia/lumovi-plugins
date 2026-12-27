@@ -22,13 +22,16 @@ export function controlIds(a: { behind: boolean; hasMatches: boolean; hasSources
   // och påminnelse för nästa program. Sist, så att handoffens ordning står kvar framför dem.
   if (a.hasMute) ids.push('mute')
   if (a.hasNext) ids.push('remind')
+  // Alternativmenyn (kanalinfo, favorit, multiview, statistik, skärm av …) som synlig knapp:
+  // håll OK på Paus öppnar den också, men det måste man veta om.
+  ids.push('more')
   return ids
 }
 
 const ICON: Record<ControlId, P2IconName> = {
   pause: 'pause', live: 'goLive', channels: 'channels', matches: 'matches', guide: 'guide',
   av: 'audioSubtitles', source: 'source', record: 'record', picture: 'pictureFormat', sleep: 'sleep',
-  mute: 'volume', remind: 'bell',
+  mute: 'volume', remind: 'bell', more: 'more',
 }
 
 export interface ControlRowState {
@@ -83,6 +86,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
       case 'picture': return `${tt('playerPicture')} · ${state.pictureLabel}`
       case 'sleep': return state.sleepLabel ? `${tt('playerSleep')} · ${state.sleepLabel}` : tt('playerSleep')
       case 'mute': return state.muted ? tt('playerUnmute') : tt('playerMute')
+      case 'more': return tt('moreActions')
       case 'remind': return [state.reminded ? tt('reminderSet') : tt('remindMe'), state.nextTitle].filter(Boolean).join(' · ')
     }
   }

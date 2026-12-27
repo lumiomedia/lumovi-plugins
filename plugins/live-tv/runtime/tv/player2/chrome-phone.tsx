@@ -128,7 +128,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
     m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : tt('playerRecord'), recOn ? `REC ${formatRecElapsed(m.recSeconds ?? 0)}` : m.rec.locked ? tt('plusBadge') : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, tone: recOn ? P2.recIcon : undefined }) : null,
     controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), m.sleepLabel ?? tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null }) : null,
     controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.aspectLabel, controls.onCycleAspect) : null,
-    tool('more', 'multiview', tt('moreActions'), tt('moreActions'), () => setOver('more')),
+    tool('more', 'more', tt('moreActions'), tt('moreActions'), () => setOver('more')),
   ].filter(Boolean)
   // Det som saknar egen knapp: kanalinfo, multiview, statistik.
   const moreActions = filterPlayerMenu([

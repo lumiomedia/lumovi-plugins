@@ -3,8 +3,9 @@ import { render } from '@testing-library/react'
 import { P2Icon, P2_ICON_NAMES } from './icons'
 
 describe('player2 icons', () => {
-  it('22 ikoner, alla ritar en svg i begärd storlek som ärver färgen', () => {
-    expect(P2_ICON_NAMES).toHaveLength(22)
+  it('handoffens 22 ikoner plus Mer, alla ritar en svg i begärd storlek som ärver färgen', () => {
+    expect(P2_ICON_NAMES).toHaveLength(23)
+    expect(P2_ICON_NAMES).toContain('more')
     for (const name of P2_ICON_NAMES) {
       const { container, unmount } = render(<P2Icon name={name} size={40} />)
       const svg = container.querySelector('svg')!

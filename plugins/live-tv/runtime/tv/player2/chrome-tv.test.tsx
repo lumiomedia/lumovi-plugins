@@ -55,10 +55,10 @@ describe('nya spelarens grundvy på TV', () => {
     draw()
     const ids = [...screen.getByTestId('p2-controls').querySelectorAll('[data-p2-control]')].map((el) => el.getAttribute('data-p2-control'))
     // Inspelning är på som standard; matcher, ljudspår och källor saknas i den här uppsättningen.
-    expect(ids).toEqual(['pause', 'channels', 'guide', 'record', 'picture', 'sleep', 'mute', 'remind'])
+    expect(ids).toEqual(['pause', 'channels', 'guide', 'record', 'picture', 'sleep', 'mute', 'remind', 'more'])
     expect(screen.getByTestId('p2-controls').querySelector('[data-p2-control="pause"]')).toHaveTextContent('Pause')
     expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="pause"]')!.style.background).toBe(P2.focus)
-    for (const id of ['channels', 'guide', 'record', 'picture', 'sleep']) {
+    for (const id of ['channels', 'guide', 'record', 'picture', 'sleep', 'more']) {
       expect(screen.getByTestId('p2-controls').querySelector(`[data-p2-control="${id}"] [data-p2-label]`)).toBeNull()
     }
     expect(screen.getByTestId('p2-live')).toHaveTextContent('LIVE')
@@ -102,7 +102,7 @@ describe('nya spelarens grundvy på TV', () => {
     expect(button.style.height).toBe('64px')
   })
   it('controlIds utelämnar det som saknas', () => {
-    expect(controlIds({ behind: false, hasMatches: false, hasSources: false, hasAv: false, canRecord: false, hasMute: false, hasNext: false })).toEqual(['pause', 'channels', 'guide', 'picture', 'sleep'])
-    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep', 'mute', 'remind'])
+    expect(controlIds({ behind: false, hasMatches: false, hasSources: false, hasAv: false, canRecord: false, hasMute: false, hasNext: false })).toEqual(['pause', 'channels', 'guide', 'picture', 'sleep', 'more'])
+    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep', 'mute', 'remind', 'more'])
   })
 })

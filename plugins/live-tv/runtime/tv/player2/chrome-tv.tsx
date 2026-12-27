@@ -245,6 +245,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
           case 'picture': controls?.onCycleAspect(); return
           case 'sleep': controls?.sleep?.onCycle(); return
           case 'mute': controls?.onToggleMute(); return
+          case 'more': openMenu(); return
           case 'remind': if (info.next) toggleReminder(channel, info.next); return
           default: return
         }

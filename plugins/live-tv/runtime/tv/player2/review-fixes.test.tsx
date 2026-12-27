@@ -170,12 +170,13 @@ describe('granskningens rättningar', () => {
 })
 
 describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas", "innan kunde jag klicka på remind me på next")', () => {
-  const end = () => { for (let i = 0; i < 12; i += 1) press('ArrowRight') }
+  // Mer står sist i raden; knappen före den är den testet vill åt.
+  const end = () => { for (let i = 0; i < 12; i += 1) press('ArrowRight'); press('ArrowLeft') }
   it('Ljud av finns i raden och växlar', () => {
     const c = controls()
     draw({ controls: c })
     press('Enter'); end()
-    // Utan nästa program är Ljud av sist i raden.
+    // Utan nästa program är Ljud av den sista före Mer.
     expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('mute')
     expect(document.querySelector('[data-p2-control="mute"]')).toHaveTextContent('Mute')
     press('Enter')
@@ -204,5 +205,18 @@ describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas"
     draw()
     press('Enter')
     expect(document.querySelector('[data-p2-control="remind"]')).toBeNull()
+  })
+})
+
+describe('Mer i knappraden på TV (Jerry 2026-12-27: menyn låg bara bakom håll OK på Paus)', () => {
+  it('står sist, visar sitt namn i fokus och öppnar alternativmenyn', () => {
+    const { tv: props } = draw()
+    press('Enter')
+    for (let i = 0; i < 12; i += 1) press('ArrowRight')
+    expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('more')
+    expect(document.querySelector('[data-p2-control="more"]')).toHaveTextContent('More')
+    press('Enter')
+    act(() => { fireEvent.click(screen.getByText('Channel details')) })
+    expect(props.onOpenChannelDetails).toHaveBeenCalledTimes(1)
   })
 })

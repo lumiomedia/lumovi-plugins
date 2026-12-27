@@ -29,6 +29,8 @@ const ICONS = {
   source: { viewBox: '0 0 24 24', d: 'M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5', filled: false, strokeWidth: 1.8 },
   unlock: { viewBox: '0 0 24 24', d: 'M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2', filled: false, strokeWidth: 1.8 },
   volume: { viewBox: '0 0 24 24', d: 'M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6', filled: false, strokeWidth: 1.8 },
+  // Inte i handoffen: Mer (tre punkter), för det som saknar egen knapp.
+  more: { viewBox: '0 0 24 24', d: 'M6 12h.01M12 12h.01M18 12h.01', filled: false, strokeWidth: 3 },
 } satisfies Record<string, IconDef>
 
 export type P2IconName = keyof typeof ICONS
