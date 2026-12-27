@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { __resetForTests, __setTvModeForTests } from '@/lib/plugin-sdk'
+import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import { TvPlayerChrome } from '../tv-player-chrome'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-types'
 import { TvPlayerChromeTv } from './chrome-tv'
@@ -24,7 +25,7 @@ const shown: NavState = { ...NAV_INITIAL, mode: 'controls' }
 const draw = (over: { channel?: typeof channels[number]; tv?: LiveTvPlayerTvProps; controls?: LiveTvPlayerControls; nav?: NavState; paused?: boolean } = {}) =>
   render(<TvPlayerChromeTv channel={over.channel ?? channels[1]} tv={over.tv ?? tv()} controls={over.controls ?? controls()} paused={over.paused ?? false} onTogglePause={() => {}} onClose={() => {}} initialNav={over.nav ?? shown} />)
 
-beforeEach(() => { __resetForTests(); __setTvModeForTests(true); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(now) })
+beforeEach(() => { __resetForTests(); seedLiveTvIndex(); __setTvModeForTests(true); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(now) })
 afterEach(() => { cleanup(); __setTvModeForTests(false); vi.useRealTimers() })
 
 describe('nya spelarens grundvy på TV', () => {

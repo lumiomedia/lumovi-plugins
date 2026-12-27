@@ -26,6 +26,8 @@ import { SidePanel, multiviewKeyFor, panelModel, playerSources, sourceButtonLabe
 import { matchesForPlayer } from '../../sport/tv/player-sport'
 import { isReminded, onRemindersChanged, toggleReminder } from '../../reminders'
 import { GuideSheet, guideChannels, useGuideRows } from './guide-sheet'
+import { AvPanelTv, avRows } from './av-panel-tv'
+import { AUDIO_DELAY_MAX_MS } from '../../av-prefs'
 import { PlayerTimeline } from './timeline'
 import { TitleBlock } from './title-block'
 import { NextBlock } from './next-block'
@@ -140,12 +142,14 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   useEffect(() => onRemindersChanged(() => bumpReminders((n) => n + 1)), [])
   // Medan tablån hämtas (eller är tom) står raden kvar; annars hade fokus hoppat upp till kanalraden
   // i samma stund som tablån öppnas eller en annan kanal väljs.
+  const avList = controls?.av ? avRows(controls.av, tv.locale, tt) : []
+  const avSync = avList.findIndex((r) => r.kind === 'sync')
   const guideCount = guide.rows.length > 0 && !guide.loading ? guide.rows.length : Math.max(guide.rows.length, nav.row + 1)
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
   const channelsModel = panelTab === 'channels' ? panel : panelModel({ tab: 'channels', channel, tv, sources, nowMs: tv.nowMs, picked })
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: null }
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : nav.mode === 'av' ? avList.length : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -180,6 +184,13 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
         }
         return
       }
+      case 'avPick': avList[effect.row]?.run(); return
+      case 'avSync': {
+        const av = controls?.av
+        if (av) av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + effect.delta)))
+        return
+      }
+      case 'avSyncReset': controls?.av?.setDelay(0); return
       case 'guideOk': {
         const programme = guide.rows[effect.row]
         if (!programme) return
@@ -306,6 +317,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       ) : null}
       {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} /> : null}
       {nav.mode === 'guide' ? <GuideSheet channels={gChannels} guideChannel={Math.min(nav.guideChannel, gChannels.length - 1)} row={nav.row} playingKey={key} rows={guide.rows} loading={guide.loading} reminded={(p) => isReminded(gChannel, p)} nowMs={tv.nowMs} locale={tv.locale} /> : null}
+      {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __resetForTests, __setTvModeForTests, TV_HOLD_MS } from '@/lib/plugin-sdk'
+import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-types'
 import { TvPlayerChromeTv } from './chrome-tv'
 import { HOUR, MIN, fxMatch, fxSource } from '../../sport/__sport-fixture'
@@ -29,7 +30,7 @@ function draw(over: { tv?: LiveTvPlayerTvProps; controls?: LiveTvPlayerControls;
   return { onTogglePause, onClose, view, ...props }
 }
 
-beforeEach(() => { __resetForTests(); __setTvModeForTests(true); vi.useFakeTimers(); vi.setSystemTime(now) })
+beforeEach(() => { __resetForTests(); seedLiveTvIndex(); __setTvModeForTests(true); vi.useFakeTimers(); vi.setSystemTime(now) })
 afterEach(() => { cleanup(); __setTvModeForTests(false); vi.useRealTimers() })
 
 describe('nya spelarens fjärrstyrning på TV', () => {
