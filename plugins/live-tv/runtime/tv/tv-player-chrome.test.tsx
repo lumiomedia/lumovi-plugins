@@ -109,8 +109,12 @@ describe('TvPlayerChrome', () => {
     expect(chips).toHaveLength(3)
     expect(chips[1]).toHaveAttribute('aria-current', 'true')
     expect(chips[1]).toHaveTextContent('GameDay')
-    expect(chips[0]).toHaveTextContent('A')
-    expect(chips[0]).toHaveTextContent('No programme information')
+    // Utan programdata är kanalnamnet det enda som skiljer chippen åt: det är
+    // huvudraden, och ingen "No programme information" på varje chip (Arjun 2026-12-27).
+    expect(chips[0].querySelector('[data-chip-title]')).toHaveTextContent('A')
+    expect(chips[0]).not.toHaveTextContent('No programme information')
+    expect(chips[1].querySelector('[data-chip-title]')).toHaveTextContent('GameDay')
+    expect(chips[1].querySelector('[data-chip-sub]')).toHaveTextContent('B')
     expect(chips[0].querySelector('[data-initials]')).not.toBeNull()
     fireEvent.click(chips[2])
     expect(props.onSwitchChannel).toHaveBeenCalledWith(channels[2])
@@ -407,6 +411,8 @@ describe('föregående/nästa kanal i infofältet', () => {
     const next = screen.getByTestId('neighbour-next')
     expect(prev).toHaveTextContent(channels[channels.length - 1]!.name)
     expect(next).toHaveTextContent(channels[1]!.name)
+    expect(prev.querySelector('[data-chip-title]')).toHaveTextContent(channels[channels.length - 1]!.name)
+    expect(prev).not.toHaveTextContent('No programme information')
     fireEvent.click(next)
     expect(onSwitchChannel).toHaveBeenCalledWith(channels[1])
   })

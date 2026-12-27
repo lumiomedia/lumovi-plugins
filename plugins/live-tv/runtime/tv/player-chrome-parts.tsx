@@ -35,6 +35,22 @@ export function playerScale(isTv: boolean): PlayerScale {
   return (n: number) => (isTv ? Math.round(n * 1.4) : n)
 }
 
+/**
+ * Kanalchipens två rader: programmet som huvudrad och kanalnamnet under. Utan
+ * programdata är kanalnamnet huvudraden — annars står samma "ingen
+ * programinformation" på varje chip och namnet, det enda som skiljer dem åt,
+ * hamnar i den lilla raden (Arjun 2026-12-27).
+ */
+function ChipText({ title, name, ps, grow = false }: { title: string | null | undefined; name: string; ps: PlayerScale; grow?: boolean }) {
+  const line: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+  return (
+    <div style={{ minWidth: 0, ...(grow ? { flex: 1 } : null) }}>
+      <div data-chip-title="" style={{ fontSize: ps(12), fontWeight: 500, ...line }}>{title ?? name}</div>
+      {title ? <div data-chip-sub="" style={{ fontSize: ps(10), color: TV.dim, ...line }}>{name}</div> : null}
+    </div>
+  )
+}
+
 /** Favoriter först, sedan ett fönster runt den spelande kanalen (som telefonens zap-lista). */
 const FAV_WINDOW = 25
 const DAY_MS = 86_400_000
@@ -454,10 +470,7 @@ export function PlayerFavouritesRow({ channel, tv, ps, onSwitch, onHold, style }
             style={{ width: ps(190), flexShrink: 0, display: 'flex', alignItems: 'center', gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: 'border-box', background: current ? TV.accMix(16) : 'rgba(252,252,255,0.08)', border: `1px solid ${current ? TV.accMix(45) : TV.line}`, color: TV.text, cursor: 'pointer', textAlign: 'left' }}
           >
             <SmallLogo channel={c} size={ps(26)} radius={ps(5)} />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: ps(12), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayTitle(n.now?.title) ?? tt('noProgramme')}</div>
-              <div style={{ fontSize: ps(10), color: TV.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-            </div>
+            <ChipText title={displayTitle(n.now?.title)} name={c.name} ps={ps} />
           </div>
         )
       })}
@@ -498,10 +511,7 @@ export function PlayerNeighboursRow({ channel, tv, ps, onSwitch }: {
       >
         <span aria-hidden style={{ color: TV.dim, fontSize: ps(14) }}>{side === 'prev' ? '◂' : '▸'}</span>
         <SmallLogo channel={c} size={ps(26)} radius={ps(5)} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: ps(12), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayTitle(n.now?.title) ?? tt('noProgramme')}</div>
-          <div style={{ fontSize: ps(10), color: TV.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-        </div>
+        <ChipText title={displayTitle(n.now?.title)} name={c.name} ps={ps} grow />
       </div>
     )
   }
