@@ -1,19 +1,27 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { getTvGlassMenu, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey } from '../../live-tv-data'
 import { formatClock } from '../../live-tv-ui'
 import { displayTitle } from '../../display-title'
 import { useChannelRecording } from '../../use-channel-recording'
 import { liveSleepLabel } from '../../use-live-sleep'
 import { RecordingErrorNote } from '../recording-error-note'
+import { PlayerStatsPanel, ScreenOffLayer } from '../player-overlays'
+import { filterPlayerMenu } from '../player-menu-items'
+import { REMOTE_ACTION_EVENT } from '../use-remote-keys'
+import type { RemoteAction } from '../remote-keys'
 import { useTvText } from '../tv-strings'
 import { TV } from '../tv-ui'
 import type { TvPlayerChromeProps } from '../tv-player-chrome'
-import { P2, P2_SCRIM } from './tokens'
-import { getTimeline, nextBufferAnchor, timelineInput, type BufferAnchor } from './timeline-model'
+import { P2, P2_SCRIM, glassSurface } from './tokens'
+import { getTimeline, nextBufferAnchor, seekBy, timelineInput, type BufferAnchor } from './timeline-model'
 import { cleanChannelName, cleanEventChannel, cleanProgrammeTitle } from './title-clean'
-import { NAV_INITIAL, type NavState } from './player-nav'
+import { NAV_INITIAL, type NavCtx, type NavEffect, type NavState } from './player-nav'
+import { usePlayerKeys } from './use-player-keys'
+import { useZap } from './use-zap'
+import { ZapCard } from './zap-card'
 import { PlayerTimeline } from './timeline'
 import { TitleBlock } from './title-block'
 import { NextBlock } from './next-block'
@@ -42,9 +50,42 @@ const legacyPs = (n: number) => Math.round(n * 1.4)
  * Allt som ritas här styrs av `nav` (player-nav.ts). Roten tar inte pekaren
  * och inga element tar DOM-fokus: fjärren äger spelaren.
  */
-export function TvPlayerChromeTv({ channel, tv, controls, paused, onClose, initialNav }: TvPlayerChromeProps & { initialNav?: NavState }) {
+export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause, onClose, initialNav }: TvPlayerChromeProps & { initialNav?: NavState }) {
   const { tt } = useTvText()
-  const [nav] = useState<NavState>(initialNav ?? NAV_INITIAL)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const TvGlassMenu = getTvGlassMenu()
+  const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
+  /** Skärm av (musikkanaler): svart lager över videon, ljudet spelar vidare. */
+  const [screenOff, setScreenOff] = useState(false)
+  // PIN-rutan måste synas: väck skärmen.
+  useEffect(() => { if (tv.gateOpen) setScreenOff(false) }, [tv.gateOpen])
+  const [noSeek, setNoSeek] = useState(false)
+  useEffect(() => {
+    if (!noSeek) return
+    const timer = window.setTimeout(() => setNoSeek(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [noSeek])
+  /** Dit vi just bad motorn spola: gäller tills motorn hunnit dit, så att snabba tryck räknar vidare från rätt ställe. */
+  const [seekTarget, setSeekTarget] = useState<{ lag: number; until: number } | null>(null)
+
+  const ctxRef = useRef<NavCtx>({ controls: ['pause'], tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null })
+  const effectRef = useRef<(effect: NavEffect) => void>(() => {})
+  const holdRef = useRef<() => void>(() => {})
+  const screenOffRef = useRef(screenOff)
+  screenOffRef.current = screenOff
+  const { nav, setNav, dispatch } = usePlayerKeys({
+    enabled: !tv.gateOpen && menu === null,
+    ctxRef,
+    onEffect: (effect) => effectRef.current(effect),
+    onHoldOk: () => holdRef.current(),
+    hideMs: tv.bannerHideMs,
+    // Skärm av: första knappen (även Back) väcker bara skärmen.
+    intercept: () => { if (!screenOffRef.current) return false; setScreenOff(false); return true },
+    initial: initialNav ?? NAV_INITIAL,
+  })
+  const zap = useZap({ channel, list: tv.neighbours, blocked: tv.gateOpen, onSwitch: tv.onSwitchChannel })
+  // Kortet stängde sig självt (3,5 s) eller PIN-rutan kom upp: läget följer med.
+  useEffect(() => { if (nav.mode === 'zap' && !zap.open) setNav({ ...nav, mode: 'off' }) }, [nav, zap.open, setNav])
   const info = tv.nowFor(channel)
   // Låst inspelning (Plus): förklaringens knapp stänger spelaren innan Inställningar öppnas.
   const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose })
@@ -58,7 +99,11 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onClose, initi
   const ts = controls?.timeshift
   anchor.current.at = ts ? nextBufferAnchor(anchor.current.at, { now: nowMs / 1000, length: ts.range.end - ts.range.start }) : null
 
-  const input = timelineInput({ nowMs, timeshift: ts, anchor: anchor.current.at, programme: info.now, scrubbing: nav.mode === 'timeline' })
+  const engine = timelineInput({ nowMs, timeshift: ts, anchor: anchor.current.at, programme: info.now, scrubbing: nav.mode === 'timeline' })
+  const target = seekTarget && Date.now() < seekTarget.until ? seekTarget : null
+  const input = target ? { ...engine, lag: target.lag } : engine
+  // Motorn har inte hunnit dit än (första spolningen på Android byter från relä till spellista).
+  const pending = target !== null && Math.abs(engine.lag - target.lag) > 5
   const tl = getTimeline(input)
   const behind = tl.seekable && !tl.isLive
 
@@ -77,8 +122,92 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onClose, initi
   const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: false, hasAv: !!controls?.av, canRecord: rec.enabled })
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
+  ctxRef.current = { controls: ids, tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind, seekable: tl.seekable, guideChannels: 0, avSyncRow: null }
+
+  const seekTo = (lag: number) => {
+    if (!ts) return
+    setSeekTarget({ lag, until: Date.now() + 2500 })
+    if (lag <= 0) ts.onGoLive()
+    else ts.onSeek(ts.range.end - lag)
+  }
+  effectRef.current = (effect) => {
+    switch (effect.t) {
+      case 'zap': zap.step(effect.dir); return
+      case 'zapCommit': zap.commit(); return
+      case 'zapCancel': zap.cancel(); return
+      case 'seek': {
+        const next = seekBy(input, effect.delta)
+        if (next === null) setNoSeek(true)
+        else seekTo(next)
+        return
+      }
+      case 'noSeek': setNoSeek(true); return
+      case 'playHere': if (paused) onTogglePause(); return
+      case 'close': onClose(); return
+      case 'act':
+        switch (effect.id) {
+          case 'pause': onTogglePause(); return
+          // Go live startar också uppspelningen om den var pausad (handoffen).
+          case 'live': seekTo(0); if (paused) onTogglePause(); return
+          case 'record': void rec.toggle(); return
+          case 'picture': controls?.onCycleAspect(); return
+          case 'sleep': controls?.sleep?.onCycle(); return
+          default: return
+        }
+      default: return
+    }
+  }
+
+  // Alternativmenyn (håll OK på Paus): det som saknar plats i knappraden.
+  const openMenu = () => {
+    const element = rootRef.current
+    if (!element) return
+    setMenu({
+      title: `${channelName}${cleaned ? ` · ${cleaned.title}` : ''}`,
+      element,
+      actions: filterPlayerMenu([
+        { key: 'guide', label: tt('menuGuide'), run: () => setNav({ ...nav, mode: 'guide', row: 0, guideChannel: 0 }) },
+        ...(controls?.av ? [{ key: 'av', label: tt('audioSubs'), run: () => setNav({ ...nav, mode: 'av', row: 0 }) }] : []),
+        { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
+        { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
+        { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
+        { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+        ...(controls ? [{ key: 'mute', label: controls.muted ? tt('playerUnmute') : tt('playerMute'), run: controls.onToggleMute }] : []),
+        ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
+        { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setNav({ ...nav, mode: 'off' }) } },
+        ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
+      ], tv.playerMenuHidden ?? []),
+    })
+  }
+  holdRef.current = openMenu
+
+  // Fjärrens mappade knappar (use-remote-keys.ts): spelarens egna tas här, resten går vidare till skalet.
+  const remoteRef = useRef<(action: RemoteAction) => boolean>(() => false)
+  remoteRef.current = (action) => {
+    if (tv.gateOpen || menu) return true
+    if (screenOff) { setScreenOff(false); return true }
+    switch (action) {
+      case 'miniGuide': setNav(nav.mode === 'guide' ? { ...nav, mode: 'off' } : { ...nav, mode: 'guide', row: 0, guideChannel: 0 }); return true
+      case 'menu': openMenu(); return true
+      case 'info': tv.onOpenChannelDetails(); return true
+      case 'favourite': tv.onToggleFavourite(); return true
+      case 'playPause': onTogglePause(); return true
+      case 'channelUp': dispatch('chUp'); return true
+      case 'channelDown': dispatch('chDown'); return true
+      default: return false
+    }
+  }
+  useEffect(() => {
+    const onAction = (event: Event) => {
+      const action = (event as CustomEvent<{ action: RemoteAction }>).detail?.action
+      if (action && remoteRef.current(action)) event.preventDefault()
+    }
+    window.addEventListener(REMOTE_ACTION_EVENT, onAction)
+    return () => window.removeEventListener(REMOTE_ACTION_EVENT, onAction)
+  }, [])
+
   return (
-    <div data-p2="tv" tabIndex={-1} style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none', outline: 'none', color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
+    <div ref={rootRef} data-p2="tv" tabIndex={-1} style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none', outline: 'none', color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
       {barOpen ? (
         <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, background: P2_SCRIM.tv }}>
           <div style={{ position: 'absolute', left: 96, right: 96, bottom: 56, display: 'flex', flexDirection: 'column', gap: 30 }}>
@@ -95,7 +224,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onClose, initi
               />
               {info.next && nextTitle ? <NextBlock label={`${tt('playerNext')} ${formatClock(info.next.start, tv.locale)}`} title={cleanProgrammeTitle(nextTitle).title} hidden={nav.mode === 'timeline'} tv /> : null}
             </div>
-            <PlayerTimeline tl={tl} surface="tv" focused={nav.mode === 'timeline'} pending={false} lag={input.lag} locale={tv.locale} />
+            <PlayerTimeline tl={tl} surface="tv" focused={nav.mode === 'timeline'} pending={pending} lag={input.lag} locale={tv.locale} />
             <ControlRow
               ids={ids}
               focus={nav.mode === 'controls' ? nav.focus : null}
@@ -115,6 +244,14 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onClose, initi
           </div>
         </div>
       ) : null}
+      {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
+      {noSeek ? (
+        <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
+      ) : null}
+      {/* Roten släpper igenom pekaren; menyn måste ta den själv. */}
+      {TvGlassMenu && menu ? <div style={{ pointerEvents: 'auto' }}><TvGlassMenu target={menu} onClose={() => setMenu(null)} /></div> : null}
+      {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={legacyPs} /> : null}
+      {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={legacyPs} onWake={() => setScreenOff(false)} /> : null}
     </div>
   )
 }

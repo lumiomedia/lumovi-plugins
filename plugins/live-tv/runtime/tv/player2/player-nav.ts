@@ -83,8 +83,10 @@ function seekStep(s: NavState, key: 'left' | 'right', ctx: NavCtx, into: NavMode
 }
 
 export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
-  // CH upp/ned zappar från alla lägen och stänger det som är öppet.
-  if (key === 'chUp' || key === 'chDown') return stay({ ...s, mode: 'zap' }, { t: 'zap', dir: key === 'chUp' ? -1 : 1 })
+  // CH upp/ned zappar från alla lägen och stänger det som är öppet. CH+ går
+  // till NÄSTA kanal (högre nummer), som i dagens spelare; pil upp går uppåt i
+  // listan (föregående), som kortet ritar den.
+  if (key === 'chUp' || key === 'chDown') return stay({ ...s, mode: 'zap' }, { t: 'zap', dir: key === 'chUp' ? 1 : -1 })
 
   switch (s.mode) {
     case 'off':

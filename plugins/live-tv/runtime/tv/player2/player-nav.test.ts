@@ -10,8 +10,8 @@ const at = (over: Partial<NavState>): NavState => ({ ...NAV_INITIAL, ...over })
 
 describe('spelarens fjärrnavigering', () => {
   it('CH upp/ned zappar från alla lägen och stänger en öppen panel', () => {
-    expect(navReduce(at({ mode: 'panel' }), 'chDown', ctx)).toMatchObject({ state: { mode: 'zap' }, effects: [{ t: 'zap', dir: 1 }] })
-    expect(navReduce(at({ mode: 'guide' }), 'chUp', ctx)).toMatchObject({ state: { mode: 'zap' }, effects: [{ t: 'zap', dir: -1 }] })
+    expect(navReduce(at({ mode: 'panel' }), 'chDown', ctx)).toMatchObject({ state: { mode: 'zap' }, effects: [{ t: 'zap', dir: -1 }] })
+    expect(navReduce(at({ mode: 'guide' }), 'chUp', ctx)).toMatchObject({ state: { mode: 'zap' }, effects: [{ t: 'zap', dir: 1 }] })
     expect(navReduce(at({ mode: 'controls' }), 'chDown', ctx).state.mode).toBe('zap')
   })
   it('off: upp/ned zappar, OK visar kontrollerna med Paus i fokus, Back stänger spelaren', () => {
