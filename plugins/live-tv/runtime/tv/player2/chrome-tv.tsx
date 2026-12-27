@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { getTvGlassMenu, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey } from '../../live-tv-data'
 import { formatClock } from '../../live-tv-ui'
 import { displayTitle } from '../../display-title'
@@ -62,8 +61,6 @@ const legacyPs = (n: number) => Math.round(n * 1.4)
 export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause, onClose, initialNav }: TvPlayerChromeProps & { initialNav?: NavState }) {
   const { tt } = useTvText()
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const TvGlassMenu = getTvGlassMenu()
-  const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
   /** Skärm av (musikkanaler): svart lager över videon, ljudet spelar vidare. */
   const [screenOff, setScreenOff] = useState(false)
   // PIN-rutan måste synas: väck skärmen.
@@ -81,13 +78,16 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   /** Kanalen visas en stund när spelaren öppnas eller kanalen byts, utan att fjärren byter läge. */
   const [peek, setPeek] = useState(true)
 
+  const navNow = useRef<NavState>(initialNav ?? NAV_INITIAL)
+  const moreCount = useRef(0)
+  const moreRun = useRef<(row: number) => void>(() => {})
   const ctxRef = useRef<NavCtx>({ controls: ['pause'], tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null })
   const effectRef = useRef<(effect: NavEffect) => void>(() => {})
   const holdRef = useRef<() => void>(() => {})
   const screenOffRef = useRef(screenOff)
   screenOffRef.current = screenOff
   const { nav, setNav, dispatch, poke } = usePlayerKeys({
-    enabled: !tv.gateOpen && menu === null,
+    enabled: !tv.gateOpen,
     ctxRef,
     onEffect: (effect) => effectRef.current(effect),
     onHoldOk: () => holdRef.current(),
@@ -98,6 +98,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
     holdKeys: () => getTvSettings().remoteKeys.filter((b) => b.long !== 'none' && DPAD_REMOTE_KEYS.includes(b.key)).map((b) => b.key),
     initial: initialNav ?? NAV_INITIAL,
   })
+  navNow.current = nav
   const zap = useZap({ channel, list: tv.neighbours, blocked: tv.gateOpen, onSwitch: tv.onSwitchChannel })
   // Kortet stängde sig självt (3,5 s) eller PIN-rutan kom upp: läget följer med.
   useEffect(() => { if (nav.mode === 'zap' && !zap.open) setNav({ ...nav, mode: 'off' }) }, [nav, zap.open, setNav])
@@ -170,7 +171,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
   const channelsRow = useMemo(() => panelModel({ tab: 'channels', channel, tv, sources: [], nowMs: 0, picked: new Set() }).playingRow, [key, neighbours, pinnedKeys])
   /* eslint-enable react-hooks/exhaustive-deps */
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : nav.mode === 'av' ? avList.length : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null }
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : nav.mode === 'av' ? avList.length : nav.mode === 'more' ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -206,6 +207,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
         return
       }
       case 'avPick': avList[effect.row]?.run(); return
+      case 'morePick': moreRun.current(effect.row); return
       case 'avSync': {
         const av = controls?.av
         if (av) av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + effect.delta)))
@@ -245,7 +247,6 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
           case 'picture': controls?.onCycleAspect(); return
           case 'sleep': controls?.sleep?.onCycle(); return
           case 'mute': controls?.onToggleMute(); return
-          case 'more': openMenu(); return
           case 'remind': if (info.next) toggleReminder(channel, info.next); return
           default: return
         }
@@ -253,34 +254,28 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
     }
   }
 
-  // Alternativmenyn (håll OK på Paus): det som saknar plats i knappraden.
-  const openMenu = () => {
-    const element = rootRef.current
-    if (!element) return
-    setMenu({
-      title: `${channelName}${cleaned ? ` · ${cleaned.title}` : ''}`,
-      element,
-      actions: filterPlayerMenu([
-        { key: 'guide', label: tt('menuGuide'), run: () => setNav({ ...nav, mode: 'guide', row: 0, guideChannel: 0 }) },
-        ...(controls?.av ? [{ key: 'av', label: tt('audioSubs'), run: () => setNav({ ...nav, mode: 'av', row: 0 }) }] : []),
-        { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
-        { key: 'multi-add', label: tt('menuAddMultiview'), run: () => tv.onAddToMultiview(channel) },
-        { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
-        { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
-        { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
-        ...(controls ? [{ key: 'mute', label: controls.muted ? tt('playerUnmute') : tt('playerMute'), run: controls.onToggleMute }] : []),
-        ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
-        { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setNav({ ...nav, mode: 'off' }) } },
-        ...(rec.enabled ? [{ key: 'record', label: rec.active ? tt('stopRecording') : rec.locked ? `${tt('record')} · ${tt('plusBadge')}` : tt('record'), run: () => { void rec.toggle() } }] : []),
-      ], tv.playerMenuHidden ?? []),
-    })
-  }
+  /*
+    Mer: det som saknar egen knapp i raden. Ritas INNE i kromet (more-läget), inte med appens
+    glasmeny: medan video spelas gömmer appen allt på sidan utom spelaren, och glasmenyn är ett
+    eget lager på sidan — den öppnades osynlig och tog fjärrens knappar (Mi Box 2026-12-27).
+  */
+  const moreList = filterPlayerMenu([
+    { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
+    { key: 'multi-add', label: tt('menuAddMultiview'), run: () => tv.onAddToMultiview(channel) },
+    { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
+    { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+    ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
+    { key: 'screen-off', label: tt('menuScreenOff'), run: () => setScreenOff(true) },
+  ], tv.playerMenuHidden ?? [])
+  moreCount.current = moreList.length
+  moreRun.current = (row) => moreList[row]?.run()
+  const openMenu = () => setNav({ ...navNow.current, mode: 'more', row: 0 })
   holdRef.current = openMenu
 
   // Fjärrens mappade knappar (use-remote-keys.ts): spelarens egna tas här, resten går vidare till skalet.
   const remoteRef = useRef<(action: RemoteAction) => boolean>(() => false)
   remoteRef.current = (action) => {
-    if (tv.gateOpen || menu) return true
+    if (tv.gateOpen) return true
     if (screenOff) { setScreenOff(false); return true }
     switch (action) {
       case 'miniGuide': setNav(nav.mode === 'guide' ? { ...nav, mode: 'off' } : { ...nav, mode: 'guide', row: 0, guideChannel: 0 }); return true
@@ -313,7 +308,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const navRef = useRef(nav)
   navRef.current = nav
   const blockedRef = useRef(false)
-  blockedRef.current = tv.gateOpen || menu !== null
+  blockedRef.current = tv.gateOpen
   useEffect(() => {
     const onPointer = () => {
       if (blockedRef.current) return
@@ -382,8 +377,18 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
       ) : null}
-      {/* Roten släpper igenom pekaren; menyn måste ta den själv. */}
-      {TvGlassMenu && menu ? <div style={{ pointerEvents: 'auto' }}><TvGlassMenu target={menu} onClose={() => setMenu(null)} /></div> : null}
+      {nav.mode === 'more' ? (
+        <div data-testid="p2-more" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
+          <section aria-label={tt('moreActions')} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 800 }}>{tt('moreActions')}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {moreList.map((a, i) => (
+                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 600, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : null}
       {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={legacyPs} /> : null}
       {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={legacyPs} onWake={() => setScreenOff(false)} /> : null}
     </div>

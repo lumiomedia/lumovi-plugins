@@ -130,3 +130,17 @@ describe('sidbyte från raderna (Jerry 2026-12-27: annars måste man rulla hela 
     expect(navReduce(at({ mode: 'panel', tab: 'sources', row: 1 }), 'right', ctx).state).toMatchObject({ tab: 'sources', row: 1 })
   })
 })
+
+describe('Mer-panelen', () => {
+  it('OK på Mer öppnar listan; upp/ned väljer, OK kör och gömmer, Back går till kontrollerna', () => {
+    const opened = navReduce(at({ mode: 'controls', focus: 'more' }), 'ok', { ...ctx, controls: [...ctx.controls, 'more'] })
+    expect(opened).toMatchObject({ state: { mode: 'more', row: 0 }, effects: [] })
+    const list = { ...ctx, rowCount: 4 }
+    expect(navReduce(at({ mode: 'more', row: 0 }), 'up', list).state.row).toBe(0)
+    expect(navReduce(at({ mode: 'more', row: 3 }), 'down', list).state.row).toBe(3)
+    expect(navReduce(at({ mode: 'more', row: 1 }), 'down', list).state.row).toBe(2)
+    expect(navReduce(at({ mode: 'more', row: 2 }), 'ok', list)).toMatchObject({ state: { mode: 'off' }, effects: [{ t: 'morePick', row: 2 }] })
+    expect(navReduce(at({ mode: 'more', row: 2 }), 'back', list).state.mode).toBe('controls')
+    expect(navReduce(at({ mode: 'more', row: 2 }), 'left', list).state).toMatchObject({ mode: 'more', row: 2 })
+  })
+})

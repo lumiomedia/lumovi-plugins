@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { getTvGlassMenu, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey, type M3uChannel } from '../../live-tv-data'
 import { formatClock, progressOf } from '../../live-tv-ui'
 import { displayTitle } from '../../display-title'
@@ -63,14 +62,12 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
   const [hoverTool, setHoverTool] = useState<string | null>(null)
   const [scrubbing, setScrubbing] = useState(false)
-  const [menu, setMenu] = useState<TvGlassMenuTarget | null>(null)
   const [screenOff, setScreenOff] = useState(false)
   useEffect(() => { if (tv.gateOpen) setScreenOff(false) }, [tv.gateOpen])
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const TvGlassMenu = getTvGlassMenu()
   const m = usePlayerModel({ channel, tv, controls, paused, onTogglePause, onClose, scrubbing, clockActive: visible })
   const { tt } = m
-  const layerOpen = panel !== null || guideOpen || menu !== null
+  const layerOpen = panel !== null || guideOpen
 
   // Kontrollerna göms av sig själva; musen visar dem, och de står kvar medan
   // en panel är öppen eller musen vilar på dem.
@@ -136,7 +133,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   }
   const keyRef = useRef<(event: KeyboardEvent) => void>(() => {})
   keyRef.current = (event) => {
-    if (menu || tv.gateOpen) return
+    if (tv.gateOpen) return
     const swallow = () => { event.preventDefault(); event.stopImmediatePropagation() }
     if (screenOff) { swallow(); setScreenOff(false); reveal(); return }
     if (event.key === 'ChannelUp' || event.key === 'PageUp') { swallow(); step(1); return }
@@ -164,26 +161,13 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
-  const openMenu = () => {
-    const element = rootRef.current
-    if (!element) return
-    setMenu({
-      title: `${m.channelName}${m.title !== m.channelName ? ` · ${m.title}` : ''}`,
-      element,
-      actions: filterPlayerMenu([
-        { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
-        { key: 'multi-add', label: tt('menuAddMultiview'), run: () => tv.onAddToMultiview(channel) },
-        { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
-        { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
-        ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
-        { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false) } },
-      ], tv.playerMenuHidden ?? []),
-    })
-  }
+  // Högerklick och fjärrens Meny öppnar Mer-panelen. Appens glasmeny används inte: den är ett
+  // eget lager på sidan, och appen gömmer allt utom spelaren medan video spelas.
+  const openMenu = () => { setGuideOpen(false); setPanel('more'); reveal() }
   // Fjärrens och tangentbordets mappade knappar (use-remote-keys.ts).
   const remoteRef = useRef<(action: RemoteAction) => boolean>(() => false)
   remoteRef.current = (action) => {
-    if (tv.gateOpen || menu) return true
+    if (tv.gateOpen) return true
     if (screenOff) { setScreenOff(false); reveal(); return true }
     switch (action) {
       case 'miniGuide': toggleGuide(); return true
@@ -425,7 +409,6 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
         </>
       ) : null}
-      {TvGlassMenu && menu ? <div style={{ pointerEvents: 'auto' }}><TvGlassMenu target={menu} onClose={() => setMenu(null)} /></div> : null}
       {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={(n) => n} /> : null}
       {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={(n) => n} onWake={() => { setScreenOff(false); reveal() }} /> : null}
     </div>

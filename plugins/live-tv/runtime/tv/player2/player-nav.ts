@@ -10,7 +10,7 @@ import { SEEK_STEP_S } from './timeline-model'
  * aldrig två saker samtidigt. Fokus i knappraden är knappens ID, inte dess
  * plats i raden.
  */
-export type NavMode = 'off' | 'zap' | 'controls' | 'timeline' | 'panel' | 'guide' | 'av'
+export type NavMode = 'off' | 'zap' | 'controls' | 'timeline' | 'panel' | 'guide' | 'av' | 'more'
 export type PanelTab = 'channels' | 'matches' | 'sources'
 export type ControlId = 'pause' | 'live' | 'channels' | 'matches' | 'guide' | 'av' | 'source' | 'record' | 'picture' | 'sleep' | 'mute' | 'remind' | 'more'
 
@@ -61,6 +61,7 @@ export type NavEffect =
   | { t: 'avPick'; row: number }
   | { t: 'avSync'; delta: number }
   | { t: 'avSyncReset' }
+  | { t: 'morePick'; row: number }
   | { t: 'playHere' }
   | { t: 'close' }
 
@@ -110,6 +111,7 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
         case 'source': return stay(openPanel(s, 'sources', 0))
         case 'guide': return stay({ ...s, mode: 'guide', row: 0, guideChannel: 0 })
         case 'av': return stay({ ...s, mode: 'av', row: 0 })
+        case 'more': return stay({ ...s, mode: 'more', row: 0 })
         default: return stay(s, { t: 'act', id: s.focus })
       }
     }
@@ -155,6 +157,15 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
       if (key === 'ok') return s.row < 0 ? stay({ ...s, row: Math.min(0, last) }) : stay(s, { t: 'guideOk', row: s.row })
       return stay({ ...s, guideChannel: clamp(s.guideChannel + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) })
     }
+    case 'more': {
+      // Det som saknar egen knapp (kanalinfo, favorit, multiview …): en enkel lista.
+      const last = Math.max(0, ctx.rowCount - 1)
+      if (key === 'back') return stay({ ...s, mode: 'controls' })
+      if (key === 'up') return stay({ ...s, row: Math.max(0, s.row - 1) })
+      if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1) })
+      if (key === 'ok') return stay({ ...s, mode: 'off' }, { t: 'morePick', row: s.row })
+      return stay(s)
+    }
     case 'av': {
       const last = ctx.rowCount - 1
       if (key === 'back') return stay({ ...s, mode: 'controls' })
@@ -176,8 +187,9 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
 export function navReconcile(s: NavState, ctx: NavCtx): NavState {
   const focus = ctx.controls.includes(s.focus) ? s.focus : 'pause'
   const tab = ctx.tabs.includes(s.tab) ? s.tab : ctx.tabs[0] ?? 'channels'
-  const listOpen = s.mode === 'panel' || s.mode === 'guide' || s.mode === 'av'
-  const row = listOpen ? clamp(s.row, s.mode === 'av' ? 0 : -1, Math.max(s.mode === 'av' ? 0 : -1, ctx.rowCount - 1)) : s.row
+  const listOpen = s.mode === 'panel' || s.mode === 'guide' || s.mode === 'av' || s.mode === 'more'
+  const floor = s.mode === 'av' || s.mode === 'more' ? 0 : -1
+  const row = listOpen ? clamp(s.row, floor, Math.max(floor, ctx.rowCount - 1)) : s.row
   const guideChannel = clamp(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1))
   if (focus === s.focus && tab === s.tab && row === s.row && guideChannel === s.guideChannel) return s
   return { ...s, focus, tab, row, guideChannel }
