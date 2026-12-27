@@ -4944,6 +4944,7 @@
         nextEpisodesTitle: "Next episode",
         nextEpisodesTab: "Next episode",
         nextEpisodesEmpty: "Nothing new to watch next. Finish an episode of a series and the next one shows up here.",
+        nextEpisodeDismiss: "Hide until I watch another episode",
         homeSourceNextEpisodes: "Next episode",
         homeSourceDecades: "100 years of film",
         decadeRowTitle: "100 years of film",
@@ -5272,6 +5273,9 @@
         showLess: "Show less",
         recommendations: "Recommendations",
         follow: "Follow",
+        seriesStatusWatching: "Watching",
+        seriesStatusPaused: "Paused",
+        seriesStatusDropped: "Dropped",
         following: "Following \u2713",
         movieWatchlistAdd: "My list",
         movieWatchlistAdded: "My list \u2713",
@@ -5499,6 +5503,7 @@
         keywordsPlaceholderTmdb: "Keyword",
         keywordsPlaceholderCatalog: "Keyword",
         clearSearch: "Clear search",
+        voiceSearch: "Search by voice",
         keywordsHelperTmdb: "Type at least 2 characters. Use the arrow keys and Enter to select faster. You can only add keywords that exist in TMDb.",
         keywordsHelperCatalog: "Type at least 2 characters. Use the arrow keys and Enter to select faster. You can only add keywords that exist in the catalog.",
         searchingKeywords: "Searching keywords...",
@@ -5560,6 +5565,13 @@
         subtitleVariants: "Subtitles Variants",
         subtitleSettings: "Subtitles Settings",
         subtitleLoadFile: "Open subtitle file\u2026",
+        speechSubsCreate: "Create from the audio",
+        speechSubsLabel: "From the audio",
+        speechSubsSetting: "Subtitles from the audio",
+        speechSubsSettingDesc: 'Offers "Create from the audio" in the player: this device listens to the speech and writes the subtitles. A speech model of about 140 MB is downloaded the first time.',
+        speechSubsGettingModel: "Getting the speech model\u2026 {percent}%",
+        speechSubsWorking: "Listening\u2026 {percent}%",
+        speechSubsStop: "Stop",
         subtitleExternalGroup: "Own file",
         subtitleEmbeddedTrack: "Embedded track",
         subtitleLibraryTrack: "From your server",
@@ -6272,8 +6284,6 @@
         tvScreensaverDelayTitle: "Start after",
         tvScreensaverDelayHint: "Minutes without a button press.",
         tvScreensaverMinutes: "{n} min",
-        tvMenuChipHiddenTitle: "Hide the Menu pill",
-        tvMenuChipHiddenHint: "The menu stays and still opens with \u25C2 or \u25B4 from the content.",
         tvMenuPlacementHint: "Where the menu sits. The content is the same either way.",
         tvMenuPlacementTop: "Top",
         tvMenuPlacementSide: "Side",
@@ -6438,8 +6448,27 @@
         performanceModeDesc: "For weaker TV boxes: removes blur and shadows behind menus and cards, and stops the hero trailer from playing by itself. Nothing disappears from the interface.",
         heroActionsExpanded: "Always show action labels",
         heroActionsExpandedDesc: "On the hero and on a title\u2019s details page, the icon buttons next to Play keep their names visible instead of revealing them on hover.",
-        tvHeroFull: "Hide the first row",
+        tvHeroFull: "Hide the first row to show the whole hero",
         tvHeroFullDesc: "The hero fills the screen and its text sits lower; press down to bring up the rows in their usual place.",
+        heroLayoutLabel: "Hero style",
+        heroLayoutDesc: "How the featured titles on the home page are shown. Each style shows the same titles in its own layout.",
+        heroLayoutPageLabel: "Page",
+        heroLayoutPageDesc: "Give a page its own hero style. All pages is the style every page follows until it gets its own.",
+        heroLayoutPageAll: "All pages",
+        heroLayoutSameAsAll: "Same as all pages",
+        heroLayoutBanner: "Standard",
+        heroLayoutPosters: "Poster browser",
+        heroLayoutFilmstrip: "Film strip",
+        heroRowIndexLabel: "Row list on the side",
+        heroRowIndexDesc: "Shows which row you are on, at the right edge of the home page.",
+        heroSideFadeLabel: "Dark side behind the text",
+        heroSideFadeDesc: "Darkens the side of the hero where the text stands, so the text has a dark surface and the image shows on the other side.",
+        heroLayoutStage: "Stage",
+        heroLayoutMagazine: "Magazine",
+        heroPosterBackgroundLabel: "Poster browser background",
+        heroPosterBackgroundDesc: "What is shown behind the posters: the title's own image, or a colour taken from the poster.",
+        heroPosterBackgroundImage: "Image",
+        heroPosterBackgroundColor: "Colour from the poster",
         settingsPagePluginManage: "Manage plugins",
         settingsTabStatus: "Status",
         settingsTabQuick: "Quick settings",
@@ -8072,6 +8101,13 @@
         stremioAddonAdded: "Installed {{name}}",
         stremioAddonNoCatalog: "This addon doesn't expose any catalogs.",
         shortcutsTitle: "Shortcuts",
+        shortcutSheetOpen: "Show this list",
+        shortcutSheetGamepad: "Gamepad",
+        shortcutSheetPadMove: "Move",
+        shortcutSheetPadSelect: "Select",
+        shortcutSheetPadBack: "Back",
+        shortcutSheetHint: "Press ? anywhere in the app to see every shortcut.",
+        shortcutSheetChange: "Change the keys in Settings",
         shortcutsGeneral: "General",
         shortcutsPlayer: "Player",
         shortcutsNavigateMenus: "Navigate Between Menus",
@@ -8794,6 +8830,7 @@
         pluginUpdatedWhatsNew: "What\u2019s new",
         pluginUpdatedLess: "Less",
         pluginUpdatedClose: "OK",
+        appUpdatedTitle: "Lumovi updated to {version}",
         pluginUpdateNoticeLabel: "Show a notice when a plugin updates",
         pluginUpdateNoticeHint: "Plugins update by themselves in the background. With this on, Lumovi says which one and what changed, once per update.",
         heroPageMinRatingShort: "Minimum rating (IMDb)",
@@ -8904,6 +8941,18 @@
         qmNew: "New",
         qmUpTo10: "up to 10",
         qmResetHint: "Restores the default items for this menu. The style stays.",
+        qmAlignLeft: "Left-align the menu",
+        qmAlignLeftHint: "Lines the menu up with the hero text instead of centring it. Hides the Menu pill, adds Settings as the last item and makes room for one more item.",
+        qmAlignLeftStyle: "Not available with the {style} style. Choose a text-row style to left-align the menu.",
+        qmSettingsItem: "Settings in the menu",
+        qmSettingsItemHint: "Adds Settings as the last item, furthest to the right.",
+        qmSettingsNoRoom: "The menu is full. Remove an item to make room for Settings, or left-align the menu.",
+        qmPinned: "Always show the menu",
+        qmPinnedHint: "Dusk hides the menu until you go to it. Turn this on to keep it visible.",
+        tvMenuLeftOpensTitle: "Left arrow opens the menu",
+        tvMenuLeftOpensHint: "When off, only Back on the remote opens the menu.",
+        qmHidePill: "Hide the Menu pill",
+        qmHidePillHint: "Adds Settings to the menu, so the menu can always be reached.",
         qmSectionHint: "Shortcuts centred at the top of the home screen.",
         qmItemsCount: "{n} of {max}",
         qmHiddenCount: "{n} hidden",
@@ -25691,16 +25740,16 @@
       const raw = getScopedStorageItem(KEY16);
       if (!raw) return { ...DEFAULT_TUNING };
       const parsed2 = JSON.parse(raw);
-      const clamp5 = (v, lo, hi, dflt) => {
+      const clamp6 = (v, lo, hi, dflt) => {
         const n = Number(v);
         return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
       };
       return {
-        brightness: clamp5(parsed2.brightness, -50, 50, 0),
-        contrast: clamp5(parsed2.contrast, -50, 50, 0),
-        saturation: clamp5(parsed2.saturation, -50, 50, 0),
-        gamma: clamp5(parsed2.gamma, -50, 50, 0),
-        sharpen: clamp5(parsed2.sharpen, 0, 2, 0)
+        brightness: clamp6(parsed2.brightness, -50, 50, 0),
+        contrast: clamp6(parsed2.contrast, -50, 50, 0),
+        saturation: clamp6(parsed2.saturation, -50, 50, 0),
+        gamma: clamp6(parsed2.gamma, -50, 50, 0),
+        sharpen: clamp6(parsed2.sharpen, 0, 2, 0)
       };
     } catch {
       return { ...DEFAULT_TUNING };
@@ -27232,7 +27281,7 @@
     }, [value]);
     const rows = numeric ? NUM_ROWS : KEY_ROWS;
     const columns = numeric ? 5 : 10;
-    const clamp5 = (next) => maxLength === void 0 ? next : next.slice(0, maxLength);
+    const clamp6 = (next) => maxLength === void 0 ? next : next.slice(0, maxLength);
     const push2 = (char) => {
       if (maxLength !== void 0 && value.length >= maxLength) return;
       setValue(value + (shift && !numeric ? char.toUpperCase() : char));
@@ -27241,7 +27290,7 @@
     const insert = (text4) => {
       const cleaned = numeric ? text4.replace(/\D/g, "") : text4.replace(/\s+/g, " ");
       if (!cleaned) return;
-      setValue((current8) => clamp5(current8 + cleaned));
+      setValue((current8) => clamp6(current8 + cleaned));
     };
     useEffect(() => {
       const onKeyDown = (event2) => {
@@ -32969,6 +33018,157 @@ ${effectiveName(url, id)}`;
   }
   var init_mpv_swap = __esm({
     "lib/subtitle-sync/mpv-swap.ts"() {
+    }
+  });
+
+  // lib/speech-subs.ts
+  function getSpeechSubsEnabled(isTv) {
+    const stored = getItem(SPEECH_SUBS_ENABLED_KEY);
+    if (stored === "1") return true;
+    if (stored === "0") return false;
+    return !isTv;
+  }
+  function setSpeechSubsEnabled(value) {
+    setItem(SPEECH_SUBS_ENABLED_KEY, value ? "1" : "0");
+  }
+  function installedModel(status) {
+    const installed2 = (status?.models ?? []).filter((model) => model.installed);
+    return installed2.length > 0 ? installed2[installed2.length - 1].id : null;
+  }
+  async function call2(url, init) {
+    try {
+      const res = await fetch(url, init);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) return { error: data?.error ?? "The request failed" };
+      return data ?? { error: "The request failed" };
+    } catch {
+      return { error: "The app could not be reached" };
+    }
+  }
+  async function fetchSpeechStatus() {
+    const result2 = await call2("/api/speech-subs/status");
+    return "error" in result2 ? null : result2;
+  }
+  function downloadSpeechModel(id) {
+    return call2("/api/speech-subs/model", post3({ id }));
+  }
+  function startSpeechSubs(opts) {
+    return call2("/api/speech-subs/start", post3({ source: opts.source, model: opts.model, language: opts.language ?? void 0, toEnglish: opts.toEnglish ?? false, audio: opts.audio ?? 0, startAt: opts.startAtSec && opts.startAtSec > 0 ? opts.startAtSec : void 0 }));
+  }
+  async function getSpeechJob(id) {
+    const result2 = await call2(`/api/speech-subs/job?id=${encodeURIComponent(id)}`);
+    return "state" in result2 ? result2 : null;
+  }
+  function speechTrackUrl(id, lines2) {
+    return `/api/speech-subs/track.vtt?id=${encodeURIComponent(id)}&n=${lines2}`;
+  }
+  function stopSpeechSubs(id) {
+    return call2("/api/speech-subs/stop", post3({ id }));
+  }
+  function speechJobProgress(job, durationSec) {
+    if (job.state === "done") return 1;
+    if (!(durationSec > 0)) return 0;
+    return Math.min(1, Math.max(0, job.doneMs / 1e3 / durationSec));
+  }
+  var SPEECH_SUBS_ENABLED_KEY, post3;
+  var init_speech_subs = __esm({
+    "lib/speech-subs.ts"() {
+      "use client";
+      init_app_storage();
+      SPEECH_SUBS_ENABLED_KEY = "speech_subs_enabled";
+      post3 = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    }
+  });
+
+  // lib/speech-subs-run.ts
+  function speechSource(url, origin) {
+    if (/^https?:\/\//i.test(url)) return url;
+    if (url.startsWith("file://")) {
+      try {
+        return decodeURIComponent(new URL(url).pathname);
+      } catch {
+        return url;
+      }
+    }
+    if (url.startsWith("/api/")) return `${origin}${url}`;
+    return url;
+  }
+  async function ensureModel(opts, deps2) {
+    const first2 = await deps2.status();
+    if (!first2?.available) return { error: "Subtitles from audio are not available on this device" };
+    const ready = installedModel(first2);
+    if (ready) return ready;
+    const wanted = opts.preferredModel;
+    await deps2.download(wanted);
+    let misses = 0;
+    while (!opts.signal.cancelled) {
+      const status = await deps2.status();
+      const model = status?.models.find((entry) => entry.id === wanted);
+      if (!model) {
+        misses += 1;
+        if (misses >= MODEL_MISSES) return { error: "The speech model could not be downloaded" };
+      } else {
+        misses = 0;
+        if (model.installed) return wanted;
+        if (model.error) return { error: model.error };
+        opts.onUpdate({ phase: "model", progress: model.total > 0 ? Math.min(1, model.received / model.total) : 0 });
+      }
+      await deps2.sleep(MODEL_POLL_MS);
+    }
+    return { error: "" };
+  }
+  async function runSpeechSubs(opts) {
+    const deps2 = opts.deps ?? realDeps;
+    const fail = (error) => {
+      if (!opts.signal.cancelled) opts.onUpdate({ phase: "failed", error });
+    };
+    const model = await ensureModel(opts, deps2);
+    if (opts.signal.cancelled) return;
+    if (typeof model !== "string") return fail(model.error);
+    const started = await deps2.start({ source: opts.source, model, language: opts.language ?? null, audio: opts.audio ?? 0, startAtSec: opts.startAtSec });
+    if ("error" in started) return fail(started.error);
+    const jobId = started.id;
+    let shown = 0;
+    for (; ; ) {
+      const job = await deps2.job(jobId);
+      if (opts.signal.cancelled) {
+        await deps2.stop(jobId);
+        return;
+      }
+      if (!job) return fail("The transcription stopped unexpectedly");
+      if (job.state === "failed" || job.state === "stopped") return fail(job.error ?? "The transcription stopped unexpectedly");
+      if (job.lines > shown) {
+        shown = job.lines;
+        await opts.onLines(jobId, job.lines);
+        if (opts.signal.cancelled) {
+          await deps2.stop(jobId);
+          return;
+        }
+      }
+      if (job.state === "done") {
+        if (job.lines === 0) return fail("No speech was found in the audio");
+        opts.onUpdate({ phase: "done", jobId, lines: job.lines });
+        return;
+      }
+      opts.onUpdate({ phase: "running", jobId, progress: speechJobProgress(job, opts.durationSec), lines: job.lines });
+      await deps2.sleep(JOB_POLL_MS);
+    }
+  }
+  var realDeps, MODEL_POLL_MS, JOB_POLL_MS, MODEL_MISSES;
+  var init_speech_subs_run = __esm({
+    "lib/speech-subs-run.ts"() {
+      init_speech_subs();
+      realDeps = {
+        status: fetchSpeechStatus,
+        download: downloadSpeechModel,
+        start: startSpeechSubs,
+        job: getSpeechJob,
+        stop: stopSpeechSubs,
+        sleep: (ms2) => new Promise((resolve) => setTimeout(resolve, ms2))
+      };
+      MODEL_POLL_MS = 1e3;
+      JOB_POLL_MS = 2e3;
+      MODEL_MISSES = 5;
     }
   });
 
@@ -39142,7 +39342,7 @@ ${cue.text}`).join("\n\n")}
       const tryNativeAss = async (target2, content2) => {
         if (!isDroidEngine || !getStyledAssSubtitles() || !looksLikeAssSubtitle(target2.url, content2)) return false;
         if (!(await getDeviceCapabilities())?.styledAss) return false;
-        const raw = `${window.location.origin}/api/subtitles/raw?${new URLSearchParams({ url: target2.url }).toString()}`;
+        const raw = `${window.location.origin}/api/subtitles/raw?${new URLSearchParams({ url: target2.url, lang: target2.lang3 || target2.language }).toString()}`;
         if (!await setNativeExternalAss(raw)) return false;
         nativeAssSubIdRef.current = target2.id;
         if (subtitleDownloadRequestIdRef.current === requestId) {
@@ -39228,7 +39428,7 @@ ${cue.text}`).join("\n\n")}
               const vtt = await fetchTextWithRetry("/api/subtitles/download", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url: sub.url })
+                body: JSON.stringify({ url: sub.url, lang: sub.lang3 || sub.language })
               }, { timeoutMs: 8e3, retries: 0 });
               const res = await fetch("/api/subtitles/upload", {
                 method: "POST",
@@ -39269,7 +39469,7 @@ ${cue.text}`).join("\n\n")}
                 fetchTextWithRetry("/api/subtitles/download", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ url: sub.url })
+                  body: JSON.stringify({ url: sub.url, lang: sub.lang3 || sub.language })
                 }, {
                   timeoutMs: 4e3,
                   retries: 1,
@@ -39304,7 +39504,7 @@ ${cue.text}`).join("\n\n")}
           subtitleVtt = await fetchTextWithRetry("/api/subtitles/download", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: sub.url })
+            body: JSON.stringify({ url: sub.url, lang: sub.lang3 || sub.language })
           }, {
             timeoutMs: 4e3,
             retries: 1,
@@ -39314,7 +39514,7 @@ ${cue.text}`).join("\n\n")}
         } catch (primaryError) {
           if (isAbortLikeError(primaryError)) throw primaryError;
           subtitleVtt = await fetchTextWithRetry(
-            `/api/subtitles/download?${new URLSearchParams({ url: sub.url }).toString()}`,
+            `/api/subtitles/download?${new URLSearchParams({ url: sub.url, lang: sub.lang3 || sub.language }).toString()}`,
             { method: "GET" },
             {
               timeoutMs: 4e3,
@@ -39388,7 +39588,7 @@ ${cue.text}`).join("\n\n")}
         const vtt = sub.source === "external" ? externalVttRef.current.get(sub.id) ?? null : await fetchTextWithRetry("/api/subtitles/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: sub.url })
+          body: JSON.stringify({ url: sub.url, lang: sub.lang3 || sub.language })
         }, { timeoutMs: 4e3, retries: 1, retryDelayMs: 200 });
         if (stale()) return;
         if (!vtt) throw new Error("secondary_vtt_missing");
@@ -41406,6 +41606,90 @@ ${cue.text}`).join("\n\n")}
         );
       }
     }, [selectSubtitle, t]);
+    const [speechStatus, setSpeechStatus] = useState(null);
+    const [speechEnabled, setSpeechEnabledState] = useState(() => getSpeechSubsEnabled(isTv));
+    const [speechRun, setSpeechRun] = useState(null);
+    const speechSignalRef = useRef(null);
+    const speechTracksRef = useRef(createSyncedTrackState());
+    useEffect(() => {
+      let alive = true;
+      void fetchSpeechStatus().then((status) => {
+        if (alive) setSpeechStatus(status);
+      });
+      return () => {
+        alive = false;
+      };
+    }, []);
+    const stopSpeechSubtitles = useCallback(() => {
+      if (speechSignalRef.current) speechSignalRef.current.cancelled = true;
+      speechSignalRef.current = null;
+      setSpeechRun(null);
+    }, []);
+    useEffect(() => stopSpeechSubtitles, [url, stopSpeechSubtitles]);
+    const startSpeechSubtitles = useCallback(async () => {
+      if (speechSignalRef.current) return;
+      const signal = { cancelled: false };
+      speechSignalRef.current = signal;
+      const mediaUrl = url;
+      let selected = false;
+      setSpeechRun({ phase: "running", jobId: "", progress: 0, lines: 0 });
+      const playingAudio = audioTracks.find((track) => track.index === activeAudioTrack) ?? audioTracks.find((track) => audioTrackMatchesLanguage(track, preferredAudioLangRef.current || getDefaultAudioLanguage() || null)) ?? audioTracks[0] ?? null;
+      const audioOrdinal = playingAudio ? Math.max(0, audioTracks.findIndex((track) => track.index === playingAudio.index)) : 0;
+      try {
+        await runSpeechSubs({
+          source: speechSource(mediaUrl, window.location.origin),
+          // mpv har sin egen längd; `duration` hör till webbspelaren och är 0 där.
+          durationSec: totalDuration > 0 ? totalDuration : duration,
+          audio: audioOrdinal,
+          startAtSec: realTimeRef.current,
+          preferredModel: "base",
+          signal,
+          onUpdate: (update) => {
+            if (!signal.cancelled) setSpeechRun(update);
+          },
+          onLines: async (jobId, lines2) => {
+            const id = `speech:${jobId}`;
+            const trackUrl = speechTrackUrl(jobId, lines2);
+            const vtt = await (await fetch(trackUrl)).text();
+            if (signal.cancelled) return;
+            let path = trackUrl;
+            if (isMpvEngine) {
+              path = await (0, import_core7.invoke)("download_subtitle_to_temp", { url: `${window.location.origin}${trackUrl}` });
+              if (signal.cancelled) return;
+              const state4 = speechTracksRef.current;
+              if (!selected) {
+                await mpvCommand2(["sub-add", path, "select"]);
+                state4.mediaUrl = mediaUrl;
+                state4.current = path;
+                state4.owned = /* @__PURE__ */ new Set([path]);
+              } else {
+                await swapSyncedTrack({ command: (args) => Promise.resolve(mpvCommand2(args)), tracks: getMpvSubtitleTracks2 }, state4, mediaUrl, path);
+              }
+              await refreshMpvSubtitleTracks();
+              const read17 = (prop) => Promise.resolve(mpvCommand2(["get_property", prop])).catch(() => "err");
+              const [sidNow, visible, lineNow, subTracks] = await Promise.all([read17("sid"), read17("sub-visibility"), read17("sub-text"), getMpvSubtitleTracks2().catch(() => [])]);
+              logSubsyncClient(`[speech-subs] rader=${lines2} sid=${String(sidNow)} synlig=${String(visible)} rad=${typeof lineNow === "string" && lineNow ? "ja" : "nej"} sp\xE5r=${Array.isArray(subTracks) ? subTracks.length : "?"} v\xE5ra=${Array.isArray(subTracks) ? subTracks.filter((track) => track.external && track.externalFilename === path).map((track) => `${track.sid}${track.selected ? "*" : ""}`).join(",") || "-" : "?"} pos=${realTimeRef.current.toFixed(0)}s`);
+            }
+            externalVttRef.current.set(id, vtt);
+            const option = { id, language: "external", lang3: "ext", url: path, source: "external", label: t("speechSubsLabel") };
+            setExternalSubtitles((current8) => [option, ...current8.filter((entry) => entry.id !== id)]);
+            if (!selected) {
+              selected = true;
+              manualSubtitleOverrideRef.current = true;
+              setActiveSubId(id);
+              setCues(isMpvEngine ? [] : parseVtt(vtt));
+            } else if (activeSubIdRef.current === id && !isMpvEngine) {
+              setCues(parseVtt(vtt));
+            }
+          }
+        });
+      } catch (error) {
+        if (!signal.cancelled) setSpeechRun({ phase: "failed", error: error instanceof Error ? error.message : "The subtitles could not be created" });
+      } finally {
+        if (speechSignalRef.current === signal) speechSignalRef.current = null;
+      }
+    }, [url, duration, totalDuration, audioTracks, activeAudioTrack, isMpvEngine, refreshMpvSubtitleTracks, t]);
+    const speechBusy = speechRun?.phase === "model" || speechRun?.phase === "running";
     const subtitleGroups = subtitleOptions.reduce((acc, s) => {
       var _a;
       ;
@@ -44884,7 +45168,7 @@ ${cue.text}`).join("\n\n")}
                           },
                           children: line2.text.split("\n").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [
                             i > 0 && /* @__PURE__ */ jsx("br", {}),
-                            part
+                            /* @__PURE__ */ jsx("span", { dir: "auto", children: part })
                           ] }, i))
                         },
                         line2.key
@@ -44902,7 +45186,7 @@ ${cue.text}`).join("\n\n")}
                           },
                           children: line2.text.split("\n").map((part, i) => /* @__PURE__ */ jsxs("span", { children: [
                             i > 0 && /* @__PURE__ */ jsx("br", {}),
-                            part
+                            /* @__PURE__ */ jsx("span", { dir: "auto", children: part })
                           ] }, i))
                         },
                         line2.key
@@ -45215,6 +45499,51 @@ ${cue.text}`).join("\n\n")}
                               ]
                             }
                           )
+                        ] }),
+                        speechStatus?.available && /* @__PURE__ */ jsxs("div", { className: "px-4 pb-2", "data-speech-subs": true, children: [
+                          !speechEnabled ? /* @__PURE__ */ jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              "aria-pressed": false,
+                              onClick: () => {
+                                setSpeechSubsEnabled(true);
+                                setSpeechEnabledState(true);
+                              },
+                              className: "flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-left text-xs text-slate-300 transition hover:border-white/20",
+                              title: t("speechSubsSettingDesc"),
+                              children: [
+                                /* @__PURE__ */ jsx("span", { children: t("speechSubsSetting") }),
+                                /* @__PURE__ */ jsx("span", { className: "text-slate-400", children: t("off") })
+                              ]
+                            }
+                          ) : speechBusy ? /* @__PURE__ */ jsxs("div", { className: "flex w-full items-center justify-between gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs text-white", children: [
+                            /* @__PURE__ */ jsx("span", { "aria-live": "polite", children: t(speechRun?.phase === "model" ? "speechSubsGettingModel" : "speechSubsWorking").replace("{percent}", String(Math.round((speechRun?.progress ?? 0) * 100))) }),
+                            /* @__PURE__ */ jsx(
+                              "button",
+                              {
+                                type: "button",
+                                "data-f": isTv ? "1" : void 0,
+                                onClick: stopSpeechSubtitles,
+                                className: "flex-none rounded-md border border-white/15 px-2 py-1 text-slate-200 transition hover:border-white/30",
+                                children: t("speechSubsStop")
+                              }
+                            )
+                          ] }) : /* @__PURE__ */ jsxs(
+                            "button",
+                            {
+                              type: "button",
+                              "data-f": isTv ? "1" : void 0,
+                              onClick: () => void startSpeechSubtitles(),
+                              className: "flex w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-xs text-slate-200 transition hover:border-white/20 hover:bg-white/[0.08]",
+                              children: [
+                                /* @__PURE__ */ jsx("svg", { className: "h-3.5 w-3.5 flex-none text-slate-400", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", "aria-hidden": true, children: /* @__PURE__ */ jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", d: "M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" }) }),
+                                /* @__PURE__ */ jsx("span", { children: t("speechSubsCreate") })
+                              ]
+                            }
+                          ),
+                          speechRun?.phase === "failed" && speechRun.error && /* @__PURE__ */ jsx("p", { className: "mt-1 px-1 text-[0.6875rem] leading-snug text-rose-300", children: speechRun.error })
                         ] }),
                         subtitleLoadError && subtitleOptions.length === 0 && /* @__PURE__ */ jsx("div", { className: "px-4 pb-2 text-[11px] leading-5 text-rose-300", children: subtitleLoadError }),
                         /* @__PURE__ */ jsxs("div", { className: "px-4 pb-2", children: [
@@ -46311,6 +46640,8 @@ ${cue.text}`).join("\n\n")}
       init_user_delay();
       init_diag();
       init_mpv_swap();
+      init_speech_subs();
+      init_speech_subs_run();
       init_tauri_mpv();
       init_tauri_native_player();
       init_tauri_avplayer();
@@ -52804,6 +53135,30 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "You were paused longer than the buffer \u2014 playing from the oldest point",
         settingTimeshiftMinutes: "Buffer",
         goLive: "Go live",
+        playerTimeline: "Timeline",
+        playerLiveEdge: "Live",
+        playerMinLeft: "{n} min left",
+        playerNext: "Next",
+        playerGoLive: "Go live {lag}",
+        playerChannels: "Channels",
+        playerMatches: "Matches",
+        playerSources: "Sources",
+        playerSource: "Source",
+        playerPicture: "Picture format",
+        playerAudioSubs: "Audio & subtitles",
+        playerRecord: "Record",
+        playerPlay: "Play",
+        playerPause: "Pause",
+        playerNoSeek: "Rewind is off for this channel",
+        playerNoLiveMatches: "No live matches right now",
+        playerWatchTogether: "Watch {n} together",
+        playerWatchChannel: "Watch channel",
+        playerNoGuideForChannel: "No programme information for this channel",
+        playerToday: "Today",
+        playerAudio: "Audio",
+        playerSubtitles: "Subtitles",
+        playerAudioSync: "Audio sync",
+        playerSubsOff: "Off",
         behindLive: "{t} behind",
         jumpBack30: "Back 30 s",
         jumpForward30: "Forward 30 s",
@@ -53985,6 +54340,30 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "Pausen var l\xE4ngre \xE4n bufferten \u2014 spelar fr\xE5n den \xE4ldsta punkten",
         settingTimeshiftMinutes: "Buffert",
         goLive: "G\xE5 live",
+        playerTimeline: "Tidslinje",
+        playerLiveEdge: "Live",
+        playerMinLeft: "{n} min kvar",
+        playerNext: "N\xE4sta",
+        playerGoLive: "G\xE5 live {lag}",
+        playerChannels: "Kanaler",
+        playerMatches: "Matcher",
+        playerSources: "K\xE4llor",
+        playerSource: "K\xE4lla",
+        playerPicture: "Bildformat",
+        playerAudioSubs: "Ljud och undertexter",
+        playerRecord: "Spela in",
+        playerPlay: "Spela",
+        playerPause: "Pausa",
+        playerNoSeek: "Spolning \xE4r av f\xF6r den h\xE4r kanalen",
+        playerNoLiveMatches: "Inga livematcher just nu",
+        playerWatchTogether: "Se {n} tillsammans",
+        playerWatchChannel: "Se kanalen",
+        playerNoGuideForChannel: "Ingen programinformation f\xF6r den h\xE4r kanalen",
+        playerToday: "I dag",
+        playerAudio: "Ljud",
+        playerSubtitles: "Undertexter",
+        playerAudioSync: "Ljudsynk",
+        playerSubsOff: "Av",
         behindLive: "{t} efter",
         jumpBack30: "Bak\xE5t 30 s",
         jumpForward30: "Fram\xE5t 30 s",
@@ -55160,6 +55539,30 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "Die Pause war l\xE4nger als der Puffer \u2013 Wiedergabe ab der \xE4ltesten Stelle",
         settingTimeshiftMinutes: "Puffer",
         goLive: "Live",
+        playerTimeline: "Zeitleiste",
+        playerLiveEdge: "Live",
+        playerMinLeft: "noch {n} Min.",
+        playerNext: "Danach",
+        playerGoLive: "Live {lag}",
+        playerChannels: "Sender",
+        playerMatches: "Spiele",
+        playerSources: "Quellen",
+        playerSource: "Quelle",
+        playerPicture: "Bildformat",
+        playerAudioSubs: "Ton & Untertitel",
+        playerRecord: "Aufnehmen",
+        playerPlay: "Wiedergabe",
+        playerPause: "Pause",
+        playerNoSeek: "Zur\xFCckspulen ist f\xFCr diesen Sender aus",
+        playerNoLiveMatches: "Gerade keine Live-Spiele",
+        playerWatchTogether: "{n} zusammen ansehen",
+        playerWatchChannel: "Sender ansehen",
+        playerNoGuideForChannel: "Keine Programminformationen f\xFCr diesen Sender",
+        playerToday: "Heute",
+        playerAudio: "Ton",
+        playerSubtitles: "Untertitel",
+        playerAudioSync: "Ton-Sync",
+        playerSubsOff: "Aus",
         behindLive: "{t} zur\xFCck",
         jumpBack30: "30 s zur\xFCck",
         jumpForward30: "30 s vor",
@@ -56335,6 +56738,30 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "La pause a d\xE9pass\xE9 la m\xE9moire tampon : lecture depuis le point le plus ancien",
         settingTimeshiftMinutes: "M\xE9moire tampon",
         goLive: "En direct",
+        playerTimeline: "Chronologie",
+        playerLiveEdge: "Direct",
+        playerMinLeft: "{n} min restantes",
+        playerNext: "Ensuite",
+        playerGoLive: "En direct {lag}",
+        playerChannels: "Cha\xEEnes",
+        playerMatches: "Matchs",
+        playerSources: "Sources",
+        playerSource: "Source",
+        playerPicture: "Format d'image",
+        playerAudioSubs: "Audio et sous-titres",
+        playerRecord: "Enregistrer",
+        playerPlay: "Lecture",
+        playerPause: "Pause",
+        playerNoSeek: "Le retour en arri\xE8re est d\xE9sactiv\xE9 pour cette cha\xEEne",
+        playerNoLiveMatches: "Aucun match en direct pour le moment",
+        playerWatchTogether: "Regarder {n} ensemble",
+        playerWatchChannel: "Regarder la cha\xEEne",
+        playerNoGuideForChannel: "Aucune information sur les programmes pour cette cha\xEEne",
+        playerToday: "Aujourd'hui",
+        playerAudio: "Audio",
+        playerSubtitles: "Sous-titres",
+        playerAudioSync: "Synchro audio",
+        playerSubsOff: "D\xE9sactiv\xE9s",
         behindLive: "{t} de retard",
         jumpBack30: "Reculer de 30 s",
         jumpForward30: "Avancer de 30 s",
@@ -57510,6 +57937,30 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "La pausa dur\xF3 m\xE1s que el b\xFAfer: reproduciendo desde el punto m\xE1s antiguo",
         settingTimeshiftMinutes: "B\xFAfer",
         goLive: "En directo",
+        playerTimeline: "L\xEDnea de tiempo",
+        playerLiveEdge: "Directo",
+        playerMinLeft: "quedan {n} min",
+        playerNext: "A continuaci\xF3n",
+        playerGoLive: "En directo {lag}",
+        playerChannels: "Canales",
+        playerMatches: "Partidos",
+        playerSources: "Fuentes",
+        playerSource: "Fuente",
+        playerPicture: "Formato de imagen",
+        playerAudioSubs: "Audio y subt\xEDtulos",
+        playerRecord: "Grabar",
+        playerPlay: "Reproducir",
+        playerPause: "Pausar",
+        playerNoSeek: "El rebobinado est\xE1 desactivado para este canal",
+        playerNoLiveMatches: "No hay partidos en directo ahora",
+        playerWatchTogether: "Ver {n} a la vez",
+        playerWatchChannel: "Ver canal",
+        playerNoGuideForChannel: "No hay informaci\xF3n de programas para este canal",
+        playerToday: "Hoy",
+        playerAudio: "Audio",
+        playerSubtitles: "Subt\xEDtulos",
+        playerAudioSync: "Sincron\xEDa de audio",
+        playerSubsOff: "Desactivados",
         behindLive: "{t} de retraso",
         jumpBack30: "Atr\xE1s 30 s",
         jumpForward30: "Adelante 30 s",
@@ -61609,7 +62060,7 @@ ${cue.text}`).join("\n\n")}
 :root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f][data-fcur="1"] {
   outline: 2px solid rgb(var(--accent-500)) !important;
   outline-offset: 3px;
-  box-shadow: 0 0 28px color-mix(in srgb, rgb(var(--accent-500)) 45%, transparent) !important;
+  box-shadow: 0 0 28px rgb(var(--accent-500) / 45%) !important;
 }
 [data-live-tv-tv-root] [data-f] { outline: none; }
 [data-live-tv-tv-root] [data-f] { user-select: none; -webkit-user-select: none; }
@@ -61853,7 +62304,7 @@ ${cue.text}`).join("\n\n")}
         lineCard: "rgba(255,255,255,0.10)",
         lineStrong: "rgba(255,255,255,0.22)",
         acc: "rgb(var(--accent-500))",
-        accMix: (pct3) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct3}%, transparent)`,
+        accMix: (pct3) => `rgb(var(--accent-500) / ${pct3}%)`,
         accText: "#ffd9c9",
         onAcc: "#fff",
         live: "#fb7185",
@@ -62234,7 +62685,7 @@ ${cue.text}`).join("\n\n")}
         sheet: "rgba(38,39,45,0.98)",
         scrim: "rgba(0,0,0,0.6)",
         acc: "rgb(var(--accent-500))",
-        accMix: (pct3) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct3}%, transparent)`,
+        accMix: (pct3) => `rgb(var(--accent-500) / ${pct3}%)`,
         onAcc: "#fff",
         live: "#fb7185",
         liveSoft: "rgba(251,113,133,0.22)",
@@ -63835,18 +64286,18 @@ ${cue.text}`).join("\n\n")}
             }
           }
         }
-        async run(kind, sport, call2) {
+        async run(kind, sport, call3) {
           const none = (reason) => ({ ok: false, reason, data: null, fetchedAt: null, until: null });
           if (!this.canCall()) return none("no-key");
           if (this.provider.coverage(sport) !== "full") return none("no-coverage");
           if (this.invalid && kind !== "validate") return none("invalid-key");
-          if (call2.requests.length === 0) return { ok: true, data: call2.parse([]), cached: true, fetchedAt: null };
+          if (call3.requests.length === 0) return { ok: true, data: call3.parse([]), cached: true, fetchedAt: null };
           const bucket = this.provider.bucket(sport);
           if (kind !== "validate") {
             await this.prime(sport, bucket);
             if (this.invalid) return none("invalid-key");
           }
-          const n = call2.requests.length;
+          const n = call3.requests.length;
           const affordable = this.allows(kind, bucket, n);
           const mode = affordable ? "cache-first" : "cache-only";
           if (affordable && kind !== "validate") this.spendLocal(bucket, n);
@@ -63855,13 +64306,13 @@ ${cue.text}`).join("\n\n")}
           let fetchedAt = null;
           const bodies = [];
           const keyless = !!this.provider.keyless;
-          const ahead = keyless ? pooled(call2.requests, KEYLESS_PARALLEL, (req) => this.get(req, mode)) : null;
+          const ahead = keyless ? pooled(call3.requests, KEYLESS_PARALLEL, (req) => this.get(req, mode)) : null;
           let errors = 0;
-          for (const [i, req] of call2.requests.entries()) {
+          for (const [i, req] of call3.requests.entries()) {
             let res = await (ahead ? ahead[i] : this.get(req, mode));
             if (keyless) {
               if (res.error) errors++;
-              if (res.error && errors === call2.requests.length && !failure) failure = res.error === "rate-limited" ? "paused" : "network";
+              if (res.error && errors === call3.requests.length && !failure) failure = res.error === "rate-limited" ? "paused" : "network";
               if (!res.cached) cached3 = false;
               if (res.fetchedAt != null) fetchedAt = fetchedAt == null ? res.fetchedAt : Math.min(fetchedAt, res.fetchedAt);
               bodies.push(res.data);
@@ -63885,7 +64336,7 @@ ${cue.text}`).join("\n\n")}
           let data = null;
           if (bodies.some((b) => b != null)) {
             try {
-              data = call2.parse(bodies);
+              data = call3.parse(bodies);
             } catch {
               data = null;
             }
@@ -63911,20 +64362,20 @@ ${cue.text}`).join("\n\n")}
           return this.run("search", sport, this.provider.searchTeams(sport, q2));
         }
         searchLeagues(sport, q2) {
-          const call2 = this.provider.searchLeagues?.(sport, q2);
-          return call2 ? this.run("search", sport, call2) : null;
+          const call3 = this.provider.searchLeagues?.(sport, q2);
+          return call3 ? this.run("search", sport, call3) : null;
         }
         validate() {
           return this.run("validate", "football", this.provider.validateKey());
         }
         /** Startvärdet ur diskcachen innan något anrop görs. Alltid `cache-only`, så det kostar aldrig kvot. */
-        async peek(sport, call2) {
-          if (!this.canCall() || this.provider.coverage(sport) !== "full" || call2.requests.length === 0) return null;
+        async peek(sport, call3) {
+          if (!this.canCall() || this.provider.coverage(sport) !== "full" || call3.requests.length === 0) return null;
           const bodies = [];
-          for (const req of call2.requests) bodies.push((await this.get(req, "cache-only")).data);
+          for (const req of call3.requests) bodies.push((await this.get(req, "cache-only")).data);
           if (bodies.every((b) => b == null)) return null;
           try {
-            return call2.parse(bodies);
+            return call3.parse(bodies);
           } catch {
             return null;
           }
@@ -63933,18 +64384,18 @@ ${cue.text}`).join("\n\n")}
          * Som `peek`, med när posten hämtades (den äldsta av förfrågningarnas). Lagsidan
          * räknar sin TTL ur det: matcherna gäller fram till lagets nästa match.
          */
-        async peekAged(sport, call2) {
-          if (!this.canCall() || this.provider.coverage(sport) !== "full" || call2.requests.length === 0) return null;
+        async peekAged(sport, call3) {
+          if (!this.canCall() || this.provider.coverage(sport) !== "full" || call3.requests.length === 0) return null;
           const bodies = [];
           let fetchedAt = null;
-          for (const req of call2.requests) {
+          for (const req of call3.requests) {
             const res = await this.get(req, "cache-only");
             bodies.push(res.data);
             if (res.fetchedAt != null) fetchedAt = fetchedAt == null ? res.fetchedAt : Math.min(fetchedAt, res.fetchedAt);
           }
           if (bodies.every((b) => b == null)) return null;
           try {
-            return { data: call2.parse(bodies), fetchedAt };
+            return { data: call3.parse(bodies), fetchedAt };
           } catch {
             return null;
           }
@@ -64243,16 +64694,16 @@ ${cue.text}`).join("\n\n")}
             return { ok: true, data: first2 ? first2.parse([]) : null, cached: true, fetchedAt: null, provider: all[0].provider.id };
           }
           let last2 = null;
-          for (const { b: b2, call: call3 } of able) {
-            if (!this.usable(b2, kind, sport, call3.requests.length)) continue;
-            const res = await b2.run(kind, sport, call3);
+          for (const { b: b2, call: call4 } of able) {
+            if (!this.usable(b2, kind, sport, call4.requests.length)) continue;
+            const res = await b2.run(kind, sport, call4);
             const routed2 = { ...res, provider: b2.provider.id };
             if (res.ok || !FALL_THROUGH.has(res.reason)) return routed2;
             last2 = routed2;
           }
           if (last2) return last2;
-          const { b, call: call2 } = able[0];
-          return { ...await b.run(kind, sport, call2), provider: b.provider.id };
+          const { b, call: call3 } = able[0];
+          return { ...await b.run(kind, sport, call3), provider: b.provider.id };
         }
         async day(sport, date, opts) {
           this.rollNoLive(opts.today);
@@ -64279,9 +64730,9 @@ ${cue.text}`).join("\n\n")}
           if (owned.length === 0) return { ok: false, reason: this.hasKey() ? "no-coverage" : "no-key", data: null, fetchedAt: null, until: null, provider: null };
           let last2 = null;
           for (const { r: r2, b: b2 } of owned) {
-            const call2 = b2.provider.fixture(sport, r2.id, { finished: opts.finished });
-            if (!this.usable(b2, kind, sport, call2.requests.length)) continue;
-            const res = { ...await b2.run(kind, sport, call2), provider: r2.provider };
+            const call3 = b2.provider.fixture(sport, r2.id, { finished: opts.finished });
+            if (!this.usable(b2, kind, sport, call3.requests.length)) continue;
+            const res = { ...await b2.run(kind, sport, call3), provider: r2.provider };
             if (res.ok || !FALL_THROUGH.has(res.reason)) return res;
             last2 = res;
           }
@@ -64351,7 +64802,7 @@ ${cue.text}`).join("\n\n")}
       };
       focusAttr = (kind) => ({ "data-focus": kind });
       ACC2 = "rgb(var(--accent-500))";
-      TINT2 = `color-mix(in srgb, ${ACC2} 18%, transparent)`;
+      TINT2 = "rgb(var(--accent-500) / 18%)";
       ON = ':root:not([data-focus-source="pointer"]) [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-sport-stage]';
       F = (extra = "", inner = "") => [`${ON} [data-f]${extra}:focus${inner}`, `${ON} [data-f]${extra}[data-fcur="1"]${inner}`].join(", ");
       ROW_DECL = `{ box-shadow: inset 0 0 0 2px ${ACC2} !important; background-image: linear-gradient(${TINT2}, ${TINT2}) !important; }`;
@@ -65708,10 +66159,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           this.rollDone();
           const d = this.dates();
           const calls = planDay({ today: d.today, yesterday: d.yesterday, tomorrow: d.tomorrow, sports: input.sports, leagues: input.leagues, done: this.done }, this.router);
-          for (const call2 of calls) {
-            if (call2.kind !== "day" || call2.date !== d.today || this.fixtures(call2.sport, d.today).length > 0) continue;
-            const cached3 = await this.router.peek(call2.sport, (p) => p.day(call2.sport, d.today, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(d.today) }));
-            if (cached3) this.applyFixtures(call2.sport, d.today, cached3.data, "cache", 0);
+          for (const call3 of calls) {
+            if (call3.kind !== "day" || call3.date !== d.today || this.fixtures(call3.sport, d.today).length > 0) continue;
+            const cached3 = await this.router.peek(call3.sport, (p) => p.day(call3.sport, d.today, { today: d.today, tz: this.tz, dayEndMs: d.dayEndMs(d.today) }));
+            if (cached3) this.applyFixtures(call3.sport, d.today, cached3.data, "cache", 0);
           }
           for (const sport of new Set(calls.filter((c) => c.kind === "day").map((c) => c.sport))) {
             for (const date of HISTORY_DAYS.map((n) => shiftDate(d.today, -n))) {
@@ -65729,55 +66180,55 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             this.router.setPlanned(per);
           };
           syncPlanned();
-          for (const call2 of calls) {
-            await this.runPlanned(call2, d.today, d.dayEndMs);
+          for (const call3 of calls) {
+            await this.runPlanned(call3, d.today, d.dayEndMs);
             remaining2.shift();
             syncPlanned();
           }
         }
-        async runPlanned(call2, today, dayEndMs) {
-          if (call2.kind === "day") {
-            if (call2.date !== today && !this.wantedDays.has(call2.date) && this.router.candidates(call2.sport).every((b) => b.provider.keyless)) return;
-            const res = await this.router.day(call2.sport, call2.date, { today, tz: this.tz, dayEndMs: dayEndMs(call2.date) });
-            if (res.data) this.applyFixtures(call2.sport, call2.date, res.data, "day", res.fetchedAt ?? 0);
-            if (res.ok && call2.date !== today) this.done.add(planKey(call2));
+        async runPlanned(call3, today, dayEndMs) {
+          if (call3.kind === "day") {
+            if (call3.date !== today && !this.wantedDays.has(call3.date) && this.router.candidates(call3.sport).every((b) => b.provider.keyless)) return;
+            const res = await this.router.day(call3.sport, call3.date, { today, tz: this.tz, dayEndMs: dayEndMs(call3.date) });
+            if (res.data) this.applyFixtures(call3.sport, call3.date, res.data, "day", res.fetchedAt ?? 0);
+            if (res.ok && call3.date !== today) this.done.add(planKey(call3));
             return;
           }
-          const provider = call2.provider ?? this.leagueProvider.get(`${call2.sport}|${call2.leagueId}`) ?? this.router.candidates(call2.sport)[0]?.provider.id;
+          const provider = call3.provider ?? this.leagueProvider.get(`${call3.sport}|${call3.leagueId}`) ?? this.router.candidates(call3.sport)[0]?.provider.id;
           if (!provider) return;
-          const aliases = this.leagueAliases.get(`${call2.sport}|${provider}|${call2.leagueId}`);
-          const tries = [{ provider, leagueId: call2.leagueId, season: call2.season }, ...[...aliases ?? []].filter(([p]) => p !== provider).map(([p, a]) => ({ provider: p, ...a }))];
+          const aliases = this.leagueAliases.get(`${call3.sport}|${provider}|${call3.leagueId}`);
+          const tries = [{ provider, leagueId: call3.leagueId, season: call3.season }, ...[...aliases ?? []].filter(([p]) => p !== provider).map(([p, a]) => ({ provider: p, ...a }))];
           for (const t of tries) {
-            const miss = `${t.provider}|${call2.sport}|${t.leagueId}|${t.season}`;
+            const miss = `${t.provider}|${call3.sport}|${t.leagueId}|${t.season}`;
             const at = this.standingsMiss.get(miss);
             if (at != null && this.now() - at < STANDINGS_MISS_MS) continue;
-            const res = await this.router.standings(call2.sport, t.provider, t.leagueId, t.season);
+            const res = await this.router.standings(call3.sport, t.provider, t.leagueId, t.season);
             if (res.ok && res.data && res.data.length > 0) {
-              this.tables.set(planKey(call2), res.data);
-              this.tableSource.set(planKey(call2), t);
-              this.done.add(planKey(call2));
+              this.tables.set(planKey(call3), res.data);
+              this.tableSource.set(planKey(call3), t);
+              this.done.add(planKey(call3));
               this.emit();
               return;
             }
             this.standingsMiss.set(miss, this.now());
           }
-          const other = aliases?.size ? null : await this.findLeagueElsewhere(call2.sport, provider, call2.leagueId);
+          const other = aliases?.size ? null : await this.findLeagueElsewhere(call3.sport, provider, call3.leagueId);
           if (other) {
-            const miss = `${other.provider}|${call2.sport}|${other.leagueId}|${other.season}`;
+            const miss = `${other.provider}|${call3.sport}|${other.leagueId}|${other.season}`;
             const at = this.standingsMiss.get(miss);
             if (at == null || this.now() - at >= STANDINGS_MISS_MS) {
-              const res = await this.router.standings(call2.sport, other.provider, other.leagueId, other.season);
+              const res = await this.router.standings(call3.sport, other.provider, other.leagueId, other.season);
               if (res.ok && res.data && res.data.length > 0) {
-                this.tables.set(planKey(call2), res.data);
-                this.tableSource.set(planKey(call2), other);
-                this.done.add(planKey(call2));
+                this.tables.set(planKey(call3), res.data);
+                this.tableSource.set(planKey(call3), other);
+                this.done.add(planKey(call3));
                 this.emit();
                 return;
               }
               this.standingsMiss.set(miss, this.now());
             }
           }
-          this.tables.set(planKey(call2), []);
+          this.tables.set(planKey(call3), []);
           this.emit();
         }
         /** Ligans namn och land ur dagens fixturer, och samma liga hos en annan källa via ligasöket. */
@@ -65869,11 +66320,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         }
         /** `provider` saknas = ligans källa ur dagens fixturer (vyerna har bara ligans id). */
         async loadStandings(sport, leagueId, season, provider) {
-          const call2 = { kind: "standings", sport, leagueId, season, ...provider ? { provider } : {} };
-          const cached3 = this.tables.get(planKey(call2));
-          if (cached3 && this.done.has(planKey(call2))) return cached3;
-          await this.runPlanned(call2, this.dates().today, this.dates().dayEndMs);
-          return this.tables.get(planKey(call2)) ?? null;
+          const call3 = { kind: "standings", sport, leagueId, season, ...provider ? { provider } : {} };
+          const cached3 = this.tables.get(planKey(call3));
+          if (cached3 && this.done.has(planKey(call3))) return cached3;
+          await this.runPlanned(call3, this.dates().today, this.dates().dayEndMs);
+          return this.tables.get(planKey(call3)) ?? null;
         }
         /**
          * Heta sporter och livefönstret räknas BARA på fixturer användaren bryr sig
@@ -69587,6 +70038,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function playerScale(isTv) {
     return (n) => isTv ? Math.round(n * 1.4) : n;
   }
+  function ChipText({ title, name, ps, grow = false }) {
+    const line2 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+    return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, ...grow ? { flex: 1 } : null }, children: [
+      /* @__PURE__ */ jsx("div", { "data-chip-title": "", style: { fontSize: ps(12), fontWeight: 500, ...line2 }, children: title ?? name }),
+      title ? /* @__PURE__ */ jsx("div", { "data-chip-sub": "", style: { fontSize: ps(10), color: TV2.dim, ...line2 }, children: name }) : null
+    ] });
+  }
   function ctlStyle(ps, active5 = false) {
     return {
       height: ps(44),
@@ -69878,10 +70336,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           style: { width: ps(190), flexShrink: 0, display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: "border-box", background: current8 ? TV2.accMix(16) : "rgba(252,252,255,0.08)", border: `1px solid ${current8 ? TV2.accMix(45) : TV2.line}`, color: TV2.text, cursor: "pointer", textAlign: "left" },
           children: [
             /* @__PURE__ */ jsx(SmallLogo, { channel: c, size: ps(26), radius: ps(5) }),
-            /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: ps(12), fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: displayTitle(n.now?.title) ?? tt("noProgramme") }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: ps(10), color: TV2.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: c.name })
-            ] })
+            /* @__PURE__ */ jsx(ChipText, { title: displayTitle(n.now?.title), name: c.name, ps })
           ]
         },
         channelKey(c)
@@ -69910,10 +70365,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           children: [
             /* @__PURE__ */ jsx("span", { "aria-hidden": true, style: { color: TV2.dim, fontSize: ps(14) }, children: side3 === "prev" ? "\u25C2" : "\u25B8" }),
             /* @__PURE__ */ jsx(SmallLogo, { channel: c, size: ps(26), radius: ps(5) }),
-            /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: ps(12), fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: displayTitle(n.now?.title) ?? tt("noProgramme") }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: ps(10), color: TV2.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: c.name })
-            ] })
+            /* @__PURE__ */ jsx(ChipText, { title: displayTitle(n.now?.title), name: c.name, ps, grow: true })
           ]
         },
         side3
@@ -70048,6 +70500,42 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-overlays.tsx
+  function ScreenOffLayer({ hint, ps, onWake }) {
+    const [showHint, setShowHint] = useState(true);
+    useEffect(() => {
+      const timer5 = window.setTimeout(() => setShowHint(false), 4e3);
+      return () => window.clearTimeout(timer5);
+    }, []);
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        "data-testid": "tv-screen-off",
+        onClick: onWake,
+        style: { position: "fixed", inset: 0, zIndex: 2147483e3, background: "#000", pointerEvents: "auto", cursor: "none", display: "flex", alignItems: "flex-end", justifyContent: "center" },
+        children: /* @__PURE__ */ jsx("div", { style: { marginBottom: ps(48), color: "rgba(255,255,255,0.55)", fontSize: ps(16), opacity: showHint ? 1 : 0, transition: "opacity 1200ms" }, children: hint })
+      }
+    );
+  }
+  function PlayerStatsPanel({ lines: lines2, ps }) {
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        "data-testid": "tv-player-stats",
+        style: { position: "absolute", top: ps(84), right: ps(20), zIndex: 31, pointerEvents: "none", padding: `${ps(10)}px ${ps(14)}px`, borderRadius: ps(12), background: "rgba(0,0,0,0.72)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.12)", color: "#f3f4f8", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: ps(12), lineHeight: 1.5, whiteSpace: "pre" },
+        children: lines2.map((line2, i) => /* @__PURE__ */ jsx("div", { children: line2 }, i))
+      }
+    );
+  }
+  var init_player_overlays = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-overlays.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_jsx_runtime_shim();
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/use-remote-keys.ts
   function dispatchRemoteAction(action) {
     const event2 = new CustomEvent(REMOTE_ACTION_EVENT, { detail: { action }, cancelable: true });
@@ -70137,13 +70625,1757 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/tokens.ts
+  function glassSurface(surface) {
+    if (surface === "tv") return { background: "rgba(4,6,10,.76)", backdropFilter: "blur(28px) saturate(1.25)", WebkitBackdropFilter: "blur(28px) saturate(1.25)", border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW };
+    return { background: "rgba(10,13,20,.72)", backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)", border: `1px solid ${P2.lineEdge}`, boxShadow: GLASS_SHADOW };
+  }
+  var P2, P2_SIZE, P2_SCRIM, P2_FOCUS_RING, GLASS_SHADOW;
+  var init_tokens = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/tokens.ts"() {
+      "use strict";
+      P2 = {
+        text: "#F4F6FA",
+        textSecondary: "#C3CBD9",
+        textDescription: "#C9D0DD",
+        textMuted: "#A9B2C3",
+        textMutedTv: "#B4BDCC",
+        // Valt = det som spelas eller är på.
+        selected: "#12284F",
+        selectedStrong: "#1B3A70",
+        selectedText: "#8DB8FF",
+        // Fokus = där fjärrkontrollen står. Ljust glas, inte handoffens vita fyllning (Jerry
+        // 2026-12-27: "hellre nån form av glas så man följer appens tema"). Samma yta som
+        // appens valda glaschip (.tv-glass-active).
+        focus: "rgba(252, 252, 255, 0.22)",
+        onFocus: "#FFFFFF",
+        onFocusSecondary: "#E3E8F0",
+        progress: "#4B8DF8",
+        progressOnFocus: "#4B8DF8",
+        progressRail: "rgba(255, 255, 255, .16)",
+        live: "#EF4444",
+        liveText: "#FF9A9A",
+        behind: "#FACC15",
+        onBehind: "#161200",
+        behindText: "#FDE047",
+        behindAhead: "rgba(250, 204, 21, .38)",
+        track: "rgba(255, 255, 255, .2)",
+        trackUncached: "repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 3px, rgba(10, 13, 20, .7) 3px 7px)",
+        rec: "#C81E1E",
+        recIcon: "#FF8A8A",
+        recButton: "rgba(239, 68, 68, .22)",
+        logoBg: "#F1F4F9",
+        logoText: "#10151F",
+        lineEdge: "rgba(255, 255, 255, .16)",
+        lineRow: "rgba(255, 255, 255, .08)",
+        lineButton: "rgba(255, 255, 255, .22)",
+        surfaceChip: "rgba(255, 255, 255, .08)",
+        surfaceTvButton: "rgba(255, 255, 255, .1)",
+        surfaceHover: "rgba(255, 255, 255, .14)",
+        surfaceOverVideo: "rgba(8, 11, 18, .66)"
+      };
+      P2_SIZE = {
+        desktop: {
+          edgeX: 28,
+          edgeBottom: 16,
+          title: 32,
+          channel: 14,
+          meta: 14,
+          time: 15,
+          button: 44,
+          buttonRadius: 10,
+          icon: 24,
+          trackH: 6,
+          trackHScrub: 10,
+          knob: 16,
+          knobFocus: 16,
+          panelW: 480,
+          panelRadius: 16,
+          rowH: 64,
+          rowTitle: 15,
+          rowSub: 13,
+          guideH: "66%",
+          guideRadius: 22,
+          guideRowH: 96,
+          guideTitle: 19,
+          guideDesc: 15
+        },
+        tv: {
+          // Titeln 48, inte handoffens 60: den tog för mycket plats på Mi Boxen (Jerry 2026-12-27).
+          edgeX: 96,
+          edgeBottom: 56,
+          title: 48,
+          channel: 28,
+          meta: 27,
+          time: 27,
+          // Knapparna 64 med ikon 30, inte handoffens 80/40: de var för stora på Mi Boxen (Jerry 2026-12-27).
+          button: 64,
+          buttonRadius: 14,
+          icon: 30,
+          trackH: 10,
+          trackHScrub: 16,
+          knob: 26,
+          knobFocus: 40,
+          panelW: 1044,
+          panelRadius: 36,
+          rowH: 100,
+          rowTitle: 30,
+          rowSub: 25,
+          guideH: 750,
+          guideRadius: 36,
+          guideRowH: 120,
+          guideTitle: 33,
+          guideDesc: 26
+        },
+        phone: {
+          edgeX: 16,
+          edgeBottom: 0,
+          title: 25,
+          channel: 14,
+          meta: 14,
+          time: 13,
+          button: 44,
+          buttonRadius: 10,
+          icon: 24,
+          trackH: 6,
+          trackHScrub: 10,
+          knob: 16,
+          knobFocus: 16,
+          panelW: 0,
+          panelRadius: 0,
+          rowH: 64,
+          rowTitle: 15,
+          rowSub: 13,
+          guideH: 0,
+          guideRadius: 0,
+          guideRowH: 0,
+          guideTitle: 16,
+          guideDesc: 14
+        },
+        phoneLandscape: {
+          edgeX: 56,
+          edgeBottom: 18,
+          title: 22,
+          channel: 13,
+          meta: 13,
+          time: 13,
+          button: 44,
+          buttonRadius: 10,
+          icon: 23,
+          trackH: 6,
+          trackHScrub: 10,
+          knob: 16,
+          knobFocus: 16,
+          panelW: 430,
+          panelRadius: 20,
+          rowH: 56,
+          rowTitle: 15,
+          rowSub: 13,
+          guideH: 346,
+          guideRadius: 22,
+          guideRowH: 80,
+          guideTitle: 16,
+          guideDesc: 14
+        }
+      };
+      P2_SCRIM = {
+        desktop: "linear-gradient(to top, rgba(4,6,10,.97) 0, rgba(4,6,10,.92) 20%, rgba(4,6,10,.74) 31%, rgba(4,6,10,.3) 48%, rgba(4,6,10,.14) 66%, rgba(4,6,10,.14) 88%, rgba(4,6,10,.5) 100%)",
+        tv: "linear-gradient(to top, rgba(4,6,10,.97) 0, rgba(4,6,10,.92) 24%, rgba(4,6,10,.76) 37%, rgba(4,6,10,.28) 54%, rgba(4,6,10,.1) 70%)",
+        phoneLandscape: "linear-gradient(to top, rgba(4,6,10,.96) 0, rgba(4,6,10,.88) 26%, rgba(4,6,10,.7) 42%, rgba(4,6,10,.24) 62%, rgba(4,6,10,.2) 80%, rgba(4,6,10,.55) 100%)",
+        phone: "linear-gradient(to top, rgba(4,6,10,.88) 0, rgba(4,6,10,.4) 34%, rgba(4,6,10,.24) 70%, rgba(4,6,10,.55) 100%)"
+      };
+      P2_FOCUS_RING = "none";
+      GLASS_SHADOW = "inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,0,.55)";
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline-model.ts
+  function getTimeline(i) {
+    if (i.bufferStart === null) {
+      if (!i.program) return { scale: "none", from: i.now - 1, to: i.now, isLive: true, seekable: false, position: i.now, uncachedEnd: 0, positionPct: 100, livePct: 100 };
+      const { start: start3, end } = i.program;
+      const livePct = end <= start3 ? 100 : Math.max(0, Math.min(100, (i.now - start3) / (end - start3) * 100));
+      return { scale: "program", from: start3, to: end, isLive: true, seekable: false, position: i.now, uncachedEnd: 0, positionPct: livePct, livePct };
+    }
+    const bufferStart = i.bufferStart;
+    const bufferLength = Math.max(0, i.now - bufferStart);
+    const lag = Math.min(Math.max(0, i.lag), bufferLength);
+    const isLive2 = lag <= i.liveToleranceS;
+    const position = i.now - lag;
+    const useBuffer = !i.program || i.scrubbing || !isLive2 && bufferLength < SHORT_BUFFER_S;
+    const from = useBuffer ? bufferStart : i.program.start;
+    const to = useBuffer ? i.now : i.program.end;
+    const pct3 = (t) => to <= from ? 100 : Math.max(0, Math.min(100, (t - from) / (to - from) * 100));
+    return {
+      scale: useBuffer ? "buffer" : "program",
+      from,
+      to,
+      isLive: isLive2,
+      seekable: true,
+      position,
+      uncachedEnd: to <= from ? 0 : pct3(bufferStart),
+      positionPct: pct3(position),
+      livePct: pct3(i.now)
+    };
+  }
+  function seekBy(i, delta) {
+    if (i.bufferStart === null) return null;
+    const max = Math.max(0, i.now - i.bufferStart);
+    const next = Math.max(0, Math.min(max, i.lag - delta));
+    return next < SNAP_TO_LIVE_S ? 0 : next;
+  }
+  function formatLag(lag) {
+    const s = Math.floor(lag);
+    const two = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s / 60) % 60;
+    return "\u2212" + (h ? h + ":" + two(m) : m) + ":" + two(s % 60);
+  }
+  function nextBufferAnchor(prev, a) {
+    const computed = a.now - Math.max(0, a.length);
+    if (!prev) return { start: computed };
+    const drift = computed - prev.start;
+    return drift >= 0 && drift <= ANCHOR_SLACK_S ? prev : { start: computed };
+  }
+  function timelineInput(a) {
+    const ts = a.timeshift;
+    return {
+      now: a.nowMs / 1e3,
+      lag: ts ? Math.max(0, ts.range.end - ts.timePos) : 0,
+      bufferStart: ts ? a.anchor?.start ?? null : null,
+      program: a.programme ? { start: a.programme.start / 1e3, end: a.programme.stop / 1e3 } : null,
+      scrubbing: a.scrubbing,
+      liveToleranceS: ts?.slackS ?? LIVE_EDGE_SLACK_S
+    };
+  }
+  var SHORT_BUFFER_S, SNAP_TO_LIVE_S, SEEK_STEP_S, ANCHOR_SLACK_S;
+  var init_timeline_model = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline-model.ts"() {
+      "use strict";
+      init_timeshift();
+      SHORT_BUFFER_S = 600;
+      SNAP_TO_LIVE_S = 8;
+      SEEK_STEP_S = 30;
+      ANCHOR_SLACK_S = 20;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/title-clean.ts
+  function cleanProgrammeTitle(title) {
+    const colon = title.indexOf(":");
+    if (colon <= 0) return { title, kind: null };
+    const head = title.slice(0, colon);
+    const teams = TEAMS.exec(title.slice(colon + 1).trim());
+    if (!teams) return { title, kind: null };
+    const league = /\s$/.test(head);
+    if (!league && !/studio/i.test(head)) return { title, kind: null };
+    const kind = league ? head.trim() : null;
+    return { title: `${teams[1].trim()} \u2013 ${teams[2].trim()}`, kind: kind || null };
+  }
+  function teamCase(name) {
+    return name.trim().split(/\s+/).map((word2) => {
+      if (word2 !== word2.toUpperCase() || word2 === word2.toLowerCase()) return word2;
+      if (word2.length <= 3) return word2;
+      return word2.charAt(0) + word2.slice(1).toLowerCase();
+    }).join(" ");
+  }
+  function cleanEventChannel(name) {
+    const parts2 = name.split("|").map((p) => p.trim());
+    if (parts2.length < 3 || !/^(NEXT|LIVE|NOW)$/i.test(parts2[0])) return null;
+    const teams = parts2[1].split(/\s+VS\.?\s+/i);
+    const title = teams.length === 2 ? `${teamCase(teams[0])} \u2013 ${teamCase(teams[1])}` : teamCase(parts2[1]);
+    if (!title) return null;
+    const time = /\b(\d{1,2}:\d{2})\b/.exec(parts2[2])?.[1] ?? null;
+    return { title, time };
+  }
+  function cleanChannelName(name) {
+    const quality = qualityFromName(name);
+    const withoutQuality = name.replace(QUALITY_WORD, "");
+    if (withoutQuality === name) return { name, quality };
+    const cleaned = withoutQuality.replace(COUNTRY_TAG, "").trim();
+    return { name: cleaned || name, quality };
+  }
+  function splitEpisode(description) {
+    const head = /^S(\d+)\s*E(\d+)\s+/.exec(description);
+    if (!head) return { episode: null, description };
+    const rest = description.slice(head[0].length).replace(/\s*\(\d{1,2}\/\d{1,2}-\d{2,4}\)\.?\s*$/, "").trim();
+    return { episode: `S${head[1]} E${head[2]}`, description: rest };
+  }
+  var TEAMS, QUALITY_WORD, COUNTRY_TAG;
+  var init_title_clean = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/title-clean.ts"() {
+      "use strict";
+      init_live_tv_model();
+      TEAMS = /^(.+?)\s+-\s+(.+)$/;
+      QUALITY_WORD = /\s+(4K|UHD|FHD|HD|SD)\b/gi;
+      COUNTRY_TAG = /\s+(SE|NO|DK|FI|IS|UK|GB|IE|US|CA|DE|AT|CH|NL|BE|FR|ES|PT|IT|PL|CZ|SK|HU|RO|BG|GR|TR|HR|RS|SI|EE|LV|LT|IN|AU|NZ|BR|MX|AR)$/;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/player-nav.ts
+  function openPanel(s, tab, row2) {
+    return { ...s, mode: "panel", tab, row: Math.max(0, row2), col: 0 };
+  }
+  function seekStep2(s, key, ctx, into) {
+    if (!ctx.seekable) return stay(s, { t: "noSeek" });
+    return stay({ ...s, mode: into }, { t: "seek", delta: key === "left" ? -SEEK_STEP_S : SEEK_STEP_S });
+  }
+  function navReduce(s, key, ctx) {
+    if (key === "chUp" || key === "chDown") return stay({ ...s, mode: "zap" }, { t: "zap", dir: key === "chUp" ? 1 : -1 });
+    switch (s.mode) {
+      case "off":
+      case "zap": {
+        if (key === "up" || key === "down") return stay({ ...s, mode: "zap" }, { t: "zap", dir: key === "up" ? -1 : 1 });
+        if (key === "left" || key === "right") return seekStep2(s, key, ctx, s.mode === "zap" ? "zap" : "timeline");
+        if (key === "ok") return s.mode === "zap" ? stay({ ...s, mode: "off" }, { t: "zapCommit" }) : stay({ ...s, mode: "controls", focus: "pause" });
+        return s.mode === "zap" ? stay({ ...s, mode: "off" }, { t: "zapCancel" }) : stay(s, { t: "close" });
+      }
+      case "controls": {
+        const i = Math.max(0, ctx.controls.indexOf(s.focus));
+        if (key === "left") return stay({ ...s, focus: ctx.controls[Math.max(0, i - 1)] ?? "pause" });
+        if (key === "right") return stay({ ...s, focus: ctx.controls[Math.min(ctx.controls.length - 1, i + 1)] ?? "pause" });
+        if (key === "up") return ctx.seekable ? stay({ ...s, mode: "timeline" }) : stay(s, { t: "noSeek" });
+        if (key === "down") return stay(openPanel(s, "channels", ctx.playingRow));
+        if (key === "back") return stay({ ...s, mode: "off" });
+        switch (s.focus) {
+          case "channels":
+            return stay(openPanel(s, "channels", ctx.playingRow));
+          case "matches":
+            return stay(openPanel(s, "matches", 0));
+          case "source":
+            return stay(openPanel(s, "sources", 0));
+          case "guide":
+            return stay({ ...s, mode: "guide", row: 0, guideChannel: 0 });
+          case "av":
+            return stay({ ...s, mode: "av", row: 0 });
+          default:
+            return stay(s, { t: "act", id: s.focus });
+        }
+      }
+      case "timeline": {
+        if (key === "left" || key === "right") return seekStep2(s, key, ctx, "timeline");
+        if (key === "down") return stay({ ...s, mode: "controls", focus: ctx.behind && ctx.controls.includes("live") ? "live" : "pause" });
+        if (key === "ok") return stay({ ...s, mode: "off" }, { t: "playHere" });
+        if (key === "back") return stay({ ...s, mode: "off" });
+        return stay(s);
+      }
+      case "panel": {
+        const last2 = ctx.rowCount - 1;
+        if (key === "back") return stay({ ...s, mode: "controls" });
+        if (key === "up") return stay({ ...s, row: Math.max(-1, s.row - 1), col: 0 });
+        if (key === "down") return stay({ ...s, row: Math.min(last2, s.row + 1), col: 0 });
+        if (key === "ok") {
+          if (s.row < 0) return stay({ ...s, row: Math.min(0, last2) });
+          if (s.col === 1) return stay(s, { t: "markRow", row: s.row });
+          return stay({ ...s, mode: "off" }, { t: "pickRow", tab: s.tab, row: s.row });
+        }
+        const d = key === "left" ? -1 : 1;
+        if (s.row < 0) {
+          const ti2 = Math.max(0, ctx.tabs.indexOf(s.tab));
+          return stay({ ...s, tab: ctx.tabs[clamp3(ti2 + d, 0, ctx.tabs.length - 1)] ?? s.tab });
+        }
+        if (s.tab === "matches" && s.row < ctx.multiRows) {
+          if (d > 0 && s.col === 0) return stay({ ...s, col: 1 });
+          if (d < 0 && s.col === 1) return stay({ ...s, col: 0 });
+        }
+        const ti = Math.max(0, ctx.tabs.indexOf(s.tab));
+        const next = ctx.tabs[ti + d];
+        if (!next) return stay(s);
+        return stay({ ...s, tab: next, row: next === "channels" ? Math.max(0, ctx.playingRow) : 0, col: 0 });
+      }
+      case "guide": {
+        const last2 = ctx.rowCount - 1;
+        if (key === "back") return stay({ ...s, mode: "controls" });
+        if (key === "up") return stay({ ...s, row: Math.max(-1, s.row - 1) });
+        if (key === "down") return stay({ ...s, row: Math.min(last2, s.row + 1) });
+        if (key === "ok") return s.row < 0 ? stay({ ...s, row: Math.min(0, last2) }) : stay(s, { t: "guideOk", row: s.row });
+        return stay({ ...s, guideChannel: clamp3(s.guideChannel + (key === "left" ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) });
+      }
+      case "av": {
+        const last2 = ctx.rowCount - 1;
+        if (key === "back") return stay({ ...s, mode: "controls" });
+        if (key === "up") return stay({ ...s, row: Math.max(0, s.row - 1) });
+        if (key === "down") return stay({ ...s, row: Math.min(Math.max(0, last2), s.row + 1) });
+        const onSync = ctx.avSyncRow !== null && s.row === ctx.avSyncRow;
+        if (key === "ok") return stay(s, onSync ? { t: "avSyncReset" } : { t: "avPick", row: s.row });
+        return onSync ? stay(s, { t: "avSync", delta: key === "left" ? -AV_SYNC_STEP_MS : AV_SYNC_STEP_MS }) : stay(s);
+      }
+    }
+  }
+  function navReconcile(s, ctx) {
+    const focus2 = ctx.controls.includes(s.focus) ? s.focus : "pause";
+    const tab = ctx.tabs.includes(s.tab) ? s.tab : ctx.tabs[0] ?? "channels";
+    const listOpen = s.mode === "panel" || s.mode === "guide" || s.mode === "av";
+    const row2 = listOpen ? clamp3(s.row, s.mode === "av" ? 0 : -1, Math.max(s.mode === "av" ? 0 : -1, ctx.rowCount - 1)) : s.row;
+    const guideChannel = clamp3(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1));
+    if (focus2 === s.focus && tab === s.tab && row2 === s.row && guideChannel === s.guideChannel) return s;
+    return { ...s, focus: focus2, tab, row: row2, guideChannel };
+  }
+  var NAV_INITIAL, AV_SYNC_STEP_MS, stay, clamp3;
+  var init_player_nav = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/player-nav.ts"() {
+      "use strict";
+      init_timeline_model();
+      NAV_INITIAL = { mode: "off", focus: "pause", tab: "channels", row: 0, col: 0, guideChannel: 0 };
+      AV_SYNC_STEP_MS = 50;
+      stay = (state4, ...effects) => ({ state: state4, effects });
+      clamp3 = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-player-keys.ts
+  function isTyping(target2) {
+    return target2 instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(target2.tagName) || target2.isContentEditable);
+  }
+  function usePlayerKeys(a) {
+    const [nav, setNavState] = useState(a.initial ?? NAV_INITIAL);
+    const navRef = useRef(nav);
+    const live2 = useRef(a);
+    live2.current = a;
+    const [activity, setActivity] = useState(0);
+    const setNav = useCallback((next) => {
+      navRef.current = next;
+      setNavState(next);
+    }, []);
+    const dispatch = useCallback((key) => {
+      const { state: state4, effects } = navReduce(navRef.current, key, live2.current.ctxRef.current);
+      navRef.current = state4;
+      setNavState(state4);
+      setActivity((n) => n + 1);
+      for (const effect of effects) live2.current.onEffect(effect);
+    }, []);
+    useEffect(() => {
+      let holdTimer = null;
+      let okDown = false;
+      let lastSeek = 0;
+      let heldArrow = null;
+      const clearHold = () => {
+        if (holdTimer) clearTimeout(holdTimer);
+        holdTimer = null;
+      };
+      const onKeyDown = (event2) => {
+        const key = KEYS[event2.key];
+        if (!key || !live2.current.enabled || isTyping(event2.target)) return;
+        if (event2.target instanceof Element && event2.target.closest("[data-player-error]")) return;
+        if (key === "ok" && document.querySelector('[data-testid="zap-digits"]')) return;
+        event2.preventDefault();
+        event2.stopImmediatePropagation();
+        if (live2.current.intercept?.()) return;
+        const s = navRef.current;
+        if (key === "ok") {
+          if (event2.repeat) return;
+          if (s.mode === "controls" && s.focus === "pause") {
+            okDown = true;
+            clearHold();
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              okDown = false;
+              live2.current.onHoldOk();
+            }, TV_HOLD_MS);
+            return;
+          }
+          dispatch("ok");
+          return;
+        }
+        if ((key === "up" || key === "down" || key === "left" || key === "right") && live2.current.holdKeys?.().includes(event2.key)) {
+          if (!event2.repeat) heldArrow = { key: event2.key, at: Date.now() };
+          return;
+        }
+        if (key === "left" || key === "right") {
+          const seeking = s.mode === "off" || s.mode === "zap" || s.mode === "timeline";
+          if (seeking && event2.repeat && Date.now() - lastSeek < SEEK_REPEAT_MS) return;
+          if (seeking) lastSeek = Date.now();
+        }
+        dispatch(key);
+      };
+      const onKeyUp = (event2) => {
+        if (heldArrow && heldArrow.key === event2.key) {
+          const tapped = Date.now() - heldArrow.at < TV_HOLD_MS;
+          heldArrow = null;
+          const arrow = KEYS[event2.key];
+          if (tapped && arrow && live2.current.enabled) dispatch(arrow);
+          return;
+        }
+        if (KEYS[event2.key] !== "ok" || !okDown) return;
+        okDown = false;
+        clearHold();
+        if (live2.current.enabled) dispatch("ok");
+      };
+      window.addEventListener("keydown", onKeyDown, true);
+      window.addEventListener("keyup", onKeyUp, true);
+      return () => {
+        clearHold();
+        window.removeEventListener("keydown", onKeyDown, true);
+        window.removeEventListener("keyup", onKeyUp, true);
+      };
+    }, [dispatch]);
+    useEffect(() => {
+      if (a.hideMs <= 0 || !a.enabled) return;
+      if (nav.mode !== "controls" && nav.mode !== "timeline") return;
+      const timer5 = setTimeout(() => {
+        if (navRef.current.mode === "controls" || navRef.current.mode === "timeline") setNav({ ...navRef.current, mode: "off" });
+      }, a.hideMs);
+      return () => clearTimeout(timer5);
+    }, [nav.mode, activity, a.hideMs, a.enabled, setNav]);
+    useEffect(() => {
+      const next = navReconcile(navRef.current, a.ctxRef.current);
+      if (next !== navRef.current) setNav(next);
+    });
+    const poke = useCallback(() => setActivity((n) => n + 1), []);
+    return { nav, setNav, dispatch, poke };
+  }
+  var KEYS, SEEK_REPEAT_MS;
+  var init_use_player_keys = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-player-keys.ts"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_plugin_sdk();
+      init_player_nav();
+      KEYS = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        Enter: "ok",
+        Escape: "back",
+        Backspace: "back",
+        GoBack: "back",
+        BrowserBack: "back",
+        ChannelUp: "chUp",
+        PageUp: "chUp",
+        ChannelDown: "chDown",
+        PageDown: "chDown"
+      };
+      SEEK_REPEAT_MS = 250;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-zap.ts
+  function useZap(a) {
+    const [index2, setIndex] = useState(null);
+    const live2 = useRef({ ...a, index: index2 });
+    live2.current = { ...a, index: index2 };
+    const commitTimer = useRef(null);
+    const dismissTimer = useRef(null);
+    const clear2 = useCallback(() => {
+      if (commitTimer.current) clearTimeout(commitTimer.current);
+      if (dismissTimer.current) clearTimeout(dismissTimer.current);
+      commitTimer.current = null;
+      dismissTimer.current = null;
+    }, []);
+    const switchTo = useCallback((i) => {
+      const { list, channel, onSwitch } = live2.current;
+      const target2 = i === null ? null : list[i];
+      if (target2 && channelKey(target2) !== channelKey(channel)) onSwitch(target2);
+    }, []);
+    const step2 = useCallback((dir) => {
+      const { list, channel, blocked, index: current8 } = live2.current;
+      if (blocked || list.length === 0) return;
+      const playing2 = list.findIndex((c) => channelKey(c) === channelKey(channel));
+      const base2 = current8 ?? (playing2 >= 0 ? playing2 : dir > 0 ? -1 : 0);
+      const next = (base2 + dir + list.length) % list.length;
+      live2.current.index = next;
+      setIndex(next);
+      clear2();
+      commitTimer.current = setTimeout(() => {
+        commitTimer.current = null;
+        switchTo(live2.current.index);
+      }, ZAP_COMMIT_MS);
+      dismissTimer.current = setTimeout(() => {
+        dismissTimer.current = null;
+        live2.current.index = null;
+        setIndex(null);
+      }, ZAP_DISMISS_MS);
+    }, [clear2, switchTo]);
+    const close2 = useCallback(() => {
+      clear2();
+      live2.current.index = null;
+      setIndex(null);
+    }, [clear2]);
+    const commit = useCallback(() => {
+      const target2 = live2.current.index;
+      close2();
+      switchTo(target2);
+    }, [close2, switchTo]);
+    useEffect(() => {
+      if (a.blocked) close2();
+    }, [a.blocked, close2]);
+    useEffect(() => clear2, [clear2]);
+    return { open: index2 !== null, index: index2 ?? -1, candidate: index2 === null ? null : a.list[index2] ?? null, step: step2, commit, cancel: close2 };
+  }
+  var ZAP_COMMIT_MS, ZAP_DISMISS_MS;
+  var init_use_zap = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-zap.ts"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      ZAP_COMMIT_MS = 800;
+      ZAP_DISMISS_MS = 3500;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/logo-plate.tsx
+  function LogoPlate({ channel, width, height, radius }) {
+    const [failed, setFailed] = useState(false);
+    const primary = getLiveTvLogoSrc(channel.logo);
+    const fallback2 = getLiveTvLogoSrc(channel.logoFallback);
+    const logo = failed ? null : primary ?? fallback2;
+    return /* @__PURE__ */ jsx("span", { "data-p2-logo": "", style: { flex: "none", width, height, borderRadius: radius, background: P2.logoBg, color: P2.logoText, display: "grid", placeItems: "center", overflow: "hidden", padding: logo ? Math.round(height * 0.14) : 0, boxSizing: "border-box" }, children: logo ? /* @__PURE__ */ jsx(LiveTvLogoImage, { src: logo, fallbackSrc: primary ? fallback2 : void 0, alt: "", className: "lumio-tv-logo-img", onError: () => setFailed(true) }) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: Math.round(height * 0.34), fontWeight: 800, letterSpacing: "0.02em" }, children: initialsOf(channel.name) }) });
+  }
+  var init_logo_plate = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/logo-plate.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_logo_image();
+      init_live_tv_ui();
+      init_tokens();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/zap-card.tsx
+  function Arrow({ up }) {
+    return /* @__PURE__ */ jsx("svg", { width: 36, height: 36, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flex: "none" }, children: /* @__PURE__ */ jsx("path", { d: up ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7" }) });
+  }
+  function ZapCard({ list, index: index2, nowFor, nowMs, locale }) {
+    const n = list.length;
+    const at = (offset) => list[((index2 + offset) % n + n) % n];
+    const title = (c) => {
+      const raw = displayTitle(nowFor(c).now?.title);
+      return raw ? cleanProgrammeTitle(raw).title : null;
+    };
+    const side3 = (c, up) => /* @__PURE__ */ jsxs("div", { "data-testid": "zap-row", style: { display: "flex", alignItems: "center", gap: 26, height: 120, padding: "0 36px", color: P2.textMutedTv }, children: [
+      /* @__PURE__ */ jsx(Arrow, { up }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 44, fontWeight: 700, color: "#DCE2EC", whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 38, ...ELLIPSIS }, children: title(c) ?? "" })
+    ] });
+    const current8 = at(0);
+    const programme = nowFor(current8).now;
+    const name = cleanChannelName(current8.name).name;
+    const big = title(current8);
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "zap-card", style: { position: "absolute", left: 96, bottom: 56, width: 860, transform: "scale(0.7)", transformOrigin: "left bottom", display: "flex", flexDirection: "column", borderRadius: 28, overflow: "hidden", color: P2.text, ...glassSurface("tv") }, children: [
+      side3(at(-1), true),
+      /* @__PURE__ */ jsxs("div", { "data-testid": "zap-row", "aria-current": "true", style: { display: "flex", gap: 32, padding: "34px 36px", background: "rgba(255,255,255,.09)" }, children: [
+        /* @__PURE__ */ jsx(LogoPlate, { channel: current8, width: 136, height: 92, radius: 14 }),
+        /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }, children: [
+          big ? /* @__PURE__ */ jsx("span", { style: { fontSize: 28, fontWeight: 700, color: "#D5DBE6", ...ELLIPSIS }, children: name }) : null,
+          /* @__PURE__ */ jsx("span", { "data-zap-title": "", style: { fontSize: 42, lineHeight: 1.18, fontWeight: 800, ...ELLIPSIS }, children: big ?? name }),
+          programme ? /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: 24, marginTop: 10, fontSize: 25, color: P2.textSecondary, whiteSpace: "nowrap" }, children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, height: 8, borderRadius: 4, background: P2.track }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 8, borderRadius: 4, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: P2.progress } }) }),
+            formatClock2(programme.stop, locale)
+          ] }) : null
+        ] })
+      ] }),
+      side3(at(1), false)
+    ] });
+  }
+  var ELLIPSIS;
+  var init_zap_card = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/zap-card.tsx"() {
+      "use strict";
+      "use client";
+      init_live_tv_ui();
+      init_display_title();
+      init_tokens();
+      init_title_clean();
+      init_logo_plate();
+      init_jsx_runtime_shim();
+      ELLIPSIS = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/epg/name-match.ts
+  function foldDiacritics(text4) {
+    return text4.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/đ/g, "d").replace(/ł/g, "l");
+  }
+  function normalizeChannelName(name) {
+    return foldDiacritics(name.toLowerCase()).replace(COUNTRY_TAG_RE, " ").replace(COUNTRY_BARE_RE, " ").replace(QUALITY_RE2, " ").replace(REGION_HINTS_RE, " ").replace(NON_ALNUM_RE, "").trim();
+  }
+  function normalizeTvgId(id) {
+    const source = id.toLowerCase().replace(BRACKET_PREFIX_RE, "").replace(TVG_ID_SEPARATOR_RE, " ").replace(TVG_ID_QUALITY_SUFFIX_RE, "$1");
+    return normalizeChannelName(source);
+  }
+  var COUNTRY_TAG_RE, BRACKET_PREFIX_RE, COUNTRY_BARE_RE, QUALITY_RE2, REGION_HINTS_RE, NON_ALNUM_RE, TVG_ID_SEPARATOR_RE, TVG_ID_QUALITY_SUFFIX_RE;
+  var init_name_match2 = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/epg/name-match.ts"() {
+      "use strict";
+      COUNTRY_TAG_RE = /\[[a-z]{2,4}\]/g;
+      BRACKET_PREFIX_RE = /^\[[^\]]+\][._\s-]*/g;
+      COUNTRY_BARE_RE = /\b(se|uk|us|dk|no|fi|de|fr|es|it|pl|nl|hr|gr|tr|ie|ca|au|nz)\b/g;
+      QUALITY_RE2 = /\b(hd|sd|fhd|uhd|4k|raw|original|backup|alt|alternative|opt|opt\d)\b/g;
+      REGION_HINTS_RE = /\b(skane|skåne|stockholm|göteborg|goteborg|malmö|malmo|öst|ost|väst|vast|nord|syd|riks|rikstv|sverige|sweden)\b/g;
+      NON_ALNUM_RE = /[^a-z0-9]/g;
+      TVG_ID_SEPARATOR_RE = /[._/@()[\]-]+/g;
+      TVG_ID_QUALITY_SUFFIX_RE = /\b([a-z0-9]+?)(?:fhd|uhd|hd|sd|4k)\b/g;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/stream-fallback.ts
+  function stallStep(s, e) {
+    if (e.type === "start") return { state: { startedAt: e.at, stallSince: null, stalls: [], fired: false }, trigger: false };
+    const inGrace = (at) => at - s.startedAt < GRACE_MS;
+    if (e.type === "cache") {
+      if (e.paused) {
+        if (s.stallSince != null) return { state: s, trigger: false };
+        return { state: { ...s, stallSince: e.at }, trigger: false };
+      }
+      if (s.stallSince == null) return { state: s, trigger: false };
+      const since = s.stallSince;
+      if (inGrace(since)) return { state: { ...s, stallSince: null }, trigger: false };
+      const stalls = [...s.stalls.filter((t) => e.at - t < STALL_WINDOW_MS), since];
+      const trigger = !s.fired && stalls.length >= STALLS_TO_TRIGGER;
+      return { state: { ...s, stallSince: null, stalls, fired: s.fired || trigger }, trigger };
+    }
+    if (s.fired || s.stallSince == null) return { state: s, trigger: false };
+    if (e.at - Math.max(s.stallSince, s.startedAt + GRACE_MS) < LONG_STALL_MS) return { state: s, trigger: false };
+    return { state: { ...s, fired: true }, trigger: true };
+  }
+  function fallbackCandidates(current8, ctx) {
+    const seen2 = /* @__PURE__ */ new Set([channelKey(current8), ...ctx.tried]);
+    const out = [];
+    const add = (c) => {
+      const k = channelKey(c);
+      if (seen2.has(k)) return;
+      seen2.add(k);
+      out.push(c);
+    };
+    ctx.sportSources.forEach(add);
+    const stem = normalizeChannelName(sourceName(current8));
+    if (stem.length >= 4) {
+      const cur = rankOf(current8);
+      const byQuality = (list) => list.filter((c) => normalizeChannelName(sourceName(c)) === stem).map((c, i) => ({ c, i, r: rankOf(c) })).sort((a, b) => {
+        const band = (r) => r === cur ? 0 : r < cur ? 1 : 2;
+        return band(a.r) - band(b.r) || (band(a.r) === 1 ? b.r - a.r : a.r - b.r) || a.i - b.i;
+      });
+      byQuality(ctx.channels).forEach((v) => add(v.c));
+      byQuality(ctx.elsewhere ?? []).forEach((v) => add(v.c));
+    }
+    return out;
+  }
+  var GRACE_MS, LONG_STALL_MS, STALL_WINDOW_MS, STALLS_TO_TRIGGER, initialStall, RANK, rankOf;
+  var init_stream_fallback = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/stream-fallback.ts"() {
+      "use strict";
+      init_name_match2();
+      init_channel_overrides();
+      init_live_tv_data();
+      init_live_tv_model();
+      GRACE_MS = 1e4;
+      LONG_STALL_MS = 6e3;
+      STALL_WINDOW_MS = 6e4;
+      STALLS_TO_TRIGGER = 3;
+      initialStall = { startedAt: 0, stallSince: null, stalls: [], fired: false };
+      RANK = { "4K": 4, FHD: 3, HD: 2, SD: 1 };
+      rankOf = (c) => RANK[qualityFromName(sourceName(c)) ?? ""] ?? 2;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/icons.tsx
+  function P2Icon({ name, size }) {
+    const icon = ICONS[name];
+    const stroked = { fill: "none", stroke: "currentColor", strokeWidth: icon.strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" };
+    return /* @__PURE__ */ jsxs("svg", { width: size, height: size, viewBox: icon.viewBox, "aria-hidden": "true", style: { flexShrink: 0, display: "block" }, ...icon.filled ? { fill: "currentColor" } : stroked, children: [
+      /* @__PURE__ */ jsx("path", { d: icon.d }),
+      icon.text ? /* @__PURE__ */ jsx("text", { x: "30", y: "35.4", textAnchor: "middle", fontSize: "11.5", fontWeight: "800", fill: "currentColor", stroke: "none", children: icon.text }) : null
+    ] });
+  }
+  var ICONS, P2_ICON_NAMES;
+  var init_icons = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/icons.tsx"() {
+      "use strict";
+      "use client";
+      init_jsx_runtime_shim();
+      ICONS = {
+        audioSubtitles: { viewBox: "0 0 24 24", d: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 15h5M15 15h2M7 11.5h2M12 11.5h5", filled: false, strokeWidth: 1.8 },
+        back30: { viewBox: "0 0 60 60", d: "M18.5 24.5a13 13 0 1 0 11.5-6.5h-5M28.5 13.5L24 18l4.5 4.5", filled: false, strokeWidth: 2.4, text: "30" },
+        bell: { viewBox: "0 0 24 24", d: "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 21h4", filled: false, strokeWidth: 1.8 },
+        channels: { viewBox: "0 0 24 24", d: "M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8 3.5L12 8l4-4.5", filled: false, strokeWidth: 1.8 },
+        check: { viewBox: "0 0 24 24", d: "M5 12.5l4.5 4.5L19 7.5", filled: false, strokeWidth: 1.8 },
+        close: { viewBox: "0 0 24 24", d: "M6 6l12 12M18 6L6 18", filled: false, strokeWidth: 1.8 },
+        exitFullscreen: { viewBox: "0 0 24 24", d: "M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5", filled: false, strokeWidth: 1.8 },
+        forward30: { viewBox: "0 0 60 60", d: "M41.5 24.5a13 13 0 1 1-11.5-6.5h5M31.5 13.5L36 18l-4.5 4.5", filled: false, strokeWidth: 2.4, text: "30" },
+        fullscreen: { viewBox: "0 0 24 24", d: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", filled: false, strokeWidth: 1.8 },
+        goLive: { viewBox: "0 0 24 24", d: "M5 5l9 7-9 7zM16 5h3v14h-3z", filled: true, strokeWidth: 0 },
+        guide: { viewBox: "0 0 24 24", d: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8 3.5v4M16 3.5v4M8 14h4M11 17h5", filled: false, strokeWidth: 1.8 },
+        lock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", filled: false, strokeWidth: 1.8 },
+        matches: { viewBox: "0 0 24 24", d: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v5M8 20h8", filled: false, strokeWidth: 1.8 },
+        multiview: { viewBox: "0 0 24 24", d: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z", filled: false, strokeWidth: 1.8 },
+        pause: { viewBox: "0 0 24 24", d: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z", filled: true, strokeWidth: 0 },
+        pictureFormat: { viewBox: "0 0 24 24", d: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 12V9.5h2.5M17 12v2.5h-2.5", filled: false, strokeWidth: 1.8 },
+        play: { viewBox: "0 0 24 24", d: "M7 4.5l13 7.5-13 7.5z", filled: true, strokeWidth: 0 },
+        record: { viewBox: "0 0 24 24", d: "M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z", filled: false, strokeWidth: 1.8 },
+        sleep: { viewBox: "0 0 24 24", d: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z", filled: false, strokeWidth: 1.8 },
+        source: { viewBox: "0 0 24 24", d: "M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5", filled: false, strokeWidth: 1.8 },
+        unlock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2", filled: false, strokeWidth: 1.8 },
+        volume: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6", filled: false, strokeWidth: 1.8 }
+      };
+      P2_ICON_NAMES = Object.keys(ICONS);
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/side-panel.tsx
+  function playerSources(channel, tv, nowMs) {
+    const key = channelKey(channel);
+    const sport = tv.sport;
+    const match = sport ? currentMatchSources(sport, key, nowMs) : null;
+    if (sport && match) {
+      return match.sources.map((s) => ({ key: s.channelKey, label: s.name, origin: sport.playlistName(s.sourceId), quality: s.quality, current: s.channelKey === key, pick: () => sport.onSwitchSource(s) }));
+    }
+    const variants = fallbackCandidates(channel, { sportSources: [], channels: tv.neighbours, tried: /* @__PURE__ */ new Set() });
+    if (variants.length === 0) return [];
+    return [channel, ...variants].map((c) => ({ key: channelKey(c), label: c.name, origin: null, quality: qualityFromName(c), current: channelKey(c) === key, pick: () => tv.onSwitchChannel(c) }));
+  }
+  function sourceButtonLabel(sources, quality) {
+    const at = Math.max(0, sources.findIndex((s) => s.current)) + 1;
+    return [quality, `${at}/${sources.length}`].filter(Boolean).join(" ");
+  }
+  function multiviewKeyFor(match, sport) {
+    return rankedSources(match, sport.overrides).find((s) => sport.isKnownChannel(s.channelKey))?.channelKey ?? null;
+  }
+  function panelModel(a) {
+    const key = channelKey(a.channel);
+    if (a.tab === "channels") {
+      const rows2 = favouriteRowChannels(a.channel, a.tv).map((channel) => ({ kind: "channel", channel, playing: channelKey(channel) === key }));
+      return { rows: rows2, count: rows2.length, playingRow: Math.max(0, rows2.findIndex((r) => r.kind === "channel" && r.playing)), multiRows: 0 };
+    }
+    if (a.tab === "matches") {
+      const lists = a.tv.sport ? matchesForPlayer(a.tv.sport.matches, key, a.nowMs) : { onChannel: [], live: [], later: [] };
+      const matches = [
+        ...lists.onChannel.map((match) => ({ kind: "match", match, live: true, playing: true })),
+        ...lists.live.map((match) => ({ kind: "match", match, live: true, playing: false })),
+        ...lists.later.map((match) => ({ kind: "match", match, live: false, playing: false }))
+      ];
+      if (matches.length === 0) return { rows: [{ kind: "empty" }], count: 1, playingRow: 0, multiRows: 0 };
+      const together = matches.filter((r) => r.kind === "match" && a.picked.has(r.match.id)).length;
+      const rows2 = together >= 2 ? [...matches, { kind: "together", count: Math.min(MAX_TOGETHER, together) }] : matches;
+      return { rows: rows2, count: rows2.length, playingRow: 0, multiRows: matches.length };
+    }
+    const rows = a.sources.map((source) => ({ kind: "source", source }));
+    return { rows, count: rows.length, playingRow: Math.max(0, a.sources.findIndex((s) => s.current)), multiRows: 0 };
+  }
+  function SidePanel({ tab, tabs, row: row2, col, tv, model, picked, nowMs, onRow, onTab }) {
+    const { tt } = useTvText();
+    const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
+    const start3 = Math.max(0, Math.min(Math.max(0, row2) - 3, model.count - PANEL_WINDOW));
+    const visible = model.rows.slice(start3, start3 + PANEL_WINDOW);
+    const rowBox = (index2, playing2, children, focusedHere = row2 === index2 && col === 0) => {
+      const colours = focusedHere ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : playing2 ? { background: P2.selected, color: P2.text } : { background: "transparent", color: P2.text };
+      return /* @__PURE__ */ jsx("div", { "data-testid": "p2-row", "aria-current": playing2 ? "true" : void 0, onClick: onRow ? () => onRow(index2, 0) : void 0, style: { cursor: onRow ? "pointer" : void 0, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 26, height: 100, padding: "0 24px", boxSizing: "border-box", borderRadius: 18, ...colours }, children });
+    };
+    const sub = (focusedHere) => focusedHere ? P2.onFocusSecondary : P2.textMutedTv;
+    const drawRow = (r, index2) => {
+      const focusedHere = row2 === index2 && col === 0;
+      if (r.kind === "channel") {
+        const programme = tv.nowFor(r.channel).now;
+        const title = displayTitle(programme?.title);
+        const left = programme ? Math.max(0, Math.ceil((programme.stop - nowMs) / 6e4)) : null;
+        return rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 96, height: 62, radius: 12 }),
+          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: cleanChannelName(r.channel.name).name }),
+            title ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: cleanProgrammeTitle(title).title }) : null
+          ] }),
+          programme && left !== null ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 130, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 25, fontWeight: 700, color: sub(focusedHere) }, children: tt("minutesShort", { min: left }) }),
+            /* @__PURE__ */ jsx("span", { style: { width: 130, height: 6, borderRadius: 3, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress } }) })
+          ] }) : null
+        ] }));
+      }
+      if (r.kind === "match") {
+        const title = r.match.home && r.match.away ? `${r.match.home} \u2013 ${r.match.away}` : r.match.event ?? r.match.league;
+        const multiFocused = row2 === index2 && col === 1;
+        const marked = picked.has(r.match.id);
+        return /* @__PURE__ */ jsxs(Fragment2, { children: [
+          rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 110, fontSize: 25, fontWeight: 800, color: r.live ? P2.liveText : sub(focusedHere) }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
+            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: title }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.match.league })
+            ] })
+          ] })),
+          /* @__PURE__ */ jsx("div", { "data-testid": "p2-multi", role: "button", "aria-label": tt("menuMultiview"), "aria-pressed": marked, onClick: onRow ? () => onRow(index2, 1) : void 0, style: { cursor: onRow ? "pointer" : void 0, flex: "none", width: 100, height: 100, borderRadius: 18, display: "grid", placeItems: "center", background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, boxShadow: multiFocused ? P2_FOCUS_RING : void 0 }, children: /* @__PURE__ */ jsx(P2Icon, { name: marked ? "check" : "multiview", size: 40 }) })
+        ] });
+      }
+      if (r.kind === "together") {
+        return rowBox(index2, false, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(P2Icon, { name: "multiview", size: 40 }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800 }, children: tt("playerWatchTogether", { n: r.count }) })
+        ] }));
+      }
+      if (r.kind === "source") {
+        return rowBox(index2, r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: r.source.label }),
+            r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.source.origin }) : null
+          ] }),
+          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "3px 14px", borderRadius: 9, border: "2px solid rgba(255,255,255,.32)", fontSize: 23, fontWeight: 800 }, children: r.source.quality }) : null,
+          r.source.current ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 40 }) }) : null
+        ] }));
+      }
+      return /* @__PURE__ */ jsx("div", { "data-testid": "p2-row", style: { flex: 1, padding: "30px 24px", fontSize: 30, color: P2.textMutedTv }, children: tt("playerNoLiveMatches") });
+    };
+    return /* @__PURE__ */ jsx("div", { "data-testid": "p2-panel", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tabLabel[tab], style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 26 }, children: [
+      /* @__PURE__ */ jsx("div", { role: "tablist", style: { display: "flex", gap: 12, paddingLeft: 12 }, children: tabs.map((t) => {
+        const selected = t === tab;
+        const focusedTab = selected && row2 < 0;
+        return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-tab": t, onClick: onTab ? () => onTab(t) : void 0, style: { cursor: onTab ? "pointer" : void 0, height: 68, padding: "0 28px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 28, fontWeight: 800, boxShadow: focusedTab ? P2_FOCUS_RING : void 0, background: focusedTab ? P2.focus : selected ? "rgba(255,255,255,.10)" : "transparent", color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: tabLabel[t] }, t);
+      }) }),
+      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: visible.map((r, i) => /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: drawRow(r, start3 + i) }, start3 + i)) })
+    ] }) });
+  }
+  var PANEL_WINDOW, MAX_TOGETHER, ONE_LINE;
+  var init_side_panel = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/side-panel.tsx"() {
+      "use strict";
+      "use client";
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_display_title();
+      init_live_tv_model();
+      init_stream_fallback();
+      init_player_sport();
+      init_sport_day_model();
+      init_player_chrome_parts();
+      init_tv_strings();
+      init_tokens();
+      init_icons();
+      init_logo_plate();
+      init_title_clean();
+      init_jsx_runtime_shim();
+      PANEL_WINDOW = 8;
+      MAX_TOGETHER = 4;
+      ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-sheet.tsx
+  function guideChannels(channel, tv) {
+    const key = channelKey(channel);
+    return [channel, ...favouriteRowChannels(channel, tv).filter((c) => channelKey(c) !== key)].slice(0, GUIDE_CHANNELS);
+  }
+  function guideRows(programmes, nowMs) {
+    return programmes.filter((p) => p.stop > nowMs);
+  }
+  function useGuideRows(channel, nowMs) {
+    const dayStart = startOfLocalDay(nowMs);
+    const list = useMemo(() => channel ? [channel] : [], [channel]);
+    const { schedules, loading: loading2 } = useSchedules(list, dayStart, dayStart + DAY_MS3);
+    const key = channel ? channelKey(channel) : null;
+    const minute = Math.floor(nowMs / 6e4);
+    const rows = useMemo(() => key ? guideRows(sliceSchedule(schedules[key] ?? [], dayStart, dayStart + DAY_MS3), minute * 6e4) : [], [schedules, key, dayStart, minute]);
+    return { rows, loading: loading2 };
+  }
+  function GuideSheet({ channels, guideChannel, row: row2, playingKey, rows, loading: loading2, reminded, nowMs, locale, timeZone, onRow, onChannel: onChannel2 }) {
+    const { tt } = useTvText();
+    const clock3 = (ms2) => timeZone ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(ms2) : formatClock2(ms2, locale);
+    const shown = channels[guideChannel];
+    const otherChannel = shown ? channelKey(shown) !== playingKey : false;
+    const shift = Math.max(0, row2 - 3) * ROW_STEP;
+    return /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { pointerEvents: "auto", position: "absolute", left: 0, right: 0, bottom: 0, height: 750, boxSizing: "border-box", padding: "26px 72px 0", borderRadius: "36px 36px 0 0", overflow: "hidden", color: P2.text, ...glassSurface("tv"), borderBottom: 0 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, height: 68, marginBottom: 18, whiteSpace: "nowrap" }, children: [
+        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 22px 0 24px", fontSize: 36, fontWeight: 800 }, children: tt("playerToday") }),
+        channels.map((c, i) => {
+          const selected = i === guideChannel;
+          const focused = selected && row2 < 0;
+          return /* @__PURE__ */ jsx("div", { "data-p2-guide-channel": i, "aria-current": selected ? "true" : void 0, onClick: onChannel2 ? () => onChannel2(i) : void 0, style: { cursor: onChannel2 ? "pointer" : void 0, flex: "none", maxWidth: 230, height: 64, padding: "0 19px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 25, fontWeight: 700, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : selected ? P2.selected : "transparent", color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: cleanChannelName(c.name).name }) }, channelKey(c));
+        })
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { height: 610, overflow: "hidden" }, children: [
+        rows.length === 0 && !loading2 ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: "30px 24px", fontSize: 30, color: P2.textMutedTv }, children: tt("playerNoGuideForChannel") }) : null,
+        /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-list", style: { display: "flex", flexDirection: "column", gap: 4, transform: `translateY(${shift ? -shift : 0}px)`, transition: "transform .2s" }, children: rows.map((p, i) => {
+          const focused = row2 === i;
+          const current8 = p.start <= nowMs && p.stop > nowMs;
+          const sub = focused ? P2.onFocusSecondary : P2.textMutedTv;
+          const cleaned = cleanProgrammeTitle(displayTitle(p.title) ?? p.title);
+          const split2 = splitEpisode(p.description ?? "");
+          const kindLine = [cleaned.kind, split2.episode].filter(Boolean).join(" \xB7 ");
+          const isReminded2 = !current8 && reminded(p);
+          return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, onClick: onRow ? () => onRow(i) : void 0, style: { cursor: onRow ? "pointer" : void 0, position: "relative", flex: "none", display: "flex", alignItems: "center", gap: 32, height: 120, padding: "0 28px 0 24px", boxSizing: "border-box", borderRadius: 18, overflow: "hidden", boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : current8 ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
+            /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 124, display: "flex", flexDirection: "column", gap: 2 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 800 }, children: clock3(p.start) }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub }, children: clock3(p.stop) })
+            ] }),
+            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }, children: [
+              /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "baseline", gap: 20, whiteSpace: "nowrap", minWidth: 0 }, children: [
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 800, ...ONE_LINE2 }, children: cleaned.title }),
+                kindLine ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 25, color: sub }, children: kindLine }) : null
+              ] }),
+              split2.description ? /* @__PURE__ */ jsx("span", { "data-p2-desc": "", style: { fontSize: 26, color: sub, ...ONE_LINE2 }, children: split2.description }) : null
+            ] }),
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 26, fontWeight: 700, color: sub, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
+            current8 && otherChannel ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 28, fontWeight: 800, whiteSpace: "nowrap" }, children: tt("playerWatchChannel") }) : null,
+            !current8 ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 800, whiteSpace: "nowrap", color: isReminded2 && !focused ? P2.selectedText : void 0 }, children: [
+              isReminded2 ? tt("reminderSet") : focused ? tt("remindMe") : null,
+              /* @__PURE__ */ jsx(P2Icon, { name: isReminded2 ? "check" : "bell", size: 38 })
+            ] }) : null,
+            current8 ? /* @__PURE__ */ jsx("span", { "data-p2-progress": "", "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 7, background: "rgba(127,140,165,.35)" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 7, width: `${Math.round(progressOf(p.start, p.stop, nowMs) * 100)}%`, background: focused ? P2.progressOnFocus : P2.progress } }) }) : null
+          ] }, `${p.start}-${i}`);
+        }) })
+      ] })
+    ] });
+  }
+  var DAY_MS3, GUIDE_CHANNELS, ROW_STEP, ONE_LINE2;
+  var init_guide_sheet = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-sheet.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_live_tv_model();
+      init_lookup2();
+      init_useSchedules();
+      init_display_title();
+      init_player_chrome_parts();
+      init_tv_strings();
+      init_tokens();
+      init_icons();
+      init_title_clean();
+      init_jsx_runtime_shim();
+      DAY_MS3 = 864e5;
+      GUIDE_CHANNELS = 8;
+      ROW_STEP = 124;
+      ONE_LINE2 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/av-panel-tv.tsx
+  function avRows(av, locale, tt) {
+    const label = (t, i) => trackLabel(t, locale, tt("avTrackN", { n: i + 1 }));
+    const rows = [];
+    if (av.audio.length > 1) av.audio.forEach((t, i) => rows.push({ kind: "audio", id: `a${t.id}`, label: label(t, i), on: t.id === av.selectedAudio, run: () => av.chooseAudio(t.id) }));
+    if (av.subs.length > 0) {
+      rows.push({ kind: "sub", id: "s-off", label: tt("avSubsOff"), on: av.selectedSub === null, run: () => av.chooseSub(null) });
+      av.subs.forEach((t, i) => rows.push({ kind: "sub", id: `s${t.id}`, label: label(t, i), on: t.id === av.selectedSub, run: () => av.chooseSub(t.id) }));
+    }
+    rows.push({ kind: "sync", id: "sync", label: tt("avSync"), on: false, run: () => {
+    } });
+    if (av.hasChannelChoice) rows.push({ kind: "applyAll", id: "apply-all", label: tt("avApplyAll"), on: false, run: av.applyToAll });
+    return rows;
+  }
+  function AvPanelTv({ av, row: row2, locale, onRow }) {
+    const { tt } = useTvText();
+    const rows = avRows(av, locale, tt);
+    const loading2 = av.audio.length === 0 && av.subs.length === 0;
+    const start3 = Math.max(0, Math.min(row2 - 3, rows.length - AV_WINDOW));
+    const head = (kind) => kind === "audio" ? tt("audioLabel") : kind === "sub" ? tt("avSubtitles") : kind === "sync" ? tt("avSync") : null;
+    const note = (text4) => /* @__PURE__ */ jsx("span", { style: { margin: "14px 0 0 24px", fontSize: 26, color: P2.textMuted }, children: text4 });
+    return /* @__PURE__ */ jsx("div", { "data-testid": "p2-av", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("playerAudioSubs"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 12 }, children: [
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 800 }, children: tt("playerAudioSubs") }),
+      av.audio.length <= 1 ? note(loading2 ? tt("avLoading") : tt("avOneAudio")) : null,
+      av.subs.length === 0 && !loading2 ? note(tt("avNoSubs")) : null,
+      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: rows.slice(start3, start3 + AV_WINDOW).map((r, i) => {
+        const index2 = start3 + i;
+        const focused = row2 === index2;
+        const title = index2 === 0 || rows[index2 - 1].kind !== r.kind ? head(r.kind) : null;
+        return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [
+          title ? /* @__PURE__ */ jsx("span", { style: { margin: "20px 0 4px 24px", fontSize: 26, fontWeight: 700, color: P2.textMuted }, children: title }) : null,
+          /* @__PURE__ */ jsxs("div", { "data-testid": "p2-av-row", role: "button", "aria-pressed": r.kind === "audio" || r.kind === "sub" ? r.on : void 0, onClick: onRow ? () => onRow(index2) : void 0, style: { cursor: onRow ? "pointer" : void 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 800, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : r.on ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
+            /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.kind === "sync" ? formatDelay2(av.delayMs) : r.label }),
+            r.on ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 38 }) }) : null,
+            r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { "data-p2-arrows": "", "aria-hidden": "true", style: { flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 34 }, children: [
+              /* @__PURE__ */ jsx("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M15 5l-7 7 7 7" }) }),
+              /* @__PURE__ */ jsx("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M9 5l7 7-7 7" }) })
+            ] }) : null
+          ] })
+        ] }, r.id);
+      }) }),
+      /* @__PURE__ */ jsx("span", { style: { marginLeft: 24, marginTop: 8, fontSize: 25, color: P2.textMuted }, children: tt("avSavedHere") })
+    ] }) });
+  }
+  var formatDelay2, AV_WINDOW;
+  var init_av_panel_tv = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/av-panel-tv.tsx"() {
+      "use strict";
+      "use client";
+      init_av_prefs();
+      init_tv_strings();
+      init_tokens();
+      init_icons();
+      init_jsx_runtime_shim();
+      formatDelay2 = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
+      AV_WINDOW = 7;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline.tsx
+  function PlayerTimeline({ tl, surface, focused, pending: pending6, lag, locale, timeZone, onSeekPct }) {
+    const { tt } = useTvText();
+    const size = P2_SIZE[surface];
+    const tv = surface === "tv";
+    const clock3 = (sec) => timeZone ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(sec * 1e3) : formatClock2(sec * 1e3, locale);
+    const trackH = focused ? size.trackHScrub : size.trackH;
+    const knob = focused ? size.knobFocus : size.knob;
+    const boxH = tv ? 44 : Math.max(size.knob + 8, 24);
+    const tone = tl.isLive ? P2.live : P2.behind;
+    const pctOf = (event2) => {
+      const rect = event2.currentTarget.getBoundingClientRect();
+      return rect.width > 0 ? Math.max(0, Math.min(100, (event2.clientX - rect.left) / rect.width * 100)) : 0;
+    };
+    const labelStyle = { flex: "none", width: tv ? 82 : 56, fontSize: size.time, fontWeight: 700, fontVariantNumeric: "tabular-nums" };
+    const fromLabel = tl.scale === "none" ? "" : clock3(tl.from);
+    const toLabel = tl.scale === "program" ? clock3(tl.to) : tt("playerLiveEdge");
+    const seen2 = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0;
+    const ahead = tl.seekable && !tl.isLive ? Math.max(0, tl.livePct - tl.positionPct) : 0;
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: tv ? 28 : 14 }, children: [
+      /* @__PURE__ */ jsx("span", { "data-testid": "tl-from", style: labelStyle, children: fromLabel }),
+      /* @__PURE__ */ jsxs(
+        "div",
+        {
+          "data-testid": "tl-hit",
+          role: "slider",
+          "aria-label": tt("playerTimeline"),
+          "aria-valuemin": 0,
+          "aria-valuemax": 100,
+          "aria-valuenow": Math.round(tl.positionPct),
+          "aria-busy": pending6 ? "true" : void 0,
+          onPointerDown: onSeekPct && tl.seekable ? (event2) => onSeekPct(pctOf(event2)) : void 0,
+          onPointerMove: onSeekPct && tl.seekable ? (event2) => {
+            if (event2.buttons === 1) onSeekPct(pctOf(event2));
+          } : void 0,
+          style: { position: "relative", flex: 1, height: boxH, cursor: onSeekPct && tl.seekable ? "pointer" : void 0, touchAction: "none" },
+          children: [
+            /* @__PURE__ */ jsxs("div", { "data-testid": "tl-track", style: { position: "absolute", left: 0, right: 0, top: (boxH - trackH) / 2, height: trackH, borderRadius: trackH, overflow: "hidden", background: P2.track }, children: [
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-uncached", style: { position: "absolute", top: 0, bottom: 0, left: 0, width: `${tl.uncachedEnd}%`, background: P2.trackUncached } }),
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-seen", style: { position: "absolute", top: 0, bottom: 0, left: `${tl.uncachedEnd}%`, width: `${seen2}%`, background: tone, transition: "background .4s" } }),
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-ahead", style: { position: "absolute", top: 0, bottom: 0, left: `${tl.positionPct}%`, width: `${ahead}%`, background: P2.behindAhead } })
+            ] }),
+            /* @__PURE__ */ jsx("div", { "data-testid": "tl-live-tick", style: { position: "absolute", left: `${tl.livePct}%`, top: tv ? 7 : (boxH - (size.trackH + 10)) / 2, width: tv ? 5 : 3, height: tv ? 30 : size.trackH + 10, marginLeft: tv ? -2.5 : -1.5, borderRadius: 3, background: P2.live } }),
+            tl.seekable ? (
+              // Byter linjen skala flyttas pricken direkt: ingen övergång på `left` (handoffen: animera inte pricken över hela linjen).
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${tl.positionPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(239,68,68,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
+            ) : null,
+            tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "10px 22px" : "5px 10px", borderRadius: tv ? 14 : 8, background: "rgba(4,6,10,.88)", border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+              clock3(tl.position),
+              tl.isLive ? "" : ` \xB7 ${formatLag(lag)}`
+            ] }) : null
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsx("span", { "data-testid": "tl-to", style: { ...labelStyle, textAlign: "right" }, children: toLabel })
+    ] });
+  }
+  var init_timeline = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline.tsx"() {
+      "use strict";
+      "use client";
+      init_live_tv_ui();
+      init_tv_strings();
+      init_timeline_model();
+      init_tokens();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/title-block.tsx
+  function formatRecElapsed(seconds2) {
+    const s = Math.max(0, Math.floor(seconds2));
+    const two = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s / 60) % 60;
+    return (h ? `${h}:${two(m)}` : String(m)) + ":" + two(s % 60);
+  }
+  function TitleBlock({ channel, channelLine, title, quality, meta, recSeconds, surface }) {
+    const size = P2_SIZE[surface];
+    const tv = surface === "tv";
+    return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: tv ? 14 : 6 }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-channel", style: { display: "flex", alignItems: "center", gap: tv ? 18 : 10, fontSize: size.channel, fontWeight: 700, color: "#D5DBE6" }, children: [
+        /* @__PURE__ */ jsx(LogoPlate, { channel, width: tv ? 88 : 44, height: tv ? 54 : 28, radius: tv ? 10 : 6 }),
+        channelLine ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: channelLine }) : null,
+        recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: tv ? 12 : 6, padding: tv ? "6px 18px" : "2px 8px", borderRadius: tv ? 11 : 6, background: P2.rec, color: "#fff", fontSize: tv ? 25 : 12, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: tv ? 14 : 8, height: tv ? 14 : 8, borderRadius: "50%", background: "#fff" } }),
+          "REC ",
+          formatRecElapsed(recSeconds)
+        ] }) : null
+      ] }),
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: size.title, lineHeight: 1.12, fontWeight: 800, letterSpacing: "-.012em", ...ONE_LINE3 }, children: title }),
+      quality || meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: tv ? 16 : 8, fontSize: size.meta, color: P2.textSecondary }, children: [
+        quality ? /* @__PURE__ */ jsx("span", { style: { padding: tv ? "3px 14px" : "1px 7px", borderRadius: tv ? 9 : 5, border: `${tv ? 2 : 1}px solid rgba(255,255,255,.32)`, color: P2.text, fontSize: tv ? 23 : 12, fontWeight: 800 }, children: quality }) : null,
+        meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: meta }) : null
+      ] }) : null
+    ] });
+  }
+  var ONE_LINE3;
+  var init_title_block = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/title-block.tsx"() {
+      "use strict";
+      "use client";
+      init_tokens();
+      init_logo_plate();
+      init_jsx_runtime_shim();
+      ONE_LINE3 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/next-block.tsx
+  function NextBlock({ label, title, hidden: hidden3, tv }) {
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: hidden3 ? 0 : 1, transition: "opacity .15s", flex: "none", maxWidth: "40%", textAlign: "right", display: "flex", flexDirection: "column", gap: 4 }, children: [
+      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 24 : 13, color: P2.textMuted, fontVariantNumeric: "tabular-nums" }, children: label }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 28 : 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: title })
+    ] });
+  }
+  var init_next_block = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/next-block.tsx"() {
+      "use strict";
+      "use client";
+      init_tokens();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/control-row.tsx
+  function controlIds(a) {
+    const ids = ["pause"];
+    if (a.behind) ids.push("live");
+    ids.push("channels");
+    if (a.hasMatches) ids.push("matches");
+    ids.push("guide");
+    if (a.hasAv) ids.push("av");
+    if (a.hasSources) ids.push("source");
+    if (a.canRecord) ids.push("record");
+    ids.push("picture", "sleep");
+    if (a.hasMute) ids.push("mute");
+    if (a.hasNext) ids.push("remind");
+    return ids;
+  }
+  function ControlRow({ ids, focus: focus2, paused, live: live2, behindLag, state: state4, surface, onPress }) {
+    const { tt } = useTvText();
+    const size = P2_SIZE[surface];
+    const tv = surface === "tv";
+    const name = (id) => {
+      switch (id) {
+        case "pause":
+          return paused ? tt("playerPlay") : tt("playerPause");
+        case "live":
+          return tt("playerGoLive", { lag: formatLag(behindLag) });
+        case "channels":
+          return tt("playerChannels");
+        case "matches":
+          return tt("playerMatches");
+        case "guide":
+          return tt("playerGuide");
+        case "av":
+          return tt("playerAudioSubs");
+        case "source":
+          return state4.sourceLabel ? `${tt("playerSource")} \xB7 ${state4.sourceLabel}` : tt("playerSource");
+        case "record":
+          return state4.recording ? tt("stopRecording") : state4.recordLocked ? `${tt("playerRecord")} \xB7 ${tt("plusBadge")}` : tt("playerRecord");
+        case "picture":
+          return `${tt("playerPicture")} \xB7 ${state4.pictureLabel}`;
+        case "sleep":
+          return state4.sleepLabel ? `${tt("playerSleep")} \xB7 ${state4.sleepLabel}` : tt("playerSleep");
+        case "mute":
+          return state4.muted ? tt("playerUnmute") : tt("playerMute");
+        case "remind":
+          return [state4.reminded ? tt("reminderSet") : tt("remindMe"), state4.nextTitle].filter(Boolean).join(" \xB7 ");
+      }
+    };
+    const resting = (id) => {
+      if (id === "live") return name("live");
+      if (id === "sleep") return state4.sleepLabel;
+      if (id === "matches" && state4.matchCount) return String(state4.matchCount);
+      if (id === "mute" && state4.muted) return name("mute");
+      if (id === "remind" && state4.reminded) return tt("reminderSet");
+      return null;
+    };
+    const pressed = (id) => id === "record" ? state4.recording : id === "sleep" ? state4.sleepLabel !== null : id === "pause" ? paused : id === "mute" ? state4.muted : id === "remind" ? state4.reminded : void 0;
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: tv ? 40 : 16, height: size.button }, children: [
+      /* @__PURE__ */ jsx("div", { "data-testid": "p2-controls", style: { display: "flex", alignItems: "center", gap: tv ? 14 : 8, minWidth: 0 }, children: ids.map((id) => {
+        const focused = focus2 === id;
+        const text4 = focused ? name(id) : resting(id);
+        const colours = focused ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : id === "live" ? { background: P2.behind, color: P2.onBehind } : id === "record" && state4.recording ? { background: P2.recButton, color: P2.recIcon } : id === "mute" && state4.muted ? { background: P2.recButton, color: P2.liveText } : id === "remind" && state4.reminded ? { background: P2.selectedStrong, color: P2.text } : { background: P2.surfaceTvButton, color: P2.text };
+        const on = pressed(id);
+        return (
+          // En <div> och inte en <button>: appens TV-regel för knappar skriver över höjd och luft.
+          /* @__PURE__ */ jsxs(
+            "div",
+            {
+              role: "button",
+              "data-p2-control": id,
+              "data-p2-focused": focused ? "1" : void 0,
+              "aria-label": name(id),
+              "aria-pressed": on === void 0 ? void 0 : on,
+              onClick: onPress ? () => onPress(id) : void 0,
+              style: { flex: "none", height: size.button, minWidth: size.button, padding: `0 ${text4 ? tv ? 24 : 14 : tv ? 17 : 10}px`, boxSizing: "border-box", borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: tv ? 12 : 8, whiteSpace: "nowrap", cursor: "pointer", transition: "background .15s, color .15s", fontVariantNumeric: "tabular-nums", ...colours },
+              children: [
+                /* @__PURE__ */ jsx(P2Icon, { name: id === "pause" && paused ? "play" : id === "remind" && state4.reminded ? "check" : ICON[id], size: size.icon }),
+                text4 ? /* @__PURE__ */ jsx("span", { "data-p2-label": "", children: text4 }) : null
+              ]
+            },
+            id
+          )
+        );
+      }) }),
+      live2 ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-live", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 800, color: P2.liveText }, children: [
+        /* @__PURE__ */ jsx("span", { style: { width: tv ? 16 : 9, height: tv ? 16 : 9, borderRadius: "50%", background: P2.live } }),
+        tt("live")
+      ] }) : null
+    ] });
+  }
+  var ICON;
+  var init_control_row = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/control-row.tsx"() {
+      "use strict";
+      "use client";
+      init_tv_strings();
+      init_timeline_model();
+      init_tokens();
+      init_icons();
+      init_jsx_runtime_shim();
+      ICON = {
+        pause: "pause",
+        live: "goLive",
+        channels: "channels",
+        matches: "matches",
+        guide: "guide",
+        av: "audioSubtitles",
+        source: "source",
+        record: "record",
+        picture: "pictureFormat",
+        sleep: "sleep",
+        mute: "volume",
+        remind: "bell"
+      };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-tv.tsx
+  function useSecondClock(active5) {
+    const [now2, setNow] = useState(() => Date.now());
+    useEffect(() => {
+      if (!active5) return;
+      setNow(Date.now());
+      const timer5 = window.setInterval(() => setNow(Date.now()), 1e3);
+      return () => window.clearInterval(timer5);
+    }, [active5]);
+    return now2;
+  }
+  function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause, onClose, initialNav }) {
+    const { tt } = useTvText();
+    const rootRef = useRef(null);
+    const TvGlassMenu = getTvGlassMenu();
+    const [menu, setMenu] = useState(null);
+    const [screenOff, setScreenOff] = useState(false);
+    useEffect(() => {
+      if (tv.gateOpen) setScreenOff(false);
+    }, [tv.gateOpen]);
+    const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
+    const [noSeek, setNoSeek] = useState(false);
+    useEffect(() => {
+      if (!noSeek) return;
+      const timer5 = window.setTimeout(() => setNoSeek(false), 2e3);
+      return () => window.clearTimeout(timer5);
+    }, [noSeek]);
+    const [seekTarget, setSeekTarget] = useState(null);
+    const [peek, setPeek] = useState(true);
+    const ctxRef = useRef({ controls: ["pause"], tabs: ["channels"], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null });
+    const effectRef = useRef(() => {
+    });
+    const holdRef = useRef(() => {
+    });
+    const screenOffRef = useRef(screenOff);
+    screenOffRef.current = screenOff;
+    const { nav, setNav, dispatch, poke } = usePlayerKeys({
+      enabled: !tv.gateOpen && menu === null,
+      ctxRef,
+      onEffect: (effect) => effectRef.current(effect),
+      onHoldOk: () => holdRef.current(),
+      hideMs: tv.bannerHideMs,
+      // Skärm av: första knappen (även Back) väcker bara skärmen.
+      intercept: () => {
+        if (!screenOffRef.current) return false;
+        setScreenOff(false);
+        return true;
+      },
+      // Pilar med eget hållkommando (inställningen Remote) avgör sitt korta tryck vid släpp.
+      holdKeys: () => getTvSettings().remoteKeys.filter((b) => b.long !== "none" && DPAD_REMOTE_KEYS.includes(b.key)).map((b) => b.key),
+      initial: initialNav ?? NAV_INITIAL
+    });
+    const zap = useZap({ channel, list: tv.neighbours, blocked: tv.gateOpen, onSwitch: tv.onSwitchChannel });
+    useEffect(() => {
+      if (nav.mode === "zap" && !zap.open) setNav({ ...nav, mode: "off" });
+    }, [nav, zap.open, setNav]);
+    const info = tv.nowFor(channel);
+    const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose });
+    const barOpen = nav.mode === "controls" || nav.mode === "timeline";
+    const peeking = peek && nav.mode === "off" && !zap.open && !screenOff;
+    const nowMs = useSecondClock(barOpen || peeking);
+    const key = channelKey(channel);
+    const anchor = useRef({ key, at: null });
+    if (anchor.current.key !== key) anchor.current = { key, at: null };
+    const ts = controls?.timeshift;
+    anchor.current.at = ts ? nextBufferAnchor(anchor.current.at, { now: nowMs / 1e3, length: ts.range.end - ts.range.start }) : null;
+    const engine = timelineInput({ nowMs, timeshift: ts, anchor: anchor.current.at, programme: info.now, scrubbing: nav.mode === "timeline" });
+    const target2 = seekTarget && Date.now() < seekTarget.until ? seekTarget : null;
+    const reached = target2 !== null && Math.abs(engine.lag - target2.lag) <= 5;
+    useEffect(() => {
+      if (reached) setSeekTarget(null);
+    }, [reached]);
+    const input = target2 ? { ...engine, lag: target2.lag } : engine;
+    const pending6 = target2 !== null && Math.abs(engine.lag - target2.lag) > 5;
+    const tl = getTimeline(input);
+    const behind = tl.seekable && !tl.isLive;
+    const names = cleanChannelName(channel.name);
+    const event2 = cleanEventChannel(channel.name);
+    const channelName = event2?.title ?? names.name;
+    const rawTitle = displayTitle(info.now?.title);
+    const cleaned = rawTitle ? cleanProgrammeTitle(rawTitle) : null;
+    const number = tv.channelNumber != null ? String(tv.channelNumber) : null;
+    const channelLine = cleaned ? [number, channelName].filter(Boolean).join(" \xB7 ") : number;
+    const minutesLeft = info.now ? Math.max(0, Math.ceil((info.now.stop - nowMs) / 6e4)) : null;
+    const meta = [cleaned?.kind ?? null, minutesLeft !== null ? tt("playerMinLeft", { n: minutesLeft }) : null].filter(Boolean).join(" \xB7 ") || null;
+    const nextTitle = displayTitle(info.next?.title);
+    const minute = Math.floor(tv.nowMs / 6e4);
+    const { neighbours, pinnedKeys, sport: sportProps, onSwitchChannel } = tv;
+    const sources = useMemo(() => playerSources(channel, { sport: sportProps, neighbours, onSwitchChannel }, minute * 6e4), [key, neighbours, sportProps, onSwitchChannel, minute]);
+    const liveMatches = useMemo(() => {
+      if (!sportProps) return 0;
+      const m = matchesForPlayer(sportProps.matches, key, minute * 6e4);
+      return m.onChannel.length + m.live.length;
+    }, [key, sportProps, minute]);
+    const replayMatch = useMemo(() => sportProps ? replayOnChannel(sportProps.replays ?? [], key, minute * 6e4) : null, [key, sportProps, minute]);
+    const tabs = ["channels", ...tv.sport ? ["matches"] : [], ...sources.length > 1 ? ["sources"] : []];
+    const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled, hasMute: !!controls, hasNext: !!info.next });
+    const panelTab = tabs.includes(nav.tab) ? nav.tab : "channels";
+    const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 6e4, picked }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute]);
+    const gChannels = useMemo(() => guideChannels(channel, { neighbours, pinnedKeys }), [key, neighbours, pinnedKeys]);
+    const gChannel = gChannels[Math.min(nav.guideChannel, gChannels.length - 1)] ?? channel;
+    const guide = useGuideRows(nav.mode === "guide" ? gChannel : null, tv.nowMs);
+    const [, bumpReminders] = useState(0);
+    useEffect(() => onRemindersChanged(() => bumpReminders((n) => n + 1)), []);
+    const avList = controls?.av ? avRows(controls.av, tv.locale, tt) : [];
+    const avSync = avList.findIndex((r) => r.kind === "sync");
+    const guideCount = guide.rows.length > 0 && !guide.loading ? guide.rows.length : Math.max(guide.rows.length, nav.row + 1);
+    const isReplay = tv.replay === true || replayMatch !== null;
+    const sleepOn = controls?.sleep && controls.sleep.mode !== "off" && controls.sleep.remainingMin != null;
+    const channelsRow = useMemo(() => panelModel({ tab: "channels", channel, tv, sources: [], nowMs: 0, picked: /* @__PURE__ */ new Set() }).playingRow, [key, neighbours, pinnedKeys]);
+    ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? guideCount : nav.mode === "av" ? avList.length : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null };
+    const seekTo = (lag) => {
+      if (!ts) return;
+      setSeekTarget({ lag, until: Date.now() + 12e3 });
+      if (lag <= 0) ts.onGoLive();
+      else ts.onSeek(ts.range.end - lag);
+    };
+    effectRef.current = (effect) => {
+      switch (effect.t) {
+        case "zap":
+          zap.step(effect.dir);
+          return;
+        case "zapCommit":
+          zap.commit();
+          return;
+        case "zapCancel":
+          zap.cancel();
+          return;
+        case "seek": {
+          const next = seekBy(input, effect.delta);
+          if (next === null) setNoSeek(true);
+          else seekTo(next);
+          return;
+        }
+        case "noSeek":
+          setNoSeek(true);
+          return;
+        case "playHere":
+          if (paused) onTogglePause();
+          return;
+        case "close":
+          onClose();
+          return;
+        case "pickRow": {
+          const picked_ = panelModel({ tab: effect.tab, channel, tv, sources, nowMs: tv.nowMs, picked }).rows[effect.row];
+          if (!picked_) return;
+          if (picked_.kind === "channel") {
+            if (!picked_.playing) tv.onSwitchChannel(picked_.channel);
+          } else if (picked_.kind === "match") tv.sport?.onSwitchMatch(picked_.match);
+          else if (picked_.kind === "source") {
+            if (!picked_.source.current) picked_.source.pick();
+          } else if (picked_.kind === "together" && tv.sport) {
+            const sport = tv.sport;
+            const keys2 = sport.matches.filter((m) => picked.has(m.id)).map((m) => multiviewKeyFor(m, sport)).filter((k) => k !== null).slice(0, 4);
+            if (keys2.length >= 2) sport.onOpenMultiview(keys2);
+          }
+          return;
+        }
+        case "avPick":
+          avList[effect.row]?.run();
+          return;
+        case "avSync": {
+          const av = controls?.av;
+          if (av) av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + effect.delta)));
+          return;
+        }
+        case "avSyncReset":
+          controls?.av?.setDelay(0);
+          return;
+        case "guideOk": {
+          const programme = guide.rows[effect.row];
+          if (!programme) return;
+          if (programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
+            if (channelKey(gChannel) !== key) tv.onSwitchChannel(gChannel);
+            setNav({ ...nav, mode: "off" });
+          } else {
+            toggleReminder(gChannel, programme);
+          }
+          return;
+        }
+        case "markRow": {
+          const marked = panel.rows[effect.row];
+          if (!marked || marked.kind !== "match" || !tv.sport || multiviewKeyFor(marked.match, tv.sport) === null) return;
+          const id = marked.match.id;
+          setPicked((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else if (next.size < 4) next.add(id);
+            return next;
+          });
+          return;
+        }
+        case "act":
+          switch (effect.id) {
+            case "pause":
+              onTogglePause();
+              return;
+            // Go live startar också uppspelningen om den var pausad (handoffen).
+            case "live":
+              seekTo(0);
+              if (paused) onTogglePause();
+              return;
+            case "record":
+              void rec.toggle();
+              return;
+            case "picture":
+              controls?.onCycleAspect();
+              return;
+            case "sleep":
+              controls?.sleep?.onCycle();
+              return;
+            case "mute":
+              controls?.onToggleMute();
+              return;
+            case "remind":
+              if (info.next) toggleReminder(channel, info.next);
+              return;
+            default:
+              return;
+          }
+        default:
+          return;
+      }
+    };
+    const openMenu = () => {
+      const element = rootRef.current;
+      if (!element) return;
+      setMenu({
+        title: `${channelName}${cleaned ? ` \xB7 ${cleaned.title}` : ""}`,
+        element,
+        actions: filterPlayerMenu([
+          { key: "guide", label: tt("menuGuide"), run: () => setNav({ ...nav, mode: "guide", row: 0, guideChannel: 0 }) },
+          ...controls?.av ? [{ key: "av", label: tt("audioSubs"), run: () => setNav({ ...nav, mode: "av", row: 0 }) }] : [],
+          { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
+          { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
+          { key: "pause", label: paused ? tt("menuResume") : tt("menuPause"), run: onTogglePause },
+          { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
+          { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
+          ...controls ? [{ key: "mute", label: controls.muted ? tt("playerUnmute") : tt("playerMute"), run: controls.onToggleMute }] : [],
+          ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
+          { key: "screen-off", label: tt("menuScreenOff"), run: () => {
+            setScreenOff(true);
+            setNav({ ...nav, mode: "off" });
+          } },
+          ...rec.enabled ? [{ key: "record", label: rec.active ? tt("stopRecording") : rec.locked ? `${tt("record")} \xB7 ${tt("plusBadge")}` : tt("record"), run: () => {
+            void rec.toggle();
+          } }] : []
+        ], tv.playerMenuHidden ?? [])
+      });
+    };
+    holdRef.current = openMenu;
+    const remoteRef = useRef(() => false);
+    remoteRef.current = (action) => {
+      if (tv.gateOpen || menu) return true;
+      if (screenOff) {
+        setScreenOff(false);
+        return true;
+      }
+      switch (action) {
+        case "miniGuide":
+          setNav(nav.mode === "guide" ? { ...nav, mode: "off" } : { ...nav, mode: "guide", row: 0, guideChannel: 0 });
+          return true;
+        case "menu":
+          openMenu();
+          return true;
+        case "info":
+          tv.onOpenChannelDetails();
+          return true;
+        case "favourite":
+          tv.onToggleFavourite();
+          return true;
+        case "playPause":
+          onTogglePause();
+          return true;
+        case "channelUp":
+          dispatch("chUp");
+          return true;
+        case "channelDown":
+          dispatch("chDown");
+          return true;
+        default:
+          return false;
+      }
+    };
+    useEffect(() => {
+      const onAction = (event3) => {
+        const action = event3.detail?.action;
+        if (action && remoteRef.current(action)) event3.preventDefault();
+      };
+      window.addEventListener(REMOTE_ACTION_EVENT, onAction);
+      return () => window.removeEventListener(REMOTE_ACTION_EVENT, onAction);
+    }, []);
+    useEffect(() => {
+      setPeek(true);
+      const timer5 = window.setTimeout(() => setPeek(false), tv.bannerHideMs > 0 ? tv.bannerHideMs : 4e3);
+      return () => window.clearTimeout(timer5);
+    }, [key, tv.bannerHideMs]);
+    const navRef = useRef(nav);
+    navRef.current = nav;
+    const blockedRef = useRef(false);
+    blockedRef.current = tv.gateOpen || menu !== null;
+    useEffect(() => {
+      const onPointer = () => {
+        if (blockedRef.current) return;
+        if (screenOffRef.current) {
+          setScreenOff(false);
+          return;
+        }
+        if (navRef.current.mode === "off") setNav({ ...navRef.current, mode: "controls" });
+        poke();
+      };
+      window.addEventListener("pointermove", onPointer);
+      window.addEventListener("pointerdown", onPointer);
+      return () => {
+        window.removeEventListener("pointermove", onPointer);
+        window.removeEventListener("pointerdown", onPointer);
+      };
+    }, [setNav, poke]);
+    const clickAt = (next) => {
+      setNav({ ...nav, ...next });
+      dispatch("ok");
+    };
+    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-p2": "tv", tabIndex: -1, style: { position: "absolute", inset: 0, zIndex: 30, pointerEvents: "none", outline: "none", color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: [
+      barOpen || peeking ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-bar", style: { position: "absolute", inset: 0, background: P2_SCRIM.tv }, children: [
+        replayMatch ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: replayMatch, ps: legacyPs, top: 56 }) : null,
+        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 96, right: 96, bottom: 56, display: "flex", flexDirection: "column", gap: 30, pointerEvents: "auto" }, children: [
+          replayMatch ? /* @__PURE__ */ jsx(PlayerReplayInfo, { match: replayMatch, ps: legacyPs, nowMs: tv.nowMs, locale: tv.locale }) : null,
+          rec.error ? /* @__PURE__ */ jsx(RecordingErrorNote, { error: rec.error, ps: legacyPs, tt, onOpenSupporter: rec.openSupporter }) : null,
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 60 }, children: [
+            /* @__PURE__ */ jsx(
+              TitleBlock,
+              {
+                channel,
+                channelLine,
+                title: cleaned?.title ?? channelName,
+                quality: tv.quality ?? names.quality,
+                meta,
+                recSeconds: rec.active ? (nowMs - (rec.active.startedAt ?? rec.active.startAt)) / 1e3 : null,
+                surface: "tv"
+              }
+            ),
+            info.next && nextTitle ? /* @__PURE__ */ jsx(NextBlock, { label: `${tt("playerNext")} ${formatClock2(info.next.start, tv.locale)}`, title: cleanProgrammeTitle(nextTitle).title, hidden: nav.mode === "timeline", tv: true }) : null
+          ] }),
+          /* @__PURE__ */ jsx(PlayerTimeline, { tl, surface: "tv", focused: nav.mode === "timeline", pending: pending6, lag: input.lag, locale: tv.locale }),
+          barOpen ? /* @__PURE__ */ jsx(
+            ControlRow,
+            {
+              onPress: (id) => clickAt({ mode: "controls", focus: id }),
+              ids,
+              focus: nav.mode === "controls" ? nav.focus : null,
+              paused,
+              live: !behind && !isReplay,
+              behindLag: input.lag,
+              state: {
+                recording: !!rec.active,
+                recordLocked: rec.locked,
+                sleepLabel: sleepOn && controls?.sleep ? liveSleepLabel(controls.sleep, tt) : null,
+                pictureLabel: controls?.aspectLabel ?? "",
+                sourceLabel: sources.length > 1 ? sourceButtonLabel(sources, tv.quality ?? names.quality) : null,
+                matchCount: liveMatches > 0 ? liveMatches : null,
+                muted: controls?.muted ?? false,
+                reminded: info.next ? isReminded(channel, info.next) : false,
+                nextTitle: nextTitle ? cleanProgrammeTitle(nextTitle).title : null
+              },
+              surface: "tv"
+            }
+          ) : null
+        ] })
+      ] }) : null,
+      nav.mode === "panel" ? /* @__PURE__ */ jsx(SidePanel, { tab: panelTab, tabs, row: nav.row, col: nav.col, channel, tv, model: panel, picked, nowMs: tv.nowMs, onRow: (row2, col) => clickAt({ row: row2, col }), onTab: (tab) => setNav({ ...nav, tab, row: -1, col: 0 }) }) : null,
+      nav.mode === "guide" ? /* @__PURE__ */ jsx(GuideSheet, { channels: gChannels, guideChannel: Math.min(nav.guideChannel, gChannels.length - 1), row: nav.row, playingKey: key, rows: guide.rows, loading: guide.loading, reminded: (p) => isReminded(gChannel, p), nowMs: tv.nowMs, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }), onChannel: (guideChannel) => setNav({ ...nav, guideChannel, row: -1 }) }) : null,
+      nav.mode === "av" && controls?.av ? /* @__PURE__ */ jsx(AvPanelTv, { av: controls.av, row: nav.row, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }) }) : null,
+      zap.open ? /* @__PURE__ */ jsx(ZapCard, { list: tv.neighbours, index: zap.index, playingKey: key, nowFor: tv.nowFor, nowMs: tv.nowMs, locale: tv.locale }) : null,
+      noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
+      TvGlassMenu && menu ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(TvGlassMenu, { target: menu, onClose: () => setMenu(null) }) }) : null,
+      controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: legacyPs }) : null,
+      screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: legacyPs, onWake: () => setScreenOff(false) }) : null
+    ] });
+  }
+  var legacyPs;
+  var init_chrome_tv = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-tv.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_plugin_sdk();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_display_title();
+      init_use_channel_recording();
+      init_use_live_sleep();
+      init_recording_error_note();
+      init_player_overlays();
+      init_player_menu_items();
+      init_use_remote_keys();
+      init_tv_strings();
+      init_tv_ui2();
+      init_tokens();
+      init_timeline_model();
+      init_title_clean();
+      init_player_nav();
+      init_use_player_keys();
+      init_use_zap();
+      init_zap_card();
+      init_side_panel();
+      init_player_sport();
+      init_player_replay_badge();
+      init_tv_settings_store();
+      init_remote_keys();
+      init_reminders();
+      init_guide_sheet();
+      init_av_panel_tv();
+      init_av_prefs();
+      init_timeline();
+      init_title_block();
+      init_next_block();
+      init_control_row();
+      init_jsx_runtime_shim();
+      legacyPs = (n) => Math.round(n * 1.4);
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
   function TvPlayerChrome(props) {
     if (props.tv.phone) {
       const { phoneLandscape, ...rest } = props;
       return /* @__PURE__ */ jsx(TvPlayerChromePhone, { ...rest, landscape: phoneLandscape ?? false });
     }
-    return /* @__PURE__ */ jsx(TvPlayerChromeDesktop, { ...props });
+    return /* @__PURE__ */ jsx(TvOrDesktopChrome, { ...props });
+  }
+  function TvOrDesktopChrome(props) {
+    const isTv = useTvMode();
+    return isTv ? /* @__PURE__ */ jsx(TvPlayerChromeTv, { ...props }) : /* @__PURE__ */ jsx(TvPlayerChromeDesktop, { ...props });
   }
   function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose }) {
     const { tt } = useTvText();
@@ -70458,32 +72690,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       ] })
     );
   }
-  function ScreenOffLayer({ hint, ps, onWake }) {
-    const [showHint, setShowHint] = useState(true);
-    useEffect(() => {
-      const timer5 = window.setTimeout(() => setShowHint(false), 4e3);
-      return () => window.clearTimeout(timer5);
-    }, []);
-    return /* @__PURE__ */ jsx(
-      "div",
-      {
-        "data-testid": "tv-screen-off",
-        onClick: onWake,
-        style: { position: "fixed", inset: 0, zIndex: 2147483e3, background: "#000", pointerEvents: "auto", cursor: "none", display: "flex", alignItems: "flex-end", justifyContent: "center" },
-        children: /* @__PURE__ */ jsx("div", { style: { marginBottom: ps(48), color: "rgba(255,255,255,0.55)", fontSize: ps(16), opacity: showHint ? 1 : 0, transition: "opacity 1200ms" }, children: hint })
-      }
-    );
-  }
-  function PlayerStatsPanel({ lines: lines2, ps }) {
-    return /* @__PURE__ */ jsx(
-      "div",
-      {
-        "data-testid": "tv-player-stats",
-        style: { position: "absolute", top: ps(84), right: ps(20), zIndex: 31, pointerEvents: "none", padding: `${ps(10)}px ${ps(14)}px`, borderRadius: ps(12), background: "rgba(0,0,0,0.72)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.12)", color: "#f3f4f8", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: ps(12), lineHeight: 1.5, whiteSpace: "pre" },
-        children: lines2.map((line2, i) => /* @__PURE__ */ jsx("div", { children: line2 }, i))
-      }
-    );
-  }
   var init_tv_player_chrome = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
       "use strict";
@@ -70503,6 +72709,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_recording_error_note();
       init_player_av_panel();
       init_timeshift();
+      init_chrome_tv();
+      init_player_overlays();
       init_use_remote_keys();
       init_jsx_runtime_shim();
     }
@@ -70905,92 +73113,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/epg/name-match.ts
-  function foldDiacritics(text4) {
-    return text4.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/đ/g, "d").replace(/ł/g, "l");
-  }
-  function normalizeChannelName(name) {
-    return foldDiacritics(name.toLowerCase()).replace(COUNTRY_TAG_RE, " ").replace(COUNTRY_BARE_RE, " ").replace(QUALITY_RE2, " ").replace(REGION_HINTS_RE, " ").replace(NON_ALNUM_RE, "").trim();
-  }
-  function normalizeTvgId(id) {
-    const source = id.toLowerCase().replace(BRACKET_PREFIX_RE, "").replace(TVG_ID_SEPARATOR_RE, " ").replace(TVG_ID_QUALITY_SUFFIX_RE, "$1");
-    return normalizeChannelName(source);
-  }
-  var COUNTRY_TAG_RE, BRACKET_PREFIX_RE, COUNTRY_BARE_RE, QUALITY_RE2, REGION_HINTS_RE, NON_ALNUM_RE, TVG_ID_SEPARATOR_RE, TVG_ID_QUALITY_SUFFIX_RE;
-  var init_name_match2 = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/epg/name-match.ts"() {
-      "use strict";
-      COUNTRY_TAG_RE = /\[[a-z]{2,4}\]/g;
-      BRACKET_PREFIX_RE = /^\[[^\]]+\][._\s-]*/g;
-      COUNTRY_BARE_RE = /\b(se|uk|us|dk|no|fi|de|fr|es|it|pl|nl|hr|gr|tr|ie|ca|au|nz)\b/g;
-      QUALITY_RE2 = /\b(hd|sd|fhd|uhd|4k|raw|original|backup|alt|alternative|opt|opt\d)\b/g;
-      REGION_HINTS_RE = /\b(skane|skåne|stockholm|göteborg|goteborg|malmö|malmo|öst|ost|väst|vast|nord|syd|riks|rikstv|sverige|sweden)\b/g;
-      NON_ALNUM_RE = /[^a-z0-9]/g;
-      TVG_ID_SEPARATOR_RE = /[._/@()[\]-]+/g;
-      TVG_ID_QUALITY_SUFFIX_RE = /\b([a-z0-9]+?)(?:fhd|uhd|hd|sd|4k)\b/g;
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/stream-fallback.ts
-  function stallStep(s, e) {
-    if (e.type === "start") return { state: { startedAt: e.at, stallSince: null, stalls: [], fired: false }, trigger: false };
-    const inGrace = (at) => at - s.startedAt < GRACE_MS;
-    if (e.type === "cache") {
-      if (e.paused) {
-        if (s.stallSince != null) return { state: s, trigger: false };
-        return { state: { ...s, stallSince: e.at }, trigger: false };
-      }
-      if (s.stallSince == null) return { state: s, trigger: false };
-      const since = s.stallSince;
-      if (inGrace(since)) return { state: { ...s, stallSince: null }, trigger: false };
-      const stalls = [...s.stalls.filter((t) => e.at - t < STALL_WINDOW_MS), since];
-      const trigger = !s.fired && stalls.length >= STALLS_TO_TRIGGER;
-      return { state: { ...s, stallSince: null, stalls, fired: s.fired || trigger }, trigger };
-    }
-    if (s.fired || s.stallSince == null) return { state: s, trigger: false };
-    if (e.at - Math.max(s.stallSince, s.startedAt + GRACE_MS) < LONG_STALL_MS) return { state: s, trigger: false };
-    return { state: { ...s, fired: true }, trigger: true };
-  }
-  function fallbackCandidates(current8, ctx) {
-    const seen2 = /* @__PURE__ */ new Set([channelKey(current8), ...ctx.tried]);
-    const out = [];
-    const add = (c) => {
-      const k = channelKey(c);
-      if (seen2.has(k)) return;
-      seen2.add(k);
-      out.push(c);
-    };
-    ctx.sportSources.forEach(add);
-    const stem = normalizeChannelName(sourceName(current8));
-    if (stem.length >= 4) {
-      const cur = rankOf(current8);
-      const byQuality = (list) => list.filter((c) => normalizeChannelName(sourceName(c)) === stem).map((c, i) => ({ c, i, r: rankOf(c) })).sort((a, b) => {
-        const band = (r) => r === cur ? 0 : r < cur ? 1 : 2;
-        return band(a.r) - band(b.r) || (band(a.r) === 1 ? b.r - a.r : a.r - b.r) || a.i - b.i;
-      });
-      byQuality(ctx.channels).forEach((v) => add(v.c));
-      byQuality(ctx.elsewhere ?? []).forEach((v) => add(v.c));
-    }
-    return out;
-  }
-  var GRACE_MS, LONG_STALL_MS, STALL_WINDOW_MS, STALLS_TO_TRIGGER, initialStall, RANK, rankOf;
-  var init_stream_fallback = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/stream-fallback.ts"() {
-      "use strict";
-      init_name_match2();
-      init_channel_overrides();
-      init_live_tv_data();
-      init_live_tv_model();
-      GRACE_MS = 1e4;
-      LONG_STALL_MS = 6e3;
-      STALL_WINDOW_MS = 6e4;
-      STALLS_TO_TRIGGER = 3;
-      initialStall = { startedAt: 0, stallSince: null, stalls: [], fired: false };
-      RANK = { "4K": 4, FHD: 3, HD: 2, SD: 1 };
-      rankOf = (c) => RANK[qualityFromName(sourceName(c)) ?? ""] ?? 2;
-    }
-  });
-
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/use-stream-fallback.ts
   async function sameChannelElsewhere(channel) {
     try {
@@ -71071,8 +73193,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const switchNow = useCallback(() => {
       if (target2) switchTo(target2);
     }, [target2, switchTo]);
-    const stay = useCallback(() => setTarget(null), []);
-    return { target: settings.streamFallback ? target2 : null, autoSwitchS: settings.streamFallbackAfterS, switchNow, stay, hits: state4.hit, findNext, switchTo };
+    const stay2 = useCallback(() => setTarget(null), []);
+    return { target: settings.streamFallback ? target2 : null, autoSwitchS: settings.streamFallbackAfterS, switchNow, stay: stay2, hits: state4.hit, findNext, switchTo };
   }
   var TICK_MS2;
   var init_use_stream_fallback = __esm({
@@ -76079,6 +78201,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_goal_alerts();
   init_display_title();
   init_jsx_runtime_shim();
+  var TOAST_GLASS = {
+    backgroundColor: "rgba(28,30,33,0.55)",
+    border: "1px solid rgba(255,255,255,0.14)",
+    boxShadow: "0 18px 40px rgba(0,0,0,0.45)",
+    backdropFilter: "blur(26px) saturate(150%)",
+    WebkitBackdropFilter: "blur(26px) saturate(150%)"
+  };
   var toasts = [];
   var listeners16 = /* @__PURE__ */ new Set();
   var emit8 = () => {
@@ -76110,7 +78239,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   var BACK_KEYS3 = /* @__PURE__ */ new Set(["Escape", "Backspace", "GoBack", "BrowserBack"]);
   var ACC = "rgb(var(--accent-500, 244 132 95))";
-  var TINT = `color-mix(in srgb, ${ACC} 18%, transparent)`;
+  var TINT = "rgb(var(--accent-500, 244 132 95) / 18%)";
   var GOAL_CORAL = "#f4845f";
   var TOAST_CSS = `
 @keyframes lt-toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -76251,7 +78380,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                   "data-toast": t.id,
                   "data-toast-look": "goal",
                   role: "status",
-                  style: { position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: s.pad - 4, padding: s.pad, borderRadius: 18, background: "rgba(18,18,22,0.88)", border: "1px solid rgba(255,255,255,0.16)", boxShadow: "0 18px 40px rgba(0,0,0,0.45)", color: "#f3f4f8", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" },
+                  style: { position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: s.pad - 4, padding: s.pad, borderRadius: 18, ...TOAST_GLASS, color: "#f3f4f8" },
                   children: [
                     /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 14, minWidth: 0 }, children: [
                       t.badge ? /* @__PURE__ */ jsx("div", { "data-testid": "toast-badge", style: { width: s.badge, height: s.badge, borderRadius: 999, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(252,252,255,0.14)", fontSize: Math.round(s.badge * 0.3), fontWeight: 700, letterSpacing: 0.5 }, children: t.badge }) : null,
@@ -76276,7 +78405,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               {
                 "data-toast": t.id,
                 role: "status",
-                style: { display: "flex", alignItems: "center", gap: 12, padding: `${s.pad}px ${s.pad + 2}px`, borderRadius: 16, background: "#141519", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "0 18px 40px rgba(0,0,0,0.45)", color: "#f3f4f8" },
+                style: { display: "flex", alignItems: "center", gap: 12, padding: `${s.pad}px ${s.pad + 2}px`, borderRadius: 16, ...TOAST_GLASS, color: "#f3f4f8" },
                 children: [
                   /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
                     t.kicker ? /* @__PURE__ */ jsx("div", { style: { fontSize: s.kicker, letterSpacing: 0.8, textTransform: "uppercase", color: "rgba(243,244,248,0.7)" }, children: t.kicker }) : null,
@@ -80401,13 +82530,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return;
       }
       const budget = currentRouter()?.budget(provider) ?? null;
-      const call2 = budget?.provider.teamArt(hero.kind, teamId) ?? null;
-      if (!budget || !call2) {
+      const call3 = budget?.provider.teamArt(hero.kind, teamId) ?? null;
+      if (!budget || !call3) {
         setArt(null);
         return;
       }
       let alive = true;
-      void budget.run("search", hero.kind, call2).then((res) => {
+      void budget.run("search", hero.kind, call3).then((res) => {
         if (res.ok) artCache.set(key, res.data);
         if (alive) setArt(res.data ?? null);
       });
@@ -87190,7 +89319,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const back = Math.max(2, Math.floor(historyDays));
     return Array.from({ length: back + 3 }, (_, i) => i - back);
   }
-  var DAY_MS3 = 864e5;
+  var DAY_MS4 = 864e5;
   function channelFromParams(params, byUrl) {
     const url = params.url?.trim();
     if (!url) return null;
@@ -87214,18 +89343,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [selectedStart, setSelectedStart] = useState(params.programme ? Number(params.programme) : null);
     const dayStart = startOfLocalDay(model.nowMs, dayOffset);
     const archiveDays = channel ? catchUpDays(channel) : 0;
-    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS3;
-    const windowTo = dayStart + DAY_MS3;
+    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS4;
+    const windowTo = dayStart + DAY_MS4;
     const scheduleChannels = useMemo(() => channel ? [channel] : [], [channel]);
     const { schedules, loading: scheduleLoading } = useSchedules(scheduleChannels, windowFrom, windowTo);
     const schedule3 = channel ? schedules[channelKey(channel)] ?? [] : [];
     const programmes = useMemo(
-      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS3),
+      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS4),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart]
     );
     const yesterday = useMemo(
-      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS3, dayStart).slice(-2) : [],
+      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS4, dayStart).slice(-2) : [],
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart, dayOffset]
     );
@@ -87277,7 +89406,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const primaryLabel = kind === "past" ? canReplaySelected ? tt("playReplay") : tt("watchNow") : kind === "future" ? reminded ? tt("removeReminder") : tt("remindMe") : tt("watchNow");
     const dayLabel = (offset) => {
-      const d = new Date(model.nowMs + offset * DAY_MS3);
+      const d = new Date(model.nowMs + offset * DAY_MS4);
       return { top: offset === 0 ? tt("today") : offset === -1 ? tt("yesterday") : offset === 1 ? tt("tomorrow") : cachedDateTimeFormat(locale, { weekday: "short" }).format(d), bottom: cachedDateTimeFormat(locale, { day: "numeric", month: "short" }).format(d) };
     };
     return {
@@ -88190,7 +90319,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   init_live_tv_ui();
   init_tv_ui2();
   init_jsx_runtime_shim();
-  function LogoPlate({ channel, width, height, number, radius, bare = false, style }) {
+  function LogoPlate2({ channel, width, height, number, radius, bare = false, style }) {
     const [failed, setFailed] = useState(false);
     const [fit, setFit] = useState(null);
     const boxRef = useRef(null);
@@ -88235,7 +90364,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [broken, setBroken] = useState(null);
     const showImage = url !== null && broken !== url;
     return /* @__PURE__ */ jsxs("div", { style: { position: "relative", height: dp(height), borderRadius: dp(radius), overflow: "hidden", flexShrink: 0, ...style }, children: [
-      showImage ? /* @__PURE__ */ jsx("img", { "data-testid": "programme-art-img", src: url, alt: "", onError: () => setBroken(url), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } }) : /* @__PURE__ */ jsx(NoArt, { children: /* @__PURE__ */ jsx(LogoPlate, { channel, width: plate[0], height: plate[1] }) }),
+      showImage ? /* @__PURE__ */ jsx("img", { "data-testid": "programme-art-img", src: url, alt: "", onError: () => setBroken(url), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } }) : /* @__PURE__ */ jsx(NoArt, { children: /* @__PURE__ */ jsx(LogoPlate2, { channel, width: plate[0], height: plate[1] }) }),
       children
     ] });
   }
@@ -88368,7 +90497,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   function ChannelGridCardView({ channel, info, number, pinned, locked, nowMs, faceHeight, captionPadRight, style, ...rest }) {
     return /* @__PURE__ */ jsxs("div", { ...rest, style: { ...HUB_CARD, borderRadius: dp(14), display: "flex", flexDirection: "column", ...style }, children: [
       /* @__PURE__ */ jsxs("div", { style: { position: "relative", width: "100%", ...faceHeight ? { height: dp(faceHeight), flexShrink: 0 } : { aspectRatio: "16 / 9" }, background: V2.noArt }, children: [
-        /* @__PURE__ */ jsx(LogoPlate, { channel, width: 0, height: 84, radius: 8, style: { position: "absolute", left: dp(30), right: dp(30), top: dp(30), bottom: dp(18), width: "auto", height: "auto", boxShadow: "none" } }),
+        /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 0, height: 84, radius: 8, style: { position: "absolute", left: dp(30), right: dp(30), top: dp(30), bottom: dp(18), width: "auto", height: "auto", boxShadow: "none" } }),
         /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: dp(6), left: dp(8), fontSize: dp(13), fontWeight: 600, color: "rgba(243,244,248,0.8)", fontVariantNumeric: "tabular-nums" }, children: number ?? "" }),
         pinned ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: dp(8), right: dp(9), color: TV2.acc }, children: /* @__PURE__ */ jsx(Icons.Heart, { size: dp(16), filled: true }) }) : null,
         locked ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", bottom: dp(8), right: dp(9), color: "rgba(243,244,248,0.55)" }, children: /* @__PURE__ */ jsx(Icons.Lock, { size: dp(16) }) }) : null,
@@ -88448,7 +90577,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx("div", { "data-row": "", style: { display: "flex", gap: dp(14), overflowX: "auto", scrollbarWidth: "none", padding: dp(4) }, children: favourites.map((channel) => {
           const info = model.nowFor(channel);
           return /* @__PURE__ */ jsxs("div", { "data-testid": "hub-favourite", ...station(() => nav.go("guide", { channel: channelKey(channel) }), liveHold(channel), { "data-v2f": "inset" }), style: { ...CARD, flex: `0 0 ${dp(330)}px`, height: dp(96), minHeight: dp(96), borderRadius: dp(14), boxSizing: "border-box", display: "flex", alignItems: "center", gap: dp(14), padding: `0 ${dp(16)}px` }, children: [
-            /* @__PURE__ */ jsx(LogoPlate, { channel, width: 100, height: 58, radius: 8, number: model.channelNumber(channel) }),
+            /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 100, height: 58, radius: 8, number: model.channelNumber(channel) }),
             /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: dp(5) }, children: [
               /* @__PURE__ */ jsx("div", { style: { fontSize: dp(19), fontWeight: 600, ...ellipsis6 }, children: channel.name }),
               /* @__PURE__ */ jsx("div", { style: { fontSize: dp(16), color: "rgba(243,244,248,0.65)", ...ellipsis6 }, children: displayTitle(info.now?.title) ?? noProgrammeLabel }),
@@ -88590,7 +90719,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_settings_store();
   init_jsx_runtime_shim();
   var ACCENT = "rgb(var(--accent-500))";
-  var accentMix = (pct3) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct3}%, transparent)`;
+  var accentMix = (pct3) => `rgb(var(--accent-500) / ${pct3}%)`;
   var PINNED_ROW_ATTR = "data-guide-pinned-row";
   var CHANNEL_CELL_ATTR = "data-guide-channel-cell";
   function inPinnedRow(el) {
@@ -88706,7 +90835,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var GUIDE_CHANNEL_W = 380;
   var GUIDE_CELL_RADIUS = 12;
   var ACCENT2 = "rgb(var(--accent-500))";
-  var accentMix2 = (pct3) => `color-mix(in srgb, rgb(var(--accent-500)) ${pct3}%, transparent)`;
+  var accentMix2 = (pct3) => `rgb(var(--accent-500) / ${pct3}%)`;
   var ellipsis7 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
   function GuideChannelCellV2({ channel, model, selected }) {
     const key = channelKey(channel);
@@ -88718,7 +90847,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const isPinned = pinState !== "none";
     const pinProps = onPinToggle ? pinCellProps(onPinToggle, isPinned, tt(isPinned ? "guideUnpinChannel" : "guidePinChannel", { name: channel.name })) : void 0;
     return /* @__PURE__ */ jsxs("div", { "data-testid": "guide-channel-v2", "data-pin": pinState === "none" ? void 0 : pinState, ...pinProps, style: { width: dp(GUIDE_CHANNEL_W), flexShrink: 0, borderRadius: dp(GUIDE_CELL_RADIUS), display: "flex", alignItems: "center", gap: dp(14), padding: `0 ${dp(14)}px`, boxSizing: "border-box", background: selected ? V2.surface4 : V2.surface2, cursor: onPinToggle ? "pointer" : void 0 }, children: [
-      /* @__PURE__ */ jsx(LogoPlate, { channel, width: 76, height: 48, number, radius: 8 }),
+      /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 76, height: 48, number, radius: 8 }),
       /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1 }, children: [
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(20), fontWeight: 600, ...ellipsis7 }, children: channel.name }),
         meta ? /* @__PURE__ */ jsx("div", { style: { fontSize: dp(15), color: "rgba(243,244,248,0.55)", ...ellipsis7 }, children: meta }) : null
@@ -89372,14 +91501,14 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   function xpInitial(rows) {
     return { zone: "hero", heroBtn: 0, chipIdx: 0, genreIdx: 0, row: 0, cols: Array.from({ length: rows }, () => 0) };
   }
-  var clamp3 = (n, max) => Math.max(0, Math.min(max, n));
+  var clamp4 = (n, max) => Math.max(0, Math.min(max, n));
   function xpNormalise(s, d) {
-    const cols = d.rowLens.map((len, i) => clamp3(s.cols[i] ?? 0, Math.max(0, len - 1)));
-    const row2 = clamp3(s.row, Math.max(0, d.rowLens.length - 1));
+    const cols = d.rowLens.map((len, i) => clamp4(s.cols[i] ?? 0, Math.max(0, len - 1)));
+    const row2 = clamp4(s.row, Math.max(0, d.rowLens.length - 1));
     const genres = d.genres ?? 0;
     const above = genres > 0 ? "genres" : d.chips > 0 ? "chips" : "hero";
     const zone = s.zone === "rows" && d.rowLens.length === 0 ? above : s.zone === "genres" && genres === 0 ? d.chips > 0 ? "chips" : "hero" : s.zone;
-    return { zone, heroBtn: clamp3(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp3(s.chipIdx, Math.max(0, d.chips - 1)), genreIdx: clamp3(s.genreIdx ?? 0, Math.max(0, genres - 1)), row: row2, cols };
+    return { zone, heroBtn: clamp4(s.heroBtn, Math.max(0, d.heroBtns - 1)), chipIdx: clamp4(s.chipIdx, Math.max(0, d.chips - 1)), genreIdx: clamp4(s.genreIdx ?? 0, Math.max(0, genres - 1)), row: row2, cols };
   }
   function same2(a, b) {
     return a.zone === b.zone && a.heroBtn === b.heroBtn && a.chipIdx === b.chipIdx && a.genreIdx === b.genreIdx && a.row === b.row && a.cols.length === b.cols.length && a.cols.every((c, i) => c === b.cols[i]);
@@ -89396,26 +91525,26 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       return s.zone === "hero" ? s : { ...s, zone: "hero", heroBtn: 0, row: 0 };
     }
     if (s.zone === "hero") {
-      if (key === "left" || key === "right") return { ...s, heroBtn: clamp3(s.heroBtn + (key === "right" ? 1 : -1), Math.max(0, d.heroBtns - 1)) };
+      if (key === "left" || key === "right") return { ...s, heroBtn: clamp4(s.heroBtn + (key === "right" ? 1 : -1), Math.max(0, d.heroBtns - 1)) };
       if (key === "down") return d.chips > 0 ? { ...s, zone: "chips" } : hasRows ? { ...s, zone: "rows", row: 0 } : s;
       return s;
     }
     const genres = d.genres ?? 0;
     if (s.zone === "chips") {
-      if (key === "left" || key === "right") return { ...s, chipIdx: clamp3(s.chipIdx + (key === "right" ? 1 : -1), Math.max(0, d.chips - 1)) };
+      if (key === "left" || key === "right") return { ...s, chipIdx: clamp4(s.chipIdx + (key === "right" ? 1 : -1), Math.max(0, d.chips - 1)) };
       if (key === "up") return { ...s, zone: "hero" };
       if (genres > 0) return { ...s, zone: "genres" };
       return hasRows ? { ...s, zone: "rows", row: 0 } : s;
     }
     if (s.zone === "genres") {
-      if (key === "left" || key === "right") return { ...s, genreIdx: clamp3(s.genreIdx + (key === "right" ? 1 : -1), Math.max(0, genres - 1)) };
+      if (key === "left" || key === "right") return { ...s, genreIdx: clamp4(s.genreIdx + (key === "right" ? 1 : -1), Math.max(0, genres - 1)) };
       if (key === "up") return { ...s, zone: d.chips > 0 ? "chips" : "hero" };
       return hasRows ? { ...s, zone: "rows", row: 0 } : s;
     }
     if (key === "up") return s.row === 0 ? { ...s, zone: genres > 0 ? "genres" : d.chips > 0 ? "chips" : "hero" } : toRow(s, s.row - 1, d);
-    if (key === "down") return toRow(s, clamp3(s.row + 1, d.rowLens.length - 1), d);
+    if (key === "down") return toRow(s, clamp4(s.row + 1, d.rowLens.length - 1), d);
     const cols = s.cols.slice();
-    cols[s.row] = clamp3((cols[s.row] ?? 0) + (key === "right" ? 1 : -1), Math.max(0, (d.rowLens[s.row] ?? 1) - 1));
+    cols[s.row] = clamp4((cols[s.row] ?? 0) + (key === "right" ? 1 : -1), Math.max(0, (d.rowLens[s.row] ?? 1) - 1));
     return { ...s, cols };
   }
   function toRow(s, row2, d) {
@@ -89423,7 +91552,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const inGrid = (r) => d.gridFrom !== void 0 && r >= d.gridFrom;
     if (!inGrid(row2) || !inGrid(s.row)) return { ...s, row: row2 };
     const cols = s.cols.slice();
-    cols[row2] = clamp3(cols[s.row] ?? 0, Math.max(0, (d.rowLens[row2] ?? 1) - 1));
+    cols[row2] = clamp4(cols[s.row] ?? 0, Math.max(0, (d.rowLens[row2] ?? 1) - 1));
     return { ...s, row: row2, cols };
   }
 
@@ -89837,7 +91966,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                 height: dp(338),
                 radius: dp(20),
                 style: { width: "100%", height: "100%" },
-                fallback: /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: `linear-gradient(150deg, ${mixHex(tone, "#ffffff", 90)}, ${mixHex(tone, bg, 40)})`, display: "flex", alignItems: "center", justifyContent: "center", transition: "background .5s" }, children: /* @__PURE__ */ jsx(LogoPlate, { channel: heroChannel, width: 380, height: 190, radius: 16, style: { boxShadow: "0 12px 32px rgba(0,0,0,.35)" } }) }),
+                fallback: /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: `linear-gradient(150deg, ${mixHex(tone, "#ffffff", 90)}, ${mixHex(tone, bg, 40)})`, display: "flex", alignItems: "center", justifyContent: "center", transition: "background .5s" }, children: /* @__PURE__ */ jsx(LogoPlate2, { channel: heroChannel, width: 380, height: 190, radius: 16, style: { boxShadow: "0 12px 32px rgba(0,0,0,.35)" } }) }),
                 children: heroProgress !== null ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: 0 }, children: /* @__PURE__ */ jsx(V2Progress, { value: heroProgress, height: 5, track: "rgba(0,0,0,0.4)" }) }) : null
               }
             ) })
@@ -90133,7 +92262,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const newTag = rowId === "added" && isNewlyAdded(item.addedAt, nowMs) ? /* @__PURE__ */ jsx("span", { "data-testid": "xp-new-tag", style: { position: "absolute", right: dp(tv ? 14 : YOURS_FRAME + 5), top: dp(tv ? 14 : YOURS_FRAME + 5) }, children: /* @__PURE__ */ jsx(AccentTag, { children: tt("tagNew") }) }) : null;
     if ((rowId === "yours" || rowId === "added") && tv) {
       return /* @__PURE__ */ jsxs(NoArt, { style: { display: "block" }, children: [
-        /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)" }, children: /* @__PURE__ */ jsx(LogoPlate, { channel, width: 180, height: 90, radius: 10 }) }),
+        /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)" }, children: /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 180, height: 90, radius: 10 }) }),
         /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.75))" } }),
         number != null ? /* @__PURE__ */ jsx("span", { "data-testid": "xp-yours-number", style: { position: "absolute", left: dp(14), top: dp(14), padding: `${dp(2)}px ${dp(9)}px`, borderRadius: dp(8), background: "rgba(17,19,26,.78)", color: V2.text, fontSize: dp(19), fontWeight: 700, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }, children: number }) : null,
         newTag,
@@ -90146,7 +92275,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
     if (rowId === "yours" || rowId === "added") {
       return /* @__PURE__ */ jsxs("div", { "data-testid": "xp-yours-face", "data-surface": "dark", style: { position: "absolute", inset: 0, background: V2.noArt }, children: [
-        /* @__PURE__ */ jsx(LogoPlate, { bare: true, channel, width: YOURS_PLATE[0], height: YOURS_PLATE[1], radius: 10, style: { position: "absolute", left: dp(YOURS_FRAME), top: dp(YOURS_FRAME) } }),
+        /* @__PURE__ */ jsx(LogoPlate2, { bare: true, channel, width: YOURS_PLATE[0], height: YOURS_PLATE[1], radius: 10, style: { position: "absolute", left: dp(YOURS_FRAME), top: dp(YOURS_FRAME) } }),
         number != null ? /* @__PURE__ */ jsx("span", { "data-testid": "xp-yours-number", style: { position: "absolute", left: dp(YOURS_FRAME + 5), top: dp(YOURS_FRAME + 5), padding: `0 ${dp(6)}px`, borderRadius: dp(5), background: "rgba(17,19,26,.78)", color: V2.text, fontSize: dp(14), fontWeight: 700, lineHeight: 1.45, fontVariantNumeric: "tabular-nums" }, children: number }) : null,
         newTag,
         progress2 !== null ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: 0 }, children: /* @__PURE__ */ jsx(V2Progress, { value: progress2, height: 5, track: "rgba(0,0,0,.45)" }) }) : null
@@ -90157,7 +92286,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const mins = p ? Math.max(0, Math.round((p.start - nowMs) / 6e4)) : 0;
       return /* @__PURE__ */ jsxs("div", { style: { position: "absolute", inset: 0, background: `var(--lt-card, linear-gradient(160deg, ${mixHex("#2b3142", "#262b38", 70)}, #20242f))`, padding: `${dp(18)}px ${dp(20)}px`, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: dp(4) }, children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: dp(10) }, children: [
-          /* @__PURE__ */ jsx(LogoPlate, { channel, width: 60, height: 34, radius: 6 }),
+          /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 60, height: 34, radius: 6 }),
           /* @__PURE__ */ jsx("span", { style: { fontSize: dp(15), color: "rgba(243,244,248,0.7)", minWidth: 0, ...ellipsis8 }, children: channel.name }),
           /* @__PURE__ */ jsx("span", { "data-testid": "xp-bell", "data-on": reminded ? "1" : "0", style: { marginLeft: "auto", flexShrink: 0, width: dp(36), height: dp(36), borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: reminded ? TV2.acc : "rgba(252,252,255,0.14)", color: reminded ? V2.onAcc : V2.text }, children: /* @__PURE__ */ jsx(Icons.Bell, { size: dp(17), filled: true }) })
         ] }),
@@ -90169,7 +92298,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(20), fontWeight: 700, paddingRight: holdPad ? dp(holdPad - 20) : void 0, ...ellipsis8 }, children: displayTitle(p?.title) ?? "" })
       ] });
     }
-    const plate = art ? null : /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)" }, children: /* @__PURE__ */ jsx(LogoPlate, { channel, width: 180, height: 90, radius: 10 }) });
+    const plate = art ? null : /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)" }, children: /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 180, height: 90, radius: 10 }) });
     const image = art ? /* @__PURE__ */ jsx("img", { src: art, alt: "", onError: () => setBroken(art), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } }) : null;
     if (rowId === "onNow" || rowId === "sport" || rowId === "justStarted") {
       const sport = item.sport;
@@ -90178,7 +92307,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         plate,
         /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.82))" } }),
         /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: dp(14), top: dp(14) }, children: /* @__PURE__ */ jsx(LivePill, { solid: true, label: tt("live"), size: tv ? TV_CARD_PILL : void 0 }) }),
-        art ? /* @__PURE__ */ jsx(LogoPlate, { channel, width: 60, height: 34, radius: 6, style: { position: "absolute", right: dp(14), top: dp(14) } }) : null,
+        art ? /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 60, height: 34, radius: 6, style: { position: "absolute", right: dp(14), top: dp(14) } }) : null,
         /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: dp(18), right: textRight(18), bottom: dp(20), display: "flex", flexDirection: "column", gap: dp(4) }, children: [
           /* @__PURE__ */ jsx("div", { style: { fontSize: dp(24), fontWeight: 800, lineHeight: 1.1, ...ellipsis8 }, children: sport?.title ?? displayTitle(p?.title) ?? channel.name }),
           /* @__PURE__ */ jsx("div", { style: { fontSize: dp(15), color: V2.text2, ...ellipsis8 }, children: sport ? `${sport.league} \xB7 ${channel.name}` : channel.name })
@@ -90191,7 +92320,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       image,
       plate,
       /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.75))" } }),
-      art ? /* @__PURE__ */ jsx(LogoPlate, { channel, width: 76, height: 42, radius: 7, style: { position: "absolute", left: dp(14), top: dp(14) } }) : null,
+      art ? /* @__PURE__ */ jsx(LogoPlate2, { channel, width: 76, height: 42, radius: 7, style: { position: "absolute", left: dp(14), top: dp(14) } }) : null,
       /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: dp(14), top: dp(14) }, children: /* @__PURE__ */ jsx(AccentTag, { children: item.kind === "replay" ? tt("replay") : tt("tagContinue") }) }),
       /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: dp(16), right: textRight(16), bottom: dp(18) }, children: [
         /* @__PURE__ */ jsx("div", { style: { fontSize: dp(21), fontWeight: 700, ...ellipsis8 }, children: displayTitle(p?.title) ?? channel.name }),
@@ -90937,7 +93066,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ];
     return /* @__PURE__ */ jsx(MobileSegment, { options, value: mode, onChange, testId: "guide-mode" });
   }
-  var ROW_STEP = 40;
+  var ROW_STEP2 = 40;
   function TvGuideNowPhone({ model, nav, params, mode, onModeChange }) {
     const { tt, locale } = useTvText();
     const [group, setGroup] = useGuideCategory(model, params.group);
@@ -90947,9 +93076,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const dropdown = useTvSettings().phoneGroupFilter === "dropdown";
     const pickGroup = (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k);
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP);
+    const [visible, setVisible] = useState(ROW_STEP2);
     useEffect(() => {
-      setVisible(ROW_STEP);
+      setVisible(ROW_STEP2);
     }, [group]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -90983,7 +93112,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -90992,7 +93121,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_jsx_runtime_shim();
   var GROUPS_PREVIEW = 6;
-  var ROW_STEP2 = 40;
+  var ROW_STEP3 = 40;
   var CARD_RADIUS = 14;
   var GROUP_ROW_H = 52;
   function TvGuideListsPhone({ model, nav, mode, onModeChange }) {
@@ -91011,9 +93140,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (!claimBack) return;
       return navRef.current.pushLayer(() => setPath(null));
     }, [claimBack]);
-    const [visible, setVisible] = useState(ROW_STEP2);
+    const [visible, setVisible] = useState(ROW_STEP3);
     useEffect(() => {
-      setVisible(ROW_STEP2);
+      setVisible(ROW_STEP3);
     }, [path]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -91047,7 +93176,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               key
             );
           }),
-          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
         ] })
       ] });
     }
@@ -91126,7 +93255,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_GROUPS = 12;
-  var ROW_STEP3 = 40;
+  var ROW_STEP4 = 40;
   function TvGuidePlaylists(props) {
     if (props.phone) return /* @__PURE__ */ jsx(TvGuideListsPhone, { ...props });
     return /* @__PURE__ */ jsx(TvGuidePlaylistsDesktop, { ...props });
@@ -91142,9 +93271,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const groupsList = groupsFor ? tree.find((l) => l.id === groupsFor) ?? null : null;
     const groupsPanel = useMemo(() => groupsList ? { names: groupsList.groups.map((g) => g.name), counts: new Map(groupsList.groups.map((g) => [g.name, g.count])) } : null, [groupsList]);
     const { rows, channelsLoading } = useListRows(model, sel2);
-    const [visible, setVisible] = useState(ROW_STEP3);
+    const [visible, setVisible] = useState(ROW_STEP4);
     useEffect(() => {
-      setVisible(ROW_STEP3);
+      setVisible(ROW_STEP4);
     }, [sel2]);
     const shownRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selected = useMemo(() => (selectedKey ? rows.find((c) => channelKey(c) === selectedKey) ?? null : null) ?? rows[0] ?? null, [selectedKey, rows]);
@@ -91242,7 +93371,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
         rows.length === 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "pl-empty", style: { padding: dp(24), color: TV2.dim, fontSize: dp(19) }, children: channelsLoading ? tt("loadingChannels") : tt("guideEmpty") }) : null
       ] }),
       /* @__PURE__ */ jsxs("div", { "data-testid": "pl-detail", style: { width: dp(560), flexShrink: 0, padding: `${dp(30)}px ${dp(48)}px 0 ${dp(28)}px`, display: "flex", flexDirection: "column", gap: dp(14) }, children: [
@@ -92844,7 +94973,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_display_title();
   init_jsx_runtime_shim();
-  var ROW_STEP4 = 40;
+  var ROW_STEP5 = 40;
   function TvGuide(props) {
     const { nav } = props;
     const newGuide = useNewGuideSurface(props.phone);
@@ -92926,7 +95055,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       setSelectedKey(null);
     } });
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP4);
+    const [visible, setVisible] = useState(ROW_STEP5);
     const [selectedKey, setSelectedKey] = useState(null);
     const selected = useMemo(() => selectedKey ? model.byKey.get(selectedKey) ?? null : null, [selectedKey, model.byKey]);
     const [pinned, setPinned] = useState(null);
@@ -92973,7 +95102,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const win = useMemo(() => scheduleWindow(model.nowMs), [model.nowMs]);
     const nowLeftPct = useMemo(() => nowLinePct(model.nowMs, win), [model.nowMs, win]);
     useEffect(() => {
-      setVisible(ROW_STEP4);
+      setVisible(ROW_STEP5);
     }, [group, mode]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selectedVisible = useMemo(() => selected ? visibleRows.some((c) => channelKey(c) === channelKey(selected)) : false, [selected, visibleRows]);
@@ -93144,7 +95273,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           }
         ),
         visibleRows.map((channel, index2) => renderRow(channel, index2, false)),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP5)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -93177,7 +95306,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     next.splice(to, 0, moved);
     return next;
   }
-  function clamp4(value, min, max) {
+  function clamp5(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
   function useDragReorder({ count, rowHeight, onCommit }) {
@@ -93192,7 +95321,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         const dy = e.clientY - startYRef.current;
         setOffsetY(dy);
         if (fromRef.current === null) return;
-        toRef.current = clamp4(Math.round(fromRef.current + dy / rowHeight), 0, count - 1);
+        toRef.current = clamp5(Math.round(fromRef.current + dy / rowHeight), 0, count - 1);
       };
       const finish = () => {
         const from = fromRef.current;
@@ -99193,10 +101322,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, () => memo5.delete(key));
     return promise;
   }
-  var callKey = (b, call2) => `${b.provider.id}|${call2.requests.map((r) => `${r.sport}${r.path}@${r.ttlS}`).join(",")}`;
-  var withTtl = (call2, ttlS) => ({ ...call2, requests: call2.requests.map((r) => ({ ...r, ttlS })) });
-  function run2(b, sport, call2, now2) {
-    return once(callKey(b, call2), now2, () => b.run("standings", sport, call2), (r) => r.data != null);
+  var callKey = (b, call3) => `${b.provider.id}|${call3.requests.map((r) => `${r.sport}${r.path}@${r.ttlS}`).join(",")}`;
+  var withTtl = (call3, ttlS) => ({ ...call3, requests: call3.requests.map((r) => ({ ...r, ttlS })) });
+  function run2(b, sport, call3, now2) {
+    return once(callKey(b, call3), now2, () => b.run("standings", sport, call3), (r) => r.data != null);
   }
   var EMPTY_TEAM = { state: "loading", provider: null, teamId: null, fixtures: [], league: null, standings: null, squad: null, crest: null, info: null, trophies: null };
   function standingsVia(controller2, now2) {
@@ -99246,9 +101375,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const calls = teamCallsFor(pid);
       if (calls.lookup) {
         for (const slug of slugCandidates(target2.name)) {
-          const call2 = calls.lookup(target2.sport, slug);
-          if (!call2) break;
-          const res = await run2(b, target2.sport, call2, opts.now);
+          const call3 = calls.lookup(target2.sport, slug);
+          if (!call3) break;
+          const res = await run2(b, target2.sport, call3, opts.now);
           if (res.data && sameTeam2(res.data.name, target2)) {
             id = res.data.id;
             break;
@@ -99256,9 +101385,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           if (!res.ok && res.data == null && res.reason !== "network") break;
         }
       } else {
-        const call2 = b.provider.searchTeams(target2.sport, target2.name);
-        if (call2.requests.length > 0) {
-          const res = await once(`search|${callKey(b, call2)}`, opts.now, () => b.run("search", target2.sport, call2), (r) => r.data != null);
+        const call3 = b.provider.searchTeams(target2.sport, target2.name);
+        if (call3.requests.length > 0) {
+          const res = await once(`search|${callKey(b, call3)}`, opts.now, () => b.run("search", target2.sport, call3), (r) => r.data != null);
           id = pickHit(res.data ?? [], target2);
         }
       }
@@ -99346,9 +101475,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       }
     }
     if (got?.id) {
-      const call2 = teamCallsFor(got.b.provider.id).trophies?.(sport, got.id);
-      if (call2) {
-        const res = await run2(got.b, sport, call2, opts.now);
+      const call3 = teamCallsFor(got.b.provider.id).trophies?.(sport, got.id);
+      if (call3) {
+        const res = await run2(got.b, sport, call3, opts.now);
         if (res.data && res.data.length > 0) update({ trophies: res.data });
       }
     }
@@ -102626,6 +104755,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       ) : null
     ] });
   }
+  function railShiftWidth(a) {
+    return a.overlay ? 0 : a.railWidth;
+  }
+  function quickMenuShiftRule(railWidth) {
+    return railWidth > 0 ? `[data-quick-menu][data-qm-left] { left: calc(100 * var(--tv-u) + ${Math.round(railWidth)}px) !important; }` : "";
+  }
   function LiveTvLibraryFrame({ platform, onNavigate, onExit, onInset, onInsetBottom, activePageId }) {
     const railActive = activePageId === "music" ? "music" : "home";
     const settings = useTvSettings();
@@ -102647,6 +104782,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const heroImage = useHomeHeroImage(glass);
     const heroTone = useImageTone(heroImage, glass);
     const narrow = useNarrowSurface(rootRef) && !isTv;
+    const [railWidth, setRailWidth] = useState(0);
+    useEffect(() => {
+      setRailWidth(rootRef.current?.querySelector("nav")?.offsetWidth ?? 0);
+    }, [narrow, settings.railLabels, settings.railLabelMode]);
     const select = (key) => {
       if (key === "back") {
         onExit();
@@ -102728,7 +104867,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             }
           ) }) : null,
           glass ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", "data-live-tv-frame-tint-layer": tintImage, style: { ...layer, backgroundImage: tintImage, transition: "opacity 600ms ease" } }) : null,
-          /* @__PURE__ */ jsx("style", { children: `.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px color-mix(in srgb, rgb(var(--accent-500)) 35%, transparent) !important; }` }),
+          /* @__PURE__ */ jsx("style", { children: `.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 35%) !important; } ${isTv ? quickMenuShiftRule(railShiftWidth({ railWidth, overlay: settings.railHidden && !narrow })) : ""}` }),
           /* @__PURE__ */ jsx(TvRail, { active: railActive, isTv, narrow, labels: settings.railLabels && !narrow, labelMode: settings.railLabelMode, showRecordings: settings.recordingEnabled, onSelect: select })
         ]
       }
