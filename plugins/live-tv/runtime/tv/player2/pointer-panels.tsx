@@ -90,6 +90,7 @@ export function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }: {
       return (
         <div key={i} {...hover} style={rowStyle(hoverRow === i, r.source.current)}>
           {body(r.source.current, <>
+            <LogoPlate channel={r.source.channel} width={46} height={34} radius={6} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
               <span style={{ fontSize: fs(15), fontWeight: 500, ...ONE_LINE }}>{r.source.label}</span>
               {r.source.origin ? <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{r.source.origin}</span> : null}

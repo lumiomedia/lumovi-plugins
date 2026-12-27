@@ -32,6 +32,8 @@ export interface PlayerSource {
   origin: string | null
   quality: string | null
   current: boolean
+  /** Kanalen källan sänder på, för logotypplattan. */
+  channel: Pick<M3uChannel, 'name' | 'logo' | 'logoFallback'>
   pick(): void
 }
 
@@ -46,11 +48,11 @@ export function playerSources(channel: M3uChannel, tv: Pick<LiveTvPlayerTvProps,
   const sport = tv.sport
   const match = sport ? currentMatchSources(sport, key, nowMs) : null
   if (sport && match) {
-    return match.sources.map((s) => ({ key: s.channelKey, label: s.name, origin: sport.playlistName(s.sourceId), quality: s.quality, current: s.channelKey === key, pick: () => sport.onSwitchSource(s) }))
+    return match.sources.map((s) => ({ key: s.channelKey, label: s.name, origin: sport.playlistName(s.sourceId), quality: s.quality, current: s.channelKey === key, channel: { name: s.name, logo: s.logo }, pick: () => sport.onSwitchSource(s) }))
   }
   const variants = fallbackCandidates(channel, { sportSources: [], channels: tv.neighbours, tried: new Set() })
   if (variants.length === 0) return []
-  return [channel, ...variants].map((c) => ({ key: channelKey(c), label: c.name, origin: null, quality: qualityFromName(c), current: channelKey(c) === key, pick: () => tv.onSwitchChannel(c) }))
+  return [channel, ...variants].map((c) => ({ key: channelKey(c), label: c.name, origin: null, quality: qualityFromName(c), current: channelKey(c) === key, channel: c, pick: () => tv.onSwitchChannel(c) }))
 }
 
 /** "FHD 1/4": kvaliteten och vilken källa av hur många som spelas. */
@@ -188,6 +190,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
     }
     if (r.kind === 'source') {
       return rowBox(index, r.source.current, <>
+        <LogoPlate channel={r.source.channel} width={96} height={62} radius={12} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{r.source.label}</span>
           {r.source.origin ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.source.origin}</span> : null}

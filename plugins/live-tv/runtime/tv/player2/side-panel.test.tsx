@@ -141,6 +141,8 @@ describe('SidePanel', () => {
     const rows = screen.getAllByTestId('p2-row')
     expect(rows).toHaveLength(2)
     expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
+    // Samma rad som i Channels: logotypplatta först, så man känner igen sig (Jerry 2026-12-27).
+    for (const row of rows) expect(row.querySelector('[data-p2-logo]')).not.toBeNull()
     expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
     expect(screen.getByTestId('p2-panel').textContent).not.toContain('http')
   })
