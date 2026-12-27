@@ -53,6 +53,16 @@ const mount = async (extra: Record<string, string> = {}) => {
 }
 
 describe('TvChannel', () => {
+  it('TV: större text och bredare detaljkolumn (Jerry på Mi Boxen 2026-12-27)', async () => {
+    await mount()
+    const root = screen.getByTestId('channel-view-root')
+    expect(root).toHaveAttribute('data-tv-large', '1')
+    const css = root.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('[data-testid="detail"] { width: 760px')
+    expect(css).toContain('[data-testid="detail"] > * { zoom: 1.3')
+    expect(css).toContain('[data-testid="channel-schedule"] > * { zoom: 1.3')
+    expect(css).toContain('[data-testid="day-picker"] > * { zoom: 1.25')
+  })
   it('pågående program är förvalt och primärknappen är Titta nu', async () => {
     await mount()
     expect(document.querySelector('[data-init]')).toHaveTextContent('GameDay')

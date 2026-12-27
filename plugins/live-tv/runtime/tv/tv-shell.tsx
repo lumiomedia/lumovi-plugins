@@ -686,6 +686,10 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
   const keyboardRef = useRef(keyboard)
   keyboardRef.current = keyboard
 
+  /** Det som spelades när kanalinfo öppnades ur spelaren, och vyn man stod i. */
+  const resumeAfterDetails = useRef<{ request: PlayRequest; view: TvView; params: Record<string, string> } | null>(null)
+  // Lämnar man kanalens sida på annat sätt (rälsen, Watch now) finns inget att gå tillbaka till.
+  useEffect(() => { if (view !== 'channel') resumeAfterDetails.current = null }, [view])
   const back = useCallback(() => {
     // Glasmenyn ligger ÖVERST. Tangentvägen når aldrig hit medan den är öppen
     // (lyssnaren nedan står tillbaka — värdens meny äger sin egen Back), men
@@ -716,12 +720,26 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       requestBrowseBack()
       return
     }
-    if (view === 'channel') { go('guide'); return }
+    if (view === 'channel') {
+      // Öppnad ur spelaren (Mer → Kanalinfo): tillbaka till vyn man stod i och till kanalen
+      // man tittade på — inte till guiden (Jerry på Mi Boxen 2026-12-27).
+      const resume = resumeAfterDetails.current
+      resumeAfterDetails.current = null
+      if (resume) {
+        const { view: _view, ...rest } = resume.params
+        void _view
+        go(resume.view, rest)
+        play(resume.request)
+        return
+      }
+      go('guide')
+      return
+    }
     // Roten är startvyn (Kanaler för Hem): Bakåt landar där, och därifrån
     // lämnas Live TV — samma regel som sportsidan har med Sport som rot.
     if (view !== rootView) { go(rootView); return }
     requestBrowseBack()
-  }, [menu, pending, active, mini, phone, view, go, sportOnly, rootView])
+  }, [menu, pending, active, mini, phone, view, go, sportOnly, rootView, play])
 
   // Back i capture-fas. Värdens glasmeny sköter sin egen Back, därför avstår
   // skalet medan den är öppen. På telefon är kanalmenyn i stället skalets EGET
@@ -992,7 +1010,9 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
         // grinden ovanpå spelaren (se `play` ovan) — kromet måste då stå
         // tillbaka helt (Enter/Back) så att PIN-grinden äger dem.
         gateOpen: pending !== null,
-        onOpenChannelDetails: () => { setActive(null); openChannel(activeChannel) },
+        // Kanalinfo ur spelaren: kom ihåg vad som spelades och var man stod, så att Bakåt
+        // från kanalens sida tar en tillbaka till kanalen (se `back`).
+        onOpenChannelDetails: () => { resumeAfterDetails.current = active ? { request: active, view, params: viewParamsRef.current } : null; setActive(null); openChannel(activeChannel) },
         onOpenMultiview: leavePlayerForMultiview,
         onOpenGuide: () => { setActive(null); go('guide') },
         onAddToMultiview: addToMultiview,

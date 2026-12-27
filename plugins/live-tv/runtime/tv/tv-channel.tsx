@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTvMode } from '@/lib/plugin-sdk'
 import { qualityFromName } from '../live-tv-model'
 import { PinGate, formatClock } from '../live-tv-ui'
 import { toggleChannelLock, verifyActiveProfilePin } from '../channel-locks'
@@ -62,6 +63,7 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
     setLockGate(true)
   }
 
+  const isTv = useTvMode()
   const outerStyle = { flex: 1, minHeight: 0, display: 'flex' } as const
   const scheduleStyle = { flex: 1, minWidth: 0, borderRight: `1px solid ${TV.line}`, padding: `${dp(34)}px ${dp(40)}px 0 ${dp(48)}px`, display: 'flex', flexDirection: 'column' } as const
   const scheduleListStyle = { flex: 1, minHeight: 0, overflowY: 'auto' } as const
@@ -71,7 +73,15 @@ function TvChannelDesktop({ model, nav, params, settings }: TvViewProps) {
   const detailStyle = { width: dp(560), flexShrink: 0, padding: `${dp(34)}px ${dp(48)}px ${dp(32)}px ${dp(36)}px`, display: 'flex', flexDirection: 'column', gap: dp(16) } as const
 
   return (
-    <div data-testid="channel-view-root" style={outerStyle}>
+    <div data-testid="channel-view-root" data-tv-large={isTv ? '1' : undefined} style={outerStyle}>
+      {/*
+        TV: texten här var 12–21 px i en scen på 1920 — under TV-skalan — och tablålistan tog
+        1210 px men var mest tom (uppmätt på Mi Box 2026-12-27). Detaljkolumnen får 760 px och
+        allt innehåll förstoras: tablån och detaljerna 30 %, dagväljaren 25 %. Talen är de Jerry
+        godkände på boxen som live-förhandsvisning; `zoom` förstorar text, luft och bilder
+        tillsammans, så proportionerna i kolumnerna står kvar.
+      */}
+      {isTv ? <style>{'[data-tv-large="1"] > [data-testid="detail"] { width: 760px !important; } [data-tv-large="1"] > [data-testid="detail"] > * { zoom: 1.3; } [data-tv-large="1"] > [data-testid="day-picker"] { width: 190px !important; } [data-tv-large="1"] > [data-testid="day-picker"] > * { zoom: 1.25; } [data-tv-large="1"] > [data-testid="channel-schedule"] > * { zoom: 1.3; }'}</style> : null}
       {/* Tablå */}
       <div data-testid="channel-schedule" style={scheduleStyle}>
         <div style={{ display: 'flex', alignItems: 'center', gap: dp(16), marginBottom: dp(16) }}>
