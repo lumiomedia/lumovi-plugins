@@ -55,9 +55,10 @@ describe('LiveTvPlayer: kromet', () => {
     expect(screen.getByTestId('control-row')).toBeInTheDocument()
   })
 
-  it('ritar det i TV-läget också — samma krom, samma villkor', () => {
+  it('i TV-läget ritas den nya kromen (player2/), på samma villkor', () => {
     __setTvModeForTests(true)
     render(<LiveTvPlayer channel={channels[1]} onClose={() => {}} tv={tv()} />)
-    expect(screen.getByTestId('top-bar')).toHaveTextContent('GameDay')
+    expect(document.querySelector('[data-p2="tv"]')).not.toBeNull()
+    expect(screen.queryByTestId('top-bar')).toBeNull()
   })
 })

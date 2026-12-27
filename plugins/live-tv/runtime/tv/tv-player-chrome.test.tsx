@@ -5,7 +5,7 @@ import { flushLiveTvIndex, seedLiveTvIndex } from '../../src/__test-stubs__/live
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
 import { isReminded } from '../reminders'
 import type { EpgCacheEntry } from '../epg/types'
-import { TvPlayerChrome } from './tv-player-chrome'
+import { TvPlayerChrome, TvPlayerChromeDesktop } from './tv-player-chrome'
 import type { LiveTvPlayerTvProps } from './tv-player-types'
 
 /*
@@ -366,7 +366,8 @@ describe('TvPlayerChrome', () => {
 describe('TvPlayerChrome i TV-läge', () => {
   it('chips och knappar är stationer med data-guide-row, roten bär tv-root och exakt en data-init', () => {
     __setTvModeForTests(true)
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={{ muted: false, volume: 0.5, fullscreen: false, aspectLabel: 'Auto', onToggleMute: vi.fn(), onVolume: vi.fn(), onToggleFullscreen: vi.fn(), onCycleAspect: vi.fn() }} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    // TV har den nya kromen (player2/); den gamla kromens TV-gren testas direkt tills den tas bort.
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={{ muted: false, volume: 0.5, fullscreen: false, aspectLabel: 'Auto', onToggleMute: vi.fn(), onVolume: vi.fn(), onToggleFullscreen: vi.fn(), onCycleAspect: vi.fn() }} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const root = document.querySelector('[data-live-tv-tv-root]')
     expect(root).not.toBeNull()
     expect(root).not.toHaveAttribute('data-live-tv-desktop')

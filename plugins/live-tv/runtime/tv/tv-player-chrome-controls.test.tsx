@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __setTvModeForTests } from '@/lib/plugin-sdk'
-import { TvPlayerChrome } from './tv-player-chrome'
+import { TvPlayerChrome, TvPlayerChromeDesktop } from './tv-player-chrome'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv-player-types'
 
 /**
@@ -90,7 +90,8 @@ describe('TvPlayerChrome: pekarkontroller', () => {
   it('i TV-läge finns knapparna men inte volymreglaget', () => {
     __setTvModeForTests(true)
     const c = controls()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    // TV har den nya kromen (player2/); den gamla kromens TV-gren testas direkt tills den tas bort.
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByLabelText('Volume')).toBeNull()
     fireEvent.click(screen.getByLabelText('Mute'))
     expect(c.onToggleMute).toHaveBeenCalled()

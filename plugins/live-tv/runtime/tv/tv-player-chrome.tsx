@@ -16,6 +16,7 @@ import { useChannelRecording } from '../use-channel-recording'
 import { RecordingErrorNote } from './recording-error-note'
 import { PlayerAvPanel } from './player-av-panel'
 import { timeshiftModel } from '../timeshift'
+import { TvPlayerChromeTv } from './player2/chrome-tv'
 import { REMOTE_ACTION_EVENT } from './use-remote-keys'
 import type { RemoteAction } from './remote-keys'
 
@@ -42,7 +43,17 @@ export function TvPlayerChrome(props: TvPlayerChromeProps) {
     const { phoneLandscape, ...rest } = props
     return <TvPlayerChromePhone {...rest} landscape={phoneLandscape ?? false} />
   }
-  return <TvPlayerChromeDesktop {...props} />
+  return <TvOrDesktopChrome {...props} />
+}
+
+/**
+ * TV har den nya spelaren (handoffen 2026-12-27, `player2/`); skrivbordet
+ * behåller den här filens krom tills dess del är byggd. Egen komponent så att
+ * `useTvMode` inte hamnar efter telefonens tidiga gren ovan.
+ */
+function TvOrDesktopChrome(props: TvPlayerChromeProps) {
+  const isTv = useTvMode()
+  return isTv ? <TvPlayerChromeTv {...props} /> : <TvPlayerChromeDesktop {...props} />
 }
 
 /**
@@ -61,7 +72,7 @@ export function TvPlayerChrome(props: TvPlayerChromeProps) {
  * ingen accentkant alls — även när spelaren öppnas utan skalet (startsidan,
  * rutnätet).
  */
-function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose }: TvPlayerChromeProps) {
+export function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose }: TvPlayerChromeProps) {
   const { tt } = useTvText()
   const isTv = useTvMode()
   const ps = useMemo(() => playerScale(isTv), [isTv])
@@ -362,7 +373,7 @@ function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, o
  * svart (OLED-paneler släcker då pixlarna). Klick/tryck väcker skärmen;
  * fjärrknappar fångas i kromets tangentlyssnare.
  */
-function ScreenOffLayer({ hint, ps, onWake }: { hint: string; ps: (n: number) => number; onWake: () => void }) {
+export function ScreenOffLayer({ hint, ps, onWake }: { hint: string; ps: (n: number) => number; onWake: () => void }) {
   const [showHint, setShowHint] = useState(true)
   useEffect(() => {
     const timer = window.setTimeout(() => setShowHint(false), 4000)
@@ -380,7 +391,7 @@ function ScreenOffLayer({ hint, ps, onWake }: { hint: string; ps: (n: number) =>
 }
 
 /** Statistiköverlägget (player-stats.ts): uppe till höger, svart glas, monospace. */
-function PlayerStatsPanel({ lines, ps }: { lines: string[]; ps: (n: number) => number }) {
+export function PlayerStatsPanel({ lines, ps }: { lines: string[]; ps: (n: number) => number }) {
   return (
     <div
       data-testid="tv-player-stats"
