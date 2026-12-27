@@ -29,8 +29,8 @@ import { usePlayerModel } from './use-player-model'
 import { AvOptions, GuideRows, NO_BUTTON, PanelRows } from './pointer-panels'
 import type { PanelTab } from './player-nav'
 
-type Panel = PanelTab | 'av' | null
-type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen' | 'lock'
+type Panel = PanelTab | 'av' | 'more' | null
+type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen' | 'lock' | 'more'
 
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 const formatDelay = (ms: number) => (ms > 0 ? `+${ms} ms` : `${ms} ms`)
@@ -86,18 +86,24 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   useEffect(() => {
     // Telefonen har ingen mus: där växlar ett tryck i bilden.
     if (phone) return
-    const onPointer = () => reveal()
+    // Var musen vilar läses ur rörelsens mål, inte ur mouseenter/leave: ett lager som stängs
+    // under pekaren (man valde en kanal i panelen) skickar aldrig något leave, och då stod
+    // kontrollerna kvar över den nya kanalen.
+    const onPointer = (event: PointerEvent) => {
+      hoverRef.current = event.target instanceof Element && event.target.closest('[data-p2-keep]') !== null
+      reveal()
+    }
     window.addEventListener('pointermove', onPointer)
     return () => window.removeEventListener('pointermove', onPointer)
   }, [reveal, phone])
-  const keep = () => { hoverRef.current = true; setVisible(true); clearTimer() }
-  const release = () => { hoverRef.current = false; reveal() }
+  // Lagret som stängdes kan ha varit det musen vilade på.
+  useEffect(() => { if (panel === null && !guideOpen) { hoverRef.current = false; reveal() } }, [panel, guideOpen, reveal])
 
   // Panelen: samma modell som på TV.
   const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(m.sources.length > 1 ? ['sources' as const] : [])]
   const minute = Math.floor(tv.nowMs / 60_000)
   /* eslint-disable react-hooks/exhaustive-deps */
-  const rows = useMemo(() => (panel && panel !== 'av' ? panelModel({ tab: panel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }).rows : []), [panel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
+  const rows = useMemo(() => (panel && panel !== 'av' && panel !== 'more' ? panelModel({ tab: panel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }).rows : []), [panel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
   const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys])
   /* eslint-enable react-hooks/exhaustive-deps */
   const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel
@@ -135,12 +141,21 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     if (screenOff) { swallow(); setScreenOff(false); reveal(); return }
     if (event.key === 'ChannelUp' || event.key === 'PageUp') { swallow(); step(1); return }
     if (event.key === 'ChannelDown' || event.key === 'PageDown') { swallow(); step(-1); return }
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' || event.key === 'Backspace') {
+      if (event.key === 'Backspace' && event.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return
       swallow()
+      // Låst (telefon liggande): bara låsknappen gör något.
+      if (locked) return
       if (panel !== null || guideOpen) closeLayers()
       else onClose()
       return
     }
+    // Fokus står ofta kvar på kortet BAKOM spelaren (den tar inte fokus): OK och sidopilar
+    // får inte nå det — annars startar OK om samma kanal och pilarna bläddrar vyn bakom.
+    const target = event.target
+    const inside = target instanceof Node && (rootRef.current?.contains(target) === true || (target instanceof Element && target.closest('[data-player-error]') !== null))
+    if (!inside && (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ')) { swallow(); reveal(); return }
+    if (!inside && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) event.preventDefault()
     reveal()
   }
   useEffect(() => {
@@ -169,6 +184,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const remoteRef = useRef<(action: RemoteAction) => boolean>(() => false)
   remoteRef.current = (action) => {
     if (tv.gateOpen || menu) return true
+    if (screenOff) { setScreenOff(false); reveal(); return true }
     switch (action) {
       case 'miniGuide': toggleGuide(); return true
       case 'menu': openMenu(); return true
@@ -201,10 +217,11 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
         aria-label={label}
         aria-pressed={opts.on === undefined ? undefined : opts.on}
         onClick={run}
-        onMouseEnter={() => setHoverTool(id)}
-        onMouseLeave={() => setHoverTool((h) => (h === id ? null : h))}
-        onFocus={() => setHoverTool(id)}
-        onBlur={() => setHoverTool((h) => (h === id ? null : h))}
+        // Pekfingret lämnar aldrig knappen: utan musen ingen bubbla (den fastnade efter ett tryck).
+        onMouseEnter={phone ? undefined : () => setHoverTool(id)}
+        onMouseLeave={phone ? undefined : () => setHoverTool((h) => (h === id ? null : h))}
+        onFocus={phone ? undefined : () => setHoverTool(id)}
+        onBlur={phone ? undefined : () => setHoverTool((h) => (h === id ? null : h))}
         style={{ ...NO_BUTTON, position: 'relative', height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: '0 10px', borderRadius: 10, background, color: opts.tone === 'rec' ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' }}
       >
         <P2Icon name={icon} size={24} />
@@ -225,6 +242,22 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
   const av = controls?.av
 
+  const panelHead = (title: string) => (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 4px 22px' }}>
+      <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 700 }}>{title}</div>
+      <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
+    </div>
+  )
+  // Det som saknar egen knapp i raden: syns under Mer, inte bara bakom högerklick.
+  const moreActions = filterPlayerMenu([
+    { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
+    { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
+    { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
+    { key: 'multi-add', label: tt('menuAddMultiview'), run: () => tv.onAddToMultiview(channel) },
+    ...(controls?.onEnterPip ? [{ key: 'pip', label: tt('playerPip'), run: controls.onEnterPip }] : []),
+    ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
+    { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false) } },
+  ], tv.playerMenuHidden ?? [])
   const avPanel = av ? (() => {
     return (
       <>
@@ -237,13 +270,21 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     )
   })() : null
 
-  const showCentre = visible && panel === null && !guideOpen && m.seekable
+  // Paus mitt i bilden finns alltid; hoppen bara när det finns en cache att spola i.
+  const showCentre = visible && panel === null && !guideOpen
   const recOn = !!m.rec.active
 
   return (
     <div ref={rootRef} data-p2={surface} style={{ position: 'absolute', inset: 0, zIndex: 30, color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3, pointerEvents: 'none' }}>
       {/* Klick i bilden döljer och visar kontrollerna; högerklick ger alternativmenyn. */}
-      <button type="button" data-testid="p2-stage" aria-label={tt('playerShowHide')} onClick={() => { if (locked) return; if (visible) { clearTimer(); closeLayers(); setVisible(false) } else reveal() }} onContextMenu={(event) => { event.preventDefault(); openMenu() }} style={{ ...NO_BUTTON, position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'transparent', pointerEvents: 'auto', cursor: visible ? 'default' : 'none' }} />
+      <button type="button" data-testid="p2-stage" aria-label={tt('playerShowHide')} onClick={(event) => {
+        if (locked) return
+        // Felskärmens knappar och målets "Hoppa dit" ligger UNDER kromet: klicket är deras.
+        const under = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(event.clientX, event.clientY) : []
+        const below = under.find((el) => !rootRef.current?.contains(el) && el.closest('button, [role="button"], [data-f]') !== null)?.closest<HTMLElement>('button, [role="button"], [data-f]')
+        if (below) { below.click(); reveal(); return }
+        if (visible) { clearTimer(); closeLayers(); setVisible(false) } else reveal()
+      }} onContextMenu={(event) => { event.preventDefault(); openMenu() }} style={{ ...NO_BUTTON, position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'transparent', pointerEvents: 'auto', cursor: visible ? 'default' : 'none' }} />
       {locked ? (
         <button type="button" aria-label={tt('playerUnlock')} onClick={() => { setLocked(false); reveal() }} style={{ ...NO_BUTTON, position: 'absolute', right: sideR, bottom: 18, width: 48, height: 48, borderRadius: 12, background: P2.surfaceOverVideo, color: P2.text, display: 'grid', placeItems: 'center', pointerEvents: 'auto' }}><P2Icon name="unlock" size={24} /></button>
       ) : null}
@@ -251,26 +292,37 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
         <>
           <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: P2_SCRIM.desktop }} />
           {m.replayMatch ? <PlayerReplayBadge match={m.replayMatch} ps={(n) => n} top={76} /> : null}
-          <div style={{ position: 'absolute', top: phone ? 12 : 20, right: sideR, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
+          <div style={{ position: 'absolute', top: phone ? 'max(12px, env(safe-area-inset-top, 0px))' : 20, right: sideR, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
             <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 600 }}>{tt('playerClose')}</button>
           </div>
 
           {showCentre ? (
-            <div style={{ position: 'absolute', left: 0, right: 0, top: '42%', pointerEvents: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 56 }}>
-              {round(tt('playerBack30'), 'back30', 60, () => { m.seekBy(-30) })}
+            <div data-testid="p2-centre" style={{ position: 'absolute', left: 0, right: 0, top: phone ? '30%' : '42%', transform: phone ? 'translateY(-50%)' : undefined, pointerEvents: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: phone ? 40 : 56, zIndex: 2 }}>
+              {m.seekable ? round(tt('playerBack30'), 'back30', 60, () => { m.seekBy(-30) }) : null}
               {round(paused ? tt('playerPlay') : tt('playerPause'), paused ? 'play' : 'pause', 88, onTogglePause)}
-              {round(tt('playerForward30'), 'forward30', 60, () => { m.seekBy(30) }, !m.behind)}
+              {m.seekable ? round(tt('playerForward30'), 'forward30', 60, () => { m.seekBy(30) }, !m.behind) : null}
             </div>
           ) : null}
 
           {panel !== null ? (
-            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : tabLabel[panel]} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px' } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 }) }}>
-              {panel === 'av' ? avPanel : (
+            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : panel === 'more' ? tt('moreActions') : tabLabel[panel]} data-p2-keep="" style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', boxSizing: 'border-box' } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 }) }}>
+              {panel === 'av' ? avPanel : panel === 'more' ? (
+                <>
+                  {panelHead(tt('moreActions'))}
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {moreActions.map((a) => (
+                      <button key={a.key} type="button" onClick={() => { setPanel(null); a.run() }} style={{ ...NO_BUTTON, minHeight: 52, padding: '0 14px', borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, textAlign: 'left' }}>{a.label}</button>
+                    ))}
+                  </div>
+                </>
+              ) : (
                 <>
                   <div role="tablist" style={{ display: 'flex', gap: 4, padding: '10px 10px 8px' }}>
                     {tabs.map((t) => (
                       <button key={t} type="button" role="tab" aria-selected={t === panel} data-p2-tab={t} onClick={() => setPanel(t)} style={{ ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : 'transparent', color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 600 }}>{tabLabel[t]}</button>
                     ))}
+                    {/* Panelen täcker Stäng och knappraden i liggande: den behöver en egen väg ut. */}
+                    {phone ? <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : null}
                   </div>
                   <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,.28) transparent', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <PanelRows rows={rows} tv={tv} picked={picked} onPick={pickRow} onMark={markMatch} />
@@ -286,7 +338,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
 
           {guideOpen ? (
-            <section data-testid="p2-guide" aria-label={tt('playerGuide')} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: phone ? 346 : '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface(surface), borderBottom: 0 }}>
+            <section data-testid="p2-guide" aria-label={tt('playerGuide')} data-p2-keep="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: phone ? 346 : '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface(surface), borderBottom: 0 }}>
               <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 24, padding: '14px 20px 14px 28px', borderBottom: `1px solid ${P2.lineRow}` }}>
                 <div role="heading" aria-level={2} style={{ flex: 'none', fontSize: 22, fontWeight: 700 }}>{tt('playerToday')}</div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
@@ -303,13 +355,13 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
 
           {!guideOpen && !(phone && panel !== null) ? (
-            <div data-testid="p2-bottom" data-p2-safe={phone ? '1' : undefined} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: sideL, right: sideR, bottom: phone ? 18 : 16, display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14, pointerEvents: 'auto' }}>
+            <div data-testid="p2-bottom" data-p2-safe={phone ? '1' : undefined} data-p2-keep="" style={{ position: 'absolute', left: sideL, right: sideR, bottom: phone ? 'max(18px, env(safe-area-inset-bottom, 0px))' : 16, display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14, pointerEvents: 'none' }}>
               {m.replayMatch ? <PlayerReplayInfo match={m.replayMatch} ps={(n) => n} nowMs={tv.nowMs} locale={tv.locale} /> : null}
               {m.rec.error ? <RecordingErrorNote error={m.rec.error} ps={(n) => n} tt={tt} onOpenSupporter={m.rec.openSupporter} /> : null}
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 32 }}>
                 <TitleBlock channel={channel} channelLine={m.channelLine} title={m.title} quality={m.quality} meta={m.meta} recSeconds={m.recSeconds} surface={surface} />
                 {m.next ? (
-                  <div data-testid="p2-next" style={{ opacity: scrubbing ? 0 : 1, transition: 'opacity .15s', flex: 'none', maxWidth: '40%', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div data-testid="p2-next" style={{ opacity: scrubbing ? 0 : 1, pointerEvents: scrubbing ? 'none' : 'auto', transition: 'opacity .15s', flex: 'none', maxWidth: '40%', display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div style={{ minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span style={{ fontSize: 13, color: P2.textMuted }}>{m.next.label}</span>
                       <span style={{ fontSize: 15, fontWeight: 600, ...ONE_LINE }}>{m.next.title}</span>
@@ -320,13 +372,16 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                   </div>
                 ) : null}
               </div>
-              <div onMouseEnter={() => setScrubbing(true)} onMouseLeave={() => setScrubbing(false)}>
+              {/* Mus: hovring zoomar linjen. Finger: zoomen följer trycket och släpper en stund efteråt. */}
+              <div style={{ pointerEvents: 'auto' }} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setScrubbing(true) }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setScrubbing(false) }} onPointerDown={(event) => { if (event.pointerType !== 'mouse') setScrubbing(true) }} onPointerUp={(event) => { if (event.pointerType !== 'mouse') window.setTimeout(() => setScrubbing(false), 1500) }}>
                 <PlayerTimeline tl={m.tl} surface={surface} focused={scrubbing && m.seekable} pending={m.pending} lag={m.input.lag} locale={tv.locale} onSeekPct={m.seekPct} />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
-                <div data-testid="p2-left" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, pointerEvents: 'auto' }}>
+                <div data-testid="p2-left" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button type="button" aria-label={paused ? tt('playerPlay') : tt('playerPause')} onClick={onTogglePause} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name={paused ? 'play' : 'pause'} size={24} /></button>
-                  {m.isReplay ? null : m.behind ? (
+                  {m.isReplay ? (
+                    <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 700, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('replay')}</span>
+                  ) : m.behind ? (
                     <button type="button" data-testid="p2-live" onClick={m.goLive} style={{ ...NO_BUTTON, height: 44, padding: '0 16px', borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap' }}>
                       <span style={{ width: 9, height: 9, borderRadius: '50%', background: P2.onBehind }} />{tt('playerGoLive', { lag: formatLag(m.input.lag) })}
                     </button>
@@ -335,6 +390,9 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                       <span style={{ width: 9, height: 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
                     </span>
                   )}
+                  {controls && phone ? (
+                    <button type="button" aria-label={controls.muted ? tt('playerUnmute') : tt('playerMute')} aria-pressed={controls.muted} onClick={controls.onToggleMute} style={{ ...NO_BUTTON, width: 44, height: 44, background: 'transparent', color: controls.muted ? P2.liveText : '#D5DBE6', display: 'grid', placeItems: 'center' }}><P2Icon name="volume" size={24} /></button>
+                  ) : null}
                   {controls && !phone ? (
                     <>
                       <span aria-hidden="true" style={{ width: 1, height: 22, margin: '0 8px', background: 'rgba(255,255,255,.2)' }} />
@@ -348,15 +406,17 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                     </>
                   ) : null}
                 </div>
-                <div data-testid="p2-tools" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                {/* Raden rullar i sidled hellre än att knuffa ut sista knappen på en smal telefon. */}
+                <div data-testid="p2-tools" style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
                   {av ? tool('av', 'audioSubtitles', tt('playerAudioSubs'), () => togglePanel('av'), { on: panel === 'av' }) : null}
                   {m.sourceLabel ? tool('source', 'source', tt('playerSource'), () => togglePanel('sources'), { on: panel === 'sources', text: m.sourceLabel }) : null}
                   {tool('channels', 'channels', tt('playerChannels'), () => togglePanel('channels'), { on: panel === 'channels', gap: true })}
                   {tv.sport ? tool('matches', 'matches', tt('playerMatches'), () => togglePanel('matches'), { on: panel === 'matches', text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null}
                   {tool('guide', 'guide', tt('playerGuide'), toggleGuide, { on: guideOpen })}
-                  {m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: true, tone: recOn ? 'rec' : undefined }) : null}
+                  {m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: true, tone: recOn ? 'rec' : undefined, text: !recOn && m.rec.locked ? tt('plusBadge') : null }) : null}
                   {controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null}
                   {controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null}
+                  {tool('more', 'multiview', tt('moreActions'), () => togglePanel('more'), { on: panel === 'more' })}
                   {phone ? tool('lock', 'lock', tt('playerLock'), () => { closeLayers(); setLocked(true) }) : null}
                   {controls && !phone ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}
                 </div>

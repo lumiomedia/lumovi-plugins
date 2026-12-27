@@ -74,7 +74,7 @@ describe('nya spelaren på desktop', () => {
     expect(within(left).getByTestId('p2-live')).toHaveTextContent('LIVE')
     expect(within(left).getByLabelText('Volume')).toBeTruthy()
     const tools = [...screen.getByTestId('p2-tools').querySelectorAll('[data-p2-tool]')].map((el) => el.getAttribute('data-p2-tool'))
-    expect(tools).toEqual(['av', 'channels', 'guide', 'record', 'picture', 'sleep', 'fullscreen'])
+    expect(tools).toEqual(['av', 'channels', 'guide', 'record', 'picture', 'sleep', 'more', 'fullscreen'])
   })
   it('paus, ljud av, volym, bildformat, helskärm och stäng går till spelaren', () => {
     const { controls: c, onTogglePause, onClose } = draw()

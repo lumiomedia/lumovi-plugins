@@ -1,6 +1,6 @@
 'use client'
 
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { formatClock } from '../../live-tv-ui'
 import { useTvText } from '../tv-strings'
 import { formatLag, type Timeline } from './timeline-model'
@@ -44,6 +44,32 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
     const rect = event.currentTarget.getBoundingClientRect()
     return rect.width > 0 ? Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)) : 0
   }
+  /*
+    Pekare: linjen följer fingret medan man drar men motorn spolas EN gång, vid släpp — varje
+    rörelse som sökning gav hundratals anrop, och första spolningen på Android tar ~10 s.
+    Ett tryck som bara zoomar linjen (skalan byts under fingret utan att det rört sig) spolar
+    inte: procenten man såg när man tryckte betyder något annat i den nya skalan.
+  */
+  const drag = useRef<{ x: number; moved: boolean; scale: Timeline['scale'] } | null>(null)
+  const [preview, setPreview] = useState<number | null>(null)
+  const canSeek = !!onSeekPct && tl.seekable
+  const onDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    drag.current = { x: event.clientX, moved: false, scale: tl.scale }
+    try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* äldre webbvyer */ }
+  }
+  const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d) return
+    if (Math.abs(event.clientX - d.x) > 4) d.moved = true
+    if (d.moved) setPreview(pctOf(event))
+  }
+  const onUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    drag.current = null
+    setPreview(null)
+    if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event))
+  }
+  const knobPct = preview ?? tl.positionPct
   const labelStyle = { flex: 'none', width: tv ? 82 : 56, fontSize: size.time, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
   const fromLabel = tl.scale === 'none' ? '' : clock(tl.from)
   const toLabel = tl.scale === 'program' ? clock(tl.to) : tt('playerLiveEdge')
@@ -62,8 +88,10 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
         aria-valuemax={100}
         aria-valuenow={Math.round(tl.positionPct)}
         aria-busy={pending ? 'true' : undefined}
-        onPointerDown={onSeekPct && tl.seekable ? (event) => onSeekPct(pctOf(event)) : undefined}
-        onPointerMove={onSeekPct && tl.seekable ? (event) => { if (event.buttons === 1) onSeekPct(pctOf(event)) } : undefined}
+        onPointerDown={canSeek ? onDown : undefined}
+        onPointerMove={canSeek ? onMove : undefined}
+        onPointerUp={canSeek ? onUp : undefined}
+        onPointerCancel={canSeek ? () => { drag.current = null; setPreview(null) } : undefined}
         style={{ position: 'relative', flex: 1, height: boxH, cursor: onSeekPct && tl.seekable ? 'pointer' : undefined, touchAction: 'none' }}
       >
         <div data-testid="tl-track" style={{ position: 'absolute', left: 0, right: 0, top: (boxH - trackH) / 2, height: trackH, borderRadius: trackH, overflow: 'hidden', background: P2.track }}>
@@ -74,7 +102,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
         <div data-testid="tl-live-tick" style={{ position: 'absolute', left: `${tl.livePct}%`, top: tv ? 7 : (boxH - (size.trackH + 10)) / 2, width: tv ? 5 : 3, height: tv ? 30 : size.trackH + 10, marginLeft: tv ? -2.5 : -1.5, borderRadius: 3, background: P2.live }} />
         {tl.seekable ? (
           // Byter linjen skala flyttas pricken direkt: ingen övergång på `left` (handoffen: animera inte pricken över hela linjen).
-          <div data-testid="tl-knob" style={{ position: 'absolute', left: `${tl.positionPct}%`, top: boxH / 2, width: knob, height: knob, transform: 'translate(-50%, -50%)', borderRadius: '50%', background: '#fff', boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? 'rgba(239,68,68,.4)' : 'rgba(250,204,21,.4)'}` : '0 1px 4px rgba(0,0,0,.5)', opacity: pending ? 0.6 : 1 }} />
+          <div data-testid="tl-knob" style={{ position: 'absolute', left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: 'translate(-50%, -50%)', borderRadius: '50%', background: '#fff', boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? 'rgba(239,68,68,.4)' : 'rgba(250,204,21,.4)'}` : '0 1px 4px rgba(0,0,0,.5)', opacity: pending ? 0.6 : 1 }} />
         ) : null}
         {tl.seekable && focused ? (
           <span data-testid="tl-bubble" style={{ position: 'absolute', left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? '-100%' : tl.positionPct < 8 ? '0' : '-50%'})`, padding: tv ? '10px 22px' : '5px 10px', borderRadius: tv ? 14 : 8, background: 'rgba(4,6,10,.88)', border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 800, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>

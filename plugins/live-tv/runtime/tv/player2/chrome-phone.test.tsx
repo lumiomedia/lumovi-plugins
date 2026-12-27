@@ -82,7 +82,7 @@ describe('nya spelaren på telefon, stående', () => {
     const c = controls({ av, sleep: { mode: 'off', remainingMin: null, onCycle: vi.fn() } })
     draw({ controls: c })
     const tools = [...screen.getByTestId('p2-tools').querySelectorAll('[data-p2-tool]')].map((el) => el.getAttribute('data-p2-tool'))
-    expect(tools).toEqual(['av', 'record', 'sleep', 'picture'])
+    expect(tools).toEqual(['av', 'record', 'sleep', 'picture', 'more'])
     click(document.querySelector('[data-p2-tool="picture"]')!)
     expect(c.onCycleAspect).toHaveBeenCalledTimes(1)
     click(document.querySelector('[data-p2-tool="sleep"]')!)

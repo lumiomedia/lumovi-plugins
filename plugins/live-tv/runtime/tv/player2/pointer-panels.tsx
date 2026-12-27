@@ -28,14 +28,17 @@ export const NO_BUTTON: CSSProperties = { border: 0, padding: 0, font: 'inherit'
 const formatDelay = (ms: number) => (ms > 0 ? `+${ms} ms` : `${ms} ms`)
 
 /** Panelens rader: kanaler, matcher (med multiviewknapp) och källor. Raden "Watch N together" ritas av ytan själv. */
-export function PanelRows({ rows, tv, picked, onPick, onMark }: {
+export function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }: {
   rows: PanelRow[]
   tv: LiveTvPlayerTvProps
   picked: ReadonlySet<string>
   onPick(row: PanelRow): void
   onMark(matchId: string): void
+  /** Synlägets textskala (telefon); 1 annars. */
+  textScale?: number
 }) {
   const { tt } = useTvText()
+  const fs = (px: number) => Math.round(px * textScale)
   const pickRow = onPick
   const markMatch = onMark
   const rowStyle = (active: boolean, playing: boolean): CSSProperties => ({ flex: 'none', display: 'flex', alignItems: 'center', borderRadius: 10, background: playing ? P2.selected : active ? P2.surfaceHover : 'transparent' })
@@ -53,8 +56,8 @@ export function PanelRows({ rows, tv, picked, onPick, onMark }: {
           {body(r.playing, <>
             <LogoPlate channel={r.channel} width={46} height={34} radius={6} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: 15, fontWeight: 600, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
-              {title ? <span style={{ fontSize: 13, color: P2.textMuted, ...ONE_LINE }}>{cleanProgrammeTitle(title).title}</span> : null}
+              <span style={{ fontSize: fs(15), fontWeight: 600, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
+              {title ? <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{cleanProgrammeTitle(title).title}</span> : null}
               {programme ? <span style={{ display: 'block', height: 3, marginTop: 3, borderRadius: 2, background: P2.progressRail }}><span style={{ display: 'block', height: 3, borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, tv.nowMs) * 100)}%`, background: P2.progress }} /></span> : null}
             </span>
             {programme ? <span style={{ flex: 'none', fontSize: 13, fontWeight: 600, color: P2.textMuted }}>{formatClock(programme.stop, tv.locale)}</span> : null}
@@ -71,8 +74,8 @@ export function PanelRows({ rows, tv, picked, onPick, onMark }: {
           {body(r.playing, <>
             <span style={{ flex: 'none', width: 46, fontSize: 15, fontWeight: 700, color: r.live ? P2.liveText : P2.textSecondary }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: 15, fontWeight: 600, ...ONE_LINE }}>{title}</span>
-              <span style={{ fontSize: 13, color: P2.textMuted, ...ONE_LINE }}>{r.match.league}</span>
+              <span style={{ fontSize: fs(15), fontWeight: 600, ...ONE_LINE }}>{title}</span>
+              <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{r.match.league}</span>
             </span>
           </>)}
           {canMulti ? (
@@ -88,8 +91,8 @@ export function PanelRows({ rows, tv, picked, onPick, onMark }: {
         <div key={i} {...hover} style={rowStyle(hoverRow === i, r.source.current)}>
           {body(r.source.current, <>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: 15, fontWeight: 600, ...ONE_LINE }}>{r.source.label}</span>
-              {r.source.origin ? <span style={{ fontSize: 13, color: P2.textMuted, ...ONE_LINE }}>{r.source.origin}</span> : null}
+              <span style={{ fontSize: fs(15), fontWeight: 600, ...ONE_LINE }}>{r.source.label}</span>
+              {r.source.origin ? <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{r.source.origin}</span> : null}
             </span>
             {r.source.quality ? <span style={{ flex: 'none', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,.3)', fontSize: 12, fontWeight: 700 }}>{r.source.quality}</span> : null}
             {r.source.current ? <P2Icon name="check" size={22} /> : null}

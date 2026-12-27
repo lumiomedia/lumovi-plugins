@@ -66,6 +66,7 @@ describe('PlayerTimeline', () => {
     const hit = screen.getByTestId('tl-hit')
     hit.getBoundingClientRect = () => ({ left: 100, width: 400, top: 0, height: 20, right: 500, bottom: 20, x: 100, y: 0, toJSON: () => ({}) })
     fireEvent.pointerDown(hit, { clientX: 200 })
+    fireEvent.pointerUp(hit, { clientX: 200 })
     expect(onSeekPct).toHaveBeenCalledWith(25)
   })
 })
