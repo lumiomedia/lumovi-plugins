@@ -29,7 +29,7 @@ import { usePlayerModel } from './use-player-model'
 import type { PanelTab } from './player-nav'
 
 type Panel = PanelTab | 'av' | null
-type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen'
+type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen' | 'lock'
 
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 const NO_BUTTON: CSSProperties = { border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }
@@ -43,7 +43,19 @@ const formatDelay = (ms: number) => (ms > 0 ? `+${ms} ms` : `${ms} ms`)
  * Utseendet följer valen från TV:n (Jerry 2026-12-27): mörkt glas med
  * oskärpa, markering med ljust glas, halvfet text.
  */
-export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose }: TvPlayerChromeProps) {
+export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose, surface = 'desktop' }: TvPlayerChromeProps & {
+  /**
+   * `phoneLandscape`: telefonen liggande (handoffen, ritad i 844 × 390) har samma knappar som
+   * desktop utom volym och helskärm. Paneler öppnas från höger i full höjd och kontrollerna göms
+   * medan en panel är öppen; låset gömmer allt utom låsknappen.
+   */
+  surface?: 'desktop' | 'phoneLandscape'
+}) {
+  const phone = surface === 'phoneLandscape'
+  /** Sidoluft: desktop 28 px, telefonen 56 px men aldrig innanför urtaget. */
+  const sideL = phone ? 'max(56px, env(safe-area-inset-left, 0px))' : '28px'
+  const sideR = phone ? 'max(56px, env(safe-area-inset-right, 0px))' : '28px'
+  const [locked, setLocked] = useState(false)
   const [visible, setVisible] = useState(true)
   const [panel, setPanel] = useState<Panel>(null)
   const [guideOpen, setGuideOpen] = useState(false)
@@ -72,10 +84,12 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   }, [tv.bannerHideMs, layerOpen, clearTimer])
   useEffect(() => { reveal(); return clearTimer }, [reveal, clearTimer, m.key])
   useEffect(() => {
+    // Telefonen har ingen mus: där växlar ett tryck i bilden.
+    if (phone) return
     const onPointer = () => reveal()
     window.addEventListener('pointermove', onPointer)
     return () => window.removeEventListener('pointermove', onPointer)
-  }, [reveal])
+  }, [reveal, phone])
   const keep = () => { hoverRef.current = true; setVisible(true); clearTimer() }
   const release = () => { hoverRef.current = false; reveal() }
 
@@ -319,14 +333,17 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const recOn = !!m.rec.active
 
   return (
-    <div ref={rootRef} data-p2="desktop" style={{ position: 'absolute', inset: 0, zIndex: 30, color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3, pointerEvents: 'none' }}>
+    <div ref={rootRef} data-p2={surface} style={{ position: 'absolute', inset: 0, zIndex: 30, color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3, pointerEvents: 'none' }}>
       {/* Klick i bilden döljer och visar kontrollerna; högerklick ger alternativmenyn. */}
-      <button type="button" data-testid="p2-stage" aria-label={tt('playerShowHide')} onClick={() => { if (visible) { clearTimer(); closeLayers(); setVisible(false) } else reveal() }} onContextMenu={(event) => { event.preventDefault(); openMenu() }} style={{ ...NO_BUTTON, position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'transparent', pointerEvents: 'auto', cursor: visible ? 'default' : 'none' }} />
-      {visible ? (
+      <button type="button" data-testid="p2-stage" aria-label={tt('playerShowHide')} onClick={() => { if (locked) return; if (visible) { clearTimer(); closeLayers(); setVisible(false) } else reveal() }} onContextMenu={(event) => { event.preventDefault(); openMenu() }} style={{ ...NO_BUTTON, position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'transparent', pointerEvents: 'auto', cursor: visible ? 'default' : 'none' }} />
+      {locked ? (
+        <button type="button" aria-label={tt('playerUnlock')} onClick={() => { setLocked(false); reveal() }} style={{ ...NO_BUTTON, position: 'absolute', right: sideR, bottom: 18, width: 48, height: 48, borderRadius: 12, background: P2.surfaceOverVideo, color: P2.text, display: 'grid', placeItems: 'center', pointerEvents: 'auto' }}><P2Icon name="unlock" size={24} /></button>
+      ) : null}
+      {visible && !locked ? (
         <>
           <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: P2_SCRIM.desktop }} />
           {m.replayMatch ? <PlayerReplayBadge match={m.replayMatch} ps={(n) => n} top={76} /> : null}
-          <div style={{ position: 'absolute', top: 20, right: 28, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
+          <div style={{ position: 'absolute', top: phone ? 12 : 20, right: sideR, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
             <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 600 }}>{tt('playerClose')}</button>
           </div>
 
@@ -339,7 +356,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
 
           {panel !== null ? (
-            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : tabLabel[panel]} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', right: 28, top: 76, bottom: 236, width: 480, display: 'flex', flexDirection: 'column', borderRadius: 16, overflow: 'hidden', pointerEvents: 'auto', ...glassSurface('desktop') }}>
+            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : tabLabel[panel]} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px' } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 }) }}>
               {panel === 'av' ? avPanel : (
                 <>
                   <div role="tablist" style={{ display: 'flex', gap: 4, padding: '10px 10px 8px' }}>
@@ -361,7 +378,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
 
           {guideOpen ? (
-            <section data-testid="p2-guide" aria-label={tt('playerGuide')} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface('desktop'), borderBottom: 0 }}>
+            <section data-testid="p2-guide" aria-label={tt('playerGuide')} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: phone ? 346 : '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface(surface), borderBottom: 0 }}>
               <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 24, padding: '14px 20px 14px 28px', borderBottom: `1px solid ${P2.lineRow}` }}>
                 <div role="heading" aria-level={2} style={{ flex: 'none', fontSize: 22, fontWeight: 700 }}>{tt('playerToday')}</div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
@@ -412,12 +429,12 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
             </section>
           ) : null}
 
-          {!guideOpen ? (
-            <div onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: 28, right: 28, bottom: 16, display: 'flex', flexDirection: 'column', gap: 14, pointerEvents: 'auto' }}>
+          {!guideOpen && !(phone && panel !== null) ? (
+            <div data-testid="p2-bottom" data-p2-safe={phone ? '1' : undefined} onMouseEnter={keep} onMouseLeave={release} style={{ position: 'absolute', left: sideL, right: sideR, bottom: phone ? 18 : 16, display: 'flex', flexDirection: 'column', gap: phone ? 10 : 14, pointerEvents: 'auto' }}>
               {m.replayMatch ? <PlayerReplayInfo match={m.replayMatch} ps={(n) => n} nowMs={tv.nowMs} locale={tv.locale} /> : null}
               {m.rec.error ? <RecordingErrorNote error={m.rec.error} ps={(n) => n} tt={tt} onOpenSupporter={m.rec.openSupporter} /> : null}
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 32 }}>
-                <TitleBlock channel={channel} channelLine={m.channelLine} title={m.title} quality={m.quality} meta={m.meta} recSeconds={m.recSeconds} surface="desktop" />
+                <TitleBlock channel={channel} channelLine={m.channelLine} title={m.title} quality={m.quality} meta={m.meta} recSeconds={m.recSeconds} surface={surface} />
                 {m.next ? (
                   <div data-testid="p2-next" style={{ opacity: scrubbing ? 0 : 1, transition: 'opacity .15s', flex: 'none', maxWidth: '40%', display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div style={{ minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -431,7 +448,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                 ) : null}
               </div>
               <div onMouseEnter={() => setScrubbing(true)} onMouseLeave={() => setScrubbing(false)}>
-                <PlayerTimeline tl={m.tl} surface="desktop" focused={scrubbing && m.seekable} pending={m.pending} lag={m.input.lag} locale={tv.locale} onSeekPct={m.seekPct} />
+                <PlayerTimeline tl={m.tl} surface={surface} focused={scrubbing && m.seekable} pending={m.pending} lag={m.input.lag} locale={tv.locale} onSeekPct={m.seekPct} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
                 <div data-testid="p2-left" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -445,7 +462,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                       <span style={{ width: 9, height: 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
                     </span>
                   )}
-                  {controls ? (
+                  {controls && !phone ? (
                     <>
                       <span aria-hidden="true" style={{ width: 1, height: 22, margin: '0 8px', background: 'rgba(255,255,255,.2)' }} />
                       <button type="button" aria-label={controls.muted ? tt('playerUnmute') : tt('playerMute')} aria-pressed={controls.muted} onClick={controls.onToggleMute} style={{ ...NO_BUTTON, width: 36, height: 44, background: 'transparent', color: controls.muted ? P2.liveText : '#D5DBE6', display: 'grid', placeItems: 'center' }}><P2Icon name="volume" size={24} /></button>
@@ -467,7 +484,8 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                   {m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: true, tone: recOn ? 'rec' : undefined }) : null}
                   {controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null}
                   {controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null}
-                  {controls ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}
+                  {phone ? tool('lock', 'lock', tt('playerLock'), () => { closeLayers(); setLocked(true) }) : null}
+                  {controls && !phone ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}
                 </div>
               </div>
             </div>

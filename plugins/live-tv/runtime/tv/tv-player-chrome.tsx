@@ -43,7 +43,9 @@ export interface TvPlayerChromeProps {
 export function TvPlayerChrome(props: TvPlayerChromeProps) {
   if (props.tv.phone) {
     const { phoneLandscape, ...rest } = props
-    return <TvPlayerChromePhone {...rest} landscape={phoneLandscape ?? false} />
+    // Liggande har den nya spelaren (player2/); stående behåller telefonkromet tills dess del är byggd.
+    if (phoneLandscape) return <PlayerChromeDesktop {...rest} surface="phoneLandscape" />
+    return <TvPlayerChromePhone {...rest} landscape={false} />
   }
   return <TvOrDesktopChrome {...props} />
 }
