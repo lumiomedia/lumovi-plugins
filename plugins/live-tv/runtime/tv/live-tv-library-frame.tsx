@@ -151,6 +151,11 @@ function PhoneTabBar({ select, onInsetBottom }: { select: (key: RailKey | 'hub' 
  * 2026-12-27: började på 132 px, rälsen är 152 bred, blocket står på 306).
  * Regeln flyttar menyn rälsens bredd åt höger så länge ramen visas.
  */
+/** Hur långt rälsen skjuter innehållet: ingenting när den är dold och ligger som överlägg (inställningen Dold sidomeny). */
+export function railShiftWidth(a: { railWidth: number; overlay: boolean }): number {
+  return a.overlay ? 0 : a.railWidth
+}
+
 export function quickMenuShiftRule(railWidth: number): string {
   return railWidth > 0 ? `[data-quick-menu][data-qm-left] { left: calc(100 * var(--tv-u) + ${Math.round(railWidth)}px) !important; }` : ''
 }
@@ -301,7 +306,7 @@ export function LiveTvLibraryFrame({ platform, onNavigate, onExit, onInset, onIn
           knappar i spa/src/index.css). Fokus på rälsen och chipsen följer
           accenten — Hem ligger utanför Live TV-skalet, så värdens lila TV-ring
           tog annars över. */}
-      <style>{`.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 35%) !important; } ${isTv ? quickMenuShiftRule(railWidth) : ''}`}</style>
+      <style>{`.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 35%) !important; } ${isTv ? quickMenuShiftRule(railShiftWidth({ railWidth, overlay: settings.railHidden && !narrow })) : ''}`}</style>
       <TvRail active={railActive} isTv={isTv} narrow={narrow} labels={settings.railLabels && !narrow} labelMode={settings.railLabelMode} showRecordings={settings.recordingEnabled} onSelect={select} />
     </div>
   )

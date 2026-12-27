@@ -14,7 +14,7 @@ vi.mock('../live-tv-model', async (orig) => ({
   ...(await orig<object>()),
   useLiveTvModel: () => { vodState.modelCalls++; throw new Error('modellen ska inte monteras i ramen') },
 }))
-import { LiveTvLibraryFrame, readHomeHeroImage, quickMenuShiftRule } from './live-tv-library-frame'
+import { LiveTvLibraryFrame, readHomeHeroImage, quickMenuShiftRule, railShiftWidth } from './live-tv-library-frame'
 import { act } from '@testing-library/react'
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { setTvSettings } from './tv-settings-store'
@@ -383,5 +383,10 @@ describe('appens vänsterställda toppmeny i Live TV:s film- och serievy', () =>
     // Uppmätt på Mi Box 2026-12-27: menyn började på 132 px, under den 152 px breda rälsen; detaljblocket står på 306.
     expect(quickMenuShiftRule(152)).toBe('[data-quick-menu][data-qm-left] { left: calc(100 * var(--tv-u) + 152px) !important; }')
     expect(quickMenuShiftRule(0)).toBe('')
+  })
+  it('dold sidomeny tar ingen plats: då flyttas menyn inte', () => {
+    // Uppmätt på Mi Box 2026-12-27 med "dold sidomeny": rälsen ligger som överlägg på −152 px, detaljblocket på 154, menyn stod kvar på 284.
+    expect(railShiftWidth({ railWidth: 152, overlay: true })).toBe(0)
+    expect(railShiftWidth({ railWidth: 152, overlay: false })).toBe(152)
   })
 })
