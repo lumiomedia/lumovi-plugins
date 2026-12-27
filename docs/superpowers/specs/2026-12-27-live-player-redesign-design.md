@@ -82,6 +82,9 @@ Det här ersätter punkterna ovan där de säger annat:
 - **Zappkortet ritas i 70 %**, med större text på raderna ovanför och under (44/38 px i kortets mått).
 - **Titeln i titelblocket är 48 px**, inte 60.
 - **Vänster/höger på en rad i panelen byter flik direkt.** På en matchrad ligger multiviewknappen emellan.
+- **Knapparna i raden är 64 px höga** med 30 px ikon och 21 px halvfet text, inte 80/40/28 extra fet.
+- **Ljud av och Påminn mig ligger sist i knappraden.** Handoffens TV-rad saknar dem; de saknades direkt. Påminnelseknappen gäller nästa program och säger vilket.
+- **Appens vänsterställda toppmeny flyttas förbi rälsen** i Live TV:s film- och serievy.
 
 ## Tidslinjen
 
