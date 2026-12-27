@@ -1,0 +1,172 @@
+import { SEEK_STEP_S } from './timeline-model'
+
+/**
+ * Spelarens fjärrnavigering på TV som ren reducerare (handoffen 2026-12-27,
+ * tabellen "Fjärrkontrollen" och prototypens `key()` i TV.dc.html).
+ *
+ * Kromen tar ALLA fjärrtangenter själv och ritar fokus ur det här tillståndet;
+ * appens fokusmotor flyttar ingenting i spelaren. Därför kan fokus inte
+ * försvinna när en knapp läggs in eller tas bort (Go live), och pilarna gör
+ * aldrig två saker samtidigt. Fokus i knappraden är knappens ID, inte dess
+ * plats i raden.
+ */
+export type NavMode = 'off' | 'zap' | 'controls' | 'timeline' | 'panel' | 'guide' | 'av'
+export type PanelTab = 'channels' | 'matches' | 'sources'
+export type ControlId = 'pause' | 'live' | 'channels' | 'matches' | 'guide' | 'av' | 'source' | 'record' | 'picture' | 'sleep'
+
+export interface NavState {
+  mode: NavMode
+  /** Knappen i fokus i knappraden. */
+  focus: ControlId
+  tab: PanelTab
+  /** Raden i panel/tablå/ljudpanel. −1 = flikraden respektive tablåns kanalrad. */
+  row: number
+  /** 1 = multiviewknappen på en matchrad. */
+  col: 0 | 1
+  /** Kanalen vars tablå visas (index i tablåns kanalrad); byter inte det som spelas. */
+  guideChannel: number
+}
+
+export type NavKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'chUp' | 'chDown'
+
+/** Det reduceraren behöver veta om det som ritas just nu. */
+export interface NavCtx {
+  controls: readonly ControlId[]
+  tabs: readonly PanelTab[]
+  /** Rader i den öppna listan (panelens flik, tablån eller ljudpanelen). */
+  rowCount: number
+  /** Raden för kanalen som spelas i fliken Channels. */
+  playingRow: number
+  /** Antal matchrader som har en multiviewknapp (raderna 0 … multiRows − 1). */
+  multiRows: number
+  /** Tittaren ligger efter live. */
+  behind: boolean
+  /** Det finns en cache att spola i. */
+  seekable: boolean
+  guideChannels: number
+  /** Ljudpanelens synkrad, null när den saknas. */
+  avSyncRow: number | null
+}
+
+export type NavEffect =
+  | { t: 'zap'; dir: 1 | -1 }
+  | { t: 'zapCommit' }
+  | { t: 'zapCancel' }
+  | { t: 'seek'; delta: number }
+  | { t: 'noSeek' }
+  | { t: 'act'; id: ControlId }
+  | { t: 'pickRow'; tab: PanelTab; row: number }
+  | { t: 'markRow'; row: number }
+  | { t: 'guideOk'; row: number }
+  | { t: 'avPick'; row: number }
+  | { t: 'avSync'; delta: number }
+  | { t: 'avSyncReset' }
+  | { t: 'playHere' }
+  | { t: 'close' }
+
+export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, guideChannel: 0 }
+
+/** Ljudsynkens steg (ms) per tryck — samma som `AUDIO_DELAY_STEP_MS`. */
+const AV_SYNC_STEP_MS = 50
+
+type Step = { state: NavState; effects: NavEffect[] }
+const stay = (state: NavState, ...effects: NavEffect[]): Step => ({ state, effects })
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+
+function openPanel(s: NavState, tab: PanelTab, row: number): NavState {
+  return { ...s, mode: 'panel', tab, row: Math.max(0, row), col: 0 }
+}
+
+function seekStep(s: NavState, key: 'left' | 'right', ctx: NavCtx, into: NavMode): Step {
+  if (!ctx.seekable) return stay(s, { t: 'noSeek' })
+  return stay({ ...s, mode: into }, { t: 'seek', delta: key === 'left' ? -SEEK_STEP_S : SEEK_STEP_S })
+}
+
+export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
+  // CH upp/ned zappar från alla lägen och stänger det som är öppet.
+  if (key === 'chUp' || key === 'chDown') return stay({ ...s, mode: 'zap' }, { t: 'zap', dir: key === 'chUp' ? -1 : 1 })
+
+  switch (s.mode) {
+    case 'off':
+    case 'zap': {
+      if (key === 'up' || key === 'down') return stay({ ...s, mode: 'zap' }, { t: 'zap', dir: key === 'up' ? -1 : 1 })
+      if (key === 'left' || key === 'right') return seekStep(s, key, ctx, s.mode === 'zap' ? 'zap' : 'timeline')
+      if (key === 'ok') return s.mode === 'zap' ? stay({ ...s, mode: 'off' }, { t: 'zapCommit' }) : stay({ ...s, mode: 'controls', focus: 'pause' })
+      return s.mode === 'zap' ? stay({ ...s, mode: 'off' }, { t: 'zapCancel' }) : stay(s, { t: 'close' })
+    }
+    case 'controls': {
+      const i = Math.max(0, ctx.controls.indexOf(s.focus))
+      if (key === 'left') return stay({ ...s, focus: ctx.controls[Math.max(0, i - 1)] ?? 'pause' })
+      if (key === 'right') return stay({ ...s, focus: ctx.controls[Math.min(ctx.controls.length - 1, i + 1)] ?? 'pause' })
+      if (key === 'up') return stay({ ...s, mode: 'timeline' })
+      if (key === 'down') return stay(openPanel(s, 'channels', ctx.playingRow))
+      if (key === 'back') return stay({ ...s, mode: 'off' })
+      switch (s.focus) {
+        case 'channels': return stay(openPanel(s, 'channels', ctx.playingRow))
+        case 'matches': return stay(openPanel(s, 'matches', 0))
+        case 'source': return stay(openPanel(s, 'sources', 0))
+        case 'guide': return stay({ ...s, mode: 'guide', row: 0, guideChannel: 0 })
+        case 'av': return stay({ ...s, mode: 'av', row: 0 })
+        default: return stay(s, { t: 'act', id: s.focus })
+      }
+    }
+    case 'timeline': {
+      if (key === 'left' || key === 'right') return seekStep(s, key, ctx, 'timeline')
+      if (key === 'down') return stay({ ...s, mode: 'controls', focus: ctx.behind && ctx.controls.includes('live') ? 'live' : 'pause' })
+      if (key === 'ok') return stay({ ...s, mode: 'off' }, { t: 'playHere' })
+      if (key === 'back') return stay({ ...s, mode: 'off' })
+      return stay(s)
+    }
+    case 'panel': {
+      const last = ctx.rowCount - 1
+      if (key === 'back') return stay({ ...s, mode: 'controls' })
+      if (key === 'up') return stay({ ...s, row: Math.max(-1, s.row - 1), col: 0 })
+      if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1), col: 0 })
+      if (key === 'ok') {
+        if (s.row < 0) return stay({ ...s, row: Math.min(0, last) })
+        if (s.col === 1) return stay(s, { t: 'markRow', row: s.row })
+        return stay({ ...s, mode: 'off' }, { t: 'pickRow', tab: s.tab, row: s.row })
+      }
+      const d = key === 'left' ? -1 : 1
+      if (s.row < 0) {
+        const ti = Math.max(0, ctx.tabs.indexOf(s.tab))
+        return stay({ ...s, tab: ctx.tabs[clamp(ti + d, 0, ctx.tabs.length - 1)] ?? s.tab })
+      }
+      if (s.tab === 'matches' && s.row < ctx.multiRows) return stay({ ...s, col: d > 0 ? 1 : 0 })
+      return stay(s)
+    }
+    case 'guide': {
+      const last = ctx.rowCount - 1
+      if (key === 'back') return stay({ ...s, mode: 'controls' })
+      if (key === 'up') return stay({ ...s, row: Math.max(-1, s.row - 1) })
+      if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1) })
+      if (key === 'ok') return s.row < 0 ? stay({ ...s, row: Math.min(0, last) }) : stay(s, { t: 'guideOk', row: s.row })
+      return stay({ ...s, guideChannel: clamp(s.guideChannel + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) })
+    }
+    case 'av': {
+      const last = ctx.rowCount - 1
+      if (key === 'back') return stay({ ...s, mode: 'controls' })
+      if (key === 'up') return stay({ ...s, row: Math.max(0, s.row - 1) })
+      if (key === 'down') return stay({ ...s, row: Math.min(Math.max(0, last), s.row + 1) })
+      const onSync = ctx.avSyncRow !== null && s.row === ctx.avSyncRow
+      if (key === 'ok') return stay(s, onSync ? { t: 'avSyncReset' } : { t: 'avPick', row: s.row })
+      return onSync ? stay(s, { t: 'avSync', delta: key === 'left' ? -AV_SYNC_STEP_MS : AV_SYNC_STEP_MS }) : stay(s)
+    }
+  }
+}
+
+/**
+ * Jämkar tillståndet mot det som ritas nu: en knapp som försvunnit (Go live
+ * när man kom ikapp) lämnar fokus till Paus, raden kläms när listan krymper
+ * och en flik som inte längre finns byts mot den första. Samma objekt tillbaka
+ * när inget ändras, så att en effekt kan köra den varje rendering.
+ */
+export function navReconcile(s: NavState, ctx: NavCtx): NavState {
+  const focus = ctx.controls.includes(s.focus) ? s.focus : 'pause'
+  const tab = ctx.tabs.includes(s.tab) ? s.tab : ctx.tabs[0] ?? 'channels'
+  const listOpen = s.mode === 'panel' || s.mode === 'guide' || s.mode === 'av'
+  const row = listOpen ? clamp(s.row, s.mode === 'av' ? 0 : -1, Math.max(s.mode === 'av' ? 0 : -1, ctx.rowCount - 1)) : s.row
+  const guideChannel = clamp(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1))
+  if (focus === s.focus && tab === s.tab && row === s.row && guideChannel === s.guideChannel) return s
+  return { ...s, focus, tab, row, guideChannel }
+}
