@@ -375,15 +375,15 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
-        <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
+        <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 600, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
       ) : null}
       {nav.mode === 'more' ? (
         <div data-testid="p2-more" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
           <section aria-label={tt('moreActions')} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 800 }}>{tt('moreActions')}</div>
+            <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 600 }}>{tt('moreActions')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {moreList.map((a, i) => (
-                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 600, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
+                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 500, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
               ))}
             </div>
           </section>

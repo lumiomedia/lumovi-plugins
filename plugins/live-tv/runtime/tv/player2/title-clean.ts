@@ -61,7 +61,9 @@ export function cleanChannelName(name: string): { name: string; quality: string 
 /** `S2026 E166 Omgång 17. Från … (27/12-26).` → avsnittet för sig, beskrivningen utan datum. */
 export function splitEpisode(description: string): { episode: string | null; description: string } {
   const head = /^S(\d+)\s*E(\d+)\s+/.exec(description)
-  if (!head) return { episode: null, description }
-  const rest = description.slice(head[0].length).replace(/\s*\(\d{1,2}\/\d{1,2}-\d{2,4}\)\.?\s*$/, '').trim()
+  // Sändningens datum och tid först i texten ("2026-12-27 21:00 Nyheter …") säger tablåraden redan.
+  const stamp = /^\d{4}-\d{2}-\d{2}(\s+\d{1,2}:\d{2})?\s+/
+  if (!head) return { episode: null, description: description.replace(stamp, '') }
+  const rest = description.slice(head[0].length).replace(stamp, '').replace(/\s*\(\d{1,2}\/\d{1,2}-\d{2,4}\)\.?\s*$/, '').trim()
   return { episode: `S${head[1]} E${head[2]}`, description: rest }
 }

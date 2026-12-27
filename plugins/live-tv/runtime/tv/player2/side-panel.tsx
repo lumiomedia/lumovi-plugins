@@ -151,12 +151,12 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
       return rowBox(index, r.playing, <>
         <LogoPlate channel={r.channel} width={96} height={62} radius={12} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 30, fontWeight: 800, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
+          <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
           {title ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{cleanProgrammeTitle(title).title}</span> : null}
         </span>
         {programme && left !== null ? (
           <span style={{ flex: 'none', width: 130, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-            <span style={{ fontSize: 25, fontWeight: 700, color: sub(focusedHere) }}>{tt('minutesShort', { min: left })}</span>
+            <span style={{ fontSize: 25, fontWeight: 600, color: sub(focusedHere) }}>{tt('minutesShort', { min: left })}</span>
             <span style={{ width: 130, height: 6, borderRadius: 3, background: P2.progressRail }}>
               <span style={{ display: 'block', height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress }} />
             </span>
@@ -171,9 +171,9 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
       return (
         <>
           {rowBox(index, r.playing, <>
-            <span style={{ flex: 'none', width: 110, fontSize: 25, fontWeight: 800, color: r.live ? P2.liveText : sub(focusedHere) }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
+            <span style={{ flex: 'none', width: 110, fontSize: 25, fontWeight: 600, color: r.live ? P2.liveText : sub(focusedHere) }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 30, fontWeight: 800, ...ONE_LINE }}>{title}</span>
+              <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{title}</span>
               <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.match.league}</span>
             </span>
           </>)}
@@ -184,15 +184,15 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
       )
     }
     if (r.kind === 'together') {
-      return rowBox(index, false, <><P2Icon name="multiview" size={40} /><span style={{ fontSize: 30, fontWeight: 800 }}>{tt('playerWatchTogether', { n: r.count })}</span></>)
+      return rowBox(index, false, <><P2Icon name="multiview" size={40} /><span style={{ fontSize: 30, fontWeight: 600 }}>{tt('playerWatchTogether', { n: r.count })}</span></>)
     }
     if (r.kind === 'source') {
       return rowBox(index, r.source.current, <>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 30, fontWeight: 800, ...ONE_LINE }}>{r.source.label}</span>
+          <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{r.source.label}</span>
           {r.source.origin ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.source.origin}</span> : null}
         </span>
-        {r.source.quality ? <span style={{ flex: 'none', padding: '3px 14px', borderRadius: 9, border: '2px solid rgba(255,255,255,.32)', fontSize: 23, fontWeight: 800 }}>{r.source.quality}</span> : null}
+        {r.source.quality ? <span style={{ flex: 'none', padding: '3px 14px', borderRadius: 9, border: '2px solid rgba(255,255,255,.32)', fontSize: 23, fontWeight: 600 }}>{r.source.quality}</span> : null}
         {r.source.current ? <span data-p2-check="" style={{ flex: 'none', display: 'grid' }}><P2Icon name="check" size={40} /></span> : null}
       </>)
     }
@@ -207,7 +207,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
             const selected = t === tab
             const focusedTab = selected && row < 0
             return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 800, boxShadow: focusedTab ? P2_FOCUS_RING : undefined, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.10)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 600, boxShadow: focusedTab ? P2_FOCUS_RING : undefined, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.10)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
             )
           })}
         </div>

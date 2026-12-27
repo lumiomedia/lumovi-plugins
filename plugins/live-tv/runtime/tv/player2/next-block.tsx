@@ -11,7 +11,7 @@ export function NextBlock({ label, title, hidden, tv }: { label: string; title: 
   return (
     <div data-testid="p2-next" style={{ opacity: hidden ? 0 : 1, transition: 'opacity .15s', flex: 'none', maxWidth: '40%', textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span style={{ fontSize: tv ? 24 : 13, color: P2.textMuted, fontVariantNumeric: 'tabular-nums' }}>{label}</span>
-      <span style={{ fontSize: tv ? 28 : 15, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+      <span style={{ fontSize: tv ? 28 : 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
     </div>
   )
 }

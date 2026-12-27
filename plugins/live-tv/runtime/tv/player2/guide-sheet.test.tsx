@@ -31,6 +31,11 @@ describe('tablåns rader', () => {
   it('guideRows: pågående först, det som redan sänts är borta', () => {
     expect(rows.map((p) => p.title)).toEqual(['Premier League : Coventry - Chelsea', 'Premier League Studio', 'Nyheter', 'Film', 'Sent', 'Natt'])
   })
+  it('samma program två gånger i tablån (två EPG-källor) visas en gång', () => {
+    // Sett på Mac 2026-12-27: Rapport 21:00 och nästa program stod dubbelt.
+    const doubled = [day[1], { ...day[1] }, day[2], { ...day[2], description: 'Annan text från andra källan.' }, day[3]]
+    expect(guideRows(doubled, now).map((p) => p.title)).toEqual(['Premier League : Coventry - Chelsea', 'Premier League Studio', 'Nyheter'])
+  })
   it('guideChannels: kanalen som spelas först, högst åtta', () => {
     const many = Array.from({ length: 30 }, (_, i) => ch(`K${i}`))
     const list = guideChannels(many[10], tv({ neighbours: many }))

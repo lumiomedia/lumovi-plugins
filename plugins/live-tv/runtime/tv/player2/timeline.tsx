@@ -70,7 +70,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
     if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event))
   }
   const knobPct = preview ?? tl.positionPct
-  const labelStyle = { flex: 'none', width: tv ? 82 : 56, fontSize: size.time, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
+  const labelStyle = { flex: 'none', width: tv ? 82 : 56, fontSize: size.time, fontWeight: 600, fontVariantNumeric: 'tabular-nums' } as const
   const fromLabel = tl.scale === 'none' ? '' : clock(tl.from)
   const toLabel = tl.scale === 'program' ? clock(tl.to) : tt('playerLiveEdge')
   const seen = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0
@@ -105,7 +105,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
           <div data-testid="tl-knob" style={{ position: 'absolute', left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: 'translate(-50%, -50%)', borderRadius: '50%', background: '#fff', boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? 'rgba(239,68,68,.4)' : 'rgba(250,204,21,.4)'}` : '0 1px 4px rgba(0,0,0,.5)', opacity: pending ? 0.6 : 1 }} />
         ) : null}
         {tl.seekable && focused ? (
-          <span data-testid="tl-bubble" style={{ position: 'absolute', left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? '-100%' : tl.positionPct < 8 ? '0' : '-50%'})`, padding: tv ? '10px 22px' : '5px 10px', borderRadius: tv ? 14 : 8, background: 'rgba(4,6,10,.88)', border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 800, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          <span data-testid="tl-bubble" style={{ position: 'absolute', left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? '-100%' : tl.positionPct < 8 ? '0' : '-50%'})`, padding: tv ? '10px 22px' : '5px 10px', borderRadius: tv ? 14 : 8, background: 'rgba(4,6,10,.88)', border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             {clock(tl.position)}{tl.isLive ? '' : ` · ${formatLag(lag)}`}
           </span>
         ) : null}

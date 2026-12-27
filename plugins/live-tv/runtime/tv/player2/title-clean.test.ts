@@ -26,5 +26,8 @@ describe('städning av titlar (handoffens tabell "Data som behöver städas")', 
   it('avsnitt för sig, beskrivning utan datum', () => {
     expect(splitEpisode('S2026 E166 Omgång 17. Från Stockholm (27/12-26).')).toEqual({ episode: 'S2026 E166', description: 'Omgång 17. Från Stockholm' })
     expect(splitEpisode('En film om Lill Lindfors.')).toEqual({ episode: null, description: 'En film om Lill Lindfors.' })
+    // Källan lägger ibland sändningens datum och tid först i texten (sett på Mac 2026-12-27).
+    expect(splitEpisode('S2026 E55 2026-12-27 21:00 Nyheter från Sverige och världen.')).toEqual({ episode: 'S2026 E55', description: 'Nyheter från Sverige och världen.' })
+    expect(splitEpisode('2026-12-27 21:00 Nyheter från Sverige och världen.')).toEqual({ episode: null, description: 'Nyheter från Sverige och världen.' })
   })
 })

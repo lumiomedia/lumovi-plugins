@@ -21,7 +21,7 @@ export function LogoPlate({ channel, width, height, radius }: { channel: Pick<M3
       {logo ? (
         <LiveTvLogoImage src={logo} fallbackSrc={primary ? fallback : undefined} alt="" className="lumio-tv-logo-img" onError={() => setFailed(true)} />
       ) : (
-        <span data-initials="" aria-hidden="true" style={{ fontSize: Math.round(height * 0.34), fontWeight: 800, letterSpacing: '0.02em' }}>{initialsOf(channel.name)}</span>
+        <span data-initials="" aria-hidden="true" style={{ fontSize: Math.round(height * 0.34), fontWeight: 600, letterSpacing: '0.02em' }}>{initialsOf(channel.name)}</span>
       )}
     </span>
   )

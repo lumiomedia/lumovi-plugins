@@ -30,7 +30,15 @@ export function guideChannels(channel: M3uChannel, tv: Pick<LiveTvPlayerTvProps,
 
 /** Dagens program från det pågående och framåt. */
 export function guideRows(programmes: readonly EpgProgramme[], nowMs: number): EpgProgramme[] {
-  return programmes.filter((p) => p.stop > nowMs)
+  // Två EPG-källor för samma kanal ger samma program två gånger: ett per starttid och titel räcker.
+  const seen = new Set<string>()
+  return programmes.filter((p) => {
+    if (p.stop <= nowMs) return false
+    const key = `${p.start}|${p.title}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 /** Dagens tablå för EN kanal — samma cache som guiden. `null` = inget hämtas (tablån är stängd). */
@@ -77,12 +85,12 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
   return (
     <section data-testid="p2-guide" aria-label={tt('playerGuide')} style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, height: 750, boxSizing: 'border-box', padding: '26px 72px 0', borderRadius: '36px 36px 0 0', overflow: 'hidden', color: P2.text, ...glassSurface('tv'), borderBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 68, marginBottom: 18, whiteSpace: 'nowrap' }}>
-        <div role="heading" aria-level={2} style={{ margin: '0 22px 0 24px', fontSize: 36, fontWeight: 800 }}>{tt('playerToday')}</div>
+        <div role="heading" aria-level={2} style={{ margin: '0 22px 0 24px', fontSize: 36, fontWeight: 600 }}>{tt('playerToday')}</div>
         {channels.map((c, i) => {
           const selected = i === guideChannel
           const focused = selected && row < 0
           return (
-            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} onClick={onChannel ? () => onChannel(i) : undefined} style={{ cursor: onChannel ? 'pointer' : undefined, flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 700, boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
+            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} onClick={onChannel ? () => onChannel(i) : undefined} style={{ cursor: onChannel ? 'pointer' : undefined, flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
               <span style={ONE_LINE}>{cleanChannelName(c.name).name}</span>
             </div>
           )
@@ -102,22 +110,22 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
             return (
               <div key={`${p.start}-${i}`} data-testid="p2-guide-row" aria-current={current ? 'true' : undefined} onClick={onRow ? () => onRow(i) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 32, height: 120, padding: '0 28px 0 24px', boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : current ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
                 <span style={{ flex: 'none', width: 124, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 33, fontWeight: 800 }}>{clock(p.start)}</span>
+                  <span style={{ fontSize: 33, fontWeight: 600 }}>{clock(p.start)}</span>
                   <span style={{ fontSize: 25, color: sub }}>{clock(p.stop)}</span>
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: 20, whiteSpace: 'nowrap', minWidth: 0 }}>
-                    <span style={{ fontSize: 33, fontWeight: 800, ...ONE_LINE }}>{cleaned.title}</span>
+                    <span style={{ fontSize: 33, fontWeight: 600, ...ONE_LINE }}>{cleaned.title}</span>
                     {kindLine ? <span style={{ flex: 'none', fontSize: 25, color: sub }}>{kindLine}</span> : null}
                   </span>
                   {split.description ? <span data-p2-desc="" style={{ fontSize: 26, color: sub, ...ONE_LINE }}>{split.description}</span> : null}
                 </span>
-                <span style={{ flex: 'none', fontSize: 26, fontWeight: 700, color: sub, whiteSpace: 'nowrap' }}>
+                <span style={{ flex: 'none', fontSize: 26, fontWeight: 600, color: sub, whiteSpace: 'nowrap' }}>
                   {current ? tt('playerMinLeft', { n: Math.max(0, Math.ceil((p.stop - nowMs) / 60_000)) }) : tt('minutesShort', { min: Math.round((p.stop - p.start) / 60_000) })}
                 </span>
-                {current && otherChannel ? <span style={{ flex: 'none', fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>{tt('playerWatchChannel')}</span> : null}
+                {current && otherChannel ? <span style={{ flex: 'none', fontSize: 28, fontWeight: 600, whiteSpace: 'nowrap' }}>{tt('playerWatchChannel')}</span> : null}
                 {!current ? (
-                  <span style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 14, fontSize: 26, fontWeight: 800, whiteSpace: 'nowrap', color: isReminded && !focused ? P2.selectedText : undefined }}>
+                  <span style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 14, fontSize: 26, fontWeight: 600, whiteSpace: 'nowrap', color: isReminded && !focused ? P2.selectedText : undefined }}>
                     {isReminded ? tt('reminderSet') : focused ? tt('remindMe') : null}
                     <P2Icon name={isReminded ? 'check' : 'bell'} size={38} />
                   </span>

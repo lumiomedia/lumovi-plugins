@@ -206,12 +206,12 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
         onMouseLeave={phone ? undefined : () => setHoverTool((h) => (h === id ? null : h))}
         onFocus={phone ? undefined : () => setHoverTool(id)}
         onBlur={phone ? undefined : () => setHoverTool((h) => (h === id ? null : h))}
-        style={{ ...NO_BUTTON, position: 'relative', height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: '0 10px', borderRadius: 10, background, color: opts.tone === 'rec' ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' }}
+        style={{ ...NO_BUTTON, position: 'relative', height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: '0 10px', borderRadius: 10, background, color: opts.tone === 'rec' ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' }}
       >
         <P2Icon name={icon} size={24} />
         {opts.text ? <span>{opts.text}</span> : null}
         {/* Knappar utan text visar namnet i en bubbla vid hover och tangentbordsfokus. */}
-        {hovered ? <span role="tooltip" style={{ position: 'absolute', bottom: 50, left: '50%', transform: 'translateX(-50%)', padding: '5px 10px', borderRadius: 8, background: '#0A0D14', border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{label}</span> : null}
+        {hovered ? <span role="tooltip" style={{ position: 'absolute', bottom: 50, left: '50%', transform: 'translateX(-50%)', padding: '5px 10px', borderRadius: 8, background: '#0A0D14', border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{label}</span> : null}
       </button>
     )
   }
@@ -228,7 +228,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
 
   const panelHead = (title: string) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 4px 22px' }}>
-      <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 700 }}>{title}</div>
+      <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 600 }}>{title}</div>
       <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
     </div>
   )
@@ -246,7 +246,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     return (
       <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 4px 22px' }}>
-          <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 700 }}>{tt('playerAudioSubs')}</div>
+          <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 600 }}>{tt('playerAudioSubs')}</div>
           <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
         </div>
         <AvOptions av={av} locale={tv.locale} />
@@ -277,7 +277,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: P2_SCRIM.desktop }} />
           {m.replayMatch ? <PlayerReplayBadge match={m.replayMatch} ps={(n) => n} top={76} /> : null}
           <div style={{ position: 'absolute', top: phone ? 'max(12px, env(safe-area-inset-top, 0px))' : 20, right: sideR, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
-            <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 600 }}>{tt('playerClose')}</button>
+            <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 500 }}>{tt('playerClose')}</button>
           </div>
 
           {showCentre ? (
@@ -289,13 +289,13 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
 
           {panel !== null ? (
-            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : panel === 'more' ? tt('moreActions') : tabLabel[panel]} data-p2-keep="" style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', boxSizing: 'border-box' } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 }) }}>
+            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : panel === 'more' ? tt('moreActions') : tabLabel[panel]} data-p2-keep="" style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', boxSizing: 'border-box' } : { right: 28, top: 76, width: 480, borderRadius: 16, ...(panel === 'more' || panel === 'av' ? { maxHeight: 'calc(100% - 312px)' } : { bottom: 236 }) }) }}>
               {panel === 'av' ? avPanel : panel === 'more' ? (
                 <>
                   {panelHead(tt('moreActions'))}
                   <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {moreActions.map((a) => (
-                      <button key={a.key} type="button" onClick={() => { setPanel(null); a.run() }} style={{ ...NO_BUTTON, minHeight: 52, padding: '0 14px', borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, textAlign: 'left' }}>{a.label}</button>
+                      <button key={a.key} type="button" onClick={() => { setPanel(null); a.run() }} style={{ ...NO_BUTTON, minHeight: 52, padding: '0 14px', borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, textAlign: 'left' }}>{a.label}</button>
                     ))}
                   </div>
                 </>
@@ -303,7 +303,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                 <>
                   <div role="tablist" style={{ display: 'flex', gap: 4, padding: '10px 10px 8px' }}>
                     {tabs.map((t) => (
-                      <button key={t} type="button" role="tab" aria-selected={t === panel} data-p2-tab={t} onClick={() => setPanel(t)} style={{ ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : 'transparent', color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 600 }}>{tabLabel[t]}</button>
+                      <button key={t} type="button" role="tab" aria-selected={t === panel} data-p2-tab={t} onClick={() => setPanel(t)} style={{ ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : 'transparent', color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 500 }}>{tabLabel[t]}</button>
                     ))}
                     {/* Panelen täcker Stäng och knappraden i liggande: den behöver en egen väg ut. */}
                     {phone ? <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : null}
@@ -313,7 +313,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                   </div>
                   {together ? (
                     <div style={{ padding: 10, borderTop: `1px solid ${P2.lineRow}` }}>
-                      <button type="button" onClick={() => pickRow(together)} style={{ ...NO_BUTTON, width: '100%', height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 700 }}>{tt('playerWatchTogether', { n: together.count })}</button>
+                      <button type="button" onClick={() => pickRow(together)} style={{ ...NO_BUTTON, width: '100%', height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 600 }}>{tt('playerWatchTogether', { n: together.count })}</button>
                     </div>
                   ) : null}
                 </>
@@ -324,10 +324,10 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           {guideOpen ? (
             <section data-testid="p2-guide" aria-label={tt('playerGuide')} data-p2-keep="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: phone ? 346 : '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface(surface), borderBottom: 0 }}>
               <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 24, padding: '14px 20px 14px 28px', borderBottom: `1px solid ${P2.lineRow}` }}>
-                <div role="heading" aria-level={2} style={{ flex: 'none', fontSize: 22, fontWeight: 700 }}>{tt('playerToday')}</div>
+                <div role="heading" aria-level={2} style={{ flex: 'none', fontSize: 22, fontWeight: 600 }}>{tt('playerToday')}</div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
                   {gChannels.map((c, i) => (
-                    <button key={channelKey(c)} type="button" aria-pressed={i === guideIndex} onClick={() => setGuideIndex(i)} style={{ ...NO_BUTTON, flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</button>
+                    <button key={channelKey(c)} type="button" aria-pressed={i === guideIndex} onClick={() => setGuideIndex(i)} style={{ ...NO_BUTTON, flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</button>
                   ))}
                 </div>
                 <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setGuideOpen(false)} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={24} /></button>
@@ -348,7 +348,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                   <div data-testid="p2-next" style={{ opacity: scrubbing ? 0 : 1, pointerEvents: scrubbing ? 'none' : 'auto', transition: 'opacity .15s', flex: 'none', maxWidth: '40%', display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div style={{ minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span style={{ fontSize: 13, color: P2.textMuted }}>{m.next.label}</span>
-                      <span style={{ fontSize: 15, fontWeight: 600, ...ONE_LINE }}>{m.next.title}</span>
+                      <span style={{ fontSize: 15, fontWeight: 500, ...ONE_LINE }}>{m.next.title}</span>
                     </div>
                     <button type="button" aria-label={m.reminded ? tt('reminderSet') : tt('remindMe')} aria-pressed={m.reminded} onClick={m.toggleRemind} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: m.reminded ? P2.selectedStrong : 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}>
                       <P2Icon name={m.reminded ? 'check' : 'bell'} size={22} />
@@ -364,13 +364,13 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                 <div data-testid="p2-left" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button type="button" aria-label={paused ? tt('playerPlay') : tt('playerPause')} onClick={onTogglePause} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name={paused ? 'play' : 'pause'} size={24} /></button>
                   {m.isReplay ? (
-                    <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 700, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('replay')}</span>
+                    <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 600, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('replay')}</span>
                   ) : m.behind ? (
-                    <button type="button" data-testid="p2-live" onClick={m.goLive} style={{ ...NO_BUTTON, height: 44, padding: '0 16px', borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap' }}>
+                    <button type="button" data-testid="p2-live" onClick={m.goLive} style={{ ...NO_BUTTON, height: 44, padding: '0 16px', borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 9, whiteSpace: 'nowrap' }}>
                       <span style={{ width: 9, height: 9, borderRadius: '50%', background: P2.onBehind }} />{tt('playerGoLive', { lag: formatLag(m.input.lag) })}
                     </button>
                   ) : (
-                    <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 9, fontSize: 14, fontWeight: 700, color: P2.liveText, whiteSpace: 'nowrap' }}>
+                    <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 9, fontSize: 14, fontWeight: 600, color: P2.liveText, whiteSpace: 'nowrap' }}>
                       <span style={{ width: 9, height: 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
                     </span>
                   )}

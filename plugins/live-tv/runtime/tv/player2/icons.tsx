@@ -42,7 +42,7 @@ export function P2Icon({ name, size }: { name: P2IconName; size: number }) {
   return (
     <svg width={size} height={size} viewBox={icon.viewBox} aria-hidden="true" style={{ flexShrink: 0, display: 'block' }} {...(icon.filled ? { fill: 'currentColor' } : stroked)}>
       <path d={icon.d} />
-      {icon.text ? <text x="30" y="35.4" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="currentColor" stroke="none">{icon.text}</text> : null}
+      {icon.text ? <text x="30" y="35.4" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="currentColor" stroke="none">{icon.text}</text> : null}
     </svg>
   )
 }

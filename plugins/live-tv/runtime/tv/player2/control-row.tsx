@@ -130,7 +130,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
               aria-label={name(id)}
               aria-pressed={on === undefined ? undefined : on}
               onClick={onPress ? () => onPress(id) : undefined}
-              style={{ flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 24 : 14) : tv ? 17 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
+              style={{ flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 24 : 14) : tv ? 17 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: tv ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
             >
               <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'check' : ICON[id]} size={size.icon} />
               {text ? <span data-p2-label="">{text}</span> : null}
@@ -139,7 +139,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
         })}
       </div>
       {live ? (
-        <div data-testid="p2-live" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 800, color: P2.liveText }}>
+        <div data-testid="p2-live" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 600, color: P2.liveText }}>
           <span style={{ width: tv ? 16 : 9, height: tv ? 16 : 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
         </div>
       ) : null}

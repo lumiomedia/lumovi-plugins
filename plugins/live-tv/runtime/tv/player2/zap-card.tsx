@@ -39,7 +39,7 @@ export function ZapCard({ list, index, nowFor, nowMs, locale }: {
     <div data-testid="zap-row" style={{ display: 'flex', alignItems: 'center', gap: 26, height: 120, padding: '0 36px', color: P2.textMutedTv }}>
       <Arrow up={up} />
       {/* Större än prototypens 28/25: kortet ritas i 70 % och raderna gick inte att läsa (Jerry på Mi Boxen 2026-12-27). */}
-      <span style={{ fontSize: 44, fontWeight: 700, color: '#DCE2EC', whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</span>
+      <span style={{ fontSize: 44, fontWeight: 600, color: '#DCE2EC', whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</span>
       <span style={{ fontSize: 38, ...ELLIPSIS }}>{title(c) ?? ''}</span>
     </div>
   )
@@ -54,8 +54,8 @@ export function ZapCard({ list, index, nowFor, nowMs, locale }: {
         <LogoPlate channel={current} width={136} height={92} radius={14} />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
           {/* Utan tablå är kanalnamnet rubriken: ingen rad om att tablån saknas. */}
-          {big ? <span style={{ fontSize: 28, fontWeight: 700, color: '#D5DBE6', ...ELLIPSIS }}>{name}</span> : null}
-          <span data-zap-title="" style={{ fontSize: 42, lineHeight: 1.18, fontWeight: 800, ...ELLIPSIS }}>{big ?? name}</span>
+          {big ? <span style={{ fontSize: 28, fontWeight: 600, color: '#D5DBE6', ...ELLIPSIS }}>{name}</span> : null}
+          <span data-zap-title="" style={{ fontSize: 42, lineHeight: 1.18, fontWeight: 600, ...ELLIPSIS }}>{big ?? name}</span>
           {programme ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 10, fontSize: 25, color: P2.textSecondary, whiteSpace: 'nowrap' }}>
               <span style={{ flex: 1, height: 8, borderRadius: 4, background: P2.track }}>

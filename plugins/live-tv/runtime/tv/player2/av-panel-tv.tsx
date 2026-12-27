@@ -57,7 +57,7 @@ export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number;
   return (
     <div data-testid="p2-av" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
       <section aria-label={tt('playerAudioSubs')} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 800 }}>{tt('playerAudioSubs')}</div>
+        <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 600 }}>{tt('playerAudioSubs')}</div>
         {av.audio.length <= 1 ? note(loading ? tt('avLoading') : tt('avOneAudio')) : null}
         {av.subs.length === 0 && !loading ? note(tt('avNoSubs')) : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -68,8 +68,8 @@ export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number;
             const title = index === 0 || rows[index - 1].kind !== r.kind ? head(r.kind) : null
             return (
               <div key={r.id} style={{ display: 'flex', flexDirection: 'column' }}>
-                {title ? <span style={{ margin: '20px 0 4px 24px', fontSize: 26, fontWeight: 700, color: P2.textMuted }}>{title}</span> : null}
-                <div data-testid="p2-av-row" role="button" aria-pressed={r.kind === 'audio' || r.kind === 'sub' ? r.on : undefined} onClick={onRow ? () => onRow(index) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 800, boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : r.on ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
+                {title ? <span style={{ margin: '20px 0 4px 24px', fontSize: 26, fontWeight: 600, color: P2.textMuted }}>{title}</span> : null}
+                <div data-testid="p2-av-row" role="button" aria-pressed={r.kind === 'audio' || r.kind === 'sub' ? r.on : undefined} onClick={onRow ? () => onRow(index) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : r.on ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
                   <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.kind === 'sync' ? formatDelay(av.delayMs) : r.label}</span>
                   {r.on ? <span data-p2-check="" style={{ flex: 'none', display: 'grid' }}><P2Icon name="check" size={38} /></span> : null}
                   {r.kind === 'sync' ? (
