@@ -18,7 +18,7 @@ describe('player2 tokens', () => {
     // Mörkt glas med oskärpa även på TV: det gråa ritade glaset valdes bort på Mi Boxen (Jerry 2026-12-27).
     expect(glassSurface('tv').background).toBe('rgba(4,6,10,.76)')
     expect(glassSurface('tv').backdropFilter).toBe('blur(28px) saturate(1.25)')
-    expect(glassSurface('desktop').backdropFilter).toBe('blur(24px)')
+    expect(glassSurface('desktop')).toEqual(glassSurface('tv'))
   })
   it('toningen finns för varje yta', () => {
     for (const s of ['tv', 'desktop', 'phone', 'phoneLandscape'] as const) expect(P2_SCRIM[s]).toContain('linear-gradient')

@@ -50,9 +50,9 @@ beforeEach(() => {
 describe('LiveTvPlayer: kromet', () => {
   it('ritar TV-kromet även utanför TV-läget när skalet gett tv-props', () => {
     render(<LiveTvPlayer channel={channels[1]} onClose={() => {}} tv={tv()} />)
-    expect(screen.getByTestId('top-bar')).toHaveTextContent('GameDay')
-    expect(screen.getByTestId('top-bar')).toHaveTextContent('2 · B')
-    expect(screen.getByTestId('control-row')).toBeInTheDocument()
+    expect(screen.getByTestId('p2-title')).toHaveTextContent('GameDay')
+    expect(screen.getByTestId('p2-channel')).toHaveTextContent('2 · B')
+    expect(screen.getByTestId('p2-tools')).toBeInTheDocument()
   })
 
   it('i TV-läget ritas den nya kromen (player2/), på samma villkor', () => {

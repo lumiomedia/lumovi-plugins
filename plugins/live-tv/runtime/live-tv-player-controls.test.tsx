@@ -62,17 +62,16 @@ describe('LiveTvPlayer: ljud och bild', () => {
   it('volymen skrivs på elementet när reglaget flyttas', () => {
     render(<LiveTvPlayer channel={channels[1]} onClose={() => {}} tv={tv()} />)
     const slider = screen.getByLabelText('Volume')
-    slider.focus()
-    fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+    fireEvent.change(slider, { target: { value: '90' } })
     expect((document.querySelector('video') as HTMLVideoElement).volume).toBeCloseTo(0.9, 5)
-    expect(screen.getByLabelText('Volume')).toHaveAttribute('aria-valuenow', '90')
+    expect((screen.getByLabelText('Volume') as HTMLInputElement).value).toBe('90')
   })
 
   it('bildförhållandet växlar objectFit på elementet', () => {
     render(<LiveTvPlayer channel={channels[1]} onClose={() => {}} tv={tv()} />)
     const video = document.querySelector('video') as HTMLVideoElement
     expect(video.style.objectFit).toBe('contain')
-    fireEvent.click(screen.getByLabelText('Aspect ratio'))
+    fireEvent.click(document.querySelector('[data-p2-tool="picture"]') as HTMLElement)
     expect((document.querySelector('video') as HTMLVideoElement).style.objectFit).toBe('cover')
   })
 })
@@ -111,6 +110,6 @@ describe('LiveTvPlayer: inspelning', () => {
     stubFetch([recOn(channels[1])])
     render(<LiveTvPlayer channel={channels[1]} onClose={() => {}} tv={tv()} />)
     expect(await screen.findByLabelText('Stop recording', {}, { timeout: 3000 })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('rec-badge')).toHaveTextContent('Recording')
+    expect(screen.getByTestId('p2-rec')).toHaveTextContent('REC')
   })
 })

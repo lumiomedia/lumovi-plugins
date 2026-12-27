@@ -5,6 +5,7 @@ import { flushLiveTvIndex, seedLiveTvIndex } from '../../src/__test-stubs__/live
 import { LIVE_TV_PLUGIN_ID, channelKey, type LiveTvList } from '../live-tv-data'
 import { isReminded } from '../reminders'
 import type { EpgCacheEntry } from '../epg/types'
+// Den gamla kromen (TvPlayerChromeDesktop) testas direkt: TV och skrivbordet ritar nu player2/, och den här kromen tas bort när telefonens del är byggd.
 import { TvPlayerChrome, TvPlayerChromeDesktop } from './tv-player-chrome'
 import type { LiveTvPlayerTvProps } from './tv-player-types'
 
@@ -63,7 +64,7 @@ beforeEach(() => {
 
 describe('TvPlayerChrome', () => {
   it('toppfältet visar kanal, nu-rad och Sen-kortet; spela/paus är kromets enda data-init', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('top-bar')).toHaveTextContent('2 · B')
     expect(screen.getByTestId('top-bar')).toHaveTextContent('GameDay')
     expect(screen.getByTestId('next-up')).toHaveTextContent('Football')
@@ -73,7 +74,7 @@ describe('TvPlayerChrome', () => {
     expect(document.querySelectorAll('[data-init]')).toHaveLength(1)
   })
   it('en repris märks Replay, inte LIVE (Mi Box 2026-12-12)', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv({ replay: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv({ replay: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('top-bar')).toHaveTextContent('Replay')
     expect(screen.getByTestId('top-bar')).not.toHaveTextContent('LIVE')
     expect(screen.getByTestId('control-row')).toHaveTextContent('Replay')
@@ -82,7 +83,7 @@ describe('TvPlayerChrome', () => {
 
   it('Påminn mig på Sen-kortet togglar påminnelsen', () => {
     pinDate()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByTestId('next-up-remind'))
     expect(screen.getByTestId('next-up-remind')).toHaveTextContent('Reminder set')
     expect(isReminded(channels[1], { start: now + 60_000 })).toBe(true)
@@ -90,7 +91,7 @@ describe('TvPlayerChrome', () => {
     expect(screen.getByTestId('next-up-remind')).toHaveTextContent('Remind me')
   })
   it('spela/paus tar fokus när spelaren öppnas och behåller det över ett kanalbyte', async () => {
-    const view = render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const view = render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     // Självhävdande slinga över några bildrutor: skalet fokuserar inte vyer
     // medan spelaren är öppen, så utan den här står fokus kvar i vyn BAKOM.
     await act(async () => { await new Promise((r) => setTimeout(r, 120)) })
@@ -98,13 +99,13 @@ describe('TvPlayerChrome', () => {
     expect(document.activeElement).toBe(playPause)
     // Kanalbyte (onSwitchChannel → ny channel-prop) får inte tappa fokus.
     document.body.focus()
-    view.rerender(<TvPlayerChrome channel={channels[2]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    view.rerender(<TvPlayerChromeDesktop channel={channels[2]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     await act(async () => { await new Promise((r) => setTimeout(r, 120)) })
     expect(document.activeElement).toBe(screen.getByLabelText('Pause'))
   })
   it('favoritraden ritar chips med logotyp, namn och nu-titel; klick byter kanal', () => {
     const props = tv()
-    render(<TvPlayerChrome channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const chips = screen.getAllByTestId('favourite-chip')
     expect(chips).toHaveLength(3)
     expect(chips[1]).toHaveAttribute('aria-current', 'true')
@@ -124,7 +125,7 @@ describe('TvPlayerChrome', () => {
     // tiotusentals poster, och varje chip slår upp `tv.nowFor(c)`. Raden får
     // aldrig rita allt.
     const many = Array.from({ length: 300 }, (_, i) => ch(`K${i}`))
-    render(<TvPlayerChrome channel={many[150]} tv={tv({ neighbours: many, pinnedKeys: [channelKey(many[3]), channelKey(many[280])] })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={many[150]} tv={tv({ neighbours: many, pinnedKeys: [channelKey(many[3]), channelKey(many[280])] })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const chips = screen.getAllByTestId('favourite-chip')
     expect(chips.length).toBeLessThanOrEqual(53)
     expect(chips[0]).toHaveTextContent('K3')
@@ -134,7 +135,7 @@ describe('TvPlayerChrome', () => {
   })
   it('favoritraden tar de första korten när kanalen inte finns i listan, med den spelande först', () => {
     const many = Array.from({ length: 300 }, (_, i) => ch(`K${i}`))
-    render(<TvPlayerChrome channel={ch('Utanför')} tv={tv({ neighbours: many })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={ch('Utanför')} tv={tv({ neighbours: many })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const chips = screen.getAllByTestId('favourite-chip')
     expect(chips).toHaveLength(51)
     expect(chips[0]).toHaveTextContent('Utanför')
@@ -142,7 +143,7 @@ describe('TvPlayerChrome', () => {
   })
   it('fälten döljs efter tiden och en tangent visar dem igen; musen över ett fält håller dem kvar', () => {
     vi.useFakeTimers()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     act(() => { vi.advanceTimersByTime(4100) })
     expect(screen.getByTestId('banner').style.opacity).toBe('0')
     expect(screen.getByTestId('top-bar').style.opacity).toBe('0')
@@ -160,7 +161,7 @@ describe('TvPlayerChrome', () => {
   it('Guide öppnar EPG-överlägget med dagens tablå och favoritraden; Guide igen stänger', async () => {
     pinDate()
     const props = tv()
-    render(<TvPlayerChrome channel={epgChannel} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={epgChannel} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByLabelText('Guide'))
     await flushLiveTvIndex()
     const rows = screen.getAllByTestId('schedule-row')
@@ -188,7 +189,7 @@ describe('TvPlayerChrome', () => {
     expect(screen.queryByTestId('schedule-overlay')).toBeNull()
   })
   it('överlägget visar tomtext när kanalen saknar tablå', async () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByLabelText('Guide'))
     await flushLiveTvIndex()
     expect(screen.getByTestId('schedule-overlay')).toHaveTextContent('No programme information')
@@ -196,14 +197,14 @@ describe('TvPlayerChrome', () => {
   })
   it('ChannelUp/Down byter till grannkanal', () => {
     const props = tv()
-    render(<TvPlayerChrome channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.keyDown(window, { key: 'ChannelUp' })
     expect(props.onSwitchChannel).toHaveBeenLastCalledWith(channels[2])
     fireEvent.keyDown(window, { key: 'PageDown' })
     expect(props.onSwitchChannel).toHaveBeenLastCalledWith(channels[0])
   })
   it('håll OK på spela/paus öppnar glasmenyn med rätt poster, och Guide där öppnar överlägget', async () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     vi.useFakeTimers()
     const playPause = screen.getByLabelText('Pause')
     fireEvent.keyDown(playPause, { key: 'Enter' })
@@ -223,7 +224,7 @@ describe('TvPlayerChrome', () => {
   })
   it('Skärm av i glasmenyn svartar skärmen, och Back väcker den utan att stänga spelaren', async () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     vi.useFakeTimers()
     const playPause = screen.getByLabelText('Pause')
     fireEvent.keyDown(playPause, { key: 'Enter' })
@@ -243,7 +244,7 @@ describe('TvPlayerChrome', () => {
   it('Statistik i glasmenyn växlar överlägget; på visar raderna', async () => {
     const toggle = vi.fn()
     const controls = (on: boolean) => ({ muted: false, volume: 0.5, fullscreen: false, aspectLabel: 'Auto', onToggleMute: vi.fn(), onVolume: vi.fn(), onToggleFullscreen: vi.fn(), onCycleAspect: vi.fn(), stats: { on, lines: on ? ['Video  h264  1280×720', 'Drops  0'] : [], toggle } })
-    const view = render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls(false)} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const view = render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls(false)} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('tv-player-stats')).toBeNull()
     vi.useFakeTimers()
     const playPause = screen.getByLabelText('Pause')
@@ -254,11 +255,11 @@ describe('TvPlayerChrome', () => {
     await screen.findByTestId('tv-glass-menu')
     fireEvent.click(screen.getByText('Show statistics'))
     expect(toggle).toHaveBeenCalledTimes(1)
-    view.rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls(true)} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    view.rerender(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls(true)} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('tv-player-stats')).toHaveTextContent('Video h264 1280×720')
   })
   it('PIN-grinden väcker skärmen: det svarta lagret får aldrig dölja grinden', async () => {
-    const view = render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const view = render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     vi.useFakeTimers()
     const playPause = screen.getByLabelText('Pause')
     fireEvent.keyDown(playPause, { key: 'Enter' })
@@ -268,20 +269,20 @@ describe('TvPlayerChrome', () => {
     await screen.findByTestId('tv-glass-menu')
     fireEvent.click(screen.getByText('Screen off'))
     expect(screen.getByTestId('tv-screen-off')).toBeInTheDocument()
-    view.rerender(<TvPlayerChrome channel={channels[1]} tv={tv({ gateOpen: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    view.rerender(<TvPlayerChromeDesktop channel={channels[1]} tv={tv({ gateOpen: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('tv-screen-off')).toBeNull()
   })
   it('spela/paus i kontrollraden speglar paused och kallar onTogglePause', () => {
     const onTogglePause = vi.fn()
-    const view = render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={onTogglePause} onClose={() => {}} />)
+    const view = render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={onTogglePause} onClose={() => {}} />)
     fireEvent.click(screen.getByLabelText('Pause'))
     expect(onTogglePause).toHaveBeenCalledTimes(1)
-    view.rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={true} onTogglePause={onTogglePause} onClose={() => {}} />)
+    view.rerender(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={true} onTogglePause={onTogglePause} onClose={() => {}} />)
     expect(screen.getByLabelText('Resume')).toBeInTheDocument()
   })
   it('Stäng-knappen i toppfältet stänger spelaren', () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     fireEvent.click(screen.getByLabelText('Close'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
@@ -289,7 +290,7 @@ describe('TvPlayerChrome', () => {
   // lyssnarregistreringsordning mellan skal/spelare/krom på samma `window`.
   it('Backspace med öppet överlägg stänger INTE spelaren, bara överlägget', () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     fireEvent.click(screen.getByLabelText('Guide'))
     expect(screen.getByTestId('schedule-overlay')).toBeInTheDocument()
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -298,13 +299,13 @@ describe('TvPlayerChrome', () => {
   })
   it('Backspace utan öppet överlägg stänger spelaren', () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     fireEvent.keyDown(window, { key: 'Backspace' })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
   it('OK på ett chip i överlägget lämnar fokus på spela/paus och inte på body', async () => {
     const props = tv()
-    render(<TvPlayerChrome channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={props} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     fireEvent.click(screen.getByLabelText('Guide'))
     const chips = screen.getByTestId('schedule-overlay').querySelectorAll<HTMLElement>('[data-testid="favourite-chip"]')
     chips[2].focus()
@@ -316,7 +317,7 @@ describe('TvPlayerChrome', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Pause'))
   })
   it('◂ ▸ och OK når inte vyn bakom spelaren, men släpps igenom inne i kromet', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     // Vyn bakom spelaren: en lyssnare registrerad efter kromet ser inget av
     // sidopilarna eller OK så länge fokus står utanför kromet. Utan det här
     // bytte ▸ kategori i guiden bakom spelaren (uppmätt i tv-sim).
@@ -338,7 +339,7 @@ describe('TvPlayerChrome', () => {
   // stängde SPELAREN i stället för att avbryta grinden.
   it('gateOpen: kromet står tillbaka och släpper fram Enter/Backspace till en senare lyssnare', () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv({ gateOpen: true })} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv({ gateOpen: true })} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     const later = vi.fn()
     window.addEventListener('keydown', later, true)
     fireEvent.keyDown(window, { key: 'Enter' })
@@ -348,7 +349,7 @@ describe('TvPlayerChrome', () => {
     window.removeEventListener('keydown', later, true)
   })
   it('stopImmediatePropagation hindrar en senare registrerad lyssnare från att också se Back', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     // Registreras EFTER kromets montering — simulerar spelarens lyssnare, som
     // kan läggas om senare än kromets (t.ex. när dess beroenden ändras).
     // Om kromet bara kallade stopPropagation (som stannar vid MÅL-byten, inte
@@ -385,7 +386,7 @@ describe('TvPlayerChrome i TV-läge', () => {
     expect(screen.queryByLabelText('Volume')).toBeNull()
   })
   it('utanför TV-läget bär roten data-live-tv-desktop (ingen accentkant på stationerna)', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(document.querySelector('[data-live-tv-tv-root]')).toHaveAttribute('data-live-tv-desktop', '1')
   })
 })
@@ -395,11 +396,11 @@ describe('TvPlayerChrome i TV-läge', () => {
 describe('TvPlayerChrome fjärrhjälp (borttagen, Jerrys uppföljning)', () => {
   it('renderas aldrig, varken i TV-läge eller utanför', () => {
     __setTvModeForTests(true)
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByText('▾ guide · hold OK = menu')).not.toBeInTheDocument()
     cleanup()
     __setTvModeForTests(false)
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByText('▾ guide · hold OK = menu')).not.toBeInTheDocument()
   })
 })
@@ -407,7 +408,7 @@ describe('TvPlayerChrome fjärrhjälp (borttagen, Jerrys uppföljning)', () => {
 describe('föregående/nästa kanal i infofältet', () => {
   it('visar grannarnas program och byter på OK', () => {
     const onSwitchChannel = vi.fn()
-    render(<TvPlayerChrome channel={channels[0]} tv={tv({ infoNeighbours: true, onSwitchChannel })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[0]} tv={tv({ infoNeighbours: true, onSwitchChannel })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const prev = screen.getByTestId('neighbour-prev')
     const next = screen.getByTestId('neighbour-next')
     expect(prev).toHaveTextContent(channels[channels.length - 1]!.name)
@@ -418,14 +419,14 @@ describe('föregående/nästa kanal i infofältet', () => {
     expect(onSwitchChannel).toHaveBeenCalledWith(channels[1])
   })
   it('av i inställningen: ingen rad', () => {
-    render(<TvPlayerChrome channel={channels[0]} tv={tv({ infoNeighbours: false })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[0]} tv={tv({ infoNeighbours: false })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('neighbours-row')).toBeNull()
   })
 })
 
 describe('anpassad alternativmeny', () => {
   it('dolda poster visas inte i ⋯-menyn', async () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv({ playerMenuHidden: ['multi', 'info'] })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv({ playerMenuHidden: ['multi', 'info'] })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     vi.useFakeTimers()
     const playPause = screen.getByLabelText('Pause')
     fireEvent.keyDown(playPause, { key: 'Enter' })

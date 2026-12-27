@@ -17,6 +17,7 @@ import { RecordingErrorNote } from './recording-error-note'
 import { PlayerAvPanel } from './player-av-panel'
 import { timeshiftModel } from '../timeshift'
 import { TvPlayerChromeTv } from './player2/chrome-tv'
+import { PlayerChromeDesktop } from './player2/chrome-desktop'
 import { PlayerStatsPanel, ScreenOffLayer } from './player-overlays'
 import { REMOTE_ACTION_EVENT } from './use-remote-keys'
 import type { RemoteAction } from './remote-keys'
@@ -48,13 +49,13 @@ export function TvPlayerChrome(props: TvPlayerChromeProps) {
 }
 
 /**
- * TV har den nya spelaren (handoffen 2026-12-27, `player2/`); skrivbordet
- * behåller den här filens krom tills dess del är byggd. Egen komponent så att
+ * TV och skrivbordet har den nya spelaren (handoffen 2026-12-27, `player2/`);
+ * den här filens krom ligger kvar tills telefonens del är byggd och tas sedan bort. Egen komponent så att
  * `useTvMode` inte hamnar efter telefonens tidiga gren ovan.
  */
 function TvOrDesktopChrome(props: TvPlayerChromeProps) {
   const isTv = useTvMode()
-  return isTv ? <TvPlayerChromeTv {...props} /> : <TvPlayerChromeDesktop {...props} />
+  return isTv ? <TvPlayerChromeTv {...props} /> : <PlayerChromeDesktop {...props} />
 }
 
 /**

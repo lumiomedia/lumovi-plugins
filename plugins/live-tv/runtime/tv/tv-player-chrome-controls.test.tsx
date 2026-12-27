@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { __setTvModeForTests } from '@/lib/plugin-sdk'
+// Den gamla kromen (TvPlayerChromeDesktop) testas direkt: TV och skrivbordet ritar nu player2/, och den här kromen tas bort när telefonens del är byggd.
 import { TvPlayerChrome, TvPlayerChromeDesktop } from './tv-player-chrome'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from './tv-player-types'
 
@@ -31,22 +32,22 @@ beforeEach(() => __setTvModeForTests(false))
 describe('TvPlayerChrome: pekarkontroller', () => {
   it('sömntimern har en knapp i raden som visar minuter kvar (2026-12-13)', () => {
     const onCycle = vi.fn()
-    const { rerender } = render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'off', remainingMin: null, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const { rerender } = render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'off', remainingMin: null, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const button = screen.getByTestId('player-sleep')
     expect(screen.getByTestId('control-row')).toContainElement(button)
     expect(button).toHaveAttribute('aria-label', 'Sleep timer: Off')
     fireEvent.click(button)
     expect(onCycle).toHaveBeenCalled()
-    rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 30, remainingMin: 27, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    rerender(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 30, remainingMin: 27, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('player-sleep')).toHaveTextContent('27 min')
     expect(screen.getByTestId('player-sleep')).toHaveAttribute('aria-pressed', 'true')
-    rerender(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'programme', remainingMin: 12, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    rerender(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ sleep: { mode: 'programme', remainingMin: 12, onCycle } })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('player-sleep')).toHaveAttribute('aria-label', 'Sleep timer: End of programme · 12 min')
   })
 
   it('Ljud & text har en egen knapp i raden, inte bara i hållmenyn (Mi Box 2026-12-12)', () => {
     const av = { available: true, audio: [{ id: 1, lang: 'eng', title: null, channels: 2, codec: 'aac', selected: true }, { id: 2, lang: 'swe', title: null, channels: 2, codec: 'aac', selected: false }], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() }
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ av })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ av })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const button = screen.getByLabelText('Audio & subs')
     expect(button).toHaveAttribute('data-f')
     expect(screen.getByTestId('control-row')).toContainElement(button)
@@ -55,13 +56,13 @@ describe('TvPlayerChrome: pekarkontroller', () => {
   })
 
   it('utan spårstöd (av saknas) finns ingen Ljud & text-knapp', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByLabelText('Audio & subs')).toBeNull()
   })
 
   it('utanför TV-läget finns ljud av, volym, fullskärm och bildförhållande', () => {
     const c = controls()
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
 
     fireEvent.click(screen.getByLabelText('Mute'))
     expect(c.onToggleMute).toHaveBeenCalled()
@@ -100,14 +101,14 @@ describe('TvPlayerChrome: pekarkontroller', () => {
   })
 
   it('kontrollradens högerdel visar spelad tid och kategori', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ timePos: 3725 })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ timePos: 3725 })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('elapsed')).toHaveTextContent('1:02:05')
     expect(screen.getByTestId('control-row')).toHaveTextContent('Sport')
   })
 
   it('volymreglaget svarar på pilarna', () => {
     const c = controls({ volume: 0.5 })
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={c} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const slider = screen.getByLabelText('Volume')
     slider.focus()
     fireEvent.keyDown(slider, { key: 'ArrowRight' })
@@ -117,7 +118,7 @@ describe('TvPlayerChrome: pekarkontroller', () => {
   })
 
   it('speglar avstängt ljud och aktiv fullskärm i etiketterna', () => {
-    render(<TvPlayerChrome channel={channels[1]} tv={tv()} controls={controls({ muted: true, fullscreen: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channels[1]} tv={tv()} controls={controls({ muted: true, fullscreen: true })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByLabelText('Unmute')).toBeInTheDocument()
     expect(screen.getByLabelText('Exit fullscreen')).toBeInTheDocument()
   })

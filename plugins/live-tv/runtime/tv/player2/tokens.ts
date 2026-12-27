@@ -111,6 +111,7 @@ const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,
  * glas/blur", sedan "kan man mörka ner det lite").
  */
 export function glassSurface(surface: P2Surface): CSSProperties {
-  if (surface === 'tv') return { background: 'rgba(4,6,10,.76)', backdropFilter: 'blur(28px) saturate(1.25)', WebkitBackdropFilter: 'blur(28px) saturate(1.25)', border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW }
-  return { background: 'rgba(10,13,20,.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: `1px solid ${P2.lineEdge}`, boxShadow: GLASS_SHADOW }
+  // Samma glas på alla ytor: valet gjordes på TV:n och gäller desktop och mobil med (Jerry 2026-12-27: "ta med ändringarna gjorda för tv:n").
+  void surface
+  return { background: 'rgba(4,6,10,.76)', backdropFilter: 'blur(28px) saturate(1.25)', WebkitBackdropFilter: 'blur(28px) saturate(1.25)', border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW }
 }

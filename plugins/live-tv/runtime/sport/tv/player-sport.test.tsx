@@ -4,7 +4,8 @@ import { __resetForTests, writePluginJson } from '@/lib/plugin-sdk'
 import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import { LIVE_TV_PLUGIN_ID, channelKey } from '../../live-tv-data'
 import type { LiveTvModel } from '../../live-tv-model'
-import { TvPlayerChrome } from '../../tv/tv-player-chrome'
+// Den gamla kromen (TvPlayerChromeDesktop) testas direkt: TV och skrivbordet ritar nu player2/, och den här kromen tas bort när telefonens del är byggd.
+import { TvPlayerChrome, TvPlayerChromeDesktop } from '../../tv/tv-player-chrome'
 import { playerScale } from '../../tv/player-chrome-parts'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../../tv/tv-player-types'
 import { PLAYER_SPORT_DELAY_MS, PlayerMatchesDrawer, currentMatchSources, matchesForPlayer, multiviewFor, usePlayerSport } from './player-sport'
@@ -161,7 +162,7 @@ describe('telefonens Matcher-ark', () => {
 describe('kromet', () => {
   it('Matcher-knappen och tickern syns när kanalen sänder en match; Bakåt stänger lådan, inte spelaren', () => {
     const onClose = vi.fn()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={onClose} />)
+    render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={onClose} />)
     expect(screen.getByTestId('player-sport-ticker').getAttribute('data-variant')).toBe('ticker')
     fireEvent.click(screen.getByTestId('player-matches'))
     expect(screen.getByTestId('player-matches-drawer')).toBeInTheDocument()
@@ -170,15 +171,15 @@ describe('kromet', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
   it('Flöde-läget ger kolumnen; utan sport ingen knapp', () => {
-    const { rerender } = render(<TvPlayerChrome channel={channelB} tv={tv({ sport: sportProps({ view: 'feed' }) })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    const { rerender } = render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport: sportProps({ view: 'feed' }) })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.getByTestId('player-sport-ticker').getAttribute('data-variant')).toBe('column')
-    rerender(<TvPlayerChrome channel={channelB} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    rerender(<TvPlayerChromeDesktop channel={channelB} tv={tv()} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('player-matches')).toBeNull()
     expect(screen.queryByTestId('player-sport-ticker')).toBeNull()
   })
   it('kolumnens rader är stationer: klick byter till matchens bästa källa, matchen på kanalen spelar redan', () => {
     const sport = sportProps({ view: 'feed' })
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const column = screen.getByTestId('player-sport-ticker')
     const rows = within(column).getAllByTestId('pst-item')
     expect(rows).toHaveLength(2)
@@ -194,13 +195,13 @@ describe('kromet', () => {
   })
   it('tickerns chip byter också match', () => {
     const sport = sportProps()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const chips = within(screen.getByTestId('player-sport-ticker')).getAllByTestId('pst-item')
     fireEvent.click(chips[1]!)
     expect(sport.onSwitchMatch).toHaveBeenCalledWith(elsewhere)
   })
   it('matchen på kanalen avgör: ingen knapp på en kanal utan pågående match', () => {
-    render(<TvPlayerChrome channel={{ ...channelB, name: 'Z', url: 'http://x/Z' }} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={{ ...channelB, name: 'Z', url: 'http://x/Z' }} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('player-matches')).toBeNull()
     expect(channelKey(channelB)).toBe(here.channelKey)
   })
@@ -219,7 +220,7 @@ describe('källorna för matchen som spelar', () => {
   })
   it('kromet: källväljaren i bannern, den som spelar markerad, val byter kanal', () => {
     const sport = props()
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     const bar = screen.getByTestId('player-sources')
     const chips = within(bar).getAllByTestId('player-source')
     expect(chips.map((c) => c.getAttribute('data-current'))).toEqual(['0', '1'])
@@ -233,7 +234,7 @@ describe('källorna för matchen som spelar', () => {
     expect(sport.onSwitchSource).toHaveBeenCalledWith(srcD)
   })
   it('kromet: ingen källväljare när matchen bara har en källa', () => {
-    render(<TvPlayerChrome channel={channelB} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
+    render(<TvPlayerChromeDesktop channel={channelB} tv={tv({ sport: sportProps() })} paused={false} onTogglePause={() => {}} onClose={() => {}} />)
     expect(screen.queryByTestId('player-sources')).toBeNull()
   })
   it('Matcher-lådan visar källorna för matchen som spelar', () => {

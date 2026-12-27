@@ -147,7 +147,7 @@ describe('Timeshift på Android', () => {
   it('paus: pausar reläet och byter till spellistan pausad vid livekanten när den är redo', async () => {
     mount()
     await waitFor(() => expect(openCalls()).toHaveLength(1))
-    fireEvent.click(screen.getByLabelText('Pause'))
+    fireEvent.click(screen.getAllByLabelText('Pause')[0])
     await waitFor(() => expect(engine.calls).toContain(`switch:${SESSION.playlistUrl}|true|true`))
     const pauseAt = engine.calls.indexOf('pause:true')
     const switchAt = engine.calls.findIndex((c) => c.startsWith('switch:'))
@@ -155,7 +155,7 @@ describe('Timeshift på Android', () => {
     expect(pauseAt).toBeLessThan(switchAt)
     // Play fortsätter där bilden stannade — ingen omladdning.
     act(() => engine.set({ isLive: true, duration: 120, timePos: 100 }))
-    fireEvent.click(screen.getByLabelText('Resume'))
+    fireEvent.click(screen.getAllByLabelText('Play')[0])
     await waitFor(() => expect(engine.calls.filter((c) => c === 'pause:false')).toHaveLength(1))
     expect(openCalls()).toHaveLength(1)
   })
@@ -163,12 +163,12 @@ describe('Timeshift på Android', () => {
   it('på spellistan: tidslinjen kommer ur livefönstret och Gå live söker till slutet', async () => {
     mount()
     await waitFor(() => expect(openCalls()).toHaveLength(1))
-    fireEvent.click(screen.getByLabelText('Pause'))
+    fireEvent.click(screen.getAllByLabelText('Pause')[0])
     await waitFor(() => expect(engine.calls.some((c) => c.startsWith('switch:'))).toBe(true))
     act(() => engine.set({ isLive: true, duration: 600, timePos: 300 }))
-    const bar = await screen.findByTestId('timeshift-bar')
+    const bar = await screen.findByTestId('tl-knob')
     expect(bar).toBeTruthy()
-    fireEvent.click(screen.getByText('Go live'))
+    fireEvent.click(screen.getByText(/Go live/))
     await waitFor(() => expect(engine.calls).toContain('seek:594'))
   })
 
@@ -208,9 +208,9 @@ describe('Timeshift på Android', () => {
     mount()
     await waitFor(() => expect(openCalls()).toHaveLength(1))
     // Buffertens längd hämtas direkt när sessionen skapats (inte först efter 15 s): tidslinjen finns på reläet.
-    const bar = await screen.findByTestId('timeshift-bar')
+    const bar = await screen.findByTestId('tl-knob')
     expect(bar).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Back 30 s'))
+    fireEvent.click(screen.getByLabelText('Back 30 seconds'))
     await waitFor(() => expect(engine.calls).toContain(`switch:${SESSION.playlistUrl}|false|true`))
     await waitFor(() => expect(engine.calls).toContain('seek:90'))
     expect(engine.calls).not.toContain('pause:true')
@@ -219,12 +219,12 @@ describe('Timeshift på Android', () => {
   it('TV-kromet räknar livekanten med HLS-slacken: 5 s bakom är LIVE', async () => {
     mount()
     await waitFor(() => expect(openCalls()).toHaveLength(1))
-    fireEvent.click(screen.getByLabelText('Pause'))
+    fireEvent.click(screen.getAllByLabelText('Pause')[0])
     await waitFor(() => expect(engine.calls.some((c) => c.startsWith('switch:'))).toBe(true))
     act(() => engine.set({ isLive: true, duration: 600, timePos: 595 }))
-    await screen.findByTestId('timeshift-bar')
-    expect(screen.getByTestId('timeshift-label')).toHaveTextContent('LIVE')
-    expect(screen.queryByText('Go live')).toBeNull()
+    await screen.findByTestId('tl-knob')
+    expect(screen.getByTestId('p2-live')).toHaveTextContent('LIVE')
+    expect(screen.queryByText(/Go live/)).toBeNull()
   })
 
   it('reläet tog slut (STATE_ENDED): spelaren öppnar om mot samma session i stället för svart ruta', async () => {
@@ -240,11 +240,11 @@ describe('Timeshift på Android', () => {
   it('sessionen dog i appen (status 404): ingen växling vid paus, tidslinjen släpps', async () => {
     mount()
     await waitFor(() => expect(openCalls()).toHaveLength(1))
-    await screen.findByTestId('timeshift-bar')
+    await screen.findByTestId('tl-knob')
     statusGone = true
-    fireEvent.click(screen.getByLabelText('Pause'))
+    fireEvent.click(screen.getAllByLabelText('Pause')[0])
     await waitFor(() => expect(engine.calls).toContain('pause:true'))
-    await waitFor(() => expect(screen.queryByTestId('timeshift-bar')).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId('tl-knob')).toBeNull())
     expect(engine.calls.some((c) => c.startsWith('switch:'))).toBe(false)
   })
 })

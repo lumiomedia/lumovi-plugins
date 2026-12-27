@@ -83,17 +83,19 @@ describe('bildformat per kanal (2026-12-13)', () => {
     await waitFor(() => expect(engine.calls.some((c) => c.startsWith('open:'))).toBe(true))
     act(() => engine.set({ fileLoaded: true, playbackRestarted: true, firstFrameRendered: true }))
     await waitFor(() => expect(engine.calls).toContain('geo:4:3|0'))
-    expect(screen.getByLabelText('Aspect ratio')).toHaveAttribute('title', 'Aspect ratio: 4:3')
+    expect(document.querySelector('[data-p2-tool="picture"]')).toHaveAttribute('aria-label', 'Picture format · 4:3')
   })
 
   it('att byta format i spelaren sparas på kanalen', async () => {
     render(<LiveTvPlayer channel={channel} onClose={() => {}} tv={tv()} />)
-    fireEvent.click(await screen.findByLabelText('Aspect ratio'))
+    const picture = () => document.querySelector('[data-p2-tool="picture"]') as HTMLElement
+    await waitFor(() => expect(picture()).not.toBeNull())
+    fireEvent.click(picture())
     expect(getChannelAspect(channelKey(channel))).toBe(1)
-    fireEvent.click(screen.getByLabelText('Aspect ratio'))
-    fireEvent.click(screen.getByLabelText('Aspect ratio'))
-    fireEvent.click(screen.getByLabelText('Aspect ratio'))
-    fireEvent.click(screen.getByLabelText('Aspect ratio'))
+    fireEvent.click(picture())
+    fireEvent.click(picture())
+    fireEvent.click(picture())
+    fireEvent.click(picture())
     // Tillbaka på Auto: ingen post kvar.
     expect(getChannelAspect(channelKey(channel))).toBe(0)
   })
