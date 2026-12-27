@@ -93,7 +93,7 @@ Klockan: kromen har en egen sekundklocka medan den syns; modellens klocka tickar
 Lägen: `off`, `zap`, `controls`, `timeline`, `panel` (med flik), `guide`, `av`. Tabellen i handoffen ("Fjärrkontrollen") gäller, med de här tilläggen:
 
 - **Back med inget öppet** stänger spelaren, som i dag.
-- **I `off` och `zap` tar kromen alla fyra pilarna och OK före appens fokusmotor.** I övriga lägen flyttar fokusmotorn mellan stationer, utom där tabellen säger annat (upp från kontrollerna = tidslinjen, ned = kanallistan, vänster/höger i flikraden, höger på en matchrad, vänster/höger på Audio sync).
+- **Kromen tar alla fjärrtangenter själv på TV, i alla lägen,** och ritar fokus ur sitt eget tillstånd (en ren reducerare, som prototypen). Appens fokusmotor flyttar ingenting i spelaren. Skälet: fokus kan då inte försvinna när knappar läggs in eller tas bort, och pilarna gör aldrig två saker. Desktop och mobil styrs med pekare som vanligt.
 - **Hållen pil:** upp/ned bläddrar i zappkortet, kanalen byts först 0,8 s efter senaste tryck. Vänster/höger hoppar högst ett steg per 250 ms.
 - **Egna hållkommandon på pilarna** (inställningen Remote) har företräde som i dag.
 - **CH upp/ned** zappar från alla lägen och stänger det som är öppet.
