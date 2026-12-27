@@ -143,6 +143,18 @@ function PhoneTabBar({ select, onInsetBottom }: { select: (key: RailKey | 'hub' 
   )
 }
 
+
+/**
+ * Appens vänsterställda toppmeny (Search, Movies, Series …) ligger fast vid
+ * sidans vänsterkant. I Live TV:s film- och serievy står rälsen där, så menyn
+ * hamnade under den och linjerade inte med detaljblocket (Jerry på Mi Boxen
+ * 2026-12-27: började på 132 px, rälsen är 152 bred, blocket står på 306).
+ * Regeln flyttar menyn rälsens bredd åt höger så länge ramen visas.
+ */
+export function quickMenuShiftRule(railWidth: number): string {
+  return railWidth > 0 ? `[data-quick-menu][data-qm-left] { left: calc(100 * var(--tv-u) + ${Math.round(railWidth)}px) !important; }` : ''
+}
+
 /**
  * Live TV:s räls runt appens VOD-hem (spec 2026-10-10). Samma `TvRail` som
  * inne i Live TV, med Hem aktivt; övriga poster går in i Live TV-sidan.
@@ -174,6 +186,11 @@ export function LiveTvLibraryFrame({ platform, onNavigate, onExit, onInset, onIn
   const heroImage = useHomeHeroImage(glass)
   const heroTone = useImageTone(heroImage, glass)
   const narrow = useNarrowSurface(rootRef) && !isTv
+  // Rälsens bredd, för att flytta appens vänsterställda toppmeny förbi den (se quickMenuShiftRule).
+  const [railWidth, setRailWidth] = useState(0)
+  useEffect(() => {
+    setRailWidth(rootRef.current?.querySelector('nav')?.offsetWidth ?? 0)
+  }, [narrow, settings.railLabels, settings.railLabelMode])
   const select = (key: RailKey | 'hub' | 'guide' | 'sport' | 'search' | 'library' | 'home') => {
     if (key === 'back') { onExit(); return }
     if (key === 'home') { if (activePageId) onExit(); return }
@@ -284,7 +301,7 @@ export function LiveTvLibraryFrame({ platform, onNavigate, onExit, onInset, onIn
           knappar i spa/src/index.css). Fokus på rälsen och chipsen följer
           accenten — Hem ligger utanför Live TV-skalet, så värdens lila TV-ring
           tog annars över. */}
-      <style>{`.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 35%) !important; }`}</style>
+      <style>{`.bg-mesh { background-image: none !important; background-color: ${frameBg} !important; } [data-details-home] { display: none !important; } [data-library-nav] { border-radius: 9999px !important; background-color: rgb(252 252 255 / 0.08) !important; background-image: none !important; border-color: transparent !important; color: #fff !important; font-weight: 600 !important; } [data-library-nav]:not(:focus):not([data-fcur="1"]) { box-shadow: 0 3px 14px rgb(0 0 0 / 0.45) !important; } [data-library-nav][data-current] { background-color: rgb(252 252 255 / 0.22) !important; } :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f]:focus, :root:not([data-focus-source="pointer"]) [data-live-tv-frame-bg] [data-f][data-fcur="1"], :root:not([data-focus-source="pointer"]) [data-library-nav]:focus, :root:not([data-focus-source="pointer"]) [data-library-nav][data-fcur="1"] { box-shadow: inset 0 0 0 2px rgb(var(--accent-500)), 0 0 24px rgb(var(--accent-500) / 35%) !important; } ${isTv ? quickMenuShiftRule(railWidth) : ''}`}</style>
       <TvRail active={railActive} isTv={isTv} narrow={narrow} labels={settings.railLabels && !narrow} labelMode={settings.railLabelMode} showRecordings={settings.recordingEnabled} onSelect={select} />
     </div>
   )

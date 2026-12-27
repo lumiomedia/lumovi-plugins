@@ -148,7 +148,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const liveMatches = useMemo(() => { if (!sportProps) return 0; const m = matchesForPlayer(sportProps.matches, key, minute * 60_000); return m.onChannel.length + m.live.length }, [key, sportProps, minute])
   const replayMatch = useMemo(() => (sportProps ? replayOnChannel(sportProps.replays ?? [], key, minute * 60_000) : null), [key, sportProps, minute])
   const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(sources.length > 1 ? ['sources' as const] : [])]
-  const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled })
+  const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled, hasMute: !!controls, hasNext: !!info.next })
   const panelTab = tabs.includes(nav.tab) ? nav.tab : 'channels'
   const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 60_000, picked }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute])
 
@@ -244,6 +244,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
           case 'record': void rec.toggle(); return
           case 'picture': controls?.onCycleAspect(); return
           case 'sleep': controls?.sleep?.onCycle(); return
+          case 'mute': controls?.onToggleMute(); return
+          case 'remind': if (info.next) toggleReminder(channel, info.next); return
           default: return
         }
       default: return
@@ -363,6 +365,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
                 pictureLabel: controls?.aspectLabel ?? '',
                 sourceLabel: sources.length > 1 ? sourceButtonLabel(sources, tv.quality ?? names.quality) : null,
                 matchCount: liveMatches > 0 ? liveMatches : null,
+                muted: controls?.muted ?? false,
+                reminded: info.next ? isReminded(channel, info.next) : false,
               }}
               surface="tv"
             /> : null}

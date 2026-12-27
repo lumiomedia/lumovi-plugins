@@ -14,7 +14,7 @@ vi.mock('../live-tv-model', async (orig) => ({
   ...(await orig<object>()),
   useLiveTvModel: () => { vodState.modelCalls++; throw new Error('modellen ska inte monteras i ramen') },
 }))
-import { LiveTvLibraryFrame, readHomeHeroImage } from './live-tv-library-frame'
+import { LiveTvLibraryFrame, readHomeHeroImage, quickMenuShiftRule } from './live-tv-library-frame'
 import { act } from '@testing-library/react'
 import { __resetForTests } from '@/lib/plugin-sdk'
 import { setTvSettings } from './tv-settings-store'
@@ -375,5 +375,13 @@ describe('Musik från VOD-ramen', () => {
     fireEvent.click(getByTestId('rail-music'))
     // `from`: musiksidans Bakåt på TV leder tillbaka hit, inte till startsidan.
     expect(props.onNavigate).toHaveBeenCalledWith({ pageId: 'music', params: { from: 'live-tv-library', frame: 'music' } })
+  })
+})
+
+describe('appens vänsterställda toppmeny i Live TV:s film- och serievy', () => {
+  it('flyttas förbi rälsen så att den linjerar med detaljblocket', () => {
+    // Uppmätt på Mi Box 2026-12-27: menyn började på 132 px, under den 152 px breda rälsen; detaljblocket står på 306.
+    expect(quickMenuShiftRule(152)).toBe('[data-quick-menu][data-qm-left] { left: calc(100 * var(--tv-u) + 152px) !important; }')
+    expect(quickMenuShiftRule(0)).toBe('')
   })
 })

@@ -5,6 +5,7 @@ import { seedLiveTvIndex } from '../../../src/__test-stubs__/live-tv-index'
 import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-types'
 import { setTvSettings } from '../tv-settings-store'
 import { TvPlayerChromeTv } from './chrome-tv'
+import { isReminded } from '../../reminders'
 import { NAV_INITIAL, navReduce, type NavCtx } from './player-nav'
 import { cleanChannelName, cleanProgrammeTitle } from './title-clean'
 
@@ -165,5 +166,42 @@ describe('granskningens rättningar', () => {
     act(() => { vi.advanceTimersByTime(4100) })
     expect(screen.queryByTestId('p2-title')).toBeNull()
     expect(props.onSwitchChannel).not.toHaveBeenCalled()
+  })
+})
+
+describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas", "innan kunde jag klicka på remind me på next")', () => {
+  const end = () => { for (let i = 0; i < 12; i += 1) press('ArrowRight') }
+  it('Ljud av finns i raden och växlar', () => {
+    const c = controls()
+    draw({ controls: c })
+    press('Enter'); end()
+    // Utan nästa program är Ljud av sist i raden.
+    expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('mute')
+    expect(document.querySelector('[data-p2-control="mute"]')).toHaveTextContent('Mute')
+    press('Enter')
+    expect(c.onToggleMute).toHaveBeenCalledTimes(1)
+  })
+  it('avstängt ljud syns på knappen även utan fokus', () => {
+    draw({ controls: controls({ muted: true }) })
+    press('Enter')
+    expect(document.querySelector('[data-p2-control="mute"]')).toHaveAttribute('aria-pressed', 'true')
+    expect(document.querySelector('[data-p2-control="mute"]')).toHaveTextContent('Unmute')
+  })
+  it('Påminn mig för nästa program: sätts med OK och knappen säger det', () => {
+    const next = { title: 'Football', start: now + 30 * 60_000, stop: now + 90 * 60_000 }
+    const withNext = tv({ nowFor: () => ({ now: { title: 'GameDay', start: now - 60_000, stop: now + 30 * 60_000 }, next, later: null }) })
+    draw({ tv: withNext })
+    press('Enter'); end()
+    expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('remind')
+    expect(document.querySelector('[data-p2-control="remind"]')).toHaveTextContent('Remind me')
+    press('Enter')
+    expect(isReminded(channels[1], next)).toBe(true)
+    expect(document.querySelector('[data-p2-control="remind"]')).toHaveTextContent('Reminder set')
+    expect(document.querySelector('[data-p2-control="remind"]')).toHaveAttribute('aria-pressed', 'true')
+  })
+  it('utan nästa program finns ingen påminnelseknapp', () => {
+    draw()
+    press('Enter')
+    expect(document.querySelector('[data-p2-control="remind"]')).toBeNull()
   })
 })

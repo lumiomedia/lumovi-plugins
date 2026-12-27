@@ -12,7 +12,7 @@ import { SEEK_STEP_S } from './timeline-model'
  */
 export type NavMode = 'off' | 'zap' | 'controls' | 'timeline' | 'panel' | 'guide' | 'av'
 export type PanelTab = 'channels' | 'matches' | 'sources'
-export type ControlId = 'pause' | 'live' | 'channels' | 'matches' | 'guide' | 'av' | 'source' | 'record' | 'picture' | 'sleep'
+export type ControlId = 'pause' | 'live' | 'channels' | 'matches' | 'guide' | 'av' | 'source' | 'record' | 'picture' | 'sleep' | 'mute' | 'remind'
 
 export interface NavState {
   mode: NavMode

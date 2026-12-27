@@ -7,7 +7,7 @@ import { P2Icon, type P2IconName } from './icons'
 import type { ControlId } from './player-nav'
 
 /** Knapparna i raden, i handoffens ordning. Det som saknas för kanalen utelämnas. */
-export function controlIds(a: { behind: boolean; hasMatches: boolean; hasSources: boolean; hasAv: boolean; canRecord: boolean }): ControlId[] {
+export function controlIds(a: { behind: boolean; hasMatches: boolean; hasSources: boolean; hasAv: boolean; canRecord: boolean; hasMute: boolean; hasNext: boolean }): ControlId[] {
   const ids: ControlId[] = ['pause']
   // Go live läggs in direkt efter Paus när man ligger efter.
   if (a.behind) ids.push('live')
@@ -18,12 +18,17 @@ export function controlIds(a: { behind: boolean; hasMatches: boolean; hasSources
   if (a.hasSources) ids.push('source')
   if (a.canRecord) ids.push('record')
   ids.push('picture', 'sleep')
+  // Inte i handoffens TV-rad, men saknades direkt på Mi Boxen (Jerry 2026-12-27): ljud av/på
+  // och påminnelse för nästa program. Sist, så att handoffens ordning står kvar framför dem.
+  if (a.hasMute) ids.push('mute')
+  if (a.hasNext) ids.push('remind')
   return ids
 }
 
 const ICON: Record<ControlId, P2IconName> = {
   pause: 'pause', live: 'goLive', channels: 'channels', matches: 'matches', guide: 'guide',
   av: 'audioSubtitles', source: 'source', record: 'record', picture: 'pictureFormat', sleep: 'sleep',
+  mute: 'volume', remind: 'bell',
 }
 
 export interface ControlRowState {
@@ -36,6 +41,9 @@ export interface ControlRowState {
   sourceLabel: string | null
   /** Antal livematcher; null = okänt eller inga. */
   matchCount: number | null
+  muted: boolean
+  /** Påminnelse är satt för nästa program. */
+  reminded: boolean
 }
 
 /**
@@ -72,6 +80,8 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
       case 'record': return state.recording ? tt('stopRecording') : state.recordLocked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord')
       case 'picture': return `${tt('playerPicture')} · ${state.pictureLabel}`
       case 'sleep': return state.sleepLabel ? `${tt('playerSleep')} · ${state.sleepLabel}` : tt('playerSleep')
+      case 'mute': return state.muted ? tt('playerUnmute') : tt('playerMute')
+      case 'remind': return state.reminded ? tt('reminderSet') : tt('remindMe')
     }
   }
   /** Text som står kvar även utan fokus. */
@@ -79,9 +89,12 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
     if (id === 'live') return name('live')
     if (id === 'sleep') return state.sleepLabel
     if (id === 'matches' && state.matchCount) return String(state.matchCount)
+    // Avstängt ljud och en satt påminnelse ska synas utan att man står på knappen.
+    if (id === 'mute' && state.muted) return name('mute')
+    if (id === 'remind' && state.reminded) return name('remind')
     return null
   }
-  const pressed = (id: ControlId): boolean | undefined => (id === 'record' ? state.recording : id === 'sleep' ? state.sleepLabel !== null : id === 'pause' ? paused : undefined)
+  const pressed = (id: ControlId): boolean | undefined => (id === 'record' ? state.recording : id === 'sleep' ? state.sleepLabel !== null : id === 'pause' ? paused : id === 'mute' ? state.muted : id === 'remind' ? state.reminded : undefined)
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: tv ? 40 : 16, height: size.button }}>
@@ -95,6 +108,10 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
               ? { background: P2.behind, color: P2.onBehind }
               : id === 'record' && state.recording
                 ? { background: P2.recButton, color: P2.recIcon }
+                : id === 'mute' && state.muted
+                  ? { background: P2.recButton, color: P2.liveText }
+                  : id === 'remind' && state.reminded
+                    ? { background: P2.selectedStrong, color: P2.text }
                 : { background: P2.surfaceTvButton, color: P2.text }
           const on = pressed(id)
           return (
@@ -109,7 +126,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
               onClick={onPress ? () => onPress(id) : undefined}
               style={{ flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 30 : 14) : tv ? 20 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 28 : 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 16 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
             >
-              <P2Icon name={id === 'pause' && paused ? 'play' : ICON[id]} size={size.icon} />
+              <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'check' : ICON[id]} size={size.icon} />
               {text ? <span data-p2-label="">{text}</span> : null}
             </div>
           )
