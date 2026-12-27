@@ -17856,41 +17856,41 @@
     }
   }
   function gearRowIcon(name, cls) {
-    const stroke2 = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+    const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
     switch (name) {
       case "speed":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M12 14l4-4" }),
           /* @__PURE__ */ jsx("path", { d: "M3.3 17a9 9 0 1 1 17.4 0" })
         ] });
       case "aspect":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("rect", { x: "3", y: "6", width: "18", height: "12", rx: "2" }),
           /* @__PURE__ */ jsx("path", { d: "M7 10v4M17 10v4" })
         ] });
       case "zoom":
-        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: /* @__PURE__ */ jsx("path", { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }) });
+        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: /* @__PURE__ */ jsx("path", { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }) });
       case "sleep":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("circle", { cx: "12", cy: "13", r: "8" }),
           /* @__PURE__ */ jsx("path", { d: "M12 9v4l2.5 2.5M9 2h6" })
         ] });
       case "night":
-        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: /* @__PURE__ */ jsx("path", { d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" }) });
+        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: /* @__PURE__ */ jsx("path", { d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" }) });
       case "moments":
-        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: /* @__PURE__ */ jsx("path", { d: "M6 3h12v18l-6-4.5L6 21z" }) });
+        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: /* @__PURE__ */ jsx("path", { d: "M6 3h12v18l-6-4.5L6 21z" }) });
       case "link":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M10 13a5 5 0 0 0 7.07 0l3.54-3.54a5 5 0 1 0-7.07-7.07L11 4" }),
           /* @__PURE__ */ jsx("path", { d: "M14 11a5 5 0 0 0-7.07 0L3.39 14.54a5 5 0 1 0 7.07 7.07L13 20" })
         ] });
       case "skip":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M5 5l9 7-9 7z" }),
           /* @__PURE__ */ jsx("path", { d: "M18 5v14" })
         ] });
       case "incognito":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M3 11h18" }),
           /* @__PURE__ */ jsx("path", { d: "M5 11l1.6-5.2A1.5 1.5 0 0 1 8 4.8h8a1.5 1.5 0 0 1 1.4 1L19 11" }),
           /* @__PURE__ */ jsx("circle", { cx: "7.5", cy: "16", r: "2.8" }),
@@ -17898,40 +17898,40 @@
           /* @__PURE__ */ jsx("path", { d: "M10.3 16c1.1-.8 2.3-.8 3.4 0" })
         ] });
       case "previews":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "8", height: "6", rx: "1" }),
           /* @__PURE__ */ jsx("rect", { x: "13", y: "5", width: "8", height: "6", rx: "1" }),
           /* @__PURE__ */ jsx("path", { d: "M3 17h18" }),
           /* @__PURE__ */ jsx("path", { d: "M12 14v6" })
         ] });
       case "resolution":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "12", rx: "2" }),
           /* @__PURE__ */ jsx("path", { d: "M8 20h8M12 16v4" })
         ] });
       case "barcode":
-        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: /* @__PURE__ */ jsx("path", { d: "M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M21 5v14" }) });
+        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: /* @__PURE__ */ jsx("path", { d: "M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M21 5v14" }) });
       case "stats":
-        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: /* @__PURE__ */ jsx("path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" }) });
+        return /* @__PURE__ */ jsx("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: /* @__PURE__ */ jsx("path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" }) });
       case "advanced":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M4 6h16M4 12h16M4 18h16" }),
           /* @__PURE__ */ jsx("circle", { cx: "9", cy: "6", r: "1.5", fill: "currentColor" }),
           /* @__PURE__ */ jsx("circle", { cx: "15", cy: "12", r: "1.5", fill: "currentColor" }),
           /* @__PURE__ */ jsx("circle", { cx: "7", cy: "18", r: "1.5", fill: "currentColor" })
         ] });
       case "dv":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("circle", { cx: "12", cy: "12", r: "9" }),
           /* @__PURE__ */ jsx("path", { d: "M12 3a9 9 0 0 1 0 18z", fill: "currentColor", stroke: "none" })
         ] });
       case "speak":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M4 10v4h3l4 3.5v-11L7 10z" }),
           /* @__PURE__ */ jsx("path", { d: "M15 9.5a3.5 3.5 0 0 1 0 5M17.8 7a7 7 0 0 1 0 10" })
         ] });
       case "translate":
-        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke2, children: [
+        return /* @__PURE__ */ jsxs("svg", { className: cls, viewBox: "0 0 24 24", ...stroke, children: [
           /* @__PURE__ */ jsx("path", { d: "M4 5h8M8 3v2M10 5c-.6 3.5-2.8 6.3-6 8" }),
           /* @__PURE__ */ jsx("path", { d: "M5.5 8.5c1.2 2 3 3.4 5 4" }),
           /* @__PURE__ */ jsx("path", { d: "m12 21 4.5-10L21 21M13.6 17.5h5.8" })
@@ -23534,6 +23534,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -30914,9 +30915,9 @@
       const left = Math.max(0, dur - pos - SLEEP_END_MARGIN_S);
       return { mode: "end", endsAt: nowMs + left * 1e3 };
     }
-    const remaining2 = sleepTimerRemainingMs(state4, nowMs);
+    const remaining = sleepTimerRemainingMs(state4, nowMs);
     const mode = String(state4.mode);
-    return remaining2 == null ? { mode } : { mode, endsAt: nowMs + remaining2 };
+    return remaining == null ? { mode } : { mode, endsAt: nowMs + remaining };
   }
   function nextEpisodeOf(ep) {
     if (!ep || ep.current == null) return void 0;
@@ -44149,9 +44150,9 @@ ${cue.text}`).join("\n\n")}
     };
     const sleepModeLabel = (mode) => mode === "off" ? t("plSleepOff") : mode === "end" ? t("plSleepEnd") : mode === "goodnight" ? t("plSleepGoodnight") : t("plSleepMinutes").replace("{n}", String(mode));
     const sleepStateLabel = () => {
-      const remaining2 = sleepTimerRemainingMs(sleepTimer, Date.now());
-      if (remaining2 == null) return sleepModeLabel(sleepTimer.mode);
-      return t("plSleepRemaining").replace("{n}", String(Math.max(1, Math.ceil(remaining2 / 6e4))));
+      const remaining = sleepTimerRemainingMs(sleepTimer, Date.now());
+      if (remaining == null) return sleepModeLabel(sleepTimer.mode);
+      return t("plSleepRemaining").replace("{n}", String(Math.max(1, Math.ceil(remaining / 6e4))));
     };
     const phoneControls = {
       subtitles: {
@@ -50859,17 +50860,17 @@ ${cue.text}`).join("\n\n")}
   function deleteLiveTvList(listId) {
     const lists = readLists();
     const removed = lists.find((list) => list.id === listId) ?? null;
-    const remaining2 = lists.filter((list) => list.id !== listId);
-    writeLists(remaining2);
+    const remaining = lists.filter((list) => list.id !== listId);
+    writeLists(remaining);
     const source = removed?.source;
     if (!source || removed?.kind === "custom") return;
-    if (remaining2.some((list) => list.source === source)) return;
+    if (remaining.some((list) => list.source === source)) return;
     void forgetVodEverywhere(source);
     void resetSource(source).catch(() => {
     }).finally(() => emitIndexChanged());
     const host4 = sourceHost(source);
     if (host4 === STALKER_BRIDGE_HOST) return;
-    void sweepOrphanIndexSources(host4, remaining2).catch(() => {
+    void sweepOrphanIndexSources(host4, remaining).catch(() => {
     });
   }
   async function forgetVodEverywhere(source) {
@@ -53135,6 +53136,12 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "You were paused longer than the buffer \u2014 playing from the oldest point",
         settingTimeshiftMinutes: "Buffer",
         goLive: "Go live",
+        playerLock: "Lock",
+        playerUnlock: "Unlock",
+        playerBack30: "Back 30 seconds",
+        playerForward30: "Forward 30 seconds",
+        playerShowHide: "Show or hide controls",
+        playerClosePanel: "Close panel",
         playerTimeline: "Timeline",
         playerLiveEdge: "Live",
         playerMinLeft: "{n} min left",
@@ -54340,6 +54347,12 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "Pausen var l\xE4ngre \xE4n bufferten \u2014 spelar fr\xE5n den \xE4ldsta punkten",
         settingTimeshiftMinutes: "Buffert",
         goLive: "G\xE5 live",
+        playerLock: "L\xE5s",
+        playerUnlock: "L\xE5s upp",
+        playerBack30: "Bak\xE5t 30 sekunder",
+        playerForward30: "Fram\xE5t 30 sekunder",
+        playerShowHide: "Visa eller d\xF6lj kontrollerna",
+        playerClosePanel: "St\xE4ng panelen",
         playerTimeline: "Tidslinje",
         playerLiveEdge: "Live",
         playerMinLeft: "{n} min kvar",
@@ -55539,6 +55552,12 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "Die Pause war l\xE4nger als der Puffer \u2013 Wiedergabe ab der \xE4ltesten Stelle",
         settingTimeshiftMinutes: "Puffer",
         goLive: "Live",
+        playerLock: "Sperren",
+        playerUnlock: "Entsperren",
+        playerBack30: "30 Sekunden zur\xFCck",
+        playerForward30: "30 Sekunden vor",
+        playerShowHide: "Steuerung ein- oder ausblenden",
+        playerClosePanel: "Panel schlie\xDFen",
         playerTimeline: "Zeitleiste",
         playerLiveEdge: "Live",
         playerMinLeft: "noch {n} Min.",
@@ -56738,6 +56757,12 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "La pause a d\xE9pass\xE9 la m\xE9moire tampon : lecture depuis le point le plus ancien",
         settingTimeshiftMinutes: "M\xE9moire tampon",
         goLive: "En direct",
+        playerLock: "Verrouiller",
+        playerUnlock: "D\xE9verrouiller",
+        playerBack30: "Reculer de 30 secondes",
+        playerForward30: "Avancer de 30 secondes",
+        playerShowHide: "Afficher ou masquer les commandes",
+        playerClosePanel: "Fermer le panneau",
         playerTimeline: "Chronologie",
         playerLiveEdge: "Direct",
         playerMinLeft: "{n} min restantes",
@@ -57937,6 +57962,12 @@ ${cue.text}`).join("\n\n")}
         timeshiftBehindWindow: "La pausa dur\xF3 m\xE1s que el b\xFAfer: reproduciendo desde el punto m\xE1s antiguo",
         settingTimeshiftMinutes: "B\xFAfer",
         goLive: "En directo",
+        playerLock: "Bloquear",
+        playerUnlock: "Desbloquear",
+        playerBack30: "Retroceder 30 segundos",
+        playerForward30: "Avanzar 30 segundos",
+        playerShowHide: "Mostrar u ocultar los controles",
+        playerClosePanel: "Cerrar el panel",
         playerTimeline: "L\xEDnea de tiempo",
         playerLiveEdge: "Directo",
         playerMinLeft: "quedan {n} min",
@@ -61095,16 +61126,6 @@ ${cue.text}`).join("\n\n")}
     if (mine.some((m) => statusAt(m, now2) === "upcoming")) return "today";
     return "none";
   }
-  function pickMultiviewKeys(matches, overrides, isKnown, max = 4) {
-    const out = [];
-    for (const m of matches) {
-      const ranked = rankedSources(m, overrides);
-      const chosen = ranked.find((s) => isKnown(s.channelKey)) ?? ranked[0];
-      if (chosen && !out.includes(chosen.channelKey)) out.push(chosen.channelKey);
-      if (out.length >= max) break;
-    }
-    return out;
-  }
   function hue(key) {
     let h = 0;
     for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) % 360;
@@ -61115,19 +61136,6 @@ ${cue.text}`).join("\n\n")}
   }
   function crestColor(key) {
     return `hsl(${hue(key)} 55% 42%)`;
-  }
-  function playerMatchGroups(matches, currentKey, now2) {
-    const withSource = matches.filter((m) => m.sources.length > 0);
-    const onHere = (m) => m.sources.some((s) => s.channelKey === currentKey) ? 0 : 1;
-    const live2 = withSource.filter((m) => statusAt(m, now2) === "live").sort((a, b) => onHere(a) - onHere(b) || a.start - b.start || matchTitle(a).localeCompare(matchTitle(b)));
-    const upcoming = withSource.filter((m) => statusAt(m, now2) === "upcoming").sort((a, b) => a.start - b.start || matchTitle(a).localeCompare(matchTitle(b)));
-    const groups = live2.length > 0 ? [{ start: null, matches: live2 }] : [];
-    for (const m of upcoming) {
-      const last2 = groups[groups.length - 1];
-      if (last2 && last2.start === m.start) last2.matches.push(m);
-      else groups.push({ start: m.start, matches: [m] });
-    }
-    return groups;
   }
   function matchdayStrip(matches, now2) {
     const byStart3 = (a, b) => a.start - b.start || matchTitle(a).localeCompare(matchTitle(b));
@@ -61806,9 +61814,9 @@ ${cue.text}`).join("\n\n")}
     if (!open2) return null;
     const submitWord = async () => {
       if (!pin.trim() || busy) return;
-      const remaining2 = pinLockedOutFor();
-      if (remaining2 > 0) {
-        setLockedOutMs(remaining2);
+      const remaining = pinLockedOutFor();
+      if (remaining > 0) {
+        setLockedOutMs(remaining);
         setPin("");
         return;
       }
@@ -61831,9 +61839,9 @@ ${cue.text}`).join("\n\n")}
         return;
       }
       if (pin.length < 4 || busy) return;
-      const remaining2 = pinLockedOutFor();
-      if (remaining2 > 0) {
-        setLockedOutMs(remaining2);
+      const remaining = pinLockedOutFor();
+      if (remaining > 0) {
+        setLockedOutMs(remaining);
         setPin("");
         return;
       }
@@ -66173,16 +66181,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               if (cached3) this.applyFixtures(sport, date, cached3.data, "cache", 0);
             }
           }
-          const remaining2 = [...calls];
+          const remaining = [...calls];
           const syncPlanned = () => {
-            const per = plannedPerSport(remaining2);
+            const per = plannedPerSport(remaining);
             for (const c of calls) if (!per.has(c.sport)) per.set(c.sport, 0);
             this.router.setPlanned(per);
           };
           syncPlanned();
           for (const call3 of calls) {
             await this.runPlanned(call3, d.today, d.dayEndMs);
-            remaining2.shift();
+            remaining.shift();
             syncPlanned();
           }
         }
@@ -66589,24 +66597,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   });
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/timeshift.ts
-  function timeshiftModel(a) {
-    const { range, timePos, slackS = LIVE_EDGE_SLACK_S } = a;
-    if (!range || !(range.end > range.start)) return { available: false, behindMs: 0, fraction: 1, atLive: true };
-    const behindS = Math.max(0, range.end - timePos);
-    const atLive = behindS <= slackS;
-    const fraction = Math.min(1, Math.max(0, (timePos - range.start) / (range.end - range.start)));
-    return { available: true, behindMs: atLive ? 0 : Math.round(behindS * 1e3), fraction: atLive ? 1 : fraction, atLive };
-  }
   function resumeAction(a) {
     return a.engine === "html" || a.timeshiftAvailable ? "unpause" : "reload";
-  }
-  function formatBehind(ms2) {
-    const total = Math.max(0, Math.round(ms2 / 1e3));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor(total % 3600 / 60);
-    const s = total % 60;
-    const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
-    return `\u2212${h > 0 ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
   }
   function timeshiftBody(s) {
     return { enabled: s.timeshiftEnabled, minutes: s.timeshiftMinutes };
@@ -67916,273 +67908,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-sleep-timer.ts
-  function nextLiveSleepMode(mode, hasProgrammeEnd) {
-    let index2 = LIVE_SLEEP_MODES.indexOf(mode);
-    for (; ; ) {
-      index2 = (index2 + 1) % LIVE_SLEEP_MODES.length;
-      const next = LIVE_SLEEP_MODES[index2];
-      if (next !== "programme" || hasProgrammeEnd) return next;
-    }
-  }
-  function armLiveSleep(mode, nowMs, programmeStop) {
-    if (mode === "off") return null;
-    if (mode === "programme") return programmeStop != null && programmeStop > nowMs ? { mode, dueAt: programmeStop } : null;
-    return { mode, dueAt: nowMs + mode * 6e4 };
-  }
-  function setLiveSleep(next) {
-    current6 = next;
-    for (const listener of [...listeners21]) listener();
-  }
-  function onLiveSleepChanged(listener) {
-    listeners21.add(listener);
-    return () => {
-      listeners21.delete(listener);
-    };
-  }
-  var LIVE_SLEEP_MODES, liveSleepRemainingMin, current6, listeners21, getLiveSleep;
-  var init_live_sleep_timer = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-sleep-timer.ts"() {
-      "use strict";
-      LIVE_SLEEP_MODES = ["off", 15, 30, 60, 90, 120, "programme"];
-      liveSleepRemainingMin = (state4, nowMs) => Math.max(0, Math.ceil((state4.dueAt - nowMs) / 6e4));
-      current6 = null;
-      listeners21 = /* @__PURE__ */ new Set();
-      getLiveSleep = () => current6;
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/use-live-sleep.ts
-  function useLiveSleep({ programmeStop, onDue }) {
-    const state4 = useSyncExternalStore(onLiveSleepChanged, getLiveSleep, getLiveSleep);
-    const [nowMs, setNowMs] = useState(() => Date.now());
-    const onDueRef = useRef(onDue);
-    useEffect(() => {
-      onDueRef.current = onDue;
-    });
-    useEffect(() => {
-      if (!state4) return;
-      if (Date.now() - state4.dueAt > LIVE_SLEEP_STALE_MS) {
-        setLiveSleep(null);
-        return;
-      }
-      setNowMs(Date.now());
-      const tick2 = window.setInterval(() => setNowMs(Date.now()), 6e4);
-      const due = window.setTimeout(() => {
-        if (getLiveSleep() !== state4) return;
-        setLiveSleep(null);
-        onDueRef.current();
-      }, Math.max(0, state4.dueAt - Date.now()));
-      return () => {
-        window.clearInterval(tick2);
-        window.clearTimeout(due);
-      };
-    }, [state4]);
-    const onCycle = useCallback(() => {
-      const now2 = Date.now();
-      const next = nextLiveSleepMode(getLiveSleep()?.mode ?? "off", programmeStop != null && programmeStop > now2);
-      setLiveSleep(armLiveSleep(next, now2, programmeStop));
-    }, [programmeStop]);
-    return {
-      mode: state4?.mode ?? "off",
-      remainingMin: state4 ? liveSleepRemainingMin(state4, nowMs) : null,
-      onCycle
-    };
-  }
-  function liveSleepLabel(sleep4, tt) {
-    if (sleep4.mode === "off" || sleep4.remainingMin == null) return tt("playerSleepOff");
-    const left = tt("playerSleepMin", { min: sleep4.remainingMin });
-    return sleep4.mode === "programme" ? `${tt("playerSleepProgramme")} \xB7 ${left}` : left;
-  }
-  var LIVE_SLEEP_STALE_MS;
-  var init_use_live_sleep = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/use-live-sleep.ts"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_live_sleep_timer();
-      LIVE_SLEEP_STALE_MS = 5e3;
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
-  function MobileLogo({ channel, width, height, radius = 8, frame = true }) {
-    const [frameFailed, setFrameFailed] = useState(false);
-    const [logoFailed, setLogoFailed] = useState(false);
-    const frameSrc = USE_PLAYER_FRAMES && frame && !frameFailed && channel.url ? playerFrameUrl(channelKey(channel), null) : null;
-    const primaryLogo = getLiveTvLogoSrc(channel.logo);
-    const fallbackLogo = getLiveTvLogoSrc(channel.logoFallback);
-    const logo = logoFailed ? null : primaryLogo ?? fallbackLogo;
-    return /* @__PURE__ */ jsx("div", { style: { position: "relative", width, height, flexShrink: 0, borderRadius: radius, overflow: "hidden", background: MT.s06, display: "flex", alignItems: "center", justifyContent: "center" }, children: frameSrc ? /* @__PURE__ */ jsx("img", { src: frameSrc, alt: "", onError: () => setFrameFailed(true), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } }) : logo ? /* @__PURE__ */ jsx(
-      LiveTvLogoImage,
-      {
-        src: logo,
-        fallbackSrc: primaryLogo ? fallbackLogo : void 0,
-        alt: "",
-        className: "lumio-tv-logo-img",
-        onError: () => setLogoFailed(true)
-      }
-    ) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: 13, fontWeight: 600, color: MT.dim, letterSpacing: "0.04em" }, children: initialsOf(channel.name) }) });
-  }
-  var init_mobile_logo = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
-      "use strict";
-      init_react_shim();
-      init_plugin_sdk();
-      init_live_tv_data();
-      init_live_tv_logo_image();
-      init_tv_ui2();
-      init_live_tv_ui();
-      init_mobile_tokens2();
-      init_jsx_runtime_shim();
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
-  function MobileChannelRow({ channel, number, now: now2, nowMs, locale, pinned = false, locked = false, variant = "guide", noProgrammeLabel, onPress, onLongPress, init, testId = "mobile-channel-row" }) {
-    const { tt } = useTvText();
-    const logo = variant === "zap" ? { w: 48, h: 32 } : { w: 56, h: 38 };
-    const minHeight = variant === "zap" ? 48 : 68;
-    const minutes = now2.now ? Math.max(0, Math.round((now2.now.stop - nowMs) / 6e4)) : 0;
-    const large = useLargeText2();
-    const clip2 = large.active ? twoLines : ellipsis2;
-    return /* @__PURE__ */ jsxs(
-      "div",
-      {
-        "data-testid": testId,
-        ...station(onPress, onLongPress, init ? { "data-init": "" } : void 0),
-        style: { minHeight, padding: variant === "zap" ? "8px 0" : "12px 0", display: "flex", alignItems: "center", gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: "pointer" },
-        children: [
-          /* @__PURE__ */ jsx("span", { style: { width: variant === "zap" ? 22 : 26, flexShrink: 0, textAlign: "right", fontSize: 14, color: MT.dim, fontVariantNumeric: "tabular-nums" }, children: number ?? "" }),
-          /* @__PURE__ */ jsx(MobileLogo, { channel, width: logo.w, height: logo.h }),
-          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: "0px" }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: lt(variant === "zap" ? 14 : 15, large), fontWeight: 600, ...clip2, minWidth: "0px" }, children: channel.name }),
-              pinned ? /* @__PURE__ */ jsx("span", { "data-pinned": "", style: { color: MT.acc, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 14, filled: true }) }) : null,
-              locked ? /* @__PURE__ */ jsx("span", { "data-locked": "", style: { color: MT.dim, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Lock, { size: 14 }) }) : null
-            ] }),
-            now2.now ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(variant === "zap" ? 12 : 14, large), color: "rgba(243,244,248,0.85)", ...clip2 }, children: variant === "search" ? `${tt("nowPrefix")}: ${displayTitle(now2.now.title)}` : displayTitle(now2.now.title) }),
-              variant === "guide" || variant === "sheet" ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-                /* @__PURE__ */ jsx("div", { style: { flex: 1, height: 4, borderRadius: 4, background: MT.s14, overflow: "hidden" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.round(progressOf(now2.now.start, now2.now.stop, nowMs) * 100)}%`, height: "100%", background: MT.acc } }) }),
-                /* @__PURE__ */ jsx("span", { style: { fontSize: lt(12, large), color: MT.dim, flexShrink: 0 }, children: tt("minutesShort", { min: minutes }) })
-              ] }) : null,
-              variant === "guide" && now2.next ? /* @__PURE__ */ jsxs("div", { style: { fontSize: lt(13, large), color: MT.dim, ...clip2 }, children: [
-                tt("nextLabel"),
-                " ",
-                formatClock2(now2.next.start, locale),
-                " ",
-                displayTitle(now2.next.title)
-              ] }) : null
-            ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-              variant === "zap" ? null : /* @__PURE__ */ jsx("div", { style: { fontSize: lt(14, large), color: MT.dim, ...clip2 }, children: noProgrammeLabel }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(13, large), color: MT.faint, ...clip2 }, children: [channel.group, qualityFromName(channel)].filter(Boolean).join(" \xB7 ") })
-            ] })
-          ] })
-        ]
-      }
-    );
-  }
-  var twoLines;
-  var init_mobile_channel_row = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
-      "use strict";
-      init_live_tv_ui();
-      init_live_tv_model();
-      init_tv_ui2();
-      init_tv_strings();
-      init_mobile_tokens2();
-      init_mobile_icons2();
-      init_use_large_text3();
-      init_mobile_logo();
-      init_display_title();
-      init_jsx_runtime_shim();
-      twoLines = { minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" };
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-av-panel.tsx
-  function PlayerAvPanel({ av, onClose, ps, locale, variant = "drawer" }) {
-    const { tt } = useTvText();
-    const rootRef = useRef(null);
-    useEffect(() => {
-      if (variant !== "drawer") return;
-      window.setTimeout(() => rootRef.current?.querySelector("[data-init]")?.focus({ preventScroll: true }), 0);
-    }, [variant]);
-    let first2 = true;
-    const init = () => {
-      if (!first2) return {};
-      first2 = false;
-      return { "data-init": "" };
-    };
-    const row2 = (key, label2, on, run3) => /* @__PURE__ */ jsxs(
-      "div",
-      {
-        "data-testid": "av-row",
-        ...station(run3, void 0, { ...init(), "aria-label": label2 }),
-        "aria-pressed": on ? "true" : "false",
-        style: { display: "flex", alignItems: "center", gap: ps(12), minHeight: ps(52), padding: `0 ${ps(14)}px`, borderRadius: ps(12), cursor: "pointer", fontSize: ps(18), fontWeight: on ? 600 : 400, color: on ? TV2.text : TV2.muted, background: on ? TV2.accMix(14) : "transparent" },
-        children: [
-          /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: ps(20), color: TV2.acc, flexShrink: 0 }, children: on ? "\u2713" : "" }),
-          /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: label2 })
-        ]
-      },
-      key
-    );
-    const section = (title, children) => /* @__PURE__ */ jsxs("div", { style: { padding: `${ps(12)}px 0` }, children: [
-      /* @__PURE__ */ jsx("div", { style: { fontSize: ps(14), fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: TV2.dim, padding: `0 ${ps(14)}px ${ps(6)}px` }, children: title }),
-      children
-    ] });
-    const note = (text4) => /* @__PURE__ */ jsx("div", { style: { fontSize: ps(15), color: TV2.dim, padding: `${ps(6)}px ${ps(14)}px` }, children: text4 });
-    const label = (t, i) => trackLabel(t, locale, tt("avTrackN", { n: i + 1 }));
-    const loading2 = av.audio.length === 0 && av.subs.length === 0;
-    const audio = av.audio.length > 1 ? av.audio.map((t, i) => row2(`a${t.id}`, label(t, i), t.id === av.selectedAudio, () => av.chooseAudio(t.id))) : note(loading2 ? tt("avLoading") : tt("avOneAudio"));
-    const subs = av.subs.length > 0 ? [
-      row2("s-off", tt("avSubsOff"), av.selectedSub === null, () => av.chooseSub(null)),
-      ...av.subs.map((t, i) => row2(`s${t.id}`, label(t, i), t.id === av.selectedSub, () => av.chooseSub(t.id)))
-    ] : note(loading2 ? tt("avLoading") : tt("avNoSubs"));
-    const stepBtn2 = (text4, aria, run3) => /* @__PURE__ */ jsx("div", { ...station(run3, void 0, { "aria-label": aria }), style: { width: ps(52), height: ps(52), minHeight: ps(52), borderRadius: ps(14), display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: ps(24), cursor: "pointer", background: "rgba(252,252,255,0.08)", flexShrink: 0 }, children: text4 });
-    const sync2 = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(12), padding: `0 ${ps(14)}px` }, children: [
-        stepBtn2("\u2212", tt("avSyncEarlier"), () => av.setDelay(av.delayMs - AUDIO_DELAY_STEP_MS2)),
-        /* @__PURE__ */ jsx("div", { "data-testid": "av-delay", style: { flex: 1, textAlign: "center", fontSize: ps(22), fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: formatDelay(av.delayMs) }),
-        stepBtn2("+", tt("avSyncLater"), () => av.setDelay(av.delayMs + AUDIO_DELAY_STEP_MS2))
-      ] }),
-      av.delayMs !== 0 ? row2("sync-reset", tt("avSyncReset"), false, () => av.setDelay(0)) : null,
-      note(tt("avSyncHint"))
-    ] });
-    const body = /* @__PURE__ */ jsxs(Fragment2, { children: [
-      section(tt("audioLabel"), audio),
-      section(tt("avSubtitles"), subs),
-      section(tt("avSync"), sync2),
-      /* @__PURE__ */ jsxs("div", { style: { padding: `${ps(8)}px 0 ${ps(16)}px` }, children: [
-        av.hasChannelChoice ? row2("apply-all", tt("avApplyAll"), false, av.applyToAll) : null,
-        note(tt("avSavedHere"))
-      ] })
-    ] });
-    if (variant === "sheet") return /* @__PURE__ */ jsx("div", { ref: rootRef, "data-testid": "player-av-sheet", children: body });
-    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": "player-av-drawer", "data-panel-root": "", style: { position: "absolute", top: 0, right: 0, bottom: 0, width: `min(${ps(560)}px, 100%)`, zIndex: 40, display: "flex", flexDirection: "column", borderLeft: `1px solid ${TV2.lineCard}`, borderRadius: `${ps(24)}px 0 0 ${ps(24)}px`, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "-20px 0 60px rgba(0,0,0,0.5)", boxSizing: "border-box", fontFamily: TV2.font, color: TV2.text }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(12), padding: `${ps(20)}px ${ps(20)}px ${ps(12)}px`, borderBottom: `1px solid ${TV2.line}`, flexShrink: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, fontSize: ps(26), fontWeight: 600 }, children: tt("audioSubs") }),
-        /* @__PURE__ */ jsx("div", { ...station(onClose), "aria-label": tt("sportClose"), style: { width: ps(44), height: ps(44), minHeight: ps(44), borderRadius: 999, background: "rgba(252,252,255,0.06)", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: "\u2715" })
-      ] }),
-      /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, overflowY: "auto", padding: `0 ${ps(8)}px` }, children: body })
-    ] });
-  }
-  var formatDelay;
-  var init_player_av_panel = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-av-panel.tsx"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_av_prefs();
-      init_tv_ui2();
-      init_tv_strings();
-      init_jsx_runtime_shim();
-      formatDelay = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
-    }
-  });
-
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/score-model.ts
   function scoreHidden(m, now2 = Date.now()) {
     if (!spoilerProtected(m, now2)) return false;
@@ -68627,133 +68352,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       };
     }, [active5, mergedData, overrides, settings.view, play, openMultiview, model.byKey, model.lists, model.nowMs, tt]);
   }
-  function PlayerSportTicker({ sport, channel, nowMs, variant, ps }) {
-    const { tt } = useTvText();
-    const lists = matchesForPlayer(sport.matches, channelKey(channel), nowMs);
-    const items2 = [...lists.onChannel, ...lists.live].slice(0, variant === "ticker" ? 6 : 5);
-    if (items2.length === 0) return null;
-    const pick4 = (m) => () => {
-      if (!lists.onChannel.includes(m)) sport.onSwitchMatch(m);
-    };
-    if (variant === "column") {
-      return /* @__PURE__ */ jsx("div", { "data-testid": "player-sport-ticker", "data-variant": "column", style: { position: "absolute", top: ps(96), right: ps(20), width: ps(300), display: "flex", flexDirection: "column", gap: ps(6), pointerEvents: "none", zIndex: 31 }, children: items2.map((m) => /* @__PURE__ */ jsxs("div", { "data-testid": "pst-item", ...station(pick4(m)), style: { display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(8)}px ${ps(12)}px`, borderRadius: ps(10), background: "rgba(20,21,25,0.86)", border: `1px solid ${TV2.lineCard}`, fontSize: ps(14), fontWeight: 600, pointerEvents: "auto", cursor: "pointer" }, children: [
-        /* @__PURE__ */ jsxs("span", { style: { ...ellipsis3, flex: 1 }, children: [
-          shortLabel(m),
-          scoreText(m) ? ` ${scoreText(m)}` : ""
-        ] }),
-        /* @__PURE__ */ jsx("span", { style: { color: TV2.live, fontSize: ps(12) }, children: tt("live") })
-      ] }, m.id)) });
-    }
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "player-sport-ticker", "data-variant": "ticker", style: { display: "flex", alignItems: "center", gap: ps(8), marginBottom: ps(8), overflow: "hidden" }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: ps(11), fontWeight: 700, letterSpacing: "0.14em", color: TV2.dim }, children: tt("live") }),
-      items2.map((m) => /* @__PURE__ */ jsxs("span", { "data-testid": "pst-item", ...station(pick4(m)), style: { padding: `${ps(4)}px ${ps(10)}px`, borderRadius: ps(8), border: `1px solid ${TV2.lineCard}`, background: "rgba(0,0,0,0.5)", fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "auto", cursor: "pointer" }, children: [
-        shortLabel(m),
-        scoreText(m) ? ` ${scoreText(m)}` : ""
-      ] }, m.id))
-    ] });
-  }
-  function PlayerSourceSwitcher({ sport, channel, nowMs, ps, testId = "player-sources" }) {
-    const { tt } = useTvText();
-    const currentKey = channelKey(channel);
-    const found = currentMatchSources(sport, currentKey, nowMs);
-    if (!found) return null;
-    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, "data-row": "", style: { display: "flex", alignItems: "center", gap: ps(8), marginBottom: ps(8), overflowX: "auto", pointerEvents: "auto" }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: ps(11), fontWeight: 700, letterSpacing: "0.14em", color: TV2.dim, whiteSpace: "nowrap", textTransform: "uppercase" }, children: tt("sportSourcesShort", { n: found.sources.length }) }),
-      found.sources.map((s) => {
-        const on = s.channelKey === currentKey;
-        return /* @__PURE__ */ jsxs("div", { "data-testid": "player-source", "data-current": on ? "1" : "0", "aria-pressed": on ? "true" : "false", ...station(() => {
-          if (!on) sport.onSwitchSource(s);
-        }), style: { display: "flex", flexDirection: "column", flexShrink: 0, maxWidth: ps(240), padding: `${ps(5)}px ${ps(12)}px`, borderRadius: ps(10), cursor: "pointer", background: on ? TV2.accMix(18) : "rgba(0,0,0,0.5)", border: `1px solid ${on ? TV2.accMix(70) : TV2.lineCard}` }, children: [
-          /* @__PURE__ */ jsxs("span", { style: { fontSize: ps(13), fontWeight: 600, ...ellipsis3 }, children: [
-            on ? "\u25CF " : "",
-            s.name
-          ] }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: ps(11), color: TV2.muted, ...ellipsis3 }, children: [sport.playlistName(s.sourceId), s.quality].filter(Boolean).join(" \xB7 ") })
-        ] }, s.channelKey);
-      })
-    ] });
-  }
-  function PlayerMatchesDrawer({ sport, channel, nowMs, locale, onClose, ps }) {
-    const { tt } = useTvText();
-    const [picked, setPicked] = useState([]);
-    const rootRef = useRef(null);
-    useEffect(() => {
-      window.setTimeout(() => rootRef.current?.querySelector("[data-init]")?.focus({ preventScroll: true }), 0);
-    }, []);
-    const currentKey = channelKey(channel);
-    const groups = playerMatchGroups(sport.matches, currentKey, nowMs);
-    const all = groups.flatMap((g) => g.matches);
-    const toggle = (m) => setPicked((prev) => prev.includes(m.id) ? prev.filter((id) => id !== m.id) : prev.length >= MAX_PICK ? prev : [...prev, m.id]);
-    let rowIndex = 0;
-    const row2 = (m) => {
-      const first2 = rowIndex++ === 0;
-      const st = statusAt(m, nowMs);
-      const best = rankedSources(m, sport.overrides)[0];
-      const here = st === "live" && m.sources.some((s) => s.channelKey === currentKey);
-      const on = picked.includes(m.id);
-      const title = matchTitle(m);
-      const status = st === "live" ? matchStatusLabel(m, tt) ?? tt("live") : formatClock2(m.start, locale);
-      return /* @__PURE__ */ jsxs("div", { "data-testid": "pm-item", "data-row": "", style: { position: "relative", display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(4)}px ${ps(12)}px`, borderBottom: `1px solid ${TV2.s05}`, background: here ? TV2.accMix(12) : "transparent" }, children: [
-        /* @__PURE__ */ jsxs("div", { "data-testid": "pm-row", "data-picked": on ? "1" : "0", ...station(() => sport.onSwitchMatch(m), void 0, first2 ? { "data-init": "", "aria-label": title } : { "aria-label": title }), style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: ps(14), padding: `${ps(8)}px ${ps(8)}px`, borderRadius: ps(12), cursor: "pointer" }, children: [
-          /* @__PURE__ */ jsxs("span", { style: { display: "flex", gap: ps(4), flexShrink: 0 }, children: [
-            m.home ? /* @__PURE__ */ jsx(Crest, { name: m.home, colorKey: m.homeKey ?? m.home, size: ps(36), src: m.homeCrest }) : null,
-            m.away ? /* @__PURE__ */ jsx(Crest, { name: m.away, colorKey: m.awayKey ?? m.away, size: ps(36), src: m.awayCrest }) : null
-          ] }),
-          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-            /* @__PURE__ */ jsx("div", { style: { fontSize: ps(18), fontWeight: 600, ...ellipsis3 }, children: title }),
-            /* @__PURE__ */ jsx("div", { style: { fontSize: ps(14), color: TV2.muted, ...ellipsis3 }, children: [best?.name, m.league].filter(Boolean).join(" \xB7 ") })
-          ] }),
-          /* @__PURE__ */ jsxs("span", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0 }, children: [
-            /* @__PURE__ */ jsx(MatchScore, { match: m, size: "row" }),
-            /* @__PURE__ */ jsx("span", { style: { fontSize: ps(14), fontWeight: 600, fontVariantNumeric: "tabular-nums", color: st === "live" ? TV2.acc : TV2.muted }, children: status })
-          ] }),
-          here ? /* @__PURE__ */ jsx("span", { "data-testid": "pm-now", role: "img", "aria-label": tt("sportNowPill"), title: tt("sportNowPill"), style: { display: "inline-flex", color: TV2.acc, flexShrink: 0 }, children: /* @__PURE__ */ jsx(SportIcons.Play, { size: ps(20) }) }) : null
-        ] }),
-        /* @__PURE__ */ jsx(
-          "div",
-          {
-            "data-testid": "pm-mv",
-            ...station(() => toggle(m), void 0, { "aria-label": on ? tt("sportMultiviewRemove", { name: title }) : tt("sportMultiviewAdd", { name: title }) }),
-            "aria-pressed": on ? "true" : "false",
-            title: on ? tt("sportMultiviewRemove", { name: title }) : tt("sportMultiviewAdd", { name: title }),
-            style: { width: ps(44), height: ps(44), minHeight: ps(44), flexShrink: 0, borderRadius: ps(12), display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: on ? TV2.onAcc : TV2.muted, background: on ? TV2.acc : "rgba(252,252,255,0.06)" },
-            children: /* @__PURE__ */ jsx(Icons.SquaresFour, { size: ps(20) })
-          }
-        ),
-        st === "live" ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { position: "absolute", left: 0, bottom: 0, height: ps(2), width: `${Math.round(progressOf(m.start, m.stop, nowMs) * 100)}%`, background: TV2.acc } }) : null
-      ] }, m.id);
-    };
-    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": "player-matches-drawer", "data-panel-root": "", style: { position: "absolute", top: 0, right: 0, bottom: 0, width: `min(${ps(700)}px, 100%)`, zIndex: 40, display: "flex", flexDirection: "column", borderLeft: `1px solid ${TV2.lineCard}`, borderRadius: `${ps(24)}px 0 0 ${ps(24)}px`, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "-20px 0 60px rgba(0,0,0,0.5)", boxSizing: "border-box", fontFamily: TV2.font, color: TV2.text }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(12), padding: `${ps(20)}px ${ps(20)}px ${ps(12)}px`, borderBottom: `1px solid ${TV2.line}`, flexShrink: 0 }, children: [
-        /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: ps(26), fontWeight: 600 }, children: tt("sportMatches") }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: ps(14), color: TV2.dim }, children: tt("sportMatchesHint") })
-        ] }),
-        /* @__PURE__ */ jsx("div", { "data-testid": "pm-close", ...station(onClose), "aria-label": tt("sportClose"), style: { width: ps(44), height: ps(44), minHeight: ps(44), borderRadius: 999, background: "rgba(252,252,255,0.06)", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: "\u2715" })
-      ] }),
-      /* @__PURE__ */ jsx("div", { style: { padding: `${ps(12)}px ${ps(20)}px 0`, flexShrink: 0 }, children: /* @__PURE__ */ jsx(PlayerSourceSwitcher, { sport, channel, nowMs, ps: (n) => ps(n * 1.3), testId: "pm-sources" }) }),
-      /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin" }, children: groups.map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": "pm-group", style: { display: "flex", flexDirection: "column" }, children: [
-        /* @__PURE__ */ jsx("span", { style: { padding: `${ps(14)}px ${ps(20)}px ${ps(6)}px`, fontSize: ps(12), fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", fontVariantNumeric: "tabular-nums", color: g.start === null ? TV2.acc : TV2.dim }, children: g.start === null ? tt("sportLiveOnChannels") : formatClock2(g.start, locale) }),
-        g.matches.map(row2)
-      ] }, g.start ?? "now")) }),
-      picked.length > 0 ? /* @__PURE__ */ jsx("div", { style: { padding: ps(16), borderTop: `1px solid ${TV2.line}`, flexShrink: 0 }, children: /* @__PURE__ */ jsxs(
-        "div",
-        {
-          "data-testid": "pm-open-multiview",
-          ...station(() => {
-            const chosen = all.filter((m) => picked.includes(m.id));
-            if (chosen.length > 0) sport.onOpenMultiview(pickMultiviewKeys(chosen, sport.overrides, sport.isKnownChannel));
-          }),
-          style: { height: ps(56), minHeight: ps(56), borderRadius: ps(14), background: TV2.acc, color: TV2.onAcc, display: "flex", alignItems: "center", justifyContent: "center", gap: ps(10), fontSize: ps(18), fontWeight: 600, cursor: "pointer" },
-          children: [
-            /* @__PURE__ */ jsx(Icons.SquaresFour, { size: ps(20) }),
-            tt("sportOpenMultiview", { n: picked.length })
-          ]
-        }
-      ) }) : null
-    ] });
-  }
-  var MAX_PICK, NO_MATCHES, PLAYER_SPORT_DELAY_MS, shortLabel;
+  var MAX_PICK, NO_MATCHES, PLAYER_SPORT_DELAY_MS;
   var init_player_sport = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/tv/player-sport.tsx"() {
       "use strict";
@@ -68776,742 +68375,256 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       MAX_PICK = 4;
       NO_MATCHES = [];
       PLAYER_SPORT_DELAY_MS = 4e3;
-      shortLabel = (m) => m.home && m.away ? `${crestText(m.home)} \u2013 ${crestText(m.away)}` : m.event ?? m.league;
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/results-model.ts
-  function groupResults(matches, filter, follows = []) {
-    const eligible = matches.filter((m) => m.coverage === "full" && m.fixture?.leagueId);
-    const isFollowed = (m) => followState(m, follows).any;
-    const shown = eligible.filter((m) => filter === "live" ? isLive(m) : filter === "mine" ? isMine(m) : filter === "followed" ? isFollowed(m) : true);
-    const groups = /* @__PURE__ */ new Map();
-    for (const m of shown) {
-      const key = `${m.kind}|${m.fixture.leagueId}`;
-      const g = groups.get(key) ?? { key, sport: m.kind, league: m.league, leagueId: m.fixture.leagueId, season: m.fixture.season ?? "", round: m.round ?? null, country: m.fixture.country ?? null, matches: [] };
-      g.matches.push(m);
-      groups.set(key, g);
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/couch/presence.ts
+  function sync() {
+    const want = seen.size > 0;
+    if (want && !release) release = acquirePollDemand("couch");
+    if (!want && release) {
+      release();
+      release = null;
     }
-    for (const g of groups.values()) g.matches.sort((a, b) => a.start - b.start);
-    return { groups: [...groups.values()], liveCount: eligible.filter(isLive).length, mineCount: eligible.filter(isMine).length, followedCount: eligible.filter(isFollowed).length };
+    for (const cb of [...listeners21]) cb();
   }
-  function defaultResultsFilter(follows) {
-    return follows.length > 0 ? "followed" : "all";
+  function markPresence(phoneId, on, now2) {
+    if (on) seen.set(phoneId, now2);
+    else seen.delete(phoneId);
+    sync();
   }
-  function onlyLeague(groups, key) {
-    return key ? groups.filter((g) => g.key === key) : groups;
-  }
-  function formLetters(form, tt) {
-    const map = { W: tt("sportFormW"), D: tt("sportFormD"), L: tt("sportFormL") };
-    return (form ?? "").toUpperCase().split("").filter((c) => c === "W" || c === "D" || c === "L").map((kind) => ({ kind, letter: map[kind] }));
-  }
-  var isLive, isMine, FORM_COLOR;
-  var init_results_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/results-model.ts"() {
-      "use strict";
-      init_sport_day_model();
-      isLive = (m) => m.status === "live";
-      isMine = (m) => m.sources.length > 0 && !m.resultOnly;
-      FORM_COLOR = { W: "#3cd6a3", D: "rgba(243,244,248,0.45)", L: "#e0776a" };
+  function sweepPresence(now2) {
+    let changed2 = false;
+    for (const [id, at] of seen) if (now2 - at > PRESENCE_TTL_MS) {
+      seen.delete(id);
+      changed2 = true;
     }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/league-jump.ts
-  function foldText(s) {
-    return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+    if (changed2) sync();
   }
-  function leagueEntries(groups, follows) {
-    const names = /* @__PURE__ */ new Map();
-    for (const g of groups) {
-      const k = foldText(g.league);
-      const set = names.get(k) ?? /* @__PURE__ */ new Set();
-      set.add(g.key);
-      names.set(k, set);
-    }
-    return groups.map((g) => {
-      const duplicate = (names.get(foldText(g.league))?.size ?? 0) > 1;
-      return {
-        key: g.key,
-        sport: g.sport,
-        league: g.league,
-        country: g.country,
-        label: duplicate && g.country ? `${g.league} \xB7 ${g.country}` : g.league,
-        count: g.matches.length,
-        live: g.matches.filter((m) => m.status === "live").length,
-        relevant: relevantMatches(g.matches, follows).length > 0,
-        followed: g.matches.some((m) => followState(m, follows).league)
-      };
-    });
-  }
-  function yourLeagues(entries2) {
-    const relevant = entries2.filter((e) => e.relevant);
-    if (relevant.length === 0) return { entries: [...entries2].sort(byCount).slice(0, TOP_LEAGUES_MAX), fallback: true };
-    const rank = (e) => e.followed ? 0 : e.live > 0 ? 1 : 2;
-    return { entries: [...relevant].sort((a, b) => rank(a) - rank(b) || byCount(a, b)).slice(0, YOUR_LEAGUES_MAX), fallback: false };
-  }
-  function countryGroups(entries2) {
-    const map = /* @__PURE__ */ new Map();
-    for (const e of entries2) {
-      const k = e.country ? foldText(e.country) : "";
-      const g = map.get(k) ?? { country: e.country, total: 0, live: 0, entries: [], collapsed: false };
-      g.total += e.count;
-      g.live += e.live;
-      g.entries.push(e);
-      map.set(k, g);
-    }
-    const tier = (g) => isHomeCountry(g.country) ? 0 : g.country === null ? 2 : 1;
-    const list = [...map.values()].sort((a, b) => tier(a) - tier(b) || b.total - a.total || (a.country ?? "").localeCompare(b.country ?? ""));
-    return list.map((g, i) => ({ ...g, entries: [...g.entries].sort(byCount), collapsed: i >= OPEN_COUNTRIES }));
-  }
-  function searchLeagues(entries2, query) {
-    const q2 = foldText(query);
-    if (!q2) return [];
-    const words2 = q2.split(/\s+/);
-    const hits = entries2.filter((e) => {
-      const hay = `${foldText(e.league)} ${e.country ? foldText(e.country) : ""}`;
-      return words2.every((w) => hay.includes(w));
-    });
-    const prefix = (e) => foldText(e.league).startsWith(q2) ? 0 : 1;
-    return hits.sort((a, b) => prefix(a) - prefix(b) || byCount(a, b));
-  }
-  var YOUR_LEAGUES_MAX, TOP_LEAGUES_MAX, OPEN_COUNTRIES, HOME_COUNTRIES, isHomeCountry, byCount;
-  var init_league_jump = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/league-jump.ts"() {
-      "use strict";
-      init_merge();
-      init_sport_day_model();
-      YOUR_LEAGUES_MAX = 10;
-      TOP_LEAGUES_MAX = 6;
-      OPEN_COUNTRIES = 6;
-      HOME_COUNTRIES = /* @__PURE__ */ new Set(["sweden", "sverige"]);
-      isHomeCountry = (c) => c !== null && HOME_COUNTRIES.has(foldText(c));
-      byCount = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
-  function sectionTarget(key, current8 = "sport") {
-    return key === current8 ? null : key;
-  }
-  function leagueAbbr(name) {
-    const words2 = name.trim().split(/\s+/).filter(Boolean);
-    if (words2.length === 0) return "";
-    if (words2.length === 1) return words2[0].slice(0, 4).toUpperCase();
-    return words2.slice(0, 4).map((w) => w[0]).join("").toUpperCase();
-  }
-  function phoneTimeline(matches, dayFrom, now2, follows = []) {
-    const own = matches.filter((m) => m.sources.length > 0);
-    if (own.length === 0) return null;
-    const axis = timelineAxis(own, dayFrom);
-    const span = axis.end - axis.start;
-    const rank = (r) => {
-      const all = r.lanes.flat();
-      return [all.some((m) => followState(m, follows).any) ? 0 : 1, all.some((m) => statusAt(m, now2) === "live") ? 0 : 1, -all.length];
+  function onPresenceChanged(cb) {
+    listeners21.add(cb);
+    return () => {
+      listeners21.delete(cb);
     };
-    const rows = timelineRows(own).map((r, i) => ({ r, i, k: rank(r) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map(({ r }) => ({ ...r, abbr: leagueAbbr(r.label) }));
-    const nowPct = now2 >= axis.start && now2 <= axis.end && span > 0 ? (now2 - axis.start) / span * 100 : null;
-    return { ...axis, rows, nowPct };
   }
-  function phoneResults(matches, opts, follows) {
-    const base2 = opts.watchable ? matches.filter(watchable) : matches;
-    const all = groupResults(base2, "all", follows);
-    const entries2 = leagueEntries(all.groups, follows);
-    if (opts.scope === "all") return { groups: all.groups, entries: entries2, followedCount: all.followedCount };
-    if (opts.scope === "followed") return { groups: groupResults(base2, "followed", follows).groups, entries: entries2, followedCount: all.followedCount };
-    return { groups: onlyLeague(all.groups, opts.scope), entries: entries2, followedCount: all.followedCount };
-  }
-  function eveningPlan(later, isReminded2) {
-    const on = later.filter(isReminded2);
-    const clash = clashes(on);
-    return { rows: later.map((match) => ({ match, on: on.includes(match), clash: clash.has(match.id) })), chosen: on.length };
-  }
-  function nextAlert(a) {
-    return a === "off" ? "15" : a === "15" ? "kickoff" : "off";
-  }
-  function phonePlatform(ua, androidTauri) {
-    return androidTauri || /Android/i.test(ua) ? "android" : "ios";
-  }
-  var PHONE_SECTIONS, watchable;
-  var init_phone_sport_model = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
+  var PRESENCE_TTL_MS, seen, listeners21, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
+  var init_presence = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/couch/presence.ts"() {
       "use strict";
-      init_sport_day_model();
-      init_results_model();
-      init_league_jump();
-      PHONE_SECTIONS = [
-        { key: "hub", label: "tabChannels" },
-        { key: "guide", label: "tabGuide" },
-        { key: "sport", label: "sheetSport" },
-        { key: "favs", label: "tabFavourites" },
-        { key: "multi", label: "sheetMultiview" }
-      ];
-      watchable = (m) => m.sources.length > 0 && !m.resultOnly;
+      init_live_poller();
+      PRESENCE_TTL_MS = 6e4;
+      seen = /* @__PURE__ */ new Map();
+      listeners21 = /* @__PURE__ */ new Set();
+      release = null;
+      hasCouchPresence = () => seen.size > 0;
+      TIP_PRESENCE_PREFIX = "tip:";
+      hasPhonePresence = () => [...seen.keys()].some((k) => !k.startsWith(TIP_PRESENCE_PREFIX));
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
-  function usePhonePlatform() {
-    return phonePlatform(typeof navigator === "undefined" ? "" : navigator.userAgent || "", isAndroidTauriEnv);
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
+  function useHidden(match) {
+    useSpoilerVersion();
+    return scoreHidden(match);
   }
-  function PhoneSportSheet({ onClose, pushLayer, testId, max = "70%", children, label }) {
-    const platform = usePhonePlatform();
-    const onCloseRef = useRef(onClose);
-    useEffect(() => {
-      onCloseRef.current = onClose;
-    });
-    useEffect(() => pushLayer(() => onCloseRef.current()), [pushLayer]);
-    const ios = platform === "ios";
-    return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.55)" } }),
-      /* @__PURE__ */ jsxs(
-        "div",
-        {
-          role: "dialog",
-          "aria-modal": "true",
-          "aria-label": label,
-          "data-testid": testId,
-          "data-platform": platform,
-          "data-live-tv-layer": "",
-          "data-panel-root": "",
-          style: {
-            position: "fixed",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 71,
-            maxHeight: max,
-            boxSizing: "border-box",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            background: SHEET_BG,
-            borderTop: "1px solid rgba(255,255,255,0.16)",
-            borderRadius: ios ? "14px 14px 0 0" : "28px 28px 0 0",
-            color: MT.text,
-            fontFamily: MT.font,
-            boxShadow: "0 -18px 50px rgba(0,0,0,0.5)"
-          },
-          children: [
-            /* @__PURE__ */ jsx("div", { "data-testid": "sheet-grabber", ...station(onClose), "aria-hidden": "true", style: { height: 22, minHeight: 22, flexShrink: 0, display: "grid", placeItems: "center", cursor: "pointer" }, children: /* @__PURE__ */ jsx("span", { style: { width: ios ? 36 : 32, height: 5, borderRadius: 3, background: "rgba(243,244,248,0.35)" } }) }),
-            /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, minHeight: 0, overflowY: "auto", padding: `0 16px calc(${MT.SAFE_BOTTOM_GUARD} + 28px)`, display: "flex", flexDirection: "column", gap: 10 }, children })
-          ]
-        }
-      )
-    ] });
+  function usePresence() {
+    const [present, setPresent] = useState(hasPhonePresence);
+    useEffect(() => onPresenceChanged(() => setPresent(hasPhonePresence())), []);
+    return present;
   }
-  function SheetRow({ on, onPress, testId, height = 52, children }) {
-    return /* @__PURE__ */ jsx(
-      "div",
-      {
-        "data-testid": testId,
-        ...station(onPress),
-        "aria-pressed": on ? "true" : "false",
-        style: { minHeight: height, flexShrink: 0, borderRadius: 12, display: "flex", alignItems: "center", gap: 12, padding: "0 12px", cursor: "pointer", background: on ? MT.acc : "rgba(252,252,255,0.06)", color: MT.text },
-        children
-      }
-    );
-  }
-  var SHEET_BG, sheetTitle, overline2;
-  var init_phone_sport_sheet = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_plugin_sdk();
-      init_tv_ui2();
-      init_mobile_tokens2();
-      init_phone_sport_model();
-      init_jsx_runtime_shim();
-      SHEET_BG = "#17181d";
-      sheetTitle = { fontSize: 17, fontWeight: 600, flexShrink: 0 };
-      overline2 = { fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(243,244,248,0.6)" };
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
-  function Row2({ entry, on, showCountry, sportLabel: sportLabel2, onPick }) {
-    const sub = [showCountry ? entry.country : null, sportLabel2].filter(Boolean).join(" \xB7 ");
-    return /* @__PURE__ */ jsxs(SheetRow, { testId: `phone-league-row-${entry.key}`, on, height: 50, onPress: onPick, children: [
-      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: entry.league }),
-        sub ? /* @__PURE__ */ jsx("div", { style: { fontSize: 12, opacity: 0.7, ...ellipsis2 }, children: sub }) : null
-      ] }),
-      entry.live > 0 ? dot : null,
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7, fontVariantNumeric: "tabular-nums" }, children: entry.count })
-    ] });
-  }
-  function PhoneLeagueSheet({ entries: entries2, scope, followedCount, kindLabel: kindLabel2, onPick, onClose, pushLayer }) {
+  function PlayerReplayBadge({ match, ps, top: top2 }) {
     const { tt } = useTvText();
-    const [query, setQuery] = useState("");
-    const [toggled, setToggled] = useState({});
-    const searching = foldText(query) !== "";
-    const hits = searching ? searchLeagues(entries2, query) : [];
-    const pick4 = (key) => {
-      onClose();
-      onPick(key);
-    };
-    const sportOf2 = (e) => kindLabel2 ? kindLabel2(e.sport) : null;
-    const total = entries2.reduce((n, e) => n + e.count, 0);
-    return /* @__PURE__ */ jsxs(PhoneSportSheet, { testId: "phone-league-sheet", label: tt("sportAllLeagues"), onClose, pushLayer, children: [
-      /* @__PURE__ */ jsx("span", { style: sheetTitle, children: tt("sportAllLeagues") }),
-      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-all", on: scope === "all", height: 50, onPress: () => pick4("all"), children: [
-        /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: "rgba(243,244,248,0.5)" } }),
-        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportAllLeagues") }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: total })
-      ] }),
-      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-followed", on: scope === "followed", height: 50, onPress: () => pick4("followed"), children: [
-        /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: MT.acc } }),
-        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportTabFollows") }),
-        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: followedCount })
-      ] }),
-      /* @__PURE__ */ jsx(
-        "input",
-        {
-          "data-testid": "phone-league-search",
-          value: query,
-          placeholder: tt("sportLeagueSearch"),
-          onChange: (e) => setQuery(e.target.value),
-          autoComplete: "off",
-          spellCheck: false,
-          enterKeyHint: "search",
-          style: { height: MT.HIT, flexShrink: 0, borderRadius: 12, border: `1px solid ${MT.line14}`, background: "rgba(0,0,0,0.25)", color: MT.text, padding: "0 14px", fontSize: 16, marginTop: 4 }
-        }
-      ),
-      searching ? hits.length === 0 ? /* @__PURE__ */ jsx("div", { style: { padding: 8, fontSize: 15, color: MT.muted }, children: tt("sportLeagueNoHits") }) : hits.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: true, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : countryGroups(entries2).map((g) => {
-        const id = g.country ? foldText(g.country) : "";
-        const open2 = toggled[id] ?? !g.collapsed;
-        return /* @__PURE__ */ jsxs("section", { "data-testid": `phone-league-country-${g.country ?? "other"}`, style: { display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }, children: [
-          /* @__PURE__ */ jsxs("div", { ...station(() => setToggled((t) => ({ ...t, [id]: !open2 }))), "aria-expanded": open2 ? "true" : "false", style: { minHeight: 36, display: "flex", alignItems: "center", gap: 8, color: MT.muted, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer" }, children: [
-            /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, ...ellipsis2 }, children: g.country ?? tt("sportLeagueOther") }),
-            g.live > 0 ? dot : null,
-            /* @__PURE__ */ jsx("span", { style: { color: MT.dim, letterSpacing: 0, fontWeight: 400, textTransform: "none" }, children: tt("sportLeagueMatches", { n: g.total }) }),
-            /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: open2 ? "\u25BE" : "\u25B8" })
-          ] }),
-          open2 ? g.entries.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: false, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : null
-        ] }, id || "__other");
-      })
-    ] });
-  }
-  var dot;
-  var init_sport_league_sheet_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_tv_ui2();
-      init_tv_strings();
-      init_mobile_tokens2();
-      init_league_jump();
-      init_phone_sport_sheet();
-      init_jsx_runtime_shim();
-      dot = /* @__PURE__ */ jsx("span", { "data-testid": "league-live-dot", "aria-hidden": "true", style: { width: 7, height: 7, borderRadius: 999, background: MT.live, flexShrink: 0 } });
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
-  function PhoneTeamCrest({ name, colorKey, src, size }) {
-    return /* @__PURE__ */ jsx(Crest, { name, colorKey: colorKey ?? name, src, size });
-  }
-  function Tag3({ text: text4, bg, color = "#fff", testId }) {
-    return /* @__PURE__ */ jsx("span", { "data-testid": testId, style: { height: 20, padding: "0 7px", borderRadius: 6, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", background: bg, color, whiteSpace: "nowrap" }, children: text4 });
-  }
-  function matchProgress(m, now2) {
-    const st = statusAt(m, now2);
-    if (st === "finished") return 1;
-    if (st === "upcoming") return 0;
-    if (m.kind === "football" && m.minute != null) return Math.min(m.minute / 90, 1);
-    return progressOf(m.start, m.stop, now2);
-  }
-  function cardTag(m, ctx) {
-    const st = statusAt(m, ctx.now);
-    const label = matchStatusLabel(m, ctx.tt);
-    if (st === "live") {
-      const live2 = ctx.tt("sportLiveShort");
-      return { text: label && label !== live2 ? `${live2} ${label}` : live2, bg: P.live, color: "#fff" };
-    }
-    if (st === "finished") return { text: label ?? ctx.tt("sportEnded"), bg: "rgba(252,252,255,0.14)", color: P.text };
-    return { text: label ?? formatClock2(m.start, ctx.locale), bg: P.coralSoft, color: P.coralLight };
-  }
-  function PhoneMatchCard({ ctx, match: m }) {
-    const st = statusAt(m, ctx.now);
-    const fs = followState(m, ctx.follows);
-    const tag = cardTag(m, ctx);
-    const score = showsScore(m) ? m.score ?? null : null;
-    const pct3 = matchProgress(m, ctx.now);
-    const hasChannel = m.sources.length > 0;
-    const team3 = (side3) => {
-      const name = side3 === "home" ? m.home : m.away;
-      return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-        /* @__PURE__ */ jsx(PhoneTeamCrest, { name, colorKey: side3 === "home" ? m.homeKey : m.awayKey, src: side3 === "home" ? m.homeCrest : m.awayCrest, size: 22 }),
-        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: name }),
-        fs[side3] ? /* @__PURE__ */ jsx("span", { "data-testid": "phone-card-heart", style: { color: P.coral, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 13, filled: true }) }) : null,
-        /* @__PURE__ */ jsx("span", { style: { width: 22, textAlign: "right", fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: score ? score[side3] : "" })
-      ] });
-    };
+    const hidden3 = useHidden(match);
+    const score = hidden3 ? null : revealedReplayScore(match);
     return /* @__PURE__ */ jsxs(
       "div",
       {
-        "data-testid": "sport-phone-card",
-        "data-status": st,
-        "data-followed": fs.any ? "1" : "0",
-        ...station(() => ctx.openMatch(m)),
-        style: { ...cardStyle2, border: `1px solid ${fs.any ? P.coralBorder : P.line14}`, overflow: "hidden", cursor: "pointer", flexShrink: 0 },
+        "data-testid": "player-replay-badge",
+        "data-hidden": hidden3 ? "1" : "0",
+        style: { position: "absolute", top: top2, left: ps(32), zIndex: 31, display: "flex", alignItems: "center", gap: ps(10), height: ps(44), padding: `0 ${ps(8)}px`, borderRadius: ps(12), background: "rgba(18,18,22,0.72)", border: `1px solid ${TV2.lineCard}`, boxSizing: "border-box", color: TV2.text, pointerEvents: "none", fontFamily: TV2.font },
         children: [
-          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 7, padding: "10px 12px 0" }, children: [
-            /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: 2, background: leagueColor(m.leagueKey || m.kind), flexShrink: 0 } }),
-            /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 12, color: P.muted70, ...ellipsis2 }, children: m.league || ctx.kindLabel(m.kind) }),
-            /* @__PURE__ */ jsx(Tag3, { testId: "sport-phone-card-tag", text: tag.text, bg: tag.bg, color: tag.color })
-          ] }),
-          /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 5, padding: "8px 12px 10px" }, children: m.home && m.away ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-            team3("home"),
-            team3("away")
-          ] }) : /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: matchTitle(m) }) }),
-          /* @__PURE__ */ jsx("div", { style: { height: 3, background: "rgba(252,252,255,0.1)" }, children: /* @__PURE__ */ jsx("div", { style: { height: "100%", width: `${Math.round(pct3 * 100)}%`, background: st === "live" ? P.live : "rgba(243,244,248,0.35)" } }) }),
-          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 7, padding: "8px 12px", fontSize: 12, color: hasChannel ? P.muted80 : "rgba(243,244,248,0.55)" }, children: [
-            hasChannel ? /* @__PURE__ */ jsx(PIcons.Tv, {}) : /* @__PURE__ */ jsx(PIcons.ListNumbers, {}),
-            /* @__PURE__ */ jsx("span", { style: { flex: 1, ...ellipsis2 }, children: hasChannel ? sourceLine(m, ctx) : ctx.tt("sportResultOnly") }),
-            ctx.isReminded(m) ? /* @__PURE__ */ jsx("span", { "data-testid": "sport-phone-card-bell", style: { color: P.coralLight, display: "inline-flex" }, children: /* @__PURE__ */ jsx(PIcons.BellOn, {}) }) : null
-          ] })
+          match.home ? /* @__PURE__ */ jsx(Crest, { name: match.home, colorKey: match.homeKey ?? match.home, size: ps(28), src: match.homeCrest }) : null,
+          hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "player-replay-score-hidden", "aria-label": tt("sportResultHidden"), style: { position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: [
+            /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { fontSize: ps(18), fontWeight: 700, fontVariantNumeric: "tabular-nums", filter: "blur(7px)", opacity: 0.8 }, children: "0\u20130" }),
+            /* @__PURE__ */ jsx("span", { style: { position: "absolute", inset: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsx(SportIcons.Lock, { size: ps(16) }) })
+          ] }) : score ? /* @__PURE__ */ jsx("span", { "data-testid": "player-replay-score", style: { fontSize: ps(18), fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: `${score.home}\u2013${score.away}` }) : null,
+          match.away ? /* @__PURE__ */ jsx(Crest, { name: match.away, colorKey: match.awayKey ?? match.away, size: ps(28), src: match.awayCrest }) : null,
+          /* @__PURE__ */ jsx("span", { "data-testid": "player-replay-tag", style: { display: "inline-flex", alignItems: "center", height: ps(24), padding: `0 ${ps(8)}px`, borderRadius: ps(6), background: "rgba(252,252,255,0.16)", fontSize: ps(11), fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }, children: tt("sportReplay") })
         ]
       }
     );
   }
-  function SectionHead({ dot: dot2, title, sub, testId }) {
-    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-      dot2 ? /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: 999, background: dot2 } }) : null,
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 18, fontWeight: 600 }, children: title }),
-      sub ? /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P.muted60 }, children: sub }) : null
-    ] });
+  function playedWhen(kickoff, now2, locale, tt) {
+    const time = formatClock2(kickoff, locale);
+    const day = localDayKey(kickoff);
+    if (day === localDayKey(now2)) return `${tt("sportToday")} ${time}`;
+    if (day === localDayKey(now2 - 864e5)) return `${tt("sportYesterday")} ${time}`;
+    return `${cachedDateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(kickoff)).replace(/\.$/, "")} ${time}`;
   }
-  var P, cardStyle2, svg4, PIcons;
-  var init_phone_sport_parts = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_live_tv_ui();
-      init_tv_ui2();
-      init_mobile_tokens2();
-      init_mobile_icons2();
-      init_sport_model();
-      init_sport_day_model();
-      init_score_model();
-      init_sport_ctx();
-      init_crest();
-      init_surface();
-      init_jsx_runtime_shim();
-      P = {
-        card: sportBg("rgba(18,18,22,0.75)"),
-        line14: "rgba(255,255,255,0.14)",
-        line16: "rgba(255,255,255,0.16)",
-        line18: "rgba(255,255,255,0.18)",
-        line12: "rgba(255,255,255,0.12)",
-        text: "#f3f4f8",
-        muted80: "rgba(243,244,248,0.8)",
-        muted70: "rgba(243,244,248,0.7)",
-        muted65: "rgba(243,244,248,0.65)",
-        muted60: "rgba(243,244,248,0.6)",
-        coral: "#f4845f",
-        coralLight: "#ffd9c9",
-        live: "#fb7185",
-        liveMin: "#fda4af",
-        ring: "#ef4444",
-        ink: "#12152a",
-        coralBorder: "rgba(244,132,95,0.45)",
-        coralSoft: "rgba(244,132,95,0.22)"
-      };
-      cardStyle2 = { background: P.card, border: `1px solid ${P.line14}`, borderRadius: 14, boxSizing: "border-box" };
-      svg4 = (size, children, filled = false) => createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true", fill: filled ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }, children);
-      PIcons = {
-        Tv: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3", y: "6", width: "18", height: "12", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "m9 3 3 3 3-3" })
-        ] })),
-        Table: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "3.5", y: "4.5", width: "17", height: "15", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M3.5 9.5h17M3.5 14.5h17M9 9.5v10" })
-        ] })),
-        ListNumbers: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M10 6h10M10 12h10M10 18h10" }),
-          /* @__PURE__ */ jsx("path", { d: "M4 5h1v4M4 15.5c.5-.7 2-.7 2 .3 0 .9-2 1.6-2 3.2h2" })
-        ] })),
-        Calendar: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "4", y: "5", width: "16", height: "15", rx: "2" }),
-          /* @__PURE__ */ jsx("path", { d: "M4 10h16M9 3v4M15 3v4" })
-        ] })),
-        Rows: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "4", y: "5", width: "16", height: "6", rx: "1.5" }),
-          /* @__PURE__ */ jsx("rect", { x: "4", y: "13", width: "16", height: "6", rx: "1.5" })
-        ] })),
-        Check: ({ size = 16 }) => svg4(size, /* @__PURE__ */ jsx("path", { d: "m5 12.5 4.5 4.5L19 7.5" })),
-        Warning: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M12 4 2.8 19.5h18.4z", fill: "currentColor", stroke: "none" }),
-          /* @__PURE__ */ jsx("path", { d: "M12 10v4.2M12 17h.01", stroke: "#12152a", strokeWidth: "2" })
-        ] })),
-        BellOn: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z", fill: "currentColor" }),
-          /* @__PURE__ */ jsx("path", { d: "M10 20a2 2 0 0 0 4 0" })
-        ] })),
-        BellOff: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("path", { d: "M6 16V11a6 6 0 0 1 9.3-5" }),
-          /* @__PURE__ */ jsx("path", { d: "M18 10.5V16l1.5 2H8" }),
-          /* @__PURE__ */ jsx("path", { d: "M10 20a2 2 0 0 0 4 0M4 4l16 16" })
-        ] })),
-        Minus: ({ size = 16 }) => svg4(size, /* @__PURE__ */ jsx("path", { d: "M6 12h12" })),
-        Grid: ({ size = 20 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1.5" }),
-          /* @__PURE__ */ jsx("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1.5" }),
-          /* @__PURE__ */ jsx("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1.5" }),
-          /* @__PURE__ */ jsx("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1.5" })
-        ] }))
-      };
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
-  function PhoneCrest({ name, src, size = 22 }) {
-    return /* @__PURE__ */ jsx(Crest, { name, colorKey: name, src, size });
-  }
-  function PhoneStandings({ rows, tt, follows }) {
-    const cols = "22px minmax(0,1fr) 26px 30px 72px";
-    const followed = (name) => follows.some((f) => f.kind === "team" && f.name.toLowerCase() === name.toLowerCase());
-    return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: cols, gap: 6, fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: P.muted60, flexShrink: 0 }, children: [
-        /* @__PURE__ */ jsx("span", { children: "#" }),
-        /* @__PURE__ */ jsx("span", { children: tt("sportColTeam") }),
-        /* @__PURE__ */ jsx("span", { children: tt("sportColPlayed") }),
-        /* @__PURE__ */ jsx("span", { children: tt("sportColPoints") }),
-        /* @__PURE__ */ jsx("span", { children: tt("sportColForm") })
+  function PlayerReplayInfo({ match, ps, nowMs, locale }) {
+    const { tt } = useTvText();
+    const hidden3 = useHidden(match);
+    const present = usePresence();
+    const kickoff = match.replayOf?.kickoff ?? null;
+    const overline3 = [match.league, kickoff != null ? playedWhen(kickoff, nowMs, locale, tt) : null].filter(Boolean).join(" \xB7 ");
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "player-replay-info", style: { display: "flex", alignItems: "flex-end", gap: ps(16), marginBottom: ps(10), pointerEvents: "none" }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
+        overline3 ? /* @__PURE__ */ jsx("div", { "data-testid": "player-replay-overline", style: { fontSize: ps(12), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TV2.muted, ...ellipsis4 }, children: overline3 }) : null,
+        /* @__PURE__ */ jsx("div", { style: { fontSize: ps(34), fontWeight: 700, lineHeight: 1.15, ...ellipsis4 }, children: matchTitle(match) })
       ] }),
-      rows.map((r) => /* @__PURE__ */ jsxs("div", { "data-testid": "phone-standings-row", style: { display: "grid", gridTemplateColumns: cols, gap: 6, alignItems: "center", minHeight: 38, flexShrink: 0, fontSize: 14, borderRadius: 8, background: followed(r.team.name) ? "rgba(244,132,95,0.18)" : "transparent" }, children: [
-        /* @__PURE__ */ jsx("span", { style: { color: P.muted65, paddingLeft: 4 }, children: r.rank }),
-        /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx(PhoneCrest, { name: r.team.name, src: r.team.crest, size: 18 }),
-          /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, ...ellipsis2 }, children: r.team.name })
-        ] }),
-        /* @__PURE__ */ jsx("span", { style: { color: P.muted70 }, children: r.played }),
-        /* @__PURE__ */ jsx("span", { style: { fontWeight: 700 }, children: r.points }),
-        /* @__PURE__ */ jsx("span", { style: { display: "flex", gap: 3 }, children: formLetters(r.form, tt).slice(-5).map((f, i) => /* @__PURE__ */ jsx("span", { "data-testid": "phone-form", title: f.letter, style: { width: 12, height: 12, borderRadius: 999, background: FORM_COLOR[f.kind], color: "transparent", fontSize: 0 }, children: f.letter }, i)) })
-      ] }, `${r.group ?? ""}-${r.rank}-${r.team.id}`))
-    ] });
-  }
-  function StandingsBody({ rows, tt, follows }) {
-    if (rows === null) return /* @__PURE__ */ jsx("div", { style: { padding: 8, color: MT.muted }, children: tt("sportLoading") });
-    if (rows.length === 0) return /* @__PURE__ */ jsx("div", { "data-testid": "phone-standings-empty", style: { padding: 8, color: MT.muted }, children: tt("sportTableEmpty") });
-    return /* @__PURE__ */ jsx(PhoneStandings, { rows, tt, follows });
-  }
-  function SportResultsPhone({ matches, controller: controller2, onOpenMatch, onWatch, pushLayer, sport = "all", kindLabel: kindLabel2 }) {
-    const { tt, locale } = useTvText();
-    const settings = useSportSettings();
-    const follows = useFollows();
-    const [watchable3, setWatchable] = useState(false);
-    const [scope, setScope] = useState(() => defaultResultsFilter(follows) === "followed" ? "followed" : "all");
-    const [table2, setTable] = useState(null);
-    const [leagueSheet, setLeagueSheet] = useState(false);
-    const forSport = useMemo(() => sport === "all" ? matches : matches.filter((m) => m.kind === sport), [matches, sport]);
-    const { groups, entries: entries2, followedCount } = useMemo(() => phoneResults(forSport, { watchable: watchable3, scope }, follows), [forSport, watchable3, scope, follows]);
-    const picked = scope !== "all" && scope !== "followed" ? groups.find((g) => g.key === scope) ?? null : null;
-    const pickedKey = picked?.key ?? null;
-    const [inline, setInline] = useState(null);
-    useEffect(() => {
-      if (!picked || !controller2) {
-        setInline(null);
-        return;
-      }
-      let cancelled = false;
-      const cached3 = controller2.standings(picked.sport, picked.leagueId, picked.season);
-      setInline({ key: picked.key, rows: cached3 });
-      if (!cached3) void controller2.loadStandings(picked.sport, picked.leagueId, picked.season).then((rows) => {
-        if (!cancelled) setInline({ key: picked.key, rows: rows ?? [] });
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [pickedKey, controller2, settings.apiKey]);
-    if (!controller2) {
-      return /* @__PURE__ */ jsx(KeyCard, { variant: "tab", pushLayer });
-    }
-    const labels = new Map(entries2.map((e) => [e.key, e.label]));
-    const scopeLabel = scope === "all" ? tt("sportAllLeagues") : scope === "followed" ? tt("sportResultsFollowed", { n: followedCount }) : labels.get(scope) ?? tt("sportAllLeagues");
-    const openTable = async (g) => {
-      const cached3 = controller2.standings(g.sport, g.leagueId, g.season);
-      setTable({ group: g, rows: cached3 });
-      if (cached3) return;
-      const rows = await controller2.loadStandings(g.sport, g.leagueId, g.season);
-      setTable((t) => t && t.group.key === g.key ? { group: g, rows: rows ?? [] } : t);
-    };
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "phone-results", style: { display: "flex", flexDirection: "column", gap: 18 }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-        /* @__PURE__ */ jsxs(
-          "div",
-          {
-            "data-testid": "phone-results-watchable",
-            ...station(() => setWatchable((w) => !w)),
-            role: "switch",
-            "aria-checked": watchable3 ? "true" : "false",
-            style: { ...cardStyle2, borderRadius: 10, height: 38, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", cursor: "pointer", fontSize: 13, fontWeight: 600 },
-            children: [
-              /* @__PURE__ */ jsx("span", { style: { flex: 1, ...ellipsis2 }, children: tt("sportOnlyWatchable") }),
-              /* @__PURE__ */ jsx(MobileToggle, { on: watchable3 })
-            ]
-          }
-        ),
-        /* @__PURE__ */ jsxs(
-          "div",
-          {
-            "data-testid": "phone-results-league",
-            ...station(() => setLeagueSheet(true)),
-            style: { ...cardStyle2, borderRadius: 10, height: 38, maxWidth: 160, flexShrink: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 10px", cursor: "pointer", fontSize: 13, fontWeight: 600 },
-            children: [
-              /* @__PURE__ */ jsx("span", { style: ellipsis2, children: scopeLabel }),
-              /* @__PURE__ */ jsx(MIcons.CaretDown, { size: 14 })
-            ]
-          }
-        )
-      ] }),
-      groups.length === 0 ? /* @__PURE__ */ jsx("div", { style: { borderRadius: 14, border: "1px dashed rgba(255,255,255,0.24)", padding: "28px 16px", textAlign: "center", fontSize: 15, color: "rgba(243,244,248,0.75)" }, children: tt("sportResultsEmpty") }) : null,
-      groups.map((g) => /* @__PURE__ */ jsxs("section", { "data-testid": `phone-results-group-${g.key}`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: leagueColor(g.matches[0]?.leagueKey || g.sport), flexShrink: 0 } }),
-          /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, ...ellipsis2 }, children: g.round != null ? `${labels.get(g.key) ?? g.league} \xB7 ${tt("sportRound", { n: g.round })}` : labels.get(g.key) ?? g.league }),
-          inline?.key === g.key ? null : /* @__PURE__ */ jsxs("div", { "data-testid": `phone-table-${g.key}`, ...station(() => void openTable(g)), style: { height: 34, padding: "0 12px", borderRadius: 10, background: "rgba(252,252,255,0.14)", border: "1px solid rgba(255,255,255,0.28)", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", flexShrink: 0 }, children: [
-            /* @__PURE__ */ jsx(PIcons.Table, { size: 15 }),
-            tt("sportTable"),
-            /* @__PURE__ */ jsx(MIcons.CaretRight, { size: 12 })
-          ] })
-        ] }),
-        g.matches.map((m) => /* @__PURE__ */ jsx(ResultRow, { m, tt, locale, follows, onOpen: () => onOpenMatch(m), onWatch }, m.id)),
-        inline?.key === g.key ? /* @__PURE__ */ jsxs("div", { "data-testid": "phone-standings-inline", style: { ...cardStyle2, borderRadius: 12, padding: "10px 10px 6px", display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }, children: [
-          /* @__PURE__ */ jsx("span", { style: { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: P.muted60, paddingBottom: 4 }, children: tt("sportTable") }),
-          /* @__PURE__ */ jsx(StandingsBody, { rows: inline.rows, tt, follows })
-        ] }) : null
-      ] }, g.key)),
-      leagueSheet ? /* @__PURE__ */ jsx(PhoneLeagueSheet, { entries: entries2, scope, followedCount, kindLabel: sport === "all" ? kindLabel2 ?? null : null, onPick: setScope, onClose: () => setLeagueSheet(false), pushLayer }) : null,
-      table2 ? /* @__PURE__ */ jsxs(PhoneSportSheet, { testId: "phone-standings-sheet", label: tt("sportTable"), onClose: () => setTable(null), pushLayer, children: [
-        /* @__PURE__ */ jsx("span", { style: sheetTitle, children: `${labels.get(table2.group.key) ?? table2.group.league} \xB7 ${tt("sportTable")}` }),
-        /* @__PURE__ */ jsx(StandingsBody, { rows: table2.rows, tt, follows })
+      hidden3 ? /* @__PURE__ */ jsxs("div", { "data-testid": "player-replay-hidden", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: ps(8), padding: `${ps(8)}px ${ps(14)}px`, borderRadius: ps(12), background: "rgba(18,18,22,0.72)", border: `1px solid ${TV2.lineCard}`, fontSize: ps(14) }, children: [
+        /* @__PURE__ */ jsx(SportIcons.Lock, { size: ps(14) }),
+        /* @__PURE__ */ jsx("span", { style: { fontWeight: 600 }, children: tt("sportResultHidden") }),
+        /* @__PURE__ */ jsxs("span", { "data-testid": "player-replay-where", style: { color: TV2.muted }, children: [
+          "\xB7 ",
+          present ? tt("sportShowOnPhone") : tt("sportShowInInfo")
+        ] })
       ] }) : null
     ] });
   }
-  function ResultRow({ m, tt, locale, follows, onOpen, onWatch }) {
-    const live2 = m.status === "live";
-    const upcoming = m.status === "upcoming";
-    const status = matchStatusLabel(m, tt) ?? formatClock2(m.start, locale);
-    const score = showsScore(m) ? m.score ?? null : null;
-    const can = m.sources.length > 0 && !m.resultOnly && !!onWatch;
-    const fs = followState(m, follows);
-    const watch = () => {
-      if (can) onWatch(m);
-    };
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "phone-result-row", "data-status": m.status, ...station(onOpen), style: { ...cardStyle2, borderRadius: 12, border: `1px solid ${P.line12}`, minHeight: 58, display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", cursor: "pointer" }, children: [
-      /* @__PURE__ */ jsx("span", { style: { width: 44, flexShrink: 0, whiteSpace: "nowrap", overflow: "hidden", fontSize: 12, fontWeight: 700, color: live2 ? P.liveMin : upcoming ? P.coralLight : P.muted60 }, children: status }),
-      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-        /* @__PURE__ */ jsxs("span", { style: { fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("span", { style: ellipsis2, children: m.home ?? m.event ?? m.league }),
-          fs.home ? /* @__PURE__ */ jsx("span", { style: { color: P.coral, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 11, filled: true }) }) : null
-        ] }),
-        m.away ? /* @__PURE__ */ jsxs("span", { style: { fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("span", { style: ellipsis2, children: m.away }),
-          fs.away ? /* @__PURE__ */ jsx("span", { style: { color: P.coral, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 11, filled: true }) }) : null
-        ] }) : null
-      ] }),
-      /* @__PURE__ */ jsxs("div", { "data-testid": "phone-result-score", style: { width: 28, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, fontSize: 15, fontWeight: 700, borderRadius: 7, padding: "3px 0", fontVariantNumeric: "tabular-nums", background: live2 ? "rgba(251,113,133,0.24)" : "rgba(252,252,255,0.10)" }, children: [
-        /* @__PURE__ */ jsx("span", { children: score ? score.home : "\u2013" }),
-        /* @__PURE__ */ jsx("span", { children: score ? score.away : "\u2013" })
-      ] }),
-      /* @__PURE__ */ jsx(
-        "div",
-        {
-          "data-testid": "phone-result-play",
-          ...can ? station(watch) : {},
-          onClick: (e) => {
-            e.stopPropagation();
-            watch();
-          },
-          "aria-label": tt("sportWatch"),
-          "aria-disabled": can ? "false" : "true",
-          style: { width: 34, height: 34, borderRadius: 999, flexShrink: 0, display: "grid", placeItems: "center", background: can ? P.coralSoft : "transparent", color: can ? P.coralLight : "rgba(243,244,248,0.4)", cursor: can ? "pointer" : "default" },
-          children: can ? /* @__PURE__ */ jsx(MIcons.Play, { size: 14 }) : /* @__PURE__ */ jsx(PIcons.Minus, {})
-        }
-      )
-    ] });
-  }
-  var init_sport_results_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
+  var ellipsis4;
+  var init_player_replay_badge = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
-      init_tv_ui2();
-      init_tv_strings();
-      init_mobile_tokens2();
-      init_mobile_icons2();
-      init_key_card();
-      init_results_model();
-      init_score_model();
-      init_sport_day_model();
-      init_sport_store();
       init_live_tv_ui();
-      init_sport_league_sheet_phone();
+      init_tv_strings();
+      init_tv_ui2();
       init_crest();
-      init_phone_sport_model();
-      init_phone_sport_parts();
-      init_phone_sport_sheet();
-      init_mobile_toggle2();
+      init_sport_model();
+      init_sport_epg();
+      init_score_model();
+      init_spoiler();
+      init_presence();
+      init_sport_icons();
+      init_intl_cache();
       init_jsx_runtime_shim();
+      ellipsis4 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
-  function PhoneMatchList({ sport, currentKey, nowMs, locale, picked, onTogglePick, onDone }) {
-    const { tt } = useTvText();
-    const groups = playerMatchGroups(sport.matches, currentKey, nowMs);
-    return /* @__PURE__ */ jsx("div", { "data-testid": "phone-matches-list", children: groups.map((g) => /* @__PURE__ */ jsxs("div", { "data-testid": "phone-matches-group", children: [
-      /* @__PURE__ */ jsx("div", { style: { padding: "12px 20px 4px", fontSize: 12, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: g.start === null ? MT.acc : MT.muted }, children: g.start === null ? tt("sportLiveOnChannels") : formatClock2(g.start, locale) }),
-      g.matches.map((m) => {
-        const st = statusAt(m, nowMs);
-        const title = matchTitle(m);
-        const on = picked.includes(m.id);
-        const here = st === "live" && m.sources.some((s) => s.channelKey === currentKey);
-        const best = rankedSources(m, sport.overrides)[0];
-        const status = st === "live" ? matchStatusLabel(m, tt) ?? tt("live") : formatClock2(m.start, locale);
-        return /* @__PURE__ */ jsxs("div", { style: { position: "relative", display: "flex", alignItems: "center", gap: 8, padding: "0 12px 0 20px", minHeight: 60, borderBottom: `1px solid ${MT.line07}`, background: here ? MT.accMix(12) : "transparent" }, children: [
-          /* @__PURE__ */ jsxs("div", { "data-testid": "phone-match-row", ...station(() => {
-            sport.onSwitchMatch(m);
-            onDone();
-          }, void 0, { "aria-label": title }), style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", padding: "8px 0" }, children: [
-            /* @__PURE__ */ jsxs("span", { style: { display: "flex", gap: 3, flexShrink: 0 }, children: [
-              m.home ? /* @__PURE__ */ jsx(PhoneCrest, { name: m.home, src: m.homeCrest, size: 26 }) : null,
-              m.away ? /* @__PURE__ */ jsx(PhoneCrest, { name: m.away, src: m.awayCrest, size: 26 }) : null
-            ] }),
-            /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-              /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: title }),
-              /* @__PURE__ */ jsx("div", { style: { fontSize: 12.5, color: MT.muted, ...ellipsis2 }, children: [best?.name, m.league].filter(Boolean).join(" \xB7 ") })
-            ] }),
-            /* @__PURE__ */ jsxs("span", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0, fontVariantNumeric: "tabular-nums" }, children: [
-              scoreText(m) ? /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 700 }, children: scoreText(m) }) : null,
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 12.5, fontWeight: 600, color: st === "live" ? MT.acc : MT.muted }, children: status })
-            ] })
-          ] }),
-          /* @__PURE__ */ jsx("div", { "data-testid": "phone-match-mv", ...station(() => onTogglePick(m), void 0, { "aria-label": on ? tt("sportMultiviewRemove", { name: title }) : tt("sportMultiviewAdd", { name: title }) }), "aria-pressed": on ? "true" : "false", style: { width: MT.HIT, height: MT.HIT, flexShrink: 0, borderRadius: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: on ? MT.onAcc : MT.muted, background: on ? MT.acc : "transparent" }, children: /* @__PURE__ */ jsx(MIcons.SquaresFour, { size: 20 }) }),
-          st === "live" ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { position: "absolute", left: 0, bottom: 0, height: 2, width: `${Math.round(progressOf(m.start, m.stop, nowMs) * 100)}%`, background: MT.acc } }) : null
-        ] }, m.id);
-      })
-    ] }, g.start ?? "now")) });
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-sleep-timer.ts
+  function nextLiveSleepMode(mode, hasProgrammeEnd) {
+    let index2 = LIVE_SLEEP_MODES.indexOf(mode);
+    for (; ; ) {
+      index2 = (index2 + 1) % LIVE_SLEEP_MODES.length;
+      const next = LIVE_SLEEP_MODES[index2];
+      if (next !== "programme" || hasProgrammeEnd) return next;
+    }
   }
-  var init_player_matches_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
+  function armLiveSleep(mode, nowMs, programmeStop) {
+    if (mode === "off") return null;
+    if (mode === "programme") return programmeStop != null && programmeStop > nowMs ? { mode, dueAt: programmeStop } : null;
+    return { mode, dueAt: nowMs + mode * 6e4 };
+  }
+  function setLiveSleep(next) {
+    current6 = next;
+    for (const listener of [...listeners22]) listener();
+  }
+  function onLiveSleepChanged(listener) {
+    listeners22.add(listener);
+    return () => {
+      listeners22.delete(listener);
+    };
+  }
+  var LIVE_SLEEP_MODES, liveSleepRemainingMin, current6, listeners22, getLiveSleep;
+  var init_live_sleep_timer = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-sleep-timer.ts"() {
+      "use strict";
+      LIVE_SLEEP_MODES = ["off", 15, 30, 60, 90, 120, "programme"];
+      liveSleepRemainingMin = (state4, nowMs) => Math.max(0, Math.ceil((state4.dueAt - nowMs) / 6e4));
+      current6 = null;
+      listeners22 = /* @__PURE__ */ new Set();
+      getLiveSleep = () => current6;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/use-live-sleep.ts
+  function useLiveSleep({ programmeStop, onDue }) {
+    const state4 = useSyncExternalStore(onLiveSleepChanged, getLiveSleep, getLiveSleep);
+    const [nowMs, setNowMs] = useState(() => Date.now());
+    const onDueRef = useRef(onDue);
+    useEffect(() => {
+      onDueRef.current = onDue;
+    });
+    useEffect(() => {
+      if (!state4) return;
+      if (Date.now() - state4.dueAt > LIVE_SLEEP_STALE_MS) {
+        setLiveSleep(null);
+        return;
+      }
+      setNowMs(Date.now());
+      const tick2 = window.setInterval(() => setNowMs(Date.now()), 6e4);
+      const due = window.setTimeout(() => {
+        if (getLiveSleep() !== state4) return;
+        setLiveSleep(null);
+        onDueRef.current();
+      }, Math.max(0, state4.dueAt - Date.now()));
+      return () => {
+        window.clearInterval(tick2);
+        window.clearTimeout(due);
+      };
+    }, [state4]);
+    const onCycle = useCallback(() => {
+      const now2 = Date.now();
+      const next = nextLiveSleepMode(getLiveSleep()?.mode ?? "off", programmeStop != null && programmeStop > now2);
+      setLiveSleep(armLiveSleep(next, now2, programmeStop));
+    }, [programmeStop]);
+    return {
+      mode: state4?.mode ?? "off",
+      remainingMin: state4 ? liveSleepRemainingMin(state4, nowMs) : null,
+      onCycle
+    };
+  }
+  function liveSleepLabel(sleep4, tt) {
+    if (sleep4.mode === "off" || sleep4.remainingMin == null) return tt("playerSleepOff");
+    const left = tt("playerSleepMin", { min: sleep4.remainingMin });
+    return sleep4.mode === "programme" ? `${tt("playerSleepProgramme")} \xB7 ${left}` : left;
+  }
+  var LIVE_SLEEP_STALE_MS;
+  var init_use_live_sleep = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/use-live-sleep.ts"() {
       "use strict";
       "use client";
+      init_react_shim();
+      init_live_sleep_timer();
+      LIVE_SLEEP_STALE_MS = 5e3;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
+  function favouriteRowChannels(channel, tv) {
+    const pinnedSet = new Set(tv.pinnedKeys);
+    const current8 = channelKey(channel);
+    const pinned = [];
+    const rest = [];
+    for (const c of tv.neighbours) (pinnedSet.has(channelKey(c)) ? pinned : rest).push(c);
+    const index2 = rest.findIndex((c) => channelKey(c) === current8);
+    const window2 = index2 < 0 ? rest.slice(0, FAV_WINDOW * 2) : rest.slice(Math.max(0, index2 - FAV_WINDOW), index2 + FAV_WINDOW + 1);
+    const list = [...pinned, ...window2];
+    return list.some((c) => channelKey(c) === current8) ? list : [channel, ...list];
+  }
+  var FAV_WINDOW;
+  var init_player_chrome_parts = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_logo_image();
       init_live_tv_ui();
-      init_tv_strings();
+      init_live_tv_model();
+      init_lookup2();
+      init_useSchedules();
+      init_reminders();
       init_tv_ui2();
-      init_mobile_tokens2();
-      init_mobile_icons2();
-      init_sport_model();
-      init_sport_day_model();
-      init_score_model();
-      init_sport_results_phone();
+      init_tv_strings();
+      init_use_live_sleep();
+      init_display_title();
+      init_timeshift();
       init_jsx_runtime_shim();
+      FAV_WINDOW = 25;
     }
   });
 
@@ -69606,897 +68719,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
-  function phoneBarHeight(large) {
-    return `calc(${large ? 76 : 60}px + ${SAFE_TOP_INSET})`;
-  }
-  function Round({ size, label, onPress, background = "rgba(0,0,0,0.55)", children }) {
-    const large = useLargeText2();
-    const box = large.active ? Math.max(56, Math.round(size * 1.3)) : size;
-    return /* @__PURE__ */ jsx("div", { ...station(onPress, void 0, { "aria-label": label }), style: { width: box, height: box, minHeight: box, flexShrink: 0, borderRadius: 999, background, color: MT.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: large.active ? /* @__PURE__ */ jsx("span", { style: { display: "inline-flex", transform: "scale(1.3)" }, children }) : children });
-  }
-  function Pill2({ label, onPress, disabled = false, testId }) {
-    const large = useLargeText2();
-    const shared2 = { height: large.active ? "auto" : 44, minHeight: large.active ? 56 : 44, padding: large.active ? "8px 18px" : "0 16px", borderRadius: 999, background: MT.s10, border: `1px solid ${MT.line08}`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: lt(14, large), fontWeight: 600, whiteSpace: large.active ? "normal" : "nowrap", boxSizing: "border-box", flexShrink: 0 };
-    if (disabled || !onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared2, color: MT.muted }, children: label });
-    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared2, color: MT.text, cursor: "pointer" }, children: label });
-  }
-  function LiveTag2({ label }) {
-    return /* @__PURE__ */ jsx("span", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", padding: "3px 7px", borderRadius: 7, background: MT.liveSoft, color: MT.liveText, flexShrink: 0 }, children: label });
-  }
-  function ProgressBar2({ value, height }) {
-    return /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, height, borderRadius: height, background: "rgba(252,252,255,0.22)", overflow: "hidden" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, height: "100%", background: MT.acc } }) });
-  }
-  function TvPlayerChromePhone({ channel, tv, controls, paused, onTogglePause, onClose, landscape }) {
-    const large = useLargeText2();
-    const { tt } = useTvText();
-    const [visible, setVisible] = useState(true);
-    const [sheet, setSheet] = useState(null);
-    const timerRef = useRef(null);
-    const info = tv.nowFor(channel);
-    const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose });
-    const hideMs = tv.bannerHideMs;
-    const clearTimer = useCallback(() => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }, []);
-    const reveal = useCallback(() => {
-      setVisible(true);
-      clearTimer();
-      if (hideMs > 0 && !sheet) timerRef.current = window.setTimeout(() => setVisible(false), hideMs);
-    }, [hideMs, sheet, clearTimer]);
-    useEffect(() => {
-      reveal();
-      return clearTimer;
-    }, [reveal, clearTimer, channel]);
-    const onStageTap = useCallback((event2) => {
-      const target2 = event2.target instanceof Element ? event2.target : null;
-      if (target2?.closest('[role="button"]')) {
-        reveal();
-        return;
-      }
-      if (visible) {
-        clearTimer();
-        setVisible(false);
-      } else reveal();
-    }, [visible, reveal, clearTimer]);
-    useEffect(() => {
-      const onKey = (event2) => {
-        if (event2.key !== "Escape" && event2.key !== "Backspace") return;
-        if (tv.gateOpen) return;
-        event2.preventDefault();
-        event2.stopImmediatePropagation();
-        if (sheet) {
-          setSheet(null);
-          return;
-        }
-        onClose();
-      };
-      window.addEventListener("keydown", onKey, true);
-      return () => window.removeEventListener("keydown", onKey, true);
-    }, [sheet, tv.gateOpen, onClose]);
-    const closeSheet = useCallback(() => setSheet(null), []);
-    const [picked, setPicked] = useState([]);
-    useEffect(() => {
-      if (sheet !== "matches") setPicked([]);
-    }, [sheet]);
-    const pinnedSet = useMemo(() => new Set(tv.pinnedKeys), [tv.pinnedKeys]);
-    const zap = useMemo(() => {
-      const current8 = channelKey(channel);
-      const pinned = [];
-      const rest = [];
-      tv.neighbours.forEach((c, i) => (pinnedSet.has(channelKey(c)) ? pinned : rest).push({ channel: c, number: i + 1 }));
-      const index2 = rest.findIndex((entry) => channelKey(entry.channel) === current8);
-      const window2 = index2 < 0 ? rest.slice(0, ZAP_WINDOW * 2) : rest.slice(Math.max(0, index2 - ZAP_WINDOW), index2 + ZAP_WINDOW + 1);
-      return [...pinned, ...window2];
-    }, [tv.neighbours, pinnedSet, channel]);
-    const numberName = `${tv.channelNumber ? `${tv.channelNumber} \xB7 ` : ""}${channel.name}`;
-    const minutesLeft = info.now ? tt("minutesLeft", { min: Math.max(0, Math.round((info.now.stop - tv.nowMs) / 6e4)) }) : null;
-    const nowTitle = displayTitle(info.now?.title);
-    const timeLine3 = info.now ? `${formatClock2(info.now.start, tv.locale)}\u2013${formatClock2(info.now.stop, tv.locale)} \xB7 ${minutesLeft}` : null;
-    const nextLine = info.next ? `${tt("nextLabel")} ${displayTitle(info.next.title)} \xB7 ${formatClock2(info.next.start, tv.locale)}` : null;
-    const progress2 = info.now ? progressOf(info.now.start, info.now.stop, tv.nowMs) : 0;
-    const qualityLabel = tv.quality ?? tt("autoQuality");
-    const favLabel = tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite");
-    const audioItems = controls ? [
-      { key: "aspect", label: `${tt("playerAspect")}: ${controls.aspectLabel}`, run: controls.onCycleAspect },
-      { key: "mute", label: controls.muted ? tt("playerUnmute") : tt("playerMute"), run: controls.onToggleMute }
-    ] : [];
-    const moreItems = [
-      { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
-      { key: "pause", label: paused ? tt("menuResume") : tt("menuPause"), run: onTogglePause },
-      { key: "fav", label: favLabel, run: tv.onToggleFavourite },
-      { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
-      ...controls?.sleep ? [{ key: "sleep", label: `${tt("playerSleep")}: ${liveSleepLabel(controls.sleep, tt)}`, run: controls.sleep.onCycle }] : [],
-      ...rec.enabled ? [{ key: "record", label: rec.active ? tt("stopRecording") : rec.locked ? `${tt("record")} \xB7 ${tt("plusBadge")}` : tt("record"), run: () => {
-        void rec.toggle();
-      } }] : []
-    ];
-    const currentKey = channelKey(channel);
-    const matchSources = tv.sport ? currentMatchSources(tv.sport, currentKey, tv.nowMs) : null;
-    const sourceItems = matchSources && tv.sport ? matchSources.sources.map((s) => {
-      const sport = tv.sport;
-      const on = s.channelKey === currentKey;
-      return { key: s.channelKey, label: `${on ? "\u2713 " : ""}${[s.name, sport.playlistName(s.sourceId), s.quality].filter(Boolean).join(" \xB7 ")}`, run: () => {
-        if (!on) sport.onSwitchSource(s);
-      } };
-    }) : [];
-    const sportHere = tv.sport ? matchesForPlayer(tv.sport.matches, currentKey, tv.nowMs).onChannel.length > 0 : false;
-    const matchItems = tv.sport && picked.length > 0 ? [{ key: "open-multiview", label: tt("sportOpenMultiview", { n: picked.length }), run: () => {
-      const sport = tv.sport;
-      const chosen = sport.matches.filter((m) => picked.includes(m.id));
-      sport.onOpenMultiview(pickMultiviewKeys(chosen, sport.overrides, sport.isKnownChannel));
-    } }] : [];
-    const matchList = sheet === "matches" && tv.sport ? /* @__PURE__ */ jsx(
-      PhoneMatchList,
-      {
-        sport: tv.sport,
-        currentKey,
-        nowMs: tv.nowMs,
-        locale: tv.locale,
-        picked,
-        onTogglePick: (m) => setPicked((prev) => prev.includes(m.id) ? prev.filter((id) => id !== m.id) : prev.length >= 4 ? prev : [...prev, m.id]),
-        onDone: closeSheet
-      }
-    ) : null;
-    const phonePs = (n) => Math.round(n * 0.9);
-    const sheetNode = sheet ? /* @__PURE__ */ jsx(
-      MobileSheet2,
-      {
-        title: sheet === "audio" ? tt("audioSubs") : sheet === "sources" ? tt("sportSourcesShort", { n: sourceItems.length }) : sheet === "matches" ? tt("sportMatches") : channel.name,
-        subtitle: sheet === "matches" ? tt("sportMatchesHint") : displayTitle(info.now?.title),
-        list: sheet === "audio" && controls?.av ? /* @__PURE__ */ jsx(PlayerAvPanel, { av: controls.av, locale: tv.locale, ps: phonePs, variant: "sheet", onClose: closeSheet }) : matchList,
-        items: sheet === "audio" ? audioItems : sheet === "sources" ? sourceItems : sheet === "matches" ? matchItems : moreItems,
-        onClose: closeSheet,
-        pushLayer: noLayer2,
-        testId: sheet === "audio" ? "phone-audio-sheet" : sheet === "sources" ? "phone-sources-sheet" : sheet === "matches" ? "phone-matches-sheet" : "phone-more-sheet"
-      }
-    ) : null;
-    const sourcesLabel = matchSources ? tt("sportSourcesShort", { n: matchSources.sources.length }) : null;
-    const actions = [
-      { key: "audio", short: tt("phoneActionAudio"), long: tt("audioSubs"), icon: /* @__PURE__ */ jsx(MIcons.Headphones, { size: 22 }), run: () => setSheet("audio") },
-      { key: "guide", short: tt("phoneActionGuide"), long: tt("menuGuide"), icon: /* @__PURE__ */ jsx(MIcons.List, { size: 22 }), run: tv.onOpenGuide },
-      { key: "info", short: tt("phoneActionInfo"), long: tt("menuChannelDetails"), icon: /* @__PURE__ */ jsx(MIcons.Info, { size: 22 }), run: tv.onOpenChannelDetails },
-      ...sourcesLabel ? [{ key: "sources", short: tt("phoneActionSources"), long: sourcesLabel, icon: /* @__PURE__ */ jsx(MIcons.Stack, { size: 22 }), run: () => setSheet("sources"), testId: "phone-sources" }] : [],
-      ...sportHere ? [{ key: "matches", short: tt("phoneActionMatches"), long: tt("sportMatches"), icon: /* @__PURE__ */ jsx(MIcons.Trophy, { size: 22 }), run: () => setSheet("matches"), testId: "phone-matches" }] : []
-    ];
-    const barHeight = phoneBarHeight(large.active);
-    const fade = { opacity: visible ? 1 : 0, transition: "opacity 200ms", pointerEvents: visible ? "auto" : "none" };
-    const muteBtn = (size) => controls ? /* @__PURE__ */ jsx(Round, { size, label: controls.muted ? tt("playerUnmute") : tt("playerMute"), onPress: controls.onToggleMute, background: size >= 44 ? MT.s10 : "rgba(0,0,0,0.55)", children: controls.muted ? /* @__PURE__ */ jsx(MIcons.SpeakerSlash, { size: 22 }) : /* @__PURE__ */ jsx(MIcons.SpeakerHigh, { size: 22 }) }) : null;
-    const ts = controls?.timeshift;
-    const tsModel = ts ? timeshiftModel({ range: ts.range, timePos: ts.timePos, slackS: LIVE_EDGE_SLACK_S_HLS }) : null;
-    const timeshiftRow = ts && tsModel?.available ? /* @__PURE__ */ jsxs("div", { "data-testid": "phone-timeshift", style: { display: "flex", alignItems: "center", gap: 10 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { minWidth: 56, fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: tsModel.atLive ? MT.acc : MT.text }, children: tsModel.atLive ? tt("live") : formatBehind(tsModel.behindMs) }),
-      /* @__PURE__ */ jsx(Round, { size: 40, label: tt("jumpBack30"), onPress: () => ts.onJump(-30), background: MT.s10, children: /* @__PURE__ */ jsx("span", { style: { fontSize: 12, fontWeight: 700 }, children: "\u221230" }) }),
-      /* @__PURE__ */ jsx(Round, { size: 40, label: tt("jumpForward30"), onPress: () => ts.onJump(30), background: MT.s10, children: /* @__PURE__ */ jsx("span", { style: { fontSize: 12, fontWeight: 700 }, children: "+30" }) }),
-      tsModel.atLive ? null : /* @__PURE__ */ jsx(Pill2, { label: tt("goLive"), onPress: ts.onGoLive, testId: "phone-go-live" })
-    ] }) : null;
-    if (landscape) {
-      return /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsxs("div", { "data-testid": "phone-landscape", onPointerDown: onStageTap, style: { position: "absolute", inset: 0, zIndex: 30, color: MT.text, fontFamily: MT.font }, children: [
-          /* @__PURE__ */ jsxs("div", { style: { position: "absolute", top: 0, left: 0, right: 0, padding: `max(44px, env(safe-area-inset-top, 0px)) ${SAFE_SIDE_R} 0 ${SAFE_SIDE_L}`, display: "flex", alignItems: "center", gap: 12, ...fade }, children: [
-            /* @__PURE__ */ jsx(Round, { size: 40, label: tt("back"), onPress: onClose, children: /* @__PURE__ */ jsx(MIcons.CaretLeft, { size: 22 }) }),
-            /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, color: "rgba(243,244,248,0.78)", ...ellipsis2 }, children: numberName }),
-            /* @__PURE__ */ jsxs("span", { style: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 14, color: "rgba(243,244,248,0.78)" }, children: [
-              tv.replay ? /* @__PURE__ */ jsx(LiveTag2, { label: tt("replay") }) : info.now ? /* @__PURE__ */ jsx(LiveTag2, { label: tt("live") }) : null,
-              /* @__PURE__ */ jsx("span", { children: [tv.quality, formatClock2(tv.nowMs, tv.locale)].filter(Boolean).join(" \xB7 ") })
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 0, right: 0, bottom: 0, padding: `72px ${SAFE_SIDE_R} max(22px, env(safe-area-inset-bottom, 0px)) ${SAFE_SIDE_L}`, background: "linear-gradient(180deg, transparent, rgba(0,0,0,0.9) 55%)", display: "flex", flexDirection: "column", gap: 12, ...fade }, children: [
-            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", gap: 16 }, children: [
-              /* @__PURE__ */ jsxs("div", { "data-testid": "phone-landscape-info", style: { flex: 1, minWidth: "0px", display: "flex", flexDirection: "column", gap: 4 }, children: [
-                /* @__PURE__ */ jsx("div", { style: { fontSize: 26, fontWeight: 600, ...ellipsis2 }, children: displayTitle(info.now?.title) ?? channel.name }),
-                timeLine3 ? /* @__PURE__ */ jsxs("div", { style: { fontSize: 14, color: MT.muted70, ...ellipsis2 }, children: [
-                  timeLine3,
-                  nextLine ? ` \xB7 ${nextLine}` : ""
-                ] }) : null
-              ] }),
-              /* @__PURE__ */ jsxs("div", { "data-testid": "phone-landscape-controls", style: { flex: "0 0 auto", display: "flex", alignItems: "center", gap: 10 }, children: [
-                muteBtn(44),
-                /* @__PURE__ */ jsx(Pill2, { label: qualityLabel, disabled: true }),
-                sourcesLabel ? /* @__PURE__ */ jsx(Pill2, { label: sourcesLabel, onPress: () => setSheet("sources"), testId: "phone-sources" }) : null,
-                sportHere ? /* @__PURE__ */ jsx(Pill2, { label: tt("sportMatches"), onPress: () => setSheet("matches"), testId: "phone-matches" }) : null,
-                /* @__PURE__ */ jsx(Pill2, { label: tt("menuGuide"), onPress: tv.onOpenGuide }),
-                /* @__PURE__ */ jsx(Round, { size: 44, label: tt("moreActions"), onPress: () => setSheet("more"), background: MT.s10, children: /* @__PURE__ */ jsx(MIcons.DotsThree, { size: 22 }) })
-              ] })
-            ] }),
-            timeshiftRow,
-            /* @__PURE__ */ jsx("div", { "data-testid": "phone-landscape-progress", style: { display: "flex" }, children: /* @__PURE__ */ jsx(ProgressBar2, { value: progress2, height: 5 }) })
-          ] })
-        ] }),
-        sheetNode
-      ] });
-    }
-    return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "phone-channel-bar", style: { order: -1, flexShrink: 0, height: barHeight, boxSizing: "border-box", padding: `calc(8px + ${SAFE_TOP_INSET}) 16px 8px`, display: "flex", alignItems: "center", gap: 10, background: MT.bg, color: MT.text, fontFamily: MT.font }, children: [
-        /* @__PURE__ */ jsx(MobileLogo, { channel, width: 52, height: 34 }),
-        /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx("span", { style: { minWidth: 0, fontSize: lt(14, large), color: MT.muted70, ...ellipsis2 }, children: numberName }),
-          /* @__PURE__ */ jsx("span", { "data-testid": "phone-quality", style: { flexShrink: 0, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", padding: "2px 6px", borderRadius: 6, background: MT.s10, color: MT.muted70 }, children: qualityLabel })
-        ] }),
-        /* @__PURE__ */ jsx(Round, { size: 44, label: favLabel, onPress: tv.onToggleFavourite, background: tv.favourite ? MT.accMix(22) : MT.s10, children: /* @__PURE__ */ jsx("span", { style: { display: "flex", color: tv.favourite ? MT.acc : MT.text }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 22, filled: tv.favourite }) }) })
-      ] }),
-      /* @__PURE__ */ jsx("div", { "data-testid": "phone-stage-tap", onPointerDown: onStageTap, style: { position: "absolute", top: barHeight, left: 0, right: 0, ...PHONE_STAGE_BOX, zIndex: 30, color: MT.text, fontFamily: MT.font }, children: /* @__PURE__ */ jsxs("div", { "data-testid": "phone-overlay", style: { position: "absolute", inset: 0, ...fade }, children: [
-        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", top: 12, left: 12, right: 12, display: "flex", alignItems: "center", gap: 10 }, children: [
-          /* @__PURE__ */ jsx(Round, { size: 40, label: tt("back"), onPress: onClose, children: /* @__PURE__ */ jsx(MIcons.CaretLeft, { size: 22 }) }),
-          /* @__PURE__ */ jsxs("span", { style: { marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "rgba(243,244,248,0.85)" }, children: [
-            tv.replay ? /* @__PURE__ */ jsx(LiveTag2, { label: tt("replay") }) : info.now ? /* @__PURE__ */ jsx(LiveTag2, { label: tt("live") }) : null,
-            tv.quality ? /* @__PURE__ */ jsx("span", { children: tv.quality }) : null
-          ] })
-        ] }),
-        rec.error ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 12, right: 12, bottom: 120 }, children: /* @__PURE__ */ jsx(RecordingErrorNote, { error: rec.error, ps: (v) => v, tt, onOpenSupporter: rec.openSupporter }) }) : null,
-        timeshiftRow ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 12, right: 12, bottom: 64 }, children: timeshiftRow }) : null,
-        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 12 }, children: [
-          muteBtn(40),
-          /* @__PURE__ */ jsx(ProgressBar2, { value: progress2, height: 4 }),
-          controls?.onEnterPip ? /* @__PURE__ */ jsx(Round, { size: 40, label: tt("playerPip"), onPress: controls.onEnterPip, children: /* @__PURE__ */ jsx(MIcons.Pip, { size: 22 }) }) : null,
-          controls ? /* @__PURE__ */ jsx(Round, { size: 40, label: tt("playerFullscreen"), onPress: controls.onToggleFullscreen, children: /* @__PURE__ */ jsx(MIcons.ArrowsOut, { size: 22 }) }) : null
-        ] })
-      ] }) }),
-      /* @__PURE__ */ jsxs("div", { "data-testid": "phone-info", style: { flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: 16, paddingTop: 12, paddingBottom: `calc(16px + ${MT.SAFE_BOTTOM})`, display: "flex", flexDirection: "column", gap: 10, background: MT.bg, color: MT.text, fontFamily: MT.font }, children: [
-        large.active ? (
-          // Synläget: ord i stället för ikoner — tydlighet före yta.
-          /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, flexShrink: 0 }, children: actions.map((a) => /* @__PURE__ */ jsx(GridBtn, { label: a.long, onPress: a.run, testId: a.testId }, a.key)) })
-        ) : /* @__PURE__ */ jsx("div", { "data-testid": "phone-actions", style: { display: "grid", gridTemplateColumns: `repeat(${actions.length}, 1fr)`, gap: 10, flexShrink: 0 }, children: actions.map((a) => /* @__PURE__ */ jsx(ActionBtn, { action: a }, a.key)) }),
-        nowTitle ? /* @__PURE__ */ jsx("div", { "data-testid": "phone-title", style: { fontSize: lt(22, large), fontWeight: 600, lineHeight: 1.2, flexShrink: 0, ...clamp22 }, children: nowTitle }) : null,
-        timeLine3 ? /* @__PURE__ */ jsx("div", { style: { fontSize: 14, color: MT.muted70, flexShrink: 0, ...ellipsis2 }, children: timeLine3 }) : null,
-        nextLine ? /* @__PURE__ */ jsx("div", { style: { fontSize: 14, color: MT.muted, flexShrink: 0, ...ellipsis2 }, children: nextLine }) : null,
-        /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, marginTop: 4, flexShrink: 0 }, children: tt("zapList") }),
-        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", flexShrink: 0 }, children: zap.map((entry) => /* @__PURE__ */ jsx(
-          MobileChannelRow,
-          {
-            channel: entry.channel,
-            number: entry.number,
-            now: tv.nowFor(entry.channel),
-            nowMs: tv.nowMs,
-            locale: tv.locale,
-            pinned: pinnedSet.has(channelKey(entry.channel)),
-            variant: "zap",
-            noProgrammeLabel: tt("noProgramme"),
-            onPress: () => tv.onSwitchChannel(entry.channel)
-          },
-          channelKey(entry.channel)
-        )) })
-      ] }),
-      sheetNode
-    ] });
-  }
-  function ActionBtn({ action }) {
-    return /* @__PURE__ */ jsxs("div", { ...station(action.run, void 0, { "aria-label": action.long }), "data-testid": action.testId, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 5, cursor: "pointer", minWidth: 0 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { width: "100%", height: 48, borderRadius: 14, background: MT.s10, color: MT.text, display: "flex", alignItems: "center", justifyContent: "center" }, children: action.icon }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 11.5, color: MT.muted70, maxWidth: "100%", ...ellipsis2 }, children: action.short })
-    ] });
-  }
-  function GridBtn({ label, onPress, testId }) {
-    const shared2 = { minHeight: 46, padding: "0 12px", borderRadius: 12, background: MT.s08, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600, boxSizing: "border-box" };
-    if (!onPress) return /* @__PURE__ */ jsx("div", { "aria-disabled": "true", style: { ...shared2, color: MT.muted }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
-    return /* @__PURE__ */ jsx("div", { ...station(onPress), "data-testid": testId, style: { ...shared2, color: MT.text, cursor: "pointer", gridColumn: testId === "phone-sources" ? "1 / -1" : void 0 }, children: /* @__PURE__ */ jsx("span", { style: ellipsis2, children: label }) });
-  }
-  var PHONE_STAGE_BOX, SAFE_TOP_INSET, ZAP_WINDOW, noLayer2, SAFE_SIDE_L, SAFE_SIDE_R;
-  var init_player_chrome_phone = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
-      "use strict";
-      "use client";
-      init_use_live_sleep();
-      init_react_shim();
-      init_live_tv_data();
-      init_live_tv_ui();
-      init_tv_ui2();
-      init_tv_strings();
-      init_mobile_tokens2();
-      init_mobile_icons2();
-      init_mobile_logo();
-      init_mobile_channel_row();
-      init_player_av_panel();
-      init_mobile_sheet2();
-      init_timeshift();
-      init_player_sport();
-      init_player_matches_phone();
-      init_sport_day_model();
-      init_display_title();
-      init_use_channel_recording();
-      init_recording_error_note();
-      init_use_large_text3();
-      init_jsx_runtime_shim();
-      PHONE_STAGE_BOX = { aspectRatio: "16 / 9", maxHeight: "45vh" };
-      SAFE_TOP_INSET = "max(0px, var(--android-inset-top, 0px), env(safe-area-inset-top, 0px))";
-      ZAP_WINDOW = 25;
-      noLayer2 = () => () => {
-      };
-      SAFE_SIDE_L = "max(60px, env(safe-area-inset-left, 0px))";
-      SAFE_SIDE_R = "max(60px, env(safe-area-inset-right, 0px))";
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/couch/presence.ts
-  function sync() {
-    const want = seen.size > 0;
-    if (want && !release) release = acquirePollDemand("couch");
-    if (!want && release) {
-      release();
-      release = null;
-    }
-    for (const cb of [...listeners22]) cb();
-  }
-  function markPresence(phoneId, on, now2) {
-    if (on) seen.set(phoneId, now2);
-    else seen.delete(phoneId);
-    sync();
-  }
-  function sweepPresence(now2) {
-    let changed2 = false;
-    for (const [id, at] of seen) if (now2 - at > PRESENCE_TTL_MS) {
-      seen.delete(id);
-      changed2 = true;
-    }
-    if (changed2) sync();
-  }
-  function onPresenceChanged(cb) {
-    listeners22.add(cb);
-    return () => {
-      listeners22.delete(cb);
-    };
-  }
-  var PRESENCE_TTL_MS, seen, listeners22, release, hasCouchPresence, TIP_PRESENCE_PREFIX, hasPhonePresence;
-  var init_presence = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/couch/presence.ts"() {
-      "use strict";
-      init_live_poller();
-      PRESENCE_TTL_MS = 6e4;
-      seen = /* @__PURE__ */ new Map();
-      listeners22 = /* @__PURE__ */ new Set();
-      release = null;
-      hasCouchPresence = () => seen.size > 0;
-      TIP_PRESENCE_PREFIX = "tip:";
-      hasPhonePresence = () => [...seen.keys()].some((k) => !k.startsWith(TIP_PRESENCE_PREFIX));
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx
-  function useHidden(match) {
-    useSpoilerVersion();
-    return scoreHidden(match);
-  }
-  function usePresence() {
-    const [present, setPresent] = useState(hasPhonePresence);
-    useEffect(() => onPresenceChanged(() => setPresent(hasPhonePresence())), []);
-    return present;
-  }
-  function PlayerReplayBadge({ match, ps, top: top2 }) {
-    const { tt } = useTvText();
-    const hidden3 = useHidden(match);
-    const score = hidden3 ? null : revealedReplayScore(match);
-    return /* @__PURE__ */ jsxs(
-      "div",
-      {
-        "data-testid": "player-replay-badge",
-        "data-hidden": hidden3 ? "1" : "0",
-        style: { position: "absolute", top: top2, left: ps(32), zIndex: 31, display: "flex", alignItems: "center", gap: ps(10), height: ps(44), padding: `0 ${ps(8)}px`, borderRadius: ps(12), background: "rgba(18,18,22,0.72)", border: `1px solid ${TV2.lineCard}`, boxSizing: "border-box", color: TV2.text, pointerEvents: "none", fontFamily: TV2.font },
-        children: [
-          match.home ? /* @__PURE__ */ jsx(Crest, { name: match.home, colorKey: match.homeKey ?? match.home, size: ps(28), src: match.homeCrest }) : null,
-          hidden3 ? /* @__PURE__ */ jsxs("span", { "data-testid": "player-replay-score-hidden", "aria-label": tt("sportResultHidden"), style: { position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: [
-            /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { fontSize: ps(18), fontWeight: 700, fontVariantNumeric: "tabular-nums", filter: "blur(7px)", opacity: 0.8 }, children: "0\u20130" }),
-            /* @__PURE__ */ jsx("span", { style: { position: "absolute", inset: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsx(SportIcons.Lock, { size: ps(16) }) })
-          ] }) : score ? /* @__PURE__ */ jsx("span", { "data-testid": "player-replay-score", style: { fontSize: ps(18), fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: `${score.home}\u2013${score.away}` }) : null,
-          match.away ? /* @__PURE__ */ jsx(Crest, { name: match.away, colorKey: match.awayKey ?? match.away, size: ps(28), src: match.awayCrest }) : null,
-          /* @__PURE__ */ jsx("span", { "data-testid": "player-replay-tag", style: { display: "inline-flex", alignItems: "center", height: ps(24), padding: `0 ${ps(8)}px`, borderRadius: ps(6), background: "rgba(252,252,255,0.16)", fontSize: ps(11), fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }, children: tt("sportReplay") })
-        ]
-      }
-    );
-  }
-  function playedWhen(kickoff, now2, locale, tt) {
-    const time = formatClock2(kickoff, locale);
-    const day = localDayKey(kickoff);
-    if (day === localDayKey(now2)) return `${tt("sportToday")} ${time}`;
-    if (day === localDayKey(now2 - 864e5)) return `${tt("sportYesterday")} ${time}`;
-    return `${cachedDateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(kickoff)).replace(/\.$/, "")} ${time}`;
-  }
-  function PlayerReplayInfo({ match, ps, nowMs, locale }) {
-    const { tt } = useTvText();
-    const hidden3 = useHidden(match);
-    const present = usePresence();
-    const kickoff = match.replayOf?.kickoff ?? null;
-    const overline3 = [match.league, kickoff != null ? playedWhen(kickoff, nowMs, locale, tt) : null].filter(Boolean).join(" \xB7 ");
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "player-replay-info", style: { display: "flex", alignItems: "flex-end", gap: ps(16), marginBottom: ps(10), pointerEvents: "none" }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
-        overline3 ? /* @__PURE__ */ jsx("div", { "data-testid": "player-replay-overline", style: { fontSize: ps(12), fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TV2.muted, ...ellipsis4 }, children: overline3 }) : null,
-        /* @__PURE__ */ jsx("div", { style: { fontSize: ps(34), fontWeight: 700, lineHeight: 1.15, ...ellipsis4 }, children: matchTitle(match) })
-      ] }),
-      hidden3 ? /* @__PURE__ */ jsxs("div", { "data-testid": "player-replay-hidden", style: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: ps(8), padding: `${ps(8)}px ${ps(14)}px`, borderRadius: ps(12), background: "rgba(18,18,22,0.72)", border: `1px solid ${TV2.lineCard}`, fontSize: ps(14) }, children: [
-        /* @__PURE__ */ jsx(SportIcons.Lock, { size: ps(14) }),
-        /* @__PURE__ */ jsx("span", { style: { fontWeight: 600 }, children: tt("sportResultHidden") }),
-        /* @__PURE__ */ jsxs("span", { "data-testid": "player-replay-where", style: { color: TV2.muted }, children: [
-          "\xB7 ",
-          present ? tt("sportShowOnPhone") : tt("sportShowInInfo")
-        ] })
-      ] }) : null
-    ] });
-  }
-  var ellipsis4;
-  var init_player_replay_badge = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/tv/player-replay-badge.tsx"() {
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-av-panel.tsx
+  var init_player_av_panel = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-av-panel.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
-      init_live_tv_ui();
-      init_tv_strings();
-      init_tv_ui2();
-      init_crest();
-      init_sport_model();
-      init_sport_epg();
-      init_score_model();
-      init_spoiler();
-      init_presence();
-      init_sport_icons();
-      init_intl_cache();
-      init_jsx_runtime_shim();
-      ellipsis4 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
-    }
-  });
-
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-chrome-parts.tsx
-  function playerScale(isTv) {
-    return (n) => isTv ? Math.round(n * 1.4) : n;
-  }
-  function ChipText({ title, name, ps, grow = false }) {
-    const line2 = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
-    return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, ...grow ? { flex: 1 } : null }, children: [
-      /* @__PURE__ */ jsx("div", { "data-chip-title": "", style: { fontSize: ps(12), fontWeight: 500, ...line2 }, children: title ?? name }),
-      title ? /* @__PURE__ */ jsx("div", { "data-chip-sub": "", style: { fontSize: ps(10), color: TV2.dim, ...line2 }, children: name }) : null
-    ] });
-  }
-  function ctlStyle(ps, active5 = false) {
-    return {
-      height: ps(44),
-      minHeight: ps(44),
-      minWidth: ps(44),
-      padding: `0 ${ps(12)}px`,
-      borderRadius: 999,
-      boxSizing: "border-box",
-      flexShrink: 0,
-      background: active5 ? "rgba(252,252,255,0.20)" : "rgba(252,252,255,0.10)",
-      border: `1px solid ${active5 ? TV2.lineStrong : "rgba(255,255,255,0.15)"}`,
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: ps(6),
-      color: TV2.text,
-      cursor: "pointer",
-      fontSize: ps(12),
-      fontWeight: 600,
-      whiteSpace: "nowrap"
-    };
-  }
-  function SmallLogo({ channel, size, radius }) {
-    const [failed, setFailed] = useState(false);
-    const primary = getLiveTvLogoSrc(channel.logo);
-    const fallback2 = getLiveTvLogoSrc(channel.logoFallback);
-    const logo = failed ? null : primary ?? fallback2;
-    return /* @__PURE__ */ jsx("div", { style: { width: size, height: size, flexShrink: 0, borderRadius: radius, overflow: "hidden", background: "rgba(30,41,59,0.9)", display: "flex", alignItems: "center", justifyContent: "center" }, children: logo ? /* @__PURE__ */ jsx(LiveTvLogoImage, { src: logo, fallbackSrc: primary ? fallback2 : void 0, alt: "", className: "lumio-tv-logo-img", onError: () => setFailed(true) }) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: Math.round(size * 0.36), fontWeight: 600, color: TV2.dim, letterSpacing: "0.04em" }, children: initialsOf(channel.name) }) });
-  }
-  function remaining(stopMs, nowMs) {
-    const mins = Math.max(0, Math.round((stopMs - nowMs) / 6e4));
-    if (mins >= 60) {
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return m > 0 ? `${h}h ${m}m` : `${h}h`;
-    }
-    return `${mins}m`;
-  }
-  function useReminded(channel, programme) {
-    const [tick2, setTick] = useState(0);
-    useEffect(() => onRemindersChanged(() => setTick((v) => v + 1)), []);
-    void tick2;
-    return programme ? isReminded(channel, programme) : false;
-  }
-  function PlayerTopBar({ channel, tv, info, ps, visible, onClose, onKeep, onRelease, recording = false, behindMs = 0 }) {
-    const { tt } = useTvText();
-    return /* @__PURE__ */ jsxs(
-      "div",
-      {
-        "data-testid": "top-bar",
-        onMouseEnter: onKeep,
-        onMouseLeave: onRelease,
-        style: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 30, display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: ps(16), padding: `${ps(16)}px ${ps(20)}px ${ps(16)}px`, background: "linear-gradient(180deg, rgba(0,0,0,0.75), rgba(0,0,0,0.45) 60%, transparent)", opacity: visible ? 1 : 0, transition: "opacity 200ms", pointerEvents: visible ? "auto" : "none", fontFamily: TV2.font, color: TV2.text },
-        children: [
-          /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: "1 1 0", display: "flex", alignItems: "center", gap: ps(12) }, children: [
-            /* @__PURE__ */ jsx(SmallLogo, { channel, size: ps(32), radius: ps(6) }),
-            /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-              /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(8), minWidth: 0 }, children: [
-                /* @__PURE__ */ jsxs("div", { style: { fontSize: ps(14), fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [
-                  tv.channelNumber ? `${tv.channelNumber} \xB7 ` : "",
-                  channel.name
-                ] }),
-                recording ? /* @__PURE__ */ jsxs("span", { "data-testid": "rec-badge", style: { display: "inline-flex", alignItems: "center", gap: ps(5), flexShrink: 0, fontSize: ps(11), fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#fecaca" }, children: [
-                  /* @__PURE__ */ jsx("span", { style: { width: ps(8), height: ps(8), borderRadius: 999, background: "#ef4444", boxShadow: "0 0 6px rgba(239,68,68,0.9)" } }),
-                  tt("recording")
-                ] }) : null,
-                behindMs > 0 ? /* @__PURE__ */ jsx("span", { "data-testid": "behind-badge", style: { flexShrink: 0, fontSize: ps(11), fontWeight: 700, letterSpacing: "0.06em", color: "#fde68a", fontVariantNumeric: "tabular-nums" }, children: formatBehind(behindMs) }) : null
-              ] }),
-              info.now ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: ps(8), fontSize: ps(12), color: "rgba(203,213,225,0.9)", minWidth: 0 }, title: displayTitle(info.now.title), children: [
-                /* @__PURE__ */ jsx("span", { style: { fontSize: ps(9), fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(110,231,183,0.85)", flexShrink: 0 }, children: tt("gridNow") }),
-                /* @__PURE__ */ jsx("span", { style: { fontWeight: 500, color: "rgba(255,255,255,0.9)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: displayTitle(info.now.title) }),
-                /* @__PURE__ */ jsxs("span", { style: { color: "rgba(255,255,255,0.45)", flexShrink: 0 }, children: [
-                  formatClock2(info.now.start, tv.locale),
-                  "\u2013",
-                  formatClock2(info.now.stop, tv.locale)
-                ] })
-              ] }) : null
-            ] })
-          ] }),
-          /* @__PURE__ */ jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex", justifyContent: "center" }, children: /* @__PURE__ */ jsx(PlayerNextUpCard, { channel, next: info.next, nowMs: tv.nowMs, locale: tv.locale, ps }) }),
-          /* @__PURE__ */ jsxs("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: ps(12), fontSize: ps(13) }, children: [
-            tv.replay ? /* @__PURE__ */ jsx(Tag2, { variant: "replay", style: { fontSize: ps(11), padding: `${ps(4)}px ${ps(10)}px` }, children: tt("replay") }) : info.now ? /* @__PURE__ */ jsx(Tag2, { variant: "live", style: { fontSize: ps(11), padding: `${ps(4)}px ${ps(10)}px` }, children: tt("live") }) : null,
-            tv.quality ? /* @__PURE__ */ jsx("span", { style: { color: "rgba(243,244,248,0.75)" }, children: tv.quality }) : null,
-            /* @__PURE__ */ jsx("div", { ...station(onClose, void 0, { "aria-label": tt("playerClose"), "data-guide-row": "" }), style: { ...ctlStyle(ps), width: ps(36), height: ps(36), minHeight: ps(36), minWidth: ps(36), padding: 0, background: "rgba(0,0,0,0.45)" }, children: /* @__PURE__ */ jsx(CloseIcon, { size: ps(18) }) })
-          ] })
-        ]
-      }
-    );
-  }
-  function PlayerNextUpCard({ channel, next, nowMs, locale, ps }) {
-    const { tt } = useTvText();
-    const reminded = useReminded(channel, next);
-    if (!next) return null;
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "next-up", style: { display: "flex", alignItems: "center", gap: ps(12), padding: `${ps(8)}px ${ps(10)}px ${ps(8)}px ${ps(12)}px`, borderRadius: ps(12), background: "rgba(0,0,0,0.78)", border: `1px solid ${TV2.line}`, boxShadow: "0 12px 40px rgba(0,0,0,0.45)", maxWidth: ps(360), minWidth: 0 }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-        /* @__PURE__ */ jsx("div", { style: { fontSize: ps(11), color: TV2.dim }, children: tt("nextLabel") }),
-        /* @__PURE__ */ jsxs("div", { style: { fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, title: displayTitle(next.title), children: [
-          displayTitle(next.title),
-          " \xB7 ",
-          formatClock2(next.start, locale)
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxs(
-        "div",
-        {
-          "data-testid": "next-up-remind",
-          ...station(() => {
-            toggleReminder(channel, next, nowMs);
-          }, void 0, { "aria-pressed": reminded ? "true" : "false", "data-guide-row": "" }),
-          style: { ...ctlStyle(ps, reminded), height: ps(30), minHeight: ps(30), minWidth: 0, padding: `0 ${ps(10)}px`, fontSize: ps(12), color: reminded ? TV2.accText : TV2.text },
-          children: [
-            /* @__PURE__ */ jsx(Icons.Bell, { size: ps(14), filled: reminded }),
-            " ",
-            reminded ? tt("reminderSet") : tt("remindMe")
-          ]
-        }
-      )
-    ] });
-  }
-  function PlayerControlRow({ channel, tv, info, ps, isTv, paused, onTogglePause, controls, guideOpen, onToggleGuide, dotsRef, onOpenMenu, volumeRef, sportAvailable, matchesOpen, onToggleMatches, recording, avOpen, onOpenAv }) {
-    const { tt } = useTvText();
-    const icon = ps(20);
-    const volumePercent = Math.round((controls?.volume ?? 0) * 100);
-    const setVolumeFromPointer = (clientX) => {
-      const rect = volumeRef.current?.getBoundingClientRect();
-      if (!rect || rect.width === 0 || !controls) return;
-      controls.onVolume(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)));
-    };
-    const onVolumeKey = (event2) => {
-      if (!controls) return;
-      const delta = event2.key === "ArrowRight" ? VOLUME_STEP : event2.key === "ArrowLeft" ? -VOLUME_STEP : 0;
-      if (delta === 0) return;
-      event2.preventDefault();
-      event2.stopPropagation();
-      controls.onVolume(Math.max(0, Math.min(1, Math.round((controls.volume + delta) * 100) / 100)));
-    };
-    return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      info.now ? /* @__PURE__ */ jsxs("div", { "data-testid": "programme-progress", style: { display: "flex", flexDirection: "column", gap: ps(6), padding: `0 ${ps(4)}px`, marginBottom: ps(8) }, children: [
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: ps(12), fontSize: ps(12), color: "rgba(203,213,225,0.9)" }, children: [
-          /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, color: TV2.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: displayTitle(info.now.title) }),
-          /* @__PURE__ */ jsxs("span", { style: { flexShrink: 0 }, children: [
-            formatClock2(info.now.start, tv.locale),
-            "\u2013",
-            formatClock2(info.now.stop, tv.locale),
-            " \xB7 ",
-            tt("minutesLeft", { min: Math.max(0, Math.round((info.now.stop - tv.nowMs) / 6e4)) })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsx(Progress, { value: progressOf(info.now.start, info.now.stop, tv.nowMs), height: ps(4), track: "rgba(255,255,255,0.2)" })
-      ] }) : null,
-      controls?.timeshift ? /* @__PURE__ */ jsx(TimeshiftBar, { ts: controls.timeshift, ps, tt }) : null,
-      /* @__PURE__ */ jsxs("div", { "data-testid": "control-row", "data-row": "", style: { display: "flex", alignItems: "center", gap: ps(12), overflowX: "auto", scrollbarWidth: "none", borderRadius: ps(16), border: `1px solid ${TV2.lineCard}`, background: "rgba(0,0,0,0.55)", padding: `${ps(10)}px ${ps(14)}px`, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }, children: [
-        /* @__PURE__ */ jsx("div", { ref: dotsRef, ...station(onTogglePause, (el) => onOpenMenu(el), { "data-init": "", "aria-label": paused ? tt("menuResume") : tt("menuPause"), "data-guide-row": "" }), style: { ...ctlStyle(ps), padding: 0 }, children: paused ? /* @__PURE__ */ jsx(PlayIcon, { size: icon }) : /* @__PURE__ */ jsx(PauseIcon, { size: icon }) }),
-        controls ? /* @__PURE__ */ jsx("div", { ...station(controls.onToggleFullscreen, void 0, { "aria-label": controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), "aria-pressed": controls.fullscreen ? "true" : "false", "data-guide-row": "" }), style: { ...ctlStyle(ps, controls.fullscreen), padding: 0 }, children: controls.fullscreen ? /* @__PURE__ */ jsx(ExitFullscreenIcon, { size: icon }) : /* @__PURE__ */ jsx(FullscreenIcon, { size: icon }) }) : null,
-        /* @__PURE__ */ jsx("div", { ...station(onToggleGuide, void 0, { "aria-label": tt("playerGuide"), "aria-pressed": guideOpen ? "true" : "false", "data-guide-row": "" }), style: { ...ctlStyle(ps, guideOpen), padding: 0 }, children: /* @__PURE__ */ jsx(GuideIcon, { size: icon }) }),
-        controls?.av && onOpenAv ? /* @__PURE__ */ jsx("div", { "data-testid": "player-av", ...station(onOpenAv, void 0, { "aria-label": tt("audioSubs"), "aria-pressed": avOpen ? "true" : "false", "data-guide-row": "" }), style: { ...ctlStyle(ps, avOpen), padding: 0 }, children: /* @__PURE__ */ jsx(AvIcon, { size: icon }) }) : null,
-        recording?.enabled ? /* @__PURE__ */ jsxs("div", { "data-testid": "player-record", ...station(recording.onToggle, void 0, { "aria-label": recording.active ? tt("stopRecording") : recording.locked ? `${tt("record")} \xB7 ${tt("plusBadge")}` : tt("record"), "aria-pressed": recording.active ? "true" : "false", "data-guide-row": "", ...recording.locked && !recording.active ? { "data-plus-locked": "" } : {} }), style: { ...ctlStyle(ps, recording.active), padding: 0, color: recording.active ? "#ef4444" : void 0, position: "relative" }, children: [
-          /* @__PURE__ */ jsx(Icons.Record, { size: icon, filled: recording.active }),
-          recording.locked && !recording.active ? /* @__PURE__ */ jsx("span", { "data-testid": "player-record-lock", "aria-hidden": "true", style: { position: "absolute", right: ps(2), bottom: ps(2), display: "inline-flex", opacity: 0.9 }, children: /* @__PURE__ */ jsx(Icons.Lock, { size: Math.round(icon * 0.5) }) }) : null
-        ] }) : null,
-        sportAvailable && onToggleMatches ? /* @__PURE__ */ jsx("div", { "data-testid": "player-matches", ...station(onToggleMatches, void 0, { "aria-label": tt("sportMatches"), "aria-pressed": matchesOpen ? "true" : "false", "data-guide-row": "" }), style: { ...ctlStyle(ps, matchesOpen), padding: `0 ${ps(14)}px`, fontSize: ps(14) }, children: tt("sportMatches") }) : null,
-        controls ? /* @__PURE__ */ jsxs("div", { style: { display: "inline-flex", alignItems: "center", gap: ps(8), flexShrink: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { ...station(controls.onToggleMute, void 0, { "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted ? "true" : "false", "data-guide-row": "" }), style: { ...ctlStyle(ps), padding: 0 }, children: controls.muted || controls.volume === 0 ? /* @__PURE__ */ jsx(SpeakerOff, { size: icon }) : /* @__PURE__ */ jsx(SpeakerOn, { size: icon, level: controls.volume }) }),
-          !isTv ? /* @__PURE__ */ jsx(
-            "div",
-            {
-              ...station(controls.onToggleMute, void 0, { "aria-label": tt("playerVolume"), "data-guide-row": "" }),
-              ref: volumeRef,
-              role: "slider",
-              "aria-valuemin": 0,
-              "aria-valuemax": 100,
-              "aria-valuenow": volumePercent,
-              onKeyDown: onVolumeKey,
-              onPointerDown: (event2) => setVolumeFromPointer(event2.clientX),
-              onPointerMove: (event2) => {
-                if (event2.buttons === 1) setVolumeFromPointer(event2.clientX);
-              },
-              onClick: (event2) => setVolumeFromPointer(event2.clientX),
-              style: { width: ps(96), height: ps(44), minHeight: ps(44), display: "inline-flex", alignItems: "center", padding: `0 ${ps(4)}px`, borderRadius: 999, cursor: "pointer", touchAction: "none", boxSizing: "border-box", flexShrink: 0 },
-              children: /* @__PURE__ */ jsxs("span", { style: { position: "relative", width: "100%", height: ps(4), borderRadius: 999, background: "rgba(252,252,255,0.22)" }, children: [
-                /* @__PURE__ */ jsx("span", { style: { position: "absolute", inset: 0, right: `${100 - volumePercent}%`, borderRadius: 999, background: "#fff" } }),
-                /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: "50%", left: `${volumePercent}%`, width: ps(12), height: ps(12), marginTop: ps(-6), marginLeft: ps(-6), borderRadius: 999, background: "#fff" } })
-              ] })
-            }
-          ) : null
-        ] }) : null,
-        controls ? /* @__PURE__ */ jsxs("div", { ...station(controls.onCycleAspect, void 0, { "aria-label": tt("playerAspect"), title: `${tt("playerAspect")}: ${controls.aspectLabel}`, "data-guide-row": "" }), style: ctlStyle(ps), children: [
-          /* @__PURE__ */ jsx(AspectIcon, { size: ps(16) }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: ps(11), fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }, children: controls.aspectLabel })
-        ] }) : null,
-        controls?.sleep ? /* @__PURE__ */ jsxs("div", { "data-testid": "player-sleep", ...station(controls.sleep.onCycle, void 0, { "aria-label": `${tt("playerSleep")}: ${liveSleepLabel(controls.sleep, tt)}`, "aria-pressed": controls.sleep.mode === "off" ? "false" : "true", "data-guide-row": "" }), style: ctlStyle(ps, controls.sleep.mode !== "off"), children: [
-          /* @__PURE__ */ jsx(MoonIcon, { size: ps(16) }),
-          controls.sleep.remainingMin != null ? /* @__PURE__ */ jsx("span", { style: { fontSize: ps(12), fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: tt("playerSleepMin", { min: controls.sleep.remainingMin }) }) : null
-        ] }) : null,
-        /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: ps(176), display: "flex", flexDirection: "column", gap: ps(3), justifyContent: "center", alignItems: "flex-end", textAlign: "right" }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }, children: channel.name }),
-          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(8), fontSize: ps(11), color: "rgba(203,213,225,0.85)", whiteSpace: "nowrap" }, children: [
-            /* @__PURE__ */ jsx("span", { children: paused ? tt("menuPause") : tv.replay ? tt("replay") : tt("live") }),
-            controls && typeof controls.timePos === "number" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx("span", { style: { color: "rgba(148,163,184,0.5)" }, children: "/" }),
-              /* @__PURE__ */ jsx("span", { "data-testid": "elapsed", style: { fontVariantNumeric: "tabular-nums" }, children: formatElapsed(controls.timePos) })
-            ] }) : null,
-            channel.group ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-              /* @__PURE__ */ jsx("span", { style: { color: "rgba(148,163,184,0.5)" }, children: "/" }),
-              /* @__PURE__ */ jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis" }, children: channel.group })
-            ] }) : null
-          ] })
-        ] })
-      ] })
-    ] });
-  }
-  function TimeshiftBar({ ts, ps, tt }) {
-    const m = timeshiftModel({ range: ts.range, timePos: ts.timePos, slackS: ts.slackS });
-    if (!m.available) return null;
-    const onBarClick = (event2) => {
-      const rect = event2.currentTarget.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      const f = Math.max(0, Math.min(1, (event2.clientX - rect.left) / rect.width));
-      ts.onSeek(ts.range.start + f * (ts.range.end - ts.range.start));
-    };
-    const onBarKey = (event2) => {
-      const delta = event2.key === "ArrowRight" ? 30 : event2.key === "ArrowLeft" ? -30 : 0;
-      if (delta === 0) return;
-      event2.preventDefault();
-      event2.stopPropagation();
-      ts.onJump(delta);
-    };
-    const btn2 = (label, onOk, testId, text4) => /* @__PURE__ */ jsx("div", { "data-testid": testId, ...station(onOk, void 0, { "aria-label": label, "data-guide-row": "" }), style: { ...ctlStyle(ps), padding: `0 ${ps(12)}px`, fontSize: ps(12), fontWeight: 600, whiteSpace: "nowrap" }, children: text4 });
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "timeshift-bar-row", "data-row": "", style: { display: "flex", alignItems: "center", gap: ps(10), padding: `0 ${ps(4)}px`, marginBottom: ps(8) }, children: [
-      /* @__PURE__ */ jsx("span", { "data-testid": "timeshift-label", style: { flexShrink: 0, minWidth: ps(56), fontSize: ps(12), fontWeight: 700, letterSpacing: "0.06em", color: m.atLive ? "#fca5a5" : "#fde68a", fontVariantNumeric: "tabular-nums" }, children: m.atLive ? tt("live").toUpperCase() : formatBehind(m.behindMs) }),
-      /* @__PURE__ */ jsx(
-        "div",
-        {
-          "data-testid": "timeshift-bar",
-          ...station(() => {
-          }, void 0, { "aria-label": tt("settingTimeshift"), "data-guide-row": "" }),
-          role: "slider",
-          "aria-valuemin": 0,
-          "aria-valuemax": 100,
-          "aria-valuenow": Math.round(m.fraction * 100),
-          onKeyDown: onBarKey,
-          onClick: onBarClick,
-          style: { flex: 1, height: ps(28), minHeight: ps(28), display: "flex", alignItems: "center", cursor: "pointer", borderRadius: 999 },
-          children: /* @__PURE__ */ jsxs("span", { style: { position: "relative", width: "100%", height: ps(4), borderRadius: 999, background: "rgba(252,252,255,0.22)" }, children: [
-            /* @__PURE__ */ jsx("span", { style: { position: "absolute", inset: 0, right: `${100 - m.fraction * 100}%`, borderRadius: 999, background: m.atLive ? "#ef4444" : "#fde68a" } }),
-            /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: "50%", left: `${m.fraction * 100}%`, width: ps(12), height: ps(12), marginTop: ps(-6), marginLeft: ps(-6), borderRadius: 999, background: "#fff" } })
-          ] })
-        }
-      ),
-      btn2(tt("jumpBack30"), () => ts.onJump(-30), "timeshift-back", "\u221230 s"),
-      btn2(tt("jumpForward30"), () => ts.onJump(30), "timeshift-forward", "+30 s"),
-      !m.atLive ? btn2(tt("goLive"), ts.onGoLive, "timeshift-live", tt("goLive")) : null
-    ] });
-  }
-  function formatElapsed(seconds2) {
-    const total = Math.max(0, Math.floor(seconds2));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor(total % 3600 / 60);
-    const s = total % 60;
-    const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
-    return `${h > 0 ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
-  }
-  function favouriteRowChannels(channel, tv) {
-    const pinnedSet = new Set(tv.pinnedKeys);
-    const current8 = channelKey(channel);
-    const pinned = [];
-    const rest = [];
-    for (const c of tv.neighbours) (pinnedSet.has(channelKey(c)) ? pinned : rest).push(c);
-    const index2 = rest.findIndex((c) => channelKey(c) === current8);
-    const window2 = index2 < 0 ? rest.slice(0, FAV_WINDOW * 2) : rest.slice(Math.max(0, index2 - FAV_WINDOW), index2 + FAV_WINDOW + 1);
-    const list = [...pinned, ...window2];
-    return list.some((c) => channelKey(c) === current8) ? list : [channel, ...list];
-  }
-  function PlayerFavouritesRow({ channel, tv, ps, onSwitch, onHold, style }) {
-    const { tt } = useTvText();
-    const items2 = useMemo(() => favouriteRowChannels(channel, tv), [channel, tv]);
-    const currentKey = channelKey(channel);
-    return /* @__PURE__ */ jsx("div", { "data-testid": "favourites-row", "data-row": "", style: { display: "flex", gap: ps(8), overflowX: "auto", scrollbarWidth: "none", padding: `${ps(8)}px 0 ${ps(2)}px`, ...style }, children: items2.map((c) => {
-      const current8 = channelKey(c) === currentKey;
-      const n = tv.nowFor(c);
-      return /* @__PURE__ */ jsxs(
-        "div",
-        {
-          "data-testid": "favourite-chip",
-          "data-guide-row": "",
-          "aria-current": current8 ? "true" : void 0,
-          ...station(() => onSwitch(c), onHold ? (el) => onHold(c, el) : void 0, { title: c.name }),
-          onFocus: (event2) => event2.currentTarget.scrollIntoView?.({ inline: "nearest", block: "nearest" }),
-          style: { width: ps(190), flexShrink: 0, display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: "border-box", background: current8 ? TV2.accMix(16) : "rgba(252,252,255,0.08)", border: `1px solid ${current8 ? TV2.accMix(45) : TV2.line}`, color: TV2.text, cursor: "pointer", textAlign: "left" },
-          children: [
-            /* @__PURE__ */ jsx(SmallLogo, { channel: c, size: ps(26), radius: ps(5) }),
-            /* @__PURE__ */ jsx(ChipText, { title: displayTitle(n.now?.title), name: c.name, ps })
-          ]
-        },
-        channelKey(c)
-      );
-    }) });
-  }
-  function neighbourChannels(channel, list) {
-    if (list.length < 2) return null;
-    const key = channelKey(channel);
-    const index2 = list.findIndex((c) => channelKey(c) === key);
-    if (index2 < 0) return null;
-    return { prev: list[(index2 - 1 + list.length) % list.length], next: list[(index2 + 1) % list.length] };
-  }
-  function PlayerNeighboursRow({ channel, tv, ps, onSwitch }) {
-    const { tt } = useTvText();
-    const pair = useMemo(() => neighbourChannels(channel, tv.neighbours), [channel, tv.neighbours]);
-    if (!pair) return null;
-    const chip = (c, side3) => {
-      const n = tv.nowFor(c);
-      return /* @__PURE__ */ jsxs(
-        "div",
-        {
-          "data-testid": `neighbour-${side3}`,
-          ...station(() => onSwitch(c), void 0, { title: c.name }),
-          style: { flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center", gap: ps(8), padding: `${ps(6)}px ${ps(10)}px`, borderRadius: ps(10), boxSizing: "border-box", background: "rgba(252,252,255,0.08)", border: `1px solid ${TV2.line}`, color: TV2.text, cursor: "pointer", flexDirection: side3 === "next" ? "row-reverse" : "row", textAlign: side3 === "next" ? "right" : "left" },
-          children: [
-            /* @__PURE__ */ jsx("span", { "aria-hidden": true, style: { color: TV2.dim, fontSize: ps(14) }, children: side3 === "prev" ? "\u25C2" : "\u25B8" }),
-            /* @__PURE__ */ jsx(SmallLogo, { channel: c, size: ps(26), radius: ps(5) }),
-            /* @__PURE__ */ jsx(ChipText, { title: displayTitle(n.now?.title), name: c.name, ps, grow: true })
-          ]
-        },
-        side3
-      );
-    };
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "neighbours-row", "data-row": "", style: { display: "flex", gap: ps(8), padding: `${ps(8)}px 0 0` }, children: [
-      chip(pair.prev, "prev"),
-      chip(pair.next, "next")
-    ] });
-  }
-  function PlayerScheduleOverlay({ channel, tv, ps, open: open2, onClose, onSwitch, onHoldChip, overlayRef }) {
-    const { tt } = useTvText();
-    const dayStart = startOfLocalDay(tv.nowMs);
-    const scheduleChannels = useMemo(() => open2 ? [channel] : [], [open2, channel]);
-    const { schedules, loading: loading2 } = useSchedules(scheduleChannels, dayStart, dayStart + DAY_MS2);
-    const programmes = useMemo(() => sliceSchedule(schedules[channelKey(channel)] ?? [], dayStart, dayStart + DAY_MS2), [schedules, channel, dayStart]);
-    const [tick2, setTick] = useState(0);
-    useEffect(() => onRemindersChanged(() => setTick((v) => v + 1)), []);
-    void tick2;
-    const nowMs = tv.nowMs;
-    const nowIndex = programmes.findIndex((p) => p.start <= nowMs && p.stop > nowMs);
-    useEffect(() => {
-      if (!open2) return;
-      const root = overlayRef.current;
-      const target2 = root?.querySelector("[data-now]") ?? root?.querySelector('[data-testid="schedule-row"]') ?? root?.querySelector("[data-f]");
-      target2?.focus({ preventScroll: true });
-      target2?.scrollIntoView?.({ block: "start" });
-    }, [open2, nowIndex, overlayRef]);
-    if (!open2) return null;
-    return /* @__PURE__ */ jsxs("div", { ref: overlayRef, "data-testid": "schedule-overlay", "data-live-tv-layer": "", style: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 40, pointerEvents: "auto", maxHeight: "55%", display: "flex", flexDirection: "column", borderTop: `1px solid ${TV2.lineCard}`, borderRadius: `${ps(24)}px ${ps(24)}px 0 0`, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "0 -20px 60px rgba(0,0,0,0.5)", fontFamily: TV2.font, color: TV2.text }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: ps(12), padding: `${ps(12)}px ${ps(20)}px`, borderBottom: `1px solid ${TV2.line}`, flexShrink: 0 }, children: [
-        /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-          /* @__PURE__ */ jsx("div", { style: { fontSize: ps(10), letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(110,231,183,0.85)" }, children: tt("today") }),
-          /* @__PURE__ */ jsx("div", { style: { fontSize: ps(14), fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: channel.name })
-        ] }),
-        /* @__PURE__ */ jsx("div", { ...station(onClose, void 0, { "aria-label": tt("playerClose"), "data-guide-row": "" }), style: { ...ctlStyle(ps), height: ps(32), minHeight: ps(32), fontSize: ps(10), letterSpacing: "0.22em", textTransform: "uppercase", background: "rgba(252,252,255,0.06)" }, children: tt("playerClose") })
-      ] }),
-      /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { overflowY: "auto", minHeight: 0, flex: 1, scrollbarWidth: "thin" }, children: programmes.length === 0 ? /* @__PURE__ */ jsx("div", { style: { padding: `${ps(24)}px ${ps(20)}px`, fontSize: ps(13), color: TV2.dim }, children: loading2 ? tt("loadingGuide") : tt("noProgramme") }) : programmes.map((p, i) => {
-        const live2 = i === nowIndex;
-        const past = p.stop <= nowMs;
-        const future = p.start > nowMs;
-        const reminded = future && isReminded(channel, p);
-        const progress2 = live2 ? progressOf(p.start, p.stop, nowMs) : null;
-        const act2 = future ? () => {
-          toggleReminder(channel, p, nowMs);
-        } : onClose;
-        return /* @__PURE__ */ jsxs(
-          "div",
-          {
-            "data-testid": "schedule-row",
-            "data-guide-row": "",
-            ...live2 ? { "data-now": "" } : {},
-            ...past ? {} : station(act2, void 0, { "aria-label": displayTitle(p.title) }),
-            style: { position: "relative", display: "grid", gridTemplateColumns: `${ps(80)}px 1fr auto`, gap: ps(16), alignItems: "start", padding: `${ps(10)}px ${ps(20)}px`, borderBottom: `1px solid ${TV2.s05}`, background: live2 ? "rgba(16,185,129,0.10)" : "transparent", opacity: past ? 0.4 : 1, cursor: past ? "default" : "pointer" },
-            children: [
-              /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [
-                /* @__PURE__ */ jsx("span", { style: { fontSize: ps(13), fontVariantNumeric: "tabular-nums", color: live2 ? "rgb(110,231,183)" : "rgba(255,255,255,0.7)" }, children: formatClock2(p.start, tv.locale) }),
-                live2 ? /* @__PURE__ */ jsx("span", { style: { marginTop: ps(2), fontSize: ps(9), fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(110,231,183,0.85)" }, children: tt("gridNow") }) : null
-              ] }),
-              /* @__PURE__ */ jsxs("div", { style: { minWidth: 0 }, children: [
-                /* @__PURE__ */ jsx("div", { style: { fontSize: ps(13), fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: displayTitle(p.title) }),
-                p.description ? /* @__PURE__ */ jsx("div", { "data-selectable-text": "", style: { marginTop: ps(2), fontSize: ps(11), color: "rgba(255,255,255,0.55)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }, children: p.description }) : null
-              ] }),
-              /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: ps(8), fontSize: ps(11), color: "rgba(255,255,255,0.55)", flexShrink: 0 }, children: [
-                live2 ? remaining(p.stop, nowMs) : formatClock2(p.stop, tv.locale),
-                future ? /* @__PURE__ */ jsxs("span", { "data-testid": "schedule-remind", style: { display: "inline-flex", alignItems: "center", gap: ps(4), color: reminded ? TV2.accText : "rgba(243,244,248,0.6)" }, children: [
-                  /* @__PURE__ */ jsx(Icons.Bell, { size: ps(13), filled: reminded }),
-                  " ",
-                  reminded ? tt("reminderSet") : tt("remindMe")
-                ] }) : null
-              ] }),
-              progress2 !== null ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { position: "absolute", left: 0, bottom: 0, height: ps(2), width: `${Math.round(progress2 * 100)}%`, background: "rgb(52,211,153)" } }) : null
-            ]
-          },
-          `${p.start}-${i}`
-        );
-      }) }),
-      /* @__PURE__ */ jsx("div", { style: { flexShrink: 0, padding: `0 ${ps(20)}px ${ps(10)}px`, borderTop: `1px solid ${TV2.line}` }, children: /* @__PURE__ */ jsx(PlayerFavouritesRow, { channel, tv, ps, onSwitch, onHold: onHoldChip }) })
-    ] });
-  }
-  var FAV_WINDOW, DAY_MS2, VOLUME_STEP, stroke, CtlIcon, PlayIcon, PauseIcon, FullscreenIcon, ExitFullscreenIcon, AvIcon, GuideIcon, SpeakerOn, SpeakerOff, AspectIcon, MoonIcon, CloseIcon;
-  var init_player_chrome_parts = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player-chrome-parts.tsx"() {
-      "use strict";
-      "use client";
-      init_react_shim();
-      init_live_tv_data();
-      init_live_tv_logo_image();
-      init_live_tv_ui();
-      init_live_tv_model();
-      init_lookup2();
-      init_useSchedules();
-      init_reminders();
+      init_av_prefs();
       init_tv_ui2();
       init_tv_strings();
-      init_use_live_sleep();
-      init_display_title();
-      init_timeshift();
       init_jsx_runtime_shim();
-      FAV_WINDOW = 25;
-      DAY_MS2 = 864e5;
-      VOLUME_STEP = 0.1;
-      stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
-      CtlIcon = ({ size, children, fill: fill2 }) => /* @__PURE__ */ jsx("svg", { width: size, height: size, viewBox: "0 0 24 24", ...stroke, fill: fill2 ? "currentColor" : "none", stroke: fill2 ? "none" : "currentColor", children });
-      PlayIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, fill: true, children: /* @__PURE__ */ jsx("path", { d: "M8 5v14l11-7z" }) });
-      PauseIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, fill: true, children: /* @__PURE__ */ jsx("path", { d: "M7 5h4v14H7zM13 5h4v14h-4z" }) });
-      FullscreenIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, children: /* @__PURE__ */ jsx("path", { d: "M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" }) });
-      ExitFullscreenIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, children: /* @__PURE__ */ jsx("path", { d: "M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3" }) });
-      AvIcon = ({ size }) => /* @__PURE__ */ jsxs(CtlIcon, { size, children: [
-        /* @__PURE__ */ jsx("rect", { x: "2", y: "5", width: "20", height: "14", rx: "2" }),
-        /* @__PURE__ */ jsx("path", { d: "M6 11h4M13 11h5M6 15h8M17 15h1" })
-      ] });
-      GuideIcon = ({ size }) => /* @__PURE__ */ jsxs(CtlIcon, { size, children: [
-        /* @__PURE__ */ jsx("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }),
-        /* @__PURE__ */ jsx("path", { d: "M8 2v4M16 2v4M3 10h18M7 14h4M7 18h10" })
-      ] });
-      SpeakerOn = ({ size, level }) => /* @__PURE__ */ jsxs(CtlIcon, { size, children: [
-        /* @__PURE__ */ jsx("path", { d: "M11 5 6 9H3v6h3l5 4V5Z" }),
-        level > 0.33 ? /* @__PURE__ */ jsx("path", { d: "M15.5 8.5a5 5 0 0 1 0 7" }) : null,
-        level > 0.66 ? /* @__PURE__ */ jsx("path", { d: "M19 4.5a10 10 0 0 1 0 15" }) : null
-      ] });
-      SpeakerOff = ({ size }) => /* @__PURE__ */ jsxs(CtlIcon, { size, children: [
-        /* @__PURE__ */ jsx("path", { d: "M11 5 6 9H3v6h3l5 4V5Z" }),
-        /* @__PURE__ */ jsx("path", { d: "m22 9-6 6M16 9l6 6" })
-      ] });
-      AspectIcon = ({ size }) => /* @__PURE__ */ jsxs(CtlIcon, { size, children: [
-        /* @__PURE__ */ jsx("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2" }),
-        /* @__PURE__ */ jsx("path", { d: "M3 9h18M9 5v14" })
-      ] });
-      MoonIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, children: /* @__PURE__ */ jsx("path", { d: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" }) });
-      CloseIcon = ({ size }) => /* @__PURE__ */ jsx(CtlIcon, { size, children: /* @__PURE__ */ jsx("path", { d: "M6 6l12 12M18 6 6 18" }) });
     }
   });
 
@@ -70627,8 +68859,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/tokens.ts
   function glassSurface(surface) {
-    if (surface === "tv") return { background: "rgba(4,6,10,.76)", backdropFilter: "blur(28px) saturate(1.25)", WebkitBackdropFilter: "blur(28px) saturate(1.25)", border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW };
-    return { background: "rgba(10,13,20,.72)", backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)", border: `1px solid ${P2.lineEdge}`, boxShadow: GLASS_SHADOW };
+    void surface;
+    return { background: "rgba(4,6,10,.76)", backdropFilter: "blur(28px) saturate(1.25)", WebkitBackdropFilter: "blur(28px) saturate(1.25)", border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW };
   }
   var P2, P2_SIZE, P2_SCRIM, P2_FOCUS_RING, GLASS_SHADOW;
   var init_tokens = __esm({
@@ -70823,6 +69055,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const max = Math.max(0, i.now - i.bufferStart);
     const next = Math.max(0, Math.min(max, i.lag - delta));
     return next < SNAP_TO_LIVE_S ? 0 : next;
+  }
+  function seekTo(i, tl, pct3) {
+    if (i.bufferStart === null) return null;
+    const t = tl.from + (tl.to - tl.from) * pct3 / 100;
+    const clamped = Math.max(i.bufferStart, Math.min(i.now, t));
+    const lag = i.now - clamped;
+    return lag < SNAP_TO_LIVE_S ? 0 : lag;
   }
   function formatLag(lag) {
     const s = Math.floor(lag);
@@ -71563,10 +69802,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function useGuideRows(channel, nowMs) {
     const dayStart = startOfLocalDay(nowMs);
     const list = useMemo(() => channel ? [channel] : [], [channel]);
-    const { schedules, loading: loading2 } = useSchedules(list, dayStart, dayStart + DAY_MS3);
+    const { schedules, loading: loading2 } = useSchedules(list, dayStart, dayStart + DAY_MS2);
     const key = channel ? channelKey(channel) : null;
     const minute = Math.floor(nowMs / 6e4);
-    const rows = useMemo(() => key ? guideRows(sliceSchedule(schedules[key] ?? [], dayStart, dayStart + DAY_MS3), minute * 6e4) : [], [schedules, key, dayStart, minute]);
+    const rows = useMemo(() => key ? guideRows(sliceSchedule(schedules[key] ?? [], dayStart, dayStart + DAY_MS2), minute * 6e4) : [], [schedules, key, dayStart, minute]);
     return { rows, loading: loading2 };
   }
   function GuideSheet({ channels, guideChannel, row: row2, playingKey, rows, loading: loading2, reminded, nowMs, locale, timeZone, onRow, onChannel: onChannel2 }) {
@@ -71618,7 +69857,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       ] })
     ] });
   }
-  var DAY_MS3, GUIDE_CHANNELS, ROW_STEP, ONE_LINE2;
+  var DAY_MS2, GUIDE_CHANNELS, ROW_STEP, ONE_LINE2;
   var init_guide_sheet = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-sheet.tsx"() {
       "use strict";
@@ -71636,7 +69875,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_icons();
       init_title_clean();
       init_jsx_runtime_shim();
-      DAY_MS3 = 864e5;
+      DAY_MS2 = 864e5;
       GUIDE_CHANNELS = 8;
       ROW_STEP = 124;
       ONE_LINE2 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
@@ -71675,7 +69914,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [
           title ? /* @__PURE__ */ jsx("span", { style: { margin: "20px 0 4px 24px", fontSize: 26, fontWeight: 700, color: P2.textMuted }, children: title }) : null,
           /* @__PURE__ */ jsxs("div", { "data-testid": "p2-av-row", role: "button", "aria-pressed": r.kind === "audio" || r.kind === "sub" ? r.on : void 0, onClick: onRow ? () => onRow(index2) : void 0, style: { cursor: onRow ? "pointer" : void 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 800, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : r.on ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
-            /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.kind === "sync" ? formatDelay2(av.delayMs) : r.label }),
+            /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.kind === "sync" ? formatDelay(av.delayMs) : r.label }),
             r.on ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 38 }) }) : null,
             r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { "data-p2-arrows": "", "aria-hidden": "true", style: { flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 34 }, children: [
               /* @__PURE__ */ jsx("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M15 5l-7 7 7 7" }) }),
@@ -71687,7 +69926,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       /* @__PURE__ */ jsx("span", { style: { marginLeft: 24, marginTop: 8, fontSize: 25, color: P2.textMuted }, children: tt("avSavedHere") })
     ] }) });
   }
-  var formatDelay2, AV_WINDOW;
+  var formatDelay, AV_WINDOW;
   var init_av_panel_tv = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/av-panel-tv.tsx"() {
       "use strict";
@@ -71697,13 +69936,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_tokens();
       init_icons();
       init_jsx_runtime_shim();
-      formatDelay2 = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
+      formatDelay = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
       AV_WINDOW = 7;
     }
   });
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline.tsx
-  function PlayerTimeline({ tl, surface, focused, pending: pending6, lag, locale, timeZone, onSeekPct }) {
+  function PlayerTimeline({ tl, surface, focused, pending: pending6, lag, locale, timeZone, onSeekPct, labels = true }) {
     const { tt } = useTvText();
     const size = P2_SIZE[surface];
     const tv = surface === "tv";
@@ -71716,13 +69955,36 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       const rect = event2.currentTarget.getBoundingClientRect();
       return rect.width > 0 ? Math.max(0, Math.min(100, (event2.clientX - rect.left) / rect.width * 100)) : 0;
     };
+    const drag = useRef(null);
+    const [preview, setPreview] = useState(null);
+    const canSeek = !!onSeekPct && tl.seekable;
+    const onDown = (event2) => {
+      drag.current = { x: event2.clientX, moved: false, scale: tl.scale };
+      try {
+        event2.currentTarget.setPointerCapture?.(event2.pointerId);
+      } catch {
+      }
+    };
+    const onMove = (event2) => {
+      const d = drag.current;
+      if (!d) return;
+      if (Math.abs(event2.clientX - d.x) > 4) d.moved = true;
+      if (d.moved) setPreview(pctOf(event2));
+    };
+    const onUp = (event2) => {
+      const d = drag.current;
+      drag.current = null;
+      setPreview(null);
+      if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event2));
+    };
+    const knobPct = preview ?? tl.positionPct;
     const labelStyle = { flex: "none", width: tv ? 82 : 56, fontSize: size.time, fontWeight: 700, fontVariantNumeric: "tabular-nums" };
     const fromLabel = tl.scale === "none" ? "" : clock3(tl.from);
     const toLabel = tl.scale === "program" ? clock3(tl.to) : tt("playerLiveEdge");
     const seen2 = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0;
     const ahead = tl.seekable && !tl.isLive ? Math.max(0, tl.livePct - tl.positionPct) : 0;
     return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: tv ? 28 : 14 }, children: [
-      /* @__PURE__ */ jsx("span", { "data-testid": "tl-from", style: labelStyle, children: fromLabel }),
+      labels ? /* @__PURE__ */ jsx("span", { "data-testid": "tl-from", style: labelStyle, children: fromLabel }) : null,
       /* @__PURE__ */ jsxs(
         "div",
         {
@@ -71733,9 +69995,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           "aria-valuemax": 100,
           "aria-valuenow": Math.round(tl.positionPct),
           "aria-busy": pending6 ? "true" : void 0,
-          onPointerDown: onSeekPct && tl.seekable ? (event2) => onSeekPct(pctOf(event2)) : void 0,
-          onPointerMove: onSeekPct && tl.seekable ? (event2) => {
-            if (event2.buttons === 1) onSeekPct(pctOf(event2));
+          onPointerDown: canSeek ? onDown : void 0,
+          onPointerMove: canSeek ? onMove : void 0,
+          onPointerUp: canSeek ? onUp : void 0,
+          onPointerCancel: canSeek ? () => {
+            drag.current = null;
+            setPreview(null);
           } : void 0,
           style: { position: "relative", flex: 1, height: boxH, cursor: onSeekPct && tl.seekable ? "pointer" : void 0, touchAction: "none" },
           children: [
@@ -71747,7 +70012,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             /* @__PURE__ */ jsx("div", { "data-testid": "tl-live-tick", style: { position: "absolute", left: `${tl.livePct}%`, top: tv ? 7 : (boxH - (size.trackH + 10)) / 2, width: tv ? 5 : 3, height: tv ? 30 : size.trackH + 10, marginLeft: tv ? -2.5 : -1.5, borderRadius: 3, background: P2.live } }),
             tl.seekable ? (
               // Byter linjen skala flyttas pricken direkt: ingen övergång på `left` (handoffen: animera inte pricken över hela linjen).
-              /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${tl.positionPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(239,68,68,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(239,68,68,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
             ) : null,
             tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "10px 22px" : "5px 10px", borderRadius: tv ? 14 : 8, background: "rgba(4,6,10,.88)", border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
               clock3(tl.position),
@@ -71756,13 +70021,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           ]
         }
       ),
-      /* @__PURE__ */ jsx("span", { "data-testid": "tl-to", style: { ...labelStyle, textAlign: "right" }, children: toLabel })
+      labels ? /* @__PURE__ */ jsx("span", { "data-testid": "tl-to", style: { ...labelStyle, textAlign: "right" }, children: toLabel }) : null
     ] });
   }
   var init_timeline = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/timeline.tsx"() {
       "use strict";
       "use client";
+      init_react_shim();
       init_live_tv_ui();
       init_tv_strings();
       init_timeline_model();
@@ -72054,7 +70320,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const sleepOn = controls?.sleep && controls.sleep.mode !== "off" && controls.sleep.remainingMin != null;
     const channelsRow = useMemo(() => panelModel({ tab: "channels", channel, tv, sources: [], nowMs: 0, picked: /* @__PURE__ */ new Set() }).playingRow, [key, neighbours, pinnedKeys]);
     ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? guideCount : nav.mode === "av" ? avList.length : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null };
-    const seekTo = (lag) => {
+    const seekTo2 = (lag) => {
       if (!ts) return;
       setSeekTarget({ lag, until: Date.now() + 12e3 });
       if (lag <= 0) ts.onGoLive();
@@ -72074,7 +70340,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         case "seek": {
           const next = seekBy(input, effect.delta);
           if (next === null) setNoSeek(true);
-          else seekTo(next);
+          else seekTo2(next);
           return;
         }
         case "noSeek":
@@ -72142,7 +70408,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               return;
             // Go live startar också uppspelningen om den var pausad (handoffen).
             case "live":
-              seekTo(0);
+              seekTo2(0);
               if (paused) onTogglePause();
               return;
             case "record":
@@ -72365,43 +70631,304 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
-  function TvPlayerChrome(props) {
-    if (props.tv.phone) {
-      const { phoneLandscape, ...rest } = props;
-      return /* @__PURE__ */ jsx(TvPlayerChromePhone, { ...rest, landscape: phoneLandscape ?? false });
-    }
-    return /* @__PURE__ */ jsx(TvOrDesktopChrome, { ...props });
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-player-model.ts
+  function useSecondClock2(active5) {
+    const [now2, setNow] = useState(() => Date.now());
+    useEffect(() => {
+      if (!active5) return;
+      setNow(Date.now());
+      const timer5 = window.setInterval(() => setNow(Date.now()), 1e3);
+      return () => window.clearInterval(timer5);
+    }, [active5]);
+    return now2;
   }
-  function TvOrDesktopChrome(props) {
-    const isTv = useTvMode();
-    return isTv ? /* @__PURE__ */ jsx(TvPlayerChromeTv, { ...props }) : /* @__PURE__ */ jsx(TvPlayerChromeDesktop, { ...props });
-  }
-  function TvPlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose }) {
+  function usePlayerModel(a) {
+    const { channel, tv, controls, paused, onTogglePause, onClose } = a;
     const { tt } = useTvText();
-    const isTv = useTvMode();
-    const ps = useMemo(() => playerScale(isTv), [isTv]);
+    const key = channelKey(channel);
+    const info = tv.nowFor(channel);
+    const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose });
+    const nowMs = useSecondClock2(a.clockActive);
+    const anchor = useRef({ key, at: null });
+    if (anchor.current.key !== key) anchor.current = { key, at: null };
+    const ts = controls?.timeshift;
+    anchor.current.at = ts ? nextBufferAnchor(anchor.current.at, { now: nowMs / 1e3, length: ts.range.end - ts.range.start }) : null;
+    const [seekTarget, setSeekTarget] = useState(null);
+    const engine = timelineInput({ nowMs, timeshift: ts, anchor: anchor.current.at, programme: info.now, scrubbing: a.scrubbing });
+    const target2 = seekTarget && Date.now() < seekTarget.until ? seekTarget : null;
+    const reached = target2 !== null && Math.abs(engine.lag - target2.lag) <= 5;
+    useEffect(() => {
+      if (reached) setSeekTarget(null);
+    }, [reached]);
+    const input = target2 ? { ...engine, lag: target2.lag } : engine;
+    const pending6 = target2 !== null && !reached;
+    const tl = getTimeline(input);
+    const behind = tl.seekable && !tl.isLive;
+    const seekToLag = (lag) => {
+      if (!ts) return;
+      setSeekTarget({ lag, until: Date.now() + 12e3 });
+      if (lag <= 0) ts.onGoLive();
+      else ts.onSeek(ts.range.end - lag);
+    };
+    const seekBy2 = (delta) => {
+      const next2 = seekBy(input, delta);
+      if (next2 === null) return false;
+      seekToLag(next2);
+      return true;
+    };
+    const seekPct = (pct3) => {
+      const next2 = seekTo(input, tl, pct3);
+      if (next2 !== null) seekToLag(next2);
+    };
+    const goLive = () => {
+      seekToLag(0);
+      if (paused) onTogglePause();
+    };
+    const names = cleanChannelName(channel.name);
+    const event2 = cleanEventChannel(channel.name);
+    const channelName = event2?.title ?? names.name;
+    const rawTitle = displayTitle(info.now?.title);
+    const cleaned = rawTitle ? cleanProgrammeTitle(rawTitle) : null;
+    const number = tv.channelNumber != null ? String(tv.channelNumber) : null;
+    const channelLine = cleaned ? [number, channelName].filter(Boolean).join(" \xB7 ") : number;
+    const minutesLeft = info.now ? Math.max(0, Math.ceil((info.now.stop - nowMs) / 6e4)) : null;
+    const meta = [cleaned?.kind ?? null, minutesLeft !== null ? tt("playerMinLeft", { n: minutesLeft }) : null].filter(Boolean).join(" \xB7 ") || null;
+    const rawNext = displayTitle(info.next?.title);
+    const next = info.next && rawNext ? { programme: info.next, title: cleanProgrammeTitle(rawNext).title, label: `${tt("playerNext")} ${formatClock2(info.next.start, tv.locale)}` } : null;
+    const [, bumpReminders] = useState(0);
+    useEffect(() => onRemindersChanged(() => bumpReminders((n) => n + 1)), []);
+    const reminded = info.next ? isReminded(channel, info.next) : false;
+    const toggleRemind = () => {
+      if (info.next) toggleReminder(channel, info.next);
+    };
+    const minute = Math.floor(tv.nowMs / 6e4);
+    const { neighbours, sport: sportProps, onSwitchChannel } = tv;
+    const sources = useMemo(() => playerSources(channel, { sport: sportProps, neighbours, onSwitchChannel }, minute * 6e4), [key, neighbours, sportProps, onSwitchChannel, minute]);
+    const liveMatches = useMemo(() => {
+      if (!sportProps) return 0;
+      const m = matchesForPlayer(sportProps.matches, key, minute * 6e4);
+      return m.onChannel.length + m.live.length;
+    }, [key, sportProps, minute]);
+    const replayMatch = useMemo(() => sportProps ? replayOnChannel(sportProps.replays ?? [], key, minute * 6e4) : null, [key, sportProps, minute]);
+    const quality = tv.quality ?? names.quality;
+    const sleepOn = controls?.sleep && controls.sleep.mode !== "off" && controls.sleep.remainingMin != null;
+    return {
+      tt,
+      key,
+      info,
+      rec,
+      nowMs,
+      input,
+      tl,
+      behind,
+      pending: pending6,
+      seekBy: seekBy2,
+      seekPct,
+      goLive,
+      channelName,
+      title: cleaned?.title ?? channelName,
+      channelLine,
+      quality,
+      meta,
+      next,
+      reminded,
+      toggleRemind,
+      sources,
+      sourceLabel: sources.length > 1 ? sourceButtonLabel(sources, quality) : null,
+      liveMatches,
+      replayMatch,
+      // En repris (catch-up-adress eller en match som sänds i repris) är inte live.
+      isReplay: tv.replay === true || replayMatch !== null,
+      sleepLabel: sleepOn && controls?.sleep ? liveSleepLabel(controls.sleep, tt) : null,
+      recSeconds: rec.active ? (nowMs - (rec.active.startedAt ?? rec.active.startAt)) / 1e3 : null,
+      seekable: tl.seekable
+    };
+  }
+  var init_use_player_model = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/use-player-model.ts"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_display_title();
+      init_use_channel_recording();
+      init_use_live_sleep();
+      init_reminders();
+      init_player_sport();
+      init_tv_strings();
+      init_timeline_model();
+      init_title_clean();
+      init_side_panel();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/pointer-panels.tsx
+  function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }) {
+    const { tt } = useTvText();
+    const fs = (px) => Math.round(px * textScale);
+    const pickRow = onPick;
+    const markMatch = onMark;
+    const rowStyle3 = (active5, playing2) => ({ flex: "none", display: "flex", alignItems: "center", borderRadius: 10, background: playing2 ? P2.selected : active5 ? P2.surfaceHover : "transparent" });
+    const [hoverRow, setHoverRow] = useState(null);
+    const drawRow = (r, i) => {
+      const hover = { onMouseEnter: () => setHoverRow(i), onMouseLeave: () => setHoverRow((h) => h === i ? null : h) };
+      const body = (playing2, children) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-row", "aria-current": playing2 ? "true" : void 0, onClick: () => pickRow(r), style: { ...NO_BUTTON, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, minHeight: 64, padding: "8px 12px", background: "transparent", color: P2.text, textAlign: "left" }, children });
+      if (r.kind === "channel") {
+        const programme = tv.nowFor(r.channel).now;
+        const title = displayTitle(programme?.title);
+        return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 46, height: 34, radius: 6 }),
+          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: cleanChannelName(r.channel.name).name }),
+            title ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: cleanProgrammeTitle(title).title }) : null,
+            programme ? /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, marginTop: 3, borderRadius: 2, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
+          ] }),
+          programme ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 13, fontWeight: 600, color: P2.textMuted }, children: formatClock2(programme.stop, tv.locale) }) : null
+        ] })) }, i);
+      }
+      if (r.kind === "match") {
+        const title = r.match.home && r.match.away ? `${r.match.home} \u2013 ${r.match.away}` : r.match.event ?? r.match.league;
+        const marked = picked.has(r.match.id);
+        const canMulti = tv.sport ? multiviewKeyFor(r.match, tv.sport) !== null : false;
+        return /* @__PURE__ */ jsxs("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: [
+          body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 46, fontSize: 15, fontWeight: 700, color: r.live ? P2.liveText : P2.textSecondary }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
+            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: title }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.match.league })
+            ] })
+          ] })),
+          canMulti ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-multi", "aria-label": tt("menuAddMultiview"), "aria-pressed": marked, onClick: () => markMatch(r.match.id), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, marginRight: 10, borderRadius: 10, background: marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: marked ? "check" : "multiview", size: 22 }) }) : null
+        ] }, i);
+      }
+      if (r.kind === "source") {
+        return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.source.current), children: body(r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: r.source.label }),
+            r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.source.origin }) : null
+          ] }),
+          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "2px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,.3)", fontSize: 12, fontWeight: 700 }, children: r.source.quality }) : null,
+          r.source.current ? /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 22 }) : null
+        ] })) }, i);
+      }
+      if (r.kind === "together") return null;
+      return /* @__PURE__ */ jsx("p", { "data-testid": "p2-row", style: { margin: 0, padding: "18px 12px", fontSize: 15, color: P2.textMuted }, children: tt("playerNoLiveMatches") }, i);
+    };
+    return /* @__PURE__ */ jsx(Fragment2, { children: rows.map(drawRow) });
+  }
+  function AvOptions({ av, locale }) {
+    const { tt } = useTvText();
+    const tv = { locale };
+    const label = (t, i) => trackLabel(t, tv.locale, tt("avTrackN", { n: i + 1 }));
+    const loading2 = av.audio.length === 0 && av.subs.length === 0;
+    const option = (key, text4, on, run3) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-av-option", "aria-pressed": on, onClick: run3, style: { ...NO_BUTTON, flex: "1 1 30%", height: 52, padding: "0 12px", borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, ...ONE_LINE4 }, children: text4 }, key);
+    const group = (head, children) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 14, fontWeight: 600, color: P2.textMuted }, children: head }),
+      children
+    ] });
+    const note = (text4) => /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: text4 });
+    const step2 = (aria, d, delta) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": aria, onClick: () => av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + delta))), style: { ...NO_BUTTON, width: 60, height: 52, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx("svg", { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ jsx("path", { d }) }) });
+    return /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", padding: "0 22px 18px", display: "flex", flexDirection: "column", gap: 16 }, children: [
+      group(tt("audioLabel"), av.audio.length > 1 ? /* @__PURE__ */ jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: av.audio.map((t, i) => option(`a${t.id}`, label(t, i), t.id === av.selectedAudio, () => av.chooseAudio(t.id))) }) : note(loading2 ? tt("avLoading") : tt("avOneAudio"))),
+      group(tt("avSubtitles"), av.subs.length > 0 ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: [
+        option("s-off", tt("avSubsOff"), av.selectedSub === null, () => av.chooseSub(null)),
+        av.subs.map((t, i) => option(`s${t.id}`, label(t, i), t.id === av.selectedSub, () => av.chooseSub(t.id)))
+      ] }) : note(loading2 ? tt("avLoading") : tt("avNoSubs"))),
+      group(tt("avSync"), /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", height: 52, borderRadius: 10, background: P2.surfaceChip }, children: [
+        step2(tt("avSyncEarlier"), "M6 12h12", -AUDIO_DELAY_STEP_MS2),
+        /* @__PURE__ */ jsx("span", { "data-testid": "av-delay", style: { fontSize: 17, fontWeight: 700 }, children: formatDelay2(av.delayMs) }),
+        step2(tt("avSyncLater"), "M6 12h12M12 6v12", AUDIO_DELAY_STEP_MS2)
+      ] })),
+      av.hasChannelChoice ? /* @__PURE__ */ jsx("button", { type: "button", onClick: av.applyToAll, style: { ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("avApplyAll") }) : null,
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: tt("avSavedHere") })
+    ] });
+  }
+  function GuideRows({ rows, loading: loading2, gChannel, playingKey, tv, onWatch, compact = false }) {
+    const { tt } = useTvText();
+    const guide = { rows, loading: loading2 };
+    const m = { key: playingKey };
+    const switchChannel = onWatch;
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      guide.rows.length === 0 && !guide.loading ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: 28, fontSize: 16, color: P2.textMutedTv }, children: tt("playerNoGuideForChannel") }) : null,
+      guide.rows.map((p, i) => {
+        const current8 = p.start <= tv.nowMs && p.stop > tv.nowMs;
+        const cleaned = cleanProgrammeTitle(displayTitle(p.title) ?? p.title);
+        const split2 = splitEpisode(p.description ?? "");
+        const kindLine = [cleaned.kind, split2.episode].filter(Boolean).join(" \xB7 ");
+        const set = !current8 && isReminded(gChannel, p);
+        const otherChannel = channelKey(gChannel) !== m.key;
+        return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, style: { position: "relative", display: "flex", alignItems: "center", flexWrap: compact ? "wrap" : void 0, gap: compact ? "8px 12px" : 28, minHeight: compact ? 72 : 96, boxSizing: "border-box", padding: compact ? "12px 16px" : "14px 28px", borderBottom: `1px solid ${P2.lineRow}`, background: current8 ? P2.selected : "transparent" }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { flex: "none", width: compact ? 58 : 92, alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 2 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 700 }, children: formatClock2(p.start, tv.locale) }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: formatClock2(p.stop, tv.locale) })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
+            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "2px 14px" }, children: [
+              /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 700 }, children: cleaned.title }),
+              kindLine ? /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: kindLine }) : null
+            ] }),
+            split2.description ? /* @__PURE__ */ jsx("span", { style: { fontSize: 15, lineHeight: 1.45, color: P2.textDescription }, children: split2.description }) : null
+          ] }),
+          /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 15, fontWeight: 600, color: P2.textDescription, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - tv.nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
+          !current8 ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-pressed": set, onClick: () => toggleReminder(gChannel, p), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" }, children: [
+            /* @__PURE__ */ jsx(P2Icon, { name: set ? "check" : "bell", size: 20 }),
+            set ? tt("reminderSet") : tt("remindMe")
+          ] }) : otherChannel ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => switchChannel(gChannel), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 14, fontWeight: 700 }, children: tt("playerWatchChannel") }) : null,
+          current8 ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "rgba(255,255,255,.14)" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 4, width: `${Math.round(progressOf(p.start, p.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
+        ] }, `${p.start}-${i}`);
+      })
+    ] });
+  }
+  var ONE_LINE4, NO_BUTTON, formatDelay2;
+  var init_pointer_panels = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/pointer-panels.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_display_title();
+      init_av_prefs();
+      init_reminders();
+      init_tv_strings();
+      init_tokens();
+      init_icons();
+      init_logo_plate();
+      init_title_clean();
+      init_side_panel();
+      init_jsx_runtime_shim();
+      ONE_LINE4 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+      NO_BUTTON = { border: 0, padding: 0, font: "inherit", cursor: "pointer" };
+      formatDelay2 = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-desktop.tsx
+  function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePause, onClose, surface = "desktop" }) {
+    const phone = surface === "phoneLandscape";
+    const sideL = phone ? "max(56px, env(safe-area-inset-left, 0px))" : "28px";
+    const sideR = phone ? "max(56px, env(safe-area-inset-right, 0px))" : "28px";
+    const [locked, setLocked] = useState(false);
     const [visible, setVisible] = useState(true);
+    const [panel, setPanel] = useState(null);
     const [guideOpen, setGuideOpen] = useState(false);
-    const [matchesOpen, setMatchesOpen] = useState(false);
-    const [avOpen, setAvOpen] = useState(false);
-    const sportHere = tv.sport ? matchesForPlayer(tv.sport.matches, channelKey(channel), tv.nowMs).onChannel.length > 0 : false;
-    const replay = tv.sport ? replayOnChannel(tv.sport.replays ?? [], channelKey(channel), tv.nowMs) : null;
+    const [guideIndex, setGuideIndex] = useState(0);
+    const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
+    const [hoverTool, setHoverTool] = useState(null);
+    const [scrubbing, setScrubbing] = useState(false);
     const [menu, setMenu] = useState(null);
     const [screenOff, setScreenOff] = useState(false);
     useEffect(() => {
       if (tv.gateOpen) setScreenOff(false);
     }, [tv.gateOpen]);
-    const timerRef = useRef(null);
-    const initRef = useRef(null);
-    const volumeRef = useRef(null);
     const rootRef = useRef(null);
-    const overlayRef = useRef(null);
-    const hoverRef = useRef(false);
     const TvGlassMenu = getTvGlassMenu();
-    const info = tv.nowFor(channel);
-    const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose });
-    const hideMs = tv.bannerHideMs;
+    const m = usePlayerModel({ channel, tv, controls, paused, onTogglePause, onClose, scrubbing, clockActive: visible });
+    const { tt } = m;
+    const layerOpen = panel !== null || guideOpen || menu !== null;
+    const hoverRef = useRef(false);
+    const timerRef = useRef(null);
     const clearTimer = useCallback(() => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -72409,148 +70936,148 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const reveal = useCallback(() => {
       setVisible(true);
       clearTimer();
-      if (hideMs > 0 && !guideOpen && !matchesOpen && !avOpen && !menu && !hoverRef.current) timerRef.current = window.setTimeout(() => setVisible(false), hideMs);
-    }, [hideMs, guideOpen, matchesOpen, avOpen, menu, clearTimer]);
-    const keep = useCallback(() => {
-      hoverRef.current = true;
-      setVisible(true);
-      clearTimer();
-    }, [clearTimer]);
-    const release2 = useCallback(() => {
-      hoverRef.current = false;
-      reveal();
-    }, [reveal]);
+      if (tv.bannerHideMs > 0 && !layerOpen && !hoverRef.current) timerRef.current = window.setTimeout(() => setVisible(false), tv.bannerHideMs);
+    }, [tv.bannerHideMs, layerOpen, clearTimer]);
     useEffect(() => {
       reveal();
       return clearTimer;
-    }, [reveal, clearTimer, channel]);
+    }, [reveal, clearTimer, m.key]);
     useEffect(() => {
-      if (isTv) return;
-      const onPointer = () => reveal();
-      window.addEventListener("pointermove", onPointer);
-      window.addEventListener("pointerdown", onPointer);
-      return () => {
-        window.removeEventListener("pointermove", onPointer);
-        window.removeEventListener("pointerdown", onPointer);
-      };
-    }, [isTv, reveal]);
-    const index2 = tv.neighbours.findIndex((c) => channelKey(c) === channelKey(channel));
-    const step2 = useCallback((delta) => {
-      if (tv.neighbours.length === 0) return;
-      const next = tv.neighbours[(index2 + delta + tv.neighbours.length) % tv.neighbours.length];
-      if (next) tv.onSwitchChannel(next);
-    }, [tv, index2]);
-    const layerRef = useRef({ menuOpen: false, guideOpen: false, gateOpen: false });
-    useEffect(() => {
-      layerRef.current = { menuOpen: menu !== null, guideOpen: guideOpen || matchesOpen || avOpen, gateOpen: tv.gateOpen };
-    });
-    useEffect(() => {
-      const node = initRef.current;
-      if (!node) return;
-      let frame = 0;
-      let held2 = 0;
-      const deadline = Date.now() + 4e3;
-      const tick2 = () => {
-        if (!node.isConnected) return;
-        const active5 = document.activeElement;
-        const inLayer = layerRef.current.menuOpen || layerRef.current.guideOpen || layerRef.current.gateOpen;
-        if (active5 === node) {
-          if (++held2 >= 5) return;
-        } else if (inLayer) {
-          held2 = 0;
-        } else {
-          held2 = 0;
-          node.focus({ preventScroll: true });
-        }
-        if (Date.now() < deadline) frame = window.requestAnimationFrame(tick2);
-      };
-      frame = window.requestAnimationFrame(tick2);
-      return () => window.cancelAnimationFrame(frame);
-    }, [channel]);
-    const closeMatches = useCallback(() => {
-      setMatchesOpen(false);
-      window.setTimeout(() => initRef.current?.focus({ preventScroll: true }), 0);
-    }, []);
-    const closeGuide = useCallback(() => {
-      setGuideOpen(false);
-      window.setTimeout(() => initRef.current?.focus({ preventScroll: true }), 0);
-    }, []);
-    const toggleGuide = useCallback(() => {
-      if (guideOpen) closeGuide();
-      else {
-        setGuideOpen(true);
-        setVisible(true);
-        clearTimer();
-      }
-    }, [guideOpen, closeGuide, clearTimer]);
-    const switchChannel = useCallback((next) => {
-      if (guideOpen) closeGuide();
-      tv.onSwitchChannel(next);
-    }, [guideOpen, closeGuide, tv]);
-    useEffect(() => {
-      const onKey = (event2) => {
-        if (menu) return;
-        if (tv.gateOpen) return;
-        if (screenOff) {
-          event2.preventDefault();
-          event2.stopImmediatePropagation();
-          setScreenOff(false);
-          reveal();
-          return;
-        }
-        if (event2.key === "ChannelUp" || event2.key === "PageUp") {
-          event2.preventDefault();
-          event2.stopImmediatePropagation();
-          step2(1);
-          return;
-        }
-        if (event2.key === "ChannelDown" || event2.key === "PageDown") {
-          event2.preventDefault();
-          event2.stopImmediatePropagation();
-          step2(-1);
-          return;
-        }
-        if (event2.key === "Escape" || event2.key === "Backspace") {
-          event2.preventDefault();
-          event2.stopImmediatePropagation();
-          if (matchesOpen) {
-            closeMatches();
-            return;
-          }
-          if (avOpen) {
-            setAvOpen(false);
-            reveal();
-            return;
-          }
-          if (guideOpen) {
-            closeGuide();
-            return;
-          }
-          onClose();
-          return;
-        }
-        const target2 = event2.target;
-        const insideChrome = target2 instanceof Node && (rootRef.current?.contains(target2) === true || target2 instanceof Element && target2.closest("[data-player-error]") !== null);
-        if (!insideChrome && (event2.key === "ArrowLeft" || event2.key === "ArrowRight" || event2.key === "Enter" || event2.key === " ")) {
-          event2.preventDefault();
-          event2.stopImmediatePropagation();
-          reveal();
-          return;
-        }
-        if (event2.key === "ArrowUp" || event2.key === "ArrowDown") {
-          if (!insideChrome) event2.preventDefault();
-          reveal();
-          return;
-        }
+      if (phone) return;
+      const onPointer = (event2) => {
+        hoverRef.current = event2.target instanceof Element && event2.target.closest("[data-p2-keep]") !== null;
         reveal();
       };
+      window.addEventListener("pointermove", onPointer);
+      return () => window.removeEventListener("pointermove", onPointer);
+    }, [reveal, phone]);
+    useEffect(() => {
+      if (panel === null && !guideOpen) {
+        hoverRef.current = false;
+        reveal();
+      }
+    }, [panel, guideOpen, reveal]);
+    const tabs = ["channels", ...tv.sport ? ["matches"] : [], ...m.sources.length > 1 ? ["sources"] : []];
+    const minute = Math.floor(tv.nowMs / 6e4);
+    const rows = useMemo(() => panel && panel !== "av" && panel !== "more" ? panelModel({ tab: panel, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }).rows : [], [panel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
+    const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys]);
+    const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel;
+    const guide = useGuideRows(guideOpen ? gChannel : null, tv.nowMs);
+    const closeLayers = () => {
+      setPanel(null);
+      setGuideOpen(false);
+    };
+    const togglePanel = (next) => {
+      setGuideOpen(false);
+      setPanel((p) => p === next ? null : next);
+    };
+    const toggleGuide = () => {
+      setPanel(null);
+      setGuideIndex(0);
+      setGuideOpen((g) => !g);
+    };
+    const switchChannel = (next) => {
+      closeLayers();
+      tv.onSwitchChannel(next);
+    };
+    const pickRow = (row2) => {
+      if (row2.kind === "channel") {
+        if (!row2.playing) switchChannel(row2.channel);
+        else setPanel(null);
+      } else if (row2.kind === "match") {
+        closeLayers();
+        tv.sport?.onSwitchMatch(row2.match);
+      } else if (row2.kind === "source") {
+        if (!row2.source.current) row2.source.pick();
+        setPanel(null);
+      } else if (row2.kind === "together" && tv.sport) {
+        const sport = tv.sport;
+        const keys2 = sport.matches.filter((x) => picked.has(x.id)).map((x) => multiviewKeyFor(x, sport)).filter((k) => k !== null).slice(0, 4);
+        if (keys2.length >= 2) sport.onOpenMultiview(keys2);
+      }
+    };
+    const markMatch = (id) => setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 4) next.add(id);
+      return next;
+    });
+    const step2 = (delta) => {
+      const list = tv.neighbours;
+      if (list.length === 0) return;
+      const index2 = list.findIndex((c) => channelKey(c) === m.key);
+      const next = list[(index2 + delta + list.length) % list.length];
+      if (next) tv.onSwitchChannel(next);
+    };
+    const keyRef = useRef(() => {
+    });
+    keyRef.current = (event2) => {
+      if (menu || tv.gateOpen) return;
+      const swallow = () => {
+        event2.preventDefault();
+        event2.stopImmediatePropagation();
+      };
+      if (screenOff) {
+        swallow();
+        setScreenOff(false);
+        reveal();
+        return;
+      }
+      if (event2.key === "ChannelUp" || event2.key === "PageUp") {
+        swallow();
+        step2(1);
+        return;
+      }
+      if (event2.key === "ChannelDown" || event2.key === "PageDown") {
+        swallow();
+        step2(-1);
+        return;
+      }
+      if (event2.key === "Escape" || event2.key === "Backspace") {
+        if (event2.key === "Backspace" && event2.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(event2.target.tagName)) return;
+        swallow();
+        if (locked) return;
+        if (panel !== null || guideOpen) closeLayers();
+        else onClose();
+        return;
+      }
+      const target2 = event2.target;
+      const inside = target2 instanceof Node && (rootRef.current?.contains(target2) === true || target2 instanceof Element && target2.closest("[data-player-error]") !== null);
+      if (!inside && (event2.key === "ArrowLeft" || event2.key === "ArrowRight" || event2.key === "Enter" || event2.key === " ")) {
+        swallow();
+        reveal();
+        return;
+      }
+      if (!inside && (event2.key === "ArrowUp" || event2.key === "ArrowDown")) event2.preventDefault();
+      reveal();
+    };
+    useEffect(() => {
+      const onKey = (event2) => keyRef.current(event2);
       window.addEventListener("keydown", onKey, true);
       return () => window.removeEventListener("keydown", onKey, true);
-    }, [menu, guideOpen, matchesOpen, avOpen, closeMatches, step2, reveal, onClose, closeGuide, tv.gateOpen, screenOff]);
+    }, []);
+    const openMenu = () => {
+      const element = rootRef.current;
+      if (!element) return;
+      setMenu({
+        title: `${m.channelName}${m.title !== m.channelName ? ` \xB7 ${m.title}` : ""}`,
+        element,
+        actions: filterPlayerMenu([
+          { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
+          { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
+          { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
+          { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
+          ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
+          { key: "screen-off", label: tt("menuScreenOff"), run: () => {
+            setScreenOff(true);
+            setVisible(false);
+          } }
+        ], tv.playerMenuHidden ?? [])
+      });
+    };
     const remoteRef = useRef(() => false);
     remoteRef.current = (action) => {
-      if (tv.gateOpen) return true;
-      if (menu) return true;
+      if (tv.gateOpen || menu) return true;
       if (screenOff) {
         setScreenOff(false);
         reveal();
@@ -72560,14 +71087,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         case "miniGuide":
           toggleGuide();
           return true;
-        case "menu": {
-          const el = initRef.current;
-          if (el) {
-            reveal();
-            openMenu(el);
-          }
+        case "menu":
+          openMenu();
           return true;
-        }
         case "info":
           tv.onOpenChannelDetails();
           return true;
@@ -72597,98 +71119,1287 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       window.addEventListener(REMOTE_ACTION_EVENT, onAction);
       return () => window.removeEventListener(REMOTE_ACTION_EVENT, onAction);
     }, []);
-    const openMenu = (element) => {
-      setMenu({
-        title: `${channel.name}${info.now ? ` \xB7 ${displayTitle(info.now.title)}` : ""}`,
-        element,
-        actions: filterPlayerMenu([
-          { key: "guide", label: tt("menuGuide"), run: () => {
-            setGuideOpen(true);
-            setVisible(true);
-            clearTimer();
-          } },
-          ...controls?.av ? [{ key: "av", label: tt("audioSubs"), run: () => {
-            setAvOpen(true);
-            setVisible(true);
-            clearTimer();
-          } }] : [],
-          { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
-          { key: "pause", label: paused ? tt("menuResume") : tt("menuPause"), run: onTogglePause },
-          { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
-          { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
-          ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
-          { key: "screen-off", label: tt("menuScreenOff"), run: () => {
-            setScreenOff(true);
-            setVisible(false);
-            clearTimer();
-          } },
-          ...rec.enabled ? [{ key: "record", label: rec.active ? tt("stopRecording") : rec.locked ? `${tt("record")} \xB7 ${tt("plusBadge")}` : tt("record"), run: () => {
-            void rec.toggle();
-          } }] : []
-        ], tv.playerMenuHidden ?? [])
-      });
+    const tool = (id, icon, label, run3, opts = {}) => {
+      const hovered = hoverTool === id;
+      const background = opts.tone === "rec" ? P2.recButton : opts.on ? P2.focus : hovered ? P2.surfaceHover : "transparent";
+      return /* @__PURE__ */ jsxs(
+        "button",
+        {
+          type: "button",
+          "data-p2-tool": id,
+          "aria-label": label,
+          "aria-pressed": opts.on === void 0 ? void 0 : opts.on,
+          onClick: run3,
+          onMouseEnter: phone ? void 0 : () => setHoverTool(id),
+          onMouseLeave: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
+          onFocus: phone ? void 0 : () => setHoverTool(id),
+          onBlur: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
+          style: { ...NO_BUTTON, position: "relative", height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: "0 10px", borderRadius: 10, background, color: opts.tone === "rec" ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" },
+          children: [
+            /* @__PURE__ */ jsx(P2Icon, { name: icon, size: 24 }),
+            opts.text ? /* @__PURE__ */ jsx("span", { children: opts.text }) : null,
+            hovered ? /* @__PURE__ */ jsx("span", { role: "tooltip", style: { position: "absolute", bottom: 50, left: "50%", transform: "translateX(-50%)", padding: "5px 10px", borderRadius: 8, background: "#0A0D14", border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "none" }, children: label }) : null
+          ]
+        },
+        id
+      );
     };
-    const holdChip = (c, el) => setMenu({ title: c.name, element: el, actions: [{ key: "multi", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(c) }] });
-    return (
-      // Roten släpper igenom pekaren till videon; bara fälten tar den.
-      /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-live-tv-tv-root": "", ...isTv ? {} : { "data-live-tv-desktop": "1" }, style: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 30 }, children: [
-        /* @__PURE__ */ jsx(TvFocusStyle, {}),
-        /* @__PURE__ */ jsx(PlayerTopBar, { channel, tv, info, ps, visible, onClose, onKeep: keep, onRelease: release2, recording: !!rec.active, behindMs: controls?.timeshift ? timeshiftModel({ range: controls.timeshift.range, timePos: controls.timeshift.timePos, slackS: controls.timeshift.slackS }).behindMs : 0 }),
+    const round3 = (label, icon, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, pointerEvents: "auto", width: size, height: size, borderRadius: "50%", border: size > 60 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: P2.surfaceOverVideo, color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center", cursor: disabled ? "default" : "pointer" }, children: /* @__PURE__ */ jsx(P2Icon, { name: icon, size: size > 60 ? 36 : size }) });
+    const together = rows.find((r) => r.kind === "together");
+    const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
+    const av = controls?.av;
+    const panelHead = (title) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: title }),
+      /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
+    ] });
+    const moreActions = filterPlayerMenu([
+      { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
+      { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
+      { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
+      { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
+      ...controls?.onEnterPip ? [{ key: "pip", label: tt("playerPip"), run: controls.onEnterPip }] : [],
+      ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
+      { key: "screen-off", label: tt("menuScreenOff"), run: () => {
+        setScreenOff(true);
+        setVisible(false);
+      } }
+    ], tv.playerMenuHidden ?? []);
+    const avPanel = av ? (() => {
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
+          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: tt("playerAudioSubs") }),
+          /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
+        ] }),
+        /* @__PURE__ */ jsx(AvOptions, { av, locale: tv.locale })
+      ] });
+    })() : null;
+    const showCentre = visible && panel === null && !guideOpen;
+    const recOn = !!m.rec.active;
+    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-p2": surface, style: { position: "absolute", inset: 0, zIndex: 30, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3, pointerEvents: "none" }, children: [
+      /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-stage", "aria-label": tt("playerShowHide"), onClick: (event2) => {
+        if (locked) return;
+        const under = typeof document.elementsFromPoint === "function" ? document.elementsFromPoint(event2.clientX, event2.clientY) : [];
+        const below = under.find((el) => !rootRef.current?.contains(el) && el.closest('button, [role="button"], [data-f]') !== null)?.closest('button, [role="button"], [data-f]');
+        if (below) {
+          below.click();
+          reveal();
+          return;
+        }
+        if (visible) {
+          clearTimer();
+          closeLayers();
+          setVisible(false);
+        } else reveal();
+      }, onContextMenu: (event2) => {
+        event2.preventDefault();
+        openMenu();
+      }, style: { ...NO_BUTTON, position: "absolute", inset: 0, width: "100%", height: "100%", background: "transparent", pointerEvents: "auto", cursor: visible ? "default" : "none" } }),
+      locked ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerUnlock"), onClick: () => {
+        setLocked(false);
+        reveal();
+      }, style: { ...NO_BUTTON, position: "absolute", right: sideR, bottom: 18, width: 48, height: 48, borderRadius: 12, background: P2.surfaceOverVideo, color: P2.text, display: "grid", placeItems: "center", pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "unlock", size: 24 }) }) : null,
+      visible && !locked ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx("div", { "data-testid": "p2-bar", style: { position: "absolute", inset: 0, pointerEvents: "none", background: P2_SCRIM.desktop } }),
+        m.replayMatch ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: m.replayMatch, ps: (n) => n, top: 76 }) : null,
+        /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: phone ? "max(12px, env(safe-area-inset-top, 0px))" : 20, right: sideR, display: "flex", gap: 8, pointerEvents: "auto" }, children: /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClose"), onClick: onClose, style: { ...NO_BUTTON, height: 44, padding: "0 18px", borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "rgba(8,11,18,.72)", color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("playerClose") }) }),
+        showCentre ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-centre", style: { position: "absolute", left: 0, right: 0, top: phone ? "30%" : "42%", transform: phone ? "translateY(-50%)" : void 0, pointerEvents: "none", display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 40 : 56, zIndex: 2 }, children: [
+          m.seekable ? round3(tt("playerBack30"), "back30", 60, () => {
+            m.seekBy(-30);
+          }) : null,
+          round3(paused ? tt("playerPlay") : tt("playerPause"), paused ? "play" : "pause", 88, onTogglePause),
+          m.seekable ? round3(tt("playerForward30"), "forward30", 60, () => {
+            m.seekBy(30);
+          }, !m.behind) : null
+        ] }) : null,
+        panel !== null ? /* @__PURE__ */ jsx("section", { "data-testid": "p2-panel", "aria-label": panel === "av" ? tt("playerAudioSubs") : panel === "more" ? tt("moreActions") : tabLabel[panel], "data-p2-keep": "", style: { position: "absolute", display: "flex", flexDirection: "column", overflow: "hidden", pointerEvents: "auto", ...glassSurface(surface), ...phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: "20px 0 0 20px", paddingRight: "env(safe-area-inset-right, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box" } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 } }, children: panel === "av" ? avPanel : panel === "more" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+          panelHead(tt("moreActions")),
+          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 4 }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
+            setPanel(null);
+            a.run();
+          }, style: { ...NO_BUTTON, minHeight: 52, padding: "0 14px", borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, textAlign: "left" }, children: a.label }, a.key)) })
+        ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsxs("div", { role: "tablist", style: { display: "flex", gap: 4, padding: "10px 10px 8px" }, children: [
+            tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t === panel, "data-p2-tab": t, onClick: () => setPanel(t), style: { ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : "transparent", color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 600 }, children: tabLabel[t] }, t)),
+            phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) }) : null
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch }) }),
+          together ? /* @__PURE__ */ jsx("div", { style: { padding: 10, borderTop: `1px solid ${P2.lineRow}` }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 700 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
+        ] }) }) : null,
+        guideOpen ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), "data-p2-keep": "", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: phone ? 346 : "66%", display: "flex", flexDirection: "column", borderRadius: "22px 22px 0 0", pointerEvents: "auto", ...glassSurface(surface), borderBottom: 0 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", gap: 24, padding: "14px 20px 14px 28px", borderBottom: `1px solid ${P2.lineRow}` }, children: [
+            /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { flex: "none", fontSize: 22, fontWeight: 700 }, children: tt("playerToday") }),
+            /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 16px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
+            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setGuideOpen(false), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 24 }) })
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel }) })
+        ] }) : null,
+        !guideOpen && !(phone && panel !== null) ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-bottom", "data-p2-safe": phone ? "1" : void 0, "data-p2-keep": "", style: { position: "absolute", left: sideL, right: sideR, bottom: phone ? "max(18px, env(safe-area-inset-bottom, 0px))" : 16, display: "flex", flexDirection: "column", gap: phone ? 10 : 14, pointerEvents: "none" }, children: [
+          m.replayMatch ? /* @__PURE__ */ jsx(PlayerReplayInfo, { match: m.replayMatch, ps: (n) => n, nowMs: tv.nowMs, locale: tv.locale }) : null,
+          m.rec.error ? /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) : null,
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 32 }, children: [
+            /* @__PURE__ */ jsx(TitleBlock, { channel, channelLine: m.channelLine, title: m.title, quality: m.quality, meta: m.meta, recSeconds: m.recSeconds, surface }),
+            m.next ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: scrubbing ? 0 : 1, pointerEvents: scrubbing ? "none" : "auto", transition: "opacity .15s", flex: "none", maxWidth: "40%", display: "flex", alignItems: "center", gap: 16 }, children: [
+              /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, textAlign: "right", display: "flex", flexDirection: "column", gap: 2 }, children: [
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: m.next.label }),
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 600, ...ONE_LINE5 }, children: m.next.title })
+              ] }),
+              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: m.reminded ? P2.selectedStrong : "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "check" : "bell", size: 22 }) })
+            ] }) : null
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, onPointerEnter: (event2) => {
+            if (event2.pointerType === "mouse") setScrubbing(true);
+          }, onPointerLeave: (event2) => {
+            if (event2.pointerType === "mouse") setScrubbing(false);
+          }, onPointerDown: (event2) => {
+            if (event2.pointerType !== "mouse") setScrubbing(true);
+          }, onPointerUp: (event2) => {
+            if (event2.pointerType !== "mouse") window.setTimeout(() => setScrubbing(false), 1500);
+          }, children: /* @__PURE__ */ jsx(PlayerTimeline, { tl: m.tl, surface, focused: scrubbing && m.seekable, pending: m.pending, lag: m.input.lag, locale: tv.locale, onSeekPct: m.seekPct }) }),
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, pointerEvents: "auto" }, children: [
+            /* @__PURE__ */ jsxs("div", { "data-testid": "p2-left", style: { flex: "none", display: "flex", alignItems: "center", gap: 6 }, children: [
+              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": paused ? tt("playerPlay") : tt("playerPause"), onClick: onTogglePause, style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: paused ? "play" : "pause", size: 24 }) }),
+              m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", fontSize: 14, fontWeight: 700, color: P2.textSecondary, whiteSpace: "nowrap" }, children: tt("replay") }) : m.behind ? /* @__PURE__ */ jsxs("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, height: 44, padding: "0 16px", borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }, children: [
+                /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.onBehind } }),
+                tt("playerGoLive", { lag: formatLag(m.input.lag) })
+              ] }) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 9, fontSize: 14, fontWeight: 700, color: P2.liveText, whiteSpace: "nowrap" }, children: [
+                /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.live } }),
+                tt("live")
+              ] }),
+              controls && phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: controls.muted ? P2.liveText : "#D5DBE6", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "volume", size: 24 }) }) : null,
+              controls && !phone ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+                /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: 1, height: 22, margin: "0 8px", background: "rgba(255,255,255,.2)" } }),
+                /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 36, height: 44, background: "transparent", color: controls.muted ? P2.liveText : "#D5DBE6", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "volume", size: 24 }) }),
+                /* @__PURE__ */ jsxs("div", { style: { position: "relative", width: 104, height: 44, marginLeft: 6 }, children: [
+                  /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, right: 0, top: 20, height: 4, borderRadius: 2, background: "rgba(255,255,255,.22)" } }),
+                  /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, width: `${Math.round((controls.muted ? 0 : controls.volume) * 100)}%`, top: 20, height: 4, borderRadius: 2, background: P2.text } }),
+                  /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: `${Math.round((controls.muted ? 0 : controls.volume) * 100)}%`, top: 15, width: 14, height: 14, marginLeft: -7, borderRadius: "50%", background: "#fff" } }),
+                  /* @__PURE__ */ jsx("input", { type: "range", "aria-label": tt("playerVolume"), min: 0, max: 100, value: Math.round(controls.volume * 100), onChange: (event2) => controls.onVolume(Number(event2.target.value) / 100), style: { position: "absolute", inset: 0, width: "100%", height: 44, margin: 0, opacity: 0, cursor: "pointer" } })
+                ] })
+              ] }) : null
+            ] }),
+            /* @__PURE__ */ jsxs("div", { "data-testid": "p2-tools", style: { display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflowX: "auto", scrollbarWidth: "none" }, children: [
+              av ? tool("av", "audioSubtitles", tt("playerAudioSubs"), () => togglePanel("av"), { on: panel === "av" }) : null,
+              m.sourceLabel ? tool("source", "source", tt("playerSource"), () => togglePanel("sources"), { on: panel === "sources", text: m.sourceLabel }) : null,
+              tool("channels", "channels", tt("playerChannels"), () => togglePanel("channels"), { on: panel === "channels", gap: true }),
+              tv.sport ? tool("matches", "matches", tt("playerMatches"), () => togglePanel("matches"), { on: panel === "matches", text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null,
+              tool("guide", "guide", tt("playerGuide"), toggleGuide, { on: guideOpen }),
+              m.rec.enabled ? tool("record", "record", recOn ? tt("stopRecording") : m.rec.locked ? `${tt("playerRecord")} \xB7 ${tt("plusBadge")}` : tt("playerRecord"), () => {
+                void m.rec.toggle();
+              }, { on: recOn, gap: true, tone: recOn ? "rec" : void 0, text: !recOn && m.rec.locked ? tt("plusBadge") : null }) : null,
+              controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null,
+              controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null,
+              tool("more", "multiview", tt("moreActions"), () => togglePanel("more"), { on: panel === "more" }),
+              phone ? tool("lock", "lock", tt("playerLock"), () => {
+                closeLayers();
+                setLocked(true);
+              }) : null,
+              controls && !phone ? tool("fullscreen", controls.fullscreen ? "exitFullscreen" : "fullscreen", controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), controls.onToggleFullscreen) : null
+            ] })
+          ] })
+        ] }) : null
+      ] }) : null,
+      TvGlassMenu && menu ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(TvGlassMenu, { target: menu, onClose: () => setMenu(null) }) }) : null,
+      controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: (n) => n }) : null,
+      screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: (n) => n, onWake: () => {
+        setScreenOff(false);
+        reveal();
+      } }) : null
+    ] });
+  }
+  var ONE_LINE5;
+  var init_chrome_desktop = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-desktop.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_plugin_sdk();
+      init_live_tv_data();
+      init_player_replay_badge();
+      init_recording_error_note();
+      init_player_overlays();
+      init_player_menu_items();
+      init_use_remote_keys();
+      init_tv_ui2();
+      init_tokens();
+      init_icons();
+      init_timeline_model();
+      init_title_clean();
+      init_timeline();
+      init_title_block();
+      init_side_panel();
+      init_guide_sheet();
+      init_use_player_model();
+      init_pointer_panels();
+      init_jsx_runtime_shim();
+      ONE_LINE5 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx
+  function MobileLogo({ channel, width, height, radius = 8, frame = true }) {
+    const [frameFailed, setFrameFailed] = useState(false);
+    const [logoFailed, setLogoFailed] = useState(false);
+    const frameSrc = USE_PLAYER_FRAMES && frame && !frameFailed && channel.url ? playerFrameUrl(channelKey(channel), null) : null;
+    const primaryLogo = getLiveTvLogoSrc(channel.logo);
+    const fallbackLogo = getLiveTvLogoSrc(channel.logoFallback);
+    const logo = logoFailed ? null : primaryLogo ?? fallbackLogo;
+    return /* @__PURE__ */ jsx("div", { style: { position: "relative", width, height, flexShrink: 0, borderRadius: radius, overflow: "hidden", background: MT.s06, display: "flex", alignItems: "center", justifyContent: "center" }, children: frameSrc ? /* @__PURE__ */ jsx("img", { src: frameSrc, alt: "", onError: () => setFrameFailed(true), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } }) : logo ? /* @__PURE__ */ jsx(
+      LiveTvLogoImage,
+      {
+        src: logo,
+        fallbackSrc: primaryLogo ? fallbackLogo : void 0,
+        alt: "",
+        className: "lumio-tv-logo-img",
+        onError: () => setLogoFailed(true)
+      }
+    ) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: 13, fontWeight: 600, color: MT.dim, letterSpacing: "0.04em" }, children: initialsOf(channel.name) }) });
+  }
+  var init_mobile_logo = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-logo.tsx"() {
+      "use strict";
+      init_react_shim();
+      init_plugin_sdk();
+      init_live_tv_data();
+      init_live_tv_logo_image();
+      init_tv_ui2();
+      init_live_tv_ui();
+      init_mobile_tokens2();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx
+  function MobileChannelRow({ channel, number, now: now2, nowMs, locale, pinned = false, locked = false, variant = "guide", noProgrammeLabel, onPress, onLongPress, init, testId = "mobile-channel-row" }) {
+    const { tt } = useTvText();
+    const logo = variant === "zap" ? { w: 48, h: 32 } : { w: 56, h: 38 };
+    const minHeight = variant === "zap" ? 48 : 68;
+    const minutes = now2.now ? Math.max(0, Math.round((now2.now.stop - nowMs) / 6e4)) : 0;
+    const large = useLargeText2();
+    const clip2 = large.active ? twoLines : ellipsis2;
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        "data-testid": testId,
+        ...station(onPress, onLongPress, init ? { "data-init": "" } : void 0),
+        style: { minHeight, padding: variant === "zap" ? "8px 0" : "12px 0", display: "flex", alignItems: "center", gap: 12, borderBottom: `1px solid ${MT.line07}`, cursor: "pointer" },
+        children: [
+          /* @__PURE__ */ jsx("span", { style: { width: variant === "zap" ? 22 : 26, flexShrink: 0, textAlign: "right", fontSize: 14, color: MT.dim, fontVariantNumeric: "tabular-nums" }, children: number ?? "" }),
+          /* @__PURE__ */ jsx(MobileLogo, { channel, width: logo.w, height: logo.h }),
+          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: "0px" }, children: [
+              /* @__PURE__ */ jsx("span", { style: { fontSize: lt(variant === "zap" ? 14 : 15, large), fontWeight: 600, ...clip2, minWidth: "0px" }, children: channel.name }),
+              pinned ? /* @__PURE__ */ jsx("span", { "data-pinned": "", style: { color: MT.acc, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 14, filled: true }) }) : null,
+              locked ? /* @__PURE__ */ jsx("span", { "data-locked": "", style: { color: MT.dim, flexShrink: 0, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Lock, { size: 14 }) }) : null
+            ] }),
+            now2.now ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(variant === "zap" ? 12 : 14, large), color: "rgba(243,244,248,0.85)", ...clip2 }, children: variant === "search" ? `${tt("nowPrefix")}: ${displayTitle(now2.now.title)}` : displayTitle(now2.now.title) }),
+              variant === "guide" || variant === "sheet" ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+                /* @__PURE__ */ jsx("div", { style: { flex: 1, height: 4, borderRadius: 4, background: MT.s14, overflow: "hidden" }, children: /* @__PURE__ */ jsx("div", { style: { width: `${Math.round(progressOf(now2.now.start, now2.now.stop, nowMs) * 100)}%`, height: "100%", background: MT.acc } }) }),
+                /* @__PURE__ */ jsx("span", { style: { fontSize: lt(12, large), color: MT.dim, flexShrink: 0 }, children: tt("minutesShort", { min: minutes }) })
+              ] }) : null,
+              variant === "guide" && now2.next ? /* @__PURE__ */ jsxs("div", { style: { fontSize: lt(13, large), color: MT.dim, ...clip2 }, children: [
+                tt("nextLabel"),
+                " ",
+                formatClock2(now2.next.start, locale),
+                " ",
+                displayTitle(now2.next.title)
+              ] }) : null
+            ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+              variant === "zap" ? null : /* @__PURE__ */ jsx("div", { style: { fontSize: lt(14, large), color: MT.dim, ...clip2 }, children: noProgrammeLabel }),
+              /* @__PURE__ */ jsx("div", { style: { fontSize: lt(13, large), color: MT.faint, ...clip2 }, children: [channel.group, qualityFromName(channel)].filter(Boolean).join(" \xB7 ") })
+            ] })
+          ] })
+        ]
+      }
+    );
+  }
+  var twoLines;
+  var init_mobile_channel_row = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/mobile-channel-row.tsx"() {
+      "use strict";
+      init_live_tv_ui();
+      init_live_tv_model();
+      init_tv_ui2();
+      init_tv_strings();
+      init_mobile_tokens2();
+      init_mobile_icons2();
+      init_use_large_text3();
+      init_mobile_logo();
+      init_display_title();
+      init_jsx_runtime_shim();
+      twoLines = { minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/results-model.ts
+  function groupResults(matches, filter, follows = []) {
+    const eligible = matches.filter((m) => m.coverage === "full" && m.fixture?.leagueId);
+    const isFollowed = (m) => followState(m, follows).any;
+    const shown = eligible.filter((m) => filter === "live" ? isLive(m) : filter === "mine" ? isMine(m) : filter === "followed" ? isFollowed(m) : true);
+    const groups = /* @__PURE__ */ new Map();
+    for (const m of shown) {
+      const key = `${m.kind}|${m.fixture.leagueId}`;
+      const g = groups.get(key) ?? { key, sport: m.kind, league: m.league, leagueId: m.fixture.leagueId, season: m.fixture.season ?? "", round: m.round ?? null, country: m.fixture.country ?? null, matches: [] };
+      g.matches.push(m);
+      groups.set(key, g);
+    }
+    for (const g of groups.values()) g.matches.sort((a, b) => a.start - b.start);
+    return { groups: [...groups.values()], liveCount: eligible.filter(isLive).length, mineCount: eligible.filter(isMine).length, followedCount: eligible.filter(isFollowed).length };
+  }
+  function defaultResultsFilter(follows) {
+    return follows.length > 0 ? "followed" : "all";
+  }
+  function onlyLeague(groups, key) {
+    return key ? groups.filter((g) => g.key === key) : groups;
+  }
+  function formLetters(form, tt) {
+    const map = { W: tt("sportFormW"), D: tt("sportFormD"), L: tt("sportFormL") };
+    return (form ?? "").toUpperCase().split("").filter((c) => c === "W" || c === "D" || c === "L").map((kind) => ({ kind, letter: map[kind] }));
+  }
+  var isLive, isMine, FORM_COLOR;
+  var init_results_model = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/results-model.ts"() {
+      "use strict";
+      init_sport_day_model();
+      isLive = (m) => m.status === "live";
+      isMine = (m) => m.sources.length > 0 && !m.resultOnly;
+      FORM_COLOR = { W: "#3cd6a3", D: "rgba(243,244,248,0.45)", L: "#e0776a" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/league-jump.ts
+  function foldText(s) {
+    return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  }
+  function leagueEntries(groups, follows) {
+    const names = /* @__PURE__ */ new Map();
+    for (const g of groups) {
+      const k = foldText(g.league);
+      const set = names.get(k) ?? /* @__PURE__ */ new Set();
+      set.add(g.key);
+      names.set(k, set);
+    }
+    return groups.map((g) => {
+      const duplicate = (names.get(foldText(g.league))?.size ?? 0) > 1;
+      return {
+        key: g.key,
+        sport: g.sport,
+        league: g.league,
+        country: g.country,
+        label: duplicate && g.country ? `${g.league} \xB7 ${g.country}` : g.league,
+        count: g.matches.length,
+        live: g.matches.filter((m) => m.status === "live").length,
+        relevant: relevantMatches(g.matches, follows).length > 0,
+        followed: g.matches.some((m) => followState(m, follows).league)
+      };
+    });
+  }
+  function yourLeagues(entries2) {
+    const relevant = entries2.filter((e) => e.relevant);
+    if (relevant.length === 0) return { entries: [...entries2].sort(byCount).slice(0, TOP_LEAGUES_MAX), fallback: true };
+    const rank = (e) => e.followed ? 0 : e.live > 0 ? 1 : 2;
+    return { entries: [...relevant].sort((a, b) => rank(a) - rank(b) || byCount(a, b)).slice(0, YOUR_LEAGUES_MAX), fallback: false };
+  }
+  function countryGroups(entries2) {
+    const map = /* @__PURE__ */ new Map();
+    for (const e of entries2) {
+      const k = e.country ? foldText(e.country) : "";
+      const g = map.get(k) ?? { country: e.country, total: 0, live: 0, entries: [], collapsed: false };
+      g.total += e.count;
+      g.live += e.live;
+      g.entries.push(e);
+      map.set(k, g);
+    }
+    const tier = (g) => isHomeCountry(g.country) ? 0 : g.country === null ? 2 : 1;
+    const list = [...map.values()].sort((a, b) => tier(a) - tier(b) || b.total - a.total || (a.country ?? "").localeCompare(b.country ?? ""));
+    return list.map((g, i) => ({ ...g, entries: [...g.entries].sort(byCount), collapsed: i >= OPEN_COUNTRIES }));
+  }
+  function searchLeagues(entries2, query) {
+    const q2 = foldText(query);
+    if (!q2) return [];
+    const words2 = q2.split(/\s+/);
+    const hits = entries2.filter((e) => {
+      const hay = `${foldText(e.league)} ${e.country ? foldText(e.country) : ""}`;
+      return words2.every((w) => hay.includes(w));
+    });
+    const prefix = (e) => foldText(e.league).startsWith(q2) ? 0 : 1;
+    return hits.sort((a, b) => prefix(a) - prefix(b) || byCount(a, b));
+  }
+  var YOUR_LEAGUES_MAX, TOP_LEAGUES_MAX, OPEN_COUNTRIES, HOME_COUNTRIES, isHomeCountry, byCount;
+  var init_league_jump = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/league-jump.ts"() {
+      "use strict";
+      init_merge();
+      init_sport_day_model();
+      YOUR_LEAGUES_MAX = 10;
+      TOP_LEAGUES_MAX = 6;
+      OPEN_COUNTRIES = 6;
+      HOME_COUNTRIES = /* @__PURE__ */ new Set(["sweden", "sverige"]);
+      isHomeCountry = (c) => c !== null && HOME_COUNTRIES.has(foldText(c));
+      byCount = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts
+  function sectionTarget(key, current8 = "sport") {
+    return key === current8 ? null : key;
+  }
+  function leagueAbbr(name) {
+    const words2 = name.trim().split(/\s+/).filter(Boolean);
+    if (words2.length === 0) return "";
+    if (words2.length === 1) return words2[0].slice(0, 4).toUpperCase();
+    return words2.slice(0, 4).map((w) => w[0]).join("").toUpperCase();
+  }
+  function phoneTimeline(matches, dayFrom, now2, follows = []) {
+    const own = matches.filter((m) => m.sources.length > 0);
+    if (own.length === 0) return null;
+    const axis = timelineAxis(own, dayFrom);
+    const span = axis.end - axis.start;
+    const rank = (r) => {
+      const all = r.lanes.flat();
+      return [all.some((m) => followState(m, follows).any) ? 0 : 1, all.some((m) => statusAt(m, now2) === "live") ? 0 : 1, -all.length];
+    };
+    const rows = timelineRows(own).map((r, i) => ({ r, i, k: rank(r) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map(({ r }) => ({ ...r, abbr: leagueAbbr(r.label) }));
+    const nowPct = now2 >= axis.start && now2 <= axis.end && span > 0 ? (now2 - axis.start) / span * 100 : null;
+    return { ...axis, rows, nowPct };
+  }
+  function phoneResults(matches, opts, follows) {
+    const base2 = opts.watchable ? matches.filter(watchable) : matches;
+    const all = groupResults(base2, "all", follows);
+    const entries2 = leagueEntries(all.groups, follows);
+    if (opts.scope === "all") return { groups: all.groups, entries: entries2, followedCount: all.followedCount };
+    if (opts.scope === "followed") return { groups: groupResults(base2, "followed", follows).groups, entries: entries2, followedCount: all.followedCount };
+    return { groups: onlyLeague(all.groups, opts.scope), entries: entries2, followedCount: all.followedCount };
+  }
+  function eveningPlan(later, isReminded2) {
+    const on = later.filter(isReminded2);
+    const clash = clashes(on);
+    return { rows: later.map((match) => ({ match, on: on.includes(match), clash: clash.has(match.id) })), chosen: on.length };
+  }
+  function nextAlert(a) {
+    return a === "off" ? "15" : a === "15" ? "kickoff" : "off";
+  }
+  function phonePlatform(ua, androidTauri) {
+    return androidTauri || /Android/i.test(ua) ? "android" : "ios";
+  }
+  var PHONE_SECTIONS, watchable;
+  var init_phone_sport_model = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-model.ts"() {
+      "use strict";
+      init_sport_day_model();
+      init_results_model();
+      init_league_jump();
+      PHONE_SECTIONS = [
+        { key: "hub", label: "tabChannels" },
+        { key: "guide", label: "tabGuide" },
+        { key: "sport", label: "sheetSport" },
+        { key: "favs", label: "tabFavourites" },
+        { key: "multi", label: "sheetMultiview" }
+      ];
+      watchable = (m) => m.sources.length > 0 && !m.resultOnly;
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx
+  function usePhonePlatform() {
+    return phonePlatform(typeof navigator === "undefined" ? "" : navigator.userAgent || "", isAndroidTauriEnv);
+  }
+  function PhoneSportSheet({ onClose, pushLayer, testId, max = "70%", children, label }) {
+    const platform = usePhonePlatform();
+    const onCloseRef = useRef(onClose);
+    useEffect(() => {
+      onCloseRef.current = onClose;
+    });
+    useEffect(() => pushLayer(() => onCloseRef.current()), [pushLayer]);
+    const ios = platform === "ios";
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsx("div", { "data-testid": "sheet-scrim", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 70, background: "rgba(0,0,0,0.55)" } }),
+      /* @__PURE__ */ jsxs(
+        "div",
+        {
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": label,
+          "data-testid": testId,
+          "data-platform": platform,
+          "data-live-tv-layer": "",
+          "data-panel-root": "",
+          style: {
+            position: "fixed",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 71,
+            maxHeight: max,
+            boxSizing: "border-box",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            background: SHEET_BG,
+            borderTop: "1px solid rgba(255,255,255,0.16)",
+            borderRadius: ios ? "14px 14px 0 0" : "28px 28px 0 0",
+            color: MT.text,
+            fontFamily: MT.font,
+            boxShadow: "0 -18px 50px rgba(0,0,0,0.5)"
+          },
+          children: [
+            /* @__PURE__ */ jsx("div", { "data-testid": "sheet-grabber", ...station(onClose), "aria-hidden": "true", style: { height: 22, minHeight: 22, flexShrink: 0, display: "grid", placeItems: "center", cursor: "pointer" }, children: /* @__PURE__ */ jsx("span", { style: { width: ios ? 36 : 32, height: 5, borderRadius: 3, background: "rgba(243,244,248,0.35)" } }) }),
+            /* @__PURE__ */ jsx("div", { "data-scroll": "", style: { flex: 1, minHeight: 0, overflowY: "auto", padding: `0 16px calc(${MT.SAFE_BOTTOM_GUARD} + 28px)`, display: "flex", flexDirection: "column", gap: 10 }, children })
+          ]
+        }
+      )
+    ] });
+  }
+  function SheetRow({ on, onPress, testId, height = 52, children }) {
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        "data-testid": testId,
+        ...station(onPress),
+        "aria-pressed": on ? "true" : "false",
+        style: { minHeight: height, flexShrink: 0, borderRadius: 12, display: "flex", alignItems: "center", gap: 12, padding: "0 12px", cursor: "pointer", background: on ? MT.acc : "rgba(252,252,255,0.06)", color: MT.text },
+        children
+      }
+    );
+  }
+  var SHEET_BG, sheetTitle, overline2;
+  var init_phone_sport_sheet = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-sheet.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_plugin_sdk();
+      init_tv_ui2();
+      init_mobile_tokens2();
+      init_phone_sport_model();
+      init_jsx_runtime_shim();
+      SHEET_BG = "#17181d";
+      sheetTitle = { fontSize: 17, fontWeight: 600, flexShrink: 0 };
+      overline2 = { fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(243,244,248,0.6)" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx
+  function Row2({ entry, on, showCountry, sportLabel: sportLabel2, onPick }) {
+    const sub = [showCountry ? entry.country : null, sportLabel2].filter(Boolean).join(" \xB7 ");
+    return /* @__PURE__ */ jsxs(SheetRow, { testId: `phone-league-row-${entry.key}`, on, height: 50, onPress: onPick, children: [
+      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
+        /* @__PURE__ */ jsx("div", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: entry.league }),
+        sub ? /* @__PURE__ */ jsx("div", { style: { fontSize: 12, opacity: 0.7, ...ellipsis2 }, children: sub }) : null
+      ] }),
+      entry.live > 0 ? dot : null,
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7, fontVariantNumeric: "tabular-nums" }, children: entry.count })
+    ] });
+  }
+  function PhoneLeagueSheet({ entries: entries2, scope, followedCount, kindLabel: kindLabel2, onPick, onClose, pushLayer }) {
+    const { tt } = useTvText();
+    const [query, setQuery] = useState("");
+    const [toggled, setToggled] = useState({});
+    const searching = foldText(query) !== "";
+    const hits = searching ? searchLeagues(entries2, query) : [];
+    const pick4 = (key) => {
+      onClose();
+      onPick(key);
+    };
+    const sportOf2 = (e) => kindLabel2 ? kindLabel2(e.sport) : null;
+    const total = entries2.reduce((n, e) => n + e.count, 0);
+    return /* @__PURE__ */ jsxs(PhoneSportSheet, { testId: "phone-league-sheet", label: tt("sportAllLeagues"), onClose, pushLayer, children: [
+      /* @__PURE__ */ jsx("span", { style: sheetTitle, children: tt("sportAllLeagues") }),
+      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-all", on: scope === "all", height: 50, onPress: () => pick4("all"), children: [
+        /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: "rgba(243,244,248,0.5)" } }),
+        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportAllLeagues") }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: total })
+      ] }),
+      /* @__PURE__ */ jsxs(SheetRow, { testId: "phone-league-followed", on: scope === "followed", height: 50, onPress: () => pick4("followed"), children: [
+        /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: MT.acc } }),
+        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 }, children: tt("sportTabFollows") }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: 13, opacity: 0.7 }, children: followedCount })
+      ] }),
+      /* @__PURE__ */ jsx(
+        "input",
+        {
+          "data-testid": "phone-league-search",
+          value: query,
+          placeholder: tt("sportLeagueSearch"),
+          onChange: (e) => setQuery(e.target.value),
+          autoComplete: "off",
+          spellCheck: false,
+          enterKeyHint: "search",
+          style: { height: MT.HIT, flexShrink: 0, borderRadius: 12, border: `1px solid ${MT.line14}`, background: "rgba(0,0,0,0.25)", color: MT.text, padding: "0 14px", fontSize: 16, marginTop: 4 }
+        }
+      ),
+      searching ? hits.length === 0 ? /* @__PURE__ */ jsx("div", { style: { padding: 8, fontSize: 15, color: MT.muted }, children: tt("sportLeagueNoHits") }) : hits.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: true, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : countryGroups(entries2).map((g) => {
+        const id = g.country ? foldText(g.country) : "";
+        const open2 = toggled[id] ?? !g.collapsed;
+        return /* @__PURE__ */ jsxs("section", { "data-testid": `phone-league-country-${g.country ?? "other"}`, style: { display: "flex", flexDirection: "column", gap: 6, flexShrink: 0 }, children: [
+          /* @__PURE__ */ jsxs("div", { ...station(() => setToggled((t) => ({ ...t, [id]: !open2 }))), "aria-expanded": open2 ? "true" : "false", style: { minHeight: 36, display: "flex", alignItems: "center", gap: 8, color: MT.muted, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer" }, children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, ...ellipsis2 }, children: g.country ?? tt("sportLeagueOther") }),
+            g.live > 0 ? dot : null,
+            /* @__PURE__ */ jsx("span", { style: { color: MT.dim, letterSpacing: 0, fontWeight: 400, textTransform: "none" }, children: tt("sportLeagueMatches", { n: g.total }) }),
+            /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: open2 ? "\u25BE" : "\u25B8" })
+          ] }),
+          open2 ? g.entries.map((e) => /* @__PURE__ */ jsx(Row2, { entry: e, on: scope === e.key, showCountry: false, sportLabel: sportOf2(e), onPick: () => pick4(e.key) }, e.key)) : null
+        ] }, id || "__other");
+      })
+    ] });
+  }
+  var dot;
+  var init_sport_league_sheet_phone = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-league-sheet-phone.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_tv_ui2();
+      init_tv_strings();
+      init_mobile_tokens2();
+      init_league_jump();
+      init_phone_sport_sheet();
+      init_jsx_runtime_shim();
+      dot = /* @__PURE__ */ jsx("span", { "data-testid": "league-live-dot", "aria-hidden": "true", style: { width: 7, height: 7, borderRadius: 999, background: MT.live, flexShrink: 0 } });
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx
+  function PhoneTeamCrest({ name, colorKey, src, size }) {
+    return /* @__PURE__ */ jsx(Crest, { name, colorKey: colorKey ?? name, src, size });
+  }
+  function Tag3({ text: text4, bg, color = "#fff", testId }) {
+    return /* @__PURE__ */ jsx("span", { "data-testid": testId, style: { height: 20, padding: "0 7px", borderRadius: 6, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", background: bg, color, whiteSpace: "nowrap" }, children: text4 });
+  }
+  function matchProgress(m, now2) {
+    const st = statusAt(m, now2);
+    if (st === "finished") return 1;
+    if (st === "upcoming") return 0;
+    if (m.kind === "football" && m.minute != null) return Math.min(m.minute / 90, 1);
+    return progressOf(m.start, m.stop, now2);
+  }
+  function cardTag(m, ctx) {
+    const st = statusAt(m, ctx.now);
+    const label = matchStatusLabel(m, ctx.tt);
+    if (st === "live") {
+      const live2 = ctx.tt("sportLiveShort");
+      return { text: label && label !== live2 ? `${live2} ${label}` : live2, bg: P.live, color: "#fff" };
+    }
+    if (st === "finished") return { text: label ?? ctx.tt("sportEnded"), bg: "rgba(252,252,255,0.14)", color: P.text };
+    return { text: label ?? formatClock2(m.start, ctx.locale), bg: P.coralSoft, color: P.coralLight };
+  }
+  function PhoneMatchCard({ ctx, match: m }) {
+    const st = statusAt(m, ctx.now);
+    const fs = followState(m, ctx.follows);
+    const tag = cardTag(m, ctx);
+    const score = showsScore(m) ? m.score ?? null : null;
+    const pct3 = matchProgress(m, ctx.now);
+    const hasChannel = m.sources.length > 0;
+    const team3 = (side3) => {
+      const name = side3 === "home" ? m.home : m.away;
+      return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+        /* @__PURE__ */ jsx(PhoneTeamCrest, { name, colorKey: side3 === "home" ? m.homeKey : m.awayKey, src: side3 === "home" ? m.homeCrest : m.awayCrest, size: 22 }),
+        /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: name }),
+        fs[side3] ? /* @__PURE__ */ jsx("span", { "data-testid": "phone-card-heart", style: { color: P.coral, display: "inline-flex" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 13, filled: true }) }) : null,
+        /* @__PURE__ */ jsx("span", { style: { width: 22, textAlign: "right", fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }, children: score ? score[side3] : "" })
+      ] });
+    };
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        "data-testid": "sport-phone-card",
+        "data-status": st,
+        "data-followed": fs.any ? "1" : "0",
+        ...station(() => ctx.openMatch(m)),
+        style: { ...cardStyle2, border: `1px solid ${fs.any ? P.coralBorder : P.line14}`, overflow: "hidden", cursor: "pointer", flexShrink: 0 },
+        children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 7, padding: "10px 12px 0" }, children: [
+            /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: 2, background: leagueColor(m.leagueKey || m.kind), flexShrink: 0 } }),
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, fontSize: 12, color: P.muted70, ...ellipsis2 }, children: m.league || ctx.kindLabel(m.kind) }),
+            /* @__PURE__ */ jsx(Tag3, { testId: "sport-phone-card-tag", text: tag.text, bg: tag.bg, color: tag.color })
+          ] }),
+          /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 5, padding: "8px 12px 10px" }, children: m.home && m.away ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+            team3("home"),
+            team3("away")
+          ] }) : /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 600, ...ellipsis2 }, children: matchTitle(m) }) }),
+          /* @__PURE__ */ jsx("div", { style: { height: 3, background: "rgba(252,252,255,0.1)" }, children: /* @__PURE__ */ jsx("div", { style: { height: "100%", width: `${Math.round(pct3 * 100)}%`, background: st === "live" ? P.live : "rgba(243,244,248,0.35)" } }) }),
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 7, padding: "8px 12px", fontSize: 12, color: hasChannel ? P.muted80 : "rgba(243,244,248,0.55)" }, children: [
+            hasChannel ? /* @__PURE__ */ jsx(PIcons.Tv, {}) : /* @__PURE__ */ jsx(PIcons.ListNumbers, {}),
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, ...ellipsis2 }, children: hasChannel ? sourceLine(m, ctx) : ctx.tt("sportResultOnly") }),
+            ctx.isReminded(m) ? /* @__PURE__ */ jsx("span", { "data-testid": "sport-phone-card-bell", style: { color: P.coralLight, display: "inline-flex" }, children: /* @__PURE__ */ jsx(PIcons.BellOn, {}) }) : null
+          ] })
+        ]
+      }
+    );
+  }
+  function SectionHead({ dot: dot2, title, sub, testId }) {
+    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+      dot2 ? /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: 999, background: dot2 } }) : null,
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 18, fontWeight: 600 }, children: title }),
+      sub ? /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P.muted60 }, children: sub }) : null
+    ] });
+  }
+  var P, cardStyle2, svg4, PIcons;
+  var init_phone_sport_parts = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/phone-sport-parts.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_ui();
+      init_tv_ui2();
+      init_mobile_tokens2();
+      init_mobile_icons2();
+      init_sport_model();
+      init_sport_day_model();
+      init_score_model();
+      init_sport_ctx();
+      init_crest();
+      init_surface();
+      init_jsx_runtime_shim();
+      P = {
+        card: sportBg("rgba(18,18,22,0.75)"),
+        line14: "rgba(255,255,255,0.14)",
+        line16: "rgba(255,255,255,0.16)",
+        line18: "rgba(255,255,255,0.18)",
+        line12: "rgba(255,255,255,0.12)",
+        text: "#f3f4f8",
+        muted80: "rgba(243,244,248,0.8)",
+        muted70: "rgba(243,244,248,0.7)",
+        muted65: "rgba(243,244,248,0.65)",
+        muted60: "rgba(243,244,248,0.6)",
+        coral: "#f4845f",
+        coralLight: "#ffd9c9",
+        live: "#fb7185",
+        liveMin: "#fda4af",
+        ring: "#ef4444",
+        ink: "#12152a",
+        coralBorder: "rgba(244,132,95,0.45)",
+        coralSoft: "rgba(244,132,95,0.22)"
+      };
+      cardStyle2 = { background: P.card, border: `1px solid ${P.line14}`, borderRadius: 14, boxSizing: "border-box" };
+      svg4 = (size, children, filled = false) => createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true", fill: filled ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }, children);
+      PIcons = {
+        Tv: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3", y: "6", width: "18", height: "12", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "m9 3 3 3 3-3" })
+        ] })),
+        Table: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "3.5", y: "4.5", width: "17", height: "15", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M3.5 9.5h17M3.5 14.5h17M9 9.5v10" })
+        ] })),
+        ListNumbers: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M10 6h10M10 12h10M10 18h10" }),
+          /* @__PURE__ */ jsx("path", { d: "M4 5h1v4M4 15.5c.5-.7 2-.7 2 .3 0 .9-2 1.6-2 3.2h2" })
+        ] })),
+        Calendar: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "4", y: "5", width: "16", height: "15", rx: "2" }),
+          /* @__PURE__ */ jsx("path", { d: "M4 10h16M9 3v4M15 3v4" })
+        ] })),
+        Rows: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "4", y: "5", width: "16", height: "6", rx: "1.5" }),
+          /* @__PURE__ */ jsx("rect", { x: "4", y: "13", width: "16", height: "6", rx: "1.5" })
+        ] })),
+        Check: ({ size = 16 }) => svg4(size, /* @__PURE__ */ jsx("path", { d: "m5 12.5 4.5 4.5L19 7.5" })),
+        Warning: ({ size = 18 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M12 4 2.8 19.5h18.4z", fill: "currentColor", stroke: "none" }),
+          /* @__PURE__ */ jsx("path", { d: "M12 10v4.2M12 17h.01", stroke: "#12152a", strokeWidth: "2" })
+        ] })),
+        BellOn: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z", fill: "currentColor" }),
+          /* @__PURE__ */ jsx("path", { d: "M10 20a2 2 0 0 0 4 0" })
+        ] })),
+        BellOff: ({ size = 14 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("path", { d: "M6 16V11a6 6 0 0 1 9.3-5" }),
+          /* @__PURE__ */ jsx("path", { d: "M18 10.5V16l1.5 2H8" }),
+          /* @__PURE__ */ jsx("path", { d: "M10 20a2 2 0 0 0 4 0M4 4l16 16" })
+        ] })),
+        Minus: ({ size = 16 }) => svg4(size, /* @__PURE__ */ jsx("path", { d: "M6 12h12" })),
+        Grid: ({ size = 20 }) => svg4(size, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1.5" }),
+          /* @__PURE__ */ jsx("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1.5" }),
+          /* @__PURE__ */ jsx("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1.5" }),
+          /* @__PURE__ */ jsx("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1.5" })
+        ] }))
+      };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx
+  function PhoneCrest({ name, src, size = 22 }) {
+    return /* @__PURE__ */ jsx(Crest, { name, colorKey: name, src, size });
+  }
+  function PhoneStandings({ rows, tt, follows }) {
+    const cols = "22px minmax(0,1fr) 26px 30px 72px";
+    const followed = (name) => follows.some((f) => f.kind === "team" && f.name.toLowerCase() === name.toLowerCase());
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "grid", gridTemplateColumns: cols, gap: 6, fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: P.muted60, flexShrink: 0 }, children: [
+        /* @__PURE__ */ jsx("span", { children: "#" }),
+        /* @__PURE__ */ jsx("span", { children: tt("sportColTeam") }),
+        /* @__PURE__ */ jsx("span", { children: tt("sportColPlayed") }),
+        /* @__PURE__ */ jsx("span", { children: tt("sportColPoints") }),
+        /* @__PURE__ */ jsx("span", { children: tt("sportColForm") })
+      ] }),
+      rows.map((r) => /* @__PURE__ */ jsxs("div", { "data-testid": "phone-standings-row", style: { display: "grid", gridTemplateColumns: cols, gap: 6, alignItems: "center", minHeight: 38, flexShrink: 0, fontSize: 14, borderRadius: 8, background: followed(r.team.name) ? "rgba(244,132,95,0.18)" : "transparent" }, children: [
+        /* @__PURE__ */ jsx("span", { style: { color: P.muted65, paddingLeft: 4 }, children: r.rank }),
+        /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 }, children: [
+          /* @__PURE__ */ jsx(PhoneCrest, { name: r.team.name, src: r.team.crest, size: 18 }),
+          /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, ...ellipsis2 }, children: r.team.name })
+        ] }),
+        /* @__PURE__ */ jsx("span", { style: { color: P.muted70 }, children: r.played }),
+        /* @__PURE__ */ jsx("span", { style: { fontWeight: 700 }, children: r.points }),
+        /* @__PURE__ */ jsx("span", { style: { display: "flex", gap: 3 }, children: formLetters(r.form, tt).slice(-5).map((f, i) => /* @__PURE__ */ jsx("span", { "data-testid": "phone-form", title: f.letter, style: { width: 12, height: 12, borderRadius: 999, background: FORM_COLOR[f.kind], color: "transparent", fontSize: 0 }, children: f.letter }, i)) })
+      ] }, `${r.group ?? ""}-${r.rank}-${r.team.id}`))
+    ] });
+  }
+  function StandingsBody({ rows, tt, follows }) {
+    if (rows === null) return /* @__PURE__ */ jsx("div", { style: { padding: 8, color: MT.muted }, children: tt("sportLoading") });
+    if (rows.length === 0) return /* @__PURE__ */ jsx("div", { "data-testid": "phone-standings-empty", style: { padding: 8, color: MT.muted }, children: tt("sportTableEmpty") });
+    return /* @__PURE__ */ jsx(PhoneStandings, { rows, tt, follows });
+  }
+  function SportResultsPhone({ matches, controller: controller2, onOpenMatch, onWatch, pushLayer, sport = "all", kindLabel: kindLabel2 }) {
+    const { tt, locale } = useTvText();
+    const settings = useSportSettings();
+    const follows = useFollows();
+    const [watchable3, setWatchable] = useState(false);
+    const [scope, setScope] = useState(() => defaultResultsFilter(follows) === "followed" ? "followed" : "all");
+    const [table2, setTable] = useState(null);
+    const [leagueSheet, setLeagueSheet] = useState(false);
+    const forSport = useMemo(() => sport === "all" ? matches : matches.filter((m) => m.kind === sport), [matches, sport]);
+    const { groups, entries: entries2, followedCount } = useMemo(() => phoneResults(forSport, { watchable: watchable3, scope }, follows), [forSport, watchable3, scope, follows]);
+    const picked = scope !== "all" && scope !== "followed" ? groups.find((g) => g.key === scope) ?? null : null;
+    const pickedKey = picked?.key ?? null;
+    const [inline, setInline] = useState(null);
+    useEffect(() => {
+      if (!picked || !controller2) {
+        setInline(null);
+        return;
+      }
+      let cancelled = false;
+      const cached3 = controller2.standings(picked.sport, picked.leagueId, picked.season);
+      setInline({ key: picked.key, rows: cached3 });
+      if (!cached3) void controller2.loadStandings(picked.sport, picked.leagueId, picked.season).then((rows) => {
+        if (!cancelled) setInline({ key: picked.key, rows: rows ?? [] });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [pickedKey, controller2, settings.apiKey]);
+    if (!controller2) {
+      return /* @__PURE__ */ jsx(KeyCard, { variant: "tab", pushLayer });
+    }
+    const labels = new Map(entries2.map((e) => [e.key, e.label]));
+    const scopeLabel = scope === "all" ? tt("sportAllLeagues") : scope === "followed" ? tt("sportResultsFollowed", { n: followedCount }) : labels.get(scope) ?? tt("sportAllLeagues");
+    const openTable = async (g) => {
+      const cached3 = controller2.standings(g.sport, g.leagueId, g.season);
+      setTable({ group: g, rows: cached3 });
+      if (cached3) return;
+      const rows = await controller2.loadStandings(g.sport, g.leagueId, g.season);
+      setTable((t) => t && t.group.key === g.key ? { group: g, rows: rows ?? [] } : t);
+    };
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "phone-results", style: { display: "flex", flexDirection: "column", gap: 18 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
         /* @__PURE__ */ jsxs(
           "div",
           {
-            "data-testid": "banner",
-            onMouseEnter: keep,
-            onMouseLeave: release2,
-            style: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 30, padding: `${ps(48)}px ${ps(20)}px ${ps(20)}px`, background: "linear-gradient(0deg, rgba(0,0,0,0.85), rgba(0,0,0,0.55) 55%, transparent)", opacity: visible ? 1 : 0, transition: "opacity 200ms", pointerEvents: visible ? "auto" : "none", color: "#f3f4f8" },
+            "data-testid": "phone-results-watchable",
+            ...station(() => setWatchable((w) => !w)),
+            role: "switch",
+            "aria-checked": watchable3 ? "true" : "false",
+            style: { ...cardStyle2, borderRadius: 10, height: 38, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", cursor: "pointer", fontSize: 13, fontWeight: 600 },
             children: [
-              replay ? /* @__PURE__ */ jsx(PlayerReplayInfo, { match: replay, ps, nowMs: tv.nowMs, locale: tv.locale }) : null,
-              tv.sport && sportHere ? /* @__PURE__ */ jsx(PlayerSourceSwitcher, { sport: tv.sport, channel, nowMs: tv.nowMs, ps }) : null,
-              tv.sport && sportHere && tv.sport.view === "matchday" ? /* @__PURE__ */ jsx(PlayerSportTicker, { sport: tv.sport, channel, nowMs: tv.nowMs, variant: "ticker", ps }) : null,
-              rec.error ? /* @__PURE__ */ jsx(RecordingErrorNote, { error: rec.error, ps, tt, onOpenSupporter: rec.openSupporter }) : null,
-              /* @__PURE__ */ jsx(PlayerControlRow, { channel, tv, info, ps, isTv, paused, onTogglePause, controls, guideOpen, onToggleGuide: toggleGuide, dotsRef: initRef, onOpenMenu: openMenu, volumeRef, sportAvailable: sportHere, matchesOpen, onToggleMatches: () => {
-                if (matchesOpen) closeMatches();
-                else {
-                  setMatchesOpen(true);
-                  setVisible(true);
-                  clearTimer();
-                }
-              }, avOpen, onOpenAv: () => {
-                if (avOpen) {
-                  setAvOpen(false);
-                  reveal();
-                } else {
-                  setAvOpen(true);
-                  setVisible(true);
-                  clearTimer();
-                }
-              }, recording: { enabled: rec.enabled, active: !!rec.active, locked: rec.locked, onToggle: () => {
-                void rec.toggle();
-              } } }),
-              tv.infoNeighbours ? /* @__PURE__ */ jsx(PlayerNeighboursRow, { channel, tv, ps, onSwitch: switchChannel }) : null,
-              /* @__PURE__ */ jsx(PlayerFavouritesRow, { channel, tv, ps, onSwitch: switchChannel, onHold: holdChip })
+              /* @__PURE__ */ jsx("span", { style: { flex: 1, ...ellipsis2 }, children: tt("sportOnlyWatchable") }),
+              /* @__PURE__ */ jsx(MobileToggle, { on: watchable3 })
             ]
           }
         ),
-        replay && visible ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: replay, ps, top: ps(84) }) : null,
-        /* @__PURE__ */ jsx(PlayerScheduleOverlay, { channel, tv, ps, open: guideOpen, onClose: closeGuide, onSwitch: switchChannel, onHoldChip: holdChip, overlayRef }),
-        tv.sport && sportHere && tv.sport.view === "feed" && visible ? /* @__PURE__ */ jsx(PlayerSportTicker, { sport: tv.sport, channel, nowMs: tv.nowMs, variant: "column", ps }) : null,
-        matchesOpen && tv.sport ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(PlayerMatchesDrawer, { sport: tv.sport, channel, nowMs: tv.nowMs, locale: tv.locale, onClose: closeMatches, ps }) }) : null,
-        avOpen && controls?.av ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(PlayerAvPanel, { av: controls.av, locale: tv.locale, ps, onClose: () => {
-          setAvOpen(false);
-          reveal();
-        } }) }) : null,
-        TvGlassMenu && menu ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(TvGlassMenu, { target: menu, onClose: () => {
-          setMenu(null);
-          reveal();
-        } }) }) : null,
-        controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps }) : null,
-        screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps, onWake: () => {
-          setScreenOff(false);
-          reveal();
-        } }) : null
-      ] })
-    );
+        /* @__PURE__ */ jsxs(
+          "div",
+          {
+            "data-testid": "phone-results-league",
+            ...station(() => setLeagueSheet(true)),
+            style: { ...cardStyle2, borderRadius: 10, height: 38, maxWidth: 160, flexShrink: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 10px", cursor: "pointer", fontSize: 13, fontWeight: 600 },
+            children: [
+              /* @__PURE__ */ jsx("span", { style: ellipsis2, children: scopeLabel }),
+              /* @__PURE__ */ jsx(MIcons.CaretDown, { size: 14 })
+            ]
+          }
+        )
+      ] }),
+      groups.length === 0 ? /* @__PURE__ */ jsx("div", { style: { borderRadius: 14, border: "1px dashed rgba(255,255,255,0.24)", padding: "28px 16px", textAlign: "center", fontSize: 15, color: "rgba(243,244,248,0.75)" }, children: tt("sportResultsEmpty") }) : null,
+      groups.map((g) => /* @__PURE__ */ jsxs("section", { "data-testid": `phone-results-group-${g.key}`, style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: 10, height: 10, borderRadius: 3, background: leagueColor(g.matches[0]?.leagueKey || g.sport), flexShrink: 0 } }),
+          /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, ...ellipsis2 }, children: g.round != null ? `${labels.get(g.key) ?? g.league} \xB7 ${tt("sportRound", { n: g.round })}` : labels.get(g.key) ?? g.league }),
+          inline?.key === g.key ? null : /* @__PURE__ */ jsxs("div", { "data-testid": `phone-table-${g.key}`, ...station(() => void openTable(g)), style: { height: 34, padding: "0 12px", borderRadius: 10, background: "rgba(252,252,255,0.14)", border: "1px solid rgba(255,255,255,0.28)", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", flexShrink: 0 }, children: [
+            /* @__PURE__ */ jsx(PIcons.Table, { size: 15 }),
+            tt("sportTable"),
+            /* @__PURE__ */ jsx(MIcons.CaretRight, { size: 12 })
+          ] })
+        ] }),
+        g.matches.map((m) => /* @__PURE__ */ jsx(ResultRow, { m, tt, locale, follows, onOpen: () => onOpenMatch(m), onWatch }, m.id)),
+        inline?.key === g.key ? /* @__PURE__ */ jsxs("div", { "data-testid": "phone-standings-inline", style: { ...cardStyle2, borderRadius: 12, padding: "10px 10px 6px", display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }, children: [
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: P.muted60, paddingBottom: 4 }, children: tt("sportTable") }),
+          /* @__PURE__ */ jsx(StandingsBody, { rows: inline.rows, tt, follows })
+        ] }) : null
+      ] }, g.key)),
+      leagueSheet ? /* @__PURE__ */ jsx(PhoneLeagueSheet, { entries: entries2, scope, followedCount, kindLabel: sport === "all" ? kindLabel2 ?? null : null, onPick: setScope, onClose: () => setLeagueSheet(false), pushLayer }) : null,
+      table2 ? /* @__PURE__ */ jsxs(PhoneSportSheet, { testId: "phone-standings-sheet", label: tt("sportTable"), onClose: () => setTable(null), pushLayer, children: [
+        /* @__PURE__ */ jsx("span", { style: sheetTitle, children: `${labels.get(table2.group.key) ?? table2.group.league} \xB7 ${tt("sportTable")}` }),
+        /* @__PURE__ */ jsx(StandingsBody, { rows: table2.rows, tt, follows })
+      ] }) : null
+    ] });
+  }
+  function ResultRow({ m, tt, locale, follows, onOpen, onWatch }) {
+    const live2 = m.status === "live";
+    const upcoming = m.status === "upcoming";
+    const status = matchStatusLabel(m, tt) ?? formatClock2(m.start, locale);
+    const score = showsScore(m) ? m.score ?? null : null;
+    const can = m.sources.length > 0 && !m.resultOnly && !!onWatch;
+    const fs = followState(m, follows);
+    const watch = () => {
+      if (can) onWatch(m);
+    };
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "phone-result-row", "data-status": m.status, ...station(onOpen), style: { ...cardStyle2, borderRadius: 12, border: `1px solid ${P.line12}`, minHeight: 58, display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", cursor: "pointer" }, children: [
+      /* @__PURE__ */ jsx("span", { style: { width: 44, flexShrink: 0, whiteSpace: "nowrap", overflow: "hidden", fontSize: 12, fontWeight: 700, color: live2 ? P.liveMin : upcoming ? P.coralLight : P.muted60 }, children: status }),
+      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
+        /* @__PURE__ */ jsxs("span", { style: { fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
+          /* @__PURE__ */ jsx("span", { style: ellipsis2, children: m.home ?? m.event ?? m.league }),
+          fs.home ? /* @__PURE__ */ jsx("span", { style: { color: P.coral, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 11, filled: true }) }) : null
+        ] }),
+        m.away ? /* @__PURE__ */ jsxs("span", { style: { fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }, children: [
+          /* @__PURE__ */ jsx("span", { style: ellipsis2, children: m.away }),
+          fs.away ? /* @__PURE__ */ jsx("span", { style: { color: P.coral, display: "inline-flex", flexShrink: 0 }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 11, filled: true }) }) : null
+        ] }) : null
+      ] }),
+      /* @__PURE__ */ jsxs("div", { "data-testid": "phone-result-score", style: { width: 28, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, fontSize: 15, fontWeight: 700, borderRadius: 7, padding: "3px 0", fontVariantNumeric: "tabular-nums", background: live2 ? "rgba(251,113,133,0.24)" : "rgba(252,252,255,0.10)" }, children: [
+        /* @__PURE__ */ jsx("span", { children: score ? score.home : "\u2013" }),
+        /* @__PURE__ */ jsx("span", { children: score ? score.away : "\u2013" })
+      ] }),
+      /* @__PURE__ */ jsx(
+        "div",
+        {
+          "data-testid": "phone-result-play",
+          ...can ? station(watch) : {},
+          onClick: (e) => {
+            e.stopPropagation();
+            watch();
+          },
+          "aria-label": tt("sportWatch"),
+          "aria-disabled": can ? "false" : "true",
+          style: { width: 34, height: 34, borderRadius: 999, flexShrink: 0, display: "grid", placeItems: "center", background: can ? P.coralSoft : "transparent", color: can ? P.coralLight : "rgba(243,244,248,0.4)", cursor: can ? "pointer" : "default" },
+          children: can ? /* @__PURE__ */ jsx(MIcons.Play, { size: 14 }) : /* @__PURE__ */ jsx(PIcons.Minus, {})
+        }
+      )
+    ] });
+  }
+  var init_sport_results_phone = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/sport-results-phone.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_tv_ui2();
+      init_tv_strings();
+      init_mobile_tokens2();
+      init_mobile_icons2();
+      init_key_card();
+      init_results_model();
+      init_score_model();
+      init_sport_day_model();
+      init_sport_store();
+      init_live_tv_ui();
+      init_sport_league_sheet_phone();
+      init_crest();
+      init_phone_sport_model();
+      init_phone_sport_parts();
+      init_phone_sport_sheet();
+      init_mobile_toggle2();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx
+  var init_player_matches_phone = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/sport/mobile/player-matches-phone.tsx"() {
+      "use strict";
+      "use client";
+      init_live_tv_ui();
+      init_tv_strings();
+      init_tv_ui2();
+      init_mobile_tokens2();
+      init_mobile_icons2();
+      init_sport_model();
+      init_sport_day_model();
+      init_score_model();
+      init_sport_results_phone();
+      init_jsx_runtime_shim();
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx
+  var PHONE_STAGE_BOX;
+  var init_player_chrome_phone = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/player-chrome-phone.tsx"() {
+      "use strict";
+      "use client";
+      init_use_live_sleep();
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_tv_ui2();
+      init_tv_strings();
+      init_mobile_tokens2();
+      init_mobile_icons2();
+      init_mobile_logo();
+      init_mobile_channel_row();
+      init_player_av_panel();
+      init_mobile_sheet2();
+      init_timeshift();
+      init_player_sport();
+      init_player_matches_phone();
+      init_sport_day_model();
+      init_display_title();
+      init_use_channel_recording();
+      init_recording_error_note();
+      init_use_large_text3();
+      init_jsx_runtime_shim();
+      PHONE_STAGE_BOX = { aspectRatio: "16 / 9", maxHeight: "45vh" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-phone.tsx
+  function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause, onClose }) {
+    const [visible, setVisible] = useState(true);
+    const [tab, setTab] = useState("channels");
+    const [over, setOver] = useState(null);
+    const [guideIndex, setGuideIndex] = useState(0);
+    const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
+    const [scrubbing, setScrubbing] = useState(false);
+    const large = useLargeText2();
+    const hit = large.active ? 56 : 44;
+    const m = usePlayerModel({ channel, tv, controls, paused, onTogglePause, onClose, scrubbing, clockActive: visible });
+    const { tt } = m;
+    const timerRef = useRef(null);
+    const clearTimer = useCallback(() => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }, []);
+    const reveal = useCallback(() => {
+      setVisible(true);
+      clearTimer();
+      if (tv.bannerHideMs > 0) timerRef.current = window.setTimeout(() => setVisible(false), tv.bannerHideMs);
+    }, [tv.bannerHideMs, clearTimer]);
+    useEffect(() => {
+      reveal();
+      return clearTimer;
+    }, [reveal, clearTimer, m.key]);
+    const onStageTap = (event2) => {
+      const target2 = event2.target instanceof Element ? event2.target : null;
+      if (target2?.closest('button, [role="slider"]')) {
+        reveal();
+        return;
+      }
+      if (visible) {
+        clearTimer();
+        setVisible(false);
+      } else reveal();
+    };
+    const keyRef = useRef(() => {
+    });
+    keyRef.current = (event2) => {
+      if (event2.key !== "Escape" && event2.key !== "Backspace") return;
+      if (tv.gateOpen) return;
+      event2.preventDefault();
+      event2.stopImmediatePropagation();
+      if (over) setOver(null);
+      else onClose();
+    };
+    useEffect(() => {
+      const onKey = (event2) => keyRef.current(event2);
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, []);
+    const minute = Math.floor(tv.nowMs / 6e4);
+    const rows = useMemo(() => panelModel({ tab, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }).rows, [tab, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
+    const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys]);
+    const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel;
+    const guide = useGuideRows(over === "guide" ? gChannel : null, tv.nowMs);
+    const switchChannel = (next) => {
+      setOver(null);
+      tv.onSwitchChannel(next);
+    };
+    const pickRow = (row2) => {
+      if (row2.kind === "channel") {
+        if (!row2.playing) tv.onSwitchChannel(row2.channel);
+      } else if (row2.kind === "match") tv.sport?.onSwitchMatch(row2.match);
+      else if (row2.kind === "together" && tv.sport) {
+        const sport = tv.sport;
+        const keys2 = sport.matches.filter((x) => picked.has(x.id)).map((x) => multiviewKeyFor(x, sport)).filter((k) => k !== null).slice(0, 4);
+        if (keys2.length >= 2) sport.onOpenMultiview(keys2);
+      }
+    };
+    const markMatch = (id) => setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 4) next.add(id);
+      return next;
+    });
+    const nextSource = () => {
+      const at = m.sources.findIndex((s) => s.current);
+      m.sources[(at + 1) % m.sources.length]?.pick();
+    };
+    const icon = (label, name, run3, opts = {}) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: opts.tone ?? "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }) });
+    const round3 = (label, name, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, width: size, height: size, borderRadius: "50%", border: size > 48 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: "rgba(8,11,18,.6)", color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: size > 48 ? 28 : size }) });
+    const tool = (id, name, label, text4, run3, opts = {}) => /* @__PURE__ */ jsxs("button", { type: "button", "data-p2-tool": id, "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: "transparent", color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 600, whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0 }, children: [
+      /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }),
+      /* @__PURE__ */ jsx("span", { style: { maxWidth: "100%", ...ONE_LINE6 }, children: text4 })
+    ] }, id);
+    const recOn = !!m.rec.active;
+    const tools = [
+      controls?.av ? tool("av", "audioSubtitles", tt("playerAudioSubs"), tt("playerAudio"), () => setOver("av")) : null,
+      m.sources.length > 1 ? tool("source", "source", tt("playerSource"), m.sourceLabel ?? tt("playerSource"), nextSource) : null,
+      m.rec.enabled ? tool("record", "record", recOn ? tt("stopRecording") : tt("playerRecord"), recOn ? `REC ${formatRecElapsed(m.recSeconds ?? 0)}` : m.rec.locked ? tt("plusBadge") : tt("playerRecord"), () => {
+        void m.rec.toggle();
+      }, { on: recOn, tone: recOn ? P2.recIcon : void 0 }) : null,
+      controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), m.sleepLabel ?? tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null }) : null,
+      controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.aspectLabel, controls.onCycleAspect) : null,
+      tool("more", "multiview", tt("moreActions"), tt("moreActions"), () => setOver("more"))
+    ].filter(Boolean);
+    const moreActions = filterPlayerMenu([
+      { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
+      { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
+      { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
+      ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : []
+    ], tv.playerMenuHidden ?? []);
+    const tabs = [{ id: "channels", label: tt("playerChannels") }, ...tv.sport ? [{ id: "matches", label: tt("playerMatches") }] : [], { id: "guide", label: tt("playerGuide") }];
+    const together = rows.find((r) => r.kind === "together");
+    const range = m.tl.scale === "program" ? `${formatClock2(m.tl.from * 1e3, tv.locale)} \u2013 ${formatClock2(m.tl.to * 1e3, tv.locale)}` : "";
+    const head = (title) => /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 6px 4px 16px" }, children: [
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: title }),
+      /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setOver(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
+    ] });
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { order: -1, flexShrink: 0, height: SAFE_TOP, background: BG2 } }),
+      /* @__PURE__ */ jsx("div", { "data-testid": "p2-stage", onPointerDown: onStageTap, style: { position: "absolute", top: SAFE_TOP, left: 0, right: 0, ...PHONE_STAGE_BOX, zIndex: 30, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums" }, children: visible ? /* @__PURE__ */ jsxs("div", { style: { position: "absolute", inset: 0, background: P2_SCRIM.phone }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 6, right: 6, top: 4, display: "flex", justifyContent: "space-between" }, children: [
+          icon(tt("playerClose"), "close", onClose),
+          /* @__PURE__ */ jsxs("span", { style: { display: "flex" }, children: [
+            controls ? icon(controls.muted ? tt("playerUnmute") : tt("playerMute"), "volume", controls.onToggleMute, { on: controls.muted, tone: controls.muted ? P2.liveText : void 0 }) : null,
+            controls?.onEnterPip ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerPip"), onClick: controls.onEnterPip, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(MIcons.Pip, { size: 22 }) }) : null,
+            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), "aria-pressed": tv.favourite, onClick: tv.onToggleFavourite, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 22, filled: tv.favourite }) }),
+            controls ? icon(controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), controls.fullscreen ? "exitFullscreen" : "fullscreen", controls.onToggleFullscreen) : null
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 0, right: 0, top: "50%", transform: "translateY(-60%)", display: "flex", justifyContent: "center", alignItems: "center", gap: 34 }, children: [
+          m.seekable ? round3(tt("playerBack30"), "back30", 48, () => {
+            m.seekBy(-30);
+          }) : null,
+          round3(paused ? tt("playerPlay") : tt("playerPause"), paused ? "play" : "pause", 64, onTogglePause),
+          m.seekable ? round3(tt("playerForward30"), "forward30", 48, () => {
+            m.seekBy(30);
+          }, !m.behind) : null
+        ] }),
+        m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.textSecondary, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center" }, children: tt("replay") }) : m.behind ? (
+          // 30 px hög enligt handoffen; tryckytan är större än den ser ut (padding utanför).
+          /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, position: "absolute", left: 4, bottom: 28, padding: 6, background: "transparent" }, children: /* @__PURE__ */ jsxs("span", { style: { height: 30, padding: "0 10px", borderRadius: 8, background: P2.behind, color: P2.onBehind, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }, children: [
+            /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: "50%", background: P2.onBehind } }),
+            tt("playerGoLive", { lag: formatLag(m.input.lag) })
+          ] }) })
+        ) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.liveText, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 7 }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: "50%", background: P2.live } }),
+          tt("live")
+        ] }),
+        range ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: 16, bottom: 40, fontSize: 13, fontWeight: 600 }, children: range }) : null,
+        /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 16, right: 16, bottom: 0 }, onPointerDown: () => setScrubbing(true), onPointerUp: () => window.setTimeout(() => setScrubbing(false), 1500), onPointerCancel: () => setScrubbing(false), children: /* @__PURE__ */ jsx(PlayerTimeline, { tl: m.tl, surface: "phone", focused: scrubbing && m.seekable, pending: m.pending, lag: m.input.lag, locale: tv.locale, onSeekPct: m.seekPct, labels: false }) })
+      ] }) : null }),
+      /* @__PURE__ */ jsx("div", { "data-p2": "phone", "data-p2-safe-bottom": "1", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", paddingBottom: MT.SAFE_BOTTOM, boxSizing: "border-box", display: "flex", flexDirection: "column", background: BG2, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: over === "guide" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
+        head(tt("playerToday")),
+        /* @__PURE__ */ jsx("div", { style: { flex: "none", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "4px 16px 10px" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 14px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
+        /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel, compact: true }) })
+      ] }) : over === "more" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-more", "aria-label": tt("moreActions"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
+        head(tt("moreActions")),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: "4px 16px 16px" }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
+          setOver(null);
+          a.run();
+        }, style: { ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: "0 14px", borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 600, textAlign: "left" }, children: a.label }, a.key)) })
+      ] }) : over === "av" && controls?.av ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-av", "aria-label": tt("playerAudioSubs"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
+        head(tt("playerAudioSubs")),
+        /* @__PURE__ */ jsx(AvOptions, { av: controls.av, locale: tv.locale })
+      ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsxs("div", { style: { flex: "none", padding: "16px 16px 14px", display: "flex", flexDirection: "column", gap: 5 }, children: [
+          /* @__PURE__ */ jsxs("span", { "data-testid": "p2-channel", style: { fontSize: lt(14, large), fontWeight: 600, color: P2.textSecondary, display: "flex", alignItems: "center", gap: 10 }, children: [
+            m.channelLine,
+            m.recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", borderRadius: 6, background: P2.rec, color: "#fff", fontSize: 12, fontWeight: 700 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: "50%", background: "#fff" } }),
+              "REC ",
+              formatRecElapsed(m.recSeconds)
+            ] }) : null
+          ] }),
+          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: lt(25, large), lineHeight: 1.2, fontWeight: 700, letterSpacing: "-.01em" }, children: m.title }),
+          m.quality || m.meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: 8, fontSize: lt(14, large), color: P2.textMutedTv }, children: [
+            m.quality ? /* @__PURE__ */ jsx("span", { style: { padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.3)", color: P2.text, fontSize: 12, fontWeight: 700 }, children: m.quality }) : null,
+            m.meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE6, children: m.meta }) : null
+          ] }) : null
+        ] }),
+        m.rec.error ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 16px 10px" }, children: /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) }) : null,
+        tools.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { flex: "none", display: "grid", gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))`, padding: "0 8px 12px" }, children: tools }) : null,
+        m.next && tab === "channels" ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "0 16px", padding: "8px 8px 8px 14px", borderRadius: 12, background: P2.surfaceChip }, children: [
+          /* @__PURE__ */ jsxs("span", { style: { fontSize: lt(14, large), fontWeight: 600, ...ONE_LINE6 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { color: P2.textMuted, fontWeight: 500 }, children: formatClock2(m.next.programme.start, tv.locale) }),
+            "  ",
+            m.next.title
+          ] }),
+          /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: m.reminded ? P2.selectedStrong : "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "check" : "bell", size: 22 }) })
+        ] }) : null,
+        /* @__PURE__ */ jsx("div", { role: "tablist", style: { flex: "none", display: "flex", gap: 4, padding: "14px 10px 4px" }, children: tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t.id === tab, onClick: () => {
+          if (t.id === "guide") {
+            setGuideIndex(0);
+            setOver("guide");
+          } else setTab(t.id);
+        }, style: { ...NO_BUTTON, height: hit, padding: "0 14px", borderRadius: 10, background: t.id === tab ? P2.focus : "transparent", color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 600 }, children: t.label }, t.id)) }),
+        /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 6px 24px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch, textScale: large.active ? large.textScale : 1 }) }),
+        together ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "10px 16px 30px" }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 50, borderRadius: 12, background: P2.focus, color: P2.text, fontSize: 16, fontWeight: 700 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
+      ] }) })
+    ] });
+  }
+  var SAFE_TOP, ONE_LINE6, BG2;
+  var init_chrome_phone = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-phone.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_live_tv_data();
+      init_live_tv_ui();
+      init_recording_error_note();
+      init_player_chrome_phone();
+      init_tv_ui2();
+      init_mobile_icons2();
+      init_mobile_tokens2();
+      init_use_large_text3();
+      init_player_menu_items();
+      init_tokens();
+      init_icons();
+      init_timeline_model();
+      init_title_clean();
+      init_timeline();
+      init_title_block();
+      init_side_panel();
+      init_guide_sheet();
+      init_use_player_model();
+      init_pointer_panels();
+      init_jsx_runtime_shim();
+      SAFE_TOP = "max(0px, var(--android-inset-top, 0px), env(safe-area-inset-top, 0px))";
+      ONE_LINE6 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+      BG2 = "#0A0D14";
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
+  function TvPlayerChrome(props) {
+    if (props.tv.phone) {
+      const { phoneLandscape, ...rest } = props;
+      if (phoneLandscape) return /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...rest, surface: "phoneLandscape" });
+      return /* @__PURE__ */ jsx(PlayerChromePhone, { ...rest });
+    }
+    return /* @__PURE__ */ jsx(TvOrDesktopChrome, { ...props });
+  }
+  function TvOrDesktopChrome(props) {
+    const isTv = useTvMode();
+    return isTv ? /* @__PURE__ */ jsx(TvPlayerChromeTv, { ...props }) : /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...props });
   }
   var init_tv_player_chrome = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
@@ -72700,7 +72411,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_live_tv_data();
       init_tv_ui2();
       init_tv_strings();
-      init_player_chrome_phone();
       init_player_sport();
       init_player_replay_badge();
       init_player_chrome_parts();
@@ -72710,6 +72420,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_player_av_panel();
       init_timeshift();
       init_chrome_tv();
+      init_chrome_desktop();
+      init_chrome_phone();
       init_player_overlays();
       init_use_remote_keys();
       init_jsx_runtime_shim();
@@ -80892,8 +80604,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function removeListAndSourceUrl(list) {
     const urls = getM3uUrls();
-    const remaining2 = urls.filter((url) => !url.startsWith("xtream://") && hostOf3(url) !== list.name);
-    if (remaining2.length !== urls.length) applyM3uUrls(remaining2);
+    const remaining = urls.filter((url) => !url.startsWith("xtream://") && hostOf3(url) !== list.name);
+    if (remaining.length !== urls.length) applyM3uUrls(remaining);
     deleteLiveTvList(list.id);
   }
   function xtreamLoginMissing(list) {
@@ -85066,9 +84778,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (list.kind === "xtream" && list.xtreamLoginId) {
         deleteXtreamLoginAndData(list.xtreamLoginId);
       } else {
-        const remaining2 = getM3uUrls().filter((url) => !url.startsWith("xtream://") && hostOf(url) !== list.name && url !== list.url);
-        applyM3uUrls(remaining2);
-        setM3uText(remaining2.join(" "));
+        const remaining = getM3uUrls().filter((url) => !url.startsWith("xtream://") && hostOf(url) !== list.name && url !== list.url);
+        applyM3uUrls(remaining);
+        setM3uText(remaining.join(" "));
         deleteLiveTvList(list.id);
       }
       clearLiveTvMemoryCache();
@@ -89319,7 +89031,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const back = Math.max(2, Math.floor(historyDays));
     return Array.from({ length: back + 3 }, (_, i) => i - back);
   }
-  var DAY_MS4 = 864e5;
+  var DAY_MS3 = 864e5;
   function channelFromParams(params, byUrl) {
     const url = params.url?.trim();
     if (!url) return null;
@@ -89343,18 +89055,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [selectedStart, setSelectedStart] = useState(params.programme ? Number(params.programme) : null);
     const dayStart = startOfLocalDay(model.nowMs, dayOffset);
     const archiveDays = channel ? catchUpDays(channel) : 0;
-    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS4;
-    const windowTo = dayStart + DAY_MS4;
+    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS3;
+    const windowTo = dayStart + DAY_MS3;
     const scheduleChannels = useMemo(() => channel ? [channel] : [], [channel]);
     const { schedules, loading: scheduleLoading } = useSchedules(scheduleChannels, windowFrom, windowTo);
     const schedule3 = channel ? schedules[channelKey(channel)] ?? [] : [];
     const programmes = useMemo(
-      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS4),
+      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS3),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart]
     );
     const yesterday = useMemo(
-      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS4, dayStart).slice(-2) : [],
+      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS3, dayStart).slice(-2) : [],
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart, dayOffset]
     );
@@ -89406,7 +89118,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const primaryLabel = kind === "past" ? canReplaySelected ? tt("playReplay") : tt("watchNow") : kind === "future" ? reminded ? tt("removeReminder") : tt("remindMe") : tt("watchNow");
     const dayLabel = (offset) => {
-      const d = new Date(model.nowMs + offset * DAY_MS4);
+      const d = new Date(model.nowMs + offset * DAY_MS3);
       return { top: offset === 0 ? tt("today") : offset === -1 ? tt("yesterday") : offset === 1 ? tt("tomorrow") : cachedDateTimeFormat(locale, { weekday: "short" }).format(d), bottom: cachedDateTimeFormat(locale, { day: "numeric", month: "short" }).format(d) };
     };
     return {
@@ -92157,11 +91869,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     if (item.kind === "more") return /* @__PURE__ */ jsx(MoreCard, { remaining: item.count ?? 0, props, style });
     return /* @__PURE__ */ jsx(ChannelGridCardView, { channel: item.channel, info, number, pinned, locked, nowMs, faceHeight: native ? void 0 : GRID_FACE_H, captionPadRight: native ? HOLD_PAD : void 0, ...props, style });
   });
-  function MoreCard({ remaining: remaining2, props, style }) {
+  function MoreCard({ remaining, props, style }) {
     const { tt } = useTvText();
     return /* @__PURE__ */ jsxs("div", { ...props, style: { ...HUB_CARD, borderRadius: dp(14), minHeight: dp(120), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: dp(6), background: "rgba(252,252,255,0.10)", ...style }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: dp(20), fontWeight: 700 }, children: tt("showMoreN", { n: Math.min(XP_GRID_STEP, remaining2) }) }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: dp(15), color: "rgba(243,244,248,0.65)" }, children: tt("channelsCount", { count: remaining2 }) })
+      /* @__PURE__ */ jsx("span", { style: { fontSize: dp(20), fontWeight: 700 }, children: tt("showMoreN", { n: Math.min(XP_GRID_STEP, remaining) }) }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: dp(15), color: "rgba(243,244,248,0.65)" }, children: tt("channelsCount", { count: remaining }) })
     ] });
   }
   var GENRE_LABEL = {
@@ -92626,7 +92338,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var SPOTLIGHT_COUNT_PHONE = 1;
   var RECENT_MAX = 8;
   var card = { background: MT.card, border: `1px solid ${MT.line08}`, overflow: "hidden", cursor: "pointer", flexShrink: 0 };
-  function LiveTag3({ children }) {
+  function LiveTag2({ children }) {
     return /* @__PURE__ */ jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 24, padding: "0 10px", borderRadius: 8, background: MT.liveSoft, color: MT.liveText, fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }, children: [
       /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: 999, background: MT.live } }),
       children
@@ -92714,7 +92426,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         return /* @__PURE__ */ jsxs("div", { "data-testid": "hub-spotlight", ...cardStation(pick4.channel, { "data-init": "" }), style: { ...card, borderRadius: 18 }, children: [
           /* @__PURE__ */ jsxs(ChannelArt, { channel: pick4.channel, height: 186, radius: 0, children: [
             /* @__PURE__ */ jsx("div", { style: { position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 42%, rgba(0,0,0,0.78))" } }),
-            info.now ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, left: 10 }, children: /* @__PURE__ */ jsx(LiveTag3, { children: tt("live") }) }) : null,
+            info.now ? /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, left: 10 }, children: /* @__PURE__ */ jsx(LiveTag2, { children: tt("live") }) }) : null,
             /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: 10, right: 10 }, children: /* @__PURE__ */ jsx(ReasonTag, { children: reasonLabel(pick4.reason) }) }),
             /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 12, right: 12, bottom: 10, fontSize: 13, color: "rgba(243,244,248,0.8)", ...ellipsis2 }, children: [
               number ? `${number} \xB7 ` : "",
@@ -104884,7 +104596,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.26.16"
+      version: "0.27.0"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -104905,7 +104617,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.26.16",
+    version: "0.27.0",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",
