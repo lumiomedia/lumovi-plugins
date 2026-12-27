@@ -24,6 +24,8 @@ import { useZap } from './use-zap'
 import { ZapCard } from './zap-card'
 import { SidePanel, multiviewKeyFor, panelModel, playerSources, sourceButtonLabel } from './side-panel'
 import { matchesForPlayer } from '../../sport/tv/player-sport'
+import { isReminded, onRemindersChanged, toggleReminder } from '../../reminders'
+import { GuideSheet, guideChannels, useGuideRows } from './guide-sheet'
 import { PlayerTimeline } from './timeline'
 import { TitleBlock } from './title-block'
 import { NextBlock } from './next-block'
@@ -129,11 +131,21 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled })
   const panelTab = tabs.includes(nav.tab) ? nav.tab : 'channels'
   const panel = panelModel({ tab: panelTab, channel, tv, sources, nowMs: tv.nowMs, picked })
+
+  // Tablån: kanalen som visas där är ett eget val och byter inte det som spelas.
+  const gChannels = guideChannels(channel, tv)
+  const gChannel = gChannels[Math.min(nav.guideChannel, gChannels.length - 1)] ?? channel
+  const guide = useGuideRows(nav.mode === 'guide' ? gChannel : null, tv.nowMs)
+  const [, bumpReminders] = useState(0)
+  useEffect(() => onRemindersChanged(() => bumpReminders((n) => n + 1)), [])
+  // Medan tablån hämtas (eller är tom) står raden kvar; annars hade fokus hoppat upp till kanalraden
+  // i samma stund som tablån öppnas eller en annan kanal väljs.
+  const guideCount = guide.rows.length > 0 && !guide.loading ? guide.rows.length : Math.max(guide.rows.length, nav.row + 1)
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
   const channelsModel = panelTab === 'channels' ? panel : panelModel({ tab: 'channels', channel, tv, sources, nowMs: tv.nowMs, picked })
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: 0, avSyncRow: null }
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -165,6 +177,18 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
           const sport = tv.sport
           const keys = sport.matches.filter((m) => picked.has(m.id)).map((m) => multiviewKeyFor(m, sport)).filter((k): k is string => k !== null).slice(0, 4)
           if (keys.length >= 2) sport.onOpenMultiview(keys)
+        }
+        return
+      }
+      case 'guideOk': {
+        const programme = guide.rows[effect.row]
+        if (!programme) return
+        // Pågående: byt till kanalen (om den inte redan spelas) och göm. Kommande: påminnelse av/på.
+        if (programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
+          if (channelKey(gChannel) !== key) tv.onSwitchChannel(gChannel)
+          setNav({ ...nav, mode: 'off' })
+        } else {
+          toggleReminder(gChannel, programme)
         }
         return
       }
@@ -281,6 +305,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
         </div>
       ) : null}
       {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} /> : null}
+      {nav.mode === 'guide' ? <GuideSheet channels={gChannels} guideChannel={Math.min(nav.guideChannel, gChannels.length - 1)} row={nav.row} playingKey={key} rows={guide.rows} loading={guide.loading} reminded={(p) => isReminded(gChannel, p)} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
