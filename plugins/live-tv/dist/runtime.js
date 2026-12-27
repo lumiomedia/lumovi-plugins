@@ -69136,8 +69136,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function splitEpisode(description) {
     const head = /^S(\d+)\s*E(\d+)\s+/.exec(description);
-    if (!head) return { episode: null, description };
-    const rest = description.slice(head[0].length).replace(/\s*\(\d{1,2}\/\d{1,2}-\d{2,4}\)\.?\s*$/, "").trim();
+    const stamp2 = /^\d{4}-\d{2}-\d{2}(\s+\d{1,2}:\d{2})?\s+/;
+    if (!head) return { episode: null, description: description.replace(stamp2, "") };
+    const rest = description.slice(head[0].length).replace(stamp2, "").replace(/\s*\(\d{1,2}\/\d{1,2}-\d{2,4}\)\.?\s*$/, "").trim();
     return { episode: `S${head[1]} E${head[2]}`, description: rest };
   }
   var TEAMS, QUALITY_WORD, COUNTRY_TAG;
@@ -69472,7 +69473,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const primary = getLiveTvLogoSrc(channel.logo);
     const fallback2 = getLiveTvLogoSrc(channel.logoFallback);
     const logo = failed ? null : primary ?? fallback2;
-    return /* @__PURE__ */ jsx("span", { "data-p2-logo": "", style: { flex: "none", width, height, borderRadius: radius, background: P2.logoBg, color: P2.logoText, display: "grid", placeItems: "center", overflow: "hidden", padding: logo ? Math.round(height * 0.14) : 0, boxSizing: "border-box" }, children: logo ? /* @__PURE__ */ jsx(LiveTvLogoImage, { src: logo, fallbackSrc: primary ? fallback2 : void 0, alt: "", className: "lumio-tv-logo-img", onError: () => setFailed(true) }) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: Math.round(height * 0.34), fontWeight: 800, letterSpacing: "0.02em" }, children: initialsOf(channel.name) }) });
+    return /* @__PURE__ */ jsx("span", { "data-p2-logo": "", style: { flex: "none", width, height, borderRadius: radius, background: P2.logoBg, color: P2.logoText, display: "grid", placeItems: "center", overflow: "hidden", padding: logo ? Math.round(height * 0.14) : 0, boxSizing: "border-box" }, children: logo ? /* @__PURE__ */ jsx(LiveTvLogoImage, { src: logo, fallbackSrc: primary ? fallback2 : void 0, alt: "", className: "lumio-tv-logo-img", onError: () => setFailed(true) }) : /* @__PURE__ */ jsx("span", { "data-initials": "", "aria-hidden": "true", style: { fontSize: Math.round(height * 0.34), fontWeight: 600, letterSpacing: "0.02em" }, children: initialsOf(channel.name) }) });
   }
   var init_logo_plate = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/logo-plate.tsx"() {
@@ -69500,7 +69501,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const side3 = (c, up) => /* @__PURE__ */ jsxs("div", { "data-testid": "zap-row", style: { display: "flex", alignItems: "center", gap: 26, height: 120, padding: "0 36px", color: P2.textMutedTv }, children: [
       /* @__PURE__ */ jsx(Arrow, { up }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 44, fontWeight: 700, color: "#DCE2EC", whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 44, fontWeight: 600, color: "#DCE2EC", whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }),
       /* @__PURE__ */ jsx("span", { style: { fontSize: 38, ...ELLIPSIS }, children: title(c) ?? "" })
     ] });
     const current8 = at(0);
@@ -69512,8 +69513,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       /* @__PURE__ */ jsxs("div", { "data-testid": "zap-row", "aria-current": "true", style: { display: "flex", gap: 32, padding: "34px 36px", background: "rgba(255,255,255,.09)" }, children: [
         /* @__PURE__ */ jsx(LogoPlate, { channel: current8, width: 136, height: 92, radius: 14 }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }, children: [
-          big ? /* @__PURE__ */ jsx("span", { style: { fontSize: 28, fontWeight: 700, color: "#D5DBE6", ...ELLIPSIS }, children: name }) : null,
-          /* @__PURE__ */ jsx("span", { "data-zap-title": "", style: { fontSize: 42, lineHeight: 1.18, fontWeight: 800, ...ELLIPSIS }, children: big ?? name }),
+          big ? /* @__PURE__ */ jsx("span", { style: { fontSize: 28, fontWeight: 600, color: "#D5DBE6", ...ELLIPSIS }, children: name }) : null,
+          /* @__PURE__ */ jsx("span", { "data-zap-title": "", style: { fontSize: 42, lineHeight: 1.18, fontWeight: 600, ...ELLIPSIS }, children: big ?? name }),
           programme ? /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: 24, marginTop: 10, fontSize: 25, color: P2.textSecondary, whiteSpace: "nowrap" }, children: [
             /* @__PURE__ */ jsx("span", { style: { flex: 1, height: 8, borderRadius: 4, background: P2.track }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 8, borderRadius: 4, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: P2.progress } }) }),
             formatClock2(programme.stop, locale)
@@ -69630,7 +69631,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const stroked = { fill: "none", stroke: "currentColor", strokeWidth: icon.strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" };
     return /* @__PURE__ */ jsxs("svg", { width: size, height: size, viewBox: icon.viewBox, "aria-hidden": "true", style: { flexShrink: 0, display: "block" }, ...icon.filled ? { fill: "currentColor" } : stroked, children: [
       /* @__PURE__ */ jsx("path", { d: icon.d }),
-      icon.text ? /* @__PURE__ */ jsx("text", { x: "30", y: "35.4", textAnchor: "middle", fontSize: "11.5", fontWeight: "800", fill: "currentColor", stroke: "none", children: icon.text }) : null
+      icon.text ? /* @__PURE__ */ jsx("text", { x: "30", y: "35.4", textAnchor: "middle", fontSize: "11.5", fontWeight: "700", fill: "currentColor", stroke: "none", children: icon.text }) : null
     ] });
   }
   var ICONS, P2_ICON_NAMES;
@@ -69675,11 +69676,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const sport = tv.sport;
     const match = sport ? currentMatchSources(sport, key, nowMs) : null;
     if (sport && match) {
-      return match.sources.map((s) => ({ key: s.channelKey, label: s.name, origin: sport.playlistName(s.sourceId), quality: s.quality, current: s.channelKey === key, pick: () => sport.onSwitchSource(s) }));
+      return match.sources.map((s) => ({ key: s.channelKey, label: s.name, origin: sport.playlistName(s.sourceId), quality: s.quality, current: s.channelKey === key, channel: { name: s.name, logo: s.logo }, pick: () => sport.onSwitchSource(s) }));
     }
     const variants = fallbackCandidates(channel, { sportSources: [], channels: tv.neighbours, tried: /* @__PURE__ */ new Set() });
     if (variants.length === 0) return [];
-    return [channel, ...variants].map((c) => ({ key: channelKey(c), label: c.name, origin: null, quality: qualityFromName(c), current: channelKey(c) === key, pick: () => tv.onSwitchChannel(c) }));
+    return [channel, ...variants].map((c) => ({ key: channelKey(c), label: c.name, origin: null, quality: qualityFromName(c), current: channelKey(c) === key, channel: c, pick: () => tv.onSwitchChannel(c) }));
   }
   function sourceButtonLabel(sources, quality) {
     const at = Math.max(0, sources.findIndex((s) => s.current)) + 1;
@@ -69728,11 +69729,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
           /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 96, height: 62, radius: 12 }),
           /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: cleanChannelName(r.channel.name).name }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: cleanChannelName(r.channel.name).name }),
             title ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: cleanProgrammeTitle(title).title }) : null
           ] }),
           programme && left !== null ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 130, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 25, fontWeight: 700, color: sub(focusedHere) }, children: tt("minutesShort", { min: left }) }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 25, fontWeight: 600, color: sub(focusedHere) }, children: tt("minutesShort", { min: left }) }),
             /* @__PURE__ */ jsx("span", { style: { width: 130, height: 6, borderRadius: 3, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress } }) })
           ] }) : null
         ] }));
@@ -69743,9 +69744,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const marked = picked.has(r.match.id);
         return /* @__PURE__ */ jsxs(Fragment2, { children: [
           rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 110, fontSize: 25, fontWeight: 800, color: r.live ? P2.liveText : sub(focusedHere) }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 110, fontSize: 25, fontWeight: 600, color: r.live ? P2.liveText : sub(focusedHere) }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
             /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: title }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: title }),
               /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.match.league })
             ] })
           ] })),
@@ -69755,16 +69756,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (r.kind === "together") {
         return rowBox(index2, false, /* @__PURE__ */ jsxs(Fragment2, { children: [
           /* @__PURE__ */ jsx(P2Icon, { name: "multiview", size: 40 }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800 }, children: tt("playerWatchTogether", { n: r.count }) })
+          /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600 }, children: tt("playerWatchTogether", { n: r.count }) })
         ] }));
       }
       if (r.kind === "source") {
         return rowBox(index2, r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.source.channel, width: 96, height: 62, radius: 12 }),
           /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 800, ...ONE_LINE }, children: r.source.label }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: r.source.label }),
             r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.source.origin }) : null
           ] }),
-          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "3px 14px", borderRadius: 9, border: "2px solid rgba(255,255,255,.32)", fontSize: 23, fontWeight: 800 }, children: r.source.quality }) : null,
+          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "3px 14px", borderRadius: 9, border: "2px solid rgba(255,255,255,.32)", fontSize: 23, fontWeight: 600 }, children: r.source.quality }) : null,
           r.source.current ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 40 }) }) : null
         ] }));
       }
@@ -69774,7 +69776,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       /* @__PURE__ */ jsx("div", { role: "tablist", style: { display: "flex", gap: 12, paddingLeft: 12 }, children: tabs.map((t) => {
         const selected = t === tab;
         const focusedTab = selected && row2 < 0;
-        return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-tab": t, onClick: onTab ? () => onTab(t) : void 0, style: { cursor: onTab ? "pointer" : void 0, height: 68, padding: "0 28px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 28, fontWeight: 800, boxShadow: focusedTab ? P2_FOCUS_RING : void 0, background: focusedTab ? P2.focus : selected ? "rgba(255,255,255,.10)" : "transparent", color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: tabLabel[t] }, t);
+        return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-tab": t, onClick: onTab ? () => onTab(t) : void 0, style: { cursor: onTab ? "pointer" : void 0, height: 68, padding: "0 28px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 28, fontWeight: 600, boxShadow: focusedTab ? P2_FOCUS_RING : void 0, background: focusedTab ? P2.focus : selected ? "rgba(255,255,255,.10)" : "transparent", color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: tabLabel[t] }, t);
       }) }),
       /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: visible.map((r, i) => /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: drawRow(r, start3 + i) }, start3 + i)) })
     ] }) });
@@ -69810,7 +69812,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return [channel, ...favouriteRowChannels(channel, tv).filter((c) => channelKey(c) !== key)].slice(0, GUIDE_CHANNELS);
   }
   function guideRows(programmes, nowMs) {
-    return programmes.filter((p) => p.stop > nowMs);
+    const seen2 = /* @__PURE__ */ new Set();
+    return programmes.filter((p) => {
+      if (p.stop <= nowMs) return false;
+      const key = `${p.start}|${p.title}`;
+      if (seen2.has(key)) return false;
+      seen2.add(key);
+      return true;
+    });
   }
   function useGuideRows(channel, nowMs) {
     const dayStart = startOfLocalDay(nowMs);
@@ -69829,11 +69838,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const shift = Math.max(0, row2 - 3) * ROW_STEP;
     return /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { pointerEvents: "auto", position: "absolute", left: 0, right: 0, bottom: 0, height: 750, boxSizing: "border-box", padding: "26px 72px 0", borderRadius: "36px 36px 0 0", overflow: "hidden", color: P2.text, ...glassSurface("tv"), borderBottom: 0 }, children: [
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, height: 68, marginBottom: 18, whiteSpace: "nowrap" }, children: [
-        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 22px 0 24px", fontSize: 36, fontWeight: 800 }, children: tt("playerToday") }),
+        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 22px 0 24px", fontSize: 36, fontWeight: 600 }, children: tt("playerToday") }),
         channels.map((c, i) => {
           const selected = i === guideChannel;
           const focused = selected && row2 < 0;
-          return /* @__PURE__ */ jsx("div", { "data-p2-guide-channel": i, "aria-current": selected ? "true" : void 0, onClick: onChannel2 ? () => onChannel2(i) : void 0, style: { cursor: onChannel2 ? "pointer" : void 0, flex: "none", maxWidth: 230, height: 64, padding: "0 19px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 25, fontWeight: 700, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : selected ? P2.selected : "transparent", color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: cleanChannelName(c.name).name }) }, channelKey(c));
+          return /* @__PURE__ */ jsx("div", { "data-p2-guide-channel": i, "aria-current": selected ? "true" : void 0, onClick: onChannel2 ? () => onChannel2(i) : void 0, style: { cursor: onChannel2 ? "pointer" : void 0, flex: "none", maxWidth: 230, height: 64, padding: "0 19px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 25, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : selected ? P2.selected : "transparent", color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: cleanChannelName(c.name).name }) }, channelKey(c));
         })
       ] }),
       /* @__PURE__ */ jsxs("div", { style: { height: 610, overflow: "hidden" }, children: [
@@ -69848,19 +69857,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           const isReminded2 = !current8 && reminded(p);
           return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, onClick: onRow ? () => onRow(i) : void 0, style: { cursor: onRow ? "pointer" : void 0, position: "relative", flex: "none", display: "flex", alignItems: "center", gap: 32, height: 120, padding: "0 28px 0 24px", boxSizing: "border-box", borderRadius: 18, overflow: "hidden", boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : current8 ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
             /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 124, display: "flex", flexDirection: "column", gap: 2 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 800 }, children: clock3(p.start) }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 600 }, children: clock3(p.start) }),
               /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub }, children: clock3(p.stop) })
             ] }),
             /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }, children: [
               /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "baseline", gap: 20, whiteSpace: "nowrap", minWidth: 0 }, children: [
-                /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 800, ...ONE_LINE2 }, children: cleaned.title }),
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 600, ...ONE_LINE2 }, children: cleaned.title }),
                 kindLine ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 25, color: sub }, children: kindLine }) : null
               ] }),
               split2.description ? /* @__PURE__ */ jsx("span", { "data-p2-desc": "", style: { fontSize: 26, color: sub, ...ONE_LINE2 }, children: split2.description }) : null
             ] }),
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 26, fontWeight: 700, color: sub, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
-            current8 && otherChannel ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 28, fontWeight: 800, whiteSpace: "nowrap" }, children: tt("playerWatchChannel") }) : null,
-            !current8 ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 800, whiteSpace: "nowrap", color: isReminded2 && !focused ? P2.selectedText : void 0 }, children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 26, fontWeight: 600, color: sub, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
+            current8 && otherChannel ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 28, fontWeight: 600, whiteSpace: "nowrap" }, children: tt("playerWatchChannel") }) : null,
+            !current8 ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 600, whiteSpace: "nowrap", color: isReminded2 && !focused ? P2.selectedText : void 0 }, children: [
               isReminded2 ? tt("reminderSet") : focused ? tt("remindMe") : null,
               /* @__PURE__ */ jsx(P2Icon, { name: isReminded2 ? "check" : "bell", size: 38 })
             ] }) : null,
@@ -69917,7 +69926,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const head = (kind) => kind === "audio" ? tt("audioLabel") : kind === "sub" ? tt("avSubtitles") : kind === "sync" ? tt("avSync") : null;
     const note = (text4) => /* @__PURE__ */ jsx("span", { style: { margin: "14px 0 0 24px", fontSize: 26, color: P2.textMuted }, children: text4 });
     return /* @__PURE__ */ jsx("div", { "data-testid": "p2-av", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("playerAudioSubs"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 12 }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 800 }, children: tt("playerAudioSubs") }),
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 600 }, children: tt("playerAudioSubs") }),
       av.audio.length <= 1 ? note(loading2 ? tt("avLoading") : tt("avOneAudio")) : null,
       av.subs.length === 0 && !loading2 ? note(tt("avNoSubs")) : null,
       /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: rows.slice(start3, start3 + AV_WINDOW).map((r, i) => {
@@ -69925,8 +69934,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const focused = row2 === index2;
         const title = index2 === 0 || rows[index2 - 1].kind !== r.kind ? head(r.kind) : null;
         return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [
-          title ? /* @__PURE__ */ jsx("span", { style: { margin: "20px 0 4px 24px", fontSize: 26, fontWeight: 700, color: P2.textMuted }, children: title }) : null,
-          /* @__PURE__ */ jsxs("div", { "data-testid": "p2-av-row", role: "button", "aria-pressed": r.kind === "audio" || r.kind === "sub" ? r.on : void 0, onClick: onRow ? () => onRow(index2) : void 0, style: { cursor: onRow ? "pointer" : void 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 800, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : r.on ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
+          title ? /* @__PURE__ */ jsx("span", { style: { margin: "20px 0 4px 24px", fontSize: 26, fontWeight: 600, color: P2.textMuted }, children: title }) : null,
+          /* @__PURE__ */ jsxs("div", { "data-testid": "p2-av-row", role: "button", "aria-pressed": r.kind === "audio" || r.kind === "sub" ? r.on : void 0, onClick: onRow ? () => onRow(index2) : void 0, style: { cursor: onRow ? "pointer" : void 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : r.on ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
             /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.kind === "sync" ? formatDelay(av.delayMs) : r.label }),
             r.on ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 38 }) }) : null,
             r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { "data-p2-arrows": "", "aria-hidden": "true", style: { flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 34 }, children: [
@@ -69991,7 +70000,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event2));
     };
     const knobPct = preview ?? tl.positionPct;
-    const labelStyle = { flex: "none", width: tv ? 82 : 56, fontSize: size.time, fontWeight: 700, fontVariantNumeric: "tabular-nums" };
+    const labelStyle = { flex: "none", width: tv ? 82 : 56, fontSize: size.time, fontWeight: 600, fontVariantNumeric: "tabular-nums" };
     const fromLabel = tl.scale === "none" ? "" : clock3(tl.from);
     const toLabel = tl.scale === "program" ? clock3(tl.to) : tt("playerLiveEdge");
     const seen2 = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0;
@@ -70027,7 +70036,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               // Byter linjen skala flyttas pricken direkt: ingen övergång på `left` (handoffen: animera inte pricken över hela linjen).
               /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(239,68,68,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
             ) : null,
-            tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "10px 22px" : "5px 10px", borderRadius: tv ? 14 : 8, background: "rgba(4,6,10,.88)", border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+            tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "10px 22px" : "5px 10px", borderRadius: tv ? 14 : 8, background: "rgba(4,6,10,.88)", border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
               clock3(tl.position),
               tl.isLive ? "" : ` \xB7 ${formatLag(lag)}`
             ] }) : null
@@ -70062,18 +70071,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const size = P2_SIZE[surface];
     const tv = surface === "tv";
     return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: tv ? 14 : 6 }, children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-channel", style: { display: "flex", alignItems: "center", gap: tv ? 18 : 10, fontSize: size.channel, fontWeight: 700, color: "#D5DBE6" }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-channel", style: { display: "flex", alignItems: "center", gap: tv ? 18 : 10, fontSize: size.channel, fontWeight: 600, color: "#D5DBE6" }, children: [
         /* @__PURE__ */ jsx(LogoPlate, { channel, width: tv ? 88 : 44, height: tv ? 54 : 28, radius: tv ? 10 : 6 }),
         channelLine ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: channelLine }) : null,
-        recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: tv ? 12 : 6, padding: tv ? "6px 18px" : "2px 8px", borderRadius: tv ? 11 : 6, background: P2.rec, color: "#fff", fontSize: tv ? 25 : 12, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+        recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: tv ? 12 : 6, padding: tv ? "6px 18px" : "2px 8px", borderRadius: tv ? 11 : 6, background: P2.rec, color: "#fff", fontSize: tv ? 25 : 12, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
           /* @__PURE__ */ jsx("span", { style: { width: tv ? 14 : 8, height: tv ? 14 : 8, borderRadius: "50%", background: "#fff" } }),
           "REC ",
           formatRecElapsed(recSeconds)
         ] }) : null
       ] }),
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: size.title, lineHeight: 1.12, fontWeight: 800, letterSpacing: "-.012em", ...ONE_LINE3 }, children: title }),
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: size.title, lineHeight: 1.12, fontWeight: 600, letterSpacing: "-.012em", ...ONE_LINE3 }, children: title }),
       quality || meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: tv ? 16 : 8, fontSize: size.meta, color: P2.textSecondary }, children: [
-        quality ? /* @__PURE__ */ jsx("span", { style: { padding: tv ? "3px 14px" : "1px 7px", borderRadius: tv ? 9 : 5, border: `${tv ? 2 : 1}px solid rgba(255,255,255,.32)`, color: P2.text, fontSize: tv ? 23 : 12, fontWeight: 800 }, children: quality }) : null,
+        quality ? /* @__PURE__ */ jsx("span", { style: { padding: tv ? "3px 14px" : "1px 7px", borderRadius: tv ? 9 : 5, border: `${tv ? 2 : 1}px solid rgba(255,255,255,.32)`, color: P2.text, fontSize: tv ? 23 : 12, fontWeight: 600 }, children: quality }) : null,
         meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: meta }) : null
       ] }) : null
     ] });
@@ -70094,7 +70103,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function NextBlock({ label, title, hidden: hidden3, tv }) {
     return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: hidden3 ? 0 : 1, transition: "opacity .15s", flex: "none", maxWidth: "40%", textAlign: "right", display: "flex", flexDirection: "column", gap: 4 }, children: [
       /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 24 : 13, color: P2.textMuted, fontVariantNumeric: "tabular-nums" }, children: label }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 28 : 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: title })
+      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 28 : 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: title })
     ] });
   }
   var init_next_block = __esm({
@@ -70182,7 +70191,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               "aria-label": name(id),
               "aria-pressed": on === void 0 ? void 0 : on,
               onClick: onPress ? () => onPress(id) : void 0,
-              style: { flex: "none", height: size.button, minWidth: size.button, padding: `0 ${text4 ? tv ? 24 : 14 : tv ? 17 : 10}px`, boxSizing: "border-box", borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: tv ? 12 : 8, whiteSpace: "nowrap", cursor: "pointer", transition: "background .15s, color .15s", fontVariantNumeric: "tabular-nums", ...colours },
+              style: { flex: "none", height: size.button, minWidth: size.button, padding: `0 ${text4 ? tv ? 24 : 14 : tv ? 17 : 10}px`, boxSizing: "border-box", borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: tv ? 600 : 500, display: "flex", alignItems: "center", justifyContent: "center", gap: tv ? 12 : 8, whiteSpace: "nowrap", cursor: "pointer", transition: "background .15s, color .15s", fontVariantNumeric: "tabular-nums", ...colours },
               children: [
                 /* @__PURE__ */ jsx(P2Icon, { name: id === "pause" && paused ? "play" : id === "remind" && state4.reminded ? "check" : ICON[id], size: size.icon }),
                 text4 ? /* @__PURE__ */ jsx("span", { "data-p2-label": "", children: text4 }) : null
@@ -70192,7 +70201,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           )
         );
       }) }),
-      live2 ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-live", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 800, color: P2.liveText }, children: [
+      live2 ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-live", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 600, color: P2.liveText }, children: [
         /* @__PURE__ */ jsx("span", { style: { width: tv ? 16 : 9, height: tv ? 16 : 9, borderRadius: "50%", background: P2.live } }),
         tt("live")
       ] }) : null
@@ -70590,10 +70599,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       nav.mode === "guide" ? /* @__PURE__ */ jsx(GuideSheet, { channels: gChannels, guideChannel: Math.min(nav.guideChannel, gChannels.length - 1), row: nav.row, playingKey: key, rows: guide.rows, loading: guide.loading, reminded: (p) => isReminded(gChannel, p), nowMs: tv.nowMs, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }), onChannel: (guideChannel) => setNav({ ...nav, guideChannel, row: -1 }) }) : null,
       nav.mode === "av" && controls?.av ? /* @__PURE__ */ jsx(AvPanelTv, { av: controls.av, row: nav.row, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }) }) : null,
       zap.open ? /* @__PURE__ */ jsx(ZapCard, { list: tv.neighbours, index: zap.index, playingKey: key, nowFor: tv.nowFor, nowMs: tv.nowMs, locale: tv.locale }) : null,
-      noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
+      noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 26, fontWeight: 600, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
       nav.mode === "more" ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-more", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("moreActions"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 18 }, children: [
-        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 800 }, children: tt("moreActions") }),
-        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: moreList.map((a, i) => /* @__PURE__ */ jsx("div", { "data-testid": "p2-more-row", role: "button", onClick: () => clickAt({ row: i }), style: { cursor: "pointer", display: "flex", alignItems: "center", height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 600, background: nav.row === i ? P2.focus : "transparent" }, children: a.label }, a.key)) })
+        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 600 }, children: tt("moreActions") }),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: moreList.map((a, i) => /* @__PURE__ */ jsx("div", { "data-testid": "p2-more-row", role: "button", onClick: () => clickAt({ row: i }), style: { cursor: "pointer", display: "flex", alignItems: "center", height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 500, background: nav.row === i ? P2.focus : "transparent" }, children: a.label }, a.key)) })
       ] }) }) : null,
       controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: legacyPs }) : null,
       screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: legacyPs, onWake: () => setScreenOff(false) }) : null
@@ -70790,11 +70799,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
           /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 46, height: 34, radius: 6 }),
           /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: cleanChannelName(r.channel.name).name }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: cleanChannelName(r.channel.name).name }),
             title ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: cleanProgrammeTitle(title).title }) : null,
             programme ? /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, marginTop: 3, borderRadius: 2, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
           ] }),
-          programme ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 13, fontWeight: 600, color: P2.textMuted }, children: formatClock2(programme.stop, tv.locale) }) : null
+          programme ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 13, fontWeight: 500, color: P2.textMuted }, children: formatClock2(programme.stop, tv.locale) }) : null
         ] })) }, i);
       }
       if (r.kind === "match") {
@@ -70803,9 +70812,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const canMulti = tv.sport ? multiviewKeyFor(r.match, tv.sport) !== null : false;
         return /* @__PURE__ */ jsxs("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: [
           body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 46, fontSize: 15, fontWeight: 700, color: r.live ? P2.liveText : P2.textSecondary }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 46, fontSize: 15, fontWeight: 600, color: r.live ? P2.liveText : P2.textSecondary }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
             /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: title }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: title }),
               /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.match.league })
             ] })
           ] })),
@@ -70814,11 +70823,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }
       if (r.kind === "source") {
         return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.source.current), children: body(r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.source.channel, width: 46, height: 34, radius: 6 }),
           /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 600, ...ONE_LINE4 }, children: r.source.label }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: r.source.label }),
             r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.source.origin }) : null
           ] }),
-          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "2px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,.3)", fontSize: 12, fontWeight: 700 }, children: r.source.quality }) : null,
+          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "2px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,.3)", fontSize: 12, fontWeight: 600 }, children: r.source.quality }) : null,
           r.source.current ? /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 22 }) : null
         ] })) }, i);
       }
@@ -70832,9 +70842,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const tv = { locale };
     const label = (t, i) => trackLabel(t, tv.locale, tt("avTrackN", { n: i + 1 }));
     const loading2 = av.audio.length === 0 && av.subs.length === 0;
-    const option = (key, text4, on, run3) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-av-option", "aria-pressed": on, onClick: run3, style: { ...NO_BUTTON, flex: "1 1 30%", height: 52, padding: "0 12px", borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, ...ONE_LINE4 }, children: text4 }, key);
+    const option = (key, text4, on, run3) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-av-option", "aria-pressed": on, onClick: run3, style: { ...NO_BUTTON, flex: "1 1 30%", height: 52, padding: "0 12px", borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, ...ONE_LINE4 }, children: text4 }, key);
     const group = (head, children) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 14, fontWeight: 600, color: P2.textMuted }, children: head }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: 14, fontWeight: 500, color: P2.textMuted }, children: head }),
       children
     ] });
     const note = (text4) => /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: text4 });
@@ -70847,10 +70857,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       ] }) : note(loading2 ? tt("avLoading") : tt("avNoSubs"))),
       group(tt("avSync"), /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", height: 52, borderRadius: 10, background: P2.surfaceChip }, children: [
         step2(tt("avSyncEarlier"), "M6 12h12", -AUDIO_DELAY_STEP_MS2),
-        /* @__PURE__ */ jsx("span", { "data-testid": "av-delay", style: { fontSize: 17, fontWeight: 700 }, children: formatDelay2(av.delayMs) }),
+        /* @__PURE__ */ jsx("span", { "data-testid": "av-delay", style: { fontSize: 17, fontWeight: 600 }, children: formatDelay2(av.delayMs) }),
         step2(tt("avSyncLater"), "M6 12h12M12 6v12", AUDIO_DELAY_STEP_MS2)
       ] })),
-      av.hasChannelChoice ? /* @__PURE__ */ jsx("button", { type: "button", onClick: av.applyToAll, style: { ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("avApplyAll") }) : null,
+      av.hasChannelChoice ? /* @__PURE__ */ jsx("button", { type: "button", onClick: av.applyToAll, style: { ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500 }, children: tt("avApplyAll") }) : null,
       /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: tt("avSavedHere") })
     ] });
   }
@@ -70870,21 +70880,21 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const otherChannel = channelKey(gChannel) !== m.key;
         return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, style: { position: "relative", display: "flex", alignItems: "center", flexWrap: compact ? "wrap" : void 0, gap: compact ? "8px 12px" : 28, minHeight: compact ? 72 : 96, boxSizing: "border-box", padding: compact ? "12px 16px" : "14px 28px", borderBottom: `1px solid ${P2.lineRow}`, background: current8 ? P2.selected : "transparent" }, children: [
           /* @__PURE__ */ jsxs("div", { style: { flex: "none", width: compact ? 58 : 92, alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 700 }, children: formatClock2(p.start, tv.locale) }),
+            /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 600 }, children: formatClock2(p.start, tv.locale) }),
             /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: formatClock2(p.stop, tv.locale) })
           ] }),
           /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
             /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "2px 14px" }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 700 }, children: cleaned.title }),
+              /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 600 }, children: cleaned.title }),
               kindLine ? /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: kindLine }) : null
             ] }),
             split2.description ? /* @__PURE__ */ jsx("span", { style: { fontSize: 15, lineHeight: 1.45, color: P2.textDescription }, children: split2.description }) : null
           ] }),
-          /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 15, fontWeight: 600, color: P2.textDescription, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - tv.nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
-          !current8 ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-pressed": set, onClick: () => toggleReminder(gChannel, p), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" }, children: [
+          /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 15, fontWeight: 500, color: P2.textDescription, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - tv.nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
+          !current8 ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-pressed": set, onClick: () => toggleReminder(gChannel, p), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" }, children: [
             /* @__PURE__ */ jsx(P2Icon, { name: set ? "check" : "bell", size: 20 }),
             set ? tt("reminderSet") : tt("remindMe")
-          ] }) : otherChannel ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => switchChannel(gChannel), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 14, fontWeight: 700 }, children: tt("playerWatchChannel") }) : null,
+          ] }) : otherChannel ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => switchChannel(gChannel), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("playerWatchChannel") }) : null,
           current8 ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "rgba(255,255,255,.14)" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 4, width: `${Math.round(progressOf(p.start, p.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
         ] }, `${p.start}-${i}`);
       })
@@ -71128,11 +71138,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           onMouseLeave: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
           onFocus: phone ? void 0 : () => setHoverTool(id),
           onBlur: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
-          style: { ...NO_BUTTON, position: "relative", height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: "0 10px", borderRadius: 10, background, color: opts.tone === "rec" ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" },
+          style: { ...NO_BUTTON, position: "relative", height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: "0 10px", borderRadius: 10, background, color: opts.tone === "rec" ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" },
           children: [
             /* @__PURE__ */ jsx(P2Icon, { name: icon, size: 24 }),
             opts.text ? /* @__PURE__ */ jsx("span", { children: opts.text }) : null,
-            hovered ? /* @__PURE__ */ jsx("span", { role: "tooltip", style: { position: "absolute", bottom: 50, left: "50%", transform: "translateX(-50%)", padding: "5px 10px", borderRadius: 8, background: "#0A0D14", border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "none" }, children: label }) : null
+            hovered ? /* @__PURE__ */ jsx("span", { role: "tooltip", style: { position: "absolute", bottom: 50, left: "50%", transform: "translateX(-50%)", padding: "5px 10px", borderRadius: 8, background: "#0A0D14", border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", pointerEvents: "none" }, children: label }) : null
           ]
         },
         id
@@ -71143,7 +71153,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
     const av = controls?.av;
     const panelHead = (title) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: title }),
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: title }),
       /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
     ] });
     const moreActions = filterPlayerMenu([
@@ -71161,7 +71171,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const avPanel = av ? (() => {
       return /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
-          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: tt("playerAudioSubs") }),
+          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: tt("playerAudioSubs") }),
           /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
         ] }),
         /* @__PURE__ */ jsx(AvOptions, { av, locale: tv.locale })
@@ -71195,7 +71205,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       visible && !locked ? /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx("div", { "data-testid": "p2-bar", style: { position: "absolute", inset: 0, pointerEvents: "none", background: P2_SCRIM.desktop } }),
         m.replayMatch ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: m.replayMatch, ps: (n) => n, top: 76 }) : null,
-        /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: phone ? "max(12px, env(safe-area-inset-top, 0px))" : 20, right: sideR, display: "flex", gap: 8, pointerEvents: "auto" }, children: /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClose"), onClick: onClose, style: { ...NO_BUTTON, height: 44, padding: "0 18px", borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "rgba(8,11,18,.72)", color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("playerClose") }) }),
+        /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: phone ? "max(12px, env(safe-area-inset-top, 0px))" : 20, right: sideR, display: "flex", gap: 8, pointerEvents: "auto" }, children: /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClose"), onClick: onClose, style: { ...NO_BUTTON, height: 44, padding: "0 18px", borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "rgba(8,11,18,.72)", color: P2.text, fontSize: 14, fontWeight: 500 }, children: tt("playerClose") }) }),
         showCentre ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-centre", style: { position: "absolute", left: 0, right: 0, top: phone ? "30%" : "42%", transform: phone ? "translateY(-50%)" : void 0, pointerEvents: "none", display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 40 : 56, zIndex: 2 }, children: [
           m.seekable ? round3(tt("playerBack30"), "back30", 60, () => {
             m.seekBy(-30);
@@ -71205,24 +71215,24 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             m.seekBy(30);
           }, !m.behind) : null
         ] }) : null,
-        panel !== null ? /* @__PURE__ */ jsx("section", { "data-testid": "p2-panel", "aria-label": panel === "av" ? tt("playerAudioSubs") : panel === "more" ? tt("moreActions") : tabLabel[panel], "data-p2-keep": "", style: { position: "absolute", display: "flex", flexDirection: "column", overflow: "hidden", pointerEvents: "auto", ...glassSurface(surface), ...phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: "20px 0 0 20px", paddingRight: "env(safe-area-inset-right, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box" } : { right: 28, top: 76, bottom: 236, width: 480, borderRadius: 16 } }, children: panel === "av" ? avPanel : panel === "more" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+        panel !== null ? /* @__PURE__ */ jsx("section", { "data-testid": "p2-panel", "aria-label": panel === "av" ? tt("playerAudioSubs") : panel === "more" ? tt("moreActions") : tabLabel[panel], "data-p2-keep": "", style: { position: "absolute", display: "flex", flexDirection: "column", overflow: "hidden", pointerEvents: "auto", ...glassSurface(surface), ...phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: "20px 0 0 20px", paddingRight: "env(safe-area-inset-right, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box" } : { right: 28, top: 76, width: 480, borderRadius: 16, ...panel === "more" || panel === "av" ? { maxHeight: "calc(100% - 312px)" } : { bottom: 236 } } }, children: panel === "av" ? avPanel : panel === "more" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
           panelHead(tt("moreActions")),
           /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 4 }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
             setPanel(null);
             a.run();
-          }, style: { ...NO_BUTTON, minHeight: 52, padding: "0 14px", borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 600, textAlign: "left" }, children: a.label }, a.key)) })
+          }, style: { ...NO_BUTTON, minHeight: 52, padding: "0 14px", borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, textAlign: "left" }, children: a.label }, a.key)) })
         ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
           /* @__PURE__ */ jsxs("div", { role: "tablist", style: { display: "flex", gap: 4, padding: "10px 10px 8px" }, children: [
-            tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t === panel, "data-p2-tab": t, onClick: () => setPanel(t), style: { ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : "transparent", color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 600 }, children: tabLabel[t] }, t)),
+            tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t === panel, "data-p2-tab": t, onClick: () => setPanel(t), style: { ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : "transparent", color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 500 }, children: tabLabel[t] }, t)),
             phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) }) : null
           ] }),
           /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch }) }),
-          together ? /* @__PURE__ */ jsx("div", { style: { padding: 10, borderTop: `1px solid ${P2.lineRow}` }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 700 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
+          together ? /* @__PURE__ */ jsx("div", { style: { padding: 10, borderTop: `1px solid ${P2.lineRow}` }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 600 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
         ] }) }) : null,
         guideOpen ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), "data-p2-keep": "", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: phone ? 346 : "66%", display: "flex", flexDirection: "column", borderRadius: "22px 22px 0 0", pointerEvents: "auto", ...glassSurface(surface), borderBottom: 0 }, children: [
           /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", gap: 24, padding: "14px 20px 14px 28px", borderBottom: `1px solid ${P2.lineRow}` }, children: [
-            /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { flex: "none", fontSize: 22, fontWeight: 700 }, children: tt("playerToday") }),
-            /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 16px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
+            /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { flex: "none", fontSize: 22, fontWeight: 600 }, children: tt("playerToday") }),
+            /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 16px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
             /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setGuideOpen(false), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 24 }) })
           ] }),
           /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel }) })
@@ -71235,7 +71245,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             m.next ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: scrubbing ? 0 : 1, pointerEvents: scrubbing ? "none" : "auto", transition: "opacity .15s", flex: "none", maxWidth: "40%", display: "flex", alignItems: "center", gap: 16 }, children: [
               /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, textAlign: "right", display: "flex", flexDirection: "column", gap: 2 }, children: [
                 /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: m.next.label }),
-                /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 600, ...ONE_LINE5 }, children: m.next.title })
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 500, ...ONE_LINE5 }, children: m.next.title })
               ] }),
               /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: m.reminded ? P2.selectedStrong : "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "check" : "bell", size: 22 }) })
             ] }) : null
@@ -71252,10 +71262,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, pointerEvents: "auto" }, children: [
             /* @__PURE__ */ jsxs("div", { "data-testid": "p2-left", style: { flex: "none", display: "flex", alignItems: "center", gap: 6 }, children: [
               /* @__PURE__ */ jsx("button", { type: "button", "aria-label": paused ? tt("playerPlay") : tt("playerPause"), onClick: onTogglePause, style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: paused ? "play" : "pause", size: 24 }) }),
-              m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", fontSize: 14, fontWeight: 700, color: P2.textSecondary, whiteSpace: "nowrap" }, children: tt("replay") }) : m.behind ? /* @__PURE__ */ jsxs("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, height: 44, padding: "0 16px", borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }, children: [
+              m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", fontSize: 14, fontWeight: 600, color: P2.textSecondary, whiteSpace: "nowrap" }, children: tt("replay") }) : m.behind ? /* @__PURE__ */ jsxs("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, height: 44, padding: "0 16px", borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }, children: [
                 /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.onBehind } }),
                 tt("playerGoLive", { lag: formatLag(m.input.lag) })
-              ] }) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 9, fontSize: 14, fontWeight: 700, color: P2.liveText, whiteSpace: "nowrap" }, children: [
+              ] }) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 9, fontSize: 14, fontWeight: 600, color: P2.liveText, whiteSpace: "nowrap" }, children: [
                 /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.live } }),
                 tt("live")
               ] }),
@@ -72236,7 +72246,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const icon = (label, name, run3, opts = {}) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: opts.tone ?? "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }) });
     const round3 = (label, name, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, width: size, height: size, borderRadius: "50%", border: size > 48 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: "rgba(8,11,18,.6)", color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: size > 48 ? 28 : size }) });
-    const tool = (id, name, label, text4, run3, opts = {}) => /* @__PURE__ */ jsxs("button", { type: "button", "data-p2-tool": id, "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: "transparent", color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 600, whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0 }, children: [
+    const tool = (id, name, label, text4, run3, opts = {}) => /* @__PURE__ */ jsxs("button", { type: "button", "data-p2-tool": id, "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: "transparent", color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 500, whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0 }, children: [
       /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }),
       /* @__PURE__ */ jsx("span", { style: { maxWidth: "100%", ...ONE_LINE6 }, children: text4 })
     ] }, id);
@@ -72261,7 +72271,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const together = rows.find((r) => r.kind === "together");
     const range = m.tl.scale === "program" ? `${formatClock2(m.tl.from * 1e3, tv.locale)} \u2013 ${formatClock2(m.tl.to * 1e3, tv.locale)}` : "";
     const head = (title) => /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 6px 4px 16px" }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 700 }, children: title }),
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: title }),
       /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setOver(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
     ] });
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
@@ -72285,52 +72295,52 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             m.seekBy(30);
           }, !m.behind) : null
         ] }),
-        m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.textSecondary, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center" }, children: tt("replay") }) : m.behind ? (
+        m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.textSecondary, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center" }, children: tt("replay") }) : m.behind ? (
           // 30 px hög enligt handoffen; tryckytan är större än den ser ut (padding utanför).
-          /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, position: "absolute", left: 4, bottom: 28, padding: 6, background: "transparent" }, children: /* @__PURE__ */ jsxs("span", { style: { height: 30, padding: "0 10px", borderRadius: 8, background: P2.behind, color: P2.onBehind, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }, children: [
+          /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, position: "absolute", left: 4, bottom: 28, padding: 6, background: "transparent" }, children: /* @__PURE__ */ jsxs("span", { style: { height: 30, padding: "0 10px", borderRadius: 8, background: P2.behind, color: P2.onBehind, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }, children: [
             /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: "50%", background: P2.onBehind } }),
             tt("playerGoLive", { lag: formatLag(m.input.lag) })
           ] }) })
-        ) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.liveText, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 7 }, children: [
+        ) : /* @__PURE__ */ jsxs("span", { "data-testid": "p2-live", style: { position: "absolute", left: 10, bottom: 34, height: 30, padding: "0 10px", borderRadius: 8, background: "rgba(8,11,18,.55)", color: P2.liveText, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7 }, children: [
           /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: "50%", background: P2.live } }),
           tt("live")
         ] }),
-        range ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: 16, bottom: 40, fontSize: 13, fontWeight: 600 }, children: range }) : null,
+        range ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: 16, bottom: 40, fontSize: 13, fontWeight: 500 }, children: range }) : null,
         /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 16, right: 16, bottom: 0 }, onPointerDown: () => setScrubbing(true), onPointerUp: () => window.setTimeout(() => setScrubbing(false), 1500), onPointerCancel: () => setScrubbing(false), children: /* @__PURE__ */ jsx(PlayerTimeline, { tl: m.tl, surface: "phone", focused: scrubbing && m.seekable, pending: m.pending, lag: m.input.lag, locale: tv.locale, onSeekPct: m.seekPct, labels: false }) })
       ] }) : null }),
       /* @__PURE__ */ jsx("div", { "data-p2": "phone", "data-p2-safe-bottom": "1", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", paddingBottom: MT.SAFE_BOTTOM, boxSizing: "border-box", display: "flex", flexDirection: "column", background: BG2, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: over === "guide" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
         head(tt("playerToday")),
-        /* @__PURE__ */ jsx("div", { style: { flex: "none", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "4px 16px 10px" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 14px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
+        /* @__PURE__ */ jsx("div", { style: { flex: "none", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "4px 16px 10px" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 14px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
         /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel, compact: true }) })
       ] }) : over === "more" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-more", "aria-label": tt("moreActions"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
         head(tt("moreActions")),
         /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: "4px 16px 16px" }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
           setOver(null);
           a.run();
-        }, style: { ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: "0 14px", borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 600, textAlign: "left" }, children: a.label }, a.key)) })
+        }, style: { ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: "0 14px", borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 500, textAlign: "left" }, children: a.label }, a.key)) })
       ] }) : over === "av" && controls?.av ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-av", "aria-label": tt("playerAudioSubs"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
         head(tt("playerAudioSubs")),
         /* @__PURE__ */ jsx(AvOptions, { av: controls.av, locale: tv.locale })
       ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsxs("div", { style: { flex: "none", padding: "16px 16px 14px", display: "flex", flexDirection: "column", gap: 5 }, children: [
-          /* @__PURE__ */ jsxs("span", { "data-testid": "p2-channel", style: { fontSize: lt(14, large), fontWeight: 600, color: P2.textSecondary, display: "flex", alignItems: "center", gap: 10 }, children: [
+          /* @__PURE__ */ jsxs("span", { "data-testid": "p2-channel", style: { fontSize: lt(14, large), fontWeight: 500, color: P2.textSecondary, display: "flex", alignItems: "center", gap: 10 }, children: [
             m.channelLine,
-            m.recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", borderRadius: 6, background: P2.rec, color: "#fff", fontSize: 12, fontWeight: 700 }, children: [
+            m.recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", borderRadius: 6, background: P2.rec, color: "#fff", fontSize: 12, fontWeight: 600 }, children: [
               /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: "50%", background: "#fff" } }),
               "REC ",
               formatRecElapsed(m.recSeconds)
             ] }) : null
           ] }),
-          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: lt(25, large), lineHeight: 1.2, fontWeight: 700, letterSpacing: "-.01em" }, children: m.title }),
+          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: lt(25, large), lineHeight: 1.2, fontWeight: 600, letterSpacing: "-.01em" }, children: m.title }),
           m.quality || m.meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: 8, fontSize: lt(14, large), color: P2.textMutedTv }, children: [
-            m.quality ? /* @__PURE__ */ jsx("span", { style: { padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.3)", color: P2.text, fontSize: 12, fontWeight: 700 }, children: m.quality }) : null,
+            m.quality ? /* @__PURE__ */ jsx("span", { style: { padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.3)", color: P2.text, fontSize: 12, fontWeight: 600 }, children: m.quality }) : null,
             m.meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE6, children: m.meta }) : null
           ] }) : null
         ] }),
         m.rec.error ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 16px 10px" }, children: /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) }) : null,
         tools.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { flex: "none", display: "grid", gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))`, padding: "0 8px 12px" }, children: tools }) : null,
         m.next && tab === "channels" ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "0 16px", padding: "8px 8px 8px 14px", borderRadius: 12, background: P2.surfaceChip }, children: [
-          /* @__PURE__ */ jsxs("span", { style: { fontSize: lt(14, large), fontWeight: 600, ...ONE_LINE6 }, children: [
+          /* @__PURE__ */ jsxs("span", { style: { fontSize: lt(14, large), fontWeight: 500, ...ONE_LINE6 }, children: [
             /* @__PURE__ */ jsx("span", { style: { color: P2.textMuted, fontWeight: 500 }, children: formatClock2(m.next.programme.start, tv.locale) }),
             "  ",
             m.next.title
@@ -72342,9 +72352,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             setGuideIndex(0);
             setOver("guide");
           } else setTab(t.id);
-        }, style: { ...NO_BUTTON, height: hit, padding: "0 14px", borderRadius: 10, background: t.id === tab ? P2.focus : "transparent", color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 600 }, children: t.label }, t.id)) }),
+        }, style: { ...NO_BUTTON, height: hit, padding: "0 14px", borderRadius: 10, background: t.id === tab ? P2.focus : "transparent", color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 500 }, children: t.label }, t.id)) }),
         /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 6px 24px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch, textScale: large.active ? large.textScale : 1 }) }),
-        together ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "10px 16px 30px" }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 50, borderRadius: 12, background: P2.focus, color: P2.text, fontSize: 16, fontWeight: 700 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
+        together ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "10px 16px 30px" }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 50, borderRadius: 12, background: P2.focus, color: P2.text, fontSize: 16, fontWeight: 600 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
       ] }) })
     ] });
   }
