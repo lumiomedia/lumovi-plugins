@@ -80,7 +80,6 @@ describe('spelarens fjärrnavigering', () => {
     expect(navReduce(right, 'down', ctx).state).toMatchObject({ row: 2, col: 0 })
     // Sista raden (Watch N together) har ingen multiviewknapp.
     expect(navReduce(at({ mode: 'panel', tab: 'matches', row: 7 }), 'right', ctx).state.col).toBe(0)
-    expect(navReduce(at({ mode: 'panel', tab: 'channels', row: 1 }), 'right', ctx).state.col).toBe(0)
   })
   it('guide: upp/ned väljer program, vänster/höger byter kanal i tablån, OK kör raden', () => {
     expect(navReduce(at({ mode: 'guide', row: 0 }), 'up', ctx).state.row).toBe(-1)
@@ -111,5 +110,23 @@ describe('spelarens fjärrnavigering', () => {
     expect(navReconcile(at({ mode: 'panel', tab: 'sources' }), { ...ctx, tabs: ['channels', 'matches'] }).tab).toBe('channels')
     const same = at({ mode: 'panel', row: 1 })
     expect(navReconcile(same, ctx)).toBe(same)
+  })
+})
+
+describe('sidbyte från raderna (Jerry 2026-12-27: annars måste man rulla hela vägen upp till flikarna)', () => {
+  it('Channels: höger på en rad går till Matches, vänster stannar', () => {
+    expect(navReduce(at({ mode: 'panel', tab: 'channels', row: 5 }), 'right', ctx).state).toMatchObject({ mode: 'panel', tab: 'matches', row: 0, col: 0 })
+    expect(navReduce(at({ mode: 'panel', tab: 'channels', row: 5 }), 'left', ctx).state).toMatchObject({ tab: 'channels', row: 5 })
+  })
+  it('Matches: höger når först multiviewknappen, sedan Sources; vänster går tillbaka samma väg till Channels på raden som spelas', () => {
+    const onButton = navReduce(at({ mode: 'panel', tab: 'matches', row: 1 }), 'right', ctx).state
+    expect(onButton).toMatchObject({ tab: 'matches', row: 1, col: 1 })
+    expect(navReduce(onButton, 'right', ctx).state).toMatchObject({ tab: 'sources', row: 0, col: 0 })
+    expect(navReduce(onButton, 'left', ctx).state).toMatchObject({ tab: 'matches', row: 1, col: 0 })
+    expect(navReduce(at({ mode: 'panel', tab: 'matches', row: 1, col: 0 }), 'left', ctx).state).toMatchObject({ tab: 'channels', row: 2, col: 0 })
+  })
+  it('Sources: vänster går till Matches, höger stannar', () => {
+    expect(navReduce(at({ mode: 'panel', tab: 'sources', row: 1 }), 'left', ctx).state).toMatchObject({ tab: 'matches', row: 0 })
+    expect(navReduce(at({ mode: 'panel', tab: 'sources', row: 1 }), 'right', ctx).state).toMatchObject({ tab: 'sources', row: 1 })
   })
 })

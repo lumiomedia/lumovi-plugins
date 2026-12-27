@@ -33,6 +33,11 @@ describe('ZapCard', () => {
     render(<ZapCard list={list} index={1} playingKey={channelKey(list[0])} nowFor={nowFor} nowMs={now} locale="en-GB" />)
     const card = screen.getByTestId('zap-card')
     expect(card.style.width).toBe('860px')
+    // Kortet var för stort på TV:n (Jerry 2026-12-27): ritat i 70 %.
+    expect(card.style.transform).toBe('scale(0.7)')
+    // Raderna ovanför och under: 44/38 px i kortets mått, så de går att läsa i 70 %.
+    const side = screen.getAllByTestId('zap-row')[0]
+    expect([...side.querySelectorAll<HTMLElement>('span')].map((el) => el.style.fontSize)).toEqual(['44px', '38px'])
     for (const el of card.querySelectorAll<HTMLElement>('span, div')) {
       if (el.style.fontSize && !el.closest('[data-p2-logo]')) expect(parseFloat(el.style.fontSize)).toBeGreaterThanOrEqual(23)
     }

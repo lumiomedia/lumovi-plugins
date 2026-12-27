@@ -135,8 +135,17 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
         const ti = Math.max(0, ctx.tabs.indexOf(s.tab))
         return stay({ ...s, tab: ctx.tabs[clamp(ti + d, 0, ctx.tabs.length - 1)] ?? s.tab })
       }
-      if (s.tab === 'matches' && s.row < ctx.multiRows) return stay({ ...s, col: d > 0 ? 1 : 0 })
-      return stay(s)
+      // På en rad byter vänster/höger flik direkt — annars måste man rulla hela vägen upp till
+      // flikraden (Jerry 2026-12-27). En matchrad har multiviewknappen emellan: höger når den
+      // först, vänster lämnar den först.
+      if (s.tab === 'matches' && s.row < ctx.multiRows) {
+        if (d > 0 && s.col === 0) return stay({ ...s, col: 1 })
+        if (d < 0 && s.col === 1) return stay({ ...s, col: 0 })
+      }
+      const ti = Math.max(0, ctx.tabs.indexOf(s.tab))
+      const next = ctx.tabs[ti + d]
+      if (!next) return stay(s)
+      return stay({ ...s, tab: next, row: next === 'channels' ? Math.max(0, ctx.playingRow) : 0, col: 0 })
     }
     case 'guide': {
       const last = ctx.rowCount - 1

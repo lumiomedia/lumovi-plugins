@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { P2, P2_SIZE, P2_SCRIM, glassSurface } from './tokens'
+import { P2, P2_FOCUS_RING, P2_SIZE, P2_SCRIM, glassSurface } from './tokens'
 
 describe('player2 tokens', () => {
   it('bär handoffens färger', () => {
     expect(P2.selected).toBe('#12284F')
-    expect(P2.focus).toBe('#F4F6FA')
+    // Fokus är ljust glas utan ring, inte vit fyllning (Jerry 2026-12-27).
+    expect(P2.focus).toBe('rgba(252, 252, 255, 0.22)')
+    expect(P2_FOCUS_RING).toBe('none')
     expect(P2.live).toBe('#EF4444')
     expect(P2.behind).toBe('#FACC15')
   })
   it('TV-måtten är handoffens', () => {
-    expect(P2_SIZE.tv).toMatchObject({ edgeX: 96, edgeBottom: 56, title: 60, button: 80, icon: 40, panelW: 1044, rowH: 100, rowTitle: 30, guideRowH: 120, knob: 26, knobFocus: 40 })
+    expect(P2_SIZE.tv).toMatchObject({ edgeX: 96, edgeBottom: 56, title: 48, button: 80, icon: 40, panelW: 1044, rowH: 100, rowTitle: 30, guideRowH: 120, knob: 26, knobFocus: 40 })
     expect(P2_SIZE.desktop).toMatchObject({ button: 44, panelW: 480, rowH: 64 })
   })
-  it('TV-glaset har ingen oskärpa, övriga har', () => {
-    expect(glassSurface('tv').backdropFilter).toBeUndefined()
-    expect(glassSurface('tv').background).toBe('rgba(58,59,66,0.96)')
+  it('glaset är mörkt med oskärpa på alla ytor', () => {
+    // Mörkt glas med oskärpa även på TV: det gråa ritade glaset valdes bort på Mi Boxen (Jerry 2026-12-27).
+    expect(glassSurface('tv').background).toBe('rgba(4,6,10,.76)')
+    expect(glassSurface('tv').backdropFilter).toBe('blur(28px) saturate(1.25)')
     expect(glassSurface('desktop').backdropFilter).toBe('blur(24px)')
   })
   it('toningen finns för varje yta', () => {

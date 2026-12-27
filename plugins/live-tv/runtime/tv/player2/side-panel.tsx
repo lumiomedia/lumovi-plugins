@@ -12,7 +12,7 @@ import type { MatchSource, SportMatch } from '../../sport/sport-model'
 import { favouriteRowChannels } from '../player-chrome-parts'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../tv-player-types'
 import { useTvText } from '../tv-strings'
-import { P2, glassSurface } from './tokens'
+import { P2, P2_FOCUS_RING, glassSurface } from './tokens'
 import { P2Icon } from './icons'
 import { LogoPlate } from './logo-plate'
 import { cleanChannelName, cleanProgrammeTitle } from './title-clean'
@@ -136,7 +136,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
   const visible = model.rows.slice(start, start + PANEL_WINDOW)
 
   const rowBox = (index: number, playing: boolean, children: ReactNode, focusedHere = row === index && col === 0) => {
-    const colours = focusedHere ? { background: P2.focus, color: P2.onFocus } : playing ? { background: P2.selected, color: P2.text } : { background: 'transparent', color: P2.text }
+    const colours = focusedHere ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : playing ? { background: P2.selected, color: P2.text } : { background: 'transparent', color: P2.text }
     return <div data-testid="p2-row" aria-current={playing ? 'true' : undefined} onClick={onRow ? () => onRow(index, 0) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 26, height: 100, padding: '0 24px', boxSizing: 'border-box', borderRadius: 18, ...colours }}>{children}</div>
   }
   const sub = (focusedHere: boolean) => (focusedHere ? P2.onFocusSecondary : P2.textMutedTv)
@@ -157,7 +157,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
         {programme && left !== null ? (
           <span style={{ flex: 'none', width: 130, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
             <span style={{ fontSize: 25, fontWeight: 700, color: sub(focusedHere) }}>{tt('minutesShort', { min: left })}</span>
-            <span style={{ width: 130, height: 6, borderRadius: 3, background: focusedHere ? 'rgba(10,13,20,.18)' : P2.progressRail }}>
+            <span style={{ width: 130, height: 6, borderRadius: 3, background: P2.progressRail }}>
               <span style={{ display: 'block', height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress }} />
             </span>
           </span>
@@ -171,13 +171,13 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
       return (
         <>
           {rowBox(index, r.playing, <>
-            <span style={{ flex: 'none', width: 110, fontSize: 25, fontWeight: 800, color: r.live ? (focusedHere ? P2.rec : P2.liveText) : sub(focusedHere) }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
+            <span style={{ flex: 'none', width: 110, fontSize: 25, fontWeight: 800, color: r.live ? P2.liveText : sub(focusedHere) }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span style={{ fontSize: 30, fontWeight: 800, ...ONE_LINE }}>{title}</span>
               <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.match.league}</span>
             </span>
           </>)}
-          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} onClick={onRow ? () => onRow(index, 1) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 'none', width: 100, height: 100, borderRadius: 18, display: 'grid', placeItems: 'center', background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: multiFocused ? P2.onFocus : P2.text }}>
+          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} onClick={onRow ? () => onRow(index, 1) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 'none', width: 100, height: 100, borderRadius: 18, display: 'grid', placeItems: 'center', background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, boxShadow: multiFocused ? P2_FOCUS_RING : undefined }}>
             <P2Icon name={marked ? 'check' : 'multiview'} size={40} />
           </div>
         </>
@@ -192,7 +192,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
           <span style={{ fontSize: 30, fontWeight: 800, ...ONE_LINE }}>{r.source.label}</span>
           {r.source.origin ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.source.origin}</span> : null}
         </span>
-        {r.source.quality ? <span style={{ flex: 'none', padding: '3px 14px', borderRadius: 9, border: `2px solid ${focusedHere ? 'rgba(10,13,20,.4)' : 'rgba(255,255,255,.32)'}`, fontSize: 23, fontWeight: 800 }}>{r.source.quality}</span> : null}
+        {r.source.quality ? <span style={{ flex: 'none', padding: '3px 14px', borderRadius: 9, border: '2px solid rgba(255,255,255,.32)', fontSize: 23, fontWeight: 800 }}>{r.source.quality}</span> : null}
         {r.source.current ? <span data-p2-check="" style={{ flex: 'none', display: 'grid' }}><P2Icon name="check" size={40} /></span> : null}
       </>)
     }
@@ -207,7 +207,7 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
             const selected = t === tab
             const focusedTab = selected && row < 0
             return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 800, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.16)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 800, boxShadow: focusedTab ? P2_FOCUS_RING : undefined, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.10)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
             )
           })}
         </div>

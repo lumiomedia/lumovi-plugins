@@ -15,12 +15,14 @@ export const P2 = {
   selected: '#12284F',
   selectedStrong: '#1B3A70',
   selectedText: '#8DB8FF',
-  // Fokus = där fjärrkontrollen står.
-  focus: '#F4F6FA',
-  onFocus: '#0A0D14',
-  onFocusSecondary: '#434C5C',
+  // Fokus = där fjärrkontrollen står. Ljust glas, inte handoffens vita fyllning (Jerry
+  // 2026-12-27: "hellre nån form av glas så man följer appens tema"). Samma yta som
+  // appens valda glaschip (.tv-glass-active).
+  focus: 'rgba(252, 252, 255, 0.22)',
+  onFocus: '#FFFFFF',
+  onFocusSecondary: '#E3E8F0',
   progress: '#4B8DF8',
-  progressOnFocus: '#1D5FD6',
+  progressOnFocus: '#4B8DF8',
   progressRail: 'rgba(255, 255, 255, .16)',
   live: '#EF4444',
   liveText: '#FF9A9A',
@@ -64,7 +66,8 @@ export const P2_SIZE: Record<P2Surface, P2Sizes> = {
     guideH: '66%', guideRadius: 22, guideRowH: 96, guideTitle: 19, guideDesc: 15,
   },
   tv: {
-    edgeX: 96, edgeBottom: 56, title: 60, channel: 28, meta: 27, time: 27,
+    // Titeln 48, inte handoffens 60: den tog för mycket plats på Mi Boxen (Jerry 2026-12-27).
+    edgeX: 96, edgeBottom: 56, title: 48, channel: 28, meta: 27, time: 27,
     button: 80, buttonRadius: 18, icon: 40, trackH: 10, trackHScrub: 16, knob: 26, knobFocus: 40,
     panelW: 1044, panelRadius: 36, rowH: 100, rowTitle: 30, rowSub: 25,
     guideH: 750, guideRadius: 36, guideRowH: 120, guideTitle: 33, guideDesc: 26,
@@ -91,14 +94,22 @@ export const P2_SCRIM: Record<P2Surface, string> = {
   phone: 'linear-gradient(to top, rgba(4,6,10,.88) 0, rgba(4,6,10,.4) 34%, rgba(4,6,10,.24) 70%, rgba(4,6,10,.55) 100%)',
 }
 
+/**
+ * Ingen ring runt det som har fokus: glasbakgrunden räcker när man klickar sig runt
+ * (Jerry på Mi Boxen 2026-12-27: "bättre utan border"). Värdet finns kvar som ETT
+ * ställe att ändra om ringen ska tillbaka.
+ */
+export const P2_FOCUS_RING = 'none'
+
 const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,0,.55)'
 
 /**
  * Glasytan för paneler, tablå, zappkort och bubblor (Jerry 2026-12-27: glas på
- * paneler och knapprad, täckande rader i fokus). TV ritar glaset utan oskärpa,
- * som hållmenyn: oskärpa över videolagret är det dyra fallet på svaga boxar.
+ * paneler och knapprad). TV: mörkt glas med oskärpa mot bilden — det gråa
+ * ritade glaset (som hållmenyn) valdes bort på Mi Boxen samma dag ("svartare/
+ * glas/blur", sedan "kan man mörka ner det lite").
  */
 export function glassSurface(surface: P2Surface): CSSProperties {
-  if (surface === 'tv') return { background: 'rgba(58,59,66,0.96)', border: `1px solid ${P2.lineEdge}`, boxShadow: GLASS_SHADOW }
+  if (surface === 'tv') return { background: 'rgba(4,6,10,.76)', backdropFilter: 'blur(28px) saturate(1.25)', WebkitBackdropFilter: 'blur(28px) saturate(1.25)', border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW }
   return { background: 'rgba(10,13,20,.72)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', border: `1px solid ${P2.lineEdge}`, boxShadow: GLASS_SHADOW }
 }

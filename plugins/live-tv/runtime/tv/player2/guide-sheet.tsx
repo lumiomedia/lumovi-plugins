@@ -11,7 +11,7 @@ import { displayTitle } from '../../display-title'
 import { favouriteRowChannels } from '../player-chrome-parts'
 import type { LiveTvPlayerTvProps } from '../tv-player-types'
 import { useTvText } from '../tv-strings'
-import { P2, glassSurface } from './tokens'
+import { P2, P2_FOCUS_RING, glassSurface } from './tokens'
 import { P2Icon } from './icons'
 import { cleanChannelName, cleanProgrammeTitle, splitEpisode } from './title-clean'
 
@@ -82,7 +82,7 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
           const selected = i === guideChannel
           const focused = selected && row < 0
           return (
-            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} onClick={onChannel ? () => onChannel(i) : undefined} style={{ cursor: onChannel ? 'pointer' : undefined, flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 700, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
+            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} onClick={onChannel ? () => onChannel(i) : undefined} style={{ cursor: onChannel ? 'pointer' : undefined, flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 700, boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
               <span style={ONE_LINE}>{cleanChannelName(c.name).name}</span>
             </div>
           )
@@ -100,7 +100,7 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
             const kindLine = [cleaned.kind, split.episode].filter(Boolean).join(' · ')
             const isReminded = !current && reminded(p)
             return (
-              <div key={`${p.start}-${i}`} data-testid="p2-guide-row" aria-current={current ? 'true' : undefined} onClick={onRow ? () => onRow(i) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 32, height: 120, padding: '0 28px 0 24px', boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', background: focused ? P2.focus : current ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
+              <div key={`${p.start}-${i}`} data-testid="p2-guide-row" aria-current={current ? 'true' : undefined} onClick={onRow ? () => onRow(i) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 32, height: 120, padding: '0 28px 0 24px', boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', boxShadow: focused ? P2_FOCUS_RING : undefined, background: focused ? P2.focus : current ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
                 <span style={{ flex: 'none', width: 124, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 33, fontWeight: 800 }}>{clock(p.start)}</span>
                   <span style={{ fontSize: 25, color: sub }}>{clock(p.stop)}</span>

@@ -7,6 +7,7 @@ import type { LiveTvPlayerControls, LiveTvPlayerTvProps } from '../tv-player-typ
 import { TvPlayerChromeTv } from './chrome-tv'
 import { controlIds } from './control-row'
 import { NAV_INITIAL, type NavState } from './player-nav'
+import { P2 } from './tokens'
 
 const now = (() => { const noon = new Date(); noon.setHours(12, 0, 0, 0); return noon.getTime() })()
 const ch = (name: string) => ({ name, logo: null, group: 'Sport', url: `http://x/${name}`, tvgId: null })
@@ -56,6 +57,7 @@ describe('nya spelarens grundvy på TV', () => {
     // Inspelning är på som standard; matcher, ljudspår och källor saknas i den här uppsättningen.
     expect(ids).toEqual(['pause', 'channels', 'guide', 'record', 'picture', 'sleep'])
     expect(screen.getByTestId('p2-controls').querySelector('[data-p2-control="pause"]')).toHaveTextContent('Pause')
+    expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="pause"]')!.style.background).toBe(P2.focus)
     for (const id of ['channels', 'guide', 'record', 'picture', 'sleep']) {
       expect(screen.getByTestId('p2-controls').querySelector(`[data-p2-control="${id}"] [data-p2-label]`)).toBeNull()
     }

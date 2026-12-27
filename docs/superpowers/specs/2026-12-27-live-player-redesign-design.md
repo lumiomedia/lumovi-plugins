@@ -73,6 +73,16 @@ Jerry valde: glas på paneler och knapprad, täckande rader i fokus.
 - **TV:** ritat glas utan oskärpa, samma yta som hållmenyn (`TV.glass`, `rgba(58,59,66,0.96)`), ljus överkant och mjuk skugga. Oskärpa över videolagret är det dyra fallet på svaga boxar. Byggaren mäter en panel med och utan oskärpa på Mi Boxen; är skillnaden inte märkbar används oskärpa även på TV.
 - Toning bakom spelarkontrollerna behålls som i handoffen (regel 6). Krav: all text läsbar på helvit bild.
 
+### Ändrat efter förhandsvisningen på Mi Boxen (Jerry 2026-12-27)
+
+Det här ersätter punkterna ovan där de säger annat:
+
+- **Glaset på TV är mörkt med oskärpa** (`rgba(4,6,10,.76)`, `blur(28px) saturate(1.25)`), inte det gråa ritade glaset. Om oskärpan ger hack när paneler öppnas är inte uppmätt.
+- **Fokus är ljust glas utan ring** (`rgba(252,252,255,.22)`), inte vit fyllning. Det gäller knappar, rader, flikar och tablåns kanalrad. Mörkblått för det som spelas står kvar.
+- **Zappkortet ritas i 70 %**, med större text på raderna ovanför och under (44/38 px i kortets mått).
+- **Titeln i titelblocket är 48 px**, inte 60.
+- **Vänster/höger på en rad i panelen byter flik direkt.** På en matchrad ligger multiviewknappen emellan.
+
 ## Tidslinjen
 
 `timeline-model.ts` följer handoffens `timeline.ts` med de här avvikelserna, som alla beror på hur motorerna fungerar:

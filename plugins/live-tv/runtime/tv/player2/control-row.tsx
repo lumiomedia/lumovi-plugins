@@ -2,7 +2,7 @@
 
 import { useTvText } from '../tv-strings'
 import { formatLag } from './timeline-model'
-import { P2, P2_SIZE, type P2Surface } from './tokens'
+import { P2, P2_FOCUS_RING, P2_SIZE, type P2Surface } from './tokens'
 import { P2Icon, type P2IconName } from './icons'
 import type { ControlId } from './player-nav'
 
@@ -90,7 +90,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
           const focused = focus === id
           const text = focused ? name(id) : resting(id)
           const colours = focused
-            ? { background: P2.focus, color: P2.onFocus }
+            ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING }
             : id === 'live'
               ? { background: P2.behind, color: P2.onBehind }
               : id === 'record' && state.recording

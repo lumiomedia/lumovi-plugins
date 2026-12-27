@@ -17,7 +17,8 @@ function Arrow({ up }: { up: boolean }) {
 /**
  * Zappkortet (handoffen, tv-03): föregående, kandidaten och nästa. Visas bara
  * medan man byter kanal — det ersätter korten för föregående/nästa som låg
- * permanent över bilden. Mått ur TV.dc.html.
+ * permanent över bilden. Mått ur TV.dc.html, ritat i 70 %: i full storlek
+ * tog kortet för mycket av bilden (Jerry på Mi Boxen 2026-12-27).
  */
 export function ZapCard({ list, index, nowFor, nowMs, locale }: {
   list: M3uChannel[]
@@ -35,10 +36,11 @@ export function ZapCard({ list, index, nowFor, nowMs, locale }: {
     return raw ? cleanProgrammeTitle(raw).title : null
   }
   const side = (c: M3uChannel, up: boolean) => (
-    <div data-testid="zap-row" style={{ display: 'flex', alignItems: 'center', gap: 26, height: 92, padding: '0 36px', color: P2.textMutedTv }}>
+    <div data-testid="zap-row" style={{ display: 'flex', alignItems: 'center', gap: 26, height: 120, padding: '0 36px', color: P2.textMutedTv }}>
       <Arrow up={up} />
-      <span style={{ fontSize: 28, fontWeight: 700, color: '#DCE2EC', whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</span>
-      <span style={{ fontSize: 25, ...ELLIPSIS }}>{title(c) ?? ''}</span>
+      {/* Större än prototypens 28/25: kortet ritas i 70 % och raderna gick inte att läsa (Jerry på Mi Boxen 2026-12-27). */}
+      <span style={{ fontSize: 44, fontWeight: 700, color: '#DCE2EC', whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</span>
+      <span style={{ fontSize: 38, ...ELLIPSIS }}>{title(c) ?? ''}</span>
     </div>
   )
   const current = at(0)
@@ -46,7 +48,7 @@ export function ZapCard({ list, index, nowFor, nowMs, locale }: {
   const name = cleanChannelName(current.name).name
   const big = title(current)
   return (
-    <div data-testid="zap-card" style={{ position: 'absolute', left: 96, bottom: 56, width: 860, display: 'flex', flexDirection: 'column', borderRadius: 28, overflow: 'hidden', color: P2.text, ...glassSurface('tv') }}>
+    <div data-testid="zap-card" style={{ position: 'absolute', left: 96, bottom: 56, width: 860, transform: 'scale(0.7)', transformOrigin: 'left bottom', display: 'flex', flexDirection: 'column', borderRadius: 28, overflow: 'hidden', color: P2.text, ...glassSurface('tv') }}>
       {side(at(-1), true)}
       <div data-testid="zap-row" aria-current="true" style={{ display: 'flex', gap: 32, padding: '34px 36px', background: 'rgba(255,255,255,.09)' }}>
         <LogoPlate channel={current} width={136} height={92} radius={14} />
