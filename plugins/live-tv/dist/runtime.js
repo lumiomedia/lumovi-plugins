@@ -69187,6 +69187,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             return stay({ ...s, mode: "guide", row: 0, guideChannel: 0 });
           case "av":
             return stay({ ...s, mode: "av", row: 0 });
+          case "more":
+            return stay({ ...s, mode: "more", row: 0 });
           default:
             return stay(s, { t: "act", id: s.focus });
         }
@@ -69230,6 +69232,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         if (key === "ok") return s.row < 0 ? stay({ ...s, row: Math.min(0, last2) }) : stay(s, { t: "guideOk", row: s.row });
         return stay({ ...s, guideChannel: clamp3(s.guideChannel + (key === "left" ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) });
       }
+      case "more": {
+        const last2 = Math.max(0, ctx.rowCount - 1);
+        if (key === "back") return stay({ ...s, mode: "controls" });
+        if (key === "up") return stay({ ...s, row: Math.max(0, s.row - 1) });
+        if (key === "down") return stay({ ...s, row: Math.min(last2, s.row + 1) });
+        if (key === "ok") return stay({ ...s, mode: "off" }, { t: "morePick", row: s.row });
+        return stay(s);
+      }
       case "av": {
         const last2 = ctx.rowCount - 1;
         if (key === "back") return stay({ ...s, mode: "controls" });
@@ -69244,8 +69254,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function navReconcile(s, ctx) {
     const focus2 = ctx.controls.includes(s.focus) ? s.focus : "pause";
     const tab = ctx.tabs.includes(s.tab) ? s.tab : ctx.tabs[0] ?? "channels";
-    const listOpen = s.mode === "panel" || s.mode === "guide" || s.mode === "av";
-    const row2 = listOpen ? clamp3(s.row, s.mode === "av" ? 0 : -1, Math.max(s.mode === "av" ? 0 : -1, ctx.rowCount - 1)) : s.row;
+    const listOpen = s.mode === "panel" || s.mode === "guide" || s.mode === "av" || s.mode === "more";
+    const floor = s.mode === "av" || s.mode === "more" ? 0 : -1;
+    const row2 = listOpen ? clamp3(s.row, floor, Math.max(floor, ctx.rowCount - 1)) : s.row;
     const guideChannel = clamp3(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1));
     if (focus2 === s.focus && tab === s.tab && row2 === s.row && guideChannel === s.guideChannel) return s;
     return { ...s, focus: focus2, tab, row: row2, guideChannel };
@@ -69650,7 +69661,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         sleep: { viewBox: "0 0 24 24", d: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z", filled: false, strokeWidth: 1.8 },
         source: { viewBox: "0 0 24 24", d: "M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5", filled: false, strokeWidth: 1.8 },
         unlock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2", filled: false, strokeWidth: 1.8 },
-        volume: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6", filled: false, strokeWidth: 1.8 }
+        volume: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6", filled: false, strokeWidth: 1.8 },
+        // Inte i handoffen: Mer (tre punkter), för det som saknar egen knapp.
+        more: { viewBox: "0 0 24 24", d: "M6 12h.01M12 12h.01M18 12h.01", filled: false, strokeWidth: 3 }
       };
       P2_ICON_NAMES = Object.keys(ICONS);
     }
@@ -70106,6 +70119,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ids.push("picture", "sleep");
     if (a.hasMute) ids.push("mute");
     if (a.hasNext) ids.push("remind");
+    ids.push("more");
     return ids;
   }
   function ControlRow({ ids, focus: focus2, paused, live: live2, behindLag, state: state4, surface, onPress }) {
@@ -70136,6 +70150,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           return state4.sleepLabel ? `${tt("playerSleep")} \xB7 ${state4.sleepLabel}` : tt("playerSleep");
         case "mute":
           return state4.muted ? tt("playerUnmute") : tt("playerMute");
+        case "more":
+          return tt("moreActions");
         case "remind":
           return [state4.reminded ? tt("reminderSet") : tt("remindMe"), state4.nextTitle].filter(Boolean).join(" \xB7 ");
       }
@@ -70204,7 +70220,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         picture: "pictureFormat",
         sleep: "sleep",
         mute: "volume",
-        remind: "bell"
+        remind: "bell",
+        more: "more"
       };
     }
   });
@@ -70223,8 +70240,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause, onClose, initialNav }) {
     const { tt } = useTvText();
     const rootRef = useRef(null);
-    const TvGlassMenu = getTvGlassMenu();
-    const [menu, setMenu] = useState(null);
     const [screenOff, setScreenOff] = useState(false);
     useEffect(() => {
       if (tv.gateOpen) setScreenOff(false);
@@ -70238,6 +70253,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [noSeek]);
     const [seekTarget, setSeekTarget] = useState(null);
     const [peek, setPeek] = useState(true);
+    const navNow = useRef(initialNav ?? NAV_INITIAL);
+    const moreCount = useRef(0);
+    const moreRun = useRef(() => {
+    });
     const ctxRef = useRef({ controls: ["pause"], tabs: ["channels"], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null });
     const effectRef = useRef(() => {
     });
@@ -70246,7 +70265,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const screenOffRef = useRef(screenOff);
     screenOffRef.current = screenOff;
     const { nav, setNav, dispatch, poke } = usePlayerKeys({
-      enabled: !tv.gateOpen && menu === null,
+      enabled: !tv.gateOpen,
       ctxRef,
       onEffect: (effect) => effectRef.current(effect),
       onHoldOk: () => holdRef.current(),
@@ -70261,6 +70280,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       holdKeys: () => getTvSettings().remoteKeys.filter((b) => b.long !== "none" && DPAD_REMOTE_KEYS.includes(b.key)).map((b) => b.key),
       initial: initialNav ?? NAV_INITIAL
     });
+    navNow.current = nav;
     const zap = useZap({ channel, list: tv.neighbours, blocked: tv.gateOpen, onSwitch: tv.onSwitchChannel });
     useEffect(() => {
       if (nav.mode === "zap" && !zap.open) setNav({ ...nav, mode: "off" });
@@ -70319,7 +70339,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const isReplay = tv.replay === true || replayMatch !== null;
     const sleepOn = controls?.sleep && controls.sleep.mode !== "off" && controls.sleep.remainingMin != null;
     const channelsRow = useMemo(() => panelModel({ tab: "channels", channel, tv, sources: [], nowMs: 0, picked: /* @__PURE__ */ new Set() }).playingRow, [key, neighbours, pinnedKeys]);
-    ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? guideCount : nav.mode === "av" ? avList.length : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null };
+    ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? guideCount : nav.mode === "av" ? avList.length : nav.mode === "more" ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null };
     const seekTo2 = (lag) => {
       if (!ts) return;
       setSeekTarget({ lag, until: Date.now() + 12e3 });
@@ -70369,6 +70389,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         }
         case "avPick":
           avList[effect.row]?.run();
+          return;
+        case "morePick":
+          moreRun.current(effect.row);
           return;
         case "avSync": {
           const av = controls?.av;
@@ -70433,36 +70456,21 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           return;
       }
     };
-    const openMenu = () => {
-      const element = rootRef.current;
-      if (!element) return;
-      setMenu({
-        title: `${channelName}${cleaned ? ` \xB7 ${cleaned.title}` : ""}`,
-        element,
-        actions: filterPlayerMenu([
-          { key: "guide", label: tt("menuGuide"), run: () => setNav({ ...nav, mode: "guide", row: 0, guideChannel: 0 }) },
-          ...controls?.av ? [{ key: "av", label: tt("audioSubs"), run: () => setNav({ ...nav, mode: "av", row: 0 }) }] : [],
-          { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
-          { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
-          { key: "pause", label: paused ? tt("menuResume") : tt("menuPause"), run: onTogglePause },
-          { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
-          { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
-          ...controls ? [{ key: "mute", label: controls.muted ? tt("playerUnmute") : tt("playerMute"), run: controls.onToggleMute }] : [],
-          ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
-          { key: "screen-off", label: tt("menuScreenOff"), run: () => {
-            setScreenOff(true);
-            setNav({ ...nav, mode: "off" });
-          } },
-          ...rec.enabled ? [{ key: "record", label: rec.active ? tt("stopRecording") : rec.locked ? `${tt("record")} \xB7 ${tt("plusBadge")}` : tt("record"), run: () => {
-            void rec.toggle();
-          } }] : []
-        ], tv.playerMenuHidden ?? [])
-      });
-    };
+    const moreList = filterPlayerMenu([
+      { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
+      { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
+      { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
+      { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
+      ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
+      { key: "screen-off", label: tt("menuScreenOff"), run: () => setScreenOff(true) }
+    ], tv.playerMenuHidden ?? []);
+    moreCount.current = moreList.length;
+    moreRun.current = (row2) => moreList[row2]?.run();
+    const openMenu = () => setNav({ ...navNow.current, mode: "more", row: 0 });
     holdRef.current = openMenu;
     const remoteRef = useRef(() => false);
     remoteRef.current = (action) => {
-      if (tv.gateOpen || menu) return true;
+      if (tv.gateOpen) return true;
       if (screenOff) {
         setScreenOff(false);
         return true;
@@ -70509,7 +70517,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const navRef = useRef(nav);
     navRef.current = nav;
     const blockedRef = useRef(false);
-    blockedRef.current = tv.gateOpen || menu !== null;
+    blockedRef.current = tv.gateOpen;
     useEffect(() => {
       const onPointer = () => {
         if (blockedRef.current) return;
@@ -70583,7 +70591,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       nav.mode === "av" && controls?.av ? /* @__PURE__ */ jsx(AvPanelTv, { av: controls.av, row: nav.row, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }) }) : null,
       zap.open ? /* @__PURE__ */ jsx(ZapCard, { list: tv.neighbours, index: zap.index, playingKey: key, nowFor: tv.nowFor, nowMs: tv.nowMs, locale: tv.locale }) : null,
       noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
-      TvGlassMenu && menu ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(TvGlassMenu, { target: menu, onClose: () => setMenu(null) }) }) : null,
+      nav.mode === "more" ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-more", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("moreActions"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 18 }, children: [
+        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 800 }, children: tt("moreActions") }),
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: moreList.map((a, i) => /* @__PURE__ */ jsx("div", { "data-testid": "p2-more-row", role: "button", onClick: () => clickAt({ row: i }), style: { cursor: "pointer", display: "flex", alignItems: "center", height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 600, background: nav.row === i ? P2.focus : "transparent" }, children: a.label }, a.key)) })
+      ] }) }) : null,
       controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: legacyPs }) : null,
       screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: legacyPs, onWake: () => setScreenOff(false) }) : null
     ] });
@@ -70594,7 +70605,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       "use strict";
       "use client";
       init_react_shim();
-      init_plugin_sdk();
       init_live_tv_data();
       init_live_tv_ui();
       init_display_title();
@@ -70917,16 +70927,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
     const [hoverTool, setHoverTool] = useState(null);
     const [scrubbing, setScrubbing] = useState(false);
-    const [menu, setMenu] = useState(null);
     const [screenOff, setScreenOff] = useState(false);
     useEffect(() => {
       if (tv.gateOpen) setScreenOff(false);
     }, [tv.gateOpen]);
     const rootRef = useRef(null);
-    const TvGlassMenu = getTvGlassMenu();
     const m = usePlayerModel({ channel, tv, controls, paused, onTogglePause, onClose, scrubbing, clockActive: visible });
     const { tt } = m;
-    const layerOpen = panel !== null || guideOpen || menu !== null;
+    const layerOpen = panel !== null || guideOpen;
     const hoverRef = useRef(false);
     const timerRef = useRef(null);
     const clearTimer = useCallback(() => {
@@ -71012,7 +71020,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const keyRef = useRef(() => {
     });
     keyRef.current = (event2) => {
-      if (menu || tv.gateOpen) return;
+      if (tv.gateOpen) return;
       const swallow = () => {
         event2.preventDefault();
         event2.stopImmediatePropagation();
@@ -71057,27 +71065,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
     const openMenu = () => {
-      const element = rootRef.current;
-      if (!element) return;
-      setMenu({
-        title: `${m.channelName}${m.title !== m.channelName ? ` \xB7 ${m.title}` : ""}`,
-        element,
-        actions: filterPlayerMenu([
-          { key: "multi", label: tt("menuMultiview"), run: tv.onOpenMultiview },
-          { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
-          { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
-          { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
-          ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : [],
-          { key: "screen-off", label: tt("menuScreenOff"), run: () => {
-            setScreenOff(true);
-            setVisible(false);
-          } }
-        ], tv.playerMenuHidden ?? [])
-      });
+      setGuideOpen(false);
+      setPanel("more");
+      reveal();
     };
     const remoteRef = useRef(() => false);
     remoteRef.current = (action) => {
-      if (tv.gateOpen || menu) return true;
+      if (tv.gateOpen) return true;
       if (screenOff) {
         setScreenOff(false);
         reveal();
@@ -71288,7 +71282,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               }, { on: recOn, gap: true, tone: recOn ? "rec" : void 0, text: !recOn && m.rec.locked ? tt("plusBadge") : null }) : null,
               controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null,
               controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null,
-              tool("more", "multiview", tt("moreActions"), () => togglePanel("more"), { on: panel === "more" }),
+              tool("more", "more", tt("moreActions"), () => togglePanel("more"), { on: panel === "more" }),
               phone ? tool("lock", "lock", tt("playerLock"), () => {
                 closeLayers();
                 setLocked(true);
@@ -71298,7 +71292,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           ] })
         ] }) : null
       ] }) : null,
-      TvGlassMenu && menu ? /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, children: /* @__PURE__ */ jsx(TvGlassMenu, { target: menu, onClose: () => setMenu(null) }) }) : null,
       controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: (n) => n }) : null,
       screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: (n) => n, onWake: () => {
         setScreenOff(false);
@@ -71312,7 +71305,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       "use strict";
       "use client";
       init_react_shim();
-      init_plugin_sdk();
       init_live_tv_data();
       init_player_replay_badge();
       init_recording_error_note();
@@ -72257,7 +72249,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }, { on: recOn, tone: recOn ? P2.recIcon : void 0 }) : null,
       controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), m.sleepLabel ?? tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null }) : null,
       controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.aspectLabel, controls.onCycleAspect) : null,
-      tool("more", "multiview", tt("moreActions"), tt("moreActions"), () => setOver("more"))
+      tool("more", "more", tt("moreActions"), tt("moreActions"), () => setOver("more"))
     ].filter(Boolean);
     const moreActions = filterPlayerMenu([
       { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
@@ -95250,6 +95242,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-channel.tsx
   init_react_shim();
+  init_plugin_sdk();
   init_live_tv_model();
   init_live_tv_ui();
   init_channel_locks();
@@ -95472,13 +95465,15 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (!lockAvailable) return;
       setLockGate(true);
     };
+    const isTv = useTvMode();
     const outerStyle = { flex: 1, minHeight: 0, display: "flex" };
     const scheduleStyle = { flex: 1, minWidth: 0, borderRight: `1px solid ${TV2.line}`, padding: `${dp(34)}px ${dp(40)}px 0 ${dp(48)}px`, display: "flex", flexDirection: "column" };
     const scheduleListStyle = { flex: 1, minHeight: 0, overflowY: "auto" };
     const historyDays = useTvSettings().guideHistoryDays;
     const dayPickerStyle = { width: dp(150), flexShrink: 0, padding: `${dp(120)}px ${dp(14)}px ${dp(14)}px`, display: "flex", flexDirection: "column", gap: dp(10), overflowY: "auto", minHeight: 0 };
     const detailStyle = { width: dp(560), flexShrink: 0, padding: `${dp(34)}px ${dp(48)}px ${dp(32)}px ${dp(36)}px`, display: "flex", flexDirection: "column", gap: dp(16) };
-    return /* @__PURE__ */ jsxs("div", { "data-testid": "channel-view-root", style: outerStyle, children: [
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "channel-view-root", "data-tv-large": isTv ? "1" : void 0, style: outerStyle, children: [
+      isTv ? /* @__PURE__ */ jsx("style", { children: '[data-tv-large="1"] > [data-testid="detail"] { width: 760px !important; } [data-tv-large="1"] > [data-testid="detail"] > * { zoom: 1.3; } [data-tv-large="1"] > [data-testid="day-picker"] { width: 190px !important; } [data-tv-large="1"] > [data-testid="day-picker"] > * { zoom: 1.25; } [data-tv-large="1"] > [data-testid="channel-schedule"] > * { zoom: 1.3; }' }) : null,
       /* @__PURE__ */ jsxs("div", { "data-testid": "channel-schedule", style: scheduleStyle, children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: dp(16), marginBottom: dp(16) }, children: [
           /* @__PURE__ */ jsx(RoundBtn, { ...station(() => nav.back()), children: /* @__PURE__ */ jsx(Icons.ChevronLeft, {}) }),
@@ -103510,6 +103505,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const keyboard = useTextPrompt({ pushLayer });
     const keyboardRef = useRef(keyboard);
     keyboardRef.current = keyboard;
+    const resumeAfterDetails = useRef(null);
+    useEffect(() => {
+      if (view !== "channel") resumeAfterDetails.current = null;
+    }, [view]);
     const back = useCallback(() => {
       if (menu) {
         setMenu(null);
@@ -103537,6 +103536,15 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         return;
       }
       if (view === "channel") {
+        const resume = resumeAfterDetails.current;
+        resumeAfterDetails.current = null;
+        if (resume) {
+          const { view: _view, ...rest } = resume.params;
+          void _view;
+          go(resume.view, rest);
+          play(resume.request);
+          return;
+        }
         go("guide");
         return;
       }
@@ -103545,7 +103553,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         return;
       }
       requestBrowseBack();
-    }, [menu, pending6, active5, mini, phone, view, go, sportOnly, rootView]);
+    }, [menu, pending6, active5, mini, phone, view, go, sportOnly, rootView, play]);
     useEffect(() => {
       const onKey = (event2) => {
         if (!BACK_KEYS4.has(event2.key)) return;
@@ -103750,7 +103758,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       // grinden ovanpå spelaren (se `play` ovan) — kromet måste då stå
       // tillbaka helt (Enter/Back) så att PIN-grinden äger dem.
       gateOpen: pending6 !== null,
+      // Kanalinfo ur spelaren: kom ihåg vad som spelades och var man stod, så att Bakåt
+      // från kanalens sida tar en tillbaka till kanalen (se `back`).
       onOpenChannelDetails: () => {
+        resumeAfterDetails.current = active5 ? { request: active5, view, params: viewParamsRef.current } : null;
         setActive3(null);
         openChannel(activeChannel);
       },
