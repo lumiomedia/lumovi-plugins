@@ -46,7 +46,8 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
   const fromLabel = tl.scale === 'none' ? '' : clock(tl.from)
   const toLabel = tl.scale === 'program' ? clock(tl.to) : tt('playerLiveEdge')
   const seen = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0
-  const ahead = tl.seekable ? Math.max(0, tl.livePct - tl.positionPct) : 0
+  // Live inom motorns tolerans (Android ligger några sekunder efter): ingen gul bit bredvid LIVE.
+  const ahead = tl.seekable && !tl.isLive ? Math.max(0, tl.livePct - tl.positionPct) : 0
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: tv ? 28 : 14 }}>

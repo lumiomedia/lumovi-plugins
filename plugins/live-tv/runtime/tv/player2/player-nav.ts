@@ -100,7 +100,8 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
       const i = Math.max(0, ctx.controls.indexOf(s.focus))
       if (key === 'left') return stay({ ...s, focus: ctx.controls[Math.max(0, i - 1)] ?? 'pause' })
       if (key === 'right') return stay({ ...s, focus: ctx.controls[Math.min(ctx.controls.length - 1, i + 1)] ?? 'pause' })
-      if (key === 'up') return stay({ ...s, mode: 'timeline' })
+      // Utan cache finns ingen prick att ställa fokus på: stanna i raden och säg varför.
+      if (key === 'up') return ctx.seekable ? stay({ ...s, mode: 'timeline' }) : stay(s, { t: 'noSeek' })
       if (key === 'down') return stay(openPanel(s, 'channels', ctx.playingRow))
       if (key === 'back') return stay({ ...s, mode: 'off' })
       switch (s.focus) {

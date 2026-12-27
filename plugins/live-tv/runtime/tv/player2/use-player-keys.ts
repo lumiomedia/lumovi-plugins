@@ -37,8 +37,10 @@ export function usePlayerKeys(a: {
   hideMs: number
   /** Får första tjing på varje tangent; sant = tangenten är förbrukad (skärm av väcks). */
   intercept?(): boolean
+  /** Piltangenter som bär ett eget hållkommando (inställningen Remote): deras korta tryck avgörs vid släpp. */
+  holdKeys?(): readonly string[]
   initial?: NavState
-}): { nav: NavState; setNav(next: NavState): void; dispatch(key: NavKey): void } {
+}): { nav: NavState; setNav(next: NavState): void; dispatch(key: NavKey): void; poke(): void } {
   const [nav, setNavState] = useState<NavState>(a.initial ?? NAV_INITIAL)
   const navRef = useRef(nav)
   const live = useRef(a)
@@ -60,11 +62,17 @@ export function usePlayerKeys(a: {
     /** OK trycktes ned på Paus och väntar på släpp eller håll. */
     let okDown = false
     let lastSeek = 0
+    /** Pil med eget hållkommando som väntar på släpp. */
+    let heldArrow: { key: string; at: number } | null = null
     const clearHold = () => { if (holdTimer) clearTimeout(holdTimer); holdTimer = null }
 
     const onKeyDown = (event: KeyboardEvent) => {
       const key = KEYS[event.key]
       if (!key || !live.current.enabled || isTyping(event.target)) return
+      // Felskärmens knappar (player-error-actions.tsx) äger sina tangenter.
+      if (event.target instanceof Element && event.target.closest('[data-player-error]')) return
+      // Ett kanalnummer skrivs: OK bekräftar det i skalet (tv-shell.tsx).
+      if (key === 'ok' && document.querySelector('[data-testid="zap-digits"]')) return
       event.preventDefault()
       event.stopImmediatePropagation()
       if (live.current.intercept?.()) return
@@ -81,6 +89,12 @@ export function usePlayerKeys(a: {
         dispatch('ok')
         return
       }
+      // Pilen bär ett eget hållkommando: skalet kör det efter TV_HOLD_MS. Det korta
+      // trycket får därför vänta på släppet — annars zappade eller spolade varje håll.
+      if ((key === 'up' || key === 'down' || key === 'left' || key === 'right') && live.current.holdKeys?.().includes(event.key)) {
+        if (!event.repeat) heldArrow = { key: event.key, at: Date.now() }
+        return
+      }
       if (key === 'left' || key === 'right') {
         const seeking = s.mode === 'off' || s.mode === 'zap' || s.mode === 'timeline'
         if (seeking && event.repeat && Date.now() - lastSeek < SEEK_REPEAT_MS) return
@@ -89,6 +103,13 @@ export function usePlayerKeys(a: {
       dispatch(key)
     }
     const onKeyUp = (event: KeyboardEvent) => {
+      if (heldArrow && heldArrow.key === event.key) {
+        const tapped = Date.now() - heldArrow.at < TV_HOLD_MS
+        heldArrow = null
+        const arrow = KEYS[event.key]
+        if (tapped && arrow && live.current.enabled) dispatch(arrow)
+        return
+      }
       if (KEYS[event.key] !== 'ok' || !okDown) return
       okDown = false
       clearHold()
@@ -117,5 +138,6 @@ export function usePlayerKeys(a: {
     if (next !== navRef.current) setNav(next)
   })
 
-  return { nav, setNav, dispatch }
+  const poke = useCallback(() => setActivity((n) => n + 1), [])
+  return { nav, setNav, dispatch, poke }
 }

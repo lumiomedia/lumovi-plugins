@@ -51,7 +51,7 @@ export function useGuideRows(channel: M3uChannel | null, nowMs: number): { rows:
  * Fem rader syns; listan rullar när fokus går förbi rad fyra. Vitt = fokus,
  * mörkblått = pågående program. Mått ur TV.dc.html.
  */
-export function GuideSheet({ channels, guideChannel, row, playingKey, rows, loading, reminded, nowMs, locale, timeZone }: {
+export function GuideSheet({ channels, guideChannel, row, playingKey, rows, loading, reminded, nowMs, locale, timeZone, onRow, onChannel }: {
   channels: M3uChannel[]
   guideChannel: number
   /** −1 = kanalraden. */
@@ -64,6 +64,9 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
   locale: string
   /** Bara för tester: fast tidszon. */
   timeZone?: string
+  /** Pekarklick på ett program eller en kanal. */
+  onRow?(row: number): void
+  onChannel?(index: number): void
 }) {
   const { tt } = useTvText()
   const clock = (ms: number) => (timeZone ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms) : formatClock(ms, locale))
@@ -72,14 +75,14 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
   const shift = Math.max(0, row - 3) * ROW_STEP
 
   return (
-    <section data-testid="p2-guide" aria-label={tt('playerGuide')} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 750, boxSizing: 'border-box', padding: '26px 72px 0', borderRadius: '36px 36px 0 0', overflow: 'hidden', color: P2.text, ...glassSurface('tv'), borderBottom: 0 }}>
+    <section data-testid="p2-guide" aria-label={tt('playerGuide')} style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, height: 750, boxSizing: 'border-box', padding: '26px 72px 0', borderRadius: '36px 36px 0 0', overflow: 'hidden', color: P2.text, ...glassSurface('tv'), borderBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 68, marginBottom: 18, whiteSpace: 'nowrap' }}>
         <div role="heading" aria-level={2} style={{ margin: '0 22px 0 24px', fontSize: 36, fontWeight: 800 }}>{tt('playerToday')}</div>
         {channels.map((c, i) => {
           const selected = i === guideChannel
           const focused = selected && row < 0
           return (
-            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} style={{ flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 700, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
+            <div key={channelKey(c)} data-p2-guide-channel={i} aria-current={selected ? 'true' : undefined} onClick={onChannel ? () => onChannel(i) : undefined} style={{ cursor: onChannel ? 'pointer' : undefined, flex: 'none', maxWidth: 230, height: 64, padding: '0 19px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 25, fontWeight: 700, background: focused ? P2.focus : selected ? P2.selected : 'transparent', color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>
               <span style={ONE_LINE}>{cleanChannelName(c.name).name}</span>
             </div>
           )
@@ -97,7 +100,7 @@ export function GuideSheet({ channels, guideChannel, row, playingKey, rows, load
             const kindLine = [cleaned.kind, split.episode].filter(Boolean).join(' · ')
             const isReminded = !current && reminded(p)
             return (
-              <div key={`${p.start}-${i}`} data-testid="p2-guide-row" aria-current={current ? 'true' : undefined} style={{ position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 32, height: 120, padding: '0 28px 0 24px', boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', background: focused ? P2.focus : current ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
+              <div key={`${p.start}-${i}`} data-testid="p2-guide-row" aria-current={current ? 'true' : undefined} onClick={onRow ? () => onRow(i) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 32, height: 120, padding: '0 28px 0 24px', boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', background: focused ? P2.focus : current ? P2.selected : 'transparent', color: focused ? P2.onFocus : P2.text }}>
                 <span style={{ flex: 'none', width: 124, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 33, fontWeight: 800 }}>{clock(p.start)}</span>
                   <span style={{ fontSize: 25, color: sub }}>{clock(p.stop)}</span>

@@ -114,7 +114,7 @@ const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', wh
  * mörkblått = det som spelas eller är på — båda kan synas samtidigt.
  * Ritar bara ett fönster av rader runt fokus. Mått ur TV.dc.html.
  */
-export function SidePanel({ tab, tabs, row, col, channel, tv, model, picked, nowMs }: {
+export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab }: {
   tab: PanelTab
   tabs: readonly PanelTab[]
   /** −1 = flikraden. */
@@ -126,6 +126,9 @@ export function SidePanel({ tab, tabs, row, col, channel, tv, model, picked, now
   /** Matcher markerade för multiview (match-id). */
   picked: ReadonlySet<string>
   nowMs: number
+  /** Pekarklick på en rad (col 1 = multiviewknappen) eller en flik. */
+  onRow?(row: number, col: 0 | 1): void
+  onTab?(tab: PanelTab): void
 }) {
   const { tt } = useTvText()
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
@@ -134,7 +137,7 @@ export function SidePanel({ tab, tabs, row, col, channel, tv, model, picked, now
 
   const rowBox = (index: number, playing: boolean, children: ReactNode, focusedHere = row === index && col === 0) => {
     const colours = focusedHere ? { background: P2.focus, color: P2.onFocus } : playing ? { background: P2.selected, color: P2.text } : { background: 'transparent', color: P2.text }
-    return <div data-testid="p2-row" aria-current={playing ? 'true' : undefined} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 26, height: 100, padding: '0 24px', boxSizing: 'border-box', borderRadius: 18, ...colours }}>{children}</div>
+    return <div data-testid="p2-row" aria-current={playing ? 'true' : undefined} onClick={onRow ? () => onRow(index, 0) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 26, height: 100, padding: '0 24px', boxSizing: 'border-box', borderRadius: 18, ...colours }}>{children}</div>
   }
   const sub = (focusedHere: boolean) => (focusedHere ? P2.onFocusSecondary : P2.textMutedTv)
 
@@ -174,7 +177,7 @@ export function SidePanel({ tab, tabs, row, col, channel, tv, model, picked, now
               <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.match.league}</span>
             </span>
           </>)}
-          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} style={{ flex: 'none', width: 100, height: 100, borderRadius: 18, display: 'grid', placeItems: 'center', background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: multiFocused ? P2.onFocus : P2.text }}>
+          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} onClick={onRow ? () => onRow(index, 1) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 'none', width: 100, height: 100, borderRadius: 18, display: 'grid', placeItems: 'center', background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: multiFocused ? P2.onFocus : P2.text }}>
             <P2Icon name={marked ? 'check' : 'multiview'} size={40} />
           </div>
         </>
@@ -197,14 +200,14 @@ export function SidePanel({ tab, tabs, row, col, channel, tv, model, picked, now
   }
 
   return (
-    <div data-testid="p2-panel" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
+    <div data-testid="p2-panel" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
       <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 26 }}>
         <div role="tablist" style={{ display: 'flex', gap: 12, paddingLeft: 12 }}>
           {tabs.map((t) => {
             const selected = t === tab
             const focusedTab = selected && row < 0
             return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} style={{ height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 800, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.16)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 800, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.16)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
             )
           })}
         </div>

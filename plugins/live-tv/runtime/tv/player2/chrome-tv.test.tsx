@@ -81,10 +81,10 @@ describe('nya spelarens grundvy på TV', () => {
     draw({ nav: { ...shown, mode: 'timeline' } })
     expect(screen.getByTestId('p2-next').style.opacity).toBe('0')
   })
-  it('i läget off ritas inga kontroller', () => {
+  it('i läget off ritas ingen knapprad (kanalen visas en stund när spelaren öppnas)', () => {
     draw({ nav: NAV_INITIAL })
     expect(screen.queryByTestId('p2-controls')).toBeNull()
-    expect(screen.queryByTestId('p2-title')).toBeNull()
+    expect(screen.getByTestId('p2-title')).toBeTruthy()
   })
   it('minsta text är 23 px', () => {
     draw()

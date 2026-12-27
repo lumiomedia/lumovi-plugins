@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getTvGlassMenu, type TvGlassMenuTarget } from '@/lib/plugin-sdk'
 import { channelKey } from '../../live-tv-data'
 import { formatClock } from '../../live-tv-ui'
@@ -23,7 +23,10 @@ import { usePlayerKeys } from './use-player-keys'
 import { useZap } from './use-zap'
 import { ZapCard } from './zap-card'
 import { SidePanel, multiviewKeyFor, panelModel, playerSources, sourceButtonLabel } from './side-panel'
-import { matchesForPlayer } from '../../sport/tv/player-sport'
+import { matchesForPlayer, replayOnChannel } from '../../sport/tv/player-sport'
+import { PlayerReplayBadge, PlayerReplayInfo } from '../../sport/tv/player-replay-badge'
+import { getTvSettings } from '../tv-settings-store'
+import { DPAD_REMOTE_KEYS } from '../remote-keys'
 import { isReminded, onRemindersChanged, toggleReminder } from '../../reminders'
 import { GuideSheet, guideChannels, useGuideRows } from './guide-sheet'
 import { AvPanelTv, avRows } from './av-panel-tv'
@@ -75,13 +78,15 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   }, [noSeek])
   /** Dit vi just bad motorn spola: gäller tills motorn hunnit dit, så att snabba tryck räknar vidare från rätt ställe. */
   const [seekTarget, setSeekTarget] = useState<{ lag: number; until: number } | null>(null)
+  /** Kanalen visas en stund när spelaren öppnas eller kanalen byts, utan att fjärren byter läge. */
+  const [peek, setPeek] = useState(true)
 
   const ctxRef = useRef<NavCtx>({ controls: ['pause'], tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null })
   const effectRef = useRef<(effect: NavEffect) => void>(() => {})
   const holdRef = useRef<() => void>(() => {})
   const screenOffRef = useRef(screenOff)
   screenOffRef.current = screenOff
-  const { nav, setNav, dispatch } = usePlayerKeys({
+  const { nav, setNav, dispatch, poke } = usePlayerKeys({
     enabled: !tv.gateOpen && menu === null,
     ctxRef,
     onEffect: (effect) => effectRef.current(effect),
@@ -89,6 +94,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
     hideMs: tv.bannerHideMs,
     // Skärm av: första knappen (även Back) väcker bara skärmen.
     intercept: () => { if (!screenOffRef.current) return false; setScreenOff(false); return true },
+    // Pilar med eget hållkommando (inställningen Remote) avgör sitt korta tryck vid släpp.
+    holdKeys: () => getTvSettings().remoteKeys.filter((b) => b.long !== 'none' && DPAD_REMOTE_KEYS.includes(b.key)).map((b) => b.key),
     initial: initialNav ?? NAV_INITIAL,
   })
   const zap = useZap({ channel, list: tv.neighbours, blocked: tv.gateOpen, onSwitch: tv.onSwitchChannel })
@@ -98,7 +105,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   // Låst inspelning (Plus): förklaringens knapp stänger spelaren innan Inställningar öppnas.
   const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose })
   const barOpen = nav.mode === 'controls' || nav.mode === 'timeline'
-  const nowMs = useSecondClock(barOpen)
+  const peeking = peek && nav.mode === 'off' && !zap.open && !screenOff
+  const nowMs = useSecondClock(barOpen || peeking)
 
   // Cachens start som klockslag, förankrad per kanal (se nextBufferAnchor).
   const key = channelKey(channel)
@@ -109,6 +117,10 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
 
   const engine = timelineInput({ nowMs, timeshift: ts, anchor: anchor.current.at, programme: info.now, scrubbing: nav.mode === 'timeline' })
   const target = seekTarget && Date.now() < seekTarget.until ? seekTarget : null
+  // Målet släpps när motorn hunnit dit; tills dess (högst 12 s — första spolningen på Android
+  // byter från relä till spellista) räknar nya tryck vidare från målet och linjen visar väntläge.
+  const reached = target !== null && Math.abs(engine.lag - target.lag) <= 5
+  useEffect(() => { if (reached) setSeekTarget(null) }, [reached])
   const input = target ? { ...engine, lag: target.lag } : engine
   // Motorn har inte hunnit dit än (första spolningen på Android byter från relä till spellista).
   const pending = target !== null && Math.abs(engine.lag - target.lag) > 5
@@ -127,15 +139,21 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const meta = [cleaned?.kind ?? null, minutesLeft !== null ? tt('playerMinLeft', { n: minutesLeft }) : null].filter(Boolean).join(' · ') || null
   const nextTitle = displayTitle(info.next?.title)
 
-  const sources = playerSources(channel, tv, tv.nowMs)
-  const liveMatches = tv.sport ? (() => { const m = matchesForPlayer(tv.sport.matches, key, tv.nowMs); return m.onChannel.length + m.live.length })() : 0
+  // Listarbetet (namnjämförelser över hela kanallistan) görs per kanal och minut, inte per omritning:
+  // kromen ritas om varje sekund och vid varje tangentupprepning.
+  const minute = Math.floor(tv.nowMs / 60_000)
+  const { neighbours, pinnedKeys, sport: sportProps, onSwitchChannel } = tv
+  /* eslint-disable react-hooks/exhaustive-deps */
+  const sources = useMemo(() => playerSources(channel, { sport: sportProps, neighbours, onSwitchChannel }, minute * 60_000), [key, neighbours, sportProps, onSwitchChannel, minute])
+  const liveMatches = useMemo(() => { if (!sportProps) return 0; const m = matchesForPlayer(sportProps.matches, key, minute * 60_000); return m.onChannel.length + m.live.length }, [key, sportProps, minute])
+  const replayMatch = useMemo(() => (sportProps ? replayOnChannel(sportProps.replays ?? [], key, minute * 60_000) : null), [key, sportProps, minute])
   const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(sources.length > 1 ? ['sources' as const] : [])]
   const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled })
   const panelTab = tabs.includes(nav.tab) ? nav.tab : 'channels'
-  const panel = panelModel({ tab: panelTab, channel, tv, sources, nowMs: tv.nowMs, picked })
+  const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 60_000, picked }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute])
 
   // Tablån: kanalen som visas där är ett eget val och byter inte det som spelas.
-  const gChannels = guideChannels(channel, tv)
+  const gChannels = useMemo(() => guideChannels(channel, { neighbours, pinnedKeys }), [key, neighbours, pinnedKeys])
   const gChannel = gChannels[Math.min(nav.guideChannel, gChannels.length - 1)] ?? channel
   const guide = useGuideRows(nav.mode === 'guide' ? gChannel : null, tv.nowMs)
   const [, bumpReminders] = useState(0)
@@ -145,15 +163,18 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const avList = controls?.av ? avRows(controls.av, tv.locale, tt) : []
   const avSync = avList.findIndex((r) => r.kind === 'sync')
   const guideCount = guide.rows.length > 0 && !guide.loading ? guide.rows.length : Math.max(guide.rows.length, nav.row + 1)
+  // En repris (catch-up-adress eller en match som sänds i repris) är inte live.
+  const isReplay = tv.replay === true || replayMatch !== null
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
-  const channelsModel = panelTab === 'channels' ? panel : panelModel({ tab: 'channels', channel, tv, sources, nowMs: tv.nowMs, picked })
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : nav.mode === 'av' ? avList.length : 0, playingRow: channelsModel.playingRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null }
+  const channelsRow = useMemo(() => panelModel({ tab: 'channels', channel, tv, sources: [], nowMs: 0, picked: new Set() }).playingRow, [key, neighbours, pinnedKeys])
+  /* eslint-enable react-hooks/exhaustive-deps */
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? guideCount : nav.mode === 'av' ? avList.length : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
-    setSeekTarget({ lag, until: Date.now() + 2500 })
+    setSeekTarget({ lag, until: Date.now() + 12_000 })
     if (lag <= 0) ts.onGoLive()
     else ts.onSeek(ts.range.end - lag)
   }
@@ -240,6 +261,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
         { key: 'guide', label: tt('menuGuide'), run: () => setNav({ ...nav, mode: 'guide', row: 0, guideChannel: 0 }) },
         ...(controls?.av ? [{ key: 'av', label: tt('audioSubs'), run: () => setNav({ ...nav, mode: 'av', row: 0 }) }] : []),
         { key: 'multi', label: tt('menuMultiview'), run: tv.onOpenMultiview },
+        { key: 'multi-add', label: tt('menuAddMultiview'), run: () => tv.onAddToMultiview(channel) },
         { key: 'pause', label: paused ? tt('menuResume') : tt('menuPause'), run: onTogglePause },
         { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
         { key: 'info', label: tt('menuChannelDetails'), run: tv.onOpenChannelDetails },
@@ -277,11 +299,42 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
     return () => window.removeEventListener(REMOTE_ACTION_EVENT, onAction)
   }, [])
 
+  // Ny kanal (öppnad, zappad, sifferzapp, automatiskt källbyte): visa vad som spelas en stund.
+  useEffect(() => {
+    setPeek(true)
+    const timer = window.setTimeout(() => setPeek(false), tv.bannerHideMs > 0 ? tv.bannerHideMs : 4000)
+    return () => window.clearTimeout(timer)
+  }, [key, tv.bannerHideMs])
+
+  // Pekare (luftmus på boxen, mus i TV-läget på datorn): en rörelse visar kontrollerna, klick kör.
+  const navRef = useRef(nav)
+  navRef.current = nav
+  const blockedRef = useRef(false)
+  blockedRef.current = tv.gateOpen || menu !== null
+  useEffect(() => {
+    const onPointer = () => {
+      if (blockedRef.current) return
+      if (screenOffRef.current) { setScreenOff(false); return }
+      if (navRef.current.mode === 'off') setNav({ ...navRef.current, mode: 'controls' })
+      poke()
+    }
+    window.addEventListener('pointermove', onPointer)
+    window.addEventListener('pointerdown', onPointer)
+    return () => {
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('pointerdown', onPointer)
+    }
+  }, [setNav, poke])
+  /** Klick på en knapp eller rad: ställ fokus där och gör som OK. */
+  const clickAt = (next: Partial<NavState>) => { setNav({ ...nav, ...next }); dispatch('ok') }
+
   return (
     <div ref={rootRef} data-p2="tv" tabIndex={-1} style={{ position: 'absolute', inset: 0, zIndex: 30, pointerEvents: 'none', outline: 'none', color: P2.text, fontFamily: TV.font, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
-      {barOpen ? (
+      {barOpen || peeking ? (
         <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, background: P2_SCRIM.tv }}>
-          <div style={{ position: 'absolute', left: 96, right: 96, bottom: 56, display: 'flex', flexDirection: 'column', gap: 30 }}>
+          {replayMatch ? <PlayerReplayBadge match={replayMatch} ps={legacyPs} top={56} /> : null}
+          <div style={{ position: 'absolute', left: 96, right: 96, bottom: 56, display: 'flex', flexDirection: 'column', gap: 30, pointerEvents: 'auto' }}>
+            {replayMatch ? <PlayerReplayInfo match={replayMatch} ps={legacyPs} nowMs={tv.nowMs} locale={tv.locale} /> : null}
             {rec.error ? <RecordingErrorNote error={rec.error} ps={legacyPs} tt={tt} onOpenSupporter={rec.openSupporter} /> : null}
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 60 }}>
               <TitleBlock
@@ -296,11 +349,12 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
               {info.next && nextTitle ? <NextBlock label={`${tt('playerNext')} ${formatClock(info.next.start, tv.locale)}`} title={cleanProgrammeTitle(nextTitle).title} hidden={nav.mode === 'timeline'} tv /> : null}
             </div>
             <PlayerTimeline tl={tl} surface="tv" focused={nav.mode === 'timeline'} pending={pending} lag={input.lag} locale={tv.locale} />
-            <ControlRow
+            {barOpen ? <ControlRow
+              onPress={(id) => clickAt({ mode: 'controls', focus: id })}
               ids={ids}
               focus={nav.mode === 'controls' ? nav.focus : null}
               paused={paused}
-              live={!behind}
+              live={!behind && !isReplay}
               behindLag={input.lag}
               state={{
                 recording: !!rec.active,
@@ -311,13 +365,13 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
                 matchCount: liveMatches > 0 ? liveMatches : null,
               }}
               surface="tv"
-            />
+            /> : null}
           </div>
         </div>
       ) : null}
-      {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} /> : null}
-      {nav.mode === 'guide' ? <GuideSheet channels={gChannels} guideChannel={Math.min(nav.guideChannel, gChannels.length - 1)} row={nav.row} playingKey={key} rows={guide.rows} loading={guide.loading} reminded={(p) => isReminded(gChannel, p)} nowMs={tv.nowMs} locale={tv.locale} /> : null}
-      {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} /> : null}
+      {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} onRow={(row, col) => clickAt({ row, col })} onTab={(tab) => setNav({ ...nav, tab, row: -1, col: 0 })} /> : null}
+      {nav.mode === 'guide' ? <GuideSheet channels={gChannels} guideChannel={Math.min(nav.guideChannel, gChannels.length - 1)} row={nav.row} playingKey={key} rows={guide.rows} loading={guide.loading} reminded={(p) => isReminded(gChannel, p)} nowMs={tv.nowMs} locale={tv.locale} onRow={(row) => clickAt({ row })} onChannel={(guideChannel) => setNav({ ...nav, guideChannel, row: -1 })} /> : null}
+      {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>

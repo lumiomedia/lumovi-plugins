@@ -17,8 +17,11 @@ export function cleanProgrammeTitle(title: string): { title: string; kind: strin
   const head = title.slice(0, colon)
   const teams = TEAMS.exec(title.slice(colon + 1).trim())
   if (!teams) return { title, kind: null }
-  // " : " med luft före kolonet är källornas sätt att skriva ligan; "Pl-studion:" är ett programnamn.
-  const kind = /\s$/.test(head) ? head.trim() : null
+  // " : " med luft före kolonet är källornas sätt att skriva ligan. Utan luften stryks bara
+  // studioprogram ("Pl-studion:"): "Mission: Impossible - Fallout" är en titel, inte en match.
+  const league = /\s$/.test(head)
+  if (!league && !/studio/i.test(head)) return { title, kind: null }
+  const kind = league ? head.trim() : null
   return { title: `${teams[1].trim()} – ${teams[2].trim()}`, kind: kind || null }
 }
 
@@ -43,13 +46,15 @@ export function cleanEventChannel(name: string): { title: string; time: string |
 }
 
 const QUALITY_WORD = /\s+(4K|UHD|FHD|HD|SD)\b/gi
+/** Landsmärken som källorna hänger på kanalnamn. En lista, inte "två versaler": "Nova TV" och "Disney XD" är namn. */
+const COUNTRY_TAG = /\s+(SE|NO|DK|FI|IS|UK|GB|IE|US|CA|DE|AT|CH|NL|BE|FR|ES|PT|IT|PL|CZ|SK|HU|RO|BG|GR|TR|HR|RS|SI|EE|LV|LT|IN|AU|NZ|BR|MX|AR)$/
 
 /** `V Sport Premium FHD SE` → namn + kvalitet. Landsmärket tas bara med kvalitetsordet: "CNN US" ska stå kvar. */
 export function cleanChannelName(name: string): { name: string; quality: string | null } {
   const quality = qualityFromName(name)
   const withoutQuality = name.replace(QUALITY_WORD, '')
   if (withoutQuality === name) return { name, quality }
-  const cleaned = withoutQuality.replace(/\s+[A-Z]{2}$/, '').trim()
+  const cleaned = withoutQuality.replace(COUNTRY_TAG, '').trim()
   return { name: cleaned || name, quality }
 }
 
