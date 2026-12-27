@@ -91,9 +91,15 @@ describe('nya spelarens grundvy på TV', () => {
   it('minsta text är 23 px', () => {
     draw()
     const root = document.querySelector<HTMLElement>('[data-p2="tv"]')!
-    const sizes = [...root.querySelectorAll<HTMLElement>('*')].filter((el) => el.style.fontSize && !el.closest('[data-p2-logo]')).map((el) => parseFloat(el.style.fontSize))
+    const sized = [...root.querySelectorAll<HTMLElement>('*')].filter((el) => el.style.fontSize && !el.closest('[data-p2-logo]'))
+    const sizes = sized.filter((el) => !el.closest('[data-p2-control]')).map((el) => parseFloat(el.style.fontSize))
     expect(sizes.length).toBeGreaterThan(5)
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(23)
+    // Knapptexten är 21 px halvfet, som appens övriga TV-knappar (Jerry på Mi Boxen 2026-12-27).
+    const button = root.querySelector<HTMLElement>('[data-p2-control="pause"]')!
+    expect(button.style.fontSize).toBe('21px')
+    expect(button.style.fontWeight).toBe('600')
+    expect(button.style.height).toBe('64px')
   })
   it('controlIds utelämnar det som saknas', () => {
     expect(controlIds({ behind: false, hasMatches: false, hasSources: false, hasAv: false, canRecord: false, hasMute: false, hasNext: false })).toEqual(['pause', 'channels', 'guide', 'picture', 'sleep'])

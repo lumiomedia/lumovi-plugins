@@ -44,6 +44,8 @@ export interface ControlRowState {
   muted: boolean
   /** Påminnelse är satt för nästa program. */
   reminded: boolean
+  /** Nästa programs titel, för påminnelseknappens text. */
+  nextTitle: string | null
 }
 
 /**
@@ -81,7 +83,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
       case 'picture': return `${tt('playerPicture')} · ${state.pictureLabel}`
       case 'sleep': return state.sleepLabel ? `${tt('playerSleep')} · ${state.sleepLabel}` : tt('playerSleep')
       case 'mute': return state.muted ? tt('playerUnmute') : tt('playerMute')
-      case 'remind': return state.reminded ? tt('reminderSet') : tt('remindMe')
+      case 'remind': return [state.reminded ? tt('reminderSet') : tt('remindMe'), state.nextTitle].filter(Boolean).join(' · ')
     }
   }
   /** Text som står kvar även utan fokus. */
@@ -91,7 +93,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
     if (id === 'matches' && state.matchCount) return String(state.matchCount)
     // Avstängt ljud och en satt påminnelse ska synas utan att man står på knappen.
     if (id === 'mute' && state.muted) return name('mute')
-    if (id === 'remind' && state.reminded) return name('remind')
+    if (id === 'remind' && state.reminded) return tt('reminderSet')
     return null
   }
   const pressed = (id: ControlId): boolean | undefined => (id === 'record' ? state.recording : id === 'sleep' ? state.sleepLabel !== null : id === 'pause' ? paused : id === 'mute' ? state.muted : id === 'remind' ? state.reminded : undefined)
@@ -124,7 +126,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
               aria-label={name(id)}
               aria-pressed={on === undefined ? undefined : on}
               onClick={onPress ? () => onPress(id) : undefined}
-              style={{ flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 30 : 14) : tv ? 20 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 28 : 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 16 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
+              style={{ flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 24 : 14) : tv ? 17 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
             >
               <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'check' : ICON[id]} size={size.icon} />
               {text ? <span data-p2-label="">{text}</span> : null}

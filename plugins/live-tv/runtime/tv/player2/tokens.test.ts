@@ -11,7 +11,7 @@ describe('player2 tokens', () => {
     expect(P2.behind).toBe('#FACC15')
   })
   it('TV-måtten är handoffens', () => {
-    expect(P2_SIZE.tv).toMatchObject({ edgeX: 96, edgeBottom: 56, title: 48, button: 80, icon: 40, panelW: 1044, rowH: 100, rowTitle: 30, guideRowH: 120, knob: 26, knobFocus: 40 })
+    expect(P2_SIZE.tv).toMatchObject({ edgeX: 96, edgeBottom: 56, title: 48, button: 64, icon: 30, panelW: 1044, rowH: 100, rowTitle: 30, guideRowH: 120, knob: 26, knobFocus: 40 })
     expect(P2_SIZE.desktop).toMatchObject({ button: 44, panelW: 480, rowH: 64 })
   })
   it('glaset är mörkt med oskärpa på alla ytor', () => {

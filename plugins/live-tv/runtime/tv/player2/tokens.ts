@@ -68,7 +68,8 @@ export const P2_SIZE: Record<P2Surface, P2Sizes> = {
   tv: {
     // Titeln 48, inte handoffens 60: den tog för mycket plats på Mi Boxen (Jerry 2026-12-27).
     edgeX: 96, edgeBottom: 56, title: 48, channel: 28, meta: 27, time: 27,
-    button: 80, buttonRadius: 18, icon: 40, trackH: 10, trackHScrub: 16, knob: 26, knobFocus: 40,
+    // Knapparna 64 med ikon 30, inte handoffens 80/40: de var för stora på Mi Boxen (Jerry 2026-12-27).
+    button: 64, buttonRadius: 14, icon: 30, trackH: 10, trackHScrub: 16, knob: 26, knobFocus: 40,
     panelW: 1044, panelRadius: 36, rowH: 100, rowTitle: 30, rowSub: 25,
     guideH: 750, guideRadius: 36, guideRowH: 120, guideTitle: 33, guideDesc: 26,
   },

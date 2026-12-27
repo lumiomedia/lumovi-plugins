@@ -193,7 +193,8 @@ describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas"
     draw({ tv: withNext })
     press('Enter'); end()
     expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('remind')
-    expect(document.querySelector('[data-p2-control="remind"]')).toHaveTextContent('Remind me')
+    // Knappen säger vilket program den gäller.
+    expect(document.querySelector('[data-p2-control="remind"]')).toHaveTextContent('Remind me · Football')
     press('Enter')
     expect(isReminded(channels[1], next)).toBe(true)
     expect(document.querySelector('[data-p2-control="remind"]')).toHaveTextContent('Reminder set')

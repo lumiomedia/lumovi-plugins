@@ -367,6 +367,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
                 matchCount: liveMatches > 0 ? liveMatches : null,
                 muted: controls?.muted ?? false,
                 reminded: info.next ? isReminded(channel, info.next) : false,
+                nextTitle: nextTitle ? cleanProgrammeTitle(nextTitle).title : null,
               }}
               surface="tv"
             /> : null}
