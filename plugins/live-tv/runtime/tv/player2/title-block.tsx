@@ -51,7 +51,7 @@ export function TitleBlock({ channel, channelLine, title, quality, meta, recSeco
       <div role="heading" aria-level={1} data-testid="p2-title" style={{ fontSize: size.title, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-.012em', ...ONE_LINE }}>{title}</div>
       {quality || meta ? (
         <div data-testid="p2-meta" style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 8, fontSize: size.meta, color: P2.textSecondary }}>
-          {quality ? <span style={{ padding: tv ? '2px 10px' : '1px 7px', borderRadius: tv ? 6 : 5, border: '1px solid rgba(255,255,255,.32)', color: P2.text, fontSize: tv ? 19 : 12, fontWeight: 600 }}>{quality}</span> : null}
+          {quality ? <span style={{ padding: tv ? '2px 10px' : '1px 7px', borderRadius: tv ? 6 : 5, border: '1px solid rgba(255,255,255,.32)', color: P2.text, fontSize: tv ? 21 : 12, fontWeight: 600 }}>{quality}</span> : null}
           {meta ? <span style={ONE_LINE}>{meta}</span> : null}
         </div>
       ) : null}

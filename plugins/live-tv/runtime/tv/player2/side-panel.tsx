@@ -113,7 +113,8 @@ const TWO_LINES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient:
 
 /** Panelens mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const PANEL_DIMS = {
-  tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 76, gap: 8, rowRadius: 14, rowPadX: 20, title: 22, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 21, tabH: 50, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
+  // Namn 23 och flikar 24, inte handoffens 22/21: appens TV-standard, godkänd på Mi Boxen (Jerry 2026-12-28).
+  tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 78, gap: 8, rowRadius: 14, rowPadX: 20, title: 23, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 24, tabH: 54, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
   // Telefonen (omgång 2, telefonens handoff): inget nummer i kortet, tryckytor minst 44 px.
   phone: { w: 0, radius: 0, padX: 16, padY: 0, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 15, tabH: 44, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
   phoneLandscape: { w: 440, radius: 22, padX: 16, padY: 14, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 14, tabH: 38, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },

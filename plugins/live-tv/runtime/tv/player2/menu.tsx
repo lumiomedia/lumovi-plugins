@@ -10,7 +10,8 @@ export const NO_BUTTON: CSSProperties = { border: 0, padding: 0, font: 'inherit'
 
 /** Menyns mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const MENU_DIMS = {
-  tv: { w: 600, radius: 24, rowH: 62, text: 21, title: 23, label: 19, pad: 22, gap: 8, rowRadius: 12, icon: 26, right: 96, bottom: 136 },
+  // Radtext 23 i 66 px höga rader, inte handoffens 21/62: appens TV-standard (Jerry 2026-12-28).
+  tv: { w: 600, radius: 24, rowH: 66, text: 23, title: 25, label: 19, pad: 22, gap: 8, rowRadius: 12, icon: 26, right: 96, bottom: 136 },
   // Telefonens ark och liggande meny (telefonens handoff): rader 52 px.
   phone: { w: 380, radius: 24, rowH: 52, text: 16, title: 20, label: 12, pad: 16, gap: 8, rowRadius: 14, icon: 22, right: 0, bottom: 0 },
   desktop: { w: 450, radius: 18, rowH: 46, text: 16, title: 17, label: 12, pad: 16, gap: 6, rowRadius: 9, icon: 20, right: 30, bottom: 84 },

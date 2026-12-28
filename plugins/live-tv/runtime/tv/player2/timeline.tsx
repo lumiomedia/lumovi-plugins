@@ -70,7 +70,7 @@ export function PlayerTimeline({ tl, surface, focused, pending, lag, locale, tim
     if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event))
   }
   const knobPct = preview ?? tl.positionPct
-  const labelStyle = { flex: 'none', width: tv ? 68 : 56, fontSize: size.time, fontWeight: 400, fontVariantNumeric: 'tabular-nums' } as const
+  const labelStyle = { flex: 'none', width: tv ? 74 : 56, fontSize: size.time, fontWeight: 400, fontVariantNumeric: 'tabular-nums' } as const
   const fromLabel = tl.scale === 'none' ? '' : clock(tl.from)
   const toLabel = tl.scale === 'program' ? clock(tl.to) : tt('playerLiveEdge')
   const seen = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0

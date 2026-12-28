@@ -98,7 +98,8 @@ export const P2_SIZE: Record<P2Surface, P2Sizes> = {
   },
   tv: {
     // Omgång 2: mindre text och knappar (handoffen 2026-12-28).
-    edgeX: 96, edgeBottom: 50, title: 46, channel: 24, meta: 21, time: 21,
+    // Kanalraden 26 och raden under titeln 24, inte handoffens 24/21: för smått från soffan (Jerry 2026-12-28).
+    edgeX: 96, edgeBottom: 50, title: 46, channel: 26, meta: 24, time: 23,
     button: 62, buttonRadius: 12, icon: 30, trackH: 8, trackHScrub: 14, knob: 22, knobFocus: 32,
     panelW: 1044, panelRadius: 36, rowH: 100, rowTitle: 30, rowSub: 25,
     guideH: 750, guideRadius: 36, guideRowH: 120, guideTitle: 33, guideDesc: 26,
