@@ -36,20 +36,20 @@ export function TitleBlock({ channel, channelLine, title, quality, meta, recSeco
   const size = P2_SIZE[surface]
   const tv = surface === 'tv'
   return (
-    <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: tv ? 14 : 6 }}>
-      <div data-testid="p2-channel" style={{ display: 'flex', alignItems: 'center', gap: tv ? 18 : 10, fontSize: size.channel, fontWeight: 600, color: '#D5DBE6' }}>
-        <LogoPlate channel={channel} width={tv ? 88 : 44} height={tv ? 54 : 28} radius={tv ? 10 : 6} />
+    <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: tv ? 10 : 6 }}>
+      <div data-testid="p2-channel" style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 10, fontSize: size.channel, fontWeight: 400, color: P2.text }}>
+        <LogoPlate channel={channel} width={tv ? 68 : 51} height={tv ? 42 : 32} radius={tv ? 8 : 6} />
         {channelLine ? <span style={ONE_LINE}>{channelLine}</span> : null}
         {recSeconds !== null ? (
-          <span data-testid="p2-rec" style={{ display: 'flex', alignItems: 'center', gap: tv ? 12 : 6, padding: tv ? '6px 18px' : '2px 8px', borderRadius: tv ? 11 : 6, background: P2.rec, color: '#fff', fontSize: tv ? 25 : 12, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-            <span style={{ width: tv ? 14 : 8, height: tv ? 14 : 8, borderRadius: '50%', background: '#fff' }} />REC {formatRecElapsed(recSeconds)}
+          <span data-testid="p2-rec" style={{ display: 'flex', alignItems: 'center', gap: tv ? 12 : 6, padding: tv ? '4px 14px' : '2px 8px', borderRadius: tv ? 8 : 6, background: P2.rec, color: '#fff', fontSize: tv ? 19 : 12, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ width: tv ? 11 : 8, height: tv ? 11 : 8, borderRadius: '50%', background: '#fff' }} />REC {formatRecElapsed(recSeconds)}
           </span>
         ) : null}
       </div>
       <div role="heading" aria-level={1} data-testid="p2-title" style={{ fontSize: size.title, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-.012em', ...ONE_LINE }}>{title}</div>
       {quality || meta ? (
-        <div data-testid="p2-meta" style={{ display: 'flex', alignItems: 'center', gap: tv ? 16 : 8, fontSize: size.meta, color: P2.textSecondary }}>
-          {quality ? <span style={{ padding: tv ? '3px 14px' : '1px 7px', borderRadius: tv ? 9 : 5, border: `${tv ? 2 : 1}px solid rgba(255,255,255,.32)`, color: P2.text, fontSize: tv ? 23 : 12, fontWeight: 600 }}>{quality}</span> : null}
+        <div data-testid="p2-meta" style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 8, fontSize: size.meta, color: P2.textSecondary }}>
+          {quality ? <span style={{ padding: tv ? '2px 10px' : '1px 7px', borderRadius: tv ? 6 : 5, border: '1px solid rgba(255,255,255,.32)', color: P2.text, fontSize: tv ? 19 : 12, fontWeight: 600 }}>{quality}</span> : null}
           {meta ? <span style={ONE_LINE}>{meta}</span> : null}
         </div>
       ) : null}

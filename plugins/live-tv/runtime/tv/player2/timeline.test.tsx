@@ -40,14 +40,14 @@ describe('PlayerTimeline', () => {
   })
   it('fokus förstorar pricken och visar bubblan med eftersläpningen', () => {
     draw({ lag: 45, scrubbing: true }, { focused: true })
-    expect(screen.getByTestId('tl-knob').style.width).toBe('40px')
-    expect(screen.getByTestId('tl-track').style.height).toBe('16px')
+    expect(screen.getByTestId('tl-knob').style.width).toBe('32px')
+    expect(screen.getByTestId('tl-track').style.height).toBe('14px')
     expect(screen.getByTestId('tl-bubble')).toHaveTextContent('14:59')
     expect(screen.getByTestId('tl-bubble')).toHaveTextContent('−0:45')
   })
   it('utan fokus: liten prick, ingen bubbla', () => {
     draw({ lag: 45 })
-    expect(screen.getByTestId('tl-knob').style.width).toBe('26px')
+    expect(screen.getByTestId('tl-knob').style.width).toBe('22px')
     expect(screen.queryByTestId('tl-bubble')).toBeNull()
   })
   it('utan cache: ingen prick, live-strecket står kvar', () => {

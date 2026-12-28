@@ -6,35 +6,64 @@ import type { CSSProperties } from 'react'
  * desamma på alla ytor; måtten skiljer per yta.
  */
 export const P2 = {
-  text: '#F4F6FA',
-  textSecondary: '#C3CBD9',
-  textDescription: '#C9D0DD',
-  textMuted: '#A9B2C3',
-  textMutedTv: '#B4BDCC',
-  // Valt = det som spelas eller är på.
-  selected: '#12284F',
-  selectedStrong: '#1B3A70',
-  selectedText: '#8DB8FF',
-  // Fokus = där fjärrkontrollen står. Ljust glas, inte handoffens vita fyllning (Jerry
-  // 2026-12-27: "hellre nån form av glas så man följer appens tema"). Samma yta som
-  // appens valda glaschip (.tv-glass-active).
-  focus: 'rgba(252, 252, 255, 0.22)',
-  onFocus: '#FFFFFF',
-  onFocusSecondary: '#E3E8F0',
-  progress: '#4B8DF8',
-  progressOnFocus: '#4B8DF8',
+  // Omgång 2 (handoffen 2026-12-28, `tokens.ts`): korall i stället för blått, rosa live.
+  text: '#F3F4F8',
+  textSecondary: 'rgba(243, 244, 248, .78)',
+  textDescription: 'rgba(243, 244, 248, .78)',
+  textMuted: 'rgba(243, 244, 248, .7)',
+  textMutedTv: 'rgba(243, 244, 248, .7)',
+  /** Versala rubriker och tider i rutnätet. */
+  textLabel: 'rgba(243, 244, 248, .62)',
+  /** Kanalnummer. */
+  textFaint: 'rgba(243, 244, 248, .5)',
+  // Appens accentfärg: nu eller valt.
+  accent: '#F4845F',
+  onAccent: '#15161C',
+  accentText: '#FFD9C9',
+  accentTextStrong: '#FFB59C',
+  // Rader och kort i paneler.
+  card: 'rgba(252, 252, 255, .07)',
+  cardLine: 'rgba(255, 255, 255, .07)',
+  // Valt = det som spelas eller sänds nu.
+  selected: 'rgba(244, 132, 95, .14)',
+  selectedLine: 'rgba(244, 132, 95, .45)',
+  selectedStrong: 'rgba(244, 132, 95, .24)',
+  selectedText: '#FFB59C',
+  // Fokus i listor och menyer: ljusare kort med korallram.
+  focusCard: 'rgba(252, 252, 255, .16)',
+  focusRingColor: '#F4845F',
+  focusGlow: '0 0 28px rgba(244, 132, 95, .4)',
+  // Fokus i knappraden: grå ruta.
+  focus: 'rgba(252, 252, 255, .24)',
+  onFocus: '#F3F4F8',
+  onFocusSecondary: 'rgba(243, 244, 248, .78)',
+  tooltipBg: '#1B1E26',
+  tooltipLine: 'rgba(255, 255, 255, .16)',
+  // Guidens rutnät.
+  gridCell: 'rgba(252, 252, 255, .08)',
+  gridCellLine: 'rgba(255, 255, 255, .08)',
+  gridNow: 'rgba(244, 132, 95, .15)',
+  gridNowLine: 'rgba(244, 132, 95, .45)',
+  gridFocus: '#F3F4F8',
+  onGridFocus: '#15161C',
+  onGridFocusSecondary: 'rgba(21, 22, 28, .68)',
+  nowLine: 'rgba(244, 132, 95, .42)',
+  progress: '#F4845F',
+  progressOnFocus: '#F4845F',
   progressRail: 'rgba(255, 255, 255, .16)',
-  live: '#EF4444',
-  liveText: '#FF9A9A',
+  live: '#FB7185',
+  liveText: '#FF9AA6',
+  liveSoft: 'rgba(251, 113, 133, .2)',
+  liveSoftText: '#FFD3DA',
   behind: '#FACC15',
-  onBehind: '#161200',
+  onBehind: '#15161C',
   behindText: '#FDE047',
-  behindAhead: 'rgba(250, 204, 21, .38)',
+  behindAhead: 'rgba(250, 204, 21, .36)',
   track: 'rgba(255, 255, 255, .2)',
   trackUncached: 'repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 3px, rgba(10, 13, 20, .7) 3px 7px)',
-  rec: '#C81E1E',
-  recIcon: '#FF8A8A',
-  recButton: 'rgba(239, 68, 68, .22)',
+  rec: '#B4232F',
+  recIcon: '#FF8A98',
+  recButton: 'rgba(251, 113, 133, .22)',
   logoBg: '#F1F4F9',
   logoText: '#10151F',
   lineEdge: 'rgba(255, 255, 255, .16)',
@@ -60,16 +89,15 @@ export interface P2Sizes {
 /** Mått per yta. TV är ritad i 1920 × 1080 och scenen är just det, så talen gäller som de står. */
 export const P2_SIZE: Record<P2Surface, P2Sizes> = {
   desktop: {
-    edgeX: 28, edgeBottom: 16, title: 32, channel: 14, meta: 14, time: 15,
-    button: 44, buttonRadius: 10, icon: 24, trackH: 6, trackHScrub: 10, knob: 16, knobFocus: 16,
+    edgeX: 30, edgeBottom: 20, title: 34, channel: 16, meta: 16, time: 16,
+    button: 46, buttonRadius: 10, icon: 22, trackH: 6, trackHScrub: 10, knob: 16, knobFocus: 16,
     panelW: 480, panelRadius: 16, rowH: 64, rowTitle: 15, rowSub: 13,
     guideH: '66%', guideRadius: 22, guideRowH: 96, guideTitle: 19, guideDesc: 15,
   },
   tv: {
-    // Titeln 48, inte handoffens 60: den tog för mycket plats på Mi Boxen (Jerry 2026-12-27).
-    edgeX: 96, edgeBottom: 56, title: 48, channel: 28, meta: 27, time: 27,
-    // Knapparna 64 med ikon 30, inte handoffens 80/40: de var för stora på Mi Boxen (Jerry 2026-12-27).
-    button: 64, buttonRadius: 14, icon: 30, trackH: 10, trackHScrub: 16, knob: 26, knobFocus: 40,
+    // Omgång 2: mindre text och knappar (handoffen 2026-12-28).
+    edgeX: 96, edgeBottom: 50, title: 46, channel: 24, meta: 21, time: 21,
+    button: 62, buttonRadius: 12, icon: 30, trackH: 8, trackHScrub: 14, knob: 22, knobFocus: 32,
     panelW: 1044, panelRadius: 36, rowH: 100, rowTitle: 30, rowSub: 25,
     guideH: 750, guideRadius: 36, guideRowH: 120, guideTitle: 33, guideDesc: 26,
   },

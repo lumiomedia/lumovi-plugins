@@ -56,11 +56,11 @@ export function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }: {
           {body(r.playing, <>
             <LogoPlate channel={r.channel} width={46} height={34} radius={6} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: fs(15), fontWeight: 500, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
+              <span style={{ fontSize: fs(15), fontWeight: 400, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
               {title ? <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{cleanProgrammeTitle(title).title}</span> : null}
               {programme ? <span style={{ display: 'block', height: 3, marginTop: 3, borderRadius: 2, background: P2.progressRail }}><span style={{ display: 'block', height: 3, borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, tv.nowMs) * 100)}%`, background: P2.progress }} /></span> : null}
             </span>
-            {programme ? <span style={{ flex: 'none', fontSize: 13, fontWeight: 500, color: P2.textMuted }}>{formatClock(programme.stop, tv.locale)}</span> : null}
+            {programme ? <span style={{ flex: 'none', fontSize: 13, fontWeight: 400, color: P2.textMuted }}>{formatClock(programme.stop, tv.locale)}</span> : null}
           </>)}
         </div>
       )
@@ -74,7 +74,7 @@ export function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }: {
           {body(r.playing, <>
             <span style={{ flex: 'none', width: 46, fontSize: 15, fontWeight: 600, color: r.live ? P2.liveText : P2.textSecondary }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: fs(15), fontWeight: 500, ...ONE_LINE }}>{title}</span>
+              <span style={{ fontSize: fs(15), fontWeight: 400, ...ONE_LINE }}>{title}</span>
               <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{r.match.league}</span>
             </span>
           </>)}
@@ -92,7 +92,7 @@ export function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }: {
           {body(r.source.current, <>
             <LogoPlate channel={r.source.channel} width={46} height={34} radius={6} />
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <span style={{ fontSize: fs(15), fontWeight: 500, ...ONE_LINE }}>{r.source.label}</span>
+              <span style={{ fontSize: fs(15), fontWeight: 400, ...ONE_LINE }}>{r.source.label}</span>
               {r.source.origin ? <span style={{ fontSize: fs(13), color: P2.textMuted, ...ONE_LINE }}>{r.source.origin}</span> : null}
             </span>
             {r.source.quality ? <span style={{ flex: 'none', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,.3)', fontSize: 12, fontWeight: 600 }}>{r.source.quality}</span> : null}
@@ -114,10 +114,10 @@ export function AvOptions({ av, locale }: { av: LiveAv; locale: string }) {
   const label = (t: (typeof av.audio)[number], i: number) => trackLabel(t, tv.locale, tt('avTrackN', { n: i + 1 }))
   const loading = av.audio.length === 0 && av.subs.length === 0
   const option = (key: string, text: string, on: boolean, run: () => void) => (
-    <button key={key} type="button" data-testid="p2-av-option" aria-pressed={on} onClick={run} style={{ ...NO_BUTTON, flex: '1 1 30%', height: 52, padding: '0 12px', borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, ...ONE_LINE }}>{text}</button>
+    <button key={key} type="button" data-testid="p2-av-option" aria-pressed={on} onClick={run} style={{ ...NO_BUTTON, flex: '1 1 30%', height: 52, padding: '0 12px', borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 400, ...ONE_LINE }}>{text}</button>
   )
   const group = (head: string, children: ReactNode) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 14, fontWeight: 500, color: P2.textMuted }}>{head}</span>{children}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 14, fontWeight: 400, color: P2.textMuted }}>{head}</span>{children}</div>
   )
   const note = (text: string) => <span style={{ fontSize: 14, color: P2.textMuted }}>{text}</span>
   const step = (aria: string, d: string, delta: number) => (
@@ -140,7 +140,7 @@ export function AvOptions({ av, locale }: { av: LiveAv; locale: string }) {
           {step(tt('avSyncLater'), 'M6 12h12M12 6v12', AUDIO_DELAY_STEP_MS)}
         </div>
       ))}
-      {av.hasChannelChoice ? <button type="button" onClick={av.applyToAll} style={{ ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500 }}>{tt('avApplyAll')}</button> : null}
+      {av.hasChannelChoice ? <button type="button" onClick={av.applyToAll} style={{ ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 400 }}>{tt('avApplyAll')}</button> : null}
       <span style={{ fontSize: 13, color: P2.textMuted }}>{tt('avSavedHere')}</span>
     </div>
   )
@@ -186,11 +186,11 @@ export function GuideRows({ rows, loading, gChannel, playingKey, tv, onWatch, co
               {/* Beskrivningen skrivs ut i sin helhet; bara TV klipper den. */}
               {split.description ? <span style={{ fontSize: 15, lineHeight: 1.45, color: P2.textDescription }}>{split.description}</span> : null}
             </div>
-            <span style={{ flex: 'none', fontSize: 15, fontWeight: 500, color: P2.textDescription, whiteSpace: 'nowrap' }}>
+            <span style={{ flex: 'none', fontSize: 15, fontWeight: 400, color: P2.textDescription, whiteSpace: 'nowrap' }}>
               {current ? tt('playerMinLeft', { n: Math.max(0, Math.ceil((p.stop - tv.nowMs) / 60_000)) }) : tt('minutesShort', { min: Math.round((p.stop - p.start) / 60_000) })}
             </span>
             {!current ? (
-              <button type="button" aria-pressed={set} onClick={() => toggleReminder(gChannel, p)} style={{ ...NO_BUTTON, flex: compact ? '1 1 100%' : 'none', width: compact ? undefined : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+              <button type="button" aria-pressed={set} onClick={() => toggleReminder(gChannel, p)} style={{ ...NO_BUTTON, flex: compact ? '1 1 100%' : 'none', width: compact ? undefined : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' }}>
                 <P2Icon name={set ? 'check' : 'bell'} size={20} />{set ? tt('reminderSet') : tt('remindMe')}
               </button>
             ) : otherChannel ? (

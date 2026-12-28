@@ -117,7 +117,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
     <button type="button" aria-label={label} disabled={disabled} onClick={run} style={{ ...NO_BUTTON, width: size, height: size, borderRadius: '50%', border: size > 48 ? '1.5px solid rgba(255,255,255,.34)' : 0, background: 'rgba(8,11,18,.6)', color: disabled ? 'rgba(255,255,255,.35)' : '#fff', display: 'grid', placeItems: 'center' }}><P2Icon name={name} size={size > 48 ? 28 : size} /></button>
   )
   const tool = (id: string, name: P2IconName, label: string, text: string, run: () => void, opts: { on?: boolean; tone?: string } = {}) => (
-    <button key={id} type="button" data-p2-tool={id} aria-label={label} aria-pressed={opts.on} onClick={run} style={{ ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: 'transparent', color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 500, whiteSpace: 'nowrap', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, minWidth: 0 }}>
+    <button key={id} type="button" data-p2-tool={id} aria-label={label} aria-pressed={opts.on} onClick={run} style={{ ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: 'transparent', color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 400, whiteSpace: 'nowrap', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, minWidth: 0 }}>
       <P2Icon name={name} size={24} /><span style={{ maxWidth: '100%', ...ONE_LINE }}>{text}</span>
     </button>
   )
@@ -178,7 +178,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
             ) : (
               <span data-testid="p2-live" style={{ position: 'absolute', left: 10, bottom: 34, height: 30, padding: '0 10px', borderRadius: 8, background: 'rgba(8,11,18,.55)', color: P2.liveText, fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 7 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: P2.live }} />{tt('live')}</span>
             )}
-            {range ? <span style={{ position: 'absolute', right: 16, bottom: 40, fontSize: 13, fontWeight: 500 }}>{range}</span> : null}
+            {range ? <span style={{ position: 'absolute', right: 16, bottom: 40, fontSize: 13, fontWeight: 400 }}>{range}</span> : null}
             <div style={{ position: 'absolute', left: 16, right: 16, bottom: 0 }} onPointerDown={() => setScrubbing(true)} onPointerUp={() => window.setTimeout(() => setScrubbing(false), 1500)} onPointerCancel={() => setScrubbing(false)}>
               <PlayerTimeline tl={m.tl} surface="phone" focused={scrubbing && m.seekable} pending={m.pending} lag={m.input.lag} locale={tv.locale} onSeekPct={m.seekPct} labels={false} />
             </div>
@@ -192,7 +192,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
             {head(tt('playerToday'))}
             <div style={{ flex: 'none', display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', padding: '4px 16px 10px' }}>
               {gChannels.map((c, i) => (
-                <button key={channelKey(c)} type="button" aria-pressed={i === guideIndex} onClick={() => setGuideIndex(i)} style={{ ...NO_BUTTON, flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</button>
+                <button key={channelKey(c)} type="button" aria-pressed={i === guideIndex} onClick={() => setGuideIndex(i)} style={{ ...NO_BUTTON, flex: 'none', height: 44, padding: '0 14px', borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 400, whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</button>
               ))}
             </div>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
@@ -204,7 +204,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
             {head(tt('moreActions'))}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 16px 16px' }}>
               {moreActions.map((a) => (
-                <button key={a.key} type="button" onClick={() => { setOver(null); a.run() }} style={{ ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: '0 14px', borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 500, textAlign: 'left' }}>{a.label}</button>
+                <button key={a.key} type="button" onClick={() => { setOver(null); a.run() }} style={{ ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: '0 14px', borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 400, textAlign: 'left' }}>{a.label}</button>
               ))}
             </div>
           </section>
@@ -216,7 +216,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
         ) : (
           <>
             <div style={{ flex: 'none', padding: '16px 16px 14px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <span data-testid="p2-channel" style={{ fontSize: lt(14, large), fontWeight: 500, color: P2.textSecondary, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span data-testid="p2-channel" style={{ fontSize: lt(14, large), fontWeight: 400, color: P2.textSecondary, display: 'flex', alignItems: 'center', gap: 10 }}>
                 {m.channelLine}
                 {m.recSeconds !== null ? <span data-testid="p2-rec" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 8px', borderRadius: 6, background: P2.rec, color: '#fff', fontSize: 12, fontWeight: 600 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: '#fff' }} />REC {formatRecElapsed(m.recSeconds)}</span> : null}
               </span>
@@ -232,13 +232,13 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
             {tools.length > 0 ? <div data-testid="p2-tools" style={{ flex: 'none', display: 'grid', gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))`, padding: '0 8px 12px' }}>{tools}</div> : null}
             {m.next && tab === 'channels' ? (
               <div data-testid="p2-next" style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '0 16px', padding: '8px 8px 8px 14px', borderRadius: 12, background: P2.surfaceChip }}>
-                <span style={{ fontSize: lt(14, large), fontWeight: 500, ...ONE_LINE }}><span style={{ color: P2.textMuted, fontWeight: 500 }}>{formatClock(m.next.programme.start, tv.locale)}</span>{'  '}{m.next.title}</span>
+                <span style={{ fontSize: lt(14, large), fontWeight: 400, ...ONE_LINE }}><span style={{ color: P2.textMuted, fontWeight: 400 }}>{formatClock(m.next.programme.start, tv.locale)}</span>{'  '}{m.next.title}</span>
                 <button type="button" aria-label={m.reminded ? tt('reminderSet') : tt('remindMe')} aria-pressed={m.reminded} onClick={m.toggleRemind} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: m.reminded ? P2.selectedStrong : 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name={m.reminded ? 'check' : 'bell'} size={22} /></button>
               </div>
             ) : null}
             <div role="tablist" style={{ flex: 'none', display: 'flex', gap: 4, padding: '14px 10px 4px' }}>
               {tabs.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => { if (t.id === 'guide') { setGuideIndex(0); setOver('guide') } else setTab(t.id) }} style={{ ...NO_BUTTON, height: hit, padding: '0 14px', borderRadius: 10, background: t.id === tab ? P2.focus : 'transparent', color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 500 }}>{t.label}</button>
+                <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => { if (t.id === 'guide') { setGuideIndex(0); setOver('guide') } else setTab(t.id) }} style={{ ...NO_BUTTON, height: hit, padding: '0 14px', borderRadius: 10, background: t.id === tab ? P2.focus : 'transparent', color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 400 }}>{t.label}</button>
               ))}
             </div>
             <div style={{ flex: 'none', padding: '0 6px 24px', display: 'flex', flexDirection: 'column', gap: 2 }}>

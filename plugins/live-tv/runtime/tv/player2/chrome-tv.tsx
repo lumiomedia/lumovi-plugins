@@ -331,7 +331,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       {barOpen || peeking ? (
         <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, background: P2_SCRIM.tv }}>
           {replayMatch ? <PlayerReplayBadge match={replayMatch} ps={legacyPs} top={56} /> : null}
-          <div style={{ position: 'absolute', left: 96, right: 96, bottom: 56, display: 'flex', flexDirection: 'column', gap: 30, pointerEvents: 'auto' }}>
+          <div style={{ position: 'absolute', left: 96, right: 96, bottom: 50, display: 'flex', flexDirection: 'column', gap: 22, pointerEvents: 'auto' }}>
             {replayMatch ? <PlayerReplayInfo match={replayMatch} ps={legacyPs} nowMs={tv.nowMs} locale={tv.locale} /> : null}
             {rec.error ? <RecordingErrorNote error={rec.error} ps={legacyPs} tt={tt} onOpenSupporter={rec.openSupporter} /> : null}
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 60 }}>
@@ -347,7 +347,8 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
               {info.next && nextTitle ? <NextBlock label={`${tt('playerNext')} ${formatClock(info.next.start, tv.locale)}`} title={cleanProgrammeTitle(nextTitle).title} hidden={nav.mode === 'timeline'} tv /> : null}
             </div>
             <PlayerTimeline tl={tl} surface="tv" focused={nav.mode === 'timeline'} pending={pending} lag={input.lag} locale={tv.locale} />
-            {barOpen ? <ControlRow
+            {/* 52 px mellan tidslinje och knapprad: etiketten ovanför knappen får inte täcka starttiden. */}
+            {barOpen ? <div style={{ marginTop: 30 }}><ControlRow
               onPress={(id) => clickAt({ mode: 'controls', focus: id })}
               ids={ids}
               focus={nav.mode === 'controls' ? nav.focus : null}
@@ -366,7 +367,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
                 nextTitle: nextTitle ? cleanProgrammeTitle(nextTitle).title : null,
               }}
               surface="tv"
-            /> : null}
+            /></div> : null}
           </div>
         </div>
       ) : null}
@@ -383,7 +384,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
             <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 600 }}>{tt('moreActions')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {moreList.map((a, i) => (
-                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 500, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
+                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 400, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
               ))}
             </div>
           </section>

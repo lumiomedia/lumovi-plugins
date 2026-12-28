@@ -2,7 +2,7 @@
 
 import { useTvText } from '../tv-strings'
 import { formatLag } from './timeline-model'
-import { P2, P2_FOCUS_RING, P2_SIZE, glassSurface, type P2Surface } from './tokens'
+import { P2, P2_SIZE, type P2Surface } from './tokens'
 import { P2Icon, type P2IconName } from './icons'
 import type { ControlId } from './player-nav'
 
@@ -20,10 +20,11 @@ export function controlIds(a: { behind: boolean; hasMatches: boolean; hasSources
   // Go live läggs in direkt efter Paus när man ligger efter.
   if (a.behind) ids.push('live')
   if (a.hasMute) ids.push('mute')
+  // Högergruppen från vänster (omgång 2): ljud och text först.
+  if (a.hasAv) ids.push('av')
   ids.push('channels')
   if (a.hasMatches) ids.push('matches')
   ids.push('guide')
-  if (a.hasAv) ids.push('av')
   if (a.hasSources) ids.push('source')
   if (a.canRecord) ids.push('record')
   ids.push('picture', 'sleep')
@@ -58,13 +59,13 @@ export interface ControlRowState {
 }
 
 /**
- * Knappraden i desktop-spelarens form: bara ikoner utan egen platta, uppspelning och
- * ljud till vänster, verktygen till höger. Knappen i fokus får ljust glas och sitt namn
- * i en bubbla ovanför, så att raden inte flyttar sig när man går igenom den. Text som
+ * Knappraden (omgång 2, handoffen 2026-12-28): bara ikoner utan egen platta, uppspelning
+ * och ljud till vänster, verktygen till höger. Knappen i fokus får en grå ruta och sitt
+ * namn i en etikett ovanför, så att raden inte flyttar sig när man går igenom den. Text som
  * står kvar i raden: Go live (hur långt efter man ligger), antal matcher och sömntimerns
  * tid. Fokus styrs utifrån: på TV av spelarens navigering, inte av DOM-fokus.
  */
-export function ControlRow({ ids, focus, paused, live, behindLag, state, surface, onPress }: {
+export function ControlRow({ ids, focus, paused, live, behindLag, state, surface, onPress, held = null, labels = true }: {
   ids: readonly ControlId[]
   /** Knappen i fokus; null = ingen (kontrollerna visas men fokus står på tidslinjen). */
   focus: ControlId | null
@@ -76,6 +77,10 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
   surface: P2Surface
   /** Pekartryck (desktop, mobil). */
   onPress?(id: ControlId): void
+  /** Knappen vars meny är öppen: den behåller sin grå ruta. */
+  held?: ControlId | null
+  /** Etiketten ovanför knappen i fokus. Av medan en meny är öppen. */
+  labels?: boolean
 }) {
   const { tt } = useTvText()
   const size = P2_SIZE[surface]
@@ -108,23 +113,17 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
 
   const left = ids.filter((id) => LEFT.has(id))
   const right = ids.filter((id) => !LEFT.has(id))
-  const button = (id: ControlId, side: 'left' | 'right') => {
+  const button = (id: ControlId) => {
     const focused = focus === id
     const text = resting(id)
+    // Lägen bärs av ikonens färg; rutan är bara fokus (grå) och Go live (gul med ljus ram).
+    const tone = id === 'record' && state.recording ? P2.recIcon : id === 'mute' && state.muted ? P2.liveText : id === 'remind' && state.reminded ? P2.accent : P2.text
     const colours = id === 'live'
-      ? { background: P2.behind, color: P2.onBehind, boxShadow: focused ? '0 0 0 4px rgba(252, 252, 255, 0.55)' : 'none' }
-      : focused
-        ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING }
-        : id === 'record' && state.recording
-          ? { background: P2.recButton, color: P2.recIcon }
-          : id === 'mute' && state.muted
-            ? { background: P2.recButton, color: P2.liveText }
-            : id === 'remind' && state.reminded
-              ? { background: P2.selectedStrong, color: P2.text }
-              : { background: 'transparent', color: P2.text }
+      ? { background: P2.behind, color: P2.onBehind, boxShadow: focused ? `0 0 0 3px ${P2.text}` : 'none' }
+      : { background: focused || held === id ? P2.focus : 'transparent', color: tone }
     const on = pressed(id)
-    // De två sista verktygen står vid skärmkanten: deras bubbla högerställs så den inte sticker ut.
-    const edge = right.indexOf(id) >= right.length - 2
+    // Paus står vid vänsterkanten och Remind me/More vid högerkanten: deras etikett ställs mot kanten.
+    const edge = id === 'remind' || id === 'more'
     return (
       // En <div> och inte en <button>: appens TV-regel för knappar skriver över höjd och luft.
       <div
@@ -135,13 +134,13 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
         aria-label={name(id)}
         aria-pressed={on === undefined ? undefined : on}
         onClick={onPress ? () => onPress(id) : undefined}
-        style={{ position: 'relative', flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 22 : 14) : tv ? 17 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: tv ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
+        style={{ position: 'relative', flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 20 : 14) : tv ? 16 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
       >
-        <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'check' : ICON[id]} size={size.icon} />
+        <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'bellFilled' : ICON[id]} size={size.icon} />
         {text ? <span data-p2-resting="">{text}</span> : null}
         {/* Namnet i en bubbla ovanför knappen i fokus. Go live bär redan sin text i raden. */}
-        {focused && id !== 'live' ? (
-          <span data-p2-label="" style={{ position: 'absolute', bottom: size.button + (tv ? 14 : 8), ...(side === 'left' ? { left: 0 } : edge ? { right: 0 } : { left: '50%', transform: 'translateX(-50%)' }), maxWidth: tv ? 760 : 420, overflow: 'hidden', textOverflow: 'ellipsis', padding: tv ? '10px 18px' : '5px 10px', borderRadius: tv ? 12 : 8, ...glassSurface(surface), color: P2.text, fontSize: tv ? 21 : 13, fontWeight: 500, pointerEvents: 'none' }}>{name(id)}</span>
+        {focused && labels && id !== 'live' ? (
+          <span data-p2-label="" style={{ position: 'absolute', bottom: size.button + (tv ? 10 : 8), ...(id === 'pause' ? { left: 0 } : edge ? { right: 0 } : { left: '50%', transform: 'translateX(-50%)' }), maxWidth: tv ? 760 : 420, overflow: 'hidden', textOverflow: 'ellipsis', padding: tv ? '8px 18px' : '5px 10px', borderRadius: tv ? 10 : 8, background: P2.tooltipBg, border: `1px solid ${P2.tooltipLine}`, color: P2.text, fontSize: tv ? 20 : 14, fontWeight: 600, pointerEvents: 'none' }}>{name(id)}</span>
         ) : null}
       </div>
     )
@@ -149,18 +148,18 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
 
   return (
     <div data-testid="p2-controls" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: tv ? 40 : 16, height: size.button }}>
-      <div data-testid="p2-left" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 10 : 6 }}>
-        {left.filter((id) => id !== 'mute').map((id) => button(id, 'left'))}
+      <div data-testid="p2-left" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 4 : 3 }}>
+        {left.filter((id) => id !== 'mute').map((id) => button(id))}
         {live ? (
-          <div data-testid="p2-live" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 12 : 8, height: size.button, padding: tv ? '0 18px' : '0 12px', fontSize: tv ? 23 : 14, fontWeight: 600, color: P2.liveText }}>
-            <span style={{ width: tv ? 13 : 9, height: tv ? 13 : 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
+          <div data-testid="p2-live" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: tv ? 12 : 8, height: size.button, padding: tv ? '0 16px' : '0 12px', fontSize: tv ? 21 : 16, fontWeight: 600, color: P2.liveText }}>
+            <span style={{ width: tv ? 12 : 9, height: tv ? 12 : 9, borderRadius: '50%', background: P2.live }} />{tt('live')}
           </div>
         ) : null}
         {left.includes('mute') ? <span aria-hidden="true" style={{ flex: 'none', width: 1, height: tv ? 30 : 22, margin: tv ? '0 8px' : '0 6px', background: P2.lineEdge }} /> : null}
-        {left.includes('mute') ? button('mute', 'left') : null}
+        {left.includes('mute') ? button('mute') : null}
       </div>
-      <div data-testid="p2-tools" style={{ display: 'flex', alignItems: 'center', gap: tv ? 6 : 4, minWidth: 0 }}>
-        {right.map((id) => button(id, 'right'))}
+      <div data-testid="p2-tools" style={{ display: 'flex', alignItems: 'center', gap: tv ? 4 : 3, minWidth: 0 }}>
+        {right.map((id) => button(id))}
       </div>
     </div>
   )

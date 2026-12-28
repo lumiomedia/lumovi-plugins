@@ -99,21 +99,22 @@ describe('nya spelarens grundvy på TV', () => {
     expect(screen.queryByTestId('p2-controls')).toBeNull()
     expect(screen.getByTestId('p2-title')).toBeTruthy()
   })
-  it('minsta text är 23 px', () => {
+  it('minsta text är 19 px', () => {
     draw()
     const root = document.querySelector<HTMLElement>('[data-p2="tv"]')!
     const sized = [...root.querySelectorAll<HTMLElement>('*')].filter((el) => el.style.fontSize && !el.closest('[data-p2-logo]'))
     const sizes = sized.filter((el) => !el.closest('[data-p2-control]')).map((el) => parseFloat(el.style.fontSize))
     expect(sizes.length).toBeGreaterThan(5)
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(23)
+    // Omgång 2 har mindre text; golvet är appens TV-skala (19).
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(19)
     // Knapptexten är 21 px halvfet, som appens övriga TV-knappar (Jerry på Mi Boxen 2026-12-27).
     const button = root.querySelector<HTMLElement>('[data-p2-control="pause"]')!
     expect(button.style.fontSize).toBe('21px')
     expect(button.style.fontWeight).toBe('600')
-    expect(button.style.height).toBe('64px')
+    expect(button.style.height).toBe('62px')
   })
   it('controlIds utelämnar det som saknas', () => {
     expect(controlIds({ behind: false, hasMatches: false, hasSources: false, hasAv: false, canRecord: false, hasMute: false, hasNext: false })).toEqual(['pause', 'channels', 'guide', 'picture', 'sleep', 'more'])
-    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'mute', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep', 'remind', 'more'])
+    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'mute', 'av', 'channels', 'matches', 'guide', 'source', 'record', 'picture', 'sleep', 'remind', 'more'])
   })
 })

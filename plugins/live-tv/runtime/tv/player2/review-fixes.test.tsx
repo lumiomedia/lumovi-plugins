@@ -186,8 +186,8 @@ describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas"
     draw({ controls: controls({ muted: true }) })
     press('Enter')
     expect(document.querySelector('[data-p2-control="mute"]')).toHaveAttribute('aria-pressed', 'true')
-    // Röd ton på knappen, ingen text i raden: namnet kommer i bubblan när man står på den.
-    expect(document.querySelector<HTMLElement>('[data-p2-control="mute"]')!.style.background).not.toBe('transparent')
+    // Rosa ikon, ingen ruta och ingen text i raden: namnet kommer i etiketten när man står på den.
+    expect(document.querySelector<HTMLElement>('[data-p2-control="mute"]')!.style.color.toUpperCase()).toBe('#FF9AA6')
     expect(document.querySelector('[data-p2-control="mute"]')).toHaveAttribute('aria-label', 'Unmute')
   })
   it('Påminn mig för nästa program: sätts med OK och knappen säger det', () => {

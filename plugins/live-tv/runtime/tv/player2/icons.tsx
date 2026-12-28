@@ -10,6 +10,8 @@ const ICONS = {
   audioSubtitles: { viewBox: '0 0 24 24', d: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 15h5M15 15h2M7 11.5h2M12 11.5h5', filled: false, strokeWidth: 1.8 },
   back30: { viewBox: '0 0 60 60', d: 'M18.5 24.5a13 13 0 1 0 11.5-6.5h-5M28.5 13.5L24 18l4.5 4.5', filled: false, strokeWidth: 2.4, text: '30' },
   bell: { viewBox: '0 0 24 24', d: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 21h4', filled: false, strokeWidth: 1.8 },
+  // Påminnelse satt: fylld klocka (omgång 2).
+  bellFilled: { viewBox: '0 0 24 24', d: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 20.2h4v1.6h-4z', filled: true, strokeWidth: 0 },
   channels: { viewBox: '0 0 24 24', d: 'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8 3.5L12 8l4-4.5', filled: false, strokeWidth: 1.8 },
   check: { viewBox: '0 0 24 24', d: 'M5 12.5l4.5 4.5L19 7.5', filled: false, strokeWidth: 1.8 },
   close: { viewBox: '0 0 24 24', d: 'M6 6l12 12M18 6L6 18', filled: false, strokeWidth: 1.8 },

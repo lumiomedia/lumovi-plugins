@@ -70,7 +70,7 @@ describe('nya spelarens fjärrstyrning på TV', () => {
     draw({ controls: controls({ timeshift: ts }) })
     press('ArrowLeft')
     expect(ts.onSeek).toHaveBeenCalledWith(570)
-    expect(screen.getByTestId('tl-knob').style.width).toBe('40px')
+    expect(screen.getByTestId('tl-knob').style.width).toBe('32px')
   })
   it('utan cache säger vänster varför och söker inte', () => {
     draw()
