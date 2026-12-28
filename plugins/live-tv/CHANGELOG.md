@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.27.1
+
+The live player, round two.
+
+- New look on TV, computer and phone: the app's coral instead of blue, lighter type and dark glass behind panels.
+- TV controls: playback and sound on the left, tools on the right, with the name of the focused button above it.
+- Channels, Matches and Sources are cards. On TV the focused channel opens up with description, progress and what is on next.
+- Audio & subtitles and More are menus above the controls, so the picture stays visible.
+- The guide in the player is a grid: every channel against a timeline, with categories on top. Up and down keep the time. A channel without programme information can still be started from there.
+- On TV, pressing left at the edge of the grid jumps to the categories, and down returns to the same channel.
+- Categories in the player guide can be a dropdown on TV and computer (Settings, a scrolling row is the default). On the phone it follows the existing phone setting.
+- Phone: Source opens a list instead of jumping to the next source. Audio, Source and More are sheets from the bottom. The guide is a timeline you swipe; one tap selects a programme and the button in the card does the rest.
+- Phone, landscape: the same row of controls as on TV, with favourite, lock and leave full screen top right.
+
 ## 0.26.16
 
 Phone polish.

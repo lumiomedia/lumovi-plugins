@@ -23534,7 +23534,6 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
-      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -35272,15 +35271,15 @@ ${effectiveName(url, id)}`;
   }
   function chapterTicks(list, durationSec) {
     if (!(durationSec > 0)) return [];
-    const ticks = [];
+    const ticks2 = [];
     for (const c of list) {
       if (c.kind !== "chapter" || c.startSec <= 0 || c.startSec >= durationSec) continue;
       const pct3 = c.startSec / durationSec * 100;
-      const prev = ticks.length > 0 ? ticks[ticks.length - 1] : 0;
+      const prev = ticks2.length > 0 ? ticks2[ticks2.length - 1] : 0;
       if (pct3 - prev < MIN_TICK_GAP_PCT || 100 - pct3 < MIN_TICK_GAP_PCT) continue;
-      ticks.push(pct3);
+      ticks2.push(pct3);
     }
-    return ticks;
+    return ticks2;
   }
   function chapterLabelAt(list, positionSec) {
     const i = currentChapterIndex(list, positionSec);
@@ -52889,6 +52888,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "When a team you follow is about to play and a channel is on, Live TV switches to the match one minute before kickoff.",
         sportAutoSwitched: "Switched to {title}",
         settingPhoneGroupFilter: "Categories on the phone",
+        settingPlayerGuideCategories: "Categories in the player guide",
         settingPhoneGroupFilterHint: "A scrolling row of categories, or a dropdown menu. Applies to the guide, the channel list and the library.",
         phoneGroupFilterChips: "Scrolling row",
         phoneGroupFilterDropdown: "Dropdown",
@@ -53162,6 +53162,11 @@ ${cue.text}`).join("\n\n")}
         playerWatchChannel: "Watch channel",
         playerNoGuideForChannel: "No programme information for this channel",
         playerToday: "Today",
+        playerWatchingNow: "Watching now",
+        playerAlreadyShown: "Already shown",
+        playerGuideAll: "All",
+        playerHoursMinLeft: "{h} h {m} min left",
+        playerHoursLeft: "{h} h left",
         playerAudio: "Audio",
         playerSubtitles: "Subtitles",
         playerAudioSync: "Audio sync",
@@ -54100,6 +54105,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "N\xE4r ett lag du f\xF6ljer ska spela och en kanal \xE4r p\xE5 byter Live TV till matchen en minut f\xF6re avspark.",
         sportAutoSwitched: "Bytte till {title}",
         settingPhoneGroupFilter: "Kategorier p\xE5 telefonen",
+        settingPlayerGuideCategories: "Kategorier i spelarens guide",
         settingPhoneGroupFilterHint: "En rullande rad med kategorier, eller en rullgardinsmeny. G\xE4ller guiden, kanallistan och biblioteket.",
         phoneGroupFilterChips: "Rullande rad",
         phoneGroupFilterDropdown: "Rullgardinsmeny",
@@ -54373,6 +54379,11 @@ ${cue.text}`).join("\n\n")}
         playerWatchChannel: "Se kanalen",
         playerNoGuideForChannel: "Ingen programinformation f\xF6r den h\xE4r kanalen",
         playerToday: "I dag",
+        playerWatchingNow: "Tittar nu",
+        playerAlreadyShown: "Har s\xE4nts",
+        playerGuideAll: "Alla",
+        playerHoursMinLeft: "{h} h {m} min kvar",
+        playerHoursLeft: "{h} h kvar",
         playerAudio: "Ljud",
         playerSubtitles: "Undertexter",
         playerAudioSync: "Ljudsynk",
@@ -55302,6 +55313,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Wenn ein Team, dem du folgst, gleich spielt und ein Sender l\xE4uft, wechselt Live TV eine Minute vor Anpfiff zum Spiel.",
         sportAutoSwitched: "Gewechselt zu {title}",
         settingPhoneGroupFilter: "Kategorien auf dem Handy",
+        settingPlayerGuideCategories: "Kategorien im Player-Guide",
         settingPhoneGroupFilterHint: "Eine scrollbare Reihe von Kategorien oder ein Dropdown-Men\xFC. Gilt f\xFCr den Guide, die Senderliste und die Bibliothek.",
         phoneGroupFilterChips: "Scrollbare Reihe",
         phoneGroupFilterDropdown: "Dropdown-Men\xFC",
@@ -55578,6 +55590,11 @@ ${cue.text}`).join("\n\n")}
         playerWatchChannel: "Sender ansehen",
         playerNoGuideForChannel: "Keine Programminformationen f\xFCr diesen Sender",
         playerToday: "Heute",
+        playerWatchingNow: "L\xE4uft gerade",
+        playerAlreadyShown: "Bereits gesendet",
+        playerGuideAll: "Alle",
+        playerHoursMinLeft: "noch {h} Std. {m} Min.",
+        playerHoursLeft: "noch {h} Std.",
         playerAudio: "Ton",
         playerSubtitles: "Untertitel",
         playerAudioSync: "Ton-Sync",
@@ -56507,6 +56524,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Quand une \xE9quipe que vous suivez va jouer et qu\u2019une cha\xEEne est allum\xE9e, Live TV passe au match une minute avant le coup d\u2019envoi.",
         sportAutoSwitched: "Pass\xE9 \xE0 {title}",
         settingPhoneGroupFilter: "Cat\xE9gories sur le t\xE9l\xE9phone",
+        settingPlayerGuideCategories: "Cat\xE9gories dans le guide du lecteur",
         settingPhoneGroupFilterHint: "Une rang\xE9e de cat\xE9gories d\xE9filante, ou un menu d\xE9roulant. S\u2019applique au guide, \xE0 la liste des cha\xEEnes et \xE0 la biblioth\xE8que.",
         phoneGroupFilterChips: "Rang\xE9e d\xE9filante",
         phoneGroupFilterDropdown: "Menu d\xE9roulant",
@@ -56783,6 +56801,11 @@ ${cue.text}`).join("\n\n")}
         playerWatchChannel: "Regarder la cha\xEEne",
         playerNoGuideForChannel: "Aucune information sur les programmes pour cette cha\xEEne",
         playerToday: "Aujourd'hui",
+        playerWatchingNow: "En cours",
+        playerAlreadyShown: "D\xE9j\xE0 diffus\xE9",
+        playerGuideAll: "Tout",
+        playerHoursMinLeft: "{h} h {m} min restantes",
+        playerHoursLeft: "{h} h restantes",
         playerAudio: "Audio",
         playerSubtitles: "Sous-titres",
         playerAudioSync: "Synchro audio",
@@ -57712,6 +57735,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Cuando un equipo que sigues va a jugar y hay un canal puesto, Live TV cambia al partido un minuto antes del inicio.",
         sportAutoSwitched: "Cambiado a {title}",
         settingPhoneGroupFilter: "Categor\xEDas en el tel\xE9fono",
+        settingPlayerGuideCategories: "Categor\xEDas en la gu\xEDa del reproductor",
         settingPhoneGroupFilterHint: "Una fila de categor\xEDas deslizable o un men\xFA desplegable. Se aplica a la gu\xEDa, la lista de canales y la biblioteca.",
         phoneGroupFilterChips: "Fila deslizable",
         phoneGroupFilterDropdown: "Men\xFA desplegable",
@@ -57988,6 +58012,11 @@ ${cue.text}`).join("\n\n")}
         playerWatchChannel: "Ver canal",
         playerNoGuideForChannel: "No hay informaci\xF3n de programas para este canal",
         playerToday: "Hoy",
+        playerWatchingNow: "Viendo ahora",
+        playerAlreadyShown: "Ya emitido",
+        playerGuideAll: "Todo",
+        playerHoursMinLeft: "quedan {h} h {m} min",
+        playerHoursLeft: "quedan {h} h",
         playerAudio: "Audio",
         playerSubtitles: "Subt\xEDtulos",
         playerAudioSync: "Sincron\xEDa de audio",
@@ -59269,6 +59298,7 @@ ${cue.text}`).join("\n\n")}
       listRefreshOnSwitch: r.listRefreshOnSwitch === true,
       wrapLists: r.wrapLists === true,
       phoneGroupFilter: r.phoneGroupFilter === "chips" ? "chips" : "dropdown",
+      playerGuideCategories: r.playerGuideCategories === "dropdown" ? "dropdown" : "chips",
       sportAutoSwitch: r.sportAutoSwitch === true,
       groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set(r.groupCustomOrder.filter((g) => typeof g === "string" && g.length > 0))].slice(0, 2e3) : [],
       favouritesOnly: r.favouritesOnly === true,
@@ -59411,6 +59441,7 @@ ${cue.text}`).join("\n\n")}
         listRefreshOnSwitch: false,
         wrapLists: false,
         phoneGroupFilter: "dropdown",
+        playerGuideCategories: "chips",
         sportAutoSwitch: false,
         groupCustomOrder: [],
         favouritesOnly: false,
@@ -59985,11 +60016,11 @@ ${cue.text}`).join("\n\n")}
   function catchUpForChannel(channel, schedule3, nowMs, limit = 12) {
     if (!schedule3 || schedule3.length === 0 || !channelSupportsCatchUp(channel)) return [];
     const days = catchUpDays(channel);
-    const windowStart2 = nowMs - days * 864e5;
-    const programmes = schedule3.filter((p) => p.stop > windowStart2 && p.start < nowMs);
+    const windowStart3 = nowMs - days * 864e5;
+    const programmes = schedule3.filter((p) => p.stop > windowStart3 && p.start < nowMs);
     const out = [];
     for (const programme of programmes) {
-      if (programme.stop > nowMs || programme.start < windowStart2) continue;
+      if (programme.stop > nowMs || programme.start < windowStart3) continue;
       const url = buildTimeshiftUrl(channel, programme.start, programme.stop - programme.start);
       if (!url) continue;
       out.push({ channel, programme, url, expiresAt: programme.start + days * 864e5, progress: 1 });
@@ -68860,42 +68891,71 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/tokens.ts
   function glassSurface(surface) {
     void surface;
-    return { background: "rgba(4,6,10,.76)", backdropFilter: "blur(28px) saturate(1.25)", WebkitBackdropFilter: "blur(28px) saturate(1.25)", border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW };
+    return { backgroundColor: "rgba(12,14,20,0.62)", backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))", backdropFilter: "blur(26px) saturate(150%)", WebkitBackdropFilter: "blur(26px) saturate(150%)", border: "1px solid rgba(255,255,255,0.20)", boxShadow: GLASS_SHADOW };
   }
-  var P2, P2_SIZE, P2_SCRIM, P2_FOCUS_RING, GLASS_SHADOW;
+  var P2, P2_SIZE, P2_SCRIM, GLASS_SHADOW;
   var init_tokens = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/tokens.ts"() {
       "use strict";
       P2 = {
-        text: "#F4F6FA",
-        textSecondary: "#C3CBD9",
-        textDescription: "#C9D0DD",
-        textMuted: "#A9B2C3",
-        textMutedTv: "#B4BDCC",
-        // Valt = det som spelas eller är på.
-        selected: "#12284F",
-        selectedStrong: "#1B3A70",
-        selectedText: "#8DB8FF",
-        // Fokus = där fjärrkontrollen står. Ljust glas, inte handoffens vita fyllning (Jerry
-        // 2026-12-27: "hellre nån form av glas så man följer appens tema"). Samma yta som
-        // appens valda glaschip (.tv-glass-active).
-        focus: "rgba(252, 252, 255, 0.22)",
-        onFocus: "#FFFFFF",
-        onFocusSecondary: "#E3E8F0",
-        progress: "#4B8DF8",
-        progressOnFocus: "#4B8DF8",
+        // Omgång 2 (handoffen 2026-12-28, `tokens.ts`): korall i stället för blått, rosa live.
+        text: "#F3F4F8",
+        textSecondary: "rgba(243, 244, 248, .78)",
+        textDescription: "rgba(243, 244, 248, .78)",
+        textMuted: "rgba(243, 244, 248, .7)",
+        textMutedTv: "rgba(243, 244, 248, .7)",
+        /** Versala rubriker och tider i rutnätet. */
+        textLabel: "rgba(243, 244, 248, .62)",
+        /** Kanalnummer. */
+        textFaint: "rgba(243, 244, 248, .5)",
+        // Appens accentfärg: nu eller valt.
+        accent: "#F4845F",
+        onAccent: "#15161C",
+        accentText: "#FFD9C9",
+        accentTextStrong: "#FFB59C",
+        // Rader och kort i paneler.
+        card: "rgba(252, 252, 255, .07)",
+        cardLine: "rgba(255, 255, 255, .07)",
+        // Valt = det som spelas eller sänds nu.
+        selected: "rgba(244, 132, 95, .14)",
+        selectedLine: "rgba(244, 132, 95, .45)",
+        selectedStrong: "rgba(244, 132, 95, .24)",
+        selectedText: "#FFB59C",
+        // Fokus i listor och menyer: ljusare kort med korallram.
+        focusCard: "rgba(252, 252, 255, .16)",
+        focusRingColor: "#F4845F",
+        focusGlow: "0 0 28px rgba(244, 132, 95, .4)",
+        // Fokus i knappraden: grå ruta.
+        focus: "rgba(252, 252, 255, .24)",
+        onFocus: "#F3F4F8",
+        onFocusSecondary: "rgba(243, 244, 248, .78)",
+        tooltipBg: "#1B1E26",
+        tooltipLine: "rgba(255, 255, 255, .16)",
+        // Guidens rutnät.
+        gridCell: "rgba(252, 252, 255, .08)",
+        gridCellLine: "rgba(255, 255, 255, .08)",
+        gridNow: "rgba(244, 132, 95, .15)",
+        gridNowLine: "rgba(244, 132, 95, .45)",
+        gridFocus: "#F3F4F8",
+        onGridFocus: "#15161C",
+        onGridFocusSecondary: "rgba(21, 22, 28, .68)",
+        nowLine: "rgba(244, 132, 95, .42)",
+        progress: "#F4845F",
+        progressOnFocus: "#F4845F",
         progressRail: "rgba(255, 255, 255, .16)",
-        live: "#EF4444",
-        liveText: "#FF9A9A",
+        live: "#FB7185",
+        liveText: "#FF9AA6",
+        liveSoft: "rgba(251, 113, 133, .2)",
+        liveSoftText: "#FFD3DA",
         behind: "#FACC15",
-        onBehind: "#161200",
+        onBehind: "#15161C",
         behindText: "#FDE047",
-        behindAhead: "rgba(250, 204, 21, .38)",
+        behindAhead: "rgba(250, 204, 21, .36)",
         track: "rgba(255, 255, 255, .2)",
         trackUncached: "repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 3px, rgba(10, 13, 20, .7) 3px 7px)",
-        rec: "#C81E1E",
-        recIcon: "#FF8A8A",
-        recButton: "rgba(239, 68, 68, .22)",
+        rec: "#B4232F",
+        recIcon: "#FF8A98",
+        recButton: "rgba(251, 113, 133, .22)",
         logoBg: "#F1F4F9",
         logoText: "#10151F",
         lineEdge: "rgba(255, 255, 255, .16)",
@@ -68904,19 +68964,21 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         surfaceChip: "rgba(255, 255, 255, .08)",
         surfaceTvButton: "rgba(255, 255, 255, .1)",
         surfaceHover: "rgba(255, 255, 255, .14)",
-        surfaceOverVideo: "rgba(8, 11, 18, .66)"
+        surfaceOverVideo: "rgba(8, 11, 18, .66)",
+        /** Ytan under bilden på stående telefon: appens bakgrund, inte svart. */
+        phoneBg: "#161A23"
       };
       P2_SIZE = {
         desktop: {
-          edgeX: 28,
-          edgeBottom: 16,
-          title: 32,
-          channel: 14,
-          meta: 14,
-          time: 15,
-          button: 44,
+          edgeX: 30,
+          edgeBottom: 20,
+          title: 34,
+          channel: 16,
+          meta: 16,
+          time: 16,
+          button: 46,
           buttonRadius: 10,
-          icon: 24,
+          icon: 22,
           trackH: 6,
           trackHScrub: 10,
           knob: 16,
@@ -68933,21 +68995,21 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           guideDesc: 15
         },
         tv: {
-          // Titeln 48, inte handoffens 60: den tog för mycket plats på Mi Boxen (Jerry 2026-12-27).
+          // Omgång 2: mindre text och knappar (handoffen 2026-12-28).
+          // Kanalraden 26 och raden under titeln 24, inte handoffens 24/21: för smått från soffan (Jerry 2026-12-28).
           edgeX: 96,
-          edgeBottom: 56,
-          title: 48,
-          channel: 28,
-          meta: 27,
-          time: 27,
-          // Knapparna 64 med ikon 30, inte handoffens 80/40: de var för stora på Mi Boxen (Jerry 2026-12-27).
-          button: 64,
-          buttonRadius: 14,
+          edgeBottom: 50,
+          title: 46,
+          channel: 26,
+          meta: 24,
+          time: 23,
+          button: 62,
+          buttonRadius: 12,
           icon: 30,
-          trackH: 10,
-          trackHScrub: 16,
-          knob: 26,
-          knobFocus: 40,
+          trackH: 8,
+          trackHScrub: 14,
+          knob: 22,
+          knobFocus: 32,
           panelW: 1044,
           panelRadius: 36,
           rowH: 100,
@@ -68962,7 +69024,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         phone: {
           edgeX: 16,
           edgeBottom: 0,
-          title: 25,
+          title: 23,
           channel: 14,
           meta: 14,
           time: 13,
@@ -68986,8 +69048,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         },
         phoneLandscape: {
           edgeX: 56,
-          edgeBottom: 18,
-          title: 22,
+          edgeBottom: 14,
+          title: 21,
           channel: 13,
           meta: 13,
           time: 13,
@@ -69016,7 +69078,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         phoneLandscape: "linear-gradient(to top, rgba(4,6,10,.96) 0, rgba(4,6,10,.88) 26%, rgba(4,6,10,.7) 42%, rgba(4,6,10,.24) 62%, rgba(4,6,10,.2) 80%, rgba(4,6,10,.55) 100%)",
         phone: "linear-gradient(to top, rgba(4,6,10,.88) 0, rgba(4,6,10,.4) 34%, rgba(4,6,10,.24) 70%, rgba(4,6,10,.55) 100%)"
       };
-      P2_FOCUS_RING = "none";
       GLASS_SHADOW = "inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,0,.55)";
     }
   });
@@ -69152,7 +69213,57 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-grid.ts
+  function windowStart2(now2, focusedStart) {
+    const from = focusedStart > now2 + 90 * MIN3 ? focusedStart - 30 * MIN3 : now2 - 25 * MIN3;
+    return Math.floor(from / (30 * MIN3)) * (30 * MIN3);
+  }
+  function cellBox(p, from, pxPerMin, gap = 8, scale = 1) {
+    const to = from + WINDOW_MS2;
+    if (p.stop <= from || p.start >= to) return null;
+    const x = Math.max(0, p.start - from) / MIN3 * pxPerMin;
+    const end = Math.min(WINDOW_MS2, p.stop - from) / MIN3 * pxPerMin;
+    const width = Math.max(6, end - x - gap);
+    return { x, width, showTitle: width >= 44 * scale, showTime: width >= 130 * scale };
+  }
+  function programmeAt(list, time) {
+    const hit = list.findIndex((p) => p.start <= time && time < p.stop);
+    if (hit >= 0 || list.length === 0) return hit;
+    if (time < list[0].start) return 0;
+    let last2 = 0;
+    for (let i = 0; i < list.length; i += 1) if (list[i].start <= time) last2 = i;
+    return last2;
+  }
+  function stepProgramme(list, time, dir, now2) {
+    const next = list[programmeAt(list, time) + dir];
+    if (!next) return time;
+    return next.start <= now2 && now2 < next.stop ? now2 : next.start;
+  }
+  function ticks(from, now2) {
+    return [0, 30, 60, 90, 120, 150].map((m) => from + m * MIN3).filter((t) => Math.abs(t - now2) > 11 * MIN3);
+  }
+  function scrollFirst(prev, row2, count, visible) {
+    const max = Math.max(0, count - visible);
+    if (prev < 0) return Math.min(max, Math.max(0, row2));
+    if (row2 < 0) return Math.min(max, prev);
+    if (row2 < prev) return row2;
+    if (row2 > prev + visible - 1) return Math.min(max, row2 - visible + 1);
+    return Math.min(max, prev);
+  }
+  var MIN3, WINDOW_MIN, WINDOW_MS2;
+  var init_guide_grid = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-grid.ts"() {
+      "use strict";
+      MIN3 = 6e4;
+      WINDOW_MIN = 180;
+      WINDOW_MS2 = WINDOW_MIN * MIN3;
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/player-nav.ts
+  function openGuide(s, ctx) {
+    return { ...s, mode: "guide", row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0, catMenu: -1, backRow: -1 };
+  }
   function openPanel(s, tab, row2) {
     return { ...s, mode: "panel", tab, row: Math.max(0, row2), col: 0 };
   }
@@ -69185,7 +69296,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           case "source":
             return stay(openPanel(s, "sources", 0));
           case "guide":
-            return stay({ ...s, mode: "guide", row: 0, guideChannel: 0 });
+            return stay(openGuide(s, ctx));
           case "av":
             return stay({ ...s, mode: "av", row: 0 });
           case "more":
@@ -69227,11 +69338,37 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }
       case "guide": {
         const last2 = ctx.rowCount - 1;
+        if (s.row < 0 && ctx.guideDropdown) {
+          const max = Math.max(0, ctx.guideCategories - 1);
+          if (s.catMenu >= 0) {
+            if (key === "back") return stay({ ...s, catMenu: -1 });
+            if (key === "up") return stay({ ...s, catMenu: Math.max(0, s.catMenu - 1) });
+            if (key === "down") return stay({ ...s, catMenu: Math.min(max, s.catMenu + 1) });
+            if (key === "ok") return stay({ ...s, category: clamp3(s.catMenu, 0, max), catMenu: -1, backRow: s.catMenu === s.category ? s.backRow : -1 });
+            return stay(s);
+          }
+          if (key === "back") return stay({ ...s, mode: "controls" });
+          if (key === "ok") return stay({ ...s, catMenu: clamp3(s.category, 0, max) });
+          if (key === "down") return last2 < 0 ? stay(s) : stay({ ...s, row: s.backRow >= 0 ? Math.min(last2, s.backRow) : 0, focusTime: s.backRow >= 0 ? s.focusTime : ctx.nowMs, backRow: -1 });
+          return stay(s);
+        }
         if (key === "back") return stay({ ...s, mode: "controls" });
-        if (key === "up") return stay({ ...s, row: Math.max(-1, s.row - 1) });
+        if (s.row < 0) {
+          if (key === "left" || key === "right") return stay({ ...s, category: clamp3(s.category + (key === "left" ? -1 : 1), 0, Math.max(0, ctx.guideCategories - 1)), backRow: -1 });
+          if (key === "down" || key === "ok") return last2 < 0 ? stay(s) : stay({ ...s, row: s.backRow >= 0 ? Math.min(last2, s.backRow) : 0, focusTime: s.backRow >= 0 ? s.focusTime : ctx.nowMs, backRow: -1 });
+          return stay(s);
+        }
+        if (key === "up") return stay({ ...s, row: s.row - 1, backRow: -1 });
         if (key === "down") return stay({ ...s, row: Math.min(last2, s.row + 1) });
-        if (key === "ok") return s.row < 0 ? stay({ ...s, row: Math.min(0, last2) }) : stay(s, { t: "guideOk", row: s.row });
-        return stay({ ...s, guideChannel: clamp3(s.guideChannel + (key === "left" ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) });
+        if (key === "ok") return stay(s, { t: "guideOk", row: s.row });
+        if (key === "left") {
+          const i = programmeAt(ctx.guideProgs, s.focusTime);
+          const current8 = ctx.guideProgs[i];
+          const prev = ctx.guideProgs[i - 1];
+          const from = windowStart2(ctx.nowMs, current8 ? current8.start : ctx.nowMs);
+          if (!prev || prev.stop <= from) return stay({ ...s, row: -1, backRow: s.row });
+        }
+        return stay({ ...s, focusTime: stepProgramme(ctx.guideProgs, s.focusTime, key === "left" ? -1 : 1, ctx.nowMs) });
       }
       case "more": {
         const last2 = Math.max(0, ctx.rowCount - 1);
@@ -69258,16 +69395,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const listOpen = s.mode === "panel" || s.mode === "guide" || s.mode === "av" || s.mode === "more";
     const floor = s.mode === "av" || s.mode === "more" ? 0 : -1;
     const row2 = listOpen ? clamp3(s.row, floor, Math.max(floor, ctx.rowCount - 1)) : s.row;
-    const guideChannel = clamp3(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1));
-    if (focus2 === s.focus && tab === s.tab && row2 === s.row && guideChannel === s.guideChannel) return s;
-    return { ...s, focus: focus2, tab, row: row2, guideChannel };
+    const category = clamp3(s.category, 0, Math.max(0, ctx.guideCategories - 1));
+    if (focus2 === s.focus && tab === s.tab && row2 === s.row && category === s.category) return s;
+    return { ...s, focus: focus2, tab, row: row2, category };
   }
   var NAV_INITIAL, AV_SYNC_STEP_MS, stay, clamp3;
   var init_player_nav = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/player-nav.ts"() {
       "use strict";
       init_timeline_model();
-      NAV_INITIAL = { mode: "off", focus: "pause", tab: "channels", row: 0, col: 0, guideChannel: 0 };
+      init_guide_grid();
+      NAV_INITIAL = { mode: "off", focus: "pause", tab: "channels", row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1, backRow: -1 };
       AV_SYNC_STEP_MS = 50;
       stay = (state4, ...effects) => ({ state: state4, effects });
       clamp3 = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -69641,28 +69779,37 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       "use client";
       init_jsx_runtime_shim();
       ICONS = {
-        audioSubtitles: { viewBox: "0 0 24 24", d: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 15h5M15 15h2M7 11.5h2M12 11.5h5", filled: false, strokeWidth: 1.8 },
+        audioSubtitles: { viewBox: "0 0 24 24", d: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 15h5M15 15h2M7 11.5h2M12 11.5h5", filled: false, strokeWidth: 1.6 },
         back30: { viewBox: "0 0 60 60", d: "M18.5 24.5a13 13 0 1 0 11.5-6.5h-5M28.5 13.5L24 18l4.5 4.5", filled: false, strokeWidth: 2.4, text: "30" },
-        bell: { viewBox: "0 0 24 24", d: "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 21h4", filled: false, strokeWidth: 1.8 },
-        channels: { viewBox: "0 0 24 24", d: "M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8 3.5L12 8l4-4.5", filled: false, strokeWidth: 1.8 },
-        check: { viewBox: "0 0 24 24", d: "M5 12.5l4.5 4.5L19 7.5", filled: false, strokeWidth: 1.8 },
-        close: { viewBox: "0 0 24 24", d: "M6 6l12 12M18 6L6 18", filled: false, strokeWidth: 1.8 },
-        exitFullscreen: { viewBox: "0 0 24 24", d: "M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5", filled: false, strokeWidth: 1.8 },
+        bell: { viewBox: "0 0 24 24", d: "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 21h4", filled: false, strokeWidth: 1.6 },
+        add: { viewBox: "0 0 24 24", d: "M12 5v14M5 12h14", filled: false, strokeWidth: 1.6 },
+        // Påminnelse satt: fylld klocka (omgång 2).
+        bellFilled: { viewBox: "0 0 24 24", d: "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 20.2h4v1.6h-4z", filled: true, strokeWidth: 0 },
+        channels: { viewBox: "0 0 24 24", d: "M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8 3.5L12 8l4-4.5", filled: false, strokeWidth: 1.6 },
+        check: { viewBox: "0 0 24 24", d: "M5 12.5l4.5 4.5L19 7.5", filled: false, strokeWidth: 1.6 },
+        close: { viewBox: "0 0 24 24", d: "M6 6l12 12M18 6L6 18", filled: false, strokeWidth: 1.6 },
+        details: { viewBox: "0 0 24 24", d: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM12 11v5.5M12 7.8h.01", filled: false, strokeWidth: 1.6 },
+        exitFullscreen: { viewBox: "0 0 24 24", d: "M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5", filled: false, strokeWidth: 1.6 },
+        favourite: { viewBox: "0 0 24 24", d: "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.400-7.5 10-7.5 10z", filled: false, strokeWidth: 1.6 },
+        favouriteOn: { viewBox: "0 0 24 24", d: "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.400-7.5 10-7.5 10z", filled: true, strokeWidth: 0 },
         forward30: { viewBox: "0 0 60 60", d: "M41.5 24.5a13 13 0 1 1-11.5-6.5h5M31.5 13.5L36 18l-4.5 4.5", filled: false, strokeWidth: 2.4, text: "30" },
-        fullscreen: { viewBox: "0 0 24 24", d: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", filled: false, strokeWidth: 1.8 },
+        fullscreen: { viewBox: "0 0 24 24", d: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", filled: false, strokeWidth: 1.6 },
         goLive: { viewBox: "0 0 24 24", d: "M5 5l9 7-9 7zM16 5h3v14h-3z", filled: true, strokeWidth: 0 },
-        guide: { viewBox: "0 0 24 24", d: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8 3.5v4M16 3.5v4M8 14h4M11 17h5", filled: false, strokeWidth: 1.8 },
-        lock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", filled: false, strokeWidth: 1.8 },
-        matches: { viewBox: "0 0 24 24", d: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v5M8 20h8", filled: false, strokeWidth: 1.8 },
-        multiview: { viewBox: "0 0 24 24", d: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z", filled: false, strokeWidth: 1.8 },
+        guide: { viewBox: "0 0 24 24", d: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10.5h16M8 3.5v4M16 3.5v4M8 14h4M11 17h5", filled: false, strokeWidth: 1.6 },
+        lock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", filled: false, strokeWidth: 1.6 },
+        matches: { viewBox: "0 0 24 24", d: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v5M8 20h8", filled: false, strokeWidth: 1.6 },
+        multiview: { viewBox: "0 0 24 24", d: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z", filled: false, strokeWidth: 1.6 },
         pause: { viewBox: "0 0 24 24", d: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z", filled: true, strokeWidth: 0 },
-        pictureFormat: { viewBox: "0 0 24 24", d: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 12V9.5h2.5M17 12v2.5h-2.5", filled: false, strokeWidth: 1.8 },
+        pictureFormat: { viewBox: "0 0 24 24", d: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 12V9.5h2.5M17 12v2.5h-2.5", filled: false, strokeWidth: 1.6 },
         play: { viewBox: "0 0 24 24", d: "M7 4.5l13 7.5-13 7.5z", filled: true, strokeWidth: 0 },
-        record: { viewBox: "0 0 24 24", d: "M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z", filled: false, strokeWidth: 1.8 },
-        sleep: { viewBox: "0 0 24 24", d: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z", filled: false, strokeWidth: 1.8 },
-        source: { viewBox: "0 0 24 24", d: "M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5", filled: false, strokeWidth: 1.8 },
-        unlock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2", filled: false, strokeWidth: 1.8 },
-        volume: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6", filled: false, strokeWidth: 1.8 },
+        record: { viewBox: "0 0 24 24", d: "M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z", filled: false, strokeWidth: 1.6 },
+        screenOff: { viewBox: "0 0 24 24", d: "M12 4v7M7.5 6.8a7 7 0 1 0 9 0", filled: false, strokeWidth: 1.6 },
+        sleep: { viewBox: "0 0 24 24", d: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z", filled: false, strokeWidth: 1.6 },
+        source: { viewBox: "0 0 24 24", d: "M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5", filled: false, strokeWidth: 1.6 },
+        statistics: { viewBox: "0 0 24 24", d: "M5 19V11M12 19V5M19 19v-6", filled: false, strokeWidth: 1.6 },
+        unlock: { viewBox: "0 0 24 24", d: "M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2", filled: false, strokeWidth: 1.6 },
+        volume: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8 8 0 0 1 0 11.6", filled: false, strokeWidth: 1.6 },
+        volumeOff: { viewBox: "0 0 24 24", d: "M11 5L6.5 9H3v6h3.5l4.5 4zM16 9.5l5 5M21 9.5l-5 5", filled: false, strokeWidth: 1.6 },
         // Inte i handoffen: Mer (tre punkter), för det som saknar egen knapp.
         more: { viewBox: "0 0 24 24", d: "M6 12h.01M12 12h.01M18 12h.01", filled: false, strokeWidth: 3 }
       };
@@ -69710,82 +69857,152 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const rows = a.sources.map((source) => ({ kind: "source", source }));
     return { rows, count: rows.length, playingRow: Math.max(0, a.sources.findIndex((s) => s.current)), multiRows: 0 };
   }
-  function SidePanel({ tab, tabs, row: row2, col, tv, model, picked, nowMs, onRow, onTab }) {
-    const { tt } = useTvText();
-    const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
-    const start3 = Math.max(0, Math.min(Math.max(0, row2) - 3, model.count - PANEL_WINDOW));
-    const visible = model.rows.slice(start3, start3 + PANEL_WINDOW);
-    const rowBox = (index2, playing2, children, focusedHere = row2 === index2 && col === 0) => {
-      const colours = focusedHere ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : playing2 ? { background: P2.selected, color: P2.text } : { background: "transparent", color: P2.text };
-      return /* @__PURE__ */ jsx("div", { "data-testid": "p2-row", "aria-current": playing2 ? "true" : void 0, onClick: onRow ? () => onRow(index2, 0) : void 0, style: { cursor: onRow ? "pointer" : void 0, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 26, height: 100, padding: "0 24px", boxSizing: "border-box", borderRadius: 18, ...colours }, children });
+  function cardColours(a) {
+    return {
+      background: a.focused ? P2.focusCard : a.playing ? P2.selected : a.hovered ? "rgba(252, 252, 255, .11)" : P2.card,
+      border: `1px solid ${a.playing ? P2.selectedLine : P2.cardLine}`,
+      outline: a.focused ? `2px solid ${P2.focusRingColor}` : "none",
+      outlineOffset: 2,
+      boxShadow: a.focused && a.glow !== false ? P2.focusGlow : "none"
     };
-    const sub = (focusedHere) => focusedHere ? P2.onFocusSecondary : P2.textMutedTv;
+  }
+  function teamShort(name) {
+    const words2 = name.trim().split(/\s+/).filter(Boolean);
+    const first2 = words2[0] ?? "";
+    if (first2.length <= 4 && first2 === first2.toUpperCase() && /\p{L}/u.test(first2)) return first2;
+    return (first2.length >= 3 ? first2.slice(0, 3) : words2.map((w) => w[0]).join("").slice(0, 3)).toUpperCase();
+  }
+  function Badge({ name, size, overlap }) {
+    let hash2 = 0;
+    for (let i = 0; i < name.length; i += 1) hash2 = hash2 * 31 + name.charCodeAt(i) >>> 0;
+    return /* @__PURE__ */ jsx("span", { "data-p2-badge": "", "aria-hidden": "true", style: { flex: "none", width: size, height: size, marginLeft: overlap ? -Math.round(size * 0.22) : 0, borderRadius: "50%", display: "grid", placeItems: "center", background: BADGE_TONES[hash2 % BADGE_TONES.length], border: "2px solid rgba(20, 22, 30, .9)", boxSizing: "border-box", color: "#fff", fontSize: Math.round(size * 0.3), fontWeight: 600 }, children: teamShort(name) });
+  }
+  function PanelBody({ surface, tab, tabs, row: row2, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false, bare = false, expand, textScale = 1, onClose }) {
+    const { tt } = useTvText();
+    const base2 = PANEL_DIMS[surface];
+    const d = textScale === 1 ? base2 : { ...base2, title: Math.round(base2.title * textScale), sub: Math.round(base2.sub * textScale), label: Math.round(base2.label * textScale), tab: Math.round(base2.tab * textScale) };
+    const big = surface === "tv";
+    const mode = expand ?? (hover ? "playing" : "focus");
+    const [over, setOver] = useState(null);
+    const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
+    const all = scroll || bare;
+    const start3 = all ? 0 : Math.max(0, Math.min(Math.max(0, row2) - 3, model.count - PANEL_WINDOW));
+    const visible = all ? model.rows : model.rows.slice(start3, start3 + PANEL_WINDOW);
+    const liveCount = model.rows.filter((r) => r.kind === "match" && r.live).length;
+    const count = tab === "channels" ? tt(model.count === 1 ? "channelsCountOne" : "channelsCount", { count: model.count }) : tab === "matches" ? liveCount > 0 ? `${liveCount} ${tt("live")}` : "" : `${model.count} ${tt("playerSources")}`;
+    const hoverProps = (id) => hover ? { onPointerEnter: () => setOver(id), onPointerLeave: () => setOver((v) => v === id ? null : v) } : {};
+    const card2 = (index2, playing2, children, extra) => {
+      const focused = !hover && row2 === index2 && col === 0;
+      return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-row", "data-p2-focused": focused ? "1" : void 0, "aria-current": playing2 ? "true" : void 0, onClick: onRow ? () => onRow(index2, 0) : void 0, ...hoverProps(`r${index2}`), style: { cursor: onRow ? "pointer" : void 0, flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", minHeight: d.rowH, padding: `${extra ? d.inner : 0}px ${d.rowPadX}px`, boxSizing: "border-box", borderRadius: d.rowRadius, color: P2.text, ...cardColours({ focused, playing: playing2, hovered: over === `r${index2}`, glow: big }) }, children: [
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: d.inner, minWidth: 0 }, children }),
+        extra
+      ] });
+    };
+    const two = (title, sub) => /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+      /* @__PURE__ */ jsx("span", { style: { fontSize: d.title, fontWeight: 600, ...ONE_LINE }, children: title }),
+      sub ? /* @__PURE__ */ jsx("span", { style: { fontSize: d.sub, color: P2.textSecondary, ...ONE_LINE }, children: sub }) : null
+    ] });
     const drawRow = (r, index2) => {
-      const focusedHere = row2 === index2 && col === 0;
       if (r.kind === "channel") {
-        const programme = tv.nowFor(r.channel).now;
+        const info = tv.nowFor(r.channel);
+        const programme = info.now;
         const title = displayTitle(programme?.title);
         const left = programme ? Math.max(0, Math.ceil((programme.stop - nowMs) / 6e4)) : null;
-        return rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 96, height: 62, radius: 12 }),
-          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: cleanChannelName(r.channel.name).name }),
-            title ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: cleanProgrammeTitle(title).title }) : null
+        const number = tv.numberOf?.(r.channel) ?? null;
+        const open2 = mode === "none" ? false : mode === "playing" ? r.playing : row2 === index2;
+        const nextTitle = displayTitle(info.next?.title);
+        const indent = (d.num > 0 ? d.num + d.inner : 0) + d.logoW + d.inner;
+        const extra = open2 && programme ? /* @__PURE__ */ jsxs("div", { "data-p2-expanded": "", style: { marginLeft: indent, marginTop: big ? 10 : 8, display: "flex", flexDirection: "column", gap: big ? 12 : 9, fontSize: d.sub, color: P2.textSecondary }, children: [
+          programme.description ? /* @__PURE__ */ jsx("span", { style: { lineHeight: 1.4, ...TWO_LINES }, children: programme.description }) : null,
+          /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "center", gap: big ? 14 : 10, fontVariantNumeric: "tabular-nums" }, children: [
+            formatClock2(programme.start, tv.locale),
+            /* @__PURE__ */ jsx("span", { style: { flex: 1, maxWidth: big ? 394 : 296, height: big ? 4 : 3, borderRadius: 2, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: "100%", borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: P2.progress } }) }),
+            formatClock2(programme.stop, tv.locale)
           ] }),
-          programme && left !== null ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 130, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 25, fontWeight: 600, color: sub(focusedHere) }, children: tt("minutesShort", { min: left }) }),
-            /* @__PURE__ */ jsx("span", { style: { width: 130, height: 6, borderRadius: 3, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress } }) })
+          info.next && nextTitle ? /* @__PURE__ */ jsxs("span", { style: ONE_LINE, children: [
+            /* @__PURE__ */ jsx("span", { style: { color: P2.accentText, fontWeight: 600 }, children: tt("playerNext") }),
+            " ",
+            formatClock2(info.next.start, tv.locale),
+            " ",
+            cleanProgrammeTitle(nextTitle).title
           ] }) : null
-        ] }));
+        ] }) : null;
+        return card2(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          d.num > 0 ? /* @__PURE__ */ jsx("span", { style: { flex: "none", width: d.num, textAlign: "center", fontSize: d.sub, color: P2.textFaint, fontVariantNumeric: "tabular-nums" }, children: number ?? "" }) : null,
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: d.logoW, height: d.logoH, radius: d.logoR }),
+          two(cleanChannelName(r.channel.name).name, title ? cleanProgrammeTitle(title).title : null),
+          left !== null ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: d.sub, color: P2.textSecondary, whiteSpace: "nowrap" }, children: tt("minutesShort", { min: left }) }) : null
+        ] }), extra);
       }
       if (r.kind === "match") {
         const title = r.match.home && r.match.away ? `${r.match.home} \u2013 ${r.match.away}` : r.match.event ?? r.match.league;
-        const multiFocused = row2 === index2 && col === 1;
+        const multiFocused = !hover && row2 === index2 && col === 1;
         const marked = picked.has(r.match.id);
+        const teams = r.match.home && r.match.away ? [r.match.home, r.match.away] : [r.match.league];
         return /* @__PURE__ */ jsxs(Fragment2, { children: [
-          rowBox(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 110, fontSize: 25, fontWeight: 600, color: r.live ? P2.liveText : sub(focusedHere) }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
-            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: title }),
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.match.league })
-            ] })
+          card2(index2, r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("span", { style: { flex: "none", display: "flex", width: Math.round(d.badge * 1.78) }, children: teams.map((t, i) => /* @__PURE__ */ jsx(Badge, { name: t, size: d.badge, overlap: i > 0 }, `${t}${i}`)) }),
+            two(title, r.match.league),
+            r.live ? /* @__PURE__ */ jsxs("span", { "data-p2-live-chip": "", style: { flex: "none", display: "flex", alignItems: "center", gap: big ? 8 : 6, padding: big ? "3px 12px" : "2px 9px", borderRadius: big ? 8 : 6, background: P2.liveSoft, color: P2.liveSoftText, fontSize: d.label, fontWeight: 600, letterSpacing: 1 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { width: big ? 8 : 6, height: big ? 8 : 6, borderRadius: "50%", background: P2.live } }),
+              tt("live").toUpperCase()
+            ] }) : /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: d.sub, color: P2.textSecondary, fontVariantNumeric: "tabular-nums" }, children: formatClock2(r.match.start, tv.locale) })
           ] })),
-          /* @__PURE__ */ jsx("div", { "data-testid": "p2-multi", role: "button", "aria-label": tt("menuMultiview"), "aria-pressed": marked, onClick: onRow ? () => onRow(index2, 1) : void 0, style: { cursor: onRow ? "pointer" : void 0, flex: "none", width: 100, height: 100, borderRadius: 18, display: "grid", placeItems: "center", background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, boxShadow: multiFocused ? P2_FOCUS_RING : void 0 }, children: /* @__PURE__ */ jsx(P2Icon, { name: marked ? "check" : "multiview", size: 40 }) })
+          /* @__PURE__ */ jsx("div", { "data-testid": "p2-multi", role: "button", "aria-label": tt("menuMultiview"), "aria-pressed": marked, onClick: onRow ? () => onRow(index2, 1) : void 0, ...hoverProps(`m${index2}`), style: { cursor: onRow ? "pointer" : void 0, flex: "none", width: d.multi, height: d.multi, borderRadius: Math.round(d.rowRadius * 0.85), display: "grid", placeItems: "center", boxSizing: "border-box", color: marked ? P2.accentTextStrong : P2.textSecondary, ...cardColours({ focused: multiFocused, playing: false, hovered: over === `m${index2}`, glow: big }), ...marked && !multiFocused ? { background: P2.selectedStrong, border: `1px solid ${P2.selectedLine}` } : {} }, children: /* @__PURE__ */ jsx(P2Icon, { name: "multiview", size: Math.round(d.icon * 0.8) }) })
         ] });
       }
       if (r.kind === "together") {
-        return rowBox(index2, false, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx(P2Icon, { name: "multiview", size: 40 }),
-          /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600 }, children: tt("playerWatchTogether", { n: r.count }) })
+        return card2(index2, false, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(P2Icon, { name: "multiview", size: d.icon }),
+          /* @__PURE__ */ jsx("span", { style: { fontSize: d.title, fontWeight: 600 }, children: tt("playerWatchTogether", { n: r.count }) })
         ] }));
       }
       if (r.kind === "source") {
-        return rowBox(index2, r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx(LogoPlate, { channel: r.source.channel, width: 96, height: 62, radius: 12 }),
-          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 30, fontWeight: 600, ...ONE_LINE }, children: r.source.label }),
-            r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub(focusedHere), ...ONE_LINE }, children: r.source.origin }) : null
-          ] }),
-          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "3px 14px", borderRadius: 9, border: "2px solid rgba(255,255,255,.32)", fontSize: 23, fontWeight: 600 }, children: r.source.quality }) : null,
-          r.source.current ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 40 }) }) : null
+        return card2(index2, r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx(LogoPlate, { channel: r.source.channel, width: d.logoW, height: d.logoH, radius: d.logoR }),
+          two([r.source.quality, r.source.quality ? cleanChannelName(r.source.label).name : r.source.label].filter(Boolean).join(" "), r.source.origin),
+          r.source.current ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid", color: P2.accent }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: d.icon }) }) : null
         ] }));
       }
-      return /* @__PURE__ */ jsx("div", { "data-testid": "p2-row", style: { flex: 1, padding: "30px 24px", fontSize: 30, color: P2.textMutedTv }, children: tt("playerNoLiveMatches") });
+      return /* @__PURE__ */ jsx("div", { "data-testid": "p2-row", style: { flex: 1, padding: `${d.inner}px ${d.rowPadX}px`, fontSize: d.title, color: P2.textMuted }, children: tt("playerNoLiveMatches") });
     };
-    return /* @__PURE__ */ jsx("div", { "data-testid": "p2-panel", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tabLabel[tab], style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 26 }, children: [
-      /* @__PURE__ */ jsx("div", { role: "tablist", style: { display: "flex", gap: 12, paddingLeft: 12 }, children: tabs.map((t) => {
-        const selected = t === tab;
-        const focusedTab = selected && row2 < 0;
-        return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-tab": t, onClick: onTab ? () => onTab(t) : void 0, style: { cursor: onTab ? "pointer" : void 0, height: 68, padding: "0 28px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 28, fontWeight: 600, boxShadow: focusedTab ? P2_FOCUS_RING : void 0, background: focusedTab ? P2.focus : selected ? "rgba(255,255,255,.10)" : "transparent", color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: tabLabel[t] }, t);
-      }) }),
-      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: visible.map((r, i) => /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: 14 }, children: drawRow(r, start3 + i) }, start3 + i)) })
-    ] }) });
+    const groupHead = (r, index2) => {
+      if (r.kind !== "match") return null;
+      const prev = model.rows[index2 - 1];
+      if (r.live) return index2 === 0 ? tt("sportLiveNow") : null;
+      return !prev || prev.kind === "match" && prev.live ? tt("sportLaterToday") : null;
+    };
+    const label = { fontSize: d.label, letterSpacing: d.tracking, textTransform: "uppercase", color: P2.textLabel, whiteSpace: "nowrap" };
+    const list = /* @__PURE__ */ jsx("div", { "data-p2-list": "", style: { display: "flex", flexDirection: "column", gap: d.gap, ...scroll ? { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", padding: `4px 4px ${Math.max(16, d.padY)}px`, margin: "-4px -4px 0" } : {} }, children: visible.map((r, i) => {
+      const head = groupHead(r, start3 + i);
+      return /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", flexDirection: "column", gap: d.gap }, children: [
+        head ? /* @__PURE__ */ jsx("span", { style: { ...label, margin: `${i === 0 ? 0 : d.gap}px 0 ${big ? 4 : 2}px 6px` }, children: head }) : null,
+        /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: big ? 12 : 9 }, children: drawRow(r, start3 + i) })
+      ] }, start3 + i);
+    }) });
+    if (bare) return list;
+    return /* @__PURE__ */ jsxs("section", { "aria-label": tabLabel[tab], style: { position: "absolute", left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : void 0, display: "flex", flexDirection: "column", gap: big ? 30 : 22 }, children: [
+      /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: d.inner }, children: [
+        /* @__PURE__ */ jsx("div", { role: "tablist", style: { display: "flex", gap: 2, padding: big ? 6 : 4, borderRadius: 999, background: P2.card, border: `1px solid ${P2.cardLine}` }, children: tabs.map((t) => {
+          const selected = t === tab;
+          const focusedTab = !hover && selected && row2 === -1;
+          return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-tab": t, onClick: onTab ? () => onTab(t) : void 0, style: { cursor: onTab ? "pointer" : void 0, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? "rgba(252, 252, 255, .18)" : "transparent", color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : "none", outlineOffset: 2 }, children: tabLabel[t] }, t);
+        }) }),
+        onClose ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: onClose, style: { border: 0, padding: 0, font: "inherit", cursor: "pointer", flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) }) : count ? /* @__PURE__ */ jsx("span", { "data-p2-count": "", style: label, children: count }) : null
+      ] }),
+      list
+    ] });
   }
-  var PANEL_WINDOW, MAX_TOGETHER, ONE_LINE;
+  function SidePanel(props) {
+    const d = PANEL_DIMS.tv;
+    return /* @__PURE__ */ jsx("div", { "data-testid": "p2-panel", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: d.w, boxSizing: "border-box", borderRadius: `0 ${d.radius}px ${d.radius}px 0`, color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsx(PanelBody, { surface: "tv", ...props }) });
+  }
+  var PANEL_WINDOW, MAX_TOGETHER, ONE_LINE, TWO_LINES, PANEL_DIMS, BADGE_TONES;
   var init_side_panel = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/side-panel.tsx"() {
       "use strict";
       "use client";
+      init_react_shim();
       init_live_tv_data();
       init_live_tv_ui();
       init_display_title();
@@ -69803,104 +70020,296 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       PANEL_WINDOW = 8;
       MAX_TOGETHER = 4;
       ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+      TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
+      PANEL_DIMS = {
+        // Namn 23 och flikar 24, inte handoffens 22/21: appens TV-standard, godkänd på Mi Boxen (Jerry 2026-12-28).
+        tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 78, gap: 8, rowRadius: 14, rowPadX: 20, title: 23, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 24, tabH: 54, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
+        // Telefonen (omgång 2, telefonens handoff): inget nummer i kortet, tryckytor minst 44 px.
+        phone: { w: 0, radius: 0, padX: 16, padY: 0, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 15, tabH: 44, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
+        phoneLandscape: { w: 440, radius: 22, padX: 16, padY: 14, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 14, tabH: 38, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
+        desktop: { w: 645, radius: 21, padX: 42, padY: 38, rowH: 57, gap: 6, rowRadius: 10, rowPadX: 15, title: 16, sub: 14, label: 12, tracking: 1.1, logoW: 51, logoH: 32, logoR: 6, tab: 16, tabH: 38, num: 21, inner: 12, icon: 22, badge: 34, multi: 40 }
+      };
+      BADGE_TONES = ["#2D5FC4", "#1F7A4D", "#8A6A12", "#B4232F", "#3A4256", "#236E63"];
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-sheet.tsx
-  function guideChannels(channel, tv) {
-    const key = channelKey(channel);
-    return [channel, ...favouriteRowChannels(channel, tv).filter((c) => channelKey(c) !== key)].slice(0, GUIDE_CHANNELS);
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-grid-sheet.tsx
+  function guideCategories(tv, tt, max = MAX_CATEGORIES) {
+    const cats = [{ id: "all", label: tt("playerGuideAll") }];
+    if (tv.pinnedKeys.length > 0) cats.push({ id: "fav", label: tt("favourites") });
+    const counts3 = /* @__PURE__ */ new Map();
+    for (const c of tv.neighbours) {
+      const g = c.group?.trim();
+      if (g) counts3.set(g, (counts3.get(g) ?? 0) + 1);
+    }
+    if (counts3.size > 1) {
+      const room = max - cats.length;
+      const keep = new Set([...counts3.entries()].sort((a, b) => b[1] - a[1]).slice(0, room).map(([g]) => g));
+      for (const g of counts3.keys()) if (keep.has(g)) cats.push({ id: `g:${g}`, label: g });
+    }
+    return cats;
   }
-  function guideRows(programmes, nowMs) {
+  function guideGridChannels(channel, tv, categoryId) {
+    if (categoryId === "fav") {
+      const pinned = new Set(tv.pinnedKeys);
+      return tv.neighbours.filter((c) => pinned.has(channelKey(c)));
+    }
+    if (categoryId.startsWith("g:")) {
+      const g = categoryId.slice(2);
+      return tv.neighbours.filter((c) => c.group?.trim() === g);
+    }
+    const key = channelKey(channel);
+    return tv.neighbours.some((c) => channelKey(c) === key) ? tv.neighbours : [channel, ...tv.neighbours];
+  }
+  function gridProgrammes(programmes) {
+    if (!programmes) return [];
     const seen2 = /* @__PURE__ */ new Set();
     return programmes.filter((p) => {
-      if (p.stop <= nowMs) return false;
-      const key = `${p.start}|${p.title}`;
-      if (seen2.has(key)) return false;
-      seen2.add(key);
+      const k = `${p.start}|${p.title}`;
+      if (seen2.has(k)) return false;
+      seen2.add(k);
       return true;
-    });
+    }).sort((a, b) => a.start - b.start);
   }
-  function useGuideRows(channel, nowMs) {
+  function useGridSchedules(open2, channels, first2, nowMs) {
+    const [settled, setSettled] = useState(first2);
+    const wasOpen = useRef(false);
+    const opening = open2 && !wasOpen.current;
+    useEffect(() => {
+      if (!open2) {
+        wasOpen.current = false;
+        return;
+      }
+      if (!wasOpen.current) {
+        wasOpen.current = true;
+        setSettled(first2);
+        return;
+      }
+      if (settled === first2) return;
+      const timer5 = setTimeout(() => setSettled(first2), 140);
+      return () => clearTimeout(timer5);
+    }, [open2, first2, settled]);
+    const at = opening ? first2 : settled;
     const dayStart = startOfLocalDay(nowMs);
-    const list = useMemo(() => channel ? [channel] : [], [channel]);
-    const { schedules, loading: loading2 } = useSchedules(list, dayStart, dayStart + DAY_MS2);
-    const key = channel ? channelKey(channel) : null;
-    const minute = Math.floor(nowMs / 6e4);
-    const rows = useMemo(() => key ? guideRows(sliceSchedule(schedules[key] ?? [], dayStart, dayStart + DAY_MS2), minute * 6e4) : [], [schedules, key, dayStart, minute]);
-    return { rows, loading: loading2 };
+    const list = useMemo(() => open2 ? channels.slice(Math.max(0, at - GRID_MARGIN), at + GRID_VISIBLE + 1 + GRID_MARGIN) : [], [open2, channels, at]);
+    const { schedules } = useSchedules(list, dayStart, dayStart + 36 * HOUR_MS2);
+    const kept = useRef({});
+    if (!open2) kept.current = {};
+    else if (Object.keys(schedules).some((k) => kept.current[k] !== schedules[k])) kept.current = { ...kept.current, ...schedules };
+    return kept.current;
   }
-  function GuideSheet({ channels, guideChannel, row: row2, playingKey, rows, loading: loading2, reminded, nowMs, locale, timeZone, onRow, onChannel: onChannel2 }) {
+  function formatLeft(ms2, tt) {
+    const min = Math.max(0, Math.ceil(ms2 / 6e4));
+    if (min < 60) return tt("playerMinLeft", { n: min });
+    const h = Math.floor(min / 60);
+    return min % 60 === 0 ? tt("playerHoursLeft", { h }) : tt("playerHoursMinLeft", { h, m: min % 60 });
+  }
+  function guideAction(a) {
+    const p = a.programme;
+    if (!p || p.start <= a.nowMs && a.nowMs < p.stop) return a.playing ? "watching" : "watch";
+    if (p.start > a.nowMs) return a.reminded ? "reminded" : "remind";
+    return "shown";
+  }
+  function GuideGrid({ surface, channels, row: row2, focusTime, first: first2, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height, dropdown = false, menuRow = -1, onMenu, onMenuPick }) {
+    const wheel = useRef(0);
     const { tt } = useTvText();
+    const d = GRID_DIMS[surface];
+    const big = surface === "tv";
     const clock3 = (ms2) => timeZone ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(ms2) : formatClock2(ms2, locale);
-    const shown = channels[guideChannel];
-    const otherChannel = shown ? channelKey(shown) !== playingKey : false;
-    const shift = Math.max(0, row2 - 3) * ROW_STEP;
-    return /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { pointerEvents: "auto", position: "absolute", left: 0, right: 0, bottom: 0, height: 750, boxSizing: "border-box", padding: "26px 72px 0", borderRadius: "36px 36px 0 0", overflow: "hidden", color: P2.text, ...glassSurface("tv"), borderBottom: 0 }, children: [
-      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, height: 68, marginBottom: 18, whiteSpace: "nowrap" }, children: [
-        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 22px 0 24px", fontSize: 36, fontWeight: 600 }, children: tt("playerToday") }),
-        channels.map((c, i) => {
-          const selected = i === guideChannel;
-          const focused = selected && row2 < 0;
-          return /* @__PURE__ */ jsx("div", { "data-p2-guide-channel": i, "aria-current": selected ? "true" : void 0, onClick: onChannel2 ? () => onChannel2(i) : void 0, style: { cursor: onChannel2 ? "pointer" : void 0, flex: "none", maxWidth: 230, height: 64, padding: "0 19px", boxSizing: "border-box", borderRadius: 16, display: "flex", alignItems: "center", fontSize: 25, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : selected ? P2.selected : "transparent", color: focused ? P2.onFocus : selected ? P2.text : P2.textMutedTv }, children: /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: cleanChannelName(c.name).name }) }, channelKey(c));
-        })
-      ] }),
-      /* @__PURE__ */ jsxs("div", { style: { height: 610, overflow: "hidden" }, children: [
-        rows.length === 0 && !loading2 ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: "30px 24px", fontSize: 30, color: P2.textMutedTv }, children: tt("playerNoGuideForChannel") }) : null,
-        /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-list", style: { display: "flex", flexDirection: "column", gap: 4, transform: `translateY(${shift ? -shift : 0}px)`, transition: "transform .2s" }, children: rows.map((p, i) => {
-          const focused = row2 === i;
-          const current8 = p.start <= nowMs && p.stop > nowMs;
-          const sub = focused ? P2.onFocusSecondary : P2.textMutedTv;
-          const cleaned = cleanProgrammeTitle(displayTitle(p.title) ?? p.title);
-          const split2 = splitEpisode(p.description ?? "");
-          const kindLine = [cleaned.kind, split2.episode].filter(Boolean).join(" \xB7 ");
-          const isReminded2 = !current8 && reminded(p);
-          return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, onClick: onRow ? () => onRow(i) : void 0, style: { cursor: onRow ? "pointer" : void 0, position: "relative", flex: "none", display: "flex", alignItems: "center", gap: 32, height: 120, padding: "0 28px 0 24px", boxSizing: "border-box", borderRadius: 18, overflow: "hidden", boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : current8 ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
-            /* @__PURE__ */ jsxs("span", { style: { flex: "none", width: 124, display: "flex", flexDirection: "column", gap: 2 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 600 }, children: clock3(p.start) }),
-              /* @__PURE__ */ jsx("span", { style: { fontSize: 25, color: sub }, children: clock3(p.stop) })
-            ] }),
-            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }, children: [
-              /* @__PURE__ */ jsxs("span", { style: { display: "flex", alignItems: "baseline", gap: 20, whiteSpace: "nowrap", minWidth: 0 }, children: [
-                /* @__PURE__ */ jsx("span", { style: { fontSize: 33, fontWeight: 600, ...ONE_LINE2 }, children: cleaned.title }),
-                kindLine ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 25, color: sub }, children: kindLine }) : null
-              ] }),
-              split2.description ? /* @__PURE__ */ jsx("span", { "data-p2-desc": "", style: { fontSize: 26, color: sub, ...ONE_LINE2 }, children: split2.description }) : null
-            ] }),
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 26, fontWeight: 600, color: sub, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
-            current8 && otherChannel ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 28, fontWeight: 600, whiteSpace: "nowrap" }, children: tt("playerWatchChannel") }) : null,
-            !current8 ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 600, whiteSpace: "nowrap", color: isReminded2 && !focused ? P2.selectedText : void 0 }, children: [
-              isReminded2 ? tt("reminderSet") : focused ? tt("remindMe") : null,
-              /* @__PURE__ */ jsx(P2Icon, { name: isReminded2 ? "check" : "bell", size: 38 })
+    const pxPerMin = d.gridW / WINDOW_MIN;
+    const pct3 = (px) => `${px / d.gridW * 100}%`;
+    const focusedChannel = row2 >= 0 ? channels[row2] ?? null : null;
+    const focusedKey = focusedChannel ? channelKey(focusedChannel) : null;
+    const focusedList = gridProgrammes(focusedKey ? schedules[focusedKey] : void 0);
+    const focusedIndex = programmeAt(focusedList, focusTime);
+    const focusedProgramme = focusedIndex >= 0 ? focusedList[focusedIndex] : null;
+    const from = windowStart2(nowMs, focusedProgramme ? focusedProgramme.start : nowMs);
+    const nowX = (nowMs - from) / 6e4 * pxPerMin;
+    const nowShown = nowMs >= from && nowMs < from + WINDOW_MS2;
+    const headChannel = focusedChannel ?? channels.find((c) => channelKey(c) === playingKey) ?? null;
+    const headList = focusedChannel ? focusedList : gridProgrammes(headChannel ? schedules[channelKey(headChannel)] : void 0);
+    const headProgramme = focusedChannel ? focusedProgramme : headList[programmeAt(headList, nowMs)] ?? null;
+    const headNow = !!headProgramme && headProgramme.start <= nowMs && nowMs < headProgramme.stop;
+    const cleaned = headProgramme ? cleanProgrammeTitle(displayTitle(headProgramme.title) ?? headProgramme.title) : null;
+    const split2 = headProgramme ? splitEpisode(headProgramme.description ?? "") : null;
+    const headName = headChannel ? cleanChannelName(headChannel.name).name : "";
+    const headNumber = headChannel ? numberOf?.(headChannel) ?? null : null;
+    const action = headChannel ? guideAction({ programme: headProgramme, playing: channelKey(headChannel) === playingKey, reminded: headProgramme ? reminded(headChannel, headProgramme) : false, nowMs }) : null;
+    const start3 = Math.max(0, first2 - GRID_MARGIN);
+    const drawn = channels.slice(start3, first2 + GRID_VISIBLE + 1 + GRID_MARGIN);
+    return /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "data-p2-keep": "", "aria-label": tt("playerGuide"), onWheel: onScroll ? (event2) => {
+      wheel.current += event2.deltaY;
+      const rows = Math.trunc(wheel.current / d.rowH);
+      if (rows !== 0) {
+        wheel.current -= rows * d.rowH;
+        onScroll(rows);
+      }
+    } : void 0, style: { pointerEvents: "auto", position: "absolute", left: 0, right: 0, bottom: 0, height: height ?? d.h, boxSizing: "border-box", padding: `${d.padTop}px ${d.padX}px 0`, borderRadius: `${d.radius}px ${d.radius}px 0 0`, overflow: "hidden", display: "flex", flexDirection: "column", color: P2.text, ...glassSurface(surface), borderBottom: 0 }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-head", style: { flex: "none", height: d.headH, display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: d.gap * 2 }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: big ? 8 : 6 }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: big ? 12 : 9, fontSize: d.meta, color: P2.textSecondary, whiteSpace: "nowrap" }, children: [
+            headNumber !== null ? /* @__PURE__ */ jsx("span", { style: { color: P2.accentText, fontWeight: 600 }, children: headNumber }) : null,
+            cleaned ? /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: headName }) : null,
+            headNow ? /* @__PURE__ */ jsxs("span", { "data-p2-live-chip": "", style: { flex: "none", display: "flex", alignItems: "center", gap: big ? 8 : 6, padding: big ? "2px 10px" : "1px 8px", borderRadius: big ? 7 : 5, background: P2.liveSoft, color: P2.liveSoftText, fontSize: big ? 19 : 11, fontWeight: 600, letterSpacing: 1 }, children: [
+              /* @__PURE__ */ jsx("span", { style: { width: big ? 8 : 6, height: big ? 8 : 6, borderRadius: "50%", background: P2.live } }),
+              tt("live").toUpperCase()
             ] }) : null,
-            current8 ? /* @__PURE__ */ jsx("span", { "data-p2-progress": "", "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 7, background: "rgba(127,140,165,.35)" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 7, width: `${Math.round(progressOf(p.start, p.stop, nowMs) * 100)}%`, background: focused ? P2.progressOnFocus : P2.progress } }) }) : null
-          ] }, `${p.start}-${i}`);
+            split2?.episode ? /* @__PURE__ */ jsx("span", { style: { flex: "none" }, children: split2.episode }) : null
+          ] }),
+          /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-title", role: "heading", "aria-level": 2, style: { fontSize: d.title, lineHeight: 1.15, fontWeight: 600, ...ONE_LINE2 }, children: cleaned?.title ?? headName }),
+          headProgramme ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: big ? 18 : 13, fontSize: d.meta, color: P2.textSecondary, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+            /* @__PURE__ */ jsxs("span", { children: [
+              clock3(headProgramme.start),
+              "\u2013",
+              clock3(headProgramme.stop),
+              " \xB7 ",
+              headNow ? formatLeft(headProgramme.stop - nowMs, tt) : tt("minutesShort", { min: Math.round((headProgramme.stop - headProgramme.start) / 6e4) })
+            ] }),
+            headNow ? /* @__PURE__ */ jsx("span", { style: { flex: "none", width: big ? 260 : 195, height: big ? 4 : 3, borderRadius: 2, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: "100%", borderRadius: 2, width: `${Math.round(progressOf(headProgramme.start, headProgramme.stop, nowMs) * 100)}%`, background: P2.progress } }) }) : null
+          ] }) : null,
+          split2?.description ? /* @__PURE__ */ jsx("div", { "data-p2-desc": "", style: { fontSize: d.desc, color: P2.textSecondary, ...ONE_LINE2 }, children: split2.description }) : null
+        ] }),
+        action ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-action", "data-p2-action": action, role: "button", "aria-disabled": action === "shown" ? true : void 0, onClick: onAction, style: { cursor: onAction && action !== "shown" ? "pointer" : void 0, flex: "none", height: d.buttonH, padding: `0 ${big ? 28 : 21}px`, borderRadius: 999, display: "flex", alignItems: "center", fontSize: d.button, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, border: `1px solid ${P2.cardLine}` } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, border: `1px solid ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent } }, children: tt(ACTION_TEXT[action]) }) : null
+      ] }),
+      dropdown ? /* @__PURE__ */ jsxs("div", { style: { flex: "none", position: "relative", height: d.catH, zIndex: 5 }, children: [
+        /* @__PURE__ */ jsxs("div", { role: "button", "data-testid": "p2-guide-category-button", "aria-haspopup": "listbox", "aria-expanded": menuRow >= 0, "data-p2-focused": row2 < 0 && menuRow < 0 ? "1" : void 0, onClick: onMenu, style: { cursor: onMenu ? "pointer" : void 0, width: "fit-content", maxWidth: big ? 520 : 390, height: d.catH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", gap: big ? 12 : 9, fontSize: d.catText, fontWeight: 600, background: "rgba(252, 252, 255, .2)", border: `1px solid ${P2.cardLine}`, color: P2.text, outline: row2 < 0 && menuRow < 0 ? `2px solid ${P2.focusRingColor}` : "none", outlineOffset: 2 }, children: [
+          /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: categories[category]?.label ?? "" }),
+          /* @__PURE__ */ jsx("svg", { width: big ? 20 : 15, height: big ? 20 : 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flex: "none", transform: menuRow >= 0 ? "rotate(180deg)" : void 0 }, children: /* @__PURE__ */ jsx("path", { d: "M5 9l7 7 7-7" }) })
+        ] }),
+        menuRow >= 0 ? (() => {
+          const from2 = Math.max(0, Math.min(menuRow - 3, categories.length - MENU_WINDOW));
+          return /* @__PURE__ */ jsx("div", { role: "listbox", "data-testid": "p2-guide-category-menu", style: { position: "absolute", left: 0, top: d.catH + (big ? 10 : 8), minWidth: big ? 380 : 285, maxWidth: big ? 620 : 465, boxSizing: "border-box", padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: "flex", flexDirection: "column", gap: big ? 6 : 4, ...glassSurface(surface) }, children: categories.slice(from2, from2 + MENU_WINDOW).map((c, i) => {
+            const index2 = from2 + i;
+            const focused = index2 === menuRow;
+            return /* @__PURE__ */ jsxs("div", { role: "option", "aria-selected": index2 === category, "data-p2-guide-category": index2, "data-p2-focused": focused ? "1" : void 0, onClick: onMenuPick ? () => onMenuPick(index2) : void 0, style: { cursor: onMenuPick ? "pointer" : void 0, flex: "none", height: big ? 54 : 40, padding: `0 ${big ? 20 : 15}px`, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "space-between", gap: big ? 18 : 13, fontSize: big ? 21 : 15, fontWeight: index2 === category ? 600 : 400, background: focused ? P2.focusCard : "transparent", color: P2.text, outline: focused && big ? `2px solid ${P2.focusRingColor}` : "none", outlineOffset: -2 }, children: [
+              /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: c.label }),
+              index2 === category ? /* @__PURE__ */ jsx("span", { style: { flex: "none", display: "grid", color: P2.accent }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: big ? 24 : 18 }) }) : null
+            ] }, c.id);
+          }) });
+        })() : null
+      ] }) : /* @__PURE__ */ jsx("div", { role: "tablist", style: { flex: "none", display: "flex", gap: big ? 10 : 8, height: d.catH, padding: 6, margin: -6, overflow: "hidden" }, children: categories.map((c, i) => {
+        const selected = i === category;
+        const focused = selected && row2 < 0;
+        return /* @__PURE__ */ jsx("div", { role: "tab", "aria-selected": selected, "data-p2-guide-category": i, "data-p2-focused": focused ? "1" : void 0, onClick: onCategory ? () => onCategory(i) : void 0, style: { cursor: onCategory ? "pointer" : void 0, flex: "none", maxWidth: big ? 280 : 210, height: d.catH, padding: `0 ${big ? 22 : 16}px`, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", fontSize: d.catText, fontWeight: selected ? 600 : 400, background: selected ? "rgba(252, 252, 255, .2)" : P2.card, border: `1px solid ${P2.cardLine}`, color: selected ? P2.text : P2.textSecondary, outline: focused ? `2px solid ${P2.focusRingColor}` : "none", outlineOffset: 2 }, children: /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: c.label }) }, c.id);
+      }) }),
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-axis", style: { flex: "none", position: "relative", height: big ? 44 : 33, margin: `${big ? 22 : 16}px 0 ${big ? 6 : 4}px ${d.channelW}px`, fontSize: d.tick, color: P2.textLabel, letterSpacing: 1, fontVariantNumeric: "tabular-nums" }, children: [
+        ticks(from, nowMs).map((t) => /* @__PURE__ */ jsx("span", { "data-p2-tick": "", style: { position: "absolute", left: pct3((t - from) / 6e4 * pxPerMin), top: big ? 10 : 8 }, children: clock3(t) }, t)),
+        nowShown ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-guide-now", style: { position: "absolute", left: pct3(nowX), top: big ? 4 : 3, transform: "translateX(-50%)", padding: big ? "3px 10px" : "2px 8px", borderRadius: big ? 7 : 5, background: P2.accent, color: P2.onAccent, fontWeight: 600, letterSpacing: 0 }, children: clock3(nowMs) }) : null
+      ] }),
+      /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, position: "relative", overflow: "hidden" }, children: [
+        channels.length === 0 ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: `${d.gap}px 0`, fontSize: d.gridTitle, color: P2.textMuted }, children: tt("noProgramme") }) : null,
+        nowShown ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, bottom: 0, left: d.channelW, right: 0 }, children: /* @__PURE__ */ jsx("span", { "data-testid": "p2-guide-nowline", style: { position: "absolute", top: 0, bottom: 0, left: pct3(nowX), width: 2, marginLeft: -1, background: P2.nowLine } }) }) : null,
+        /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-rows", style: { position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(${-first2 * d.rowH}px)`, transition: "transform .18s" }, children: drawn.map((c, i) => {
+          const index2 = start3 + i;
+          const key = channelKey(c);
+          const raw = schedules[key];
+          const list = gridProgrammes(raw);
+          const playing2 = key === playingKey;
+          const rowFocused = row2 === index2;
+          const at = rowFocused ? programmeAt(list, focusTime) : -1;
+          const number = numberOf?.(c) ?? null;
+          return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "data-p2-row": index2, "aria-current": playing2 ? "true" : void 0, style: { position: "absolute", left: 0, right: 0, top: index2 * d.rowH, height: d.rowH, display: "flex", alignItems: "center" }, children: [
+            /* @__PURE__ */ jsxs("div", { style: { flex: "none", width: d.channelW, boxSizing: "border-box", paddingRight: d.gap, display: "flex", alignItems: "center", gap: big ? 16 : 12, fontSize: d.chName, fontWeight: 600, color: playing2 ? P2.accentTextStrong : P2.text }, children: [
+              /* @__PURE__ */ jsx("span", { style: { flex: "none", width: big ? 34 : 26, textAlign: "right", fontSize: d.gridSub, fontWeight: 400, color: P2.textFaint, fontVariantNumeric: "tabular-nums" }, children: number ?? "" }),
+              /* @__PURE__ */ jsx("span", { style: ONE_LINE2, children: cleanChannelName(c.name).name })
+            ] }),
+            /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, position: "relative", height: d.rowH - d.inset * 2 }, children: list.length === 0 ? (
+              // Hämtas: tom ruta. Hämtad men tom: en ruta över hela bredden som går att välja.
+              /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-cell", "data-p2-focused": rowFocused ? "1" : void 0, onClick: onCell ? () => onCell(index2, nowMs) : void 0, onPointerEnter: onHover ? () => onHover(index2, nowMs) : void 0, style: { cursor: onCell ? "pointer" : void 0, position: "absolute", left: 0, right: 8 * d.scale, top: 0, bottom: 0, boxSizing: "border-box", padding: `0 ${big ? 18 : 13}px`, borderRadius: d.cellRadius, display: "flex", alignItems: "center", fontSize: d.gridTitle, ...rowFocused ? { background: P2.gridFocus, color: P2.onGridFocus, border: `1px solid ${P2.gridFocus}` } : { background: P2.gridCell, color: P2.textMuted, border: `1px solid ${P2.gridCellLine}` } }, children: raw ? tt("noProgramme") : "" })
+            ) : list.map((p, pi) => {
+              const box = cellBox(p, from, pxPerMin, 8 * d.scale, d.scale);
+              if (!box) return null;
+              const focused = pi === at;
+              const live2 = p.start <= nowMs && nowMs < p.stop;
+              const past = p.stop <= nowMs;
+              const title = cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title;
+              const set = !live2 && !past && reminded(c, p);
+              const colours = focused ? { background: P2.gridFocus, color: P2.onGridFocus, border: `1px solid ${P2.gridFocus}` } : live2 ? { background: P2.gridNow, color: P2.text, border: `1px solid ${P2.gridNowLine}` } : { background: P2.gridCell, color: past ? "rgba(243, 244, 248, .55)" : P2.text, border: `1px solid ${P2.gridCellLine}` };
+              const sub = focused ? P2.onGridFocusSecondary : live2 ? P2.textSecondary : P2.textLabel;
+              return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-cell", "data-p2-focused": focused ? "1" : void 0, "data-p2-live": live2 ? "1" : void 0, onClick: onCell ? () => onCell(index2, live2 ? nowMs : p.start) : void 0, onPointerEnter: onHover ? () => onHover(index2, live2 ? nowMs : p.start) : void 0, style: { cursor: onCell ? "pointer" : void 0, position: "absolute", left: pct3(box.x), width: pct3(box.width), top: 0, bottom: 0, boxSizing: "border-box", padding: box.showTime ? `0 ${big ? 18 : 13}px` : box.showTitle ? `0 ${big ? 9 : 7}px` : 0, borderRadius: d.cellRadius, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center", gap: big ? 3 : 2, ...colours }, children: [
+                box.showTitle ? /* @__PURE__ */ jsx("span", { style: { fontSize: d.gridTitle, fontWeight: 600, ...ONE_LINE2 }, children: title }) : null,
+                box.showTitle && box.showTime ? /* @__PURE__ */ jsxs("span", { style: { fontSize: d.gridSub, color: sub, fontVariantNumeric: "tabular-nums", ...ONE_LINE2 }, children: [
+                  live2 ? formatLeft(p.stop - nowMs, tt) : `${clock3(p.start)}\u2013${clock3(p.stop)}`,
+                  set ? ` \xB7 ${tt("reminderSet")}` : ""
+                ] }) : null
+              ] }, `${p.start}-${pi}`);
+            }) })
+          ] }, key);
         }) })
       ] })
     ] });
   }
-  var DAY_MS2, GUIDE_CHANNELS, ROW_STEP, ONE_LINE2;
-  var init_guide_sheet = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-sheet.tsx"() {
+  var HOUR_MS2, GRID_VISIBLE, GRID_MARGIN, MAX_CATEGORIES, MENU_WINDOW, ONE_LINE2, GRID_DIMS, ACTION_TEXT;
+  var init_guide_grid_sheet = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-grid-sheet.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
       init_live_tv_data();
       init_live_tv_ui();
       init_live_tv_model();
-      init_lookup2();
       init_useSchedules();
       init_display_title();
-      init_player_chrome_parts();
       init_tv_strings();
       init_tokens();
       init_icons();
       init_title_clean();
+      init_guide_grid();
       init_jsx_runtime_shim();
-      DAY_MS2 = 864e5;
-      GUIDE_CHANNELS = 8;
-      ROW_STEP = 124;
+      HOUR_MS2 = 36e5;
+      GRID_VISIBLE = 5;
+      GRID_MARGIN = 2;
+      MAX_CATEGORIES = 8;
+      MENU_WINDOW = 7;
       ONE_LINE2 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+      GRID_DIMS = {
+        tv: { h: 800, radius: 28, padX: 64, padTop: 34, headH: 178, title: 38, desc: 20, meta: 21, rowH: 84, inset: 6, cellRadius: 14, channelW: 300, gridW: 1492, gridTitle: 20, gridSub: 19, catH: 46, catText: 20, tick: 19, chName: 21, button: 21, buttonH: 56, gap: 20, scale: 1 },
+        desktop: { h: 600, radius: 21, padX: 48, padTop: 26, headH: 134, title: 28, desc: 15, meta: 16, rowH: 63, inset: 4, cellRadius: 10, channelW: 225, gridW: 1119, gridTitle: 15, gridSub: 13, catH: 34, catText: 15, tick: 13, chName: 16, button: 16, buttonH: 42, gap: 15, scale: 0.75 }
+      };
+      ACTION_TEXT = { watch: "watchNow", watching: "playerWatchingNow", remind: "remindMe", reminded: "reminderSet", shown: "playerAlreadyShown" };
+    }
+  });
+
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/menu.tsx
+  function MenuBox({ surface, testId, title, children }) {
+    const d = MENU_DIMS[surface];
+    return /* @__PURE__ */ jsx("div", { "data-testid": testId, "data-p2-menu": "", "data-p2-keep": "", style: { pointerEvents: "auto", position: "absolute", right: d.right, bottom: d.bottom, width: d.w, boxSizing: "border-box", padding: d.pad, borderRadius: d.radius, color: P2.text, ...surface !== "tv" ? { maxHeight: "calc(100% - 180px)", overflowY: "auto", scrollbarWidth: "none" } : {}, ...glassSurface(surface === "phone" ? "phone" : surface) }, children: /* @__PURE__ */ jsxs("section", { "aria-label": title, style: { display: "flex", flexDirection: "column", gap: d.gap }, children: [
+      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: `${Math.round(d.pad * 0.3)}px 0 ${Math.round(d.pad * 0.4)}px ${Math.round(d.pad * 0.4)}px`, fontSize: d.title, lineHeight: 1.2, fontWeight: 600 }, children: title }),
+      children
+    ] }) });
+  }
+  function MenuLabel({ surface, children }) {
+    const d = MENU_DIMS[surface];
+    return /* @__PURE__ */ jsx("span", { style: { margin: `${d.gap}px 0 0 ${Math.round(d.pad * 0.4)}px`, fontSize: d.label, letterSpacing: surface === "tv" ? 1.5 : 1.1, textTransform: "uppercase", color: P2.textLabel }, children });
+  }
+  function MenuRow({ surface, testId, focused, on, pressed, icon, label, right, onClick, hover = false }) {
+    const d = MENU_DIMS[surface];
+    const [over, setOver] = useState(false);
+    return /* @__PURE__ */ jsxs("div", { "data-testid": testId, onPointerEnter: hover ? () => setOver(true) : void 0, onPointerLeave: hover ? () => setOver(false) : void 0, "data-p2-focused": focused ? "1" : void 0, role: "button", "aria-pressed": pressed, onClick, style: { cursor: onClick ? "pointer" : void 0, flex: "none", display: "flex", alignItems: "center", gap: Math.round(d.pad * 0.8), height: d.rowH, padding: `0 ${d.pad}px`, boxSizing: "border-box", borderRadius: d.rowRadius, fontSize: d.text, fontWeight: 400, ...cardColours({ focused, playing: !!on, hovered: over, glow: surface === "tv" }) }, children: [
+      icon ? /* @__PURE__ */ jsx(P2Icon, { name: icon, size: d.icon }) : null,
+      /* @__PURE__ */ jsx("span", { style: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: label }),
+      right,
+      on ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid", color: P2.accent }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: d.icon }) }) : null
+    ] });
+  }
+  var NO_BUTTON, MENU_DIMS;
+  var init_menu = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/menu.tsx"() {
+      "use strict";
+      "use client";
+      init_react_shim();
+      init_tokens();
+      init_icons();
+      init_side_panel();
+      init_jsx_runtime_shim();
+      NO_BUTTON = { border: 0, padding: 0, font: "inherit", cursor: "pointer" };
+      MENU_DIMS = {
+        // Radtext 23 i 66 px höga rader, inte handoffens 21/62: appens TV-standard (Jerry 2026-12-28).
+        tv: { w: 600, radius: 24, rowH: 66, text: 23, title: 25, label: 19, pad: 22, gap: 8, rowRadius: 12, icon: 26, right: 96, bottom: 136 },
+        // Telefonens ark och liggande meny (telefonens handoff): rader 52 px.
+        phone: { w: 380, radius: 24, rowH: 52, text: 16, title: 20, label: 12, pad: 16, gap: 8, rowRadius: 14, icon: 22, right: 0, bottom: 0 },
+        desktop: { w: 450, radius: 18, rowH: 46, text: 16, title: 17, label: 12, pad: 16, gap: 6, rowRadius: 9, icon: 20, right: 30, bottom: 84 }
+      };
     }
   });
 
@@ -69924,29 +70333,59 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const loading2 = av.audio.length === 0 && av.subs.length === 0;
     const start3 = Math.max(0, Math.min(row2 - 3, rows.length - AV_WINDOW));
     const head = (kind) => kind === "audio" ? tt("audioLabel") : kind === "sub" ? tt("avSubtitles") : kind === "sync" ? tt("avSync") : null;
-    const note = (text4) => /* @__PURE__ */ jsx("span", { style: { margin: "14px 0 0 24px", fontSize: 26, color: P2.textMuted }, children: text4 });
-    return /* @__PURE__ */ jsx("div", { "data-testid": "p2-av", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("playerAudioSubs"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 12 }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 600 }, children: tt("playerAudioSubs") }),
+    const note = (text4) => /* @__PURE__ */ jsx("span", { style: { marginLeft: 9, fontSize: 19, color: P2.textMuted }, children: text4 });
+    return /* @__PURE__ */ jsxs(MenuBox, { surface: "tv", testId: "p2-av", title: tt("playerAudioSubs"), children: [
       av.audio.length <= 1 ? note(loading2 ? tt("avLoading") : tt("avOneAudio")) : null,
       av.subs.length === 0 && !loading2 ? note(tt("avNoSubs")) : null,
-      /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: rows.slice(start3, start3 + AV_WINDOW).map((r, i) => {
+      rows.slice(start3, start3 + AV_WINDOW).map((r, i) => {
         const index2 = start3 + i;
-        const focused = row2 === index2;
         const title = index2 === 0 || rows[index2 - 1].kind !== r.kind ? head(r.kind) : null;
-        return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [
-          title ? /* @__PURE__ */ jsx("span", { style: { margin: "20px 0 4px 24px", fontSize: 26, fontWeight: 600, color: P2.textMuted }, children: title }) : null,
-          /* @__PURE__ */ jsxs("div", { "data-testid": "p2-av-row", role: "button", "aria-pressed": r.kind === "audio" || r.kind === "sub" ? r.on : void 0, onClick: onRow ? () => onRow(index2) : void 0, style: { cursor: onRow ? "pointer" : void 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 600, boxShadow: focused ? P2_FOCUS_RING : void 0, background: focused ? P2.focus : r.on ? P2.selected : "transparent", color: focused ? P2.onFocus : P2.text }, children: [
-            /* @__PURE__ */ jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.kind === "sync" ? formatDelay(av.delayMs) : r.label }),
-            r.on ? /* @__PURE__ */ jsx("span", { "data-p2-check": "", style: { flex: "none", display: "grid" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 38 }) }) : null,
-            r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { "data-p2-arrows": "", "aria-hidden": "true", style: { flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 34 }, children: [
-              /* @__PURE__ */ jsx("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M15 5l-7 7 7 7" }) }),
-              /* @__PURE__ */ jsx("svg", { width: 34, height: 34, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M9 5l7 7-7 7" }) })
-            ] }) : null
-          ] })
+        return /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+          title ? /* @__PURE__ */ jsx(MenuLabel, { surface: "tv", children: title }) : null,
+          /* @__PURE__ */ jsx(
+            MenuRow,
+            {
+              surface: "tv",
+              testId: "p2-av-row",
+              focused: row2 === index2,
+              on: r.on,
+              pressed: r.kind === "audio" || r.kind === "sub" ? r.on : void 0,
+              label: r.kind === "sync" ? formatDelay(av.delayMs) : r.label,
+              onClick: onRow ? () => onRow(index2) : void 0,
+              right: r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { "data-p2-arrows": "", "aria-hidden": "true", style: { flex: "none", display: "flex", alignItems: "center", gap: 14 }, children: [
+                /* @__PURE__ */ jsx("svg", { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M15 5l-7 7 7 7" }) }),
+                /* @__PURE__ */ jsx("svg", { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d: "M9 5l7 7-7 7" }) })
+              ] }) : void 0
+            }
+          )
         ] }, r.id);
-      }) }),
-      /* @__PURE__ */ jsx("span", { style: { marginLeft: 24, marginTop: 8, fontSize: 25, color: P2.textMuted }, children: tt("avSavedHere") })
-    ] }) });
+      }),
+      /* @__PURE__ */ jsx("span", { style: { margin: "6px 0 0 9px", fontSize: 19, color: P2.textMuted }, children: tt("avSavedHere") })
+    ] });
+  }
+  function AvPointerRows({ surface, av, locale }) {
+    const { tt } = useTvText();
+    const rows = avRows(av, locale, tt);
+    const loading2 = av.audio.length === 0 && av.subs.length === 0;
+    const small = surface === "desktop" ? 14 : 13;
+    const nudge = (delta) => av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + delta)));
+    const hit = surface === "phone" ? 44 : 34;
+    const arrow = (label, d, delta) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, onClick: () => nudge(delta), style: { ...NO_BUTTON, width: hit, height: hit, borderRadius: 8, background: P2.surfaceChip, color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsx("path", { d }) }) });
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      av.audio.length <= 1 ? /* @__PURE__ */ jsx("span", { style: { marginLeft: 6, fontSize: small, color: P2.textMuted }, children: loading2 ? tt("avLoading") : tt("avOneAudio") }) : null,
+      av.subs.length === 0 && !loading2 ? /* @__PURE__ */ jsx("span", { style: { marginLeft: 6, fontSize: small, color: P2.textMuted }, children: tt("avNoSubs") }) : null,
+      rows.map((r, i) => {
+        const head = i === 0 || rows[i - 1].kind !== r.kind ? r.kind === "audio" ? tt("audioLabel") : r.kind === "sub" ? tt("avSubtitles") : r.kind === "sync" ? tt("avSync") : null : null;
+        return /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", flexDirection: "column", gap: 6 }, children: [
+          head ? /* @__PURE__ */ jsx(MenuLabel, { surface, children: head }) : null,
+          /* @__PURE__ */ jsx(MenuRow, { surface, testId: "p2-av-option", hover: surface === "desktop", focused: false, on: r.on, pressed: r.kind === "audio" || r.kind === "sub" ? r.on : void 0, label: r.kind === "sync" ? formatDelay(av.delayMs) : r.label, onClick: r.kind === "sync" ? void 0 : r.run, right: r.kind === "sync" ? /* @__PURE__ */ jsxs("span", { style: { flex: "none", display: "flex", gap: 6 }, children: [
+            arrow(tt("avSyncEarlier"), "M15 5l-7 7 7 7", -AUDIO_DELAY_STEP_MS2),
+            arrow(tt("avSyncLater"), "M9 5l7 7-7 7", AUDIO_DELAY_STEP_MS2)
+          ] }) : void 0 })
+        ] }, r.id);
+      }),
+      /* @__PURE__ */ jsx("span", { style: { flex: "none", margin: "4px 0 0 6px", fontSize: 13, color: P2.textMuted }, children: tt("avSavedHere") })
+    ] });
   }
   var formatDelay, AV_WINDOW;
   var init_av_panel_tv = __esm({
@@ -69956,7 +70395,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_av_prefs();
       init_tv_strings();
       init_tokens();
-      init_icons();
+      init_av_prefs();
+      init_menu();
       init_jsx_runtime_shim();
       formatDelay = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
       AV_WINDOW = 7;
@@ -70000,12 +70440,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (d && (d.moved || d.scale === tl.scale)) onSeekPct?.(pctOf(event2));
     };
     const knobPct = preview ?? tl.positionPct;
-    const labelStyle = { flex: "none", width: tv ? 82 : 56, fontSize: size.time, fontWeight: 600, fontVariantNumeric: "tabular-nums" };
+    const labelStyle = { flex: "none", width: tv ? 74 : 56, fontSize: size.time, fontWeight: 400, fontVariantNumeric: "tabular-nums" };
     const fromLabel = tl.scale === "none" ? "" : clock3(tl.from);
     const toLabel = tl.scale === "program" ? clock3(tl.to) : tt("playerLiveEdge");
     const seen2 = tl.seekable ? Math.max(0, tl.positionPct - tl.uncachedEnd) : 0;
     const ahead = tl.seekable && !tl.isLive ? Math.max(0, tl.livePct - tl.positionPct) : 0;
-    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: tv ? 28 : 14 }, children: [
+    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: tv ? 20 : 14 }, children: [
       labels ? /* @__PURE__ */ jsx("span", { "data-testid": "tl-from", style: labelStyle, children: fromLabel }) : null,
       /* @__PURE__ */ jsxs(
         "div",
@@ -70031,12 +70471,12 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               /* @__PURE__ */ jsx("div", { "data-testid": "tl-seen", style: { position: "absolute", top: 0, bottom: 0, left: `${tl.uncachedEnd}%`, width: `${seen2}%`, background: tone, transition: "background .4s" } }),
               /* @__PURE__ */ jsx("div", { "data-testid": "tl-ahead", style: { position: "absolute", top: 0, bottom: 0, left: `${tl.positionPct}%`, width: `${ahead}%`, background: P2.behindAhead } })
             ] }),
-            /* @__PURE__ */ jsx("div", { "data-testid": "tl-live-tick", style: { position: "absolute", left: `${tl.livePct}%`, top: tv ? 7 : (boxH - (size.trackH + 10)) / 2, width: tv ? 5 : 3, height: tv ? 30 : size.trackH + 10, marginLeft: tv ? -2.5 : -1.5, borderRadius: 3, background: P2.live } }),
+            /* @__PURE__ */ jsx("div", { "data-testid": "tl-live-tick", style: { position: "absolute", left: `${tl.livePct}%`, top: tv ? 11 : (boxH - (size.trackH + 10)) / 2, width: tv ? 4 : 3, height: tv ? 22 : size.trackH + 10, marginLeft: tv ? -2 : -1.5, borderRadius: 3, background: P2.live } }),
             tl.seekable ? (
               // Byter linjen skala flyttas pricken direkt: ingen övergång på `left` (handoffen: animera inte pricken över hela linjen).
-              /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(239,68,68,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
+              /* @__PURE__ */ jsx("div", { "data-testid": "tl-knob", style: { position: "absolute", left: `${knobPct}%`, top: boxH / 2, width: knob, height: knob, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "#fff", boxShadow: focused ? `0 0 0 ${tv ? 8 : 4}px ${tl.isLive ? "rgba(251,113,133,.4)" : "rgba(250,204,21,.4)"}` : "0 1px 4px rgba(0,0,0,.5)", opacity: pending6 ? 0.6 : 1 } })
             ) : null,
-            tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "10px 22px" : "5px 10px", borderRadius: tv ? 14 : 8, background: "rgba(4,6,10,.88)", border: `1px solid ${P2.lineEdge}`, color: P2.text, fontSize: tv ? 30 : 14, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+            tl.seekable && focused ? /* @__PURE__ */ jsxs("span", { "data-testid": "tl-bubble", style: { position: "absolute", left: `${tl.positionPct}%`, bottom: tv ? 56 : boxH + 6, transform: `translateX(${tl.positionPct > 92 ? "-100%" : tl.positionPct < 8 ? "0" : "-50%"})`, padding: tv ? "8px 18px" : "5px 10px", borderRadius: tv ? 10 : 8, background: P2.tooltipBg, border: `1px solid ${P2.tooltipLine}`, color: P2.text, fontSize: tv ? 23 : 14, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
               clock3(tl.position),
               tl.isLive ? "" : ` \xB7 ${formatLag(lag)}`
             ] }) : null
@@ -70067,22 +70507,22 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const m = Math.floor(s / 60) % 60;
     return (h ? `${h}:${two(m)}` : String(m)) + ":" + two(s % 60);
   }
-  function TitleBlock({ channel, channelLine, title, quality, meta, recSeconds, surface }) {
+  function TitleBlock({ channel, channelLine, title, quality, meta, recSeconds, surface, plate = true }) {
     const size = P2_SIZE[surface];
     const tv = surface === "tv";
-    return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: tv ? 14 : 6 }, children: [
-      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-channel", style: { display: "flex", alignItems: "center", gap: tv ? 18 : 10, fontSize: size.channel, fontWeight: 600, color: "#D5DBE6" }, children: [
-        /* @__PURE__ */ jsx(LogoPlate, { channel, width: tv ? 88 : 44, height: tv ? 54 : 28, radius: tv ? 10 : 6 }),
+    return /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: tv ? 10 : 6 }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-channel", style: { display: "flex", alignItems: "center", gap: tv ? 14 : 10, fontSize: size.channel, fontWeight: 400, color: P2.text }, children: [
+        plate ? /* @__PURE__ */ jsx(LogoPlate, { channel, width: tv ? 68 : 51, height: tv ? 42 : 32, radius: tv ? 8 : 6 }) : null,
         channelLine ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: channelLine }) : null,
-        recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: tv ? 12 : 6, padding: tv ? "6px 18px" : "2px 8px", borderRadius: tv ? 11 : 6, background: P2.rec, color: "#fff", fontSize: tv ? 25 : 12, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
-          /* @__PURE__ */ jsx("span", { style: { width: tv ? 14 : 8, height: tv ? 14 : 8, borderRadius: "50%", background: "#fff" } }),
+        recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: tv ? 12 : 6, padding: tv ? "4px 14px" : "2px 8px", borderRadius: tv ? 8 : 6, background: P2.rec, color: "#fff", fontSize: tv ? 19 : 12, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: tv ? 11 : 8, height: tv ? 11 : 8, borderRadius: "50%", background: "#fff" } }),
           "REC ",
           formatRecElapsed(recSeconds)
         ] }) : null
       ] }),
       /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: size.title, lineHeight: 1.12, fontWeight: 600, letterSpacing: "-.012em", ...ONE_LINE3 }, children: title }),
-      quality || meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: tv ? 16 : 8, fontSize: size.meta, color: P2.textSecondary }, children: [
-        quality ? /* @__PURE__ */ jsx("span", { style: { padding: tv ? "3px 14px" : "1px 7px", borderRadius: tv ? 9 : 5, border: `${tv ? 2 : 1}px solid rgba(255,255,255,.32)`, color: P2.text, fontSize: tv ? 23 : 12, fontWeight: 600 }, children: quality }) : null,
+      quality || meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: tv ? 14 : 8, fontSize: size.meta, color: P2.textSecondary }, children: [
+        quality ? /* @__PURE__ */ jsx("span", { style: { padding: tv ? "2px 10px" : "1px 7px", borderRadius: tv ? 6 : 5, border: "1px solid rgba(255,255,255,.32)", color: P2.text, fontSize: tv ? 21 : 12, fontWeight: 600 }, children: quality }) : null,
         meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE3, children: meta }) : null
       ] }) : null
     ] });
@@ -70102,8 +70542,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/next-block.tsx
   function NextBlock({ label, title, hidden: hidden3, tv }) {
     return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: hidden3 ? 0 : 1, transition: "opacity .15s", flex: "none", maxWidth: "40%", textAlign: "right", display: "flex", flexDirection: "column", gap: 4 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 24 : 13, color: P2.textMuted, fontVariantNumeric: "tabular-nums" }, children: label }),
-      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 28 : 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: title })
+      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 23 : 13, color: P2.textMuted, fontVariantNumeric: "tabular-nums" }, children: label }),
+      /* @__PURE__ */ jsx("span", { style: { fontSize: tv ? 25 : 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: title })
     ] });
   }
   var init_next_block = __esm({
@@ -70119,19 +70559,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   function controlIds(a) {
     const ids = ["pause"];
     if (a.behind) ids.push("live");
+    if (a.hasMute) ids.push("mute");
+    if (a.hasAv) ids.push("av");
     ids.push("channels");
     if (a.hasMatches) ids.push("matches");
     ids.push("guide");
-    if (a.hasAv) ids.push("av");
     if (a.hasSources) ids.push("source");
     if (a.canRecord) ids.push("record");
     ids.push("picture", "sleep");
-    if (a.hasMute) ids.push("mute");
     if (a.hasNext) ids.push("remind");
     ids.push("more");
     return ids;
   }
-  function ControlRow({ ids, focus: focus2, paused, live: live2, behindLag, state: state4, surface, onPress }) {
+  function ControlRow({ ids, focus: focus2, paused, live: live2, behindLag, state: state4, surface, onPress, held: held2 = null, labels = true }) {
     const { tt } = useTvText();
     const size = P2_SIZE[surface];
     const tv = surface === "tv";
@@ -70169,45 +70609,54 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       if (id === "live") return name("live");
       if (id === "sleep") return state4.sleepLabel;
       if (id === "matches" && state4.matchCount) return String(state4.matchCount);
-      if (id === "mute" && state4.muted) return name("mute");
-      if (id === "remind" && state4.reminded) return tt("reminderSet");
       return null;
     };
     const pressed = (id) => id === "record" ? state4.recording : id === "sleep" ? state4.sleepLabel !== null : id === "pause" ? paused : id === "mute" ? state4.muted : id === "remind" ? state4.reminded : void 0;
-    return /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: tv ? 40 : 16, height: size.button }, children: [
-      /* @__PURE__ */ jsx("div", { "data-testid": "p2-controls", style: { display: "flex", alignItems: "center", gap: tv ? 14 : 8, minWidth: 0 }, children: ids.map((id) => {
-        const focused = focus2 === id;
-        const text4 = focused ? name(id) : resting(id);
-        const colours = focused ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : id === "live" ? { background: P2.behind, color: P2.onBehind } : id === "record" && state4.recording ? { background: P2.recButton, color: P2.recIcon } : id === "mute" && state4.muted ? { background: P2.recButton, color: P2.liveText } : id === "remind" && state4.reminded ? { background: P2.selectedStrong, color: P2.text } : { background: P2.surfaceTvButton, color: P2.text };
-        const on = pressed(id);
-        return (
-          // En <div> och inte en <button>: appens TV-regel för knappar skriver över höjd och luft.
-          /* @__PURE__ */ jsxs(
-            "div",
-            {
-              role: "button",
-              "data-p2-control": id,
-              "data-p2-focused": focused ? "1" : void 0,
-              "aria-label": name(id),
-              "aria-pressed": on === void 0 ? void 0 : on,
-              onClick: onPress ? () => onPress(id) : void 0,
-              style: { flex: "none", height: size.button, minWidth: size.button, padding: `0 ${text4 ? tv ? 24 : 14 : tv ? 17 : 10}px`, boxSizing: "border-box", borderRadius: size.buttonRadius, fontSize: tv ? 21 : 14, fontWeight: tv ? 600 : 500, display: "flex", alignItems: "center", justifyContent: "center", gap: tv ? 12 : 8, whiteSpace: "nowrap", cursor: "pointer", transition: "background .15s, color .15s", fontVariantNumeric: "tabular-nums", ...colours },
-              children: [
-                /* @__PURE__ */ jsx(P2Icon, { name: id === "pause" && paused ? "play" : id === "remind" && state4.reminded ? "check" : ICON[id], size: size.icon }),
-                text4 ? /* @__PURE__ */ jsx("span", { "data-p2-label": "", children: text4 }) : null
-              ]
-            },
-            id
-          )
-        );
-      }) }),
-      live2 ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-live", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 14 : 8, fontSize: tv ? 28 : 14, fontWeight: 600, color: P2.liveText }, children: [
-        /* @__PURE__ */ jsx("span", { style: { width: tv ? 16 : 9, height: tv ? 16 : 9, borderRadius: "50%", background: P2.live } }),
-        tt("live")
-      ] }) : null
+    const left = ids.filter((id) => LEFT.has(id));
+    const right = ids.filter((id) => !LEFT.has(id));
+    const button = (id) => {
+      const focused = focus2 === id;
+      const text4 = resting(id);
+      const tone = id === "record" && state4.recording ? P2.recIcon : id === "mute" && state4.muted ? P2.liveText : id === "remind" && state4.reminded ? P2.accent : P2.text;
+      const colours = id === "live" ? { background: P2.behind, color: P2.onBehind, boxShadow: focused ? `0 0 0 3px ${P2.text}` : "none" } : { background: focused || held2 === id ? P2.focus : "transparent", color: tone };
+      const on = pressed(id);
+      const edge = id === "remind" || id === "more";
+      return (
+        // En <div> och inte en <button>: appens TV-regel för knappar skriver över höjd och luft.
+        /* @__PURE__ */ jsxs(
+          "div",
+          {
+            role: "button",
+            "data-p2-control": id,
+            "data-p2-focused": focused ? "1" : void 0,
+            "aria-label": name(id),
+            "aria-pressed": on === void 0 ? void 0 : on,
+            onClick: onPress ? () => onPress(id) : void 0,
+            style: { position: "relative", flex: "none", height: size.button, minWidth: size.button, padding: `0 ${text4 ? tv ? 20 : 14 : tv ? 16 : 10}px`, boxSizing: "border-box", borderRadius: size.buttonRadius, fontSize: tv ? 21 : 16, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: tv ? 12 : 8, whiteSpace: "nowrap", cursor: "pointer", transition: "background .15s, color .15s", fontVariantNumeric: "tabular-nums", ...colours },
+            children: [
+              /* @__PURE__ */ jsx(P2Icon, { name: id === "pause" && paused ? "play" : id === "remind" && state4.reminded ? "bellFilled" : id === "mute" && state4.muted ? "volumeOff" : ICON[id], size: size.icon }),
+              text4 ? /* @__PURE__ */ jsx("span", { "data-p2-resting": "", children: text4 }) : null,
+              focused && labels && id !== "live" ? /* @__PURE__ */ jsx("span", { "data-p2-label": "", style: { position: "absolute", bottom: size.button + (tv ? 10 : 8), ...id === "pause" ? { left: 0 } : edge ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }, maxWidth: tv ? 760 : 420, overflow: "hidden", textOverflow: "ellipsis", padding: tv ? "8px 18px" : "5px 10px", borderRadius: tv ? 10 : 8, background: P2.tooltipBg, border: `1px solid ${P2.tooltipLine}`, color: P2.text, fontSize: tv ? 20 : 14, fontWeight: 600, pointerEvents: "none" }, children: name(id) }) : null
+            ]
+          },
+          id
+        )
+      );
+    };
+    return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-controls", style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: tv ? 40 : 16, height: size.button }, children: [
+      /* @__PURE__ */ jsxs("div", { "data-testid": "p2-left", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 4 : 3 }, children: [
+        left.filter((id) => id !== "mute").map((id) => button(id)),
+        live2 ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-live", style: { flex: "none", display: "flex", alignItems: "center", gap: tv ? 12 : 8, height: size.button, padding: tv ? "0 16px" : "0 12px", fontSize: tv ? 21 : 16, fontWeight: 600, color: P2.liveText }, children: [
+          /* @__PURE__ */ jsx("span", { style: { width: tv ? 12 : 9, height: tv ? 12 : 9, borderRadius: "50%", background: P2.live } }),
+          tt("live")
+        ] }) : null,
+        left.includes("mute") ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { flex: "none", width: 1, height: tv ? 30 : 22, margin: tv ? "0 8px" : "0 6px", background: P2.lineEdge } }) : null,
+        left.includes("mute") ? button("mute") : null
+      ] }),
+      /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { display: "flex", alignItems: "center", gap: tv ? 4 : 3, minWidth: 0 }, children: right.map((id) => button(id)) })
     ] });
   }
-  var ICON;
+  var LEFT, ICON;
   var init_control_row = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/control-row.tsx"() {
       "use strict";
@@ -70217,6 +70666,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_tokens();
       init_icons();
       init_jsx_runtime_shim();
+      LEFT = /* @__PURE__ */ new Set(["pause", "live", "mute"]);
       ICON = {
         pause: "pause",
         live: "goLive",
@@ -70266,7 +70716,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const moreCount = useRef(0);
     const moreRun = useRef(() => {
     });
-    const ctxRef = useRef({ controls: ["pause"], tabs: ["channels"], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null });
+    const ctxRef = useRef({ controls: ["pause"], tabs: ["channels"], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideCategories: 1, guidePlayingRow: 0, guideProgs: [], nowMs: 0, avSyncRow: null });
     const effectRef = useRef(() => {
     });
     const holdRef = useRef(() => {
@@ -70296,7 +70746,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [nav, zap.open, setNav]);
     const info = tv.nowFor(channel);
     const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose });
-    const barOpen = nav.mode === "controls" || nav.mode === "timeline";
+    const menuOpen = nav.mode === "av" || nav.mode === "more";
+    const barOpen = nav.mode === "controls" || nav.mode === "timeline" || menuOpen;
     const peeking = peek && nav.mode === "off" && !zap.open && !screenOff;
     const nowMs = useSecondClock(barOpen || peeking);
     const key = channelKey(channel);
@@ -70337,18 +70788,28 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled, hasMute: !!controls, hasNext: !!info.next });
     const panelTab = tabs.includes(nav.tab) ? nav.tab : "channels";
     const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 6e4, picked }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute]);
-    const gChannels = useMemo(() => guideChannels(channel, { neighbours, pinnedKeys }), [key, neighbours, pinnedKeys]);
-    const gChannel = gChannels[Math.min(nav.guideChannel, gChannels.length - 1)] ?? channel;
-    const guide = useGuideRows(nav.mode === "guide" ? gChannel : null, tv.nowMs);
+    const guideOpen = nav.mode === "guide";
+    const gDropdown = useTvSettings().playerGuideCategories === "dropdown";
+    const gCats = useMemo(() => guideCategories({ neighbours, pinnedKeys }, tt, gDropdown ? Infinity : void 0), [neighbours, pinnedKeys, tt, gDropdown]);
+    const gCat = Math.min(nav.category, gCats.length - 1);
+    const gChannels = useMemo(() => guideGridChannels(channel, { neighbours, pinnedKeys }, gCats[gCat]?.id ?? "all"), [key, neighbours, pinnedKeys, gCats, gCat]);
+    const gPlayingRow = useMemo(() => Math.max(0, guideGridChannels(channel, { neighbours, pinnedKeys }, "all").findIndex((c) => channelKey(c) === key)), [key, neighbours, pinnedKeys]);
+    const gFirst = useRef(-1);
+    const gCatSeen = useRef(gCat);
+    if (!guideOpen || gCatSeen.current !== gCat) gFirst.current = -1;
+    gCatSeen.current = gCat;
+    if (guideOpen) gFirst.current = scrollFirst(gFirst.current, nav.row, gChannels.length, GRID_VISIBLE);
+    const gSchedules = useGridSchedules(guideOpen, gChannels, Math.max(0, gFirst.current), tv.nowMs);
+    const gChannel = guideOpen && nav.row >= 0 ? gChannels[nav.row] ?? null : null;
+    const gProgs = gChannel ? gridProgrammes(gSchedules[channelKey(gChannel)]) : [];
     const [, bumpReminders] = useState(0);
     useEffect(() => onRemindersChanged(() => bumpReminders((n) => n + 1)), []);
     const avList = controls?.av ? avRows(controls.av, tv.locale, tt) : [];
     const avSync = avList.findIndex((r) => r.kind === "sync");
-    const guideCount = guide.rows.length > 0 && !guide.loading ? guide.rows.length : Math.max(guide.rows.length, nav.row + 1);
     const isReplay = tv.replay === true || replayMatch !== null;
     const sleepOn = controls?.sleep && controls.sleep.mode !== "off" && controls.sleep.remainingMin != null;
     const channelsRow = useMemo(() => panelModel({ tab: "channels", channel, tv, sources: [], nowMs: 0, picked: /* @__PURE__ */ new Set() }).playingRow, [key, neighbours, pinnedKeys]);
-    ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? guideCount : nav.mode === "av" ? avList.length : nav.mode === "more" ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideChannels: gChannels.length, avSyncRow: avSync >= 0 ? avSync : null };
+    ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === "panel" ? panel.count : nav.mode === "guide" ? gChannels.length : nav.mode === "av" ? avList.length : nav.mode === "more" ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideCategories: gCats.length, guideDropdown: gDropdown, guidePlayingRow: gPlayingRow, guideProgs: gProgs, nowMs: tv.nowMs, avSyncRow: avSync >= 0 ? avSync : null };
     const seekTo2 = (lag) => {
       if (!ts) return;
       setSeekTarget({ lag, until: Date.now() + 12e3 });
@@ -70411,13 +70872,15 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           controls?.av?.setDelay(0);
           return;
         case "guideOk": {
-          const programme = guide.rows[effect.row];
-          if (!programme) return;
-          if (programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
-            if (channelKey(gChannel) !== key) tv.onSwitchChannel(gChannel);
+          const target3 = gChannels[effect.row];
+          if (!target3) return;
+          const list = gridProgrammes(gSchedules[channelKey(target3)]);
+          const programme = list[programmeAt(list, nav.focusTime)] ?? null;
+          if (!programme || programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
+            if (channelKey(target3) !== key) tv.onSwitchChannel(target3);
             setNav({ ...nav, mode: "off" });
-          } else {
-            toggleReminder(gChannel, programme);
+          } else if (programme.start > tv.nowMs) {
+            toggleReminder(target3, programme);
           }
           return;
         }
@@ -70486,7 +70949,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       }
       switch (action) {
         case "miniGuide":
-          setNav(nav.mode === "guide" ? { ...nav, mode: "off" } : { ...nav, mode: "guide", row: 0, guideChannel: 0 });
+          setNav(nav.mode === "guide" ? { ...nav, mode: "off" } : openGuide(nav, ctxRef.current));
           return true;
         case "menu":
           openMenu();
@@ -70551,7 +71014,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-p2": "tv", tabIndex: -1, style: { position: "absolute", inset: 0, zIndex: 30, pointerEvents: "none", outline: "none", color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: [
       barOpen || peeking ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-bar", style: { position: "absolute", inset: 0, background: P2_SCRIM.tv }, children: [
         replayMatch ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: replayMatch, ps: legacyPs, top: 56 }) : null,
-        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 96, right: 96, bottom: 56, display: "flex", flexDirection: "column", gap: 30, pointerEvents: "auto" }, children: [
+        /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 96, right: 96, bottom: 50, display: "flex", flexDirection: "column", gap: 22, pointerEvents: "auto" }, children: [
           replayMatch ? /* @__PURE__ */ jsx(PlayerReplayInfo, { match: replayMatch, ps: legacyPs, nowMs: tv.nowMs, locale: tv.locale }) : null,
           rec.error ? /* @__PURE__ */ jsx(RecordingErrorNote, { error: rec.error, ps: legacyPs, tt, onOpenSupporter: rec.openSupporter }) : null,
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 60 }, children: [
@@ -70570,12 +71033,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             info.next && nextTitle ? /* @__PURE__ */ jsx(NextBlock, { label: `${tt("playerNext")} ${formatClock2(info.next.start, tv.locale)}`, title: cleanProgrammeTitle(nextTitle).title, hidden: nav.mode === "timeline", tv: true }) : null
           ] }),
           /* @__PURE__ */ jsx(PlayerTimeline, { tl, surface: "tv", focused: nav.mode === "timeline", pending: pending6, lag: input.lag, locale: tv.locale }),
-          barOpen ? /* @__PURE__ */ jsx(
+          barOpen ? /* @__PURE__ */ jsx("div", { style: { marginTop: 30 }, children: /* @__PURE__ */ jsx(
             ControlRow,
             {
               onPress: (id) => clickAt({ mode: "controls", focus: id }),
               ids,
               focus: nav.mode === "controls" ? nav.focus : null,
+              held: nav.mode === "av" ? "av" : nav.mode === "more" ? "more" : null,
               paused,
               live: !behind && !isReplay,
               behindLag: input.lag,
@@ -70592,23 +71056,20 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
               },
               surface: "tv"
             }
-          ) : null
+          ) }) : null
         ] })
       ] }) : null,
       nav.mode === "panel" ? /* @__PURE__ */ jsx(SidePanel, { tab: panelTab, tabs, row: nav.row, col: nav.col, channel, tv, model: panel, picked, nowMs: tv.nowMs, onRow: (row2, col) => clickAt({ row: row2, col }), onTab: (tab) => setNav({ ...nav, tab, row: -1, col: 0 }) }) : null,
-      nav.mode === "guide" ? /* @__PURE__ */ jsx(GuideSheet, { channels: gChannels, guideChannel: Math.min(nav.guideChannel, gChannels.length - 1), row: nav.row, playingKey: key, rows: guide.rows, loading: guide.loading, reminded: (p) => isReminded(gChannel, p), nowMs: tv.nowMs, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }), onChannel: (guideChannel) => setNav({ ...nav, guideChannel, row: -1 }) }) : null,
+      guideOpen ? /* @__PURE__ */ jsx(GuideGrid, { surface: "tv", channels: gChannels, row: nav.row, focusTime: nav.focusTime, first: Math.max(0, gFirst.current), categories: gCats, category: gCat, playingKey: key, schedules: gSchedules, reminded: isReminded, numberOf: tv.numberOf, nowMs: tv.nowMs, locale: tv.locale, onCell: (row2, focusTime) => clickAt({ row: row2, focusTime }), onCategory: (category) => setNav({ ...nav, category, row: -1 }), onAction: () => dispatch("ok"), dropdown: gDropdown, menuRow: nav.catMenu, onMenu: () => setNav({ ...nav, row: -1, catMenu: nav.catMenu >= 0 ? -1 : gCat }), onMenuPick: (category) => setNav({ ...nav, category, row: -1, catMenu: -1 }) }) : null,
       nav.mode === "av" && controls?.av ? /* @__PURE__ */ jsx(AvPanelTv, { av: controls.av, row: nav.row, locale: tv.locale, onRow: (row2) => clickAt({ row: row2 }) }) : null,
       zap.open ? /* @__PURE__ */ jsx(ZapCard, { list: tv.neighbours, index: zap.index, playingKey: key, nowFor: tv.nowFor, nowMs: tv.nowMs, locale: tv.locale }) : null,
-      noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 26, fontWeight: 600, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
-      nav.mode === "more" ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-more", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: 1044, boxSizing: "border-box", borderRadius: "0 36px 36px 0", color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsxs("section", { "aria-label": tt("moreActions"), style: { position: "absolute", left: 72, top: 56, width: 900, display: "flex", flexDirection: "column", gap: 18 }, children: [
-        /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { margin: "0 0 0 24px", fontSize: 46, lineHeight: 1.2, fontWeight: 600 }, children: tt("moreActions") }),
-        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: moreList.map((a, i) => /* @__PURE__ */ jsx("div", { "data-testid": "p2-more-row", role: "button", onClick: () => clickAt({ row: i }), style: { cursor: "pointer", display: "flex", alignItems: "center", height: 88, padding: "0 28px", boxSizing: "border-box", borderRadius: 18, fontSize: 30, fontWeight: 500, background: nav.row === i ? P2.focus : "transparent" }, children: a.label }, a.key)) })
-      ] }) }) : null,
+      noSeek ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-noseek", role: "status", style: { position: "absolute", left: "50%", bottom: 56, transform: "translateX(-50%)", padding: "16px 30px", borderRadius: 18, fontSize: 21, fontWeight: 600, whiteSpace: "nowrap", ...glassSurface("tv") }, children: tt("playerNoSeek") }) : null,
+      nav.mode === "more" ? /* @__PURE__ */ jsx(MenuBox, { surface: "tv", testId: "p2-more", title: tt("moreActions"), children: moreList.map((a, i) => /* @__PURE__ */ jsx(MenuRow, { surface: "tv", testId: "p2-more-row", focused: nav.row === i, icon: MORE_ICON[a.key], label: a.label, onClick: () => clickAt({ row: i }) }, a.key)) }) : null,
       controls?.stats?.on && controls.stats.lines.length > 0 ? /* @__PURE__ */ jsx(PlayerStatsPanel, { lines: controls.stats.lines, ps: legacyPs }) : null,
       screenOff ? /* @__PURE__ */ jsx(ScreenOffLayer, { hint: tt("screenOffHint"), ps: legacyPs, onWake: () => setScreenOff(false) }) : null
     ] });
   }
-  var legacyPs;
+  var MORE_ICON, legacyPs;
   var init_chrome_tv = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-tv.tsx"() {
       "use strict";
@@ -70638,14 +71099,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_tv_settings_store();
       init_remote_keys();
       init_reminders();
-      init_guide_sheet();
+      init_guide_grid_sheet();
+      init_guide_grid();
       init_av_panel_tv();
       init_av_prefs();
       init_timeline();
       init_title_block();
       init_next_block();
       init_control_row();
+      init_menu();
       init_jsx_runtime_shim();
+      MORE_ICON = { multi: "multiview", "multi-add": "add", fav: "favourite", info: "details", stats: "statistics", "screen-off": "screenOff" };
       legacyPs = (n) => Math.round(n * 1.4);
     }
   });
@@ -70782,145 +71246,176 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
-  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/pointer-panels.tsx
-  function PanelRows({ rows, tv, picked, onPick, onMark, textScale = 1 }) {
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-touch.tsx
+  function GuideTouch({ surface, channels, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, selected, onSelect, onCategory, onAction, onClose, onFirst, dropdown = false }) {
+    const [menu, setMenu] = useState(false);
+    const [expanded, setExpanded] = useState(false);
     const { tt } = useTvText();
-    const fs = (px) => Math.round(px * textScale);
-    const pickRow = onPick;
-    const markMatch = onMark;
-    const rowStyle3 = (active5, playing2) => ({ flex: "none", display: "flex", alignItems: "center", borderRadius: 10, background: playing2 ? P2.selected : active5 ? P2.surfaceHover : "transparent" });
-    const [hoverRow, setHoverRow] = useState(null);
-    const drawRow = (r, i) => {
-      const hover = { onMouseEnter: () => setHoverRow(i), onMouseLeave: () => setHoverRow((h) => h === i ? null : h) };
-      const body = (playing2, children) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-row", "aria-current": playing2 ? "true" : void 0, onClick: () => pickRow(r), style: { ...NO_BUTTON, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, minHeight: 64, padding: "8px 12px", background: "transparent", color: P2.text, textAlign: "left" }, children });
-      if (r.kind === "channel") {
-        const programme = tv.nowFor(r.channel).now;
-        const title = displayTitle(programme?.title);
-        return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx(LogoPlate, { channel: r.channel, width: 46, height: 34, radius: 6 }),
-          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: cleanChannelName(r.channel.name).name }),
-            title ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: cleanProgrammeTitle(title).title }) : null,
-            programme ? /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, marginTop: 3, borderRadius: 2, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 3, borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
-          ] }),
-          programme ? /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 13, fontWeight: 500, color: P2.textMuted }, children: formatClock2(programme.stop, tv.locale) }) : null
-        ] })) }, i);
+    const d = TOUCH_DIMS[surface];
+    const landscape = surface === "phoneLandscape";
+    const rowH = d.nameH + d.cellH + d.rowGap;
+    const width = TOUCH_WINDOW_MIN * d.pxPerMin;
+    const from = windowStart2(nowMs, nowMs);
+    const to = from + TOUCH_WINDOW_MIN * MIN4;
+    const x = (ms2) => (Math.max(from, Math.min(to, ms2)) - from) / MIN4 * d.pxPerMin;
+    const clock3 = (ms2) => formatClock2(ms2, locale);
+    const scroller = useRef(null);
+    const [first2, setFirst] = useState(0);
+    const onScroll = () => {
+      const next = Math.max(0, Math.floor((scroller.current?.scrollTop ?? 0) / rowH));
+      if (next !== first2) {
+        setFirst(next);
+        onFirst(next);
       }
-      if (r.kind === "match") {
-        const title = r.match.home && r.match.away ? `${r.match.home} \u2013 ${r.match.away}` : r.match.event ?? r.match.league;
-        const marked = picked.has(r.match.id);
-        const canMulti = tv.sport ? multiviewKeyFor(r.match, tv.sport) !== null : false;
-        return /* @__PURE__ */ jsxs("div", { ...hover, style: rowStyle3(hoverRow === i, r.playing), children: [
-          body(r.playing, /* @__PURE__ */ jsxs(Fragment2, { children: [
-            /* @__PURE__ */ jsx("span", { style: { flex: "none", width: 46, fontSize: 15, fontWeight: 600, color: r.live ? P2.liveText : P2.textSecondary }, children: r.live ? tt("live") : formatClock2(r.match.start, tv.locale) }),
-            /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: title }),
-              /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.match.league })
-            ] })
-          ] })),
-          canMulti ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-multi", "aria-label": tt("menuAddMultiview"), "aria-pressed": marked, onClick: () => markMatch(r.match.id), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, marginRight: 10, borderRadius: 10, background: marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: marked ? "check" : "multiview", size: 22 }) }) : null
-        ] }, i);
-      }
-      if (r.kind === "source") {
-        return /* @__PURE__ */ jsx("div", { ...hover, style: rowStyle3(hoverRow === i, r.source.current), children: body(r.source.current, /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx(LogoPlate, { channel: r.source.channel, width: 46, height: 34, radius: 6 }),
-          /* @__PURE__ */ jsxs("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: fs(15), fontWeight: 500, ...ONE_LINE4 }, children: r.source.label }),
-            r.source.origin ? /* @__PURE__ */ jsx("span", { style: { fontSize: fs(13), color: P2.textMuted, ...ONE_LINE4 }, children: r.source.origin }) : null
-          ] }),
-          r.source.quality ? /* @__PURE__ */ jsx("span", { style: { flex: "none", padding: "2px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,.3)", fontSize: 12, fontWeight: 600 }, children: r.source.quality }) : null,
-          r.source.current ? /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 22 }) : null
-        ] })) }, i);
-      }
-      if (r.kind === "together") return null;
-      return /* @__PURE__ */ jsx("p", { "data-testid": "p2-row", style: { margin: 0, padding: "18px 12px", fontSize: 15, color: P2.textMuted }, children: tt("playerNoLiveMatches") }, i);
     };
-    return /* @__PURE__ */ jsx(Fragment2, { children: rows.map(drawRow) });
-  }
-  function AvOptions({ av, locale }) {
-    const { tt } = useTvText();
-    const tv = { locale };
-    const label = (t, i) => trackLabel(t, tv.locale, tt("avTrackN", { n: i + 1 }));
-    const loading2 = av.audio.length === 0 && av.subs.length === 0;
-    const option = (key, text4, on, run3) => /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-av-option", "aria-pressed": on, onClick: run3, style: { ...NO_BUTTON, flex: "1 1 30%", height: 52, padding: "0 12px", borderRadius: 10, background: on ? P2.selected : P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, ...ONE_LINE4 }, children: text4 }, key);
-    const group = (head, children) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 14, fontWeight: 500, color: P2.textMuted }, children: head }),
-      children
-    ] });
-    const note = (text4) => /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: text4 });
-    const step2 = (aria, d, delta) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": aria, onClick: () => av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + delta))), style: { ...NO_BUTTON, width: 60, height: 52, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx("svg", { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ jsx("path", { d }) }) });
-    return /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", padding: "0 22px 18px", display: "flex", flexDirection: "column", gap: 16 }, children: [
-      group(tt("audioLabel"), av.audio.length > 1 ? /* @__PURE__ */ jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: av.audio.map((t, i) => option(`a${t.id}`, label(t, i), t.id === av.selectedAudio, () => av.chooseAudio(t.id))) }) : note(loading2 ? tt("avLoading") : tt("avOneAudio"))),
-      group(tt("avSubtitles"), av.subs.length > 0 ? /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: [
-        option("s-off", tt("avSubsOff"), av.selectedSub === null, () => av.chooseSub(null)),
-        av.subs.map((t, i) => option(`s${t.id}`, label(t, i), t.id === av.selectedSub, () => av.chooseSub(t.id)))
-      ] }) : note(loading2 ? tt("avLoading") : tt("avNoSubs"))),
-      group(tt("avSync"), /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", height: 52, borderRadius: 10, background: P2.surfaceChip }, children: [
-        step2(tt("avSyncEarlier"), "M6 12h12", -AUDIO_DELAY_STEP_MS2),
-        /* @__PURE__ */ jsx("span", { "data-testid": "av-delay", style: { fontSize: 17, fontWeight: 600 }, children: formatDelay2(av.delayMs) }),
-        step2(tt("avSyncLater"), "M6 12h12M12 6v12", AUDIO_DELAY_STEP_MS2)
-      ] })),
-      av.hasChannelChoice ? /* @__PURE__ */ jsx("button", { type: "button", onClick: av.applyToAll, style: { ...NO_BUTTON, height: 44, borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500 }, children: tt("avApplyAll") }) : null,
-      /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: tt("avSavedHere") })
-    ] });
-  }
-  function GuideRows({ rows, loading: loading2, gChannel, playingKey, tv, onWatch, compact = false }) {
-    const { tt } = useTvText();
-    const guide = { rows, loading: loading2 };
-    const m = { key: playingKey };
-    const switchChannel = onWatch;
-    return /* @__PURE__ */ jsxs(Fragment2, { children: [
-      guide.rows.length === 0 && !guide.loading ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: 28, fontSize: 16, color: P2.textMutedTv }, children: tt("playerNoGuideForChannel") }) : null,
-      guide.rows.map((p, i) => {
-        const current8 = p.start <= tv.nowMs && p.stop > tv.nowMs;
-        const cleaned = cleanProgrammeTitle(displayTitle(p.title) ?? p.title);
-        const split2 = splitEpisode(p.description ?? "");
-        const kindLine = [cleaned.kind, split2.episode].filter(Boolean).join(" \xB7 ");
-        const set = !current8 && isReminded(gChannel, p);
-        const otherChannel = channelKey(gChannel) !== m.key;
-        return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "aria-current": current8 ? "true" : void 0, style: { position: "relative", display: "flex", alignItems: "center", flexWrap: compact ? "wrap" : void 0, gap: compact ? "8px 12px" : 28, minHeight: compact ? 72 : 96, boxSizing: "border-box", padding: compact ? "12px 16px" : "14px 28px", borderBottom: `1px solid ${P2.lineRow}`, background: current8 ? P2.selected : "transparent" }, children: [
-          /* @__PURE__ */ jsxs("div", { style: { flex: "none", width: compact ? 58 : 92, alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 2 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 600 }, children: formatClock2(p.start, tv.locale) }),
-            /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: formatClock2(p.stop, tv.locale) })
+    const opened = useRef(false);
+    useEffect(() => {
+      const row2 = opened.current ? 0 : Math.max(0, selected.row);
+      opened.current = true;
+      if (scroller.current) scroller.current.scrollTop = row2 * rowH;
+      setFirst(row2);
+      onFirst(row2);
+    }, [category]);
+    const start3 = Math.max(0, first2 - 2);
+    const drawn = channels.slice(start3, first2 + TOUCH_VISIBLE + 4);
+    const selChannel = channels[selected.row] ?? null;
+    const selList = gridProgrammes(selChannel ? schedules[channelKey(selChannel)] : void 0);
+    const selProgramme = selList[programmeAt(selList, selected.time)] ?? null;
+    const selNow = !!selProgramme && selProgramme.start <= nowMs && nowMs < selProgramme.stop;
+    const cleaned = selProgramme ? cleanProgrammeTitle(displayTitle(selProgramme.title) ?? selProgramme.title) : null;
+    const split2 = selProgramme ? splitEpisode(selProgramme.description ?? "") : null;
+    const selName = selChannel ? cleanChannelName(selChannel.name).name : "";
+    const selNumber = selChannel ? numberOf?.(selChannel) ?? null : null;
+    const action = selChannel ? guideAction({ programme: selProgramme, playing: channelKey(selChannel) === playingKey, reminded: selProgramme ? reminded(selChannel, selProgramme) : false, nowMs }) : null;
+    const close2 = /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: onClose, style: { ...BARE, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) });
+    const button = action ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-action", "data-p2-action": action, disabled: action === "shown", onClick: onAction, style: { ...BARE, flex: "none", height: 44, padding: "0 16px", borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, cursor: "default" } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent } }, children: tt(ACTION_TEXT2[action]) }) : null;
+    const detailText = selChannel ? /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
+      /* @__PURE__ */ jsxs("span", { style: { display: "flex", gap: 6, fontSize: 13, color: P2.textSecondary, whiteSpace: "nowrap" }, children: [
+        selNumber !== null ? /* @__PURE__ */ jsx("span", { style: { color: P2.accentText, fontWeight: 600 }, children: selNumber }) : null,
+        cleaned ? /* @__PURE__ */ jsx("span", { style: ONE_LINE4, children: selName }) : null
+      ] }),
+      /* @__PURE__ */ jsx("span", { "data-testid": "p2-guide-title", role: "heading", "aria-level": 2, style: { fontSize: landscape ? 18 : 16, lineHeight: 1.2, fontWeight: 600, ...ONE_LINE4 }, children: cleaned?.title ?? selName }),
+      selProgramme ? /* @__PURE__ */ jsxs("span", { style: { fontSize: 13, color: P2.textSecondary, fontVariantNumeric: "tabular-nums", ...ONE_LINE4 }, children: [
+        clock3(selProgramme.start),
+        "\u2013",
+        clock3(selProgramme.stop),
+        " \xB7 ",
+        selNow ? formatLeft(selProgramme.stop - nowMs, tt) : tt("minutesShort", { min: Math.round((selProgramme.stop - selProgramme.start) / MIN4) })
+      ] }) : null
+    ] }) : null;
+    const cats = dropdown ? /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex" }, children: /* @__PURE__ */ jsxs("button", { type: "button", "data-testid": "p2-guide-category-button", "aria-haspopup": "listbox", "aria-expanded": menu, onClick: () => setMenu((v) => !v), style: { ...BARE, minWidth: 0, maxWidth: "100%", height: Math.max(44, d.catH), padding: "0 14px 0 16px", borderRadius: 999, display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, background: "rgba(252, 252, 255, .2)", boxShadow: `inset 0 0 0 1px ${P2.cardLine}`, color: P2.text }, children: [
+      /* @__PURE__ */ jsx("span", { style: ONE_LINE4, children: categories[category]?.label ?? "" }),
+      /* @__PURE__ */ jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flex: "none", transform: menu ? "rotate(180deg)" : void 0 }, children: /* @__PURE__ */ jsx("path", { d: "M5 9l7 7 7-7" }) })
+    ] }) }) : /* @__PURE__ */ jsx("div", { role: "tablist", style: { flex: 1, minWidth: 0, display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }, children: categories.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": i === category, "data-p2-guide-category": i, onClick: () => onCategory(i), style: { ...BARE, flex: "none", height: d.catH, padding: "0 16px", borderRadius: 999, fontSize: 14, fontWeight: i === category ? 600 : 400, whiteSpace: "nowrap", background: i === category ? "rgba(252, 252, 255, .2)" : P2.card, boxShadow: `inset 0 0 0 1px ${P2.cardLine}`, color: i === category ? P2.text : P2.textSecondary }, children: c.label }, c.id)) });
+    return /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "data-p2-keep": "", "aria-label": tt("playerGuide"), style: { position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", color: P2.text }, children: [
+      landscape && selChannel ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-head", style: { flex: "none", display: "flex", alignItems: "center", gap: 14, padding: `12px ${d.padX}px 8px` }, children: [
+        detailText,
+        button,
+        close2
+      ] }) : null,
+      /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", gap: 8, padding: landscape ? `0 ${d.padX}px 8px` : `10px 6px 8px ${d.padX}px` }, children: [
+        cats,
+        landscape ? null : close2
+      ] }),
+      dropdown && menu ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setMenu(false), style: { ...BARE, position: "absolute", inset: 0, width: "100%", height: "100%", background: "transparent", zIndex: 7 } }),
+        /* @__PURE__ */ jsx("div", { role: "listbox", "data-testid": "p2-guide-category-menu", style: { position: "absolute", left: d.padX, top: landscape ? 104 : 58, zIndex: 8, minWidth: 220, maxWidth: `calc(100% - ${d.padX * 2}px)`, maxHeight: landscape ? "calc(100% - 116px)" : "60%", overflowY: "auto", scrollbarWidth: "none", boxSizing: "border-box", padding: 8, borderRadius: 22, display: "flex", flexDirection: "column", gap: 4, ...glassSurface("phone") }, children: categories.map((c, i) => /* @__PURE__ */ jsxs("button", { type: "button", role: "option", "aria-selected": i === category, "data-p2-guide-category": i, onClick: () => {
+          setMenu(false);
+          onCategory(i);
+        }, style: { ...BARE, flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, textAlign: "left", fontSize: 15, fontWeight: i === category ? 600 : 400, background: i === category ? "rgba(252, 252, 255, .14)" : "transparent", color: P2.text }, children: [
+          /* @__PURE__ */ jsx("span", { style: ONE_LINE4, children: c.label }),
+          i === category ? /* @__PURE__ */ jsx("span", { style: { flex: "none", display: "grid", color: P2.accent }, children: /* @__PURE__ */ jsx(P2Icon, { name: "check", size: 20 }) }) : null
+        ] }, c.id)) })
+      ] }) : null,
+      /* @__PURE__ */ jsx("div", { ref: scroller, "data-testid": "p2-guide-scroll", onScroll, style: { flex: 1, minHeight: 0, overflow: "auto", scrollbarWidth: "none", overscrollBehavior: "contain" }, children: /* @__PURE__ */ jsxs("div", { style: { position: "relative", width: width + d.padX * 2, minWidth: "100%" }, children: [
+        /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-axis", style: { position: "sticky", top: 0, zIndex: 3, height: d.axisH, background: landscape ? "rgba(18, 20, 28, .86)" : P2.phoneBg, fontSize: d.tick, color: P2.textLabel, fontVariantNumeric: "tabular-nums" }, children: [
+          Array.from({ length: TOUCH_WINDOW_MIN / 30 }, (_, i) => from + i * 30 * MIN4).filter((t) => {
+            const gap = x(t) - x(nowMs);
+            return gap > 34 || gap < -76;
+          }).map((t) => /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: d.padX + x(t), top: (d.axisH - 18) / 2 }, children: clock3(t) }, t)),
+          /* @__PURE__ */ jsx("span", { "data-testid": "p2-guide-now", style: { position: "absolute", left: d.padX + x(nowMs), top: (d.axisH - 24) / 2, transform: "translateX(-50%)", padding: "2px 8px", borderRadius: 6, background: P2.accent, color: P2.onAccent, fontWeight: 600 }, children: clock3(nowMs) })
+        ] }),
+        /* @__PURE__ */ jsxs("div", { style: { position: "relative", height: Math.max(1, channels.length) * rowH + (landscape ? 12 : 110) }, children: [
+          channels.length === 0 ? /* @__PURE__ */ jsx("p", { style: { margin: 0, padding: `16px ${d.padX}px`, fontSize: 15, color: P2.textMuted }, children: tt("noProgramme") }) : null,
+          /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: 0, bottom: 0, left: d.padX + x(nowMs), width: 2, marginLeft: -1, background: P2.nowLine } }),
+          drawn.map((c, i) => {
+            const index2 = start3 + i;
+            const key = channelKey(c);
+            const raw = schedules[key];
+            const list = gridProgrammes(raw);
+            const playing2 = key === playingKey;
+            const rowSelected = selected.row === index2;
+            const at = rowSelected ? programmeAt(list, selected.time) : -1;
+            const number = numberOf?.(c) ?? null;
+            return /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-row", "data-p2-row": index2, "aria-current": playing2 ? "true" : void 0, style: { position: "absolute", left: 0, right: 0, top: index2 * rowH, height: rowH }, children: [
+              /* @__PURE__ */ jsxs("div", { style: { position: "sticky", left: d.padX, width: "fit-content", maxWidth: "80vw", height: d.nameH, display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 600, color: playing2 ? P2.accentTextStrong : P2.text, whiteSpace: "nowrap" }, children: [
+                number !== null ? /* @__PURE__ */ jsx("span", { style: { fontWeight: 400, color: P2.textFaint }, children: number }) : null,
+                /* @__PURE__ */ jsx("span", { style: ONE_LINE4, children: cleanChannelName(c.name).name })
+              ] }),
+              /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: d.padX, top: d.nameH, width, height: d.cellH }, children: list.length === 0 ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-cell", "data-p2-selected": rowSelected ? "1" : void 0, onClick: () => onSelect(index2, nowMs), style: { ...BARE, position: "absolute", left: 0, width: "100%", top: 0, bottom: 0, boxSizing: "border-box", padding: "0 12px", borderRadius: d.cellRadius, textAlign: "left", fontSize: d.title, ...rowSelected ? { background: P2.gridFocus, color: P2.onGridFocus } : { background: P2.gridCell, color: P2.textMuted, boxShadow: `inset 0 0 0 1px ${P2.gridCellLine}` } }, children: /* @__PURE__ */ jsx("span", { style: { position: "sticky", left: d.padX + 12 }, children: raw ? tt("noProgramme") : "" }) }) : list.map((p, pi) => {
+                if (p.stop <= from || p.start >= to) return null;
+                const left = x(p.start);
+                const w = Math.max(6, x(p.stop) - left - 6);
+                const sel2 = pi === at;
+                const live2 = p.start <= nowMs && nowMs < p.stop;
+                const past = p.stop <= nowMs;
+                const set = !live2 && !past && reminded(c, p);
+                const stub = w < 56;
+                if (stub && !sel2) return /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-cell", "data-p2-stub": "", "aria-label": cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title, onClick: () => onSelect(index2, live2 ? nowMs : p.start), style: { ...BARE, position: "absolute", left, width: w, top: 0, bottom: 0, background: "transparent" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: "56%", margin: "22% 0", borderRadius: 6, background: live2 ? P2.gridNow : "rgba(252, 252, 255, .05)" } }) }, `${p.start}-${pi}`);
+                const colours = sel2 ? { background: P2.gridFocus, color: P2.onGridFocus } : live2 ? { background: P2.gridNow, color: P2.text, boxShadow: `inset 0 0 0 1px ${P2.gridNowLine}` } : { background: P2.gridCell, color: past ? "rgba(243, 244, 248, .55)" : P2.text, boxShadow: `inset 0 0 0 1px ${P2.gridCellLine}` };
+                return /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-cell", "data-p2-selected": sel2 ? "1" : void 0, "data-p2-live": live2 ? "1" : void 0, onClick: () => onSelect(index2, live2 ? nowMs : p.start), style: { ...BARE, position: "absolute", left, width: w, top: 0, bottom: 0, boxSizing: "border-box", borderRadius: d.cellRadius, textAlign: "left", display: "flex", alignItems: "center", ...colours }, children: !stub ? /* @__PURE__ */ jsxs("span", { style: { position: "sticky", left: d.padX, minWidth: 0, maxWidth: "100%", boxSizing: "border-box", padding: "0 12px", display: "flex", flexDirection: "column", gap: 1 }, children: [
+                  /* @__PURE__ */ jsx("span", { style: { fontSize: d.title, fontWeight: 600, ...ONE_LINE4 }, children: cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title }),
+                  w >= 96 ? /* @__PURE__ */ jsxs("span", { style: { fontSize: d.sub, color: sel2 ? P2.onGridFocusSecondary : live2 ? P2.textSecondary : P2.textLabel, fontVariantNumeric: "tabular-nums", ...ONE_LINE4 }, children: [
+                    live2 ? formatLeft(p.stop - nowMs, tt) : `${clock3(p.start)}\u2013${clock3(p.stop)}`,
+                    set ? ` \xB7 ${tt("reminderSet")}` : ""
+                  ] }) : null
+                ] }) : null }, `${p.start}-${pi}`);
+              }) })
+            ] }, key);
+          })
+        ] })
+      ] }) }),
+      !landscape && selChannel ? (
+        // Kortet är lågt så att raderna syns: beskrivningen fälls ut med ett tryck på texten
+        // (Jerry 2026-12-28: "denna tar upp mycket av platsen").
+        /* @__PURE__ */ jsxs("div", { "data-testid": "p2-guide-detail", style: { position: "absolute", left: 10, right: 10, bottom: 10, zIndex: 4, borderRadius: 18, overflow: "hidden", display: "flex", flexDirection: "column", ...glassSurface("phone") }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 14px" }, children: [
+            /* @__PURE__ */ jsx("div", { role: "button", "aria-expanded": split2?.description ? expanded : void 0, "data-testid": "p2-guide-detail-text", onClick: split2?.description ? () => setExpanded((v) => !v) : void 0, style: { flex: 1, minWidth: 0, display: "flex", cursor: split2?.description ? "pointer" : void 0 }, children: detailText }),
+            button
           ] }),
-          /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
-            /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "2px 14px" }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontSize: compact ? 16 : 19, fontWeight: 600 }, children: cleaned.title }),
-              kindLine ? /* @__PURE__ */ jsx("span", { style: { fontSize: 14, color: P2.textMuted }, children: kindLine }) : null
-            ] }),
-            split2.description ? /* @__PURE__ */ jsx("span", { style: { fontSize: 15, lineHeight: 1.45, color: P2.textDescription }, children: split2.description }) : null
-          ] }),
-          /* @__PURE__ */ jsx("span", { style: { flex: "none", fontSize: 15, fontWeight: 500, color: P2.textDescription, whiteSpace: "nowrap" }, children: current8 ? tt("playerMinLeft", { n: Math.max(0, Math.ceil((p.stop - tv.nowMs) / 6e4)) }) : tt("minutesShort", { min: Math.round((p.stop - p.start) / 6e4) }) }),
-          !current8 ? /* @__PURE__ */ jsxs("button", { type: "button", "aria-pressed": set, onClick: () => toggleReminder(gChannel, p), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: set ? P2.selectedStrong : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" }, children: [
-            /* @__PURE__ */ jsx(P2Icon, { name: set ? "check" : "bell", size: 20 }),
-            set ? tt("reminderSet") : tt("remindMe")
-          ] }) : otherChannel ? /* @__PURE__ */ jsx("button", { type: "button", onClick: () => switchChannel(gChannel), style: { ...NO_BUTTON, flex: compact ? "1 1 100%" : "none", width: compact ? void 0 : 156, height: 44, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 14, fontWeight: 600 }, children: tt("playerWatchChannel") }) : null,
-          current8 ? /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "rgba(255,255,255,.14)" }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: 4, width: `${Math.round(progressOf(p.start, p.stop, tv.nowMs) * 100)}%`, background: P2.progress } }) }) : null
-        ] }, `${p.start}-${i}`);
-      })
+          expanded && split2?.description ? /* @__PURE__ */ jsx("span", { "data-p2-desc": "", style: { padding: "0 14px 12px", fontSize: 14, lineHeight: 1.4, color: P2.textSecondary, ...TWO_LINES2 }, children: split2.description }) : null,
+          selNow && selProgramme ? /* @__PURE__ */ jsx("span", { style: { height: 3, background: P2.progressRail }, children: /* @__PURE__ */ jsx("span", { style: { display: "block", height: "100%", width: `${Math.round(progressOf(selProgramme.start, selProgramme.stop, nowMs) * 100)}%`, background: P2.progress } }) }) : null
+        ] })
+      ) : null
     ] });
   }
-  var ONE_LINE4, NO_BUTTON, formatDelay2;
-  var init_pointer_panels = __esm({
-    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/pointer-panels.tsx"() {
+  var MIN4, TOUCH_WINDOW_MIN, ONE_LINE4, TWO_LINES2, BARE, ACTION_TEXT2, TOUCH_DIMS, TOUCH_VISIBLE;
+  var init_guide_touch = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-touch.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
       init_live_tv_data();
       init_live_tv_ui();
       init_display_title();
-      init_av_prefs();
-      init_reminders();
       init_tv_strings();
       init_tokens();
       init_icons();
-      init_logo_plate();
       init_title_clean();
-      init_side_panel();
+      init_guide_grid();
+      init_guide_grid_sheet();
       init_jsx_runtime_shim();
+      MIN4 = 6e4;
+      TOUCH_WINDOW_MIN = 360;
       ONE_LINE4 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-      NO_BUTTON = { border: 0, padding: 0, font: "inherit", cursor: "pointer" };
-      formatDelay2 = (ms2) => ms2 > 0 ? `+${ms2} ms` : `${ms2} ms`;
+      TWO_LINES2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
+      BARE = { border: 0, padding: 0, font: "inherit", cursor: "pointer" };
+      ACTION_TEXT2 = { watch: "watchNow", watching: "playerWatchingNow", remind: "remindMe", reminded: "reminderSet", shown: "playerAlreadyShown" };
+      TOUCH_DIMS = {
+        phone: { padX: 16, pxPerMin: 3, cellH: 50, cellRadius: 11, title: 14, sub: 12, nameH: 26, rowGap: 10, catH: 40, axisH: 34, tick: 13 },
+        phoneLandscape: { padX: 56, pxPerMin: 3.6, cellH: 42, cellRadius: 11, title: 14, sub: 12, nameH: 24, rowGap: 8, catH: 36, axisH: 30, tick: 13 }
+      };
+      TOUCH_VISIBLE = 6;
     }
   });
 
@@ -70933,7 +71428,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [visible, setVisible] = useState(true);
     const [panel, setPanel] = useState(null);
     const [guideOpen, setGuideOpen] = useState(false);
-    const [guideIndex, setGuideIndex] = useState(0);
+    const [grid, setGrid] = useState({ row: 0, time: 0, category: 0, first: 0 });
     const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
     const [hoverTool, setHoverTool] = useState(null);
     const [scrubbing, setScrubbing] = useState(false);
@@ -70977,10 +71472,31 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }, [panel, guideOpen, reveal]);
     const tabs = ["channels", ...tv.sport ? ["matches"] : [], ...m.sources.length > 1 ? ["sources"] : []];
     const minute = Math.floor(tv.nowMs / 6e4);
-    const rows = useMemo(() => panel && panel !== "av" && panel !== "more" ? panelModel({ tab: panel, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }).rows : [], [panel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
-    const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys]);
-    const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel;
-    const guide = useGuideRows(guideOpen ? gChannel : null, tv.nowMs);
+    const listPanel = panel === "channels" || panel === "matches" || panel === "sources" ? panel : null;
+    const model = useMemo(() => listPanel ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }) : null, [listPanel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
+    const gridOpen = guideOpen && !phone;
+    const touchOpen = guideOpen && phone;
+    const catDropdown = useTvSettings().phoneGroupFilter === "dropdown" && phone;
+    const gridDropdown = useTvSettings().playerGuideCategories === "dropdown" && !phone;
+    const [gridMenu, setGridMenu] = useState(false);
+    const gridCats = useMemo(() => guideCategories(tv, tt, catDropdown || gridDropdown ? Infinity : void 0), [tv.neighbours, tv.pinnedKeys, tt, catDropdown, gridDropdown]);
+    const gridCat = Math.min(grid.category, gridCats.length - 1);
+    const gridChannels = useMemo(() => guideGridChannels(channel, tv, gridCats[gridCat]?.id ?? "all"), [m.key, tv.neighbours, tv.pinnedKeys, gridCats, gridCat]);
+    const gridFirst = phone ? grid.first : Math.max(0, Math.min(grid.first, gridChannels.length - GRID_VISIBLE));
+    const gridSchedules = useGridSchedules(guideOpen, gridChannels, gridFirst, tv.nowMs);
+    const runGrid = (row2, time) => {
+      const target2 = gridChannels[row2];
+      if (!target2) return;
+      const list = gridProgrammes(gridSchedules[channelKey(target2)]);
+      const programme = list[programmeAt(list, time)] ?? null;
+      if (!programme || programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
+        if (channelKey(target2) !== m.key) switchChannel(target2);
+        else closeLayers();
+      } else if (programme.start > tv.nowMs) {
+        toggleReminder(target2, programme);
+        setGrid((g) => ({ ...g, row: row2, time }));
+      }
+    };
     const closeLayers = () => {
       setPanel(null);
       setGuideOpen(false);
@@ -70991,7 +71507,9 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const toggleGuide = () => {
       setPanel(null);
-      setGuideIndex(0);
+      const all = guideGridChannels(channel, tv, "all");
+      const row2 = Math.max(0, all.findIndex((c) => channelKey(c) === m.key));
+      setGrid({ row: row2, time: tv.nowMs, category: 0, first: phone ? row2 : scrollFirst(-1, row2, all.length, GRID_VISIBLE) });
       setGuideOpen((g) => !g);
     };
     const switchChannel = (next) => {
@@ -71138,24 +71656,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           onMouseLeave: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
           onFocus: phone ? void 0 : () => setHoverTool(id),
           onBlur: phone ? void 0 : () => setHoverTool((h) => h === id ? null : h),
-          style: { ...NO_BUTTON, position: "relative", height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: "0 10px", borderRadius: 10, background, color: opts.tone === "rec" ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" },
+          style: { ...NO_BUTTON, position: "relative", height: 44, minWidth: 44, marginLeft: opts.gap ? 14 : 0, padding: "0 10px", borderRadius: 10, background, color: opts.tone === "rec" ? P2.recIcon : P2.text, fontSize: 14, fontWeight: 400, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap" },
           children: [
             /* @__PURE__ */ jsx(P2Icon, { name: icon, size: 24 }),
             opts.text ? /* @__PURE__ */ jsx("span", { children: opts.text }) : null,
-            hovered ? /* @__PURE__ */ jsx("span", { role: "tooltip", style: { position: "absolute", bottom: 50, left: "50%", transform: "translateX(-50%)", padding: "5px 10px", borderRadius: 8, background: "#0A0D14", border: `1px solid ${P2.lineButton}`, color: P2.text, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", pointerEvents: "none" }, children: label }) : null
+            hovered ? /* @__PURE__ */ jsx("span", { role: "tooltip", style: { position: "absolute", bottom: 50, left: "50%", transform: "translateX(-50%)", padding: "5px 10px", borderRadius: 8, background: P2.tooltipBg, border: `1px solid ${P2.tooltipLine}`, color: P2.text, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", pointerEvents: "none" }, children: label }) : null
           ]
         },
         id
       );
     };
     const round3 = (label, icon, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, pointerEvents: "auto", width: size, height: size, borderRadius: "50%", border: size > 60 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: P2.surfaceOverVideo, color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center", cursor: disabled ? "default" : "pointer" }, children: /* @__PURE__ */ jsx(P2Icon, { name: icon, size: size > 60 ? 36 : size }) });
-    const together = rows.find((r) => r.kind === "together");
     const tabLabel = { channels: tt("playerChannels"), matches: tt("playerMatches"), sources: tt("playerSources") };
     const av = controls?.av;
-    const panelHead = (title) => /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: title }),
-      /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
-    ] });
     const moreActions = filterPlayerMenu([
       { key: "fav", label: tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), run: tv.onToggleFavourite },
       { key: "info", label: tt("menuChannelDetails"), run: tv.onOpenChannelDetails },
@@ -71168,15 +71681,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         setVisible(false);
       } }
     ], tv.playerMenuHidden ?? []);
-    const avPanel = av ? (() => {
-      return /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 4px 22px" }, children: [
-          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: tt("playerAudioSubs") }),
-          /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
-        ] }),
-        /* @__PURE__ */ jsx(AvOptions, { av, locale: tv.locale })
-      ] });
-    })() : null;
     const showCentre = visible && panel === null && !guideOpen;
     const recOn = !!m.rec.active;
     return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-p2": surface, style: { position: "absolute", inset: 0, zIndex: 30, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3, pointerEvents: "none" }, children: [
@@ -71186,6 +71690,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         const below = under.find((el) => !rootRef.current?.contains(el) && el.closest('button, [role="button"], [data-f]') !== null)?.closest('button, [role="button"], [data-f]');
         if (below) {
           below.click();
+          reveal();
+          return;
+        }
+        if (!phone && (panel !== null || guideOpen)) {
+          closeLayers();
           reveal();
           return;
         }
@@ -71205,7 +71714,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       visible && !locked ? /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx("div", { "data-testid": "p2-bar", style: { position: "absolute", inset: 0, pointerEvents: "none", background: P2_SCRIM.desktop } }),
         m.replayMatch ? /* @__PURE__ */ jsx(PlayerReplayBadge, { match: m.replayMatch, ps: (n) => n, top: 76 }) : null,
-        /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: phone ? "max(12px, env(safe-area-inset-top, 0px))" : 20, right: sideR, display: "flex", gap: 8, pointerEvents: "auto" }, children: /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClose"), onClick: onClose, style: { ...NO_BUTTON, height: 44, padding: "0 18px", borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "rgba(8,11,18,.72)", color: P2.text, fontSize: 14, fontWeight: 500 }, children: tt("playerClose") }) }),
+        /* @__PURE__ */ jsx("div", { style: { position: "absolute", top: phone ? "max(12px, env(safe-area-inset-top, 0px))" : 20, right: sideR, display: "flex", gap: 8, pointerEvents: "auto" }, children: phone ? (
+          // Liggande telefon: favorit, lås och lämna helskärm uppe till höger (telefonens handoff).
+          /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), "aria-pressed": tv.favourite, onClick: tv.onToggleFavourite, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: tv.favourite ? "favouriteOn" : "favourite", size: 24 }) }),
+            /* @__PURE__ */ jsx("button", { type: "button", "data-p2-tool": "lock", "aria-label": tt("playerLock"), onClick: () => {
+              closeLayers();
+              setLocked(true);
+            }, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "unlock", size: 24 }) }),
+            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls?.fullscreen ? tt("playerExitFullscreen") : tt("playerClose"), onClick: controls?.fullscreen ? controls.onToggleFullscreen : onClose, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "exitFullscreen", size: 24 }) })
+          ] })
+        ) : /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClose"), onClick: onClose, style: { ...NO_BUTTON, height: 44, padding: "0 18px", borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "rgba(8,11,18,.72)", color: P2.text, fontSize: 14, fontWeight: 400 }, children: tt("playerClose") }) }),
         showCentre ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-centre", style: { position: "absolute", left: 0, right: 0, top: phone ? "30%" : "42%", transform: phone ? "translateY(-50%)" : void 0, pointerEvents: "none", display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 40 : 56, zIndex: 2 }, children: [
           m.seekable ? round3(tt("playerBack30"), "back30", 60, () => {
             m.seekBy(-30);
@@ -71215,39 +71734,105 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
             m.seekBy(30);
           }, !m.behind) : null
         ] }) : null,
-        panel !== null ? /* @__PURE__ */ jsx("section", { "data-testid": "p2-panel", "aria-label": panel === "av" ? tt("playerAudioSubs") : panel === "more" ? tt("moreActions") : tabLabel[panel], "data-p2-keep": "", style: { position: "absolute", display: "flex", flexDirection: "column", overflow: "hidden", pointerEvents: "auto", ...glassSurface(surface), ...phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: "20px 0 0 20px", paddingRight: "env(safe-area-inset-right, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box" } : { right: 28, top: 76, width: 480, borderRadius: 16, ...panel === "more" || panel === "av" ? { maxHeight: "calc(100% - 312px)" } : { bottom: 236 } } }, children: panel === "av" ? avPanel : panel === "more" ? /* @__PURE__ */ jsxs(Fragment2, { children: [
-          panelHead(tt("moreActions")),
-          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 4 }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
-            setPanel(null);
-            a.run();
-          }, style: { ...NO_BUTTON, minHeight: 52, padding: "0 14px", borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 500, textAlign: "left" }, children: a.label }, a.key)) })
-        ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsxs("div", { role: "tablist", style: { display: "flex", gap: 4, padding: "10px 10px 8px" }, children: [
-            tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t === panel, "data-p2-tab": t, onClick: () => setPanel(t), style: { ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : "transparent", color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 500 }, children: tabLabel[t] }, t)),
-            phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) }) : null
-          ] }),
-          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent", padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch }) }),
-          together ? /* @__PURE__ */ jsx("div", { style: { padding: 10, borderTop: `1px solid ${P2.lineRow}` }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 600 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
-        ] }) }) : null,
-        guideOpen ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), "data-p2-keep": "", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: phone ? 346 : "66%", display: "flex", flexDirection: "column", borderRadius: "22px 22px 0 0", pointerEvents: "auto", ...glassSurface(surface), borderBottom: 0 }, children: [
-          /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", gap: 24, padding: "14px 20px 14px 28px", borderBottom: `1px solid ${P2.lineRow}` }, children: [
-            /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { flex: "none", fontSize: 22, fontWeight: 600 }, children: tt("playerToday") }),
-            /* @__PURE__ */ jsx("div", { style: { flex: 1, minWidth: 0, display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 16px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
-            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setGuideOpen(false), style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 24 }) })
-          ] }),
-          /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,.28) transparent" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel }) })
-        ] }) : null,
-        !guideOpen && !(phone && panel !== null) ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-bottom", "data-p2-safe": phone ? "1" : void 0, "data-p2-keep": "", style: { position: "absolute", left: sideL, right: sideR, bottom: phone ? "max(18px, env(safe-area-inset-bottom, 0px))" : 16, display: "flex", flexDirection: "column", gap: phone ? 10 : 14, pointerEvents: "none" }, children: [
+        !phone && listPanel && model ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-panel", "data-p2-keep": "", style: { position: "absolute", left: 0, top: 0, bottom: 0, width: `min(${PANEL_DIMS.desktop.w}px, 60%)`, boxSizing: "border-box", borderRadius: `0 ${PANEL_DIMS.desktop.radius}px ${PANEL_DIMS.desktop.radius}px 0`, pointerEvents: "auto", color: P2.text, ...glassSurface("desktop"), borderLeft: 0 }, children: /* @__PURE__ */ jsx(PanelBody, { surface: "desktop", hover: true, scroll: true, tab: listPanel, tabs, row: -2, col: 0, tv, model, picked, nowMs: tv.nowMs, onTab: (t) => setPanel(t), onRow: (index2, col) => {
+          const r = model.rows[index2];
+          if (!r) return;
+          if (col === 1 && r.kind === "match") markMatch(r.match.id);
+          else pickRow(r);
+        } }) }) : null,
+        !phone && panel === "more" ? /* @__PURE__ */ jsx(MenuBox, { surface: "desktop", testId: "p2-panel", title: tt("moreActions"), children: moreActions.map((a) => /* @__PURE__ */ jsx(MenuRow, { surface: "desktop", testId: "p2-more-row", hover: true, focused: false, icon: MORE_ICON2[a.key], label: a.label, onClick: () => {
+          setPanel(null);
+          a.run();
+        } }, a.key)) }) : null,
+        !phone && panel === "av" && av ? /* @__PURE__ */ jsx(MenuBox, { surface: "desktop", testId: "p2-panel", title: tt("playerAudioSubs"), children: /* @__PURE__ */ jsx(AvPointerRows, { surface: "desktop", av, locale: tv.locale }) }) : null,
+        phone && panel !== null ? (
+          // Liggande telefon: listor och menyer öppnas från höger i full höjd.
+          /* @__PURE__ */ jsx("section", { "data-testid": "p2-panel", "aria-label": panel === "av" ? tt("playerAudioSubs") : panel === "more" ? tt("moreActions") : tabLabel[panel], "data-p2-keep": "", style: { position: "absolute", right: 0, top: 0, bottom: 0, width: listPanel ? PANEL_DIMS.phoneLandscape.w : MENU_DIMS.phone.w, maxWidth: "70%", boxSizing: "border-box", borderRadius: "22px 0 0 22px", paddingRight: "env(safe-area-inset-right, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", display: "flex", flexDirection: "column", overflow: "hidden", pointerEvents: "auto", color: P2.text, ...glassSurface(surface), borderRight: 0 }, children: listPanel && model ? /* @__PURE__ */ jsx("div", { style: { position: "relative", flex: 1, minHeight: 0 }, children: /* @__PURE__ */ jsx(PanelBody, { surface: "phoneLandscape", scroll: true, expand: "playing", tab: listPanel, tabs, row: -2, col: 0, tv, model, picked, nowMs: tv.nowMs, onTab: (t) => setPanel(t), onClose: () => setPanel(null), onRow: (index2, col) => {
+            const r = model.rows[index2];
+            if (!r) return;
+            if (col === 1 && r.kind === "match") markMatch(r.match.id);
+            else pickRow(r);
+          } }) }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+            /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 6px 2px 20px" }, children: [
+              /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: panel === "av" ? tt("playerAudioSubs") : tt("moreActions") }),
+              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setPanel(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
+            ] }),
+            /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: 8, padding: "4px 14px 14px" }, children: [
+              panel === "av" && av ? /* @__PURE__ */ jsx(AvPointerRows, { surface: "phone", av, locale: tv.locale }) : null,
+              panel === "more" ? moreActions.map((a) => /* @__PURE__ */ jsx(MenuRow, { surface: "phone", testId: "p2-more-row", focused: false, icon: MORE_ICON2[a.key], label: a.label, onClick: () => {
+                setPanel(null);
+                a.run();
+              } }, a.key)) : null
+            ] })
+          ] }) })
+        ) : null,
+        gridOpen ? /* @__PURE__ */ jsx(
+          GuideGrid,
+          {
+            surface: "desktop",
+            height: "min(600px, 76%)",
+            channels: gridChannels,
+            row: grid.row,
+            focusTime: grid.time,
+            first: gridFirst,
+            categories: gridCats,
+            category: gridCat,
+            playingKey: m.key,
+            schedules: gridSchedules,
+            reminded: isReminded,
+            numberOf: tv.numberOf,
+            nowMs: tv.nowMs,
+            locale: tv.locale,
+            onHover: (row2, time) => setGrid((g) => g.row === row2 && g.time === time ? g : { ...g, row: row2, time }),
+            onCell: runGrid,
+            onAction: () => runGrid(grid.row, grid.time),
+            onCategory: (category) => setGrid((g) => ({ ...g, category, row: 0, time: tv.nowMs, first: 0 })),
+            onScroll: (rows) => setGrid((g) => ({ ...g, first: Math.max(0, Math.min(g.first + rows, gridChannels.length - GRID_VISIBLE)) })),
+            dropdown: gridDropdown,
+            menuRow: gridMenu ? gridCat : -1,
+            onMenu: () => setGridMenu((v) => !v),
+            onMenuPick: (category) => {
+              setGridMenu(false);
+              setGrid((g) => ({ ...g, category, row: 0, time: tv.nowMs, first: 0 }));
+            }
+          }
+        ) : null,
+        touchOpen ? (
+          // Liggande telefon: guiden kommer nerifrån. Ett tryck väljer, knappen i huvudet gör resten.
+          /* @__PURE__ */ jsx("div", { "data-p2-keep": "", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: "min(344px, 88%)", display: "flex", flexDirection: "column", borderRadius: "22px 22px 0 0", overflow: "hidden", pointerEvents: "auto", paddingBottom: "env(safe-area-inset-bottom, 0px)", boxSizing: "border-box", ...glassSurface(surface), borderBottom: 0 }, children: /* @__PURE__ */ jsx(
+            GuideTouch,
+            {
+              surface: "phoneLandscape",
+              channels: gridChannels,
+              categories: gridCats,
+              category: gridCat,
+              playingKey: m.key,
+              schedules: gridSchedules,
+              reminded: isReminded,
+              numberOf: tv.numberOf,
+              nowMs: tv.nowMs,
+              locale: tv.locale,
+              selected: { row: grid.row, time: grid.time },
+              onSelect: (row2, time) => setGrid((g) => ({ ...g, row: row2, time })),
+              onCategory: (category) => setGrid({ row: 0, time: tv.nowMs, category, first: 0 }),
+              onAction: () => runGrid(grid.row, grid.time),
+              onClose: () => setGuideOpen(false),
+              onFirst: (first2) => setGrid((g) => g.first === first2 ? g : { ...g, first: first2 }),
+              dropdown: catDropdown
+            }
+          ) })
+        ) : null,
+        !guideOpen && !(phone ? panel !== null : listPanel !== null) ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-bottom", "data-p2-safe": phone ? "1" : void 0, "data-p2-keep": "", style: { position: "absolute", left: sideL, right: sideR, bottom: phone ? "max(18px, env(safe-area-inset-bottom, 0px))" : 16, display: "flex", flexDirection: "column", gap: phone ? 10 : 14, pointerEvents: "none" }, children: [
           m.replayMatch ? /* @__PURE__ */ jsx(PlayerReplayInfo, { match: m.replayMatch, ps: (n) => n, nowMs: tv.nowMs, locale: tv.locale }) : null,
           m.rec.error ? /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) : null,
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 32 }, children: [
-            /* @__PURE__ */ jsx(TitleBlock, { channel, channelLine: m.channelLine, title: m.title, quality: m.quality, meta: m.meta, recSeconds: m.recSeconds, surface }),
-            m.next ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: scrubbing ? 0 : 1, pointerEvents: scrubbing ? "none" : "auto", transition: "opacity .15s", flex: "none", maxWidth: "40%", display: "flex", alignItems: "center", gap: 16 }, children: [
+            /* @__PURE__ */ jsx(TitleBlock, { channel, channelLine: m.channelLine, title: m.title, quality: m.quality, meta: m.meta, recSeconds: m.recSeconds, surface, plate: !phone }),
+            m.next ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { opacity: scrubbing || !phone && (panel === "av" || panel === "more") ? 0 : 1, pointerEvents: scrubbing || !phone && (panel === "av" || panel === "more") ? "none" : "auto", transition: "opacity .15s", flex: "none", maxWidth: "40%", display: "flex", alignItems: "center", gap: 16 }, children: [
               /* @__PURE__ */ jsxs("div", { style: { minWidth: 0, textAlign: "right", display: "flex", flexDirection: "column", gap: 2 }, children: [
                 /* @__PURE__ */ jsx("span", { style: { fontSize: 13, color: P2.textMuted }, children: m.next.label }),
-                /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 500, ...ONE_LINE5 }, children: m.next.title })
+                /* @__PURE__ */ jsx("span", { style: { fontSize: 15, fontWeight: 400, ...ONE_LINE5 }, children: m.next.title })
               ] }),
-              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: m.reminded ? P2.selectedStrong : "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "check" : "bell", size: 22 }) })
+              phone ? null : /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: "transparent", color: m.reminded ? P2.accent : P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "bellFilled" : "bell", size: 22 }) })
             ] }) : null
           ] }),
           /* @__PURE__ */ jsx("div", { style: { pointerEvents: "auto" }, onPointerEnter: (event2) => {
@@ -71261,7 +71846,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           }, children: /* @__PURE__ */ jsx(PlayerTimeline, { tl: m.tl, surface, focused: scrubbing && m.seekable, pending: m.pending, lag: m.input.lag, locale: tv.locale, onSeekPct: m.seekPct }) }),
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, pointerEvents: "auto" }, children: [
             /* @__PURE__ */ jsxs("div", { "data-testid": "p2-left", style: { flex: "none", display: "flex", alignItems: "center", gap: 6 }, children: [
-              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": paused ? tt("playerPlay") : tt("playerPause"), onClick: onTogglePause, style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: paused ? "play" : "pause", size: 24 }) }),
+              phone ? null : /* @__PURE__ */ jsx("button", { type: "button", "aria-label": paused ? tt("playerPlay") : tt("playerPause"), onClick: onTogglePause, style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: paused ? "play" : "pause", size: 24 }) }),
               m.isReplay ? /* @__PURE__ */ jsx("span", { "data-testid": "p2-live", style: { height: 44, padding: "0 16px", display: "flex", alignItems: "center", fontSize: 14, fontWeight: 600, color: P2.textSecondary, whiteSpace: "nowrap" }, children: tt("replay") }) : m.behind ? /* @__PURE__ */ jsxs("button", { type: "button", "data-testid": "p2-live", onClick: m.goLive, style: { ...NO_BUTTON, height: 44, padding: "0 16px", borderRadius: 10, background: P2.behind, color: P2.onBehind, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }, children: [
                 /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.onBehind } }),
                 tt("playerGoLive", { lag: formatLag(m.input.lag) })
@@ -71269,10 +71854,10 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 /* @__PURE__ */ jsx("span", { style: { width: 9, height: 9, borderRadius: "50%", background: P2.live } }),
                 tt("live")
               ] }),
-              controls && phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: controls.muted ? P2.liveText : "#D5DBE6", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "volume", size: 24 }) }) : null,
+              controls && phone ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: controls.muted ? P2.liveText : P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: controls.muted ? "volumeOff" : "volume", size: 24 }) }) : null,
               controls && !phone ? /* @__PURE__ */ jsxs(Fragment2, { children: [
                 /* @__PURE__ */ jsx("span", { "aria-hidden": "true", style: { width: 1, height: 22, margin: "0 8px", background: "rgba(255,255,255,.2)" } }),
-                /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 36, height: 44, background: "transparent", color: controls.muted ? P2.liveText : "#D5DBE6", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "volume", size: 24 }) }),
+                /* @__PURE__ */ jsx("button", { type: "button", "aria-label": controls.muted ? tt("playerUnmute") : tt("playerMute"), "aria-pressed": controls.muted, onClick: controls.onToggleMute, style: { ...NO_BUTTON, width: 36, height: 44, background: "transparent", color: controls.muted ? P2.liveText : P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: controls.muted ? "volumeOff" : "volume", size: 24 }) }),
                 /* @__PURE__ */ jsxs("div", { style: { position: "relative", width: 104, height: 44, marginLeft: 6 }, children: [
                   /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, right: 0, top: 20, height: 4, borderRadius: 2, background: "rgba(255,255,255,.22)" } }),
                   /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 0, width: `${Math.round((controls.muted ? 0 : controls.volume) * 100)}%`, top: 20, height: 4, borderRadius: 2, background: P2.text } }),
@@ -71281,24 +71866,43 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
                 ] })
               ] }) : null
             ] }),
-            /* @__PURE__ */ jsxs("div", { "data-testid": "p2-tools", style: { display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflowX: "auto", scrollbarWidth: "none" }, children: [
-              av ? tool("av", "audioSubtitles", tt("playerAudioSubs"), () => togglePanel("av"), { on: panel === "av" }) : null,
-              m.sourceLabel ? tool("source", "source", tt("playerSource"), () => togglePanel("sources"), { on: panel === "sources", text: m.sourceLabel }) : null,
-              tool("channels", "channels", tt("playerChannels"), () => togglePanel("channels"), { on: panel === "channels", gap: true }),
-              tv.sport ? tool("matches", "matches", tt("playerMatches"), () => togglePanel("matches"), { on: panel === "matches", text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null,
-              tool("guide", "guide", tt("playerGuide"), toggleGuide, { on: guideOpen }),
-              m.rec.enabled ? tool("record", "record", recOn ? tt("stopRecording") : m.rec.locked ? `${tt("playerRecord")} \xB7 ${tt("plusBadge")}` : tt("playerRecord"), () => {
+            /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflowX: "auto", scrollbarWidth: "none" }, children: (() => {
+              const avTool = av ? tool("av", "audioSubtitles", tt("playerAudioSubs"), () => togglePanel("av"), { on: panel === "av" }) : null;
+              const sourceTool = m.sourceLabel ? tool("source", "source", tt("playerSource"), () => togglePanel("sources"), { on: panel === "sources", text: phone ? null : m.sourceLabel }) : null;
+              const channelsTool = tool("channels", "channels", tt("playerChannels"), () => togglePanel("channels"), { on: panel === "channels", gap: !phone });
+              const matchesTool = tv.sport ? tool("matches", "matches", tt("playerMatches"), () => togglePanel("matches"), { on: panel === "matches", text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null;
+              const guideTool = tool("guide", "guide", tt("playerGuide"), toggleGuide, { on: guideOpen });
+              const recordTool = m.rec.enabled ? tool("record", "record", recOn ? tt("stopRecording") : m.rec.locked ? `${tt("playerRecord")} \xB7 ${tt("plusBadge")}` : tt("playerRecord"), () => {
                 void m.rec.toggle();
-              }, { on: recOn, gap: true, tone: recOn ? "rec" : void 0, text: !recOn && m.rec.locked ? tt("plusBadge") : null }) : null,
-              controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null,
-              controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null,
-              tool("more", "more", tt("moreActions"), () => togglePanel("more"), { on: panel === "more" }),
-              phone ? tool("lock", "lock", tt("playerLock"), () => {
-                closeLayers();
-                setLocked(true);
-              }) : null,
-              controls && !phone ? tool("fullscreen", controls.fullscreen ? "exitFullscreen" : "fullscreen", controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), controls.onToggleFullscreen) : null
-            ] })
+              }, { on: recOn, gap: !phone, tone: recOn ? "rec" : void 0, text: !recOn && m.rec.locked ? tt("plusBadge") : null }) : null;
+              const pictureTool = controls ? tool("picture", "pictureFormat", `${tt("playerPicture")} \xB7 ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !phone && !m.rec.enabled }) : null;
+              const sleepTool = controls?.sleep ? tool("sleep", "sleep", tt("playerSleep"), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null;
+              const moreTool = tool("more", "more", tt("moreActions"), () => togglePanel("more"), { on: panel === "more" });
+              if (phone) return /* @__PURE__ */ jsxs(Fragment2, { children: [
+                avTool,
+                channelsTool,
+                matchesTool,
+                guideTool,
+                sourceTool,
+                recordTool,
+                pictureTool,
+                sleepTool,
+                m.next ? tool("remind", m.reminded ? "bellFilled" : "bell", m.reminded ? tt("reminderSet") : tt("remindMe"), m.toggleRemind, { on: m.reminded }) : null,
+                moreTool
+              ] });
+              return /* @__PURE__ */ jsxs(Fragment2, { children: [
+                avTool,
+                sourceTool,
+                channelsTool,
+                matchesTool,
+                guideTool,
+                recordTool,
+                pictureTool,
+                sleepTool,
+                moreTool,
+                controls ? tool("fullscreen", controls.fullscreen ? "exitFullscreen" : "fullscreen", controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), controls.onToggleFullscreen) : null
+              ] });
+            })() })
           ] })
         ] }) : null
       ] }) : null,
@@ -71309,13 +71913,14 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       } }) : null
     ] });
   }
-  var ONE_LINE5;
+  var ONE_LINE5, MORE_ICON2;
   var init_chrome_desktop = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-desktop.tsx"() {
       "use strict";
       "use client";
       init_react_shim();
       init_live_tv_data();
+      init_reminders();
       init_player_replay_badge();
       init_recording_error_note();
       init_player_overlays();
@@ -71325,15 +71930,19 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_tokens();
       init_icons();
       init_timeline_model();
-      init_title_clean();
       init_timeline();
       init_title_block();
       init_side_panel();
-      init_guide_sheet();
+      init_guide_grid_sheet();
+      init_guide_grid();
+      init_menu();
+      init_av_panel_tv();
       init_use_player_model();
-      init_pointer_panels();
+      init_guide_touch();
+      init_tv_settings_store();
       init_jsx_runtime_shim();
       ONE_LINE5 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+      MORE_ICON2 = { multi: "multiview", "multi-add": "add", fav: "favourite", info: "details", stats: "statistics", "screen-off": "screenOff" };
     }
   });
 
@@ -72168,7 +72777,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [visible, setVisible] = useState(true);
     const [tab, setTab] = useState("channels");
     const [over, setOver] = useState(null);
-    const [guideIndex, setGuideIndex] = useState(0);
+    const [grid, setGrid] = useState({ row: 0, time: 0, category: 0, first: 0 });
     const [picked, setPicked] = useState(() => /* @__PURE__ */ new Set());
     const [scrubbing, setScrubbing] = useState(false);
     const large = useLargeText2();
@@ -72216,10 +72825,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
     const minute = Math.floor(tv.nowMs / 6e4);
-    const rows = useMemo(() => panelModel({ tab, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }).rows, [tab, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
-    const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys]);
-    const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel;
-    const guide = useGuideRows(over === "guide" ? gChannel : null, tv.nowMs);
+    const model = useMemo(() => panelModel({ tab, channel, tv, sources: m.sources, nowMs: minute * 6e4, picked }), [tab, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute]);
+    const guideOpen = over === "guide";
+    const catDropdown = useTvSettings().phoneGroupFilter === "dropdown";
+    const gCats = useMemo(() => guideCategories(tv, tt, catDropdown ? Infinity : void 0), [tv.neighbours, tv.pinnedKeys, tt, catDropdown]);
+    const gCat = Math.min(grid.category, gCats.length - 1);
+    const gChannels = useMemo(() => guideGridChannels(channel, tv, gCats[gCat]?.id ?? "all"), [m.key, tv.neighbours, tv.pinnedKeys, gCats, gCat]);
+    const gSchedules = useGridSchedules(guideOpen, gChannels, grid.first, tv.nowMs);
     const switchChannel = (next) => {
       setOver(null);
       tv.onSwitchChannel(next);
@@ -72240,20 +72852,33 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       else if (next.size < 4) next.add(id);
       return next;
     });
-    const nextSource = () => {
-      const at = m.sources.findIndex((s) => s.current);
-      m.sources[(at + 1) % m.sources.length]?.pick();
+    const openGuide2 = () => {
+      const all = guideGridChannels(channel, tv, "all");
+      const row2 = Math.max(0, all.findIndex((c) => channelKey(c) === m.key));
+      setGrid({ row: row2, time: tv.nowMs, category: 0, first: row2 });
+      setOver("guide");
+    };
+    const runGuide = () => {
+      const target2 = gChannels[grid.row];
+      if (!target2) return;
+      const list = gridProgrammes(gSchedules[channelKey(target2)]);
+      const programme = list[programmeAt(list, grid.time)] ?? null;
+      if (!programme || programme.start <= tv.nowMs && programme.stop > tv.nowMs) {
+        if (channelKey(target2) !== m.key) switchChannel(target2);
+        else setOver(null);
+      } else if (programme.start > tv.nowMs) toggleReminder(target2, programme);
     };
     const icon = (label, name, run3, opts = {}) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: opts.tone ?? "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }) });
-    const round3 = (label, name, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, width: size, height: size, borderRadius: "50%", border: size > 48 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: "rgba(8,11,18,.6)", color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: size > 48 ? 28 : size }) });
-    const tool = (id, name, label, text4, run3, opts = {}) => /* @__PURE__ */ jsxs("button", { type: "button", "data-p2-tool": id, "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: "transparent", color: opts.tone ?? (opts.on ? P2.selectedText : P2.text), fontSize: lt(12, large), fontWeight: 500, whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0 }, children: [
+    const round3 = (label, name, size, run3, disabled = false) => /* @__PURE__ */ jsx("button", { type: "button", "aria-label": label, disabled, onClick: run3, style: { ...NO_BUTTON, width: size, height: size, borderRadius: "50%", border: size > 50 ? "1.5px solid rgba(255,255,255,.34)" : 0, background: "rgba(8,11,18,.6)", color: disabled ? "rgba(255,255,255,.35)" : "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name, size: size > 50 ? 28 : size }) });
+    const tool = (id, name, label, text4, run3, opts = {}) => /* @__PURE__ */ jsxs("button", { type: "button", "data-p2-tool": id, "aria-label": label, "aria-pressed": opts.on, onClick: run3, style: { ...NO_BUTTON, height: large.active ? 72 : 60, borderRadius: 12, background: "transparent", color: opts.tone ?? (opts.on ? P2.accentTextStrong : P2.text), fontSize: lt(12, large), fontWeight: 400, whiteSpace: "nowrap", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0 }, children: [
       /* @__PURE__ */ jsx(P2Icon, { name, size: 24 }),
       /* @__PURE__ */ jsx("span", { style: { maxWidth: "100%", ...ONE_LINE6 }, children: text4 })
     ] }, id);
     const recOn = !!m.rec.active;
     const tools = [
       controls?.av ? tool("av", "audioSubtitles", tt("playerAudioSubs"), tt("playerAudio"), () => setOver("av")) : null,
-      m.sources.length > 1 ? tool("source", "source", tt("playerSource"), m.sourceLabel ?? tt("playerSource"), nextSource) : null,
+      // Source öppnar en lista: att hoppa till nästa källa vid varje tryck sa inte vad man fick.
+      m.sources.length > 1 ? tool("source", "source", tt("playerSource"), m.quality ?? tt("playerSource"), () => setOver("source")) : null,
       m.rec.enabled ? tool("record", "record", recOn ? tt("stopRecording") : tt("playerRecord"), recOn ? `REC ${formatRecElapsed(m.recSeconds ?? 0)}` : m.rec.locked ? tt("plusBadge") : tt("playerRecord"), () => {
         void m.rec.toggle();
       }, { on: recOn, tone: recOn ? P2.recIcon : void 0 }) : null,
@@ -72267,31 +72892,29 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       { key: "multi-add", label: tt("menuAddMultiview"), run: () => tv.onAddToMultiview(channel) },
       ...controls?.stats ? [{ key: "stats", label: controls.stats.on ? tt("menuStatsHide") : tt("menuStatsShow"), run: controls.stats.toggle }] : []
     ], tv.playerMenuHidden ?? []);
-    const tabs = [{ id: "channels", label: tt("playerChannels") }, ...tv.sport ? [{ id: "matches", label: tt("playerMatches") }] : [], { id: "guide", label: tt("playerGuide") }];
-    const together = rows.find((r) => r.kind === "together");
+    const tabs = [{ id: "channels", label: tt("playerChannels") }, ...tv.sport ? [{ id: "matches", label: m.liveMatches > 0 ? `${tt("playerMatches")} ${m.liveMatches}` : tt("playerMatches") }] : [], { id: "guide", label: tt("playerGuide") }];
     const range = m.tl.scale === "program" ? `${formatClock2(m.tl.from * 1e3, tv.locale)} \u2013 ${formatClock2(m.tl.to * 1e3, tv.locale)}` : "";
-    const head = (title) => /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 6px 4px 16px" }, children: [
-      /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: 18, fontWeight: 600 }, children: title }),
-      /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setOver(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
-    ] });
+    const description = splitEpisode(m.info.now?.description ?? "").description;
+    const sheetTitle2 = over === "av" ? tt("playerAudioSubs") : over === "source" ? tt("playerSource") : over === "more" ? tt("moreActions") : "";
+    const sheetOpen = over === "av" || over === "source" || over === "more";
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { order: -1, flexShrink: 0, height: SAFE_TOP, background: BG2 } }),
       /* @__PURE__ */ jsx("div", { "data-testid": "p2-stage", onPointerDown: onStageTap, style: { position: "absolute", top: SAFE_TOP, left: 0, right: 0, ...PHONE_STAGE_BOX, zIndex: 30, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums" }, children: visible ? /* @__PURE__ */ jsxs("div", { style: { position: "absolute", inset: 0, background: P2_SCRIM.phone }, children: [
         /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 6, right: 6, top: 4, display: "flex", justifyContent: "space-between" }, children: [
           icon(tt("playerClose"), "close", onClose),
           /* @__PURE__ */ jsxs("span", { style: { display: "flex" }, children: [
-            controls ? icon(controls.muted ? tt("playerUnmute") : tt("playerMute"), "volume", controls.onToggleMute, { on: controls.muted, tone: controls.muted ? P2.liveText : void 0 }) : null,
+            controls ? icon(controls.muted ? tt("playerUnmute") : tt("playerMute"), controls.muted ? "volumeOff" : "volume", controls.onToggleMute, { on: controls.muted, tone: controls.muted ? P2.liveText : void 0 }) : null,
             controls?.onEnterPip ? /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerPip"), onClick: controls.onEnterPip, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(MIcons.Pip, { size: 22 }) }) : null,
             /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tv.favourite ? tt("menuRemoveFavourite") : tt("menuAddFavourite"), "aria-pressed": tv.favourite, onClick: tv.onToggleFavourite, style: { ...NO_BUTTON, width: 44, height: 44, background: "transparent", color: "#fff", display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(MIcons.Heart, { size: 22, filled: tv.favourite }) }),
             controls ? icon(controls.fullscreen ? tt("playerExitFullscreen") : tt("playerFullscreen"), controls.fullscreen ? "exitFullscreen" : "fullscreen", controls.onToggleFullscreen) : null
           ] })
         ] }),
         /* @__PURE__ */ jsxs("div", { style: { position: "absolute", left: 0, right: 0, top: "50%", transform: "translateY(-60%)", display: "flex", justifyContent: "center", alignItems: "center", gap: 34 }, children: [
-          m.seekable ? round3(tt("playerBack30"), "back30", 48, () => {
+          m.seekable ? round3(tt("playerBack30"), "back30", 50, () => {
             m.seekBy(-30);
           }) : null,
-          round3(paused ? tt("playerPlay") : tt("playerPause"), paused ? "play" : "pause", 64, onTogglePause),
-          m.seekable ? round3(tt("playerForward30"), "forward30", 48, () => {
+          round3(paused ? tt("playerPlay") : tt("playerPause"), paused ? "play" : "pause", 66, onTogglePause),
+          m.seekable ? round3(tt("playerForward30"), "forward30", 50, () => {
             m.seekBy(30);
           }, !m.behind) : null
         ] }),
@@ -72305,60 +72928,100 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           /* @__PURE__ */ jsx("span", { style: { width: 8, height: 8, borderRadius: "50%", background: P2.live } }),
           tt("live")
         ] }),
-        range ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: 16, bottom: 40, fontSize: 13, fontWeight: 500 }, children: range }) : null,
+        range ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", right: 16, bottom: 40, fontSize: 13, fontWeight: 400 }, children: range }) : null,
         /* @__PURE__ */ jsx("div", { style: { position: "absolute", left: 16, right: 16, bottom: 0 }, onPointerDown: () => setScrubbing(true), onPointerUp: () => window.setTimeout(() => setScrubbing(false), 1500), onPointerCancel: () => setScrubbing(false), children: /* @__PURE__ */ jsx(PlayerTimeline, { tl: m.tl, surface: "phone", focused: scrubbing && m.seekable, pending: m.pending, lag: m.input.lag, locale: tv.locale, onSeekPct: m.seekPct, labels: false }) })
       ] }) : null }),
-      /* @__PURE__ */ jsx("div", { "data-p2": "phone", "data-p2-safe-bottom": "1", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", paddingBottom: MT.SAFE_BOTTOM, boxSizing: "border-box", display: "flex", flexDirection: "column", background: BG2, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: over === "guide" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-guide", "aria-label": tt("playerGuide"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
-        head(tt("playerToday")),
-        /* @__PURE__ */ jsx("div", { style: { flex: "none", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "4px 16px 10px" }, children: gChannels.map((c, i) => /* @__PURE__ */ jsx("button", { type: "button", "aria-pressed": i === guideIndex, onClick: () => setGuideIndex(i), style: { ...NO_BUTTON, flex: "none", height: 44, padding: "0 14px", borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" }, children: cleanChannelName(c.name).name }, channelKey(c))) }),
-        /* @__PURE__ */ jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none" }, children: /* @__PURE__ */ jsx(GuideRows, { rows: guide.rows, loading: guide.loading, gChannel, playingKey: m.key, tv, onWatch: switchChannel, compact: true }) })
-      ] }) : over === "more" ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-more", "aria-label": tt("moreActions"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
-        head(tt("moreActions")),
-        /* @__PURE__ */ jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6, padding: "4px 16px 16px" }, children: moreActions.map((a) => /* @__PURE__ */ jsx("button", { type: "button", onClick: () => {
-          setOver(null);
-          a.run();
-        }, style: { ...NO_BUTTON, minHeight: large.active ? 64 : 52, padding: "0 14px", borderRadius: 12, background: P2.surfaceChip, color: P2.text, fontSize: lt(15, large), fontWeight: 500, textAlign: "left" }, children: a.label }, a.key)) })
-      ] }) : over === "av" && controls?.av ? /* @__PURE__ */ jsxs("section", { "data-testid": "p2-av", "aria-label": tt("playerAudioSubs"), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
-        head(tt("playerAudioSubs")),
-        /* @__PURE__ */ jsx(AvOptions, { av: controls.av, locale: tv.locale })
-      ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-        /* @__PURE__ */ jsxs("div", { style: { flex: "none", padding: "16px 16px 14px", display: "flex", flexDirection: "column", gap: 5 }, children: [
-          /* @__PURE__ */ jsxs("span", { "data-testid": "p2-channel", style: { fontSize: lt(14, large), fontWeight: 500, color: P2.textSecondary, display: "flex", alignItems: "center", gap: 10 }, children: [
-            m.channelLine,
-            m.recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", borderRadius: 6, background: P2.rec, color: "#fff", fontSize: 12, fontWeight: 600 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: "50%", background: "#fff" } }),
-              "REC ",
-              formatRecElapsed(m.recSeconds)
-            ] }) : null
+      /* @__PURE__ */ jsxs("div", { "data-p2": "phone", style: { position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", background: BG2, color: P2.text, fontFamily: TV2.font, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }, children: [
+        guideOpen ? /* @__PURE__ */ jsx(
+          GuideTouch,
+          {
+            surface: "phone",
+            channels: gChannels,
+            categories: gCats,
+            category: gCat,
+            playingKey: m.key,
+            schedules: gSchedules,
+            reminded: isReminded,
+            numberOf: tv.numberOf,
+            nowMs: tv.nowMs,
+            locale: tv.locale,
+            selected: { row: grid.row, time: grid.time },
+            onSelect: (row2, time) => setGrid((g) => ({ ...g, row: row2, time })),
+            onCategory: (category) => setGrid({ row: 0, time: tv.nowMs, category, first: 0 }),
+            onAction: runGuide,
+            onClose: () => setOver(null),
+            onFirst: (first2) => setGrid((g) => g.first === first2 ? g : { ...g, first: first2 }),
+            dropdown: catDropdown
+          }
+        ) : /* @__PURE__ */ jsxs("div", { "data-p2-safe-bottom": "1", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", paddingBottom: MT.SAFE_BOTTOM, boxSizing: "border-box", display: "flex", flexDirection: "column" }, children: [
+          /* @__PURE__ */ jsxs("div", { style: { flex: "none", padding: "16px 16px 12px", display: "flex", flexDirection: "column", gap: 5 }, children: [
+            /* @__PURE__ */ jsxs("span", { "data-testid": "p2-channel", style: { fontSize: lt(14, large), fontWeight: 400, color: P2.textSecondary, display: "flex", alignItems: "center", gap: 10 }, children: [
+              m.channelLine,
+              m.recSeconds !== null ? /* @__PURE__ */ jsxs("span", { "data-testid": "p2-rec", style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 8px", borderRadius: 6, background: P2.rec, color: "#fff", fontSize: 12, fontWeight: 600 }, children: [
+                /* @__PURE__ */ jsx("span", { style: { width: 7, height: 7, borderRadius: "50%", background: "#fff" } }),
+                "REC ",
+                formatRecElapsed(m.recSeconds)
+              ] }) : null
+            ] }),
+            /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: lt(23, large), lineHeight: 1.2, fontWeight: 600, letterSpacing: "-.01em" }, children: m.title }),
+            m.quality || m.meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: 8, fontSize: lt(14, large), color: P2.textSecondary }, children: [
+              m.quality ? /* @__PURE__ */ jsx("span", { style: { padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.3)", color: P2.text, fontSize: 12, fontWeight: 600 }, children: m.quality }) : null,
+              m.meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE6, children: m.meta }) : null
+            ] }) : null,
+            description ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-desc", style: { marginTop: 4, fontSize: lt(14, large), lineHeight: 1.45, color: P2.textSecondary, ...TWO_LINES3 }, children: description }) : null
           ] }),
-          /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 1, "data-testid": "p2-title", style: { fontSize: lt(25, large), lineHeight: 1.2, fontWeight: 600, letterSpacing: "-.01em" }, children: m.title }),
-          m.quality || m.meta ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-meta", style: { display: "flex", alignItems: "center", gap: 8, fontSize: lt(14, large), color: P2.textMutedTv }, children: [
-            m.quality ? /* @__PURE__ */ jsx("span", { style: { padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.3)", color: P2.text, fontSize: 12, fontWeight: 600 }, children: m.quality }) : null,
-            m.meta ? /* @__PURE__ */ jsx("span", { style: ONE_LINE6, children: m.meta }) : null
-          ] }) : null
+          m.rec.error ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 16px 10px" }, children: /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) }) : null,
+          tools.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { flex: "none", display: "grid", gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))`, padding: "0 8px 12px" }, children: tools }) : null,
+          /* @__PURE__ */ jsx("div", { role: "tablist", style: { flex: "none", display: "flex", gap: 2, margin: "0 16px", padding: 4, borderRadius: 999, background: P2.card, boxShadow: `inset 0 0 0 1px ${P2.cardLine}` }, children: tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t.id === tab, onClick: () => {
+            if (t.id === "guide") openGuide2();
+            else setTab(t.id);
+          }, style: { ...NO_BUTTON, flex: 1, height: hit, padding: "0 10px", borderRadius: 999, background: t.id === tab ? "rgba(252, 252, 255, .18)" : "transparent", color: t.id === tab ? P2.text : P2.textSecondary, fontSize: lt(15, large), fontWeight: t.id === tab ? 600 : 400, ...ONE_LINE6 }, children: t.label }, t.id)) }),
+          m.next && tab === "channels" ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "14px 16px 0", padding: "4px 4px 4px 14px", borderRadius: 14, ...cardColours({ focused: false, playing: false }) }, children: [
+            /* @__PURE__ */ jsxs("span", { style: { fontSize: lt(14, large), ...ONE_LINE6 }, children: [
+              /* @__PURE__ */ jsxs("span", { style: { color: P2.textSecondary }, children: [
+                tt("playerNext"),
+                " ",
+                formatClock2(m.next.programme.start, tv.locale)
+              ] }),
+              " ",
+              /* @__PURE__ */ jsx("span", { style: { fontWeight: 600 }, children: m.next.title })
+            ] }),
+            /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: m.reminded ? P2.accent : P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "bellFilled" : "bell", size: 22 }) })
+          ] }) : null,
+          /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "14px 16px 24px" }, children: /* @__PURE__ */ jsx(PanelBody, { surface: "phone", bare: true, expand: "none", tab, tabs: [tab], row: -2, col: 0, tv, model, picked, nowMs: tv.nowMs, textScale: large.active ? large.textScale : 1, onRow: (index2, col) => {
+            const r = model.rows[index2];
+            if (!r) return;
+            if (col === 1 && r.kind === "match") markMatch(r.match.id);
+            else pickRow(r);
+          } }) })
         ] }),
-        m.rec.error ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 16px 10px" }, children: /* @__PURE__ */ jsx(RecordingErrorNote, { error: m.rec.error, ps: (n) => n, tt, onOpenSupporter: m.rec.openSupporter }) }) : null,
-        tools.length > 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-tools", style: { flex: "none", display: "grid", gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))`, padding: "0 8px 12px" }, children: tools }) : null,
-        m.next && tab === "channels" ? /* @__PURE__ */ jsxs("div", { "data-testid": "p2-next", style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "0 16px", padding: "8px 8px 8px 14px", borderRadius: 12, background: P2.surfaceChip }, children: [
-          /* @__PURE__ */ jsxs("span", { style: { fontSize: lt(14, large), fontWeight: 500, ...ONE_LINE6 }, children: [
-            /* @__PURE__ */ jsx("span", { style: { color: P2.textMuted, fontWeight: 500 }, children: formatClock2(m.next.programme.start, tv.locale) }),
-            "  ",
-            m.next.title
-          ] }),
-          /* @__PURE__ */ jsx("button", { type: "button", "aria-label": m.reminded ? tt("reminderSet") : tt("remindMe"), "aria-pressed": m.reminded, onClick: m.toggleRemind, style: { ...NO_BUTTON, flex: "none", width: 44, height: 44, borderRadius: 10, background: m.reminded ? P2.selectedStrong : "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: m.reminded ? "check" : "bell", size: 22 }) })
-        ] }) : null,
-        /* @__PURE__ */ jsx("div", { role: "tablist", style: { flex: "none", display: "flex", gap: 4, padding: "14px 10px 4px" }, children: tabs.map((t) => /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": t.id === tab, onClick: () => {
-          if (t.id === "guide") {
-            setGuideIndex(0);
-            setOver("guide");
-          } else setTab(t.id);
-        }, style: { ...NO_BUTTON, height: hit, padding: "0 14px", borderRadius: 10, background: t.id === tab ? P2.focus : "transparent", color: t.id === tab ? P2.text : P2.textMuted, fontSize: lt(15, large), fontWeight: 500 }, children: t.label }, t.id)) }),
-        /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "0 6px 24px", display: "flex", flexDirection: "column", gap: 2 }, children: /* @__PURE__ */ jsx(PanelRows, { rows, tv, picked, onPick: pickRow, onMark: markMatch, textScale: large.active ? large.textScale : 1 }) }),
-        together ? /* @__PURE__ */ jsx("div", { style: { flex: "none", padding: "10px 16px 30px" }, children: /* @__PURE__ */ jsx("button", { type: "button", onClick: () => pickRow(together), style: { ...NO_BUTTON, width: "100%", height: 50, borderRadius: 12, background: P2.focus, color: P2.text, fontSize: 16, fontWeight: 600 }, children: tt("playerWatchTogether", { n: together.count }) }) }) : null
-      ] }) })
+        sheetOpen ? /* @__PURE__ */ jsxs(Fragment2, { children: [
+          /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-sheet-dim", "aria-label": tt("playerClosePanel"), onClick: () => setOver(null), style: { ...NO_BUTTON, position: "absolute", inset: 0, width: "100%", height: "100%", background: "rgba(8, 10, 16, .55)", zIndex: 5 } }),
+          /* @__PURE__ */ jsxs("section", { "data-testid": over === "av" ? "p2-av" : over === "more" ? "p2-more" : "p2-sources", "aria-label": sheetTitle2, style: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 6, maxHeight: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", borderRadius: "24px 24px 0 0", paddingBottom: MT.SAFE_BOTTOM, ...glassSurface("phone"), borderBottom: 0 }, children: [
+            /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 8px 4px 20px" }, children: [
+              /* @__PURE__ */ jsx("div", { role: "heading", "aria-level": 2, style: { fontSize: lt(18, large), fontWeight: 600 }, children: sheetTitle2 }),
+              /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: () => setOver(null), style: { ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) })
+            ] }),
+            /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: 8, padding: "4px 14px 16px" }, children: [
+              over === "av" && controls?.av ? /* @__PURE__ */ jsx(AvPointerRows, { surface: "phone", av: controls.av, locale: tv.locale }) : null,
+              over === "source" ? m.sources.map((source) => (
+                // Kvaliteten först, sedan namnet; spellistan till höger. Aldrig serveradressen.
+                /* @__PURE__ */ jsx(MenuRow, { surface: "phone", testId: "p2-source-row", focused: false, on: source.current, pressed: source.current, label: [source.quality, source.quality ? cleanChannelName(source.label).name : source.label].filter(Boolean).join(" "), right: source.origin ? /* @__PURE__ */ jsx("span", { style: { flex: "none", maxWidth: "40%", fontSize: 13, color: P2.textSecondary, ...ONE_LINE6 }, children: source.origin }) : void 0, onClick: () => {
+                  if (!source.current) source.pick();
+                  setOver(null);
+                } }, source.key)
+              )) : null,
+              over === "more" ? moreActions.map((a) => /* @__PURE__ */ jsx(MenuRow, { surface: "phone", testId: "p2-more-row", focused: false, icon: MORE_ICON3[a.key], label: a.label, onClick: () => {
+                setOver(null);
+                a.run();
+              } }, a.key)) : null
+            ] })
+          ] })
+        ] }) : null
+      ] })
     ] });
   }
-  var SAFE_TOP, ONE_LINE6, BG2;
+  var MORE_ICON3, SAFE_TOP, ONE_LINE6, TWO_LINES3, BG2;
   var init_chrome_phone = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/chrome-phone.tsx"() {
       "use strict";
@@ -72380,13 +73043,20 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_timeline();
       init_title_block();
       init_side_panel();
-      init_guide_sheet();
+      init_guide_grid_sheet();
+      init_guide_grid();
+      init_guide_touch();
       init_use_player_model();
-      init_pointer_panels();
+      init_menu();
+      init_av_panel_tv();
+      init_reminders();
+      init_tv_settings_store();
       init_jsx_runtime_shim();
+      MORE_ICON3 = { multi: "multiview", "multi-add": "add", info: "details", stats: "statistics" };
       SAFE_TOP = "max(0px, var(--android-inset-top, 0px), env(safe-area-inset-top, 0px))";
       ONE_LINE6 = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-      BG2 = "#0A0D14";
+      TWO_LINES3 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
+      BG2 = P2.phoneBg;
     }
   });
 
@@ -85329,6 +85999,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const { model, settings, channel, locale, gateOpen, phone } = args;
     return {
       channelNumber: model.channelNumber(channel),
+      numberOf: model.channelNumber,
       quality: qualityFromName(channel),
       favourite: model.pinnedSet.has(channelKey(channel)),
       bannerHideMs: settings.bannerHideMs,
@@ -87820,11 +88491,11 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const d = new Date(now2);
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   }
-  function teamShort(name) {
+  function teamShort2(name) {
     const first2 = name.trim().split(/\s+/)[0] ?? "";
     return first2.slice(0, 3).toUpperCase();
   }
-  var team2 = (name, crest) => name ? { name, short: teamShort(name), crest: crest ?? null } : null;
+  var team2 = (name, crest) => name ? { name, short: teamShort2(name), crest: crest ?? null } : null;
   var onChannel = (m, key) => !!key && m.sources.some((s) => s.channelKey === key);
   var airing = (m, now2) => m.rerun ? m.start <= now2 && now2 < m.stop : statusAt(m, now2) === "live";
   var liveWithChannel = (m, now2) => !m.rerun && statusAt(m, now2) === "live" && m.sources.length > 0;
@@ -87967,7 +88638,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     return {
       goalId: `${match.id}|${e.score.home}-${e.score.away}|${e.side}`,
       matchId: match.id,
-      team: { name, short: teamShort(name), crest },
+      team: { name, short: teamShort2(name), crest },
       opponent,
       score: [own, other],
       minute: e.minute != null ? `${e.minute}'` : null,
@@ -88220,7 +88891,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function tipTeam(name, crest) {
     const n = name.trim().slice(0, NAME_MAX);
-    return { name: n, short: teamShort(n).slice(0, 5), crest: safeUrl(crest) };
+    return { name: n, short: teamShort2(n).slice(0, 5), crest: safeUrl(crest) };
   }
   function hasTeams(m) {
     return !!m.home?.trim() && !!m.away?.trim();
@@ -89033,7 +89704,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const back = Math.max(2, Math.floor(historyDays));
     return Array.from({ length: back + 3 }, (_, i) => i - back);
   }
-  var DAY_MS3 = 864e5;
+  var DAY_MS2 = 864e5;
   function channelFromParams(params, byUrl) {
     const url = params.url?.trim();
     if (!url) return null;
@@ -89057,18 +89728,18 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const [selectedStart, setSelectedStart] = useState(params.programme ? Number(params.programme) : null);
     const dayStart = startOfLocalDay(model.nowMs, dayOffset);
     const archiveDays = channel ? catchUpDays(channel) : 0;
-    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS3;
-    const windowTo = dayStart + DAY_MS3;
+    const windowFrom = dayStart - Math.max(1, archiveDays) * DAY_MS2;
+    const windowTo = dayStart + DAY_MS2;
     const scheduleChannels = useMemo(() => channel ? [channel] : [], [channel]);
     const { schedules, loading: scheduleLoading } = useSchedules(scheduleChannels, windowFrom, windowTo);
     const schedule3 = channel ? schedules[channelKey(channel)] ?? [] : [];
     const programmes = useMemo(
-      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS3),
+      () => sliceSchedule(schedule3, dayStart, dayStart + DAY_MS2),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart]
     );
     const yesterday = useMemo(
-      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS3, dayStart).slice(-2) : [],
+      () => dayOffset === 0 ? sliceSchedule(schedule3, dayStart - DAY_MS2, dayStart).slice(-2) : [],
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [schedule3, dayStart, dayOffset]
     );
@@ -89120,7 +89791,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     };
     const primaryLabel = kind === "past" ? canReplaySelected ? tt("playReplay") : tt("watchNow") : kind === "future" ? reminded ? tt("removeReminder") : tt("remindMe") : tt("watchNow");
     const dayLabel = (offset) => {
-      const d = new Date(model.nowMs + offset * DAY_MS3);
+      const d = new Date(model.nowMs + offset * DAY_MS2);
       return { top: offset === 0 ? tt("today") : offset === -1 ? tt("yesterday") : offset === 1 ? tt("tomorrow") : cachedDateTimeFormat(locale, { weekday: "short" }).format(d), bottom: cachedDateTimeFormat(locale, { day: "numeric", month: "short" }).format(d) };
     };
     return {
@@ -92545,13 +93216,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-schedule-window.ts
   var MINUTE = 6e4;
-  var WINDOW_MS2 = 2 * 60 * MINUTE;
+  var WINDOW_MS3 = 2 * 60 * MINUTE;
   function scheduleWindow(nowMs) {
     const d = new Date(nowMs);
     d.setSeconds(0, 0);
     d.setMinutes(d.getMinutes() < 30 ? 0 : 30);
     const start3 = d.getTime() - 30 * MINUTE;
-    return { start: start3, end: start3 + WINDOW_MS2 };
+    return { start: start3, end: start3 + WINDOW_MS3 };
   }
   function timeTicks(win) {
     return [0, 1, 2, 3].map((i) => win.start + i * 30 * MINUTE);
@@ -92560,12 +93231,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const start3 = Math.max(p.start, win.start);
     const stop2 = Math.min(p.stop, win.end);
     if (stop2 <= start3) return null;
-    const leftPct = (start3 - win.start) / WINDOW_MS2 * 100;
-    const widthPct = (stop2 - start3) / WINDOW_MS2 * 100;
+    const leftPct = (start3 - win.start) / WINDOW_MS3 * 100;
+    const widthPct = (stop2 - start3) / WINDOW_MS3 * 100;
     return { leftPct, widthPct };
   }
   function nowLinePct(nowMs, win) {
-    return Math.min(100, Math.max(0, (nowMs - win.start) / WINDOW_MS2 * 100));
+    return Math.min(100, Math.max(0, (nowMs - win.start) / WINDOW_MS3 * 100));
   }
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-preview.tsx
@@ -92780,7 +93451,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ];
     return /* @__PURE__ */ jsx(MobileSegment, { options, value: mode, onChange, testId: "guide-mode" });
   }
-  var ROW_STEP2 = 40;
+  var ROW_STEP = 40;
   function TvGuideNowPhone({ model, nav, params, mode, onModeChange }) {
     const { tt, locale } = useTvText();
     const [group, setGroup] = useGuideCategory(model, params.group);
@@ -92790,9 +93461,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const dropdown = useTvSettings().phoneGroupFilter === "dropdown";
     const pickGroup = (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k);
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP2);
+    const [visible, setVisible] = useState(ROW_STEP);
     useEffect(() => {
-      setVisible(ROW_STEP2);
+      setVisible(ROW_STEP);
     }, [group]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -92826,7 +93497,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -92835,7 +93506,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_jsx_runtime_shim();
   var GROUPS_PREVIEW = 6;
-  var ROW_STEP3 = 40;
+  var ROW_STEP2 = 40;
   var CARD_RADIUS = 14;
   var GROUP_ROW_H = 52;
   function TvGuideListsPhone({ model, nav, mode, onModeChange }) {
@@ -92854,9 +93525,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (!claimBack) return;
       return navRef.current.pushLayer(() => setPath(null));
     }, [claimBack]);
-    const [visible, setVisible] = useState(ROW_STEP3);
+    const [visible, setVisible] = useState(ROW_STEP2);
     useEffect(() => {
-      setVisible(ROW_STEP3);
+      setVisible(ROW_STEP2);
     }, [path]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -92890,7 +93561,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               key
             );
           }),
-          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
         ] })
       ] });
     }
@@ -92969,7 +93640,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_GROUPS = 12;
-  var ROW_STEP4 = 40;
+  var ROW_STEP3 = 40;
   function TvGuidePlaylists(props) {
     if (props.phone) return /* @__PURE__ */ jsx(TvGuideListsPhone, { ...props });
     return /* @__PURE__ */ jsx(TvGuidePlaylistsDesktop, { ...props });
@@ -92985,9 +93656,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const groupsList = groupsFor ? tree.find((l) => l.id === groupsFor) ?? null : null;
     const groupsPanel = useMemo(() => groupsList ? { names: groupsList.groups.map((g) => g.name), counts: new Map(groupsList.groups.map((g) => [g.name, g.count])) } : null, [groupsList]);
     const { rows, channelsLoading } = useListRows(model, sel2);
-    const [visible, setVisible] = useState(ROW_STEP4);
+    const [visible, setVisible] = useState(ROW_STEP3);
     useEffect(() => {
-      setVisible(ROW_STEP4);
+      setVisible(ROW_STEP3);
     }, [sel2]);
     const shownRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selected = useMemo(() => (selectedKey ? rows.find((c) => channelKey(c) === selectedKey) ?? null : null) ?? rows[0] ?? null, [selectedKey, rows]);
@@ -93085,7 +93756,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
         rows.length === 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "pl-empty", style: { padding: dp(24), color: TV2.dim, fontSize: dp(19) }, children: channelsLoading ? tt("loadingChannels") : tt("guideEmpty") }) : null
       ] }),
       /* @__PURE__ */ jsxs("div", { "data-testid": "pl-detail", style: { width: dp(560), flexShrink: 0, padding: `${dp(30)}px ${dp(48)}px 0 ${dp(28)}px`, display: "flex", flexDirection: "column", gap: dp(14) }, children: [
@@ -93130,7 +93801,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_live_tv_data();
   init_useSchedules();
   var CANDIDATE_FACTOR = 3;
-  function useGridRows(model, group, visibleRows, windowStart2, windowEnd) {
+  function useGridRows(model, group, visibleRows, windowStart3, windowEnd) {
     const ordered = useMemo(
       () => [
         ...model.pinnedKeys.map((key) => model.byKey.get(key)).filter((channel) => Boolean(channel)),
@@ -93145,7 +93816,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       return ordered;
     }, [ordered, group, model.favouriteChannels]);
     const candidates = useMemo(() => eligible.slice(0, visibleRows * CANDIDATE_FACTOR), [eligible, visibleRows]);
-    const { schedules, loading: schedulesLoading } = useSchedules(candidates, windowStart2, windowEnd);
+    const { schedules, loading: schedulesLoading } = useSchedules(candidates, windowStart3, windowEnd);
     const { rows, withoutEpg, hasMore } = useMemo(() => {
       const scheduleFor = (channel) => schedules[channelKey(channel)] ?? [];
       const withEpg = [];
@@ -93193,12 +93864,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     if (width < thresholds.title) return "title";
     return "full";
   }
-  function epgBlockBox(programme, windowStart2, windowEnd, pxPerMin = PX_PER_MIN, thresholds) {
-    const start3 = Math.max(programme.start, windowStart2);
+  function epgBlockBox(programme, windowStart3, windowEnd, pxPerMin = PX_PER_MIN, thresholds) {
+    const start3 = Math.max(programme.start, windowStart3);
     const stop2 = Math.min(programme.stop, windowEnd);
     if (stop2 <= start3) return null;
     const width = (stop2 - start3) / 6e4 * pxPerMin;
-    const left = (start3 - windowStart2) / 6e4 * pxPerMin;
+    const left = (start3 - windowStart3) / 6e4 * pxPerMin;
     const shape = shapeFor(width, thresholds ?? DEFAULT_THRESHOLDS);
     const paddingX = thresholds ? 0 : shape === "marker" ? 0 : Math.min(8, width / 3);
     return {
@@ -93206,7 +93877,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       width,
       shape,
       paddingX,
-      clippedStart: programme.start < windowStart2,
+      clippedStart: programme.start < windowStart3,
       clippedEnd: programme.stop > windowEnd
     };
   }
@@ -93224,20 +93895,20 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }
     return kept.filter((span) => span.stop > span.start);
   }
-  function epgRowBoxes(programmes, windowStart2, windowEnd, pxPerMin = PX_PER_MIN, thresholds) {
+  function epgRowBoxes(programmes, windowStart3, windowEnd, pxPerMin = PX_PER_MIN, thresholds) {
     const entries2 = [];
     for (const span of resolveOverlaps(programmes)) {
-      const box = epgBlockBox(span, windowStart2, windowEnd, pxPerMin, thresholds);
+      const box = epgBlockBox(span, windowStart3, windowEnd, pxPerMin, thresholds);
       if (box) entries2.push({ box, programme: span.programme });
     }
     return entries2;
   }
-  function nowLinePx(nowMs, windowStart2, pxPerMin = PX_PER_MIN) {
-    return (nowMs - windowStart2) / 6e4 * pxPerMin;
+  function nowLinePx(nowMs, windowStart3, pxPerMin = PX_PER_MIN) {
+    return (nowMs - windowStart3) / 6e4 * pxPerMin;
   }
-  function hourMarks(windowStart2, windowEnd) {
+  function hourMarks(windowStart3, windowEnd) {
     const marks2 = [];
-    for (let t = windowStart2; t < windowEnd; t += 36e5) marks2.push(t);
+    for (let t = windowStart3; t < windowEnd; t += 36e5) marks2.push(t);
     return marks2;
   }
   var HALF_HOUR_MS = 18e5;
@@ -93278,24 +93949,24 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [visibleRows, setVisibleRows] = useState(MAX_ROWS);
     const scrollRef = useRef(null);
     const { nowMs } = model;
-    const windowStart2 = Math.floor((nowMs - HALF_HOUR2) / HALF_HOUR2) * HALF_HOUR2;
+    const windowStart3 = Math.floor((nowMs - HALF_HOUR2) / HALF_HOUR2) * HALF_HOUR2;
     const windowEnd = startOfLocalDay(nowMs, 1) + 6 * 36e5;
     const marks2 = useMemo(() => {
       const list = [];
-      for (let t = windowStart2; t < windowEnd; t += HALF_HOUR2) list.push(t);
+      for (let t = windowStart3; t < windowEnd; t += HALF_HOUR2) list.push(t);
       return list;
-    }, [windowStart2, windowEnd]);
-    const gridWidth = (windowEnd - windowStart2) / 6e4 * PHONE_PX_PER_MIN;
-    const nowLeft = nowLinePx(nowMs, windowStart2, PHONE_PX_PER_MIN);
+    }, [windowStart3, windowEnd]);
+    const gridWidth = (windowEnd - windowStart3) / 6e4 * PHONE_PX_PER_MIN;
+    const nowLeft = nowLinePx(nowMs, windowStart3, PHONE_PX_PER_MIN);
     useEffect(() => {
       setVisibleRows(MAX_ROWS);
     }, [group]);
-    const { rows, hasMore, schedulesLoading } = useGridRows(model, group, visibleRows, windowStart2, windowEnd);
+    const { rows, hasMore, schedulesLoading } = useGridRows(model, group, visibleRows, windowStart3, windowEnd);
     const entriesByChannel = useMemo(() => {
       const map = /* @__PURE__ */ new Map();
-      for (const row2 of rows) map.set(channelKey(row2.channel), epgRowBoxes(row2.programmes, windowStart2, windowEnd, PHONE_PX_PER_MIN));
+      for (const row2 of rows) map.set(channelKey(row2.channel), epgRowBoxes(row2.programmes, windowStart3, windowEnd, PHONE_PX_PER_MIN));
       return map;
-    }, [rows, windowStart2, windowEnd]);
+    }, [rows, windowStart3, windowEnd]);
     const scrollToNow = () => {
       const el = scrollRef.current;
       if (el) el.scrollLeft = Math.max(0, nowLeft - NOW_LEAD_PX);
@@ -93430,17 +94101,17 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const narrow = useNarrowSurface();
     const finePointer = useFinePointer();
     const { nowMs } = model;
-    const windowStart2 = dayOffset === 0 ? alignToHour(nowMs - 36e5) : startOfLocalDay(nowMs, 1) + 6 * 36e5;
-    const windowEnd = dayOffset === 0 ? windowStart2 + 12 * 36e5 : startOfLocalDay(nowMs, 2);
-    const marks2 = useMemo(() => hourMarks(windowStart2, windowEnd), [windowStart2, windowEnd]);
-    const gridWidth = (windowEnd - windowStart2) / 6e4 * PX_PER_MIN;
-    const nowLeft = nowLinePx(nowMs, windowStart2);
-    const nowVisible = nowMs >= windowStart2 && nowMs <= windowEnd;
+    const windowStart3 = dayOffset === 0 ? alignToHour(nowMs - 36e5) : startOfLocalDay(nowMs, 1) + 6 * 36e5;
+    const windowEnd = dayOffset === 0 ? windowStart3 + 12 * 36e5 : startOfLocalDay(nowMs, 2);
+    const marks2 = useMemo(() => hourMarks(windowStart3, windowEnd), [windowStart3, windowEnd]);
+    const gridWidth = (windowEnd - windowStart3) / 6e4 * PX_PER_MIN;
+    const nowLeft = nowLinePx(nowMs, windowStart3);
+    const nowVisible = nowMs >= windowStart3 && nowMs <= windowEnd;
     useEffect(() => {
       setVisibleRows(MAX_ROWS2);
       setSelected(null);
     }, [group, dayOffset]);
-    const { rows, hasMore, schedulesLoading } = useGridRows(model, group, visibleRows, windowStart2, windowEnd);
+    const { rows, hasMore, schedulesLoading } = useGridRows(model, group, visibleRows, windowStart3, windowEnd);
     const scrollToNow = () => {
       const el = scrollRef.current;
       if (!el) return;
@@ -93458,9 +94129,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     void reminderTick;
     const entriesByChannel = useMemo(() => {
       const map = /* @__PURE__ */ new Map();
-      for (const row2 of rows) map.set(channelKey(row2.channel), epgRowBoxes(row2.programmes, windowStart2, windowEnd));
+      for (const row2 of rows) map.set(channelKey(row2.channel), epgRowBoxes(row2.programmes, windowStart3, windowEnd));
       return map;
-    }, [rows, windowStart2, windowEnd]);
+    }, [rows, windowStart3, windowEnd]);
     const initKey = useMemo(() => {
       const first2 = rows[0];
       if (!first2) return null;
@@ -93715,25 +94386,25 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_useSchedules();
   init_display_title();
   init_jsx_runtime_shim();
-  var MIN3 = 6e4;
-  var TL_SPAN_MS = 120 * MIN3;
-  var TICK_MS4 = 30 * MIN3;
-  var PCT_PER_MIN = 100 / (TL_SPAN_MS / MIN3);
+  var MIN5 = 6e4;
+  var TL_SPAN_MS = 120 * MIN5;
+  var TICK_MS4 = 30 * MIN5;
+  var PCT_PER_MIN = 100 / (TL_SPAN_MS / MIN5);
   var THRESHOLDS = pctShapeThresholds(PCT_PER_MIN);
   var BLOCK_GAP = 6;
-  var TICK_HIDE_MS = 12 * MIN3;
+  var TICK_HIDE_MS = 12 * MIN5;
   function timelineFetchRange(nowMs, historyDays = 0) {
     return { from: startOfLocalDay(nowMs, -historyDays), to: startOfLocalDay(nowMs, 2) };
   }
   function clampWindow2(ms2, nowMs, historyDays = 0) {
     return Math.max(startOfLocalDay(nowMs, -historyDays), Math.min(startOfLocalDay(nowMs, 2) - TL_SPAN_MS, ms2));
   }
-  function GuideTimelineView({ model, nav, category, categoryLabel, windowStart: windowStart2, nowTick, selection, onSelect, onFocusProgramme, onLeftEdge, onWindowStart, focusChannelKey, isTv, pinned, onTogglePin }) {
+  function GuideTimelineView({ model, nav, category, categoryLabel, windowStart: windowStart3, nowTick, selection, onSelect, onFocusProgramme, onLeftEdge, onWindowStart, focusChannelKey, isTv, pinned, onTogglePin }) {
     const { tt, locale } = useTvText();
     const { nowMs } = model;
     const focusProgramme = onFocusProgramme ?? onSelect;
     const remindersVersion = useRemindersVersion();
-    const windowEnd = windowStart2 + TL_SPAN_MS;
+    const windowEnd = windowStart3 + TL_SPAN_MS;
     const historyDays = useTvSettings().guideHistoryDays;
     const { from, to } = timelineFetchRange(nowMs, historyDays);
     const [visibleRows, setVisibleRows] = useState(ROWS_STEP);
@@ -93756,11 +94427,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       for (const row2 of [...rows, ...extra]) {
         map.set(channelKey(row2.channel), {
           all: epgRowBoxes(row2.programmes, from, to, 1).map((entry) => entry.programme),
-          entries: epgRowBoxes(row2.programmes, windowStart2, windowEnd, PCT_PER_MIN, THRESHOLDS)
+          entries: epgRowBoxes(row2.programmes, windowStart3, windowEnd, PCT_PER_MIN, THRESHOLDS)
         });
       }
       return map;
-    }, [rows, from, to, windowStart2, windowEnd, pinned, pinnedKey, pinnedSchedules]);
+    }, [rows, from, to, windowStart3, windowEnd, pinned, pinnedKey, pinnedSchedules]);
     const nothing = rows.length === 0 && (withoutEpg.length === 0 || schedulesLoading);
     const allRows = useMemo(() => [...rows.map((r) => r.channel), ...withoutEpg], [rows, withoutEpg]);
     const focusIndex = focusChannelKey ? allRows.findIndex((c) => channelKey(c) === focusChannelKey) : -1;
@@ -93790,12 +94461,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const index2 = all.findIndex((p) => p.start === programme.start);
       const target2 = all[index2 + dir];
       if (!target2) return dir === -1 ? Boolean(onLeftEdge?.()) : true;
-      let ws = windowStart2;
+      let ws = windowStart3;
       if (dir === 1) while (target2.start >= ws + TL_SPAN_MS) ws += TICK_MS4;
-      else if (target2.start < ws) ws = Math.floor(Math.max(target2.start, target2.stop - 60 * MIN3) / TICK_MS4) * TICK_MS4;
+      else if (target2.start < ws) ws = Math.floor(Math.max(target2.start, target2.stop - 60 * MIN5) / TICK_MS4) * TICK_MS4;
       ws = clampWindow2(ws, nowMs, historyDays);
       const next = { key, start: target2.start, pinned: inPinnedRow(origin) };
-      if (ws === windowStart2) return focusBlock(next) || true;
+      if (ws === windowStart3) return focusBlock(next) || true;
       pending6.current = next;
       onWindowStart?.(ws);
       return true;
@@ -93817,10 +94488,10 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       return true;
     };
     const api2 = useLatest({ focusProgramme, nav, nowMs, tt, locale, step: step2, vertical, onLeftEdge, hover, onTogglePin });
-    const nowIn = nowMs >= windowStart2 && nowMs < windowEnd;
-    const nowFrac = (nowMs - windowStart2) / TL_SPAN_MS;
-    const ticks = [0, 1, 2, 3].map((i) => windowStart2 + i * TICK_MS4);
-    const earlier = windowStart2 > startOfLocalDay(nowMs);
+    const nowIn = nowMs >= windowStart3 && nowMs < windowEnd;
+    const nowFrac = (nowMs - windowStart3) / TL_SPAN_MS;
+    const ticks2 = [0, 1, 2, 3].map((i) => windowStart3 + i * TICK_MS4);
+    const earlier = windowStart3 > startOfLocalDay(nowMs);
     return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": "guide-timeline-view", onKeyDownCapture: (event2) => guidePinKeyDown(event2, rootRef.current, { onLeftEdge, rowJump: false }), style: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }, children: [
       /* @__PURE__ */ jsxs("div", { "data-testid": "tl-header", style: { height: dp(44), flexShrink: 0, display: "flex", gap: dp(GUIDE_ROW_GAP), fontSize: dp(15), letterSpacing: "0.1em", textTransform: "uppercase", color: V2.text3 }, children: [
         /* @__PURE__ */ jsxs("div", { "data-testid": "tl-channel-head", style: { width: dp(GUIDE_CHANNEL_W), flexShrink: 0, display: "flex", alignItems: "center", gap: dp(10), padding: `0 ${dp(10)}px 0 ${dp(16)}px`, boxSizing: "border-box", minWidth: 0 }, children: [
@@ -93828,7 +94499,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           earlier ? /* @__PURE__ */ jsx("span", { "data-testid": "tl-earlier", style: { flexShrink: 0, fontSize: dp(14), color: V2.accText, letterSpacing: "0.06em", whiteSpace: "nowrap" }, children: `\u25C2 ${tt("guideEarlier")}` }) : null
         ] }),
         /* @__PURE__ */ jsxs("div", { style: { flex: 1, position: "relative", minWidth: 0 }, children: [
-          ticks.map((t, i) => /* @__PURE__ */ jsx("span", { "data-testid": "tl-tick", style: { position: "absolute", left: `${i * 25}%`, top: 0, bottom: 0, display: "flex", alignItems: "center", paddingLeft: dp(10), borderLeft: "1px solid rgba(255,255,255,0.14)", fontVariantNumeric: "tabular-nums" }, children: nowIn && Math.abs(t - nowMs) < TICK_HIDE_MS ? "" : formatClock2(t, locale) }, t)),
+          ticks2.map((t, i) => /* @__PURE__ */ jsx("span", { "data-testid": "tl-tick", style: { position: "absolute", left: `${i * 25}%`, top: 0, bottom: 0, display: "flex", alignItems: "center", paddingLeft: dp(10), borderLeft: "1px solid rgba(255,255,255,0.14)", fontVariantNumeric: "tabular-nums" }, children: nowIn && Math.abs(t - nowMs) < TICK_HIDE_MS ? "" : formatClock2(t, locale) }, t)),
           nowIn ? /* @__PURE__ */ jsx("span", { "data-testid": "tl-now-badge", style: { position: "absolute", left: `${nowFrac * 100}%`, top: "50%", transform: "translate(-50%,-50%)", background: ACCENT2, color: "#fff", fontWeight: 600, padding: `${dp(3)}px ${dp(10)}px`, borderRadius: dp(6), letterSpacing: "0.04em", zIndex: 2, fontVariantNumeric: "tabular-nums" }, children: formatClock2(nowMs, locale) }) : null
         ] })
       ] }),
@@ -93846,7 +94517,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           pinned: model.pinnedSet.has(pinnedKey),
           locked: model.locked.has(pinnedKey),
           nowMs,
-          windowStart: windowStart2,
+          windowStart: windowStart3,
           locale,
           remindersVersion,
           hoverEnabled: hover.enter !== void 0,
@@ -93875,7 +94546,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               pinned: model.pinnedSet.has(key),
               locked: model.locked.has(key),
               nowMs,
-              windowStart: windowStart2,
+              windowStart: windowStart3,
               locale,
               remindersVersion,
               hoverEnabled: hover.enter !== void 0,
@@ -93903,11 +94574,11 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       }
     };
   }
-  var TimelineRow = memo(function TimelineRow2({ channel, rowKey: key, entries: entries2, selected, focusedStart, init, initStart, number, pinned, locked, nowMs, windowStart: windowStart2, locale, hoverEnabled, pinState, api: api2 }) {
+  var TimelineRow = memo(function TimelineRow2({ channel, rowKey: key, entries: entries2, selected, focusedStart, init, initStart, number, pinned, locked, nowMs, windowStart: windowStart3, locale, hoverEnabled, pinState, api: api2 }) {
     const { tt } = useTvText();
-    const windowEnd = windowStart2 + TL_SPAN_MS;
-    const nowIn = nowMs >= windowStart2 && nowMs < windowEnd;
-    const visibleMid = (p) => (Math.max(p.start, windowStart2) + Math.min(p.stop, windowEnd)) / 2;
+    const windowEnd = windowStart3 + TL_SPAN_MS;
+    const nowIn = nowMs >= windowStart3 && nowMs < windowEnd;
+    const visibleMid = (p) => (Math.max(p.start, windowStart3) + Math.min(p.stop, windowEnd)) / 2;
     const leave = hoverEnabled ? () => api2.current.hover.leave?.() : void 0;
     const enter = (sel2) => hoverEnabled ? () => api2.current.hover.enter?.(sel2) : void 0;
     return /* @__PURE__ */ jsxs("div", { "data-testid": "tl-row", "data-guide-v2-row": "", "data-key": key, "data-selected": selected ? "" : void 0, style: { display: "flex", gap: dp(GUIDE_ROW_GAP), height: dp(GUIDE_ROW_H), flexShrink: 0, opacity: pinState === "origin" ? PIN_ORIGIN_OPACITY : void 0 }, children: [
@@ -93981,7 +94652,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               },
               { "data-v2f": "inset", ...init ? { "data-init": "" } : {} }
             ), () => api2.current.onLeftEdge?.() ?? false),
-            (k, el) => k === "ArrowUp" || k === "ArrowDown" ? api2.current.vertical(el, nowIn ? nowMs : windowStart2 + TL_SPAN_MS / 2, k === "ArrowDown" ? 1 : -1) : false
+            (k, el) => k === "ArrowUp" || k === "ArrowDown" ? api2.current.vertical(el, nowIn ? nowMs : windowStart3 + TL_SPAN_MS / 2, k === "ArrowDown" ? 1 : -1) : false
           ), leave),
           onFocus: () => api2.current.focusProgramme({ channel, programme: null }),
           onPointerEnter: enter({ channel, programme: null }),
@@ -94472,7 +95143,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const inside = stored === FAVS_GROUP ? model.pinnedSet.has(focusChannelKey) : stored === CATCHUP_GROUP_KEY ? (model.catchUpChannels ?? []).some((c) => channelKey(c) === focusChannelKey) : target2.group === stored;
       if (!inside) setTvSettings({ guideCategory: null });
     }, [focusChannelKey, groupParam, model.channels, model.pinnedSet]);
-    const [windowStart2, setWindowStart] = useState(() => guideWindowStart(model.nowMs));
+    const [windowStart3, setWindowStart] = useState(() => guideWindowStart(model.nowMs));
     const [selection, setSelection] = useState(null);
     const heroSelection = useDebouncedSelection(selection);
     const [panel, setPanel] = useState(null);
@@ -94570,7 +95241,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const nowStart = guideWindowStart(model.nowMs);
     const programme = selection?.programme ?? null;
     const focusAtNow = programme === null || programme.start <= model.nowMs && programme.stop > model.nowMs;
-    const atNow = windowStart2 === nowStart && focusAtNow;
+    const atNow = windowStart3 === nowStart && focusAtNow;
     const claimBack = !atNow || !inCats || pinned !== null && inPinned;
     const backRef = useRef(() => {
     });
@@ -94610,7 +95281,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       category,
       categoryLabel,
       dayOffset: 0,
-      windowStart: windowStart2,
+      windowStart: windowStart3,
       nowTick,
       selection,
       onSelect: setSelection,
@@ -94630,7 +95301,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       {
         "data-testid": "guide-shell",
         "data-guide-mode": mode,
-        "data-window-start": String(windowStart2),
+        "data-window-start": String(windowStart3),
         onKeyDownCapture,
         style: { position: "relative", isolation: "isolate", display: "flex", flexDirection: "column", height: "100%", minHeight: 0, color: V2.text, overflow: "hidden" },
         children: [
@@ -94687,7 +95358,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_display_title();
   init_jsx_runtime_shim();
-  var ROW_STEP5 = 40;
+  var ROW_STEP4 = 40;
   function TvGuide(props) {
     const { nav } = props;
     const newGuide = useNewGuideSurface(props.phone);
@@ -94769,7 +95440,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       setSelectedKey(null);
     } });
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP5);
+    const [visible, setVisible] = useState(ROW_STEP4);
     const [selectedKey, setSelectedKey] = useState(null);
     const selected = useMemo(() => selectedKey ? model.byKey.get(selectedKey) ?? null : null, [selectedKey, model.byKey]);
     const [pinned, setPinned] = useState(null);
@@ -94816,7 +95487,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const win = useMemo(() => scheduleWindow(model.nowMs), [model.nowMs]);
     const nowLeftPct = useMemo(() => nowLinePct(model.nowMs, win), [model.nowMs, win]);
     useEffect(() => {
-      setVisible(ROW_STEP5);
+      setVisible(ROW_STEP4);
     }, [group, mode]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selectedVisible = useMemo(() => selected ? visibleRows.some((c) => channelKey(c) === channelKey(selected)) : false, [selected, visibleRows]);
@@ -94987,7 +95658,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           }
         ),
         visibleRows.map((channel, index2) => renderRow(channel, index2, false)),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP5)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -98491,6 +99162,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         tvMode ? /* @__PURE__ */ jsx(Row, { testId: "setting-heroFull", label: tt("settingHeroFull"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.heroFull }), onOk: () => setTvSettings({ heroFull: !settings.heroFull }) }) : null,
         /* @__PURE__ */ jsx(Row, { testId: "setting-bannerHideMs", label: tt("settingBannerHide"), right: settings.bannerHideMs === 0 ? tt("never") : tt("seconds", { s: settings.bannerHideMs / 1e3 }), onOk: () => setTvSettings({ bannerHideMs: nextBanner(settings.bannerHideMs) }) }),
         /* @__PURE__ */ jsx(PlayerMenuRow, { nav, tt }),
+        /* @__PURE__ */ jsx(Row, { testId: "setting-playerGuideCategories", label: tt("settingPlayerGuideCategories"), right: tt(settings.playerGuideCategories === "dropdown" ? "phoneGroupFilterDropdown" : "phoneGroupFilterChips"), onOk: () => setTvSettings({ playerGuideCategories: nextPhoneGroupFilter(settings.playerGuideCategories) }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-infoNeighbours", label: tt("settingInfoNeighbours"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.infoNeighbours }), onOk: () => setTvSettings({ infoNeighbours: !settings.infoNeighbours }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-streamFallback", label: tt("settingStreamFallback"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.streamFallback }), onOk: () => setTvSettings({ streamFallback: !settings.streamFallback }) }),
         externalPlayerAvailable() ? /* @__PURE__ */ jsx(Row, { testId: "setting-alwaysExternal", label: tt("settingAlwaysExternal"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.alwaysExternal }), onOk: () => setTvSettings({ alwaysExternal: !settings.alwaysExternal }) }) : null,
@@ -99739,8 +100411,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LABEL_W = 236;
   var ENDED_MAX = 5;
   var HEAD_BG = `linear-gradient(var(--sport-drawer-bg, ${SPORT_PANEL_BG}), var(--sport-drawer-bg, ${SPORT_PANEL_BG})), #14151a`;
-  var MIN4 = 6e4;
-  var HOUR3 = 60 * MIN4;
+  var MIN6 = 6e4;
+  var HOUR3 = 60 * MIN6;
   function MatchdayTimeline({ ctx, matches, dayFrom }) {
     const axis = timelineAxis(matches, dayFrom);
     const rows = timelineRows(matches);
@@ -99751,7 +100423,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const pct3 = (t) => (t - winStart) / span * 100;
     const nowInside = ctx.now >= winStart && ctx.now <= winStart + span;
     const reveal = (m) => {
-      if (m.stop > winStart + 30 * MIN4 && m.start < winStart + span - HOUR3) return;
+      if (m.stop > winStart + 30 * MIN6 && m.start < winStart + span - HOUR3) return;
       setOffset(windowFor(axis, winStart, m.start));
     };
     const clip2 = (m) => {
@@ -104617,7 +105289,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.27.0"
+      version: "0.27.1"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -104638,7 +105310,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.27.0",
+    version: "0.27.1",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",
