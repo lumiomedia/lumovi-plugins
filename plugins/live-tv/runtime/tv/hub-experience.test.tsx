@@ -222,6 +222,26 @@ describe('HubExperience', () => {
     expect(screen.queryByTestId('xp-grid')).not.toBeInTheDocument()
   })
 
+  it('inställningen dropdown: grupperna är EN pill som öppnar grupplistan; Alla står kvar som chip', async () => {
+    setTvSettings({ playerGuideCategories: 'dropdown' })
+    await mount()
+    expect(screen.getByTestId('xp-chip-all')).toBeInTheDocument()
+    expect(screen.queryByTestId('xp-chip-Sport')).not.toBeInTheDocument()
+    const pill = screen.getByTestId('xp-chip-more-groups')
+    expect(pill).toHaveTextContent(/All groups \(\d+\)/)
+    expect(pill.querySelector('[data-xp-chevron]')).not.toBeNull()
+    fireEvent.click(pill)
+    fireEvent.click(screen.getByTestId('group-row-Sport'))
+    // Vald grupp: pillen bär gruppens namn och är markerad, och kategorins kanaler visas.
+    expect(screen.getByTestId('xp-chip-more-groups')).toHaveTextContent('Sport')
+    expect(screen.getByTestId('xp-chip-more-groups').getAttribute('data-selected')).toBe('1')
+    expect(within(screen.getByTestId('xp-grid')).getAllByTestId('xp-card')).toHaveLength(2)
+    // Alla släpper gruppen igen.
+    fireEvent.click(screen.getByTestId('xp-chip-all'))
+    expect(screen.getByTestId('xp-chip-more-groups')).toHaveTextContent(/All groups/)
+    expect(screen.getByTestId('xp-chip-more-groups').hasAttribute('data-selected')).toBe(false)
+  })
+
   it('chip Sport: Sänds nu filtrerad + rutnät med kategorins kanaler; samma chip igen = hemraderna', async () => {
     await mount()
     expect(within(screen.getByTestId('xp-row-onNow')).getAllByTestId('xp-card')).toHaveLength(3)

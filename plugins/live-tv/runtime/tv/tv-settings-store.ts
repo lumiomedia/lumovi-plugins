@@ -113,7 +113,7 @@ export interface TvSettings {
   wrapLists: boolean
   /** Telefonens kategorival i guiden och kanallistan: rullande chiprad eller en dropdown i glas (mobile/group-filter-phone.tsx). */
   phoneGroupFilter: PhoneGroupFilterMode
-  /** Kategorierna i spelarens guide på TV och desktop: chiprad (standard) eller dropdown (player2/guide-grid-sheet.tsx). */
+  /** Kategorierna på TV och desktop, i kanalsidan och i spelarens guide: chiprad (standard) eller dropdown (hub-experience.tsx, player2/guide-grid-sheet.tsx). */
   playerGuideCategories: PhoneGroupFilterMode
   /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
   sportAutoSwitch: boolean

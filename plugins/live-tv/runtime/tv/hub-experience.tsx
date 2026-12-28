@@ -138,9 +138,22 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
   // Rutnätets tak; Visa fler lägger till XP_GRID_STEP, ny chip nollställer.
   const [limit, setLimit] = useState(XP_GRID_STEP)
   const groupValue = chip === XP_ALL ? null : chip
-  const chipItems = useGuideGroups(model, tt, groupValue)
+  const allChips = useGuideGroups(model, tt, groupValue)
+  /*
+    Inställningen "Categories on TV and computer" = dropdown: grupperna blir EN pill som
+    öppnar grupplistan (samma panel som "Alla grupper (N)"), i stället för en lång chiprad.
+    Alla, Favoriter och Catch-up står kvar som chips: de är få och fasta.
+  */
+  const groupDropdown = settings.playerGuideCategories === 'dropdown' && model.groups.length > 0
+  const groupPicked = groupValue !== null && model.groups.includes(groupValue) ? groupValue : null
+  const chipItems = useMemo(() => {
+    if (!groupDropdown) return allChips
+    const fixed: typeof allChips = []
+    for (const c of allChips) { if (c.id === 'all' || c.id === 'favs' || c.id === 'catchup') fixed.push(c); else break }
+    return [...fixed, { key: MORE_GROUPS, label: groupPicked ?? tt('moreGroups', { count: model.groups.length }), id: 'more-groups' }]
+  }, [allChips, groupDropdown, groupPicked, model.groups.length, tt])
   const chipValue = (key: string | null) => key ?? XP_ALL
-  const selectedChipIdx = chip === null ? -1 : chipItems.findIndex((c) => chipValue(c.key) === chip)
+  const selectedChipIdx = chip === null ? -1 : groupDropdown && groupPicked ? chipItems.length - 1 : chipItems.findIndex((c) => chipValue(c.key) === chip)
   const counts = useMemo(() => groupCounts(model.channels), [model.channels])
   // Genrechippen: en vald genre filtrerar kategorin på det som sänds nu.
   const [genre, setGenre] = useState<EpgGenre | null>(null)
@@ -482,17 +495,20 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
         {/* TV: remsan sveper så att den fokuserade chipen alltid står FÖRST (som raderna); transformen sätts i effekten ovan. */}
         <div ref={chipTrackRef} data-testid="xp-chips-track" data-first-chip={native ? undefined : String(s.chipIdx)} style={{ position: 'relative', display: 'flex', gap: dp(10), ...(native ? null : { transition: `transform .35s ${EASE}` }) }}>
         {chipItems.map((c, i) => {
-          const on = chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip
+          // Dropdownens pill är vald när en grupp är vald: den bär då gruppens namn.
+          const pill = groupDropdown && c.key === MORE_GROUPS
+          const on = pill ? groupPicked !== null : chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip
           const focused = s.zone === 'chips' && s.chipIdx === i
           // OK på den valda chipen igen = tillbaka till hemraderna.
           const onOk = () => (c.key === MORE_GROUPS ? groupPicker.open() : selectChip(on ? null : chipValue(c.key)))
+          const chevron = pill ? <svg data-xp-chevron="" width={dp(isTv ? 18 : 15)} height={dp(isTv ? 18 : 15)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', marginLeft: dp(8) }}><path d="M5 9l7 7 7-7" /></svg> : null
           return (
             <div
               key={c.id}
               {...station(onOk, undefined, { 'data-xp': `chip-${i}`, 'data-v2f': 'xp', 'data-testid': `xp-chip-${c.id}`, ...(on ? { 'data-selected': '1' } : {}) })}
               onFocus={() => setNav((p) => ({ ...p, zone: 'chips', chipIdx: i }))}
               style={{ height: dp(isTv ? 50 : 46), minHeight: dp(isTv ? 50 : 46), padding: `0 ${dp(isTv ? 22 : 20)}px`, borderRadius: 999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', fontSize: dp(isTv ? 21 : 17), whiteSpace: 'nowrap', cursor: 'pointer', background: on ? V2.text : 'rgba(252,252,255,0.10)', color: on ? V2.onLight : V2.text, fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? 'inset 0 0 0 1px rgba(255,255,255,0.12)', transform: active && focused ? 'scale(1.06)' : 'none', transition: 'transform .2s, box-shadow .2s' }}
-            >{c.label}</div>
+            >{c.label}{chevron}</div>
           )
         })}
         </div>
