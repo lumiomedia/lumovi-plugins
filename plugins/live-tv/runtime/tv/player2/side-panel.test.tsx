@@ -187,6 +187,9 @@ describe('SidePanel', () => {
     const filter = { items: ['All', 'Sport', 'News'], selected: 1, menuRow: -1 }
     render(<SidePanel tab="channels" tabs={['channels']} row={0} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} filter={filter} />)
     expect(screen.getByTestId('p2-panel-filter')).toHaveTextContent('Sport')
+    // Pillen står före flikarna: vänster från Channels leder dit.
+    const filterEl = screen.getByTestId('p2-panel-filter')
+    expect(filterEl.compareDocumentPosition(document.querySelector('[role="tablist"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByTestId('p2-panel-filter-menu')).toBeNull()
     cleanup()
     render(<SidePanel tab="channels" tabs={['channels']} row={0} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} filter={{ ...filter, menuRow: 2 }} />)

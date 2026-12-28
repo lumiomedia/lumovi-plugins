@@ -404,14 +404,14 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       ) : null}
       {nav.mode === 'panel' ? <SidePanel box={tvBox} tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} onRow={(row, col) => clickAt({ row, col })} onTab={(tab) => setNav({ ...nav, tab, row: -1, col: 0 })} filter={panelTab === 'channels' ? { items: pCats.map((c) => c.label), selected: pCat, menuRow: nav.panelMenu, onToggle: () => setNav({ ...nav, panelMenu: nav.panelMenu >= 0 ? -1 : pCat }), onPick: (panelCat) => setNav({ ...nav, panelCat, panelMenu: -1, row: 0, col: 0 }) } : undefined} /> : null}
       {guideOpen ? <GuideGrid surface="tv" box={tvBox} channels={gChannels} row={nav.row} focusTime={nav.focusTime} first={Math.max(0, gFirst.current)} categories={gCats} category={gCat} playingKey={key} schedules={gSchedules} reminded={isReminded} numberOf={tv.numberOf} nowMs={tv.nowMs} locale={tv.locale} onCell={(row, focusTime) => clickAt({ row, focusTime })} onCategory={(category) => setNav({ ...nav, category, row: -1 })} onAction={() => dispatch('ok')} dropdown={gDropdown} menuRow={nav.catMenu} onMenu={() => setNav({ ...nav, row: -1, catMenu: nav.catMenu >= 0 ? -1 : gCat })} onMenuPick={(category) => setNav({ ...nav, category, row: -1, catMenu: -1 })} /> : null}
-      {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
+      {nav.mode === 'av' && controls?.av ? <AvPanelTv box={tvBox} av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
         <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 21, fontWeight: 600, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
       ) : null}
       {nav.mode === 'more' ? (
-        <MenuBox surface="tv" testId="p2-more" title={tt('moreActions')}>
-          {moreList.map((a, i) => <MenuRow key={a.key} surface="tv" testId="p2-more-row" focused={nav.row === i} icon={MORE_ICON[a.key]} label={a.label} onClick={() => clickAt({ row: i })} />)}
+        <MenuBox surface={tvBox ? 'tvBox' : 'tv'} testId="p2-more" title={tt('moreActions')}>
+          {moreList.map((a, i) => <MenuRow key={a.key} surface={tvBox ? 'tvBox' : 'tv'} testId="p2-more-row" focused={nav.row === i} icon={MORE_ICON[a.key]} label={a.label} onClick={() => clickAt({ row: i })} />)}
         </MenuBox>
       ) : null}
       {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={legacyPs} /> : null}

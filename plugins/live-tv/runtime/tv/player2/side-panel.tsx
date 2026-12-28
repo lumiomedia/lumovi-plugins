@@ -336,7 +336,14 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
 
   return (
     <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : undefined, display: 'flex', flexDirection: 'column', gap: big ? 30 : 22 }}>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: d.inner }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: d.inner }}>
+        {/* Filtret står till VÄNSTER om flikarna: vänster från Channels öppnar det, så man slipper gå genom Matches och Sources (Jerry på Mi Boxen 2026-12-28). */}
+        {filter && filter.items.length > 1 ? (
+          <div data-testid="p2-panel-filter" role="button" aria-haspopup="listbox" aria-expanded={filter.menuRow >= 0} onClick={filter.onToggle} style={{ cursor: filter.onToggle ? 'pointer' : undefined, flex: 'none', maxWidth: '34%', height: d.tabH + (big ? 12 : 8), padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', gap: big ? 10 : 8, fontSize: d.tab, fontWeight: 600, background: filter.selected > 0 ? P2.selectedStrong : P2.card, border: `1px solid ${filter.selected > 0 ? P2.selectedLine : P2.cardLine}`, color: P2.text }}>
+            <svg width={big ? 18 : 14} height={big ? 18 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M15 5l-7 7 7 7" /></svg>
+            <span style={ONE_LINE}>{filter.items[filter.selected] ?? filter.items[0]}</span>
+          </div>
+        ) : null}
         <div role="tablist" style={{ display: 'flex', gap: 2, padding: big ? 6 : 4, borderRadius: 999, background: P2.card, border: `1px solid ${P2.cardLine}` }}>
           {tabs.map((t) => {
             const selected = t === tab
@@ -347,13 +354,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
             )
           })}
         </div>
-        {filter && filter.items.length > 1 ? (
-          <div data-testid="p2-panel-filter" role="button" aria-haspopup="listbox" aria-expanded={filter.menuRow >= 0} onClick={filter.onToggle} style={{ cursor: filter.onToggle ? 'pointer' : undefined, flex: 'none', maxWidth: '46%', height: d.tabH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', gap: big ? 10 : 8, fontSize: d.tab, fontWeight: 600, background: filter.selected > 0 ? P2.selectedStrong : P2.card, border: `1px solid ${filter.selected > 0 ? P2.selectedLine : P2.cardLine}`, color: P2.text }}>
-            <svg width={big ? 18 : 14} height={big ? 18 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M15 5l-7 7 7 7" /></svg>
-            <span style={ONE_LINE}>{filter.items[filter.selected] ?? filter.items[0]}</span>
-          </div>
-        ) : null}
-        {filter && filter.items.length > 1 ? null : onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={label}>{count}</span> : null}
+        {onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', marginLeft: 'auto', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={{ ...label, marginLeft: 'auto' }}>{count}</span> : null}
       </div>
       {list}
       {filter && filter.menuRow >= 0 ? (() => {
@@ -361,7 +362,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
         const MENU = 9
         const from = Math.max(0, Math.min(filter.menuRow - 4, filter.items.length - MENU))
         return (
-          <div role="listbox" data-testid="p2-panel-filter-menu" style={{ position: 'absolute', right: 0, top: d.tabH + (big ? 22 : 16), zIndex: 6, width: big ? 520 : 390, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...glassSurface('tv') }}>
+          <div role="listbox" data-testid="p2-panel-filter-menu" style={{ position: 'absolute', left: 0, top: d.tabH + (big ? 22 : 16), zIndex: 6, width: big ? 520 : 390, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...glassSurface('tv') }}>
             {filter.items.slice(from, from + MENU).map((label, i) => {
               const index = from + i
               const focused = index === filter.menuRow

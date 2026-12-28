@@ -48,16 +48,19 @@ const AV_WINDOW = 7
  * Korallram = fokus, korallton med bock = valt spår. Fler spår än som får
  * plats rullas i menyn. Valen sparas per kanal, och menyn säger det.
  */
-export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number; locale: string; onRow?(row: number): void }) {
+export function AvPanelTv({ av, row, locale, onRow, box = false }: { av: LiveAv; row: number; locale: string; onRow?(row: number): void; /** En riktig TV: större rader och text. */ box?: boolean }) {
+  const surface = box ? 'tvBox' : 'tv'
+  /** Upplysningarna (ett ljudspår, inga undertexter, valen sparas): läsbara från soffan. */
+  const small = box ? 24 : 19
   const { tt } = useTvText()
   const rows = avRows(av, locale, tt)
   const loading = av.audio.length === 0 && av.subs.length === 0
   const start = Math.max(0, Math.min(row - 3, rows.length - AV_WINDOW))
   const head = (kind: AvRow['kind']): string | null => (kind === 'audio' ? tt('audioLabel') : kind === 'sub' ? tt('avSubtitles') : kind === 'sync' ? tt('avSync') : null)
-  const note = (text: string) => <span style={{ marginLeft: 9, fontSize: 19, color: P2.textMuted }}>{text}</span>
+  const note = (text: string) => <span style={{ marginLeft: 9, fontSize: small, lineHeight: 1.35, color: P2.textSecondary }}>{text}</span>
 
   return (
-    <MenuBox surface="tv" testId="p2-av" title={tt('playerAudioSubs')}>
+    <MenuBox surface={surface} testId="p2-av" title={tt('playerAudioSubs')}>
       {av.audio.length <= 1 ? note(loading ? tt('avLoading') : tt('avOneAudio')) : null}
       {av.subs.length === 0 && !loading ? note(tt('avNoSubs')) : null}
       {rows.slice(start, start + AV_WINDOW).map((r, i) => {
@@ -66,9 +69,9 @@ export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number;
         const title = index === 0 || rows[index - 1].kind !== r.kind ? head(r.kind) : null
         return (
           <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {title ? <MenuLabel surface="tv">{title}</MenuLabel> : null}
+            {title ? <MenuLabel surface={surface}>{title}</MenuLabel> : null}
             <MenuRow
-              surface="tv"
+              surface={surface}
               testId="p2-av-row"
               focused={row === index}
               on={r.on}
@@ -77,15 +80,15 @@ export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number;
               onClick={onRow ? () => onRow(index) : undefined}
               right={r.kind === 'sync' ? (
                 <span data-p2-arrows="" aria-hidden="true" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-                  <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+                  <svg width={box ? 32 : 26} height={box ? 32 : 26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+                  <svg width={box ? 32 : 26} height={box ? 32 : 26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
                 </span>
               ) : undefined}
             />
           </div>
         )
       })}
-      <span style={{ margin: '6px 0 0 9px', fontSize: 19, color: P2.textMuted }}>{tt('avSavedHere')}</span>
+      <span style={{ margin: '6px 0 0 9px', fontSize: small, lineHeight: 1.35, color: P2.textSecondary }}>{tt('avSavedHere')}</span>
     </MenuBox>
   )
 }
