@@ -167,4 +167,20 @@ describe('Mer-panelen', () => {
     expect(navReduce(closed, 'back', drop).state.mode).toBe('controls')
     expect(navReduce(closed, 'down', drop).state.row).toBe(0)
   })
+  it('guide: vänster vid rutnätets kant går till kategorierna, och ner går tillbaka till samma kanal', () => {
+    // Fokus på det första programmet (0–1000): inget till vänster om det.
+    const edge = navReduce(at({ mode: 'guide', row: 5, focusTime: 500 }), 'left', ctx).state
+    expect(edge).toMatchObject({ row: -1, backRow: 5, focusTime: 500 })
+    expect(navReduce(edge, 'down', ctx).state).toMatchObject({ row: 5, focusTime: 500, backRow: -1 })
+    // Byter man kategori finns raden inte kvar: då börjar man överst.
+    const other = navReduce(edge, 'right', ctx).state
+    expect(navReduce(other, 'down', ctx).state).toMatchObject({ row: 0, backRow: -1 })
+    // Föregående program finns men ligger före fönstret: också kanten.
+    const M = 60_000
+    const now = 100 * 30 * M + 5 * M
+    const far = { ...ctx, nowMs: now, guideProgs: [{ start: now - 200 * M, stop: now - 60 * M }, { start: now - 60 * M, stop: now + 30 * M }] }
+    expect(navReduce(at({ mode: 'guide', row: 3, focusTime: now }), 'left', far).state.row).toBe(-1)
+    // Kanal utan tablå: vänster går också dit.
+    expect(navReduce(at({ mode: 'guide', row: 3, focusTime: now }), 'left', { ...far, guideProgs: [] }).state.row).toBe(-1)
+  })
 })

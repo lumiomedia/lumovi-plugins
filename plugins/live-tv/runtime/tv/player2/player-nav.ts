@@ -1,5 +1,5 @@
 import { SEEK_STEP_S } from './timeline-model'
-import { stepProgramme, type Prog } from './guide-grid'
+import { programmeAt, stepProgramme, windowStart, type Prog } from './guide-grid'
 
 /**
  * Spelarens fjärrnavigering på TV som ren reducerare (handoffen 2026-12-27,
@@ -30,6 +30,8 @@ export interface NavState {
   category: number
   /** Guiden med kategorierna som dropdown: raden i den öppna menyn, −1 = stängd. */
   catMenu: number
+  /** Guiden: kanalraden man lämnade med vänster vid rutnätets kant; ner från kategorierna går tillbaka dit. −1 = ingen. */
+  backRow: number
 }
 
 export type NavKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'chUp' | 'chDown'
@@ -78,11 +80,11 @@ export type NavEffect =
   | { t: 'playHere' }
   | { t: 'close' }
 
-export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1 }
+export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1, backRow: -1 }
 
 /** Guiden öppnar på kanalen som spelas, på programmet som sänds nu. */
 export function openGuide(s: NavState, ctx: Pick<NavCtx, 'guidePlayingRow' | 'nowMs'>): NavState {
-  return { ...s, mode: 'guide', row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0, catMenu: -1 }
+  return { ...s, mode: 'guide', row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0, catMenu: -1, backRow: -1 }
 }
 
 /** Ljudsynkens steg (ms) per tryck — samma som `AUDIO_DELAY_STEP_MS`. */
@@ -176,25 +178,34 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
           if (key === 'back') return stay({ ...s, catMenu: -1 })
           if (key === 'up') return stay({ ...s, catMenu: Math.max(0, s.catMenu - 1) })
           if (key === 'down') return stay({ ...s, catMenu: Math.min(max, s.catMenu + 1) })
-          if (key === 'ok') return stay({ ...s, category: clamp(s.catMenu, 0, max), catMenu: -1 })
+          if (key === 'ok') return stay({ ...s, category: clamp(s.catMenu, 0, max), catMenu: -1, backRow: s.catMenu === s.category ? s.backRow : -1 })
           return stay(s)
         }
         if (key === 'back') return stay({ ...s, mode: 'controls' })
         if (key === 'ok') return stay({ ...s, catMenu: clamp(s.category, 0, max) })
-        if (key === 'down') return last < 0 ? stay(s) : stay({ ...s, row: 0, focusTime: ctx.nowMs })
+        if (key === 'down') return last < 0 ? stay(s) : stay({ ...s, row: s.backRow >= 0 ? Math.min(last, s.backRow) : 0, focusTime: s.backRow >= 0 ? s.focusTime : ctx.nowMs, backRow: -1 })
         return stay(s)
       }
       if (key === 'back') return stay({ ...s, mode: 'controls' })
       if (s.row < 0) {
         // Kategorierna: vänster/höger byter, ner eller OK går till första kanalen.
-        if (key === 'left' || key === 'right') return stay({ ...s, category: clamp(s.category + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideCategories - 1)) })
-        if (key === 'down' || key === 'ok') return last < 0 ? stay(s) : stay({ ...s, row: 0, focusTime: ctx.nowMs })
+        if (key === 'left' || key === 'right') return stay({ ...s, category: clamp(s.category + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideCategories - 1)), backRow: -1 })
+        if (key === 'down' || key === 'ok') return last < 0 ? stay(s) : stay({ ...s, row: s.backRow >= 0 ? Math.min(last, s.backRow) : 0, focusTime: s.backRow >= 0 ? s.focusTime : ctx.nowMs, backRow: -1 })
         return stay(s)
       }
       // Upp och ner byter kanal och behåller tiden.
-      if (key === 'up') return stay({ ...s, row: s.row - 1 })
+      if (key === 'up') return stay({ ...s, row: s.row - 1, backRow: -1 })
       if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1) })
       if (key === 'ok') return stay(s, { t: 'guideOk', row: s.row })
+      if (key === 'left') {
+        // Vid rutnätets vänsterkant går vänster till kategorierna, så att man slipper rulla
+        // längst upp i listan (Jerry 2026-12-28). Ner därifrån går tillbaka till samma kanal.
+        const i = programmeAt(ctx.guideProgs, s.focusTime)
+        const current = ctx.guideProgs[i]
+        const prev = ctx.guideProgs[i - 1]
+        const from = windowStart(ctx.nowMs, current ? current.start : ctx.nowMs)
+        if (!prev || prev.stop <= from) return stay({ ...s, row: -1, backRow: s.row })
+      }
       return stay({ ...s, focusTime: stepProgramme(ctx.guideProgs, s.focusTime, key === 'left' ? -1 : 1, ctx.nowMs) })
     }
     case 'more': {
