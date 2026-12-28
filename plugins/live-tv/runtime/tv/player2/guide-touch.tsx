@@ -41,7 +41,7 @@ export const TOUCH_VISIBLE = 6
  * resten — två tryck för att byta kanal, så att man inte byter av misstag när
  * man sveper. Stående ligger kortet nederst, liggande överst.
  */
-export function GuideTouch({ surface, channels, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, selected, onSelect, onCategory, onAction, onClose, onFirst }: {
+export function GuideTouch({ surface, channels, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, selected, onSelect, onCategory, onAction, onClose, onFirst, dropdown = false }: {
   surface: TouchSurface
   channels: readonly M3uChannel[]
   categories: readonly GuideCategory[]
@@ -61,7 +61,10 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
   onClose(): void
   /** Raden överst efter en rullning: tablå hämtas för den och de närmaste. */
   onFirst(first: number): void
+  /** Kategorierna som dropdown i stället för chiprad (telefonens inställning `phoneGroupFilter`). */
+  dropdown?: boolean
 }) {
+  const [menu, setMenu] = useState(false)
   const { tt } = useTvText()
   const d = TOUCH_DIMS[surface]
   const landscape = surface === 'phoneLandscape'
@@ -79,8 +82,16 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
     const next = Math.max(0, Math.floor((scroller.current?.scrollTop ?? 0) / rowH))
     if (next !== first) { setFirst(next); onFirst(next) }
   }
+  // Öppnar på det valda programmets kanal (den som spelas), inte överst i listan.
   // Ny kategori: tillbaka till toppen.
-  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; setFirst(0); onFirst(0) }, [category]) // eslint-disable-line react-hooks/exhaustive-deps
+  const opened = useRef(false)
+  useEffect(() => {
+    const row = opened.current ? 0 : Math.max(0, selected.row)
+    opened.current = true
+    if (scroller.current) scroller.current.scrollTop = row * rowH
+    setFirst(row)
+    onFirst(row)
+  }, [category]) // eslint-disable-line react-hooks/exhaustive-deps
   const start = Math.max(0, first - 2)
   const drawn = channels.slice(start, first + TOUCH_VISIBLE + 4)
 
@@ -108,7 +119,18 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
       {selProgramme ? <span style={{ fontSize: 13, color: P2.textSecondary, fontVariantNumeric: 'tabular-nums', ...ONE_LINE }}>{clock(selProgramme.start)}–{clock(selProgramme.stop)} · {selNow ? formatLeft(selProgramme.stop - nowMs, tt) : tt('minutesShort', { min: Math.round((selProgramme.stop - selProgramme.start) / MIN) })}</span> : null}
     </div>
   ) : null
-  const cats = (
+  /*
+    Dropdownen ritas INNE i guiden och inte med appens kategorimeny: den är en portal på <body>,
+    och medan video spelas gömmer appen allt på sidan utom spelaren.
+  */
+  const cats = dropdown ? (
+    <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
+      <button type="button" data-testid="p2-guide-category-button" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)} style={{ ...BARE, minWidth: 0, maxWidth: '100%', height: Math.max(44, d.catH), padding: '0 14px 0 16px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, background: 'rgba(252, 252, 255, .2)', boxShadow: `inset 0 0 0 1px ${P2.cardLine}`, color: P2.text }}>
+        <span style={ONE_LINE}>{categories[category]?.label ?? ''}</span>
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: menu ? 'rotate(180deg)' : undefined }}><path d="M5 9l7 7 7-7" /></svg>
+      </button>
+    </div>
+  ) : (
     <div role="tablist" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
       {categories.map((c, i) => (
         <button key={c.id} type="button" role="tab" aria-selected={i === category} data-p2-guide-category={i} onClick={() => onCategory(i)} style={{ ...BARE, flex: 'none', height: d.catH, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: i === category ? 600 : 400, whiteSpace: 'nowrap', background: i === category ? 'rgba(252, 252, 255, .2)' : P2.card, boxShadow: `inset 0 0 0 1px ${P2.cardLine}`, color: i === category ? P2.text : P2.textSecondary }}>{c.label}</button>
@@ -123,11 +145,24 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
       ) : null}
       <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: landscape ? `0 ${d.padX}px 8px` : `10px 6px 8px ${d.padX}px` }}>{cats}{landscape ? null : close}</div>
 
+      {dropdown && menu ? (
+        <>
+          <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setMenu(false)} style={{ ...BARE, position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'transparent', zIndex: 7 }} />
+          <div role="listbox" data-testid="p2-guide-category-menu" style={{ position: 'absolute', left: d.padX, top: landscape ? 104 : 58, zIndex: 8, minWidth: 220, maxWidth: `calc(100% - ${d.padX * 2}px)`, maxHeight: landscape ? 'calc(100% - 116px)' : '60%', overflowY: 'auto', scrollbarWidth: 'none', boxSizing: 'border-box', padding: 8, borderRadius: 22, display: 'flex', flexDirection: 'column', gap: 4, ...glassSurface('phone') }}>
+            {categories.map((c, i) => (
+              <button key={c.id} type="button" role="option" aria-selected={i === category} data-p2-guide-category={i} onClick={() => { setMenu(false); onCategory(i) }} style={{ ...BARE, flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, textAlign: 'left', fontSize: 15, fontWeight: i === category ? 600 : 400, background: i === category ? 'rgba(252, 252, 255, .14)' : 'transparent', color: P2.text }}>
+                <span style={ONE_LINE}>{c.label}</span>
+                {i === category ? <span style={{ flex: 'none', display: 'grid', color: P2.accent }}><P2Icon name="check" size={20} /></span> : null}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
       {/* EN rullyta åt båda håll: tidsaxeln fastnar överst, kanalnamnen till vänster. */}
       <div ref={scroller} data-testid="p2-guide-scroll" onScroll={onScroll} style={{ flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
         <div style={{ position: 'relative', width: width + d.padX * 2, minWidth: '100%' }}>
           <div data-testid="p2-guide-axis" style={{ position: 'sticky', top: 0, zIndex: 3, height: d.axisH, background: landscape ? 'rgba(18, 20, 28, .86)' : P2.phoneBg, fontSize: d.tick, color: P2.textLabel, fontVariantNumeric: 'tabular-nums' }}>
-            {Array.from({ length: TOUCH_WINDOW_MIN / 30 }, (_, i) => from + i * 30 * MIN).filter((t) => Math.abs(t - nowMs) > 11 * MIN).map((t) => <span key={t} style={{ position: 'absolute', left: d.padX + x(t), top: (d.axisH - 18) / 2 }}>{clock(t)}</span>)}
+            {Array.from({ length: TOUCH_WINDOW_MIN / 30 }, (_, i) => from + i * 30 * MIN).filter((t) => { const gap = x(t) - x(nowMs); return gap > 34 || gap < -76 }).map((t) => <span key={t} style={{ position: 'absolute', left: d.padX + x(t), top: (d.axisH - 18) / 2 }}>{clock(t)}</span>)}
             <span data-testid="p2-guide-now" style={{ position: 'absolute', left: d.padX + x(nowMs), top: (d.axisH - 24) / 2, transform: 'translateX(-50%)', padding: '2px 8px', borderRadius: 6, background: P2.accent, color: P2.onAccent, fontWeight: 600 }}>{clock(nowMs)}</span>
           </div>
           <div style={{ position: 'relative', height: Math.max(1, channels.length) * rowH + (landscape ? 12 : 190) }}>
@@ -162,6 +197,10 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
                       const live = p.start <= nowMs && nowMs < p.stop
                       const past = p.stop <= nowMs
                       const set = !live && !past && reminded(c, p)
+                      // För smal för text (ett program på några minuter): ett nedtonat streck i stället
+                      // för ett tomt kort, så att raden inte blir en rad av tomma rutor.
+                      const stub = w < 56
+                      if (stub && !sel) return <button key={`${p.start}-${pi}`} type="button" data-testid="p2-guide-cell" data-p2-stub="" aria-label={cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title} onClick={() => onSelect(index, live ? nowMs : p.start)} style={{ ...BARE, position: 'absolute', left, width: w, top: 0, bottom: 0, background: 'transparent' }}><span style={{ display: 'block', height: '56%', margin: '22% 0', borderRadius: 6, background: live ? P2.gridNow : 'rgba(252, 252, 255, .05)' }} /></button>
                       const colours = sel
                         ? { background: P2.gridFocus, color: P2.onGridFocus }
                         : live
@@ -170,7 +209,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
                       return (
                         <button key={`${p.start}-${pi}`} type="button" data-testid="p2-guide-cell" data-p2-selected={sel ? '1' : undefined} data-p2-live={live ? '1' : undefined} onClick={() => onSelect(index, live ? nowMs : p.start)} style={{ ...BARE, position: 'absolute', left, width: w, top: 0, bottom: 0, boxSizing: 'border-box', borderRadius: d.cellRadius, textAlign: 'left', display: 'flex', alignItems: 'center', ...colours }}>
                           {/* Titel och tid i SAMMA block som följer med när rutans början är utanför skärmen. */}
-                          {w >= 40 ? (
+                          {!stub ? (
                             <span style={{ position: 'sticky', left: d.padX, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 1 }}>
                               <span style={{ fontSize: d.title, fontWeight: 600, ...ONE_LINE }}>{cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title}</span>
                               {w >= 96 ? <span style={{ fontSize: d.sub, color: sel ? P2.onGridFocusSecondary : live ? P2.textSecondary : P2.textLabel, fontVariantNumeric: 'tabular-nums', ...ONE_LINE }}>{live ? formatLeft(p.stop - nowMs, tt) : `${clock(p.start)}–${clock(p.stop)}`}{set ? ` · ${tt('reminderSet')}` : ''}</span> : null}

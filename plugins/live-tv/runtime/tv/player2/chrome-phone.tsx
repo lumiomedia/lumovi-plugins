@@ -25,6 +25,7 @@ import { usePlayerModel } from './use-player-model'
 import { MenuRow, NO_BUTTON } from './menu'
 import { AvPointerRows } from './av-panel-tv'
 import { isReminded, toggleReminder } from '../../reminders'
+import { useTvSettings } from '../tv-settings-store'
 
 type Tab = 'channels' | 'matches'
 type Over = 'guide' | 'av' | 'more' | 'source' | null
@@ -101,7 +102,9 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
   /* eslint-disable react-hooks/exhaustive-deps */
   const model = useMemo(() => panelModel({ tab, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }), [tab, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
   const guideOpen = over === 'guide'
-  const gCats = useMemo(() => guideCategories(tv, tt), [tv.neighbours, tv.pinnedKeys, tt])
+  // Telefonens inställning för kategorival: chiprad eller dropdown (då ryms alla grupper).
+  const catDropdown = useTvSettings().phoneGroupFilter === 'dropdown'
+  const gCats = useMemo(() => guideCategories(tv, tt, catDropdown ? Infinity : undefined), [tv.neighbours, tv.pinnedKeys, tt, catDropdown])
   const gCat = Math.min(grid.category, gCats.length - 1)
   const gChannels = useMemo(() => guideGridChannels(channel, tv, gCats[gCat]?.id ?? 'all'), [m.key, tv.neighbours, tv.pinnedKeys, gCats, gCat])
   /* eslint-enable react-hooks/exhaustive-deps */
@@ -121,7 +124,9 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
   /** Guiden öppnar i All, med kanalen som spelas och programmet som sänds nu valt. */
   const openGuide = () => {
     const all = guideGridChannels(channel, tv, 'all')
-    setGrid({ row: Math.max(0, all.findIndex((c) => channelKey(c) === m.key)), time: tv.nowMs, category: 0, first: 0 })
+    const row = Math.max(0, all.findIndex((c) => channelKey(c) === m.key))
+    // Tablån hämtas från kanalen som spelas: guiden rullar dit när den öppnas.
+    setGrid({ row, time: tv.nowMs, category: 0, first: row })
     setOver('guide')
   }
   /** Knappen i guidens kort: sänds nu (eller utan tablå) → byt kanal, kommande → påminnelse. */
@@ -217,6 +222,7 @@ export function PlayerChromePhone({ channel, tv, controls, paused, onTogglePause
             onAction={runGuide}
             onClose={() => setOver(null)}
             onFirst={(first) => setGrid((g) => (g.first === first ? g : { ...g, first }))}
+            dropdown={catDropdown}
           />
         ) : (
           <div data-p2-safe-bottom="1" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: MT.SAFE_BOTTOM, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>

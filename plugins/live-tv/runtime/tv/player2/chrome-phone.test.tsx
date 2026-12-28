@@ -130,6 +130,34 @@ describe('nya spelaren på telefon, stående', () => {
     click(within(screen.getByTestId('p2-guide')).getByLabelText('Close panel'))
     expect(screen.getByTestId('p2-tools')).toBeTruthy()
   })
+  it('guidens kategorier följer telefonens inställning: dropdown som förval, med alla grupper', async () => {
+    const news = { ...other, group: 'News' }
+    draw({ tv: tv({ neighbours: [espn, news, channels[2]] }) })
+    click(screen.getByRole('tab', { name: 'Guide' }))
+    await settle()
+    const button = screen.getByTestId('p2-guide-category-button')
+    expect(button).toHaveTextContent('All')
+    expect(screen.queryByTestId('p2-guide-category-menu')).toBeNull()
+    click(button)
+    const options = within(screen.getByTestId('p2-guide-category-menu')).getAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['All', 'Sport', 'News'])
+    click(options[2])
+    await settle()
+    expect(screen.queryByTestId('p2-guide-category-menu')).toBeNull()
+    expect(screen.getByTestId('p2-guide-category-button')).toHaveTextContent('News')
+    expect(within(screen.getByTestId('p2-guide')).getAllByTestId('p2-guide-row')).toHaveLength(1)
+  })
+  it('guiden öppnar på kanalen som spelas, inte överst i listan', async () => {
+    const many = Array.from({ length: 40 }, (_, i) => ch(`Kanal ${i}`))
+    draw({ channel: espn, tv: tv({ neighbours: [...many, espn, other] }) })
+    click(screen.getByRole('tab', { name: 'Guide' }))
+    await settle()
+    const rows = within(screen.getByTestId('p2-guide')).getAllByTestId('p2-guide-row')
+    expect(rows.some((r) => r.getAttribute('aria-current') === 'true')).toBe(true)
+    expect(rows.some((r) => r.getAttribute('data-p2-row') === '0')).toBe(false)
+    // Tablån hämtas för raderna runt kanalen: kortet har programmets titel, inte bara kanalnamnet.
+    expect(screen.getByTestId('p2-guide-title')).toHaveTextContent('Coventry – Chelsea')
+  })
   it('ljud och undertexter är ett ark nerifrån; bilden och det under står kvar', () => {
     const track = (id: number, lang: string) => ({ id, lang, title: null, channels: 2, codec: 'aac', selected: false })
     const av: LiveAv = { available: true, audio: [track(1, 'sv'), track(2, 'en')], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() } as unknown as LiveAv

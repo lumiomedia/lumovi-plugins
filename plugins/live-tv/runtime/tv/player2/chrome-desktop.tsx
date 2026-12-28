@@ -29,6 +29,7 @@ import { MENU_DIMS, MenuBox, MenuRow, NO_BUTTON } from './menu'
 import { AvPointerRows } from './av-panel-tv'
 import { usePlayerModel } from './use-player-model'
 import { GuideTouch } from './guide-touch'
+import { useTvSettings } from '../tv-settings-store'
 import type { PanelTab } from './player-nav'
 
 type Panel = PanelTab | 'av' | 'more' | null
@@ -117,7 +118,9 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const model = useMemo(() => (listPanel ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }) : null), [listPanel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
   const gridOpen = guideOpen && !phone
   const touchOpen = guideOpen && phone
-  const gridCats = useMemo(() => guideCategories(tv, tt), [tv.neighbours, tv.pinnedKeys, tt])
+  // Telefonens inställning för kategorival: chiprad eller dropdown (då ryms alla grupper).
+  const catDropdown = useTvSettings().phoneGroupFilter === 'dropdown' && phone
+  const gridCats = useMemo(() => guideCategories(tv, tt, catDropdown ? Infinity : undefined), [tv.neighbours, tv.pinnedKeys, tt, catDropdown])
   const gridCat = Math.min(grid.category, gridCats.length - 1)
   const gridChannels = useMemo(() => guideGridChannels(channel, tv, gridCats[gridCat]?.id ?? 'all'), [m.key, tv.neighbours, tv.pinnedKeys, gridCats, gridCat])
   /* eslint-enable react-hooks/exhaustive-deps */
@@ -140,8 +143,8 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     // Rutnätet öppnar i All, på kanalen som spelas, på programmet som sänds nu.
     const all = guideGridChannels(channel, tv, 'all')
     const row = Math.max(0, all.findIndex((c) => channelKey(c) === m.key))
-    // Telefonen rullar själv: där börjar listan överst.
-    setGrid({ row, time: tv.nowMs, category: 0, first: phone ? 0 : scrollFirst(-1, row, all.length, GRID_VISIBLE) })
+    // Telefonens guide rullar till kanalen som spelas när den öppnas.
+    setGrid({ row, time: tv.nowMs, category: 0, first: phone ? row : scrollFirst(-1, row, all.length, GRID_VISIBLE) })
     setGuideOpen((g) => !g)
   }
   const switchChannel = (next: M3uChannel) => { closeLayers(); tv.onSwitchChannel(next) }
@@ -371,6 +374,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                 onAction={() => runGrid(grid.row, grid.time)}
                 onClose={() => setGuideOpen(false)}
                 onFirst={(first) => setGrid((g) => (g.first === first ? g : { ...g, first }))}
+                dropdown={catDropdown}
               />
             </div>
           ) : null}

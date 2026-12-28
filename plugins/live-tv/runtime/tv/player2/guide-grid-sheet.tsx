@@ -39,13 +39,14 @@ export interface GuideCategory { id: string; label: string }
  * Kategorierna: All, Favourites (när det finns några) och kanalgrupperna i
  * listans ordning. Finns det fler grupper än som får plats visas de vanligaste.
  */
-export function guideCategories(tv: Pick<LiveTvPlayerTvProps, 'neighbours' | 'pinnedKeys'>, tt: TT): GuideCategory[] {
+export function guideCategories(tv: Pick<LiveTvPlayerTvProps, 'neighbours' | 'pinnedKeys'>, tt: TT, max: number = MAX_CATEGORIES): GuideCategory[] {
   const cats: GuideCategory[] = [{ id: 'all', label: tt('playerGuideAll') }]
   if (tv.pinnedKeys.length > 0) cats.push({ id: 'fav', label: tt('favourites') })
   const counts = new Map<string, number>()
   for (const c of tv.neighbours) { const g = c.group?.trim(); if (g) counts.set(g, (counts.get(g) ?? 0) + 1) }
   if (counts.size > 1) {
-    const room = MAX_CATEGORIES - cats.length
+    // En dropdown (telefonens inställning) rymmer alla grupper: då är `max` oändligt.
+    const room = max - cats.length
     const keep = new Set([...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, room).map(([g]) => g))
     for (const g of counts.keys()) if (keep.has(g)) cats.push({ id: `g:${g}`, label: g })
   }
@@ -76,13 +77,20 @@ export function gridProgrammes(programmes: readonly EpgProgramme[] | undefined):
  */
 export function useGridSchedules(open: boolean, channels: readonly M3uChannel[], first: number, nowMs: number): Record<string, EpgProgramme[]> {
   const [settled, setSettled] = useState(first)
+  // När guiden öppnas gäller raden direkt, utan väntan: annars hämtades först tablån för
+  // listans topp och kanalen som spelas stod utan program en stund.
+  const wasOpen = useRef(false)
+  const opening = open && !wasOpen.current
   useEffect(() => {
+    if (!open) { wasOpen.current = false; return }
+    if (!wasOpen.current) { wasOpen.current = true; setSettled(first); return }
     if (settled === first) return
     const timer = setTimeout(() => setSettled(first), 140)
     return () => clearTimeout(timer)
-  }, [first, settled])
+  }, [open, first, settled])
+  const at = opening ? first : settled
   const dayStart = startOfLocalDay(nowMs)
-  const list = useMemo(() => (open ? channels.slice(Math.max(0, settled - GRID_MARGIN), settled + GRID_VISIBLE + 1 + GRID_MARGIN) : []), [open, channels, settled])
+  const list = useMemo(() => (open ? channels.slice(Math.max(0, at - GRID_MARGIN), at + GRID_VISIBLE + 1 + GRID_MARGIN) : []), [open, channels, at])
   // Från föregående timme, så att fönstret runt midnatt också har program.
   const { schedules } = useSchedules(list, dayStart, dayStart + 36 * HOUR_MS)
   const kept = useRef<Record<string, EpgProgramme[]>>({})
