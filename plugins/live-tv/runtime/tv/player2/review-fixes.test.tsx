@@ -57,7 +57,7 @@ describe('granskningens rättningar', () => {
     expect(screen.queryByTestId('p2-live')).toBeNull()
   })
   it('utan cache: upp från knappraden lämnar inte fokus osynligt', () => {
-    const ctx: NavCtx = { controls: ['pause', 'channels'], tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideChannels: 0, avSyncRow: null }
+    const ctx: NavCtx = { controls: ['pause', 'channels'], tabs: ['channels'], rowCount: 0, playingRow: 0, multiRows: 0, behind: false, seekable: false, guideCategories: 1, guidePlayingRow: 0, guideProgs: [], nowMs: 0, avSyncRow: null }
     expect(navReduce({ ...NAV_INITIAL, mode: 'controls' }, 'up', ctx)).toEqual({ state: { ...NAV_INITIAL, mode: 'controls' }, effects: [{ t: 'noSeek' }] })
     expect(navReduce({ ...NAV_INITIAL, mode: 'controls' }, 'up', { ...ctx, seekable: true }).state.mode).toBe('timeline')
   })

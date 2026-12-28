@@ -4,7 +4,7 @@ import { NAV_INITIAL, navReconcile, navReduce, type NavCtx, type NavState } from
 const ctx: NavCtx = {
   controls: ['pause', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep'],
   tabs: ['channels', 'matches', 'sources'],
-  rowCount: 8, playingRow: 2, multiRows: 7, behind: false, seekable: true, guideChannels: 8, avSyncRow: 4,
+  rowCount: 8, playingRow: 2, multiRows: 7, behind: false, seekable: true, guideCategories: 3, guidePlayingRow: 4, guideProgs: [{ start: 0, stop: 1000 }, { start: 1000, stop: 2000 }, { start: 2000, stop: 3000 }], nowMs: 1500, avSyncRow: 4,
 }
 const at = (over: Partial<NavState>): NavState => ({ ...NAV_INITIAL, ...over })
 
@@ -48,7 +48,7 @@ describe('spelarens fjärrnavigering', () => {
     expect(navReduce(at({ mode: 'controls', focus: 'channels' }), 'ok', ctx).state).toMatchObject({ mode: 'panel', tab: 'channels', row: 2 })
     expect(navReduce(at({ mode: 'controls', focus: 'matches' }), 'ok', ctx).state).toMatchObject({ mode: 'panel', tab: 'matches', row: 0 })
     expect(navReduce(at({ mode: 'controls', focus: 'source' }), 'ok', ctx).state).toMatchObject({ mode: 'panel', tab: 'sources', row: 0 })
-    expect(navReduce(at({ mode: 'controls', focus: 'guide' }), 'ok', ctx).state).toMatchObject({ mode: 'guide', row: 0, guideChannel: 0 })
+    expect(navReduce(at({ mode: 'controls', focus: 'guide' }), 'ok', ctx).state).toMatchObject({ mode: 'guide', row: 4, focusTime: 1500, category: 0 })
     expect(navReduce(at({ mode: 'controls', focus: 'av' }), 'ok', ctx).state).toMatchObject({ mode: 'av', row: 0 })
   })
   it('timeline: vänster/höger hoppar, ned går till Paus eller Go live, OK spelar härifrån', () => {
@@ -81,12 +81,22 @@ describe('spelarens fjärrnavigering', () => {
     // Sista raden (Watch N together) har ingen multiviewknapp.
     expect(navReduce(at({ mode: 'panel', tab: 'matches', row: 7 }), 'right', ctx).state.col).toBe(0)
   })
-  it('guide: upp/ned väljer program, vänster/höger byter kanal i tablån, OK kör raden', () => {
-    expect(navReduce(at({ mode: 'guide', row: 0 }), 'up', ctx).state.row).toBe(-1)
-    expect(navReduce(at({ mode: 'guide', row: 2, guideChannel: 0 }), 'right', ctx).state).toMatchObject({ guideChannel: 1, row: 2 })
-    expect(navReduce(at({ mode: 'guide', guideChannel: 0 }), 'left', ctx).state.guideChannel).toBe(0)
-    expect(navReduce(at({ mode: 'guide', guideChannel: 7 }), 'right', ctx).state.guideChannel).toBe(7)
+  it('guide: upp/ned byter kanal och behåller tiden, vänster/höger byter program, OK kör rutan', () => {
+    expect(navReduce(at({ mode: 'guide', row: 2, focusTime: 1500 }), 'down', ctx).state).toMatchObject({ row: 3, focusTime: 1500 })
+    expect(navReduce(at({ mode: 'guide', row: 2, focusTime: 1500 }), 'up', ctx).state).toMatchObject({ row: 1, focusTime: 1500 })
+    expect(navReduce(at({ mode: 'guide', row: 7, focusTime: 1500 }), 'down', ctx).state.row).toBe(7)
+    // Höger: nästa program. Vänster tillbaka till det som sänds nu ger tiden nu.
+    expect(navReduce(at({ mode: 'guide', row: 2, focusTime: 1500 }), 'right', ctx).state).toMatchObject({ row: 2, focusTime: 2000 })
+    expect(navReduce(at({ mode: 'guide', row: 2, focusTime: 2000 }), 'left', ctx).state.focusTime).toBe(1500)
+    expect(navReduce(at({ mode: 'guide', row: 2, focusTime: 2000 }), 'right', ctx).state.focusTime).toBe(2000)
     expect(navReduce(at({ mode: 'guide', row: 2 }), 'ok', ctx)).toMatchObject({ state: { mode: 'guide' }, effects: [{ t: 'guideOk', row: 2 }] })
+  })
+  it('guide: upp från första raden går till kategorierna; där byter vänster/höger kategori och ner eller OK går till första kanalen', () => {
+    expect(navReduce(at({ mode: 'guide', row: 0 }), 'up', ctx).state.row).toBe(-1)
+    expect(navReduce(at({ mode: 'guide', row: -1, category: 0 }), 'right', ctx).state).toMatchObject({ category: 1, row: -1 })
+    expect(navReduce(at({ mode: 'guide', row: -1, category: 0 }), 'left', ctx).state.category).toBe(0)
+    expect(navReduce(at({ mode: 'guide', row: -1, category: 2 }), 'right', ctx).state.category).toBe(2)
+    expect(navReduce(at({ mode: 'guide', row: -1 }), 'down', ctx).state).toMatchObject({ row: 0, focusTime: 1500 })
     expect(navReduce(at({ mode: 'guide', row: -1 }), 'ok', ctx).state.row).toBe(0)
     expect(navReduce(at({ mode: 'guide' }), 'back', ctx).state.mode).toBe('controls')
   })

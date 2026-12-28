@@ -1,4 +1,5 @@
 import { SEEK_STEP_S } from './timeline-model'
+import { stepProgramme, type Prog } from './guide-grid'
 
 /**
  * Spelarens fjärrnavigering på TV som ren reducerare (handoffen 2026-12-27,
@@ -19,12 +20,14 @@ export interface NavState {
   /** Knappen i fokus i knappraden. */
   focus: ControlId
   tab: PanelTab
-  /** Raden i panel/tablå/ljudpanel. −1 = flikraden respektive tablåns kanalrad. */
+  /** Raden i panel/guide/meny. −1 = flikraden respektive guidens kategorier. */
   row: number
   /** 1 = multiviewknappen på en matchrad. */
   col: 0 | 1
-  /** Kanalen vars tablå visas (index i tablåns kanalrad); byter inte det som spelas. */
-  guideChannel: number
+  /** Guiden: tiden fokus står på. Upp/ner byter kanal och behåller den. */
+  focusTime: number
+  /** Guiden: vald kategori (index). */
+  category: number
 }
 
 export type NavKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'chUp' | 'chDown'
@@ -33,7 +36,7 @@ export type NavKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'chUp' |
 export interface NavCtx {
   controls: readonly ControlId[]
   tabs: readonly PanelTab[]
-  /** Rader i den öppna listan (panelens flik, tablån eller ljudpanelen). */
+  /** Rader i den öppna listan (panelens flik, guidens kanaler eller menyn). */
   rowCount: number
   /** Raden för kanalen som spelas i fliken Channels. */
   playingRow: number
@@ -43,7 +46,13 @@ export interface NavCtx {
   behind: boolean
   /** Det finns en cache att spola i. */
   seekable: boolean
-  guideChannels: number
+  /** Guidens kategorier. */
+  guideCategories: number
+  /** Raden för kanalen som spelas i guidens kategori All. */
+  guidePlayingRow: number
+  /** Programmen på guidens rad i fokus. */
+  guideProgs: readonly Prog[]
+  nowMs: number
   /** Ljudpanelens synkrad, null när den saknas. */
   avSyncRow: number | null
 }
@@ -65,7 +74,12 @@ export type NavEffect =
   | { t: 'playHere' }
   | { t: 'close' }
 
-export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, guideChannel: 0 }
+export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0 }
+
+/** Guiden öppnar på kanalen som spelas, på programmet som sänds nu. */
+export function openGuide(s: NavState, ctx: Pick<NavCtx, 'guidePlayingRow' | 'nowMs'>): NavState {
+  return { ...s, mode: 'guide', row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0 }
+}
 
 /** Ljudsynkens steg (ms) per tryck — samma som `AUDIO_DELAY_STEP_MS`. */
 const AV_SYNC_STEP_MS = 50
@@ -109,7 +123,7 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
         case 'channels': return stay(openPanel(s, 'channels', ctx.playingRow))
         case 'matches': return stay(openPanel(s, 'matches', 0))
         case 'source': return stay(openPanel(s, 'sources', 0))
-        case 'guide': return stay({ ...s, mode: 'guide', row: 0, guideChannel: 0 })
+        case 'guide': return stay(openGuide(s, ctx))
         case 'av': return stay({ ...s, mode: 'av', row: 0 })
         case 'more': return stay({ ...s, mode: 'more', row: 0 })
         default: return stay(s, { t: 'act', id: s.focus })
@@ -152,10 +166,17 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
     case 'guide': {
       const last = ctx.rowCount - 1
       if (key === 'back') return stay({ ...s, mode: 'controls' })
-      if (key === 'up') return stay({ ...s, row: Math.max(-1, s.row - 1) })
+      if (s.row < 0) {
+        // Kategorierna: vänster/höger byter, ner eller OK går till första kanalen.
+        if (key === 'left' || key === 'right') return stay({ ...s, category: clamp(s.category + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideCategories - 1)) })
+        if (key === 'down' || key === 'ok') return last < 0 ? stay(s) : stay({ ...s, row: 0, focusTime: ctx.nowMs })
+        return stay(s)
+      }
+      // Upp och ner byter kanal och behåller tiden.
+      if (key === 'up') return stay({ ...s, row: s.row - 1 })
       if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1) })
-      if (key === 'ok') return s.row < 0 ? stay({ ...s, row: Math.min(0, last) }) : stay(s, { t: 'guideOk', row: s.row })
-      return stay({ ...s, guideChannel: clamp(s.guideChannel + (key === 'left' ? -1 : 1), 0, Math.max(0, ctx.guideChannels - 1)) })
+      if (key === 'ok') return stay(s, { t: 'guideOk', row: s.row })
+      return stay({ ...s, focusTime: stepProgramme(ctx.guideProgs, s.focusTime, key === 'left' ? -1 : 1, ctx.nowMs) })
     }
     case 'more': {
       // Det som saknar egen knapp (kanalinfo, favorit, multiview …): en enkel lista.
@@ -190,7 +211,7 @@ export function navReconcile(s: NavState, ctx: NavCtx): NavState {
   const listOpen = s.mode === 'panel' || s.mode === 'guide' || s.mode === 'av' || s.mode === 'more'
   const floor = s.mode === 'av' || s.mode === 'more' ? 0 : -1
   const row = listOpen ? clamp(s.row, floor, Math.max(floor, ctx.rowCount - 1)) : s.row
-  const guideChannel = clamp(s.guideChannel, 0, Math.max(0, ctx.guideChannels - 1))
-  if (focus === s.focus && tab === s.tab && row === s.row && guideChannel === s.guideChannel) return s
-  return { ...s, focus, tab, row, guideChannel }
+  const category = clamp(s.category, 0, Math.max(0, ctx.guideCategories - 1))
+  if (focus === s.focus && tab === s.tab && row === s.row && category === s.category) return s
+  return { ...s, focus, tab, row, category }
 }
