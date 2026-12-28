@@ -148,6 +148,24 @@ describe('nya spelaren på desktop', () => {
     expect(rows[1].querySelector('[data-p2-expanded]')).toBeNull()
     expect(rows[1].style.outline).not.toContain('solid')
   })
+  it('kanallistan har kategorifiltret till vänster om flikarna, och inget kanalantal som tar plats', () => {
+    const news = { ...other, group: 'News' }
+    const { tv: props } = draw({ tv: tv({ neighbours: [espn, news] }) })
+    click(document.querySelector('[data-p2-tool="channels"]')!)
+    const panel = screen.getByTestId('p2-panel')
+    expect(panel.querySelector('[data-p2-count]')).toBeNull()
+    expect(within(panel).getAllByTestId('p2-row')).toHaveLength(2)
+    click(within(panel).getByTestId('p2-panel-filter'))
+    const options = [...within(panel).getByTestId('p2-panel-filter-menu').querySelectorAll('[role="option"]')]
+    expect(options.map((o) => o.textContent)).toEqual(['All', 'Sport', 'News'])
+    click(options[2])
+    expect(within(screen.getByTestId('p2-panel')).queryByTestId('p2-panel-filter-menu')).toBeNull()
+    expect(within(screen.getByTestId('p2-panel')).getByTestId('p2-panel-filter')).toHaveTextContent('News')
+    const rows = within(screen.getByTestId('p2-panel')).getAllByTestId('p2-row')
+    expect(rows).toHaveLength(1)
+    click(rows[0])
+    expect(props.onSwitchChannel).toHaveBeenCalledWith(news)
+  })
   it('hoppknapparna göms medan panelen är öppen', () => {
     draw({ controls: controls({ timeshift: timeshift() }) })
     click(document.querySelector('[data-p2-tool="channels"]')!)

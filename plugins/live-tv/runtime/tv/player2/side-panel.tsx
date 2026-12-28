@@ -198,7 +198,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   /** Stängknapp i flikraden (telefon liggande: panelen täcker Stäng och knappraden). */
   onClose?(): void
   /** Kanalfliken på TV: kategorifiltret. `menuRow` −1 = menyn stängd. */
-  filter?: { items: readonly string[]; selected: number; menuRow: number; onToggle?(): void; onPick?(index: number): void }
+  filter?: { items: readonly string[]; selected: number; menuRow: number; onToggle?(): void; onPick?(index: number): void; /** Pekaryta: rita alla val och låt menyn rullas, i stället för ett fönster runt fokus. */ scroll?: boolean }
 }) {
   const { tt } = useTvText()
   const base = PANEL_DIMS[surface]
@@ -354,18 +354,18 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
             )
           })}
         </div>
-        {onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', marginLeft: 'auto', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={{ ...label, marginLeft: 'auto' }}>{count}</span> : null}
+        {onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', marginLeft: 'auto', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count && !(filter && filter.items.length > 1) ? <span data-p2-count="" style={{ ...label, marginLeft: 'auto' }}>{count}</span> : null}
       </div>
       {list}
       {filter && filter.menuRow >= 0 ? (() => {
         // Ett fönster av rader runt fokus: listan kan vara hundratals grupper.
         const MENU = 9
-        const from = Math.max(0, Math.min(filter.menuRow - 4, filter.items.length - MENU))
+        const from = filter.scroll ? 0 : Math.max(0, Math.min(filter.menuRow - 4, filter.items.length - MENU))
         return (
-          <div role="listbox" data-testid="p2-panel-filter-menu" style={{ position: 'absolute', left: 0, top: d.tabH + (big ? 22 : 16), zIndex: 6, width: big ? 520 : 390, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...glassSurface('tv') }}>
-            {filter.items.slice(from, from + MENU).map((label, i) => {
+          <div role="listbox" data-testid="p2-panel-filter-menu" style={{ position: 'absolute', left: 0, top: d.tabH + (big ? 22 : 16), zIndex: 6, width: big ? 520 : 390, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...(filter.scroll ? { maxHeight: '70%', overflowY: 'auto', scrollbarWidth: 'none' } : {}), ...glassSurface('tv') }}>
+            {(filter.scroll ? filter.items : filter.items.slice(from, from + MENU)).map((label, i) => {
               const index = from + i
-              const focused = index === filter.menuRow
+              const focused = !filter.scroll && index === filter.menuRow
               return (
                 <div key={`${label}${index}`} role="option" aria-selected={index === filter.selected} data-p2-focused={focused ? '1' : undefined} onClick={filter.onPick ? () => filter.onPick?.(index) : undefined} style={{ cursor: filter.onPick ? 'pointer' : undefined, flex: 'none', height: big ? 60 : 44, padding: `0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, fontSize: d.tab, fontWeight: index === filter.selected ? 600 : 400, background: focused ? P2.focusCard : 'transparent', color: P2.text, outline: focused ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: -2 }}>
                   <span style={ONE_LINE}>{label}</span>

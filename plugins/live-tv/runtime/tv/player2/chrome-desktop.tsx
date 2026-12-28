@@ -37,6 +37,8 @@ type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'p
 
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 const formatDelay = (ms: number) => (ms > 0 ? `+${ms} ms` : `${ms} ms`)
+/** Så många kanaler ritas högst i desktop-panelen när en kategori är vald. */
+const PANEL_FILTER_MAX = 300
 /** Ikonen för varje val i More. */
 const MORE_ICON: Record<string, P2IconName | undefined> = { multi: 'multiview', 'multi-add': 'add', fav: 'favourite', info: 'details', stats: 'statistics', 'screen-off': 'screenOff' }
 
@@ -115,7 +117,15 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   // Desktop: samma modell som TV:ns panel och rutnät.
   /* eslint-disable react-hooks/exhaustive-deps */
   const listPanel = panel === 'channels' || panel === 'matches' || panel === 'sources' ? panel : null
-  const model = useMemo(() => (listPanel ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }) : null), [listPanel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
+  // Kanallistans kategorifilter (desktop), samma kategorier som på TV. Utan vald kategori visas
+  // favoriterna och kanalerna närmast den som spelas; en vald kategori visar dess kanaler, högst
+  // PANEL_FILTER_MAX — listan här ritar alla rader på en gång.
+  const [panelCat, setPanelCat] = useState(0)
+  const [panelMenu, setPanelMenu] = useState(false)
+  const panelCats = useMemo(() => (phone ? [] : guideCategories(tv, tt, Infinity)), [phone, tv.neighbours, tv.pinnedKeys, tt])
+  const panelCatAt = Math.min(panelCat, Math.max(0, panelCats.length - 1))
+  const panelChannels = useMemo(() => (panelCatAt > 0 ? guideGridChannels(channel, tv, panelCats[panelCatAt]?.id ?? 'all').slice(0, PANEL_FILTER_MAX) : undefined), [panelCatAt, panelCats, m.key, tv.neighbours, tv.pinnedKeys])
+  const model = useMemo(() => (listPanel ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked, channels: panelChannels }) : null), [listPanel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute, panelChannels])
   const gridOpen = guideOpen && !phone
   const touchOpen = guideOpen && phone
   // Telefonens inställning för kategorival: chiprad eller dropdown (då ryms alla grupper).
@@ -323,7 +333,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
 
           {!phone && listPanel && model ? (
             <div data-testid="p2-panel" data-p2-keep="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `min(${PANEL_DIMS.desktop.w}px, 60%)`, boxSizing: 'border-box', borderRadius: `0 ${PANEL_DIMS.desktop.radius}px ${PANEL_DIMS.desktop.radius}px 0`, pointerEvents: 'auto', color: P2.text, ...glassSurface('desktop'), borderLeft: 0 }}>
-              <PanelBody surface="desktop" hover scroll tab={listPanel} tabs={tabs} row={-2} col={0} tv={tv} model={model} picked={picked} nowMs={tv.nowMs} onTab={(t) => setPanel(t)} onRow={(index, col) => { const r = model.rows[index]; if (!r) return; if (col === 1 && r.kind === 'match') markMatch(r.match.id); else pickRow(r) }} />
+              <PanelBody surface="desktop" hover scroll tab={listPanel} tabs={tabs} row={-2} col={0} tv={tv} model={model} picked={picked} nowMs={tv.nowMs} filter={listPanel === 'channels' ? { items: panelCats.map((c) => c.label), selected: panelCatAt, menuRow: panelMenu ? panelCatAt : -1, scroll: true, onToggle: () => setPanelMenu((v) => !v), onPick: (index) => { setPanelCat(index); setPanelMenu(false) } } : undefined} onTab={(t) => { setPanelMenu(false); setPanel(t) }} onRow={(index, col) => { const r = model.rows[index]; if (!r) return; if (col === 1 && r.kind === 'match') markMatch(r.match.id); else pickRow(r) }} />
             </div>
           ) : null}
           {!phone && panel === 'more' ? (
