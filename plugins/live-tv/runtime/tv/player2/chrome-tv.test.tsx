@@ -57,7 +57,11 @@ describe('nya spelarens grundvy på TV', () => {
     // Inspelning är på som standard; matcher, ljudspår och källor saknas i den här uppsättningen.
     expect(ids).toEqual(['pause', 'mute', 'channels', 'guide', 'record', 'picture', 'sleep', 'remind', 'more'])
     expect(screen.getByTestId('p2-controls').querySelector('[data-p2-control="pause"]')).toHaveTextContent('Pause')
-    expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="pause"]')!.style.background).toBe(P2.focus)
+    // Skiftningen går inte att läsa ur stilen i testmiljön; skuggan och markeringen visar fokus.
+    expect(screen.getByTestId('p2-controls').querySelector('[data-p2-control="pause"]')).toHaveAttribute('data-p2-focused', '1')
+    // Glas utan kant: skiftning och skugga, ingen ram (Jerry på Mi Boxen 2026-12-28).
+    expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="pause"]')!.style.boxShadow).toBe(P2.focusGlassShadow)
+    expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="mute"]')!.style.background).toBe('transparent')
     for (const id of ['channels', 'guide', 'record', 'picture', 'sleep', 'more']) {
       expect(screen.getByTestId('p2-controls').querySelector(`[data-p2-control="${id}"] [data-p2-label]`)).toBeNull()
     }

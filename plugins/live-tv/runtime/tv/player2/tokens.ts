@@ -37,6 +37,13 @@ export const P2 = {
   focusGlow: '0 0 28px rgb(var(--accent-500, 244 132 95) / 40%)',
   // Fokus i knappraden: grå ruta.
   focus: 'rgba(252, 252, 255, .24)',
+  /**
+   * Knappen i fokus som glas utan oskärpa: skiftning uppifrån och en mjuk skugga under, ingen
+   * kant (Jerry på Mi Boxen 2026-12-28, provat med och utan ram: "det var bättre, kör på detta").
+   * Oskärpa går inte: videon ligger i ett lager som webbsidan inte når.
+   */
+  focusGlass: 'linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .14))',
+  focusGlassShadow: '0 8px 22px rgba(0, 0, 0, .35)',
   onFocus: '#F3F4F8',
   onFocusSecondary: 'rgba(243, 244, 248, .78)',
   tooltipBg: '#1B1E26',

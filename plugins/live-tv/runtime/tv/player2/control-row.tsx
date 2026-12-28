@@ -120,7 +120,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
     const tone = id === 'record' && state.recording ? P2.recIcon : id === 'mute' && state.muted ? P2.liveText : id === 'remind' && state.reminded ? P2.accent : P2.text
     const colours = id === 'live'
       ? { background: P2.behind, color: P2.onBehind, boxShadow: focused ? `0 0 0 3px ${P2.text}` : 'none' }
-      : { background: focused || held === id ? P2.focus : 'transparent', color: tone }
+      : { background: focused || held === id ? P2.focusGlass : 'transparent', boxShadow: focused || held === id ? P2.focusGlassShadow : 'none', color: tone }
     const on = pressed(id)
     // Paus står vid vänsterkanten och Remind me/More vid högerkanten: deras etikett ställs mot kanten.
     const edge = id === 'remind' || id === 'more'

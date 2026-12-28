@@ -243,7 +243,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   /* ------------------------------------------------------------ knappar */
   const tool = (id: ToolId, icon: P2IconName, label: string, run: () => void, opts: { on?: boolean; text?: string | null; gap?: boolean; tone?: 'rec' } = {}) => {
     const hovered = hoverTool === id
-    const background = opts.tone === 'rec' ? P2.recButton : opts.on ? P2.focus : hovered ? P2.surfaceHover : 'transparent'
+    const background = opts.tone === 'rec' ? P2.recButton : opts.on ? P2.focusGlass : hovered ? P2.surfaceHover : 'transparent'
     return (
       <button
         key={id}
