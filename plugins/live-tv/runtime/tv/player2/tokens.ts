@@ -73,6 +73,8 @@ export const P2 = {
   surfaceTvButton: 'rgba(255, 255, 255, .1)',
   surfaceHover: 'rgba(255, 255, 255, .14)',
   surfaceOverVideo: 'rgba(8, 11, 18, .66)',
+  /** Ytan under bilden på stående telefon: appens bakgrund, inte svart. */
+  phoneBg: '#161A23',
 } as const
 
 export type P2Surface = 'tv' | 'desktop' | 'phone' | 'phoneLandscape'
@@ -102,13 +104,13 @@ export const P2_SIZE: Record<P2Surface, P2Sizes> = {
     guideH: 750, guideRadius: 36, guideRowH: 120, guideTitle: 33, guideDesc: 26,
   },
   phone: {
-    edgeX: 16, edgeBottom: 0, title: 25, channel: 14, meta: 14, time: 13,
+    edgeX: 16, edgeBottom: 0, title: 23, channel: 14, meta: 14, time: 13,
     button: 44, buttonRadius: 10, icon: 24, trackH: 6, trackHScrub: 10, knob: 16, knobFocus: 16,
     panelW: 0, panelRadius: 0, rowH: 64, rowTitle: 15, rowSub: 13,
     guideH: 0, guideRadius: 0, guideRowH: 0, guideTitle: 16, guideDesc: 14,
   },
   phoneLandscape: {
-    edgeX: 56, edgeBottom: 18, title: 22, channel: 13, meta: 13, time: 13,
+    edgeX: 56, edgeBottom: 14, title: 21, channel: 13, meta: 13, time: 13,
     button: 44, buttonRadius: 10, icon: 23, trackH: 6, trackHScrub: 10, knob: 16, knobFocus: 16,
     panelW: 430, panelRadius: 20, rowH: 56, rowTitle: 15, rowSub: 13,
     guideH: 346, guideRadius: 22, guideRowH: 80, guideTitle: 16, guideDesc: 14,

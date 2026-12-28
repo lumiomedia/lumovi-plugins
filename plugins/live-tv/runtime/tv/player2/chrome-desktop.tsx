@@ -25,15 +25,14 @@ import { LogoPlate } from './logo-plate'
 import { PANEL_DIMS, PanelBody, multiviewKeyFor, panelModel, type PanelRow } from './side-panel'
 import { GRID_VISIBLE, GuideGrid, gridProgrammes, guideCategories, guideGridChannels, useGridSchedules } from './guide-grid-sheet'
 import { programmeAt, scrollFirst } from './guide-grid'
-import { MenuBox, MenuLabel, MenuRow } from './menu'
-import { avRows } from './av-panel-tv'
-import { guideChannels, useGuideRows } from './guide-sheet'
+import { MENU_DIMS, MenuBox, MenuRow, NO_BUTTON } from './menu'
+import { AvPointerRows } from './av-panel-tv'
 import { usePlayerModel } from './use-player-model'
-import { AvOptions, GuideRows, NO_BUTTON, PanelRows } from './pointer-panels'
+import { GuideTouch } from './guide-touch'
 import type { PanelTab } from './player-nav'
 
 type Panel = PanelTab | 'av' | 'more' | null
-type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen' | 'lock' | 'more'
+type ToolId = 'av' | 'source' | 'channels' | 'matches' | 'guide' | 'record' | 'picture' | 'sleep' | 'fullscreen' | 'remind' | 'more'
 
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 const formatDelay = (ms: number) => (ms > 0 ? `+${ms} ms` : `${ms} ms`)
@@ -68,7 +67,6 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const [visible, setVisible] = useState(true)
   const [panel, setPanel] = useState<Panel>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [guideIndex, setGuideIndex] = useState(0)
   /** Guidens rutnät (desktop): rutan under pekaren, kategorin och raden överst. */
   const [grid, setGrid] = useState<{ row: number; time: number; category: number; first: number }>({ row: 0, time: 0, category: 0, first: 0 })
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
@@ -112,22 +110,19 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(m.sources.length > 1 ? ['sources' as const] : [])]
   const minute = Math.floor(tv.nowMs / 60_000)
   /* eslint-disable react-hooks/exhaustive-deps */
-  const rows = useMemo(() => (panel && panel !== 'av' && panel !== 'more' ? panelModel({ tab: panel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }).rows : []), [panel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
-  const gChannels = useMemo(() => guideChannels(channel, tv), [m.key, tv.neighbours, tv.pinnedKeys])
   /* eslint-enable react-hooks/exhaustive-deps */
-  const gChannel = gChannels[Math.min(guideIndex, gChannels.length - 1)] ?? channel
-  const guide = useGuideRows(guideOpen && phone ? gChannel : null, tv.nowMs)
   // Desktop: samma modell som TV:ns panel och rutnät.
   /* eslint-disable react-hooks/exhaustive-deps */
   const listPanel = panel === 'channels' || panel === 'matches' || panel === 'sources' ? panel : null
-  const model = useMemo(() => (listPanel && !phone ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }) : null), [listPanel, phone, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
+  const model = useMemo(() => (listPanel ? panelModel({ tab: listPanel, channel, tv, sources: m.sources, nowMs: minute * 60_000, picked }) : null), [listPanel, m.key, tv.neighbours, tv.pinnedKeys, tv.sport, m.sources, picked, minute])
   const gridOpen = guideOpen && !phone
+  const touchOpen = guideOpen && phone
   const gridCats = useMemo(() => guideCategories(tv, tt), [tv.neighbours, tv.pinnedKeys, tt])
   const gridCat = Math.min(grid.category, gridCats.length - 1)
   const gridChannels = useMemo(() => guideGridChannels(channel, tv, gridCats[gridCat]?.id ?? 'all'), [m.key, tv.neighbours, tv.pinnedKeys, gridCats, gridCat])
   /* eslint-enable react-hooks/exhaustive-deps */
-  const gridFirst = Math.max(0, Math.min(grid.first, gridChannels.length - GRID_VISIBLE))
-  const gridSchedules = useGridSchedules(gridOpen, gridChannels, gridFirst, tv.nowMs)
+  const gridFirst = phone ? grid.first : Math.max(0, Math.min(grid.first, gridChannels.length - GRID_VISIBLE))
+  const gridSchedules = useGridSchedules(guideOpen, gridChannels, gridFirst, tv.nowMs)
   /** Klick på en ruta eller på knappen: sänds nu (eller utan tablå) → byt kanal, kommande → påminnelse. */
   const runGrid = (row: number, time: number) => {
     const target = gridChannels[row]
@@ -142,11 +137,11 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const togglePanel = (next: Exclude<Panel, null>) => { setGuideOpen(false); setPanel((p) => (p === next ? null : next)) }
   const toggleGuide = () => {
     setPanel(null)
-    setGuideIndex(0)
     // Rutnätet öppnar i All, på kanalen som spelas, på programmet som sänds nu.
     const all = guideGridChannels(channel, tv, 'all')
     const row = Math.max(0, all.findIndex((c) => channelKey(c) === m.key))
-    setGrid({ row, time: tv.nowMs, category: 0, first: scrollFirst(-1, row, all.length, GRID_VISIBLE) })
+    // Telefonen rullar själv: där börjar listan överst.
+    setGrid({ row, time: tv.nowMs, category: 0, first: phone ? 0 : scrollFirst(-1, row, all.length, GRID_VISIBLE) })
     setGuideOpen((g) => !g)
   }
   const switchChannel = (next: M3uChannel) => { closeLayers(); tv.onSwitchChannel(next) }
@@ -262,16 +257,9 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   )
 
   /* -------------------------------------------------------------- panel */
-  const together = rows.find((r): r is Extract<PanelRow, { kind: 'together' }> => r.kind === 'together')
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
   const av = controls?.av
 
-  const panelHead = (title: string) => (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 4px 22px' }}>
-      <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 600 }}>{title}</div>
-      <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
-    </div>
-  )
   // Det som saknar egen knapp i raden: syns under Mer, inte bara bakom högerklick.
   const moreActions = filterPlayerMenu([
     { key: 'fav', label: tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite'), run: tv.onToggleFavourite },
@@ -282,18 +270,6 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
     ...(controls?.stats ? [{ key: 'stats', label: controls.stats.on ? tt('menuStatsHide') : tt('menuStatsShow'), run: controls.stats.toggle }] : []),
     { key: 'screen-off', label: tt('menuScreenOff'), run: () => { setScreenOff(true); setVisible(false) } },
   ], tv.playerMenuHidden ?? [])
-  const avPanel = av ? (() => {
-    return (
-      <>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 4px 22px' }}>
-          <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 600 }}>{tt('playerAudioSubs')}</div>
-          <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
-        </div>
-        <AvOptions av={av} locale={tv.locale} />
-      </>
-    )
-  })() : null
-
   // Paus mitt i bilden finns alltid; hoppen bara när det finns en cache att spola i.
   const showCentre = visible && panel === null && !guideOpen
   const recOn = !!m.rec.active
@@ -319,7 +295,16 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           <div data-testid="p2-bar" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: P2_SCRIM.desktop }} />
           {m.replayMatch ? <PlayerReplayBadge match={m.replayMatch} ps={(n) => n} top={76} /> : null}
           <div style={{ position: 'absolute', top: phone ? 'max(12px, env(safe-area-inset-top, 0px))' : 20, right: sideR, display: 'flex', gap: 8, pointerEvents: 'auto' }}>
-            <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 400 }}>{tt('playerClose')}</button>
+            {phone ? (
+              // Liggande telefon: favorit, lås och lämna helskärm uppe till höger (telefonens handoff).
+              <>
+                <button type="button" aria-label={tv.favourite ? tt('menuRemoveFavourite') : tt('menuAddFavourite')} aria-pressed={tv.favourite} onClick={tv.onToggleFavourite} style={{ ...NO_BUTTON, width: 44, height: 44, background: 'transparent', color: '#fff', display: 'grid', placeItems: 'center' }}><P2Icon name={tv.favourite ? 'favouriteOn' : 'favourite'} size={24} /></button>
+                <button type="button" data-p2-tool="lock" aria-label={tt('playerLock')} onClick={() => { closeLayers(); setLocked(true) }} style={{ ...NO_BUTTON, width: 44, height: 44, background: 'transparent', color: '#fff', display: 'grid', placeItems: 'center' }}><P2Icon name="unlock" size={24} /></button>
+                <button type="button" aria-label={controls?.fullscreen ? tt('playerExitFullscreen') : tt('playerClose')} onClick={controls?.fullscreen ? controls.onToggleFullscreen : onClose} style={{ ...NO_BUTTON, width: 44, height: 44, background: 'transparent', color: '#fff', display: 'grid', placeItems: 'center' }}><P2Icon name="exitFullscreen" size={24} /></button>
+              </>
+            ) : (
+              <button type="button" aria-label={tt('playerClose')} onClick={onClose} style={{ ...NO_BUTTON, height: 44, padding: '0 18px', borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'rgba(8,11,18,.72)', color: P2.text, fontSize: 14, fontWeight: 400 }}>{tt('playerClose')}</button>
+            )}
           </div>
 
           {showCentre ? (
@@ -342,54 +327,26 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
           ) : null}
           {!phone && panel === 'av' && av ? (
             <MenuBox surface="desktop" testId="p2-panel" title={tt('playerAudioSubs')}>
-              {av.audio.length <= 1 ? <span style={{ marginLeft: 6, fontSize: 14, color: P2.textMuted }}>{av.audio.length === 0 && av.subs.length === 0 ? tt('avLoading') : tt('avOneAudio')}</span> : null}
-              {av.subs.length === 0 && av.audio.length > 0 ? <span style={{ marginLeft: 6, fontSize: 14, color: P2.textMuted }}>{tt('avNoSubs')}</span> : null}
-              {avRows(av, tv.locale, tt).map((r, i, all) => {
-                const head = i === 0 || all[i - 1].kind !== r.kind ? (r.kind === 'audio' ? tt('audioLabel') : r.kind === 'sub' ? tt('avSubtitles') : r.kind === 'sync' ? tt('avSync') : null) : null
-                const nudge = (delta: number) => av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + delta)))
-                return (
-                  <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {head ? <MenuLabel surface="desktop">{head}</MenuLabel> : null}
-                    <MenuRow surface="desktop" testId="p2-av-option" hover focused={false} on={r.on} pressed={r.kind === 'audio' || r.kind === 'sub' ? r.on : undefined} label={r.kind === 'sync' ? formatDelay(av.delayMs) : r.label} onClick={r.kind === 'sync' ? undefined : r.run} right={r.kind === 'sync' ? (
-                      <span style={{ flex: 'none', display: 'flex', gap: 4 }}>
-                        <button type="button" aria-label={tt('avSyncEarlier')} onClick={() => nudge(-AUDIO_DELAY_STEP_MS)} style={{ ...NO_BUTTON, width: 34, height: 34, borderRadius: 8, background: P2.surfaceChip, color: P2.text, display: 'grid', placeItems: 'center' }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg></button>
-                        <button type="button" aria-label={tt('avSyncLater')} onClick={() => nudge(AUDIO_DELAY_STEP_MS)} style={{ ...NO_BUTTON, width: 34, height: 34, borderRadius: 8, background: P2.surfaceChip, color: P2.text, display: 'grid', placeItems: 'center' }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg></button>
-                      </span>
-                    ) : undefined} />
-                  </div>
-                )
-              })}
-              <span style={{ margin: '4px 0 0 6px', fontSize: 13, color: P2.textMuted }}>{tt('avSavedHere')}</span>
+              <AvPointerRows surface="desktop" av={av} locale={tv.locale} />
             </MenuBox>
           ) : null}
           {phone && panel !== null ? (
-            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : panel === 'more' ? tt('moreActions') : tabLabel[panel]} data-p2-keep="" style={{ position: 'absolute', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', ...glassSurface(surface), ...(phone ? { right: 0, top: 0, bottom: 0, width: 430, borderRadius: '20px 0 0 20px', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', boxSizing: 'border-box' } : { right: 28, top: 76, width: 480, borderRadius: 16, ...(panel === 'more' || panel === 'av' ? { maxHeight: 'calc(100% - 312px)' } : { bottom: 236 }) }) }}>
-              {panel === 'av' ? avPanel : panel === 'more' ? (
-                <>
-                  {panelHead(tt('moreActions'))}
-                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {moreActions.map((a) => (
-                      <button key={a.key} type="button" onClick={() => { setPanel(null); a.run() }} style={{ ...NO_BUTTON, minHeight: 52, padding: '0 14px', borderRadius: 10, background: P2.surfaceChip, color: P2.text, fontSize: 15, fontWeight: 400, textAlign: 'left' }}>{a.label}</button>
-                    ))}
-                  </div>
-                </>
+            // Liggande telefon: listor och menyer öppnas från höger i full höjd.
+            <section data-testid="p2-panel" aria-label={panel === 'av' ? tt('playerAudioSubs') : panel === 'more' ? tt('moreActions') : tabLabel[panel]} data-p2-keep="" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: listPanel ? PANEL_DIMS.phoneLandscape.w : MENU_DIMS.phone.w, maxWidth: '70%', boxSizing: 'border-box', borderRadius: '22px 0 0 22px', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'auto', color: P2.text, ...glassSurface(surface), borderRight: 0 }}>
+              {listPanel && model ? (
+                <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+                  <PanelBody surface="phoneLandscape" scroll expand="playing" tab={listPanel} tabs={tabs} row={-2} col={0} tv={tv} model={model} picked={picked} nowMs={tv.nowMs} onTab={(t) => setPanel(t)} onClose={() => setPanel(null)} onRow={(index, col) => { const r = model.rows[index]; if (!r) return; if (col === 1 && r.kind === 'match') markMatch(r.match.id); else pickRow(r) }} />
+                </div>
               ) : (
                 <>
-                  <div role="tablist" style={{ display: 'flex', gap: 4, padding: '10px 10px 8px' }}>
-                    {tabs.map((t) => (
-                      <button key={t} type="button" role="tab" aria-selected={t === panel} data-p2-tab={t} onClick={() => setPanel(t)} style={{ ...NO_BUTTON, flex: 1, height: 44, borderRadius: 10, background: t === panel ? P2.focus : 'transparent', color: t === panel ? P2.text : P2.textMuted, fontSize: 14, fontWeight: 400 }}>{tabLabel[t]}</button>
-                    ))}
-                    {/* Panelen täcker Stäng och knappraden i liggande: den behöver en egen väg ut. */}
-                    {phone ? <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : null}
+                  <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 6px 2px 20px' }}>
+                    <div role="heading" aria-level={2} style={{ fontSize: 18, fontWeight: 600 }}>{panel === 'av' ? tt('playerAudioSubs') : tt('moreActions')}</div>
+                    <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setPanel(null)} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
                   </div>
-                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,.28) transparent', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <PanelRows rows={rows} tv={tv} picked={picked} onPick={pickRow} onMark={markMatch} />
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 14px 14px' }}>
+                    {panel === 'av' && av ? <AvPointerRows surface="phone" av={av} locale={tv.locale} /> : null}
+                    {panel === 'more' ? moreActions.map((a) => <MenuRow key={a.key} surface="phone" testId="p2-more-row" focused={false} icon={MORE_ICON[a.key]} label={a.label} onClick={() => { setPanel(null); a.run() }} />) : null}
                   </div>
-                  {together ? (
-                    <div style={{ padding: 10, borderTop: `1px solid ${P2.lineRow}` }}>
-                      <button type="button" onClick={() => pickRow(together)} style={{ ...NO_BUTTON, width: '100%', height: 48, borderRadius: 10, background: P2.focus, color: P2.text, fontSize: 15, fontWeight: 600 }}>{tt('playerWatchTogether', { n: together.count })}</button>
-                    </div>
-                  ) : null}
                 </>
               )}
             </section>
@@ -404,21 +361,18 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
               onScroll={(rows) => setGrid((g) => ({ ...g, first: Math.max(0, Math.min(g.first + rows, gridChannels.length - GRID_VISIBLE)) }))}
             />
           ) : null}
-          {guideOpen && phone ? (
-            <section data-testid="p2-guide" aria-label={tt('playerGuide')} data-p2-keep="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: phone ? 346 : '66%', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', pointerEvents: 'auto', ...glassSurface(surface), borderBottom: 0 }}>
-              <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 24, padding: '14px 20px 14px 28px', borderBottom: `1px solid ${P2.lineRow}` }}>
-                <div role="heading" aria-level={2} style={{ flex: 'none', fontSize: 22, fontWeight: 600 }}>{tt('playerToday')}</div>
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
-                  {gChannels.map((c, i) => (
-                    <button key={channelKey(c)} type="button" aria-pressed={i === guideIndex} onClick={() => setGuideIndex(i)} style={{ ...NO_BUTTON, flex: 'none', height: 44, padding: '0 16px', borderRadius: 10, background: i === guideIndex ? P2.focus : P2.surfaceChip, color: P2.text, fontSize: 14, fontWeight: 400, whiteSpace: 'nowrap' }}>{cleanChannelName(c.name).name}</button>
-                  ))}
-                </div>
-                <button type="button" aria-label={tt('playerClosePanel')} onClick={() => setGuideOpen(false)} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={24} /></button>
-              </div>
-              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,.28) transparent' }}>
-                <GuideRows rows={guide.rows} loading={guide.loading} gChannel={gChannel} playingKey={m.key} tv={tv} onWatch={switchChannel} />
-              </div>
-            </section>
+          {touchOpen ? (
+            // Liggande telefon: guiden kommer nerifrån. Ett tryck väljer, knappen i huvudet gör resten.
+            <div data-p2-keep="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 'min(344px, 88%)', display: 'flex', flexDirection: 'column', borderRadius: '22px 22px 0 0', overflow: 'hidden', pointerEvents: 'auto', paddingBottom: 'env(safe-area-inset-bottom, 0px)', boxSizing: 'border-box', ...glassSurface(surface), borderBottom: 0 }}>
+              <GuideTouch surface="phoneLandscape" channels={gridChannels} categories={gridCats} category={gridCat} playingKey={m.key} schedules={gridSchedules} reminded={isReminded} numberOf={tv.numberOf} nowMs={tv.nowMs} locale={tv.locale}
+                selected={{ row: grid.row, time: grid.time }}
+                onSelect={(row, time) => setGrid((g) => ({ ...g, row, time }))}
+                onCategory={(category) => setGrid({ row: 0, time: tv.nowMs, category, first: 0 })}
+                onAction={() => runGrid(grid.row, grid.time)}
+                onClose={() => setGuideOpen(false)}
+                onFirst={(first) => setGrid((g) => (g.first === first ? g : { ...g, first }))}
+              />
+            </div>
           ) : null}
 
           {/* Listpanelen och guiden döljer kontrollerna; menyerna ligger ovanför knappraden. */}
@@ -427,16 +381,18 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
               {m.replayMatch ? <PlayerReplayInfo match={m.replayMatch} ps={(n) => n} nowMs={tv.nowMs} locale={tv.locale} /> : null}
               {m.rec.error ? <RecordingErrorNote error={m.rec.error} ps={(n) => n} tt={tt} onOpenSupporter={m.rec.openSupporter} /> : null}
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 32 }}>
-                <TitleBlock channel={channel} channelLine={m.channelLine} title={m.title} quality={m.quality} meta={m.meta} recSeconds={m.recSeconds} surface={surface} />
+                <TitleBlock channel={channel} channelLine={m.channelLine} title={m.title} quality={m.quality} meta={m.meta} recSeconds={m.recSeconds} surface={surface} plate={!phone} />
                 {m.next ? (
                   <div data-testid="p2-next" style={{ opacity: scrubbing || (!phone && (panel === 'av' || panel === 'more')) ? 0 : 1, pointerEvents: scrubbing || (!phone && (panel === 'av' || panel === 'more')) ? 'none' : 'auto', transition: 'opacity .15s', flex: 'none', maxWidth: '40%', display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div style={{ minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span style={{ fontSize: 13, color: P2.textMuted }}>{m.next.label}</span>
                       <span style={{ fontSize: 15, fontWeight: 400, ...ONE_LINE }}>{m.next.title}</span>
                     </div>
-                    <button type="button" aria-label={m.reminded ? tt('reminderSet') : tt('remindMe')} aria-pressed={m.reminded} onClick={m.toggleRemind} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: m.reminded ? P2.selectedStrong : 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}>
-                      <P2Icon name={m.reminded ? 'check' : 'bell'} size={22} />
-                    </button>
+                    {phone ? null : (
+                      <button type="button" aria-label={m.reminded ? tt('reminderSet') : tt('remindMe')} aria-pressed={m.reminded} onClick={m.toggleRemind} style={{ ...NO_BUTTON, flex: 'none', width: 44, height: 44, borderRadius: 10, border: `1px solid ${P2.lineButton}`, background: 'transparent', color: m.reminded ? P2.accent : P2.text, display: 'grid', placeItems: 'center' }}>
+                        <P2Icon name={m.reminded ? 'bellFilled' : 'bell'} size={22} />
+                      </button>
+                    )}
                   </div>
                 ) : null}
               </div>
@@ -446,7 +402,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, pointerEvents: 'auto' }}>
                 <div data-testid="p2-left" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <button type="button" aria-label={paused ? tt('playerPlay') : tt('playerPause')} onClick={onTogglePause} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name={paused ? 'play' : 'pause'} size={24} /></button>
+                  {phone ? null : <button type="button" aria-label={paused ? tt('playerPlay') : tt('playerPause')} onClick={onTogglePause} style={{ ...NO_BUTTON, width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name={paused ? 'play' : 'pause'} size={24} /></button>}
                   {m.isReplay ? (
                     <span data-testid="p2-live" style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 600, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('replay')}</span>
                   ) : m.behind ? (
@@ -476,17 +432,20 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
                 </div>
                 {/* Raden rullar i sidled hellre än att knuffa ut sista knappen på en smal telefon. */}
                 <div data-testid="p2-tools" style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
-                  {av ? tool('av', 'audioSubtitles', tt('playerAudioSubs'), () => togglePanel('av'), { on: panel === 'av' }) : null}
-                  {m.sourceLabel ? tool('source', 'source', tt('playerSource'), () => togglePanel('sources'), { on: panel === 'sources', text: m.sourceLabel }) : null}
-                  {tool('channels', 'channels', tt('playerChannels'), () => togglePanel('channels'), { on: panel === 'channels', gap: true })}
-                  {tv.sport ? tool('matches', 'matches', tt('playerMatches'), () => togglePanel('matches'), { on: panel === 'matches', text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null}
-                  {tool('guide', 'guide', tt('playerGuide'), toggleGuide, { on: guideOpen })}
-                  {m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: true, tone: recOn ? 'rec' : undefined, text: !recOn && m.rec.locked ? tt('plusBadge') : null }) : null}
-                  {controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !m.rec.enabled }) : null}
-                  {controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null}
-                  {tool('more', 'more', tt('moreActions'), () => togglePanel('more'), { on: panel === 'more' })}
-                  {phone ? tool('lock', 'lock', tt('playerLock'), () => { closeLayers(); setLocked(true) }) : null}
-                  {controls && !phone ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}
+                  {(() => {
+                    const avTool = av ? tool('av', 'audioSubtitles', tt('playerAudioSubs'), () => togglePanel('av'), { on: panel === 'av' }) : null
+                    const sourceTool = m.sourceLabel ? tool('source', 'source', tt('playerSource'), () => togglePanel('sources'), { on: panel === 'sources', text: phone ? null : m.sourceLabel }) : null
+                    const channelsTool = tool('channels', 'channels', tt('playerChannels'), () => togglePanel('channels'), { on: panel === 'channels', gap: !phone })
+                    const matchesTool = tv.sport ? tool('matches', 'matches', tt('playerMatches'), () => togglePanel('matches'), { on: panel === 'matches', text: m.liveMatches > 0 ? String(m.liveMatches) : null }) : null
+                    const guideTool = tool('guide', 'guide', tt('playerGuide'), toggleGuide, { on: guideOpen })
+                    const recordTool = m.rec.enabled ? tool('record', 'record', recOn ? tt('stopRecording') : m.rec.locked ? `${tt('playerRecord')} · ${tt('plusBadge')}` : tt('playerRecord'), () => { void m.rec.toggle() }, { on: recOn, gap: !phone, tone: recOn ? 'rec' : undefined, text: !recOn && m.rec.locked ? tt('plusBadge') : null }) : null
+                    const pictureTool = controls ? tool('picture', 'pictureFormat', `${tt('playerPicture')} · ${controls.aspectLabel}`, controls.onCycleAspect, { gap: !phone && !m.rec.enabled }) : null
+                    const sleepTool = controls?.sleep ? tool('sleep', 'sleep', tt('playerSleep'), controls.sleep.onCycle, { on: m.sleepLabel !== null, text: m.sleepLabel }) : null
+                    const moreTool = tool('more', 'more', tt('moreActions'), () => togglePanel('more'), { on: panel === 'more' })
+                    // Telefonen liggande har TV:ns ordning, utan etiketter, och klockan för nästa program i raden.
+                    if (phone) return <>{avTool}{channelsTool}{matchesTool}{guideTool}{sourceTool}{recordTool}{pictureTool}{sleepTool}{m.next ? tool('remind', m.reminded ? 'bellFilled' : 'bell', m.reminded ? tt('reminderSet') : tt('remindMe'), m.toggleRemind, { on: m.reminded }) : null}{moreTool}</>
+                    return <>{avTool}{sourceTool}{channelsTool}{matchesTool}{guideTool}{recordTool}{pictureTool}{sleepTool}{moreTool}{controls ? tool('fullscreen', controls.fullscreen ? 'exitFullscreen' : 'fullscreen', controls.fullscreen ? tt('playerExitFullscreen') : tt('playerFullscreen'), controls.onToggleFullscreen) : null}</>
+                  })()}
                 </div>
               </div>
             </div>

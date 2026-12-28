@@ -30,11 +30,11 @@ describe('nya spelaren på telefon, liggande', () => {
     expect(document.querySelector('[data-p2-tool="channels"]')).not.toBeNull()
     expect(screen.getByTestId('p2-title')).toHaveTextContent('GameDay')
   })
-  it('panelen öppnas från höger i full höjd, 430 bred, och kontrollerna göms medan den är öppen', () => {
+  it('panelen öppnas från höger i full höjd, 440 bred, och kontrollerna göms medan den är öppen', () => {
     const { t } = draw()
     click(document.querySelector('[data-p2-tool="channels"]')!)
     const panel = screen.getByTestId('p2-panel')
-    expect(panel.style.width).toBe('430px')
+    expect(panel.style.width).toBe('440px')
     expect(panel.style.top).toBe('0px')
     expect(panel.style.bottom).toBe('0px')
     expect(screen.queryByTestId('p2-tools')).toBeNull()

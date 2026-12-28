@@ -114,6 +114,9 @@ const TWO_LINES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient:
 /** Panelens mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const PANEL_DIMS = {
   tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 76, gap: 8, rowRadius: 14, rowPadX: 20, title: 22, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 21, tabH: 50, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
+  // Telefonen (omgång 2, telefonens handoff): inget nummer i kortet, tryckytor minst 44 px.
+  phone: { w: 0, radius: 0, padX: 16, padY: 0, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 15, tabH: 44, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
+  phoneLandscape: { w: 440, radius: 22, padX: 16, padY: 14, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 14, tabH: 38, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
   desktop: { w: 645, radius: 21, padX: 42, padY: 38, rowH: 57, gap: 6, rowRadius: 10, rowPadX: 15, title: 16, sub: 14, label: 12, tracking: 1.1, logoW: 51, logoH: 32, logoR: 6, tab: 16, tabH: 38, num: 21, inner: 12, icon: 22, badge: 34, multi: 40 },
 } as const
 export type PanelSurface = keyof typeof PANEL_DIMS
@@ -151,7 +154,7 @@ function Badge({ name, size, overlap }: { name: string; size: number; overlap: b
  * som spelas som är utfälld, så att raderna inte hoppar under pekaren.
  * Ritar bara ett fönster av rader runt fokus.
  */
-export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false }: {
+export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false, bare = false, expand, textScale = 1, onClose }: {
   surface: PanelSurface
   tab: PanelTab
   tabs: readonly PanelTab[]
@@ -170,14 +173,25 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   hover?: boolean
   /** Rita alla rader och låt listan rullas (desktop) i stället för ett fönster runt fokus. */
   scroll?: boolean
+  /** Bara raderna, i vanligt flöde: ytan ritar flikarna själv och rullar listan (telefon stående). */
+  bare?: boolean
+  /** Vilken kanalrad som är utfälld. Förvalt: fokusraden, eller med pekare den som spelas. `none` på stående telefon, där informationen redan står ovanför. */
+  expand?: 'focus' | 'playing' | 'none'
+  /** Synläget (stor text) på telefon. */
+  textScale?: number
+  /** Stängknapp i flikraden (telefon liggande: panelen täcker Stäng och knappraden). */
+  onClose?(): void
 }) {
   const { tt } = useTvText()
-  const d = PANEL_DIMS[surface]
+  const base = PANEL_DIMS[surface]
+  const d = textScale === 1 ? base : { ...base, title: Math.round(base.title * textScale), sub: Math.round(base.sub * textScale), label: Math.round(base.label * textScale), tab: Math.round(base.tab * textScale) }
   const big = surface === 'tv'
+  const mode = expand ?? (hover ? 'playing' : 'focus')
   const [over, setOver] = useState<string | null>(null)
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
-  const start = scroll ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - PANEL_WINDOW))
-  const visible = scroll ? model.rows : model.rows.slice(start, start + PANEL_WINDOW)
+  const all = scroll || bare
+  const start = all ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - PANEL_WINDOW))
+  const visible = all ? model.rows : model.rows.slice(start, start + PANEL_WINDOW)
   const liveCount = model.rows.filter((r) => r.kind === 'match' && r.live).length
   const count = tab === 'channels' ? tt(model.count === 1 ? 'channelsCountOne' : 'channelsCount', { count: model.count }) : tab === 'matches' ? (liveCount > 0 ? `${liveCount} ${tt('live')}` : '') : `${model.count} ${tt('playerSources')}`
   const hoverProps = (id: string) => (hover ? { onPointerEnter: () => setOver(id), onPointerLeave: () => setOver((v) => (v === id ? null : v)) } : {})
@@ -206,9 +220,9 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
       const title = displayTitle(programme?.title)
       const left = programme ? Math.max(0, Math.ceil((programme.stop - nowMs) / 60_000)) : null
       const number = tv.numberOf?.(r.channel) ?? null
-      const open = hover ? r.playing : row === index
+      const open = mode === 'none' ? false : mode === 'playing' ? r.playing : row === index
       const nextTitle = displayTitle(info.next?.title)
-      const indent = d.num + d.inner + d.logoW + d.inner
+      const indent = (d.num > 0 ? d.num + d.inner : 0) + d.logoW + d.inner
       const extra = open && programme ? (
         <div data-p2-expanded="" style={{ marginLeft: indent, marginTop: big ? 10 : 8, display: 'flex', flexDirection: 'column', gap: big ? 12 : 9, fontSize: d.sub, color: P2.textSecondary }}>
           {programme.description ? <span style={{ lineHeight: 1.4, ...TWO_LINES }}>{programme.description}</span> : null}
@@ -223,7 +237,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
         </div>
       ) : null
       return card(index, r.playing, <>
-        <span style={{ flex: 'none', width: d.num, textAlign: 'center', fontSize: d.sub, color: P2.textFaint, fontVariantNumeric: 'tabular-nums' }}>{number ?? ''}</span>
+        {d.num > 0 ? <span style={{ flex: 'none', width: d.num, textAlign: 'center', fontSize: d.sub, color: P2.textFaint, fontVariantNumeric: 'tabular-nums' }}>{number ?? ''}</span> : null}
         <LogoPlate channel={r.channel} width={d.logoW} height={d.logoH} radius={d.logoR} />
         {two(cleanChannelName(r.channel.name).name, title ? cleanProgrammeTitle(title).title : null)}
         {left !== null ? <span style={{ flex: 'none', fontSize: d.sub, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('minutesShort', { min: left })}</span> : null}
@@ -271,21 +285,8 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   }
   const label = { fontSize: d.label, letterSpacing: d.tracking, textTransform: 'uppercase', color: P2.textLabel, whiteSpace: 'nowrap' } as const
 
-  return (
-    <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : undefined, display: 'flex', flexDirection: 'column', gap: big ? 30 : 22 }}>
-      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: d.inner }}>
-        <div role="tablist" style={{ display: 'flex', gap: 2, padding: big ? 6 : 4, borderRadius: 999, background: P2.card, border: `1px solid ${P2.cardLine}` }}>
-          {tabs.map((t) => {
-            const selected = t === tab
-            const focusedTab = !hover && selected && row < 0
-            return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .18)' : 'transparent', color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>{tabLabel[t]}</div>
-            )
-          })}
-        </div>
-        {count ? <span data-p2-count="" style={label}>{count}</span> : null}
-      </div>
-      <div data-p2-list="" style={{ display: 'flex', flexDirection: 'column', gap: d.gap, ...(scroll ? { flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: `4px 4px ${d.padY}px`, margin: '-4px -4px 0' } : {}) }}>
+  const list = (
+      <div data-p2-list="" style={{ display: 'flex', flexDirection: 'column', gap: d.gap, ...(scroll ? { flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: `4px 4px ${Math.max(16, d.padY)}px`, margin: '-4px -4px 0' } : {}) }}>
         {visible.map((r, i) => {
           const head = groupHead(r, start + i)
           return (
@@ -296,6 +297,25 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
           )
         })}
       </div>
+  )
+  if (bare) return list
+
+  return (
+    <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : undefined, display: 'flex', flexDirection: 'column', gap: big ? 30 : 22 }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: d.inner }}>
+        <div role="tablist" style={{ display: 'flex', gap: 2, padding: big ? 6 : 4, borderRadius: 999, background: P2.card, border: `1px solid ${P2.cardLine}` }}>
+          {tabs.map((t) => {
+            const selected = t === tab
+            // −1 är flikraden; pekarytor skickar −2 (inget fokus).
+            const focusedTab = !hover && selected && row === -1
+            return (
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .18)' : 'transparent', color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>{tabLabel[t]}</div>
+            )
+          })}
+        </div>
+        {onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={label}>{count}</span> : null}
+      </div>
+      {list}
     </section>
   )
 }

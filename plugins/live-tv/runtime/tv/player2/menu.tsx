@@ -1,13 +1,18 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { P2, glassSurface } from './tokens'
 import { P2Icon, type P2IconName } from './icons'
 import { cardColours } from './side-panel'
 
+/** Nollställer webbläsarens knapputseende. */
+export const NO_BUTTON: CSSProperties = { border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }
+
 /** Menyns mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const MENU_DIMS = {
   tv: { w: 600, radius: 24, rowH: 62, text: 21, title: 23, label: 19, pad: 22, gap: 8, rowRadius: 12, icon: 26, right: 96, bottom: 136 },
+  // Telefonens ark och liggande meny (telefonens handoff): rader 52 px.
+  phone: { w: 380, radius: 24, rowH: 52, text: 16, title: 20, label: 12, pad: 16, gap: 8, rowRadius: 14, icon: 22, right: 0, bottom: 0 },
   desktop: { w: 450, radius: 18, rowH: 46, text: 16, title: 17, label: 12, pad: 16, gap: 6, rowRadius: 9, icon: 20, right: 30, bottom: 84 },
 } as const
 export type MenuSurface = keyof typeof MENU_DIMS
@@ -21,7 +26,7 @@ export function MenuBox({ surface, testId, title, children }: { surface: MenuSur
   // Desktop: fler rader än som får plats rullas i menyn (på TV ritas ett fönster av rader).
   const d = MENU_DIMS[surface]
   return (
-    <div data-testid={testId} data-p2-menu="" data-p2-keep="" style={{ pointerEvents: 'auto', position: 'absolute', right: d.right, bottom: d.bottom, width: d.w, boxSizing: 'border-box', padding: d.pad, borderRadius: d.radius, color: P2.text, ...(surface === 'desktop' ? { maxHeight: 'calc(100% - 180px)', overflowY: 'auto', scrollbarWidth: 'none' } : {}), ...glassSurface(surface) }}>
+    <div data-testid={testId} data-p2-menu="" data-p2-keep="" style={{ pointerEvents: 'auto', position: 'absolute', right: d.right, bottom: d.bottom, width: d.w, boxSizing: 'border-box', padding: d.pad, borderRadius: d.radius, color: P2.text, ...(surface !== 'tv' ? { maxHeight: 'calc(100% - 180px)', overflowY: 'auto', scrollbarWidth: 'none' } : {}), ...glassSurface(surface === 'phone' ? 'phone' : surface) }}>
       <section aria-label={title} style={{ display: 'flex', flexDirection: 'column', gap: d.gap }}>
         <div role="heading" aria-level={2} style={{ margin: `${Math.round(d.pad * 0.3)}px 0 ${Math.round(d.pad * 0.4)}px ${Math.round(d.pad * 0.4)}px`, fontSize: d.title, lineHeight: 1.2, fontWeight: 600 }}>{title}</div>
         {children}

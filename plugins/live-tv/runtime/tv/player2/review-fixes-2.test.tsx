@@ -152,14 +152,14 @@ describe('telefon stående', () => {
     document.documentElement.dataset.largeText = '1'
     document.documentElement.style.setProperty('--lt-text', '1.3')
     draw(tv({ phone: true }))
-    expect(screen.getByTestId('p2-title').style.fontSize).toBe('33px')
+    expect(screen.getByTestId('p2-title').style.fontSize).toBe('30px')
     expect((document.querySelector('[data-p2-tool="picture"]') as HTMLElement).style.height).toBe('72px')
     expect(screen.getByRole('tab', { name: 'Channels' }).style.height).toBe('56px')
   })
   it('allt under bilden rullar som en kolumn, med luft för telefonens nederkant', () => {
     draw(tv({ phone: true }))
-    const column = document.querySelector<HTMLElement>('[data-p2="phone"]')!
+    // Kolumnen ligger i ytan under bilden, som också bär arken (omgång 2).
+    const column = document.querySelector<HTMLElement>('[data-p2="phone"] [data-p2-safe-bottom="1"]')!
     expect(column.style.overflowY).toBe('auto')
-    expect(column.getAttribute('data-p2-safe-bottom')).toBe('1')
   })
 })

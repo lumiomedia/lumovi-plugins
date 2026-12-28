@@ -21,7 +21,7 @@ export function formatRecElapsed(seconds: number): string {
  * kvar. Utan program är kanalnamnet rubriken och kanalraden bär bara
  * plattan. Mått ur TV.dc.html.
  */
-export function TitleBlock({ channel, channelLine, title, quality, meta, recSeconds, surface }: {
+export function TitleBlock({ channel, channelLine, title, quality, meta, recSeconds, surface, plate = true }: {
   channel: M3uChannel
   /** "6 · V Sport Premium". null = kanalnamnet står redan som rubrik. */
   channelLine: string | null
@@ -32,13 +32,15 @@ export function TitleBlock({ channel, channelLine, title, quality, meta, recSeco
   /** Sekunder sedan inspelningen startade; null = spelar inte in. */
   recSeconds: number | null
   surface: P2Surface
+  /** Logotypplattan. Av i liggande telefon, där raden bara är text. */
+  plate?: boolean
 }) {
   const size = P2_SIZE[surface]
   const tv = surface === 'tv'
   return (
     <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: tv ? 10 : 6 }}>
       <div data-testid="p2-channel" style={{ display: 'flex', alignItems: 'center', gap: tv ? 14 : 10, fontSize: size.channel, fontWeight: 400, color: P2.text }}>
-        <LogoPlate channel={channel} width={tv ? 68 : 51} height={tv ? 42 : 32} radius={tv ? 8 : 6} />
+        {plate ? <LogoPlate channel={channel} width={tv ? 68 : 51} height={tv ? 42 : 32} radius={tv ? 8 : 6} /> : null}
         {channelLine ? <span style={ONE_LINE}>{channelLine}</span> : null}
         {recSeconds !== null ? (
           <span data-testid="p2-rec" style={{ display: 'flex', alignItems: 'center', gap: tv ? 12 : 6, padding: tv ? '4px 14px' : '2px 8px', borderRadius: tv ? 8 : 6, background: P2.rec, color: '#fff', fontSize: tv ? 19 : 12, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>

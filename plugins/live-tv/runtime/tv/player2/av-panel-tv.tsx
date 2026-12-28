@@ -4,7 +4,8 @@ import { trackLabel, type LiveTrack } from '../../av-prefs'
 import type { LiveAv } from '../../use-live-av'
 import { useTvText, type TvStringKey } from '../tv-strings'
 import { P2 } from './tokens'
-import { MenuBox, MenuLabel, MenuRow } from './menu'
+import { AUDIO_DELAY_MAX_MS, AUDIO_DELAY_STEP_MS } from '../../av-prefs'
+import { MenuBox, MenuLabel, MenuRow, NO_BUTTON, type MenuSurface } from './menu'
 
 type TT = (key: TvStringKey, vars?: Record<string, string | number>) => string
 
@@ -86,5 +87,37 @@ export function AvPanelTv({ av, row, locale, onRow }: { av: LiveAv; row: number;
       })}
       <span style={{ margin: '6px 0 0 9px', fontSize: 19, color: P2.textMuted }}>{tt('avSavedHere')}</span>
     </MenuBox>
+  )
+}
+
+/**
+ * Ljud och undertexter för pekare (desktop, telefon): samma rader som på TV,
+ * men synken stegas med två knappar i stället för vänster/höger.
+ */
+export function AvPointerRows({ surface, av, locale }: { surface: Exclude<MenuSurface, 'tv'>; av: LiveAv; locale: string }) {
+  const { tt } = useTvText()
+  const rows = avRows(av, locale, tt)
+  const loading = av.audio.length === 0 && av.subs.length === 0
+  const small = surface === 'desktop' ? 14 : 13
+  const nudge = (delta: number) => av.setDelay(Math.max(-AUDIO_DELAY_MAX_MS, Math.min(AUDIO_DELAY_MAX_MS, av.delayMs + delta)))
+  const hit = surface === 'phone' ? 44 : 34
+  const arrow = (label: string, d: string, delta: number) => (
+    <button type="button" aria-label={label} onClick={() => nudge(delta)} style={{ ...NO_BUTTON, width: hit, height: hit, borderRadius: 8, background: P2.surfaceChip, color: P2.text, display: 'grid', placeItems: 'center' }}><svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></button>
+  )
+  return (
+    <>
+      {av.audio.length <= 1 ? <span style={{ marginLeft: 6, fontSize: small, color: P2.textMuted }}>{loading ? tt('avLoading') : tt('avOneAudio')}</span> : null}
+      {av.subs.length === 0 && !loading ? <span style={{ marginLeft: 6, fontSize: small, color: P2.textMuted }}>{tt('avNoSubs')}</span> : null}
+      {rows.map((r, i) => {
+        const head = i === 0 || rows[i - 1].kind !== r.kind ? (r.kind === 'audio' ? tt('audioLabel') : r.kind === 'sub' ? tt('avSubtitles') : r.kind === 'sync' ? tt('avSync') : null) : null
+        return (
+          <div key={r.id} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {head ? <MenuLabel surface={surface}>{head}</MenuLabel> : null}
+            <MenuRow surface={surface} testId="p2-av-option" hover={surface === 'desktop'} focused={false} on={r.on} pressed={r.kind === 'audio' || r.kind === 'sub' ? r.on : undefined} label={r.kind === 'sync' ? formatDelay(av.delayMs) : r.label} onClick={r.kind === 'sync' ? undefined : r.run} right={r.kind === 'sync' ? <span style={{ flex: 'none', display: 'flex', gap: 6 }}>{arrow(tt('avSyncEarlier'), 'M15 5l-7 7 7 7', -AUDIO_DELAY_STEP_MS)}{arrow(tt('avSyncLater'), 'M9 5l7 7-7 7', AUDIO_DELAY_STEP_MS)}</span> : undefined} />
+          </div>
+        )
+      })}
+      <span style={{ flex: 'none', margin: '4px 0 0 6px', fontSize: 13, color: P2.textMuted }}>{tt('avSavedHere')}</span>
+    </>
   )
 }

@@ -98,33 +98,68 @@ describe('nya spelaren på telefon, stående', () => {
     click(rows[1])
     expect(props.tv.onSwitchChannel).toHaveBeenCalledWith(other)
   })
-  it('fliken Guide lägger sig över allt under bilden; en annan kanal byter bara tablå', async () => {
+  it('fliken Guide öppnar tidslinjen under bilden; ett tryck väljer bara, knappen i kortet byter kanal', async () => {
     const props = draw()
     click(screen.getByRole('tab', { name: 'Guide' }))
     await settle()
-    expect(screen.queryByTestId('p2-next')).toBeNull()
     expect(screen.queryByTestId('p2-tools')).toBeNull()
     expect(screen.getByTestId('p2-stage')).toBeTruthy()
     const sheet = screen.getByTestId('p2-guide')
-    expect(within(sheet).getAllByTestId('p2-guide-row')[0]).toHaveTextContent('Coventry – Chelsea')
-    click(within(sheet).getByRole('button', { name: 'Other' }))
-    await settle()
+    // Öppnar med programmet som sänds nu på kanalen som spelas valt.
+    expect(within(sheet).getByTestId('p2-guide-title')).toHaveTextContent('Coventry – Chelsea')
+    expect(within(sheet).getByTestId('p2-guide-action')).toHaveTextContent('Watching now')
+    const news = within(sheet).getAllByTestId('p2-guide-cell').find((c) => c.textContent?.includes('News'))!
+    click(news)
+    // Två tryck för att byta kanal: det första väljer.
     expect(props.tv.onSwitchChannel).not.toHaveBeenCalled()
-    expect(within(screen.getByTestId('p2-guide')).getAllByTestId('p2-guide-row')[0]).toHaveTextContent('News')
+    expect(within(screen.getByTestId('p2-guide')).getByTestId('p2-guide-title')).toHaveTextContent('News')
+    click(within(screen.getByTestId('p2-guide')).getByTestId('p2-guide-action'))
+    expect(props.tv.onSwitchChannel).toHaveBeenCalledWith(other)
+    expect(screen.queryByTestId('p2-guide')).toBeNull()
+  })
+  it('guiden: ett kommande program får påminnelse via knappen, och stängknappen går tillbaka', async () => {
+    draw()
+    click(screen.getByRole('tab', { name: 'Guide' }))
+    await settle()
+    const sheet = screen.getByTestId('p2-guide')
+    click(within(sheet).getAllByTestId('p2-guide-cell').find((c) => c.textContent?.includes('Football'))!)
+    expect(within(sheet).getByTestId('p2-guide-action')).toHaveTextContent('Remind me')
+    click(within(sheet).getByTestId('p2-guide-action'))
+    expect(isReminded(espn, programmes[1])).toBe(true)
+    expect(within(screen.getByTestId('p2-guide')).getByTestId('p2-guide-action')).toHaveTextContent('Reminder set')
     click(within(screen.getByTestId('p2-guide')).getByLabelText('Close panel'))
     expect(screen.getByTestId('p2-tools')).toBeTruthy()
   })
-  it('ljud och undertexter lägger sig över allt under bilden', () => {
+  it('ljud och undertexter är ett ark nerifrån; bilden och det under står kvar', () => {
     const track = (id: number, lang: string) => ({ id, lang, title: null, channels: 2, codec: 'aac', selected: false })
-    const av: LiveAv = { available: true, audio: [track(1, 'sv'), track(2, 'en')], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() }
+    const av: LiveAv = { available: true, audio: [track(1, 'sv'), track(2, 'en')], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() } as unknown as LiveAv
     draw({ controls: controls({ av }) })
     click(document.querySelector('[data-p2-tool="av"]')!)
     const panel = screen.getByTestId('p2-av')
-    expect(screen.queryByTestId('p2-tools')).toBeNull()
+    expect(screen.getByTestId('p2-stage')).toBeTruthy()
+    expect(screen.getByTestId('p2-tools')).toBeTruthy()
     click(within(panel).getAllByTestId('p2-av-option')[1])
     expect(av.chooseAudio).toHaveBeenCalledWith(2)
     click(within(panel).getByLabelText('Audio later'))
     expect(av.setDelay).toHaveBeenLastCalledWith(50)
+    // Tryck utanför arket stänger det.
+    click(screen.getByTestId('p2-sheet-dim'))
+    expect(screen.queryByTestId('p2-av')).toBeNull()
+  })
+  it('Source öppnar en lista i ett ark: vald källa har bock, ett tryck byter och stänger', () => {
+    const hd = { ...espn, name: 'ESPN HD', url: 'http://x/ESPN-HD' }
+    const sd = { ...espn, name: 'ESPN SD', url: 'http://x/ESPN-SD' }
+    const props = draw({ tv: tv({ neighbours: [espn, hd, sd, other] }) })
+    click(document.querySelector('[data-p2-tool="source"]')!)
+    const rows = within(screen.getByTestId('p2-sources')).getAllByTestId('p2-source-row')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(rows[1]).toHaveTextContent(/^HD ESPN$/)
+    // Inget byts förrän man väljer i listan.
+    expect(props.tv.onSwitchChannel).not.toHaveBeenCalled()
+    click(rows[1])
+    expect(props.tv.onSwitchChannel).toHaveBeenCalledWith(hd)
+    expect(screen.queryByTestId('p2-sources')).toBeNull()
   })
   it('ett tryck i bilden döljer och visar kontrollerna i den; det under står kvar', () => {
     draw()
