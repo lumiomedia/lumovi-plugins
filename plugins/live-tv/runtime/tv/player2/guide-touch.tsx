@@ -65,6 +65,8 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
   dropdown?: boolean
 }) {
   const [menu, setMenu] = useState(false)
+  /** Kortets beskrivning är utfälld. */
+  const [expanded, setExpanded] = useState(false)
   const { tt } = useTvText()
   const d = TOUCH_DIMS[surface]
   const landscape = surface === 'phoneLandscape'
@@ -107,7 +109,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
 
   const close = <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ ...BARE, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
   const button = action ? (
-    <button type="button" data-testid="p2-guide-action" data-p2-action={action} disabled={action === 'shown'} onClick={onAction} style={{ ...BARE, flex: 'none', height: 44, padding: '0 20px', borderRadius: 999, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, cursor: 'default' } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent }) }}>{tt(ACTION_TEXT[action])}</button>
+    <button type="button" data-testid="p2-guide-action" data-p2-action={action} disabled={action === 'shown'} onClick={onAction} style={{ ...BARE, flex: 'none', height: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, cursor: 'default' } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent }) }}>{tt(ACTION_TEXT[action])}</button>
   ) : null
   const detailText = selChannel ? (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -115,7 +117,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
         {selNumber !== null ? <span style={{ color: P2.accentText, fontWeight: 600 }}>{selNumber}</span> : null}
         {cleaned ? <span style={ONE_LINE}>{selName}</span> : null}
       </span>
-      <span data-testid="p2-guide-title" role="heading" aria-level={2} style={{ fontSize: 18, lineHeight: 1.2, fontWeight: 600, ...ONE_LINE }}>{cleaned?.title ?? selName}</span>
+      <span data-testid="p2-guide-title" role="heading" aria-level={2} style={{ fontSize: landscape ? 18 : 16, lineHeight: 1.2, fontWeight: 600, ...ONE_LINE }}>{cleaned?.title ?? selName}</span>
       {selProgramme ? <span style={{ fontSize: 13, color: P2.textSecondary, fontVariantNumeric: 'tabular-nums', ...ONE_LINE }}>{clock(selProgramme.start)}–{clock(selProgramme.stop)} · {selNow ? formatLeft(selProgramme.stop - nowMs, tt) : tt('minutesShort', { min: Math.round((selProgramme.stop - selProgramme.start) / MIN) })}</span> : null}
     </div>
   ) : null
@@ -165,7 +167,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
             {Array.from({ length: TOUCH_WINDOW_MIN / 30 }, (_, i) => from + i * 30 * MIN).filter((t) => { const gap = x(t) - x(nowMs); return gap > 34 || gap < -76 }).map((t) => <span key={t} style={{ position: 'absolute', left: d.padX + x(t), top: (d.axisH - 18) / 2 }}>{clock(t)}</span>)}
             <span data-testid="p2-guide-now" style={{ position: 'absolute', left: d.padX + x(nowMs), top: (d.axisH - 24) / 2, transform: 'translateX(-50%)', padding: '2px 8px', borderRadius: 6, background: P2.accent, color: P2.onAccent, fontWeight: 600 }}>{clock(nowMs)}</span>
           </div>
-          <div style={{ position: 'relative', height: Math.max(1, channels.length) * rowH + (landscape ? 12 : 190) }}>
+          <div style={{ position: 'relative', height: Math.max(1, channels.length) * rowH + (landscape ? 12 : 110) }}>
             {channels.length === 0 ? <p style={{ margin: 0, padding: `16px ${d.padX}px`, fontSize: 15, color: P2.textMuted }}>{tt('noProgramme')}</p> : null}
             <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: d.padX + x(nowMs), width: 2, marginLeft: -1, background: P2.nowLine }} />
             {drawn.map((c, i) => {
@@ -227,10 +229,15 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
       </div>
 
       {!landscape && selChannel ? (
-        <div data-testid="p2-guide-detail" style={{ position: 'absolute', left: 10, right: 10, bottom: 10, zIndex: 4, padding: 16, borderRadius: 20, display: 'flex', flexDirection: 'column', gap: 10, ...glassSurface('phone') }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{detailText}{button}</div>
-          {split?.description ? <span data-p2-desc="" style={{ fontSize: 14, lineHeight: 1.4, color: P2.textSecondary, ...TWO_LINES }}>{split.description}</span> : null}
-          {selNow && selProgramme ? <span style={{ height: 3, borderRadius: 2, background: P2.progressRail }}><span style={{ display: 'block', height: '100%', borderRadius: 2, width: `${Math.round(progressOf(selProgramme.start, selProgramme.stop, nowMs) * 100)}%`, background: P2.progress }} /></span> : null}
+        // Kortet är lågt så att raderna syns: beskrivningen fälls ut med ett tryck på texten
+        // (Jerry 2026-12-28: "denna tar upp mycket av platsen").
+        <div data-testid="p2-guide-detail" style={{ position: 'absolute', left: 10, right: 10, bottom: 10, zIndex: 4, borderRadius: 18, overflow: 'hidden', display: 'flex', flexDirection: 'column', ...glassSurface('phone') }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 14px' }}>
+            <div role="button" aria-expanded={split?.description ? expanded : undefined} data-testid="p2-guide-detail-text" onClick={split?.description ? () => setExpanded((v) => !v) : undefined} style={{ flex: 1, minWidth: 0, display: 'flex', cursor: split?.description ? 'pointer' : undefined }}>{detailText}</div>
+            {button}
+          </div>
+          {expanded && split?.description ? <span data-p2-desc="" style={{ padding: '0 14px 12px', fontSize: 14, lineHeight: 1.4, color: P2.textSecondary, ...TWO_LINES }}>{split.description}</span> : null}
+          {selNow && selProgramme ? <span style={{ height: 3, background: P2.progressRail }}><span style={{ display: 'block', height: '100%', width: `${Math.round(progressOf(selProgramme.start, selProgramme.stop, nowMs) * 100)}%`, background: P2.progress }} /></span> : null}
         </div>
       ) : null}
     </section>

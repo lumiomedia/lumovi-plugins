@@ -158,6 +158,17 @@ describe('nya spelaren på telefon, stående', () => {
     // Tablån hämtas för raderna runt kanalen: kortet har programmets titel, inte bara kanalnamnet.
     expect(screen.getByTestId('p2-guide-title')).toHaveTextContent('Coventry – Chelsea')
   })
+  it('guidens kort är lågt: beskrivningen visas först när man trycker på texten', async () => {
+    const described = [{ ...programmes[0], description: 'Omgång 17. Från Coventry.' }, programmes[1]]
+    seedLiveTvIndex({ cache: { index: { 'espn.tv': described }, fetchedAt: now, sources: [] } })
+    draw()
+    click(screen.getByRole('tab', { name: 'Guide' }))
+    await settle()
+    const card = screen.getByTestId('p2-guide-detail')
+    expect(card).not.toHaveTextContent('Omgång 17')
+    click(screen.getByTestId('p2-guide-detail-text'))
+    expect(screen.getByTestId('p2-guide-detail')).toHaveTextContent('Omgång 17')
+  })
   it('ljud och undertexter är ett ark nerifrån; bilden och det under står kvar', () => {
     const track = (id: number, lang: string) => ({ id, lang, title: null, channels: 2, codec: 'aac', selected: false })
     const av: LiveAv = { available: true, audio: [track(1, 'sv'), track(2, 'en')], subs: [], selectedAudio: 1, selectedSub: null, delayMs: 0, hasChannelChoice: false, chooseAudio: vi.fn(), chooseSub: vi.fn(), setDelay: vi.fn(), applyToAll: vi.fn() } as unknown as LiveAv
