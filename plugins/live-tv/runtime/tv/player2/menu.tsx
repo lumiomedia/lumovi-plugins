@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { P2, glassSurface } from './tokens'
 import { P2Icon, type P2IconName } from './icons'
 import { cardColours } from './side-panel'
@@ -18,9 +18,10 @@ export type MenuSurface = keyof typeof MENU_DIMS
  * behåller sin grå ruta.
  */
 export function MenuBox({ surface, testId, title, children }: { surface: MenuSurface; testId: string; title: string; children: ReactNode }) {
+  // Desktop: fler rader än som får plats rullas i menyn (på TV ritas ett fönster av rader).
   const d = MENU_DIMS[surface]
   return (
-    <div data-testid={testId} data-p2-menu="" style={{ pointerEvents: 'auto', position: 'absolute', right: d.right, bottom: d.bottom, width: d.w, boxSizing: 'border-box', padding: d.pad, borderRadius: d.radius, color: P2.text, ...glassSurface(surface) }}>
+    <div data-testid={testId} data-p2-menu="" data-p2-keep="" style={{ pointerEvents: 'auto', position: 'absolute', right: d.right, bottom: d.bottom, width: d.w, boxSizing: 'border-box', padding: d.pad, borderRadius: d.radius, color: P2.text, ...(surface === 'desktop' ? { maxHeight: 'calc(100% - 180px)', overflowY: 'auto', scrollbarWidth: 'none' } : {}), ...glassSurface(surface) }}>
       <section aria-label={title} style={{ display: 'flex', flexDirection: 'column', gap: d.gap }}>
         <div role="heading" aria-level={2} style={{ margin: `${Math.round(d.pad * 0.3)}px 0 ${Math.round(d.pad * 0.4)}px ${Math.round(d.pad * 0.4)}px`, fontSize: d.title, lineHeight: 1.2, fontWeight: 600 }}>{title}</div>
         {children}
@@ -36,7 +37,7 @@ export function MenuLabel({ surface, children }: { surface: MenuSurface; childre
 }
 
 /** En rad i menyn: korallram = fokus, korallton och bock = valt. */
-export function MenuRow({ surface, testId, focused, on, pressed, icon, label, right, onClick }: {
+export function MenuRow({ surface, testId, focused, on, pressed, icon, label, right, onClick, hover = false }: {
   surface: MenuSurface
   testId: string
   focused: boolean
@@ -47,10 +48,13 @@ export function MenuRow({ surface, testId, focused, on, pressed, icon, label, ri
   label: string
   right?: ReactNode
   onClick?(): void
+  /** Pekarläge: raden under pekaren ljusnar. */
+  hover?: boolean
 }) {
   const d = MENU_DIMS[surface]
+  const [over, setOver] = useState(false)
   return (
-    <div data-testid={testId} data-p2-focused={focused ? '1' : undefined} role="button" aria-pressed={pressed} onClick={onClick} style={{ cursor: onClick ? 'pointer' : undefined, flex: 'none', display: 'flex', alignItems: 'center', gap: Math.round(d.pad * 0.8), height: d.rowH, padding: `0 ${d.pad}px`, boxSizing: 'border-box', borderRadius: d.rowRadius, fontSize: d.text, fontWeight: 400, ...cardColours({ focused, playing: !!on, glow: surface === 'tv' }) }}>
+    <div data-testid={testId} onPointerEnter={hover ? () => setOver(true) : undefined} onPointerLeave={hover ? () => setOver(false) : undefined} data-p2-focused={focused ? '1' : undefined} role="button" aria-pressed={pressed} onClick={onClick} style={{ cursor: onClick ? 'pointer' : undefined, flex: 'none', display: 'flex', alignItems: 'center', gap: Math.round(d.pad * 0.8), height: d.rowH, padding: `0 ${d.pad}px`, boxSizing: 'border-box', borderRadius: d.rowRadius, fontSize: d.text, fontWeight: 400, ...cardColours({ focused, playing: !!on, hovered: over, glow: surface === 'tv' }) }}>
       {icon ? <P2Icon name={icon} size={d.icon} /> : null}
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       {right}

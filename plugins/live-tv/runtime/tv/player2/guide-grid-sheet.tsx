@@ -119,7 +119,7 @@ const ACTION_TEXT: Record<GuideAction, TvStringKey> = { watch: 'watchNow', watch
  * programbilder. Korall = sänds nu, ljust = fokus. Bara raderna som syns (plus
  * två över och under) ritas, och de flyttas med `transform`.
  */
-export function GuideGrid({ surface, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover }: {
+export function GuideGrid({ surface, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height }: {
   surface: GridSurface
   channels: readonly M3uChannel[]
   /** Kanalraden i fokus; −1 = kategorierna. */
@@ -145,7 +145,12 @@ export function GuideGrid({ surface, channels, row, focusTime, first, categories
   onAction?(): void
   /** Pekaren över en ruta (desktop): huvudet visar det programmet. */
   onHover?(row: number, time: number): void
+  /** Hjul eller styrplatta över rutnätet (desktop): så många rader ner (+) eller upp (−). */
+  onScroll?(rows: number): void
+  /** Arkets höjd när fönstret inte har ritningens mått (desktop). */
+  height?: number | string
 }) {
+  const wheel = useRef(0)
   const { tt } = useTvText()
   const d = GRID_DIMS[surface]
   const big = surface === 'tv'
@@ -177,7 +182,7 @@ export function GuideGrid({ surface, channels, row, focusTime, first, categories
   const drawn = channels.slice(start, first + GRID_VISIBLE + 1 + GRID_MARGIN)
 
   return (
-    <section data-testid="p2-guide" aria-label={tt('playerGuide')} style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, height: d.h, boxSizing: 'border-box', padding: `${d.padTop}px ${d.padX}px 0`, borderRadius: `${d.radius}px ${d.radius}px 0 0`, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: P2.text, ...glassSurface(surface), borderBottom: 0 }}>
+    <section data-testid="p2-guide" data-p2-keep="" aria-label={tt('playerGuide')} onWheel={onScroll ? (event) => { wheel.current += event.deltaY; const rows = Math.trunc(wheel.current / d.rowH); if (rows !== 0) { wheel.current -= rows * d.rowH; onScroll(rows) } } : undefined} style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, height: height ?? d.h, boxSizing: 'border-box', padding: `${d.padTop}px ${d.padX}px 0`, borderRadius: `${d.radius}px ${d.radius}px 0 0`, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: P2.text, ...glassSurface(surface), borderBottom: 0 }}>
       {/* Huvudet har fast höjd: rutnätet hoppar inte när beskrivningen saknas. */}
       <div data-testid="p2-guide-head" style={{ flex: 'none', height: d.headH, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: d.gap * 2 }}>
         <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: big ? 8 : 6 }}>
