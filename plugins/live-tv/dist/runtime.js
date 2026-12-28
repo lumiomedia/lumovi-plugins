@@ -52888,7 +52888,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "When a team you follow is about to play and a channel is on, Live TV switches to the match one minute before kickoff.",
         sportAutoSwitched: "Switched to {title}",
         settingPhoneGroupFilter: "Categories on the phone",
-        settingPlayerGuideCategories: "Categories in the player guide",
+        settingPlayerGuideCategories: "Categories on TV and computer",
         settingPhoneGroupFilterHint: "A scrolling row of categories, or a dropdown menu. Applies to the guide, the channel list and the library.",
         phoneGroupFilterChips: "Scrolling row",
         phoneGroupFilterDropdown: "Dropdown",
@@ -54105,7 +54105,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "N\xE4r ett lag du f\xF6ljer ska spela och en kanal \xE4r p\xE5 byter Live TV till matchen en minut f\xF6re avspark.",
         sportAutoSwitched: "Bytte till {title}",
         settingPhoneGroupFilter: "Kategorier p\xE5 telefonen",
-        settingPlayerGuideCategories: "Kategorier i spelarens guide",
+        settingPlayerGuideCategories: "Kategorier p\xE5 TV och dator",
         settingPhoneGroupFilterHint: "En rullande rad med kategorier, eller en rullgardinsmeny. G\xE4ller guiden, kanallistan och biblioteket.",
         phoneGroupFilterChips: "Rullande rad",
         phoneGroupFilterDropdown: "Rullgardinsmeny",
@@ -55313,7 +55313,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Wenn ein Team, dem du folgst, gleich spielt und ein Sender l\xE4uft, wechselt Live TV eine Minute vor Anpfiff zum Spiel.",
         sportAutoSwitched: "Gewechselt zu {title}",
         settingPhoneGroupFilter: "Kategorien auf dem Handy",
-        settingPlayerGuideCategories: "Kategorien im Player-Guide",
+        settingPlayerGuideCategories: "Kategorien auf TV und Computer",
         settingPhoneGroupFilterHint: "Eine scrollbare Reihe von Kategorien oder ein Dropdown-Men\xFC. Gilt f\xFCr den Guide, die Senderliste und die Bibliothek.",
         phoneGroupFilterChips: "Scrollbare Reihe",
         phoneGroupFilterDropdown: "Dropdown-Men\xFC",
@@ -56524,7 +56524,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Quand une \xE9quipe que vous suivez va jouer et qu\u2019une cha\xEEne est allum\xE9e, Live TV passe au match une minute avant le coup d\u2019envoi.",
         sportAutoSwitched: "Pass\xE9 \xE0 {title}",
         settingPhoneGroupFilter: "Cat\xE9gories sur le t\xE9l\xE9phone",
-        settingPlayerGuideCategories: "Cat\xE9gories dans le guide du lecteur",
+        settingPlayerGuideCategories: "Cat\xE9gories sur TV et ordinateur",
         settingPhoneGroupFilterHint: "Une rang\xE9e de cat\xE9gories d\xE9filante, ou un menu d\xE9roulant. S\u2019applique au guide, \xE0 la liste des cha\xEEnes et \xE0 la biblioth\xE8que.",
         phoneGroupFilterChips: "Rang\xE9e d\xE9filante",
         phoneGroupFilterDropdown: "Menu d\xE9roulant",
@@ -57735,7 +57735,7 @@ ${cue.text}`).join("\n\n")}
         settingSportAutoSwitchHint: "Cuando un equipo que sigues va a jugar y hay un canal puesto, Live TV cambia al partido un minuto antes del inicio.",
         sportAutoSwitched: "Cambiado a {title}",
         settingPhoneGroupFilter: "Categor\xEDas en el tel\xE9fono",
-        settingPlayerGuideCategories: "Categor\xEDas en la gu\xEDa del reproductor",
+        settingPlayerGuideCategories: "Categor\xEDas en TV y ordenador",
         settingPhoneGroupFilterHint: "Una fila de categor\xEDas deslizable o un men\xFA desplegable. Se aplica a la gu\xEDa, la lista de canales y la biblioteca.",
         phoneGroupFilterChips: "Fila deslizable",
         phoneGroupFilterDropdown: "Men\xFA desplegable",
@@ -92098,9 +92098,20 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const [chip, setChip] = useState(null);
     const [limit, setLimit] = useState(XP_GRID_STEP);
     const groupValue = chip === XP_ALL ? null : chip;
-    const chipItems = useGuideGroups(model, tt, groupValue);
+    const allChips = useGuideGroups(model, tt, groupValue);
+    const groupDropdown = settings.playerGuideCategories === "dropdown" && model.groups.length > 0;
+    const groupPicked = groupValue !== null && model.groups.includes(groupValue) ? groupValue : null;
+    const chipItems = useMemo(() => {
+      if (!groupDropdown) return allChips;
+      const fixed2 = [];
+      for (const c of allChips) {
+        if (c.id === "all" || c.id === "favs" || c.id === "catchup") fixed2.push(c);
+        else break;
+      }
+      return [...fixed2, { key: MORE_GROUPS, label: groupPicked ?? tt("moreGroups", { count: model.groups.length }), id: "more-groups" }];
+    }, [allChips, groupDropdown, groupPicked, model.groups.length, tt]);
     const chipValue = (key) => key ?? XP_ALL;
-    const selectedChipIdx = chip === null ? -1 : chipItems.findIndex((c) => chipValue(c.key) === chip);
+    const selectedChipIdx = chip === null ? -1 : groupDropdown && groupPicked ? chipItems.length - 1 : chipItems.findIndex((c) => chipValue(c.key) === chip);
     const counts3 = useMemo(() => groupCounts(model.channels), [model.channels]);
     const [genre, setGenre] = useState(null);
     const { featured, rows, genres } = useExperienceRows(model, chip, limit, genre);
@@ -92392,16 +92403,21 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                 padding: isTv ? `${dp(6)}px 0 ${dp(6)}px ${dp(12)}px` : dp(6)
               },
               children: /* @__PURE__ */ jsx("div", { ref: chipTrackRef, "data-testid": "xp-chips-track", "data-first-chip": native ? void 0 : String(s.chipIdx), style: { position: "relative", display: "flex", gap: dp(10), ...native ? null : { transition: `transform .35s ${EASE}` } }, children: chipItems.map((c, i) => {
-                const on = chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip;
+                const pill = groupDropdown && c.key === MORE_GROUPS;
+                const on = pill ? groupPicked !== null : chip !== null && c.key !== MORE_GROUPS && chipValue(c.key) === chip;
                 const focused = s.zone === "chips" && s.chipIdx === i;
                 const onOk = () => c.key === MORE_GROUPS ? groupPicker.open() : selectChip(on ? null : chipValue(c.key));
-                return /* @__PURE__ */ jsx(
+                const chevron = pill ? /* @__PURE__ */ jsx("svg", { "data-xp-chevron": "", width: dp(isTv ? 18 : 15), height: dp(isTv ? 18 : 15), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { flex: "none", marginLeft: dp(8) }, children: /* @__PURE__ */ jsx("path", { d: "M5 9l7 7 7-7" }) }) : null;
+                return /* @__PURE__ */ jsxs(
                   "div",
                   {
                     ...station(onOk, void 0, { "data-xp": `chip-${i}`, "data-v2f": "xp", "data-testid": `xp-chip-${c.id}`, ...on ? { "data-selected": "1" } : {} }),
                     onFocus: () => setNav((p) => ({ ...p, zone: "chips", chipIdx: i })),
                     style: { height: dp(isTv ? 50 : 46), minHeight: dp(isTv ? 50 : 46), padding: `0 ${dp(isTv ? 22 : 20)}px`, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", fontSize: dp(isTv ? 21 : 17), whiteSpace: "nowrap", cursor: "pointer", background: on ? V2.text : "rgba(252,252,255,0.10)", color: on ? V2.onLight : V2.text, fontWeight: on ? 700 : 500, boxShadow: ring(focused, FOCUS_BTN) ?? "inset 0 0 0 1px rgba(255,255,255,0.12)", transform: active5 && focused ? "scale(1.06)" : "none", transition: "transform .2s, box-shadow .2s" },
-                    children: c.label
+                    children: [
+                      c.label,
+                      chevron
+                    ]
                   },
                   c.id
                 );
@@ -105289,7 +105305,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.27.1"
+      version: "0.27.2"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -105310,7 +105326,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.27.1",
+    version: "0.27.2",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",

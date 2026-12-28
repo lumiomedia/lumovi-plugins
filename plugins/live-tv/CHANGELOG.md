@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.2
+
+- TV and computer: with categories set to dropdown, the groups on the Channels page become one button that opens the group list. All, Favourites and Catch-up stay as chips.
+- The setting is now called Categories on TV and computer, and covers both the Channels page and the guide in the player.
+
 ## 0.27.1
 
 The live player, round two.
