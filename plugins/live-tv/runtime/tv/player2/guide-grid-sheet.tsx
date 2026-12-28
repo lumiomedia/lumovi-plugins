@@ -30,6 +30,8 @@ const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', wh
 /** Guidens mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const GRID_DIMS = {
   tv: { h: 800, radius: 28, padX: 64, padTop: 34, headH: 178, title: 38, desc: 20, meta: 21, rowH: 84, inset: 6, cellRadius: 14, channelW: 300, gridW: 1492, gridTitle: 20, gridSub: 19, catH: 46, catText: 20, tick: 19, chName: 21, button: 21, buttonH: 56, gap: 20, scale: 1 },
+  // En riktig TV: större text i huvudet och rutorna (Jerry på Mi Boxen 2026-12-28: svårt att läsa från soffan).
+  tvBox: { h: 820, radius: 28, padX: 64, padTop: 30, headH: 196, title: 42, desc: 25, meta: 25, rowH: 88, inset: 6, cellRadius: 14, channelW: 320, gridW: 1472, gridTitle: 23, gridSub: 21, catH: 52, catText: 23, tick: 21, chName: 24, button: 24, buttonH: 62, gap: 20, scale: 1 },
   desktop: { h: 600, radius: 21, padX: 48, padTop: 26, headH: 134, title: 28, desc: 15, meta: 16, rowH: 63, inset: 4, cellRadius: 10, channelW: 225, gridW: 1119, gridTitle: 15, gridSub: 13, catH: 34, catText: 15, tick: 13, chName: 16, button: 16, buttonH: 42, gap: 15, scale: 0.75 },
 } as const
 export type GridSurface = keyof typeof GRID_DIMS
@@ -130,8 +132,10 @@ const ACTION_TEXT: Record<GuideAction, TvStringKey> = { watch: 'watchNow', watch
  * programbilder. Korall = sänds nu, ljust = fokus. Bara raderna som syns (plus
  * två över och under) ritas, och de flyttas med `transform`.
  */
-export function GuideGrid({ surface, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height, dropdown = false, menuRow = -1, onMenu, onMenuPick }: {
-  surface: GridSurface
+export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height, dropdown = false, menuRow = -1, onMenu, onMenuPick }: {
+  surface: 'tv' | 'desktop'
+  /** En riktig TV (inte TV-läget på dator): större text. */
+  box?: boolean
   channels: readonly M3uChannel[]
   /** Kanalraden i fokus; −1 = kategorierna. */
   row: number
@@ -171,7 +175,8 @@ export function GuideGrid({ surface, channels, row, focusTime, first, categories
 }) {
   const wheel = useRef(0)
   const { tt } = useTvText()
-  const d = GRID_DIMS[surface]
+  const surface = surfaceIn
+  const d = GRID_DIMS[surface === 'tv' && box ? 'tvBox' : surface]
   const big = surface === 'tv'
   const clock = (ms: number) => (timeZone ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms) : formatClock(ms, locale))
   const pxPerMin = d.gridW / WINDOW_MIN

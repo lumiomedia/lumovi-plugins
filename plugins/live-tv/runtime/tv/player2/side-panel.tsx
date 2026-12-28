@@ -20,6 +20,19 @@ import type { PanelTab } from './player-nav'
 
 /** Så många rader ritas åt gången; listan kan vara tiotusentals kanaler. */
 export const PANEL_WINDOW = 8
+
+/**
+ * Så många rader ryms i panelen på TV (scenen är 1080 hög), per flik: listan ska fylla panelen
+ * neråt utan att sticka ut (Jerry på Mi Boxen 2026-12-28: "mycket space neråt"). Kanalfliken
+ * har en utfälld rad som tar plats, matcherna två grupprubriker, källorna inget extra.
+ */
+export function panelWindow(surface: 'tv' | 'tvBox', tab: PanelTab): number {
+  const d = PANEL_DIMS[surface]
+  const avail = 1080 - d.padY * 2 - d.tabH - 30
+  // Utfälld kanalrad: beskrivning på två rader, förlopp, nästa program och luft.
+  const extra = tab === 'channels' ? Math.round(d.sub * 1.4 * 2 + d.sub * 1.45 * 2 + 46 + d.inner * 2) : tab === 'matches' ? Math.round((d.label * 1.4 + d.gap * 2) * 2) : 0
+  return Math.max(4, Math.floor((avail - extra + d.gap) / (d.rowH + d.gap)))
+}
 /** Högst så många rutor i multiview. */
 const MAX_TOGETHER = 4
 
@@ -84,10 +97,19 @@ export function multiviewKeyFor(match: SportMatch, sport: Pick<PlayerSportProps,
   return rankedSources(match, sport.overrides).find((s: MatchSource) => sport.isKnownChannel(s.channelKey))?.channelKey ?? null
 }
 
-export function panelModel(a: { tab: PanelTab; channel: M3uChannel; tv: LiveTvPlayerTvProps; sources: PlayerSource[]; nowMs: number; picked: ReadonlySet<string> }): PanelModel {
+export function panelModel(a: {
+  tab: PanelTab; channel: M3uChannel; tv: LiveTvPlayerTvProps; sources: PlayerSource[]; nowMs: number; picked: ReadonlySet<string>
+  /**
+   * Hela kanallistan i listans ordning, inte bara favoriterna och 25 kanaler åt varje håll
+   * (Jerry på Mi Boxen 2026-12-28: "varför ser jag bara 49 kanaler? man hade velat nå alla").
+   * Bara för ytor som ritar ett fönster av rader (TV): telefon och dator ritar alla rader de får.
+   */
+  all?: boolean
+}): PanelModel {
   const key = channelKey(a.channel)
   if (a.tab === 'channels') {
-    const rows: PanelRow[] = favouriteRowChannels(a.channel, a.tv).map((channel) => ({ kind: 'channel', channel, playing: channelKey(channel) === key }))
+    const list = !a.all ? favouriteRowChannels(a.channel, a.tv) : a.tv.neighbours.some((c) => channelKey(c) === key) ? a.tv.neighbours : [a.channel, ...a.tv.neighbours]
+    const rows: PanelRow[] = list.map((channel) => ({ kind: 'channel', channel, playing: channelKey(channel) === key }))
     return { rows, count: rows.length, playingRow: Math.max(0, rows.findIndex((r) => r.kind === 'channel' && r.playing)), multiRows: 0 }
   }
   if (a.tab === 'matches') {
@@ -113,8 +135,11 @@ const TWO_LINES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient:
 
 /** Panelens mått per yta (omgång 2). Desktop är tv × 0,75. */
 export const PANEL_DIMS = {
-  // Namn 23 och flikar 24, inte handoffens 22/21: appens TV-standard, godkänd på Mi Boxen (Jerry 2026-12-28).
+  // Namn 23 och flikar 24, inte handoffens 22/21: appens TV-standard (Jerry 2026-12-28). Gäller TV-läget på dator.
   tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 78, gap: 8, rowRadius: 14, rowPadX: 20, title: 23, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 24, tabH: 54, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
+  // En riktig TV (Android TV-boxen): större kort och text. Måtten ovan var bra i TV-läget på datorn
+  // men för små från soffan, och beskrivningarna gick inte att läsa (Jerry på Mi Boxen 2026-12-28).
+  tvBox: { w: 980, radius: 28, padX: 56, padY: 46, rowH: 96, gap: 10, rowRadius: 16, rowPadX: 24, title: 28, sub: 24, label: 21, tracking: 1.5, logoW: 88, logoH: 54, logoR: 10, tab: 26, tabH: 58, num: 36, inner: 20, icon: 34, badge: 54, multi: 64 },
   // Telefonen (omgång 2, telefonens handoff): inget nummer i kortet, tryckytor minst 44 px.
   phone: { w: 0, radius: 0, padX: 16, padY: 0, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 15, tabH: 44, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
   phoneLandscape: { w: 440, radius: 22, padX: 16, padY: 14, rowH: 62, gap: 7, rowRadius: 14, rowPadX: 12, title: 15, sub: 13, label: 12, tracking: 1.1, logoW: 52, logoH: 34, logoR: 7, tab: 14, tabH: 38, num: 0, inner: 12, icon: 22, badge: 34, multi: 44 },
@@ -183,16 +208,17 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   /** Stängknapp i flikraden (telefon liggande: panelen täcker Stäng och knappraden). */
   onClose?(): void
 }) {
+  const win = surface === 'tv' || surface === 'tvBox' ? panelWindow(surface, tab) : PANEL_WINDOW
   const { tt } = useTvText()
   const base = PANEL_DIMS[surface]
   const d = textScale === 1 ? base : { ...base, title: Math.round(base.title * textScale), sub: Math.round(base.sub * textScale), label: Math.round(base.label * textScale), tab: Math.round(base.tab * textScale) }
-  const big = surface === 'tv'
+  const big = surface === 'tv' || surface === 'tvBox'
   const mode = expand ?? (hover ? 'playing' : 'focus')
   const [over, setOver] = useState<string | null>(null)
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
   const all = scroll || bare
-  const start = all ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - PANEL_WINDOW))
-  const visible = all ? model.rows : model.rows.slice(start, start + PANEL_WINDOW)
+  const start = all ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - win))
+  const visible = all ? model.rows : model.rows.slice(start, start + win)
   const liveCount = model.rows.filter((r) => r.kind === 'match' && r.live).length
   const count = tab === 'channels' ? tt(model.count === 1 ? 'channelsCountOne' : 'channelsCount', { count: model.count }) : tab === 'matches' ? (liveCount > 0 ? `${liveCount} ${tt('live')}` : '') : `${model.count} ${tt('playerSources')}`
   const hoverProps = (id: string) => (hover ? { onPointerEnter: () => setOver(id), onPointerLeave: () => setOver((v) => (v === id ? null : v)) } : {})
@@ -229,7 +255,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
           {programme.description ? <span style={{ lineHeight: 1.4, ...TWO_LINES }}>{programme.description}</span> : null}
           <span style={{ display: 'flex', alignItems: 'center', gap: big ? 14 : 10, fontVariantNumeric: 'tabular-nums' }}>
             {formatClock(programme.start, tv.locale)}
-            <span style={{ flex: 1, maxWidth: big ? 394 : 296, height: big ? 4 : 3, borderRadius: 2, background: P2.progressRail }}>
+            <span style={{ flex: 1, maxWidth: big ? 420 : 296, height: big ? 4 : 3, borderRadius: 2, background: P2.progressRail }}>
               <span style={{ display: 'block', height: '100%', borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: P2.progress }} />
             </span>
             {formatClock(programme.stop, tv.locale)}
@@ -322,11 +348,11 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
 }
 
 /** Panelen på TV: glasyta i full höjd till vänster. Fjärren äger fokus. */
-export function SidePanel(props: Omit<Parameters<typeof PanelBody>[0], 'surface' | 'hover' | 'scroll'> & { channel: M3uChannel }) {
-  const d = PANEL_DIMS.tv
+export function SidePanel({ box = false, ...props }: Omit<Parameters<typeof PanelBody>[0], 'surface' | 'hover' | 'scroll'> & { channel: M3uChannel; /** En riktig TV (inte TV-läget på dator): större kort och text. */ box?: boolean }) {
+  const d = box ? PANEL_DIMS.tvBox : PANEL_DIMS.tv
   return (
     <div data-testid="p2-panel" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: d.w, boxSizing: 'border-box', borderRadius: `0 ${d.radius}px ${d.radius}px 0`, color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
-      <PanelBody surface="tv" {...props} />
+      <PanelBody surface={box ? 'tvBox' : 'tv'} {...props} />
     </div>
   )
 }

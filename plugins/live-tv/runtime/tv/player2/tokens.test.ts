@@ -16,10 +16,11 @@ describe('player2 tokens', () => {
     expect(P2_SIZE.tv).toMatchObject({ edgeX: 96, edgeBottom: 50, title: 46, button: 62, icon: 30, panelW: 1044, rowH: 100, rowTitle: 30, guideRowH: 120, knob: 22, knobFocus: 32 })
     expect(P2_SIZE.desktop).toMatchObject({ button: 46, panelW: 480, rowH: 64 })
   })
-  it('glaset är telefonarkens recept i mörk fyllning på alla ytor', () => {
-    // Skiftning, oskärpa och kant som telefonens ark, men nästan svart fyllning (Jerry 2026-12-28: "denna mörkare glas är bättre").
-    expect(glassSurface('tv').backgroundColor).toBe('rgba(12,14,20,0.62)')
-    expect(glassSurface('tv').backdropFilter).toBe('blur(26px) saturate(150%)')
+  it('glaset täcker 96 % utan oskärpa, på alla ytor', () => {
+    // Videon ligger i ett eget lager som oskärpan inte når: fyllningen bär allt (Jerry på Mi Boxen 2026-12-28).
+    expect(glassSurface('tv').backgroundColor).toBe('rgba(8,10,16,0.96)')
+    expect(glassSurface('tv').backdropFilter).toBeUndefined()
+    expect(glassSurface('tv').backgroundImage).toContain('linear-gradient')
     expect(glassSurface('desktop')).toEqual(glassSurface('tv'))
   })
   it('toningen finns för varje yta', () => {

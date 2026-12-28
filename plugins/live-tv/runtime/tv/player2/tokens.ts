@@ -143,9 +143,15 @@ const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,
  * Fyllningen är nästan svart i stället för arkens grå: Jerry jämförde båda samma
  * dag och valde den mörka ("denna mörkare glas är bättre").
  * Före det: mörkt glas `rgba(4,6,10,.76)` med blur 28, valt på Mi Boxen 2026-12-27.
+ *
+ * 2026-12-28, på Mi Boxen: fyllningen täcker 96 % och oskärpan är borta. Videon spelas i ett
+ * eget lager under webbvyn, så `backdrop-filter` når aldrig bilden i apparna — den syntes bara
+ * i webbläsaren, där glaset valdes. Utan oskärpa var 62 % för genomskinligt över ljus bild
+ * (Jerry: "måste mörkas ner", provat 86 → 92 → 96 på boxen; "detta ska in på allt i live tv
+ * playern"). Skiftningen och kanten står kvar.
  */
 export function glassSurface(surface: P2Surface): CSSProperties {
   // Samma glas på alla ytor.
   void surface
-  return { backgroundColor: 'rgba(12,14,20,0.62)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)', border: '1px solid rgba(255,255,255,0.20)', boxShadow: GLASS_SHADOW }
+  return { backgroundColor: 'rgba(8,10,16,0.96)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))', border: '1px solid rgba(255,255,255,0.20)', boxShadow: GLASS_SHADOW }
 }

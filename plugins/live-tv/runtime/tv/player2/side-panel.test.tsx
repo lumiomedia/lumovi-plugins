@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { channelKey } from '../../live-tv-data'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../tv-player-types'
 import { HOUR, MIN, fxMatch, fxSource } from '../../sport/__sport-fixture'
-import { PANEL_WINDOW, SidePanel, panelModel, playerSources, sourceButtonLabel } from './side-panel'
+import { PANEL_WINDOW, SidePanel, panelModel, playerSources, sourceButtonLabel, PANEL_DIMS, panelWindow } from './side-panel'
 import { P2 } from './tokens'
 
 afterEach(cleanup)
@@ -164,5 +164,37 @@ describe('SidePanel', () => {
     expect(rows[2]).toHaveTextContent(/^.*SVT 1$/)
     expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
     expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
+  })
+  it('listan fyller panelen neråt: fler rader ryms när ingen rad är utfälld, färre på en riktig TV med större kort', () => {
+    expect(panelWindow('tv', 'channels')).toBe(8)
+    expect(panelWindow('tv', 'matches')).toBeGreaterThan(panelWindow('tv', 'channels'))
+    expect(panelWindow('tv', 'sources')).toBeGreaterThanOrEqual(panelWindow('tv', 'matches'))
+    expect(panelWindow('tvBox', 'channels')).toBeLessThan(panelWindow('tv', 'channels'))
+    // Aldrig högre än scenen: raderna plus den utfällda raden ryms på 1080.
+    for (const surface of ['tv', 'tvBox'] as const) {
+      const d = PANEL_DIMS[surface]
+      const rows = panelWindow(surface, 'sources')
+      expect(d.padY * 2 + d.tabH + 30 + rows * (d.rowH + d.gap)).toBeLessThanOrEqual(1080 + d.gap)
+    }
+  })
+  it('en riktig TV ritar större kort och text än TV-läget på en dator', () => {
+    const t = tv()
+    const model = panelModel({ tab: 'channels', channel: channels[2], tv: t, sources: [], nowMs: now, picked: new Set() })
+    render(<SidePanel box tab="channels" tabs={['channels']} row={1} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    expect(screen.getByTestId('p2-panel').style.width).toBe('980px')
+    expect(screen.getAllByTestId('p2-row')[0].style.minHeight).toBe('96px')
+    cleanup()
+    render(<SidePanel tab="channels" tabs={['channels']} row={1} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    expect(screen.getByTestId('p2-panel').style.width).toBe('860px')
+    expect(screen.getAllByTestId('p2-row')[0].style.minHeight).toBe('78px')
+  })
+  it('TV når hela kanallistan: `all` ger alla kanaler i listans ordning, utan den 25 kanaler åt varje håll', () => {
+    const many = Array.from({ length: 500 }, (_, i) => ch(`Kanal ${i}`))
+    const t = tv({ neighbours: many })
+    expect(panelModel({ tab: 'channels', channel: many[250], tv: t, sources: [], nowMs: now, picked: new Set() }).count).toBeLessThan(60)
+    const all = panelModel({ tab: 'channels', channel: many[250], tv: t, sources: [], nowMs: now, picked: new Set(), all: true })
+    expect(all.count).toBe(500)
+    expect(all.playingRow).toBe(250)
+    expect(all.rows[0]).toMatchObject({ kind: 'channel', channel: many[0] })
   })
 })
