@@ -47,6 +47,7 @@ export function buildTvPlayerProps(args: {
   const { model, settings, channel, locale, gateOpen, phone } = args
   return {
     channelNumber: model.channelNumber(channel),
+    numberOf: model.channelNumber,
     quality: qualityFromName(channel),
     favourite: model.pinnedSet.has(channelKey(channel)),
     bannerHideMs: settings.bannerHideMs,

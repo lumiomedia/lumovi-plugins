@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { channelKey, type M3uChannel } from '../../live-tv-data'
 import { formatClock, progressOf } from '../../live-tv-ui'
 import { displayTitle } from '../../display-title'
@@ -12,7 +12,7 @@ import type { MatchSource, SportMatch } from '../../sport/sport-model'
 import { favouriteRowChannels } from '../player-chrome-parts'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../tv-player-types'
 import { useTvText } from '../tv-strings'
-import { P2, P2_FOCUS_RING, glassSurface } from './tokens'
+import { P2, glassSurface } from './tokens'
 import { P2Icon } from './icons'
 import { LogoPlate } from './logo-plate'
 import { cleanChannelName, cleanProgrammeTitle } from './title-clean'
@@ -109,20 +109,55 @@ export function panelModel(a: { tab: PanelTab; channel: M3uChannel; tv: LiveTvPl
 /* --------------------------------------------------------------- komponent */
 
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
+const TWO_LINES = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as const
+
+/** Panelens mått per yta (omgång 2). Desktop är tv × 0,75. */
+export const PANEL_DIMS = {
+  tv: { w: 860, radius: 28, padX: 56, padY: 50, rowH: 76, gap: 8, rowRadius: 14, rowPadX: 20, title: 22, sub: 19, label: 19, tracking: 1.5, logoW: 68, logoH: 42, logoR: 8, tab: 21, tabH: 50, num: 28, inner: 16, icon: 30, badge: 46, multi: 54 },
+  desktop: { w: 645, radius: 21, padX: 42, padY: 38, rowH: 57, gap: 6, rowRadius: 10, rowPadX: 15, title: 16, sub: 14, label: 12, tracking: 1.1, logoW: 51, logoH: 32, logoR: 6, tab: 16, tabH: 38, num: 21, inner: 12, icon: 22, badge: 34, multi: 40 },
+} as const
+export type PanelSurface = keyof typeof PANEL_DIMS
+
+/** Kortets yta: korallram = fokus, korallton = det som spelas, ljusare = pekaren över. */
+export function cardColours(a: { focused: boolean; playing: boolean; hovered?: boolean; glow?: boolean }): CSSProperties {
+  return {
+    background: a.focused ? P2.focusCard : a.playing ? P2.selected : a.hovered ? 'rgba(252, 252, 255, .11)' : P2.card,
+    border: `1px solid ${a.playing ? P2.selectedLine : P2.cardLine}`,
+    outline: a.focused ? `2px solid ${P2.focusRingColor}` : 'none',
+    outlineOffset: 2,
+    boxShadow: a.focused && a.glow !== false ? P2.focusGlow : 'none',
+  }
+}
+
+const BADGE_TONES = ['#2D5FC4', '#1F7A4D', '#8A6A12', '#B4232F', '#3A4256', '#236E63'] as const
+/** "IFK Göteborg" → "IFK", "Rögle" → "RÖG". */
+export function teamShort(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const first = words[0] ?? ''
+  if (first.length <= 4 && first === first.toUpperCase() && /\p{L}/u.test(first)) return first
+  return (first.length >= 3 ? first.slice(0, 3) : words.map((w) => w[0]).join('').slice(0, 3)).toUpperCase()
+}
+function Badge({ name, size, overlap }: { name: string; size: number; overlap: boolean }) {
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0
+  return <span data-p2-badge="" aria-hidden="true" style={{ flex: 'none', width: size, height: size, marginLeft: overlap ? -Math.round(size * 0.22) : 0, borderRadius: '50%', display: 'grid', placeItems: 'center', background: BADGE_TONES[hash % BADGE_TONES.length], border: '2px solid rgba(20, 22, 30, .9)', boxSizing: 'border-box', color: '#fff', fontSize: Math.round(size * 0.3), fontWeight: 600 }}>{teamShort(name)}</span>
+}
 
 /**
- * Panelen (handoffen, tv-04–06): Channels, Matches och Sources delar EN
- * panel till vänster; inga rader ligger permanent över bilden. Vitt = fokus,
- * mörkblått = det som spelas eller är på — båda kan synas samtidigt.
- * Ritar bara ett fönster av rader runt fokus. Mått ur TV.dc.html.
+ * Panelens innehåll (omgång 2, handoffen 2026-12-28): flikar, och varje kanal,
+ * match och källa som ett kort. Korallram = fokus, korallton = det som spelas —
+ * båda kan synas samtidigt. Kanalraden i fokus fälls ut med beskrivning, förlopp
+ * och nästa program. Med pekare (`hover`) markeras raden bara: då är det kanalen
+ * som spelas som är utfälld, så att raderna inte hoppar under pekaren.
+ * Ritar bara ett fönster av rader runt fokus.
  */
-export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab }: {
+export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false }: {
+  surface: PanelSurface
   tab: PanelTab
   tabs: readonly PanelTab[]
   /** −1 = flikraden. */
   row: number
   col: 0 | 1
-  channel: M3uChannel
   tv: LiveTvPlayerTvProps
   model: PanelModel
   /** Matcher markerade för multiview (match-id). */
@@ -131,95 +166,146 @@ export function SidePanel({ tab, tabs, row, col, tv, model, picked, nowMs, onRow
   /** Pekarklick på en rad (col 1 = multiviewknappen) eller en flik. */
   onRow?(row: number, col: 0 | 1): void
   onTab?(tab: PanelTab): void
+  /** Pekarläge: raden under pekaren markeras, och bara kanalen som spelas är utfälld. */
+  hover?: boolean
+  /** Rita alla rader och låt listan rullas (desktop) i stället för ett fönster runt fokus. */
+  scroll?: boolean
 }) {
   const { tt } = useTvText()
+  const d = PANEL_DIMS[surface]
+  const big = surface === 'tv'
+  const [over, setOver] = useState<string | null>(null)
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
-  const start = Math.max(0, Math.min(Math.max(0, row) - 3, model.count - PANEL_WINDOW))
-  const visible = model.rows.slice(start, start + PANEL_WINDOW)
+  const start = scroll ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - PANEL_WINDOW))
+  const visible = scroll ? model.rows : model.rows.slice(start, start + PANEL_WINDOW)
+  const liveCount = model.rows.filter((r) => r.kind === 'match' && r.live).length
+  const count = tab === 'channels' ? tt(model.count === 1 ? 'channelsCountOne' : 'channelsCount', { count: model.count }) : tab === 'matches' ? (liveCount > 0 ? `${liveCount} ${tt('live')}` : '') : `${model.count} ${tt('playerSources')}`
+  const hoverProps = (id: string) => (hover ? { onPointerEnter: () => setOver(id), onPointerLeave: () => setOver((v) => (v === id ? null : v)) } : {})
 
-  const rowBox = (index: number, playing: boolean, children: ReactNode, focusedHere = row === index && col === 0) => {
-    const colours = focusedHere ? { background: P2.focus, color: P2.onFocus, boxShadow: P2_FOCUS_RING } : playing ? { background: P2.selected, color: P2.text } : { background: 'transparent', color: P2.text }
-    return <div data-testid="p2-row" aria-current={playing ? 'true' : undefined} onClick={onRow ? () => onRow(index, 0) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 26, height: 100, padding: '0 24px', boxSizing: 'border-box', borderRadius: 18, ...colours }}>{children}</div>
+  const card = (index: number, playing: boolean, children: ReactNode, extra?: ReactNode) => {
+    const focused = !hover && row === index && col === 0
+    return (
+      <div data-testid="p2-row" data-p2-focused={focused ? '1' : undefined} aria-current={playing ? 'true' : undefined} onClick={onRow ? () => onRow(index, 0) : undefined} {...hoverProps(`r${index}`)} style={{ cursor: onRow ? 'pointer' : undefined, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: d.rowH, padding: `${extra ? d.inner : 0}px ${d.rowPadX}px`, boxSizing: 'border-box', borderRadius: d.rowRadius, color: P2.text, ...cardColours({ focused, playing, hovered: over === `r${index}`, glow: big }) }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: d.inner, minWidth: 0 }}>{children}</div>
+        {extra}
+      </div>
+    )
   }
-  const sub = (focusedHere: boolean) => (focusedHere ? P2.onFocusSecondary : P2.textMutedTv)
+  const two = (title: string, sub: string | null) => (
+    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <span style={{ fontSize: d.title, fontWeight: 600, ...ONE_LINE }}>{title}</span>
+      {sub ? <span style={{ fontSize: d.sub, color: P2.textSecondary, ...ONE_LINE }}>{sub}</span> : null}
+    </span>
+  )
 
   const drawRow = (r: PanelRow, index: number) => {
-    const focusedHere = row === index && col === 0
     if (r.kind === 'channel') {
       // nowFor anropas bara för rader som ritas.
-      const programme = tv.nowFor(r.channel).now
+      const info = tv.nowFor(r.channel)
+      const programme = info.now
       const title = displayTitle(programme?.title)
       const left = programme ? Math.max(0, Math.ceil((programme.stop - nowMs) / 60_000)) : null
-      return rowBox(index, r.playing, <>
-        <LogoPlate channel={r.channel} width={96} height={62} radius={12} />
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{cleanChannelName(r.channel.name).name}</span>
-          {title ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{cleanProgrammeTitle(title).title}</span> : null}
-        </span>
-        {programme && left !== null ? (
-          <span style={{ flex: 'none', width: 130, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-            <span style={{ fontSize: 25, fontWeight: 600, color: sub(focusedHere) }}>{tt('minutesShort', { min: left })}</span>
-            <span style={{ width: 130, height: 6, borderRadius: 3, background: P2.progressRail }}>
-              <span style={{ display: 'block', height: 6, borderRadius: 3, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: focusedHere ? P2.progressOnFocus : P2.progress }} />
+      const number = tv.numberOf?.(r.channel) ?? null
+      const open = hover ? r.playing : row === index
+      const nextTitle = displayTitle(info.next?.title)
+      const indent = d.num + d.inner + d.logoW + d.inner
+      const extra = open && programme ? (
+        <div data-p2-expanded="" style={{ marginLeft: indent, marginTop: big ? 10 : 8, display: 'flex', flexDirection: 'column', gap: big ? 12 : 9, fontSize: d.sub, color: P2.textSecondary }}>
+          {programme.description ? <span style={{ lineHeight: 1.4, ...TWO_LINES }}>{programme.description}</span> : null}
+          <span style={{ display: 'flex', alignItems: 'center', gap: big ? 14 : 10, fontVariantNumeric: 'tabular-nums' }}>
+            {formatClock(programme.start, tv.locale)}
+            <span style={{ flex: 1, maxWidth: big ? 394 : 296, height: big ? 4 : 3, borderRadius: 2, background: P2.progressRail }}>
+              <span style={{ display: 'block', height: '100%', borderRadius: 2, width: `${Math.round(progressOf(programme.start, programme.stop, nowMs) * 100)}%`, background: P2.progress }} />
             </span>
+            {formatClock(programme.stop, tv.locale)}
           </span>
-        ) : null}
-      </>)
+          {info.next && nextTitle ? <span style={ONE_LINE}><span style={{ color: P2.accentText, fontWeight: 600 }}>{tt('playerNext')}</span> {formatClock(info.next.start, tv.locale)} {cleanProgrammeTitle(nextTitle).title}</span> : null}
+        </div>
+      ) : null
+      return card(index, r.playing, <>
+        <span style={{ flex: 'none', width: d.num, textAlign: 'center', fontSize: d.sub, color: P2.textFaint, fontVariantNumeric: 'tabular-nums' }}>{number ?? ''}</span>
+        <LogoPlate channel={r.channel} width={d.logoW} height={d.logoH} radius={d.logoR} />
+        {two(cleanChannelName(r.channel.name).name, title ? cleanProgrammeTitle(title).title : null)}
+        {left !== null ? <span style={{ flex: 'none', fontSize: d.sub, color: P2.textSecondary, whiteSpace: 'nowrap' }}>{tt('minutesShort', { min: left })}</span> : null}
+      </>, extra)
     }
     if (r.kind === 'match') {
       const title = r.match.home && r.match.away ? `${r.match.home} – ${r.match.away}` : r.match.event ?? r.match.league
-      const multiFocused = row === index && col === 1
+      const multiFocused = !hover && row === index && col === 1
       const marked = picked.has(r.match.id)
+      const teams = r.match.home && r.match.away ? [r.match.home, r.match.away] : [r.match.league]
       return (
         <>
-          {rowBox(index, r.playing, <>
-            <span style={{ flex: 'none', width: 110, fontSize: 25, fontWeight: 600, color: r.live ? P2.liveText : sub(focusedHere) }}>{r.live ? tt('live') : formatClock(r.match.start, tv.locale)}</span>
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{title}</span>
-              <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.match.league}</span>
-            </span>
+          {card(index, r.playing, <>
+            <span style={{ flex: 'none', display: 'flex', width: Math.round(d.badge * 1.78) }}>{teams.map((t, i) => <Badge key={`${t}${i}`} name={t} size={d.badge} overlap={i > 0} />)}</span>
+            {two(title, r.match.league)}
+            {r.live
+              ? <span data-p2-live-chip="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: big ? 8 : 6, padding: big ? '3px 12px' : '2px 9px', borderRadius: big ? 8 : 6, background: P2.liveSoft, color: P2.liveSoftText, fontSize: d.label, fontWeight: 600, letterSpacing: 1 }}><span style={{ width: big ? 8 : 6, height: big ? 8 : 6, borderRadius: '50%', background: P2.live }} />{tt('live').toUpperCase()}</span>
+              : <span style={{ flex: 'none', fontSize: d.sub, color: P2.textSecondary, fontVariantNumeric: 'tabular-nums' }}>{formatClock(r.match.start, tv.locale)}</span>}
           </>)}
-          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} onClick={onRow ? () => onRow(index, 1) : undefined} style={{ cursor: onRow ? 'pointer' : undefined, flex: 'none', width: 100, height: 100, borderRadius: 18, display: 'grid', placeItems: 'center', background: multiFocused ? P2.focus : marked ? P2.selectedStrong : P2.surfaceChip, color: P2.text, boxShadow: multiFocused ? P2_FOCUS_RING : undefined }}>
-            <P2Icon name={marked ? 'check' : 'multiview'} size={40} />
+          <div data-testid="p2-multi" role="button" aria-label={tt('menuMultiview')} aria-pressed={marked} onClick={onRow ? () => onRow(index, 1) : undefined} {...hoverProps(`m${index}`)} style={{ cursor: onRow ? 'pointer' : undefined, flex: 'none', width: d.multi, height: d.multi, borderRadius: Math.round(d.rowRadius * 0.85), display: 'grid', placeItems: 'center', boxSizing: 'border-box', color: marked ? P2.accentTextStrong : P2.textSecondary, ...cardColours({ focused: multiFocused, playing: false, hovered: over === `m${index}`, glow: big }), ...(marked && !multiFocused ? { background: P2.selectedStrong, border: `1px solid ${P2.selectedLine}` } : {}) }}>
+            <P2Icon name="multiview" size={Math.round(d.icon * 0.8)} />
           </div>
         </>
       )
     }
     if (r.kind === 'together') {
-      return rowBox(index, false, <><P2Icon name="multiview" size={40} /><span style={{ fontSize: 30, fontWeight: 600 }}>{tt('playerWatchTogether', { n: r.count })}</span></>)
+      return card(index, false, <><P2Icon name="multiview" size={d.icon} /><span style={{ fontSize: d.title, fontWeight: 600 }}>{tt('playerWatchTogether', { n: r.count })}</span></>)
     }
     if (r.kind === 'source') {
-      return rowBox(index, r.source.current, <>
-        <LogoPlate channel={r.source.channel} width={96} height={62} radius={12} />
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 30, fontWeight: 600, ...ONE_LINE }}>{r.source.label}</span>
-          {r.source.origin ? <span style={{ fontSize: 25, color: sub(focusedHere), ...ONE_LINE }}>{r.source.origin}</span> : null}
-        </span>
-        {r.source.quality ? <span style={{ flex: 'none', padding: '3px 14px', borderRadius: 9, border: '2px solid rgba(255,255,255,.32)', fontSize: 23, fontWeight: 600 }}>{r.source.quality}</span> : null}
-        {r.source.current ? <span data-p2-check="" style={{ flex: 'none', display: 'grid' }}><P2Icon name="check" size={40} /></span> : null}
+      // Kvaliteten först, sedan namnet; spellistan under. Aldrig serveradressen.
+      return card(index, r.source.current, <>
+        <LogoPlate channel={r.source.channel} width={d.logoW} height={d.logoH} radius={d.logoR} />
+        {two([r.source.quality, r.source.label].filter(Boolean).join(' '), r.source.origin)}
+        {r.source.current ? <span data-p2-check="" style={{ flex: 'none', display: 'grid', color: P2.accent }}><P2Icon name="check" size={d.icon} /></span> : null}
       </>)
     }
-    return <div data-testid="p2-row" style={{ flex: 1, padding: '30px 24px', fontSize: 30, color: P2.textMutedTv }}>{tt('playerNoLiveMatches')}</div>
+    return <div data-testid="p2-row" style={{ flex: 1, padding: `${d.inner}px ${d.rowPadX}px`, fontSize: d.title, color: P2.textMuted }}>{tt('playerNoLiveMatches')}</div>
   }
+  /** Matchernas grupprubrik står före gruppens första rad. */
+  const groupHead = (r: PanelRow, index: number): string | null => {
+    if (r.kind !== 'match') return null
+    const prev = model.rows[index - 1]
+    if (r.live) return index === 0 ? tt('sportLiveNow') : null
+    return !prev || (prev.kind === 'match' && prev.live) ? tt('sportLaterToday') : null
+  }
+  const label = { fontSize: d.label, letterSpacing: d.tracking, textTransform: 'uppercase', color: P2.textLabel, whiteSpace: 'nowrap' } as const
 
   return (
-    <div data-testid="p2-panel" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
-      <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 26 }}>
-        <div role="tablist" style={{ display: 'flex', gap: 12, paddingLeft: 12 }}>
+    <section aria-label={tabLabel[tab]} style={{ position: 'absolute', left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : undefined, display: 'flex', flexDirection: 'column', gap: big ? 30 : 22 }}>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: d.inner }}>
+        <div role="tablist" style={{ display: 'flex', gap: 2, padding: big ? 6 : 4, borderRadius: 999, background: P2.card, border: `1px solid ${P2.cardLine}` }}>
           {tabs.map((t) => {
             const selected = t === tab
-            const focusedTab = selected && row < 0
+            const focusedTab = !hover && selected && row < 0
             return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: 68, padding: '0 28px', boxSizing: 'border-box', borderRadius: 16, display: 'flex', alignItems: 'center', fontSize: 28, fontWeight: 600, boxShadow: focusedTab ? P2_FOCUS_RING : undefined, background: focusedTab ? P2.focus : selected ? 'rgba(255,255,255,.10)' : 'transparent', color: focusedTab ? P2.onFocus : selected ? P2.text : P2.textMutedTv }}>{tabLabel[t]}</div>
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .18)' : 'transparent', color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>{tabLabel[t]}</div>
             )
           })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {visible.map((r, i) => (
-            <div key={start + i} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>{drawRow(r, start + i)}</div>
-          ))}
-        </div>
-      </section>
+        {count ? <span data-p2-count="" style={label}>{count}</span> : null}
+      </div>
+      <div data-p2-list="" style={{ display: 'flex', flexDirection: 'column', gap: d.gap, ...(scroll ? { flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: `4px 4px ${d.padY}px`, margin: '-4px -4px 0' } : {}) }}>
+        {visible.map((r, i) => {
+          const head = groupHead(r, start + i)
+          return (
+            <div key={start + i} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: d.gap }}>
+              {head ? <span style={{ ...label, margin: `${i === 0 ? 0 : d.gap}px 0 ${big ? 4 : 2}px 6px` }}>{head}</span> : null}
+              <div style={{ display: 'flex', alignItems: 'center', gap: big ? 12 : 9 }}>{drawRow(r, start + i)}</div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/** Panelen på TV: glasyta i full höjd till vänster. Fjärren äger fokus. */
+export function SidePanel(props: Omit<Parameters<typeof PanelBody>[0], 'surface' | 'hover' | 'scroll'> & { channel: M3uChannel }) {
+  const d = PANEL_DIMS.tv
+  return (
+    <div data-testid="p2-panel" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: d.w, boxSizing: 'border-box', borderRadius: `0 ${d.radius}px ${d.radius}px 0`, color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
+      <PanelBody surface="tv" {...props} />
     </div>
   )
 }

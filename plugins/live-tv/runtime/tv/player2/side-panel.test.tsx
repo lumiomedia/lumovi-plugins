@@ -82,11 +82,16 @@ describe('SidePanel', () => {
     const model = over.model ?? panelModel({ tab: over.tab ?? 'channels', channel, tv: t, sources: [], nowMs: now, picked: new Set() })
     return render(<SidePanel tab="channels" tabs={['channels', 'matches', 'sources']} row={1} col={0} channel={channel} tv={t} model={model} picked={new Set()} nowMs={now} {...over} />)
   }
-  it('fokusraden är vit och raden som spelas mörkblå, samtidigt', () => {
+  it('fokusraden har korallram och raden som spelas korallton, samtidigt', () => {
     draw()
     const rows = screen.getAllByTestId('p2-row')
-    expect(rows[1].style.background).toBe(P2.focus)
+    expect(rows[1].style.background).toBe(P2.focusCard)
+    expect(rows[1].style.outline).toContain('solid')
     expect(rows[2].style.background).toBe(P2.selected)
+    expect(rows[2].style.outline).not.toContain('solid')
+    // Raden i fokus är utfälld; de andra inte.
+    expect(rows[1].querySelector('[data-p2-expanded]')).not.toBeNull()
+    expect(rows[0].querySelector('[data-p2-expanded]')).toBeNull()
     expect(rows[1]).toHaveTextContent('Fanny och Alexander')
     expect(rows[1]).toHaveTextContent('28 min')
   })
@@ -107,12 +112,12 @@ describe('SidePanel', () => {
     expect(screen.getAllByTestId('p2-row').length).toBeLessThanOrEqual(PANEL_WINDOW)
     expect(counting.mock.calls.length).toBeLessThanOrEqual(PANEL_WINDOW)
   })
-  it('flikraden: fliken i fokus är vit när raden är −1, annars markerad som vald', () => {
+  it('flikraden: fliken i fokus har korallram när raden är −1, annars bara markerad som vald', () => {
     draw({ row: -1 })
-    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.background).toBe(P2.focus)
+    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.outline).toContain('solid')
     cleanup()
     draw({ row: 0 })
-    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.background).not.toBe(P2.focus)
+    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.outline).not.toContain('solid')
     expect(document.querySelector('[data-p2-tab="channels"]')).toHaveAttribute('aria-selected', 'true')
   })
   it('Matches: städad titel med tankstreck, multiviewknapp, markerad match', () => {
@@ -123,7 +128,7 @@ describe('SidePanel', () => {
     expect(rows[0]).toHaveTextContent('Coventry – Chelsea')
     expect(rows[0]).toHaveTextContent('LIVE')
     const multi = screen.getAllByTestId('p2-multi')
-    expect(multi[0].style.background).toBe(P2.focus)
+    expect(multi[0].style.background).toBe(P2.focusCard)
     expect(multi[0]).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('p2-panel')).toHaveTextContent('Watch 2 together')
   })

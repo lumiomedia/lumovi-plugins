@@ -136,7 +136,7 @@ export function ControlRow({ ids, focus, paused, live, behindLag, state, surface
         onClick={onPress ? () => onPress(id) : undefined}
         style={{ position: 'relative', flex: 'none', height: size.button, minWidth: size.button, padding: `0 ${text ? (tv ? 20 : 14) : tv ? 16 : 10}px`, boxSizing: 'border-box', borderRadius: size.buttonRadius, fontSize: tv ? 21 : 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: tv ? 12 : 8, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s', fontVariantNumeric: 'tabular-nums', ...colours }}
       >
-        <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'bellFilled' : ICON[id]} size={size.icon} />
+        <P2Icon name={id === 'pause' && paused ? 'play' : id === 'remind' && state.reminded ? 'bellFilled' : id === 'mute' && state.muted ? 'volumeOff' : ICON[id]} size={size.icon} />
         {text ? <span data-p2-resting="">{text}</span> : null}
         {/* Namnet i en bubbla ovanför knappen i fokus. Go live bär redan sin text i raden. */}
         {focused && labels && id !== 'live' ? (

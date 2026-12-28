@@ -29,6 +29,8 @@ export interface LiveTvPlayerTvProps {
   /** Spelaren visar en repris (catch-up-adress), inte direktsändningen. */
   replay?: boolean
   channelNumber: number | null
+  /** Numret för en kanal i listan (kanalpanelen och guiden). Saknas i äldre anrop. */
+  numberOf?: (channel: M3uChannel) => number | null
   quality: string | null
   favourite: boolean
   /** 0 = dölj aldrig. */

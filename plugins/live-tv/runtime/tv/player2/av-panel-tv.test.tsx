@@ -28,12 +28,12 @@ describe('avRows', () => {
 })
 
 describe('AvPanelTv', () => {
-  it('valt spår är mörkblått med bock, fokus vitt', () => {
+  it('valt spår har korallton med bock, fokus korallram', () => {
     render(<AvPanelTv av={av()} row={1} locale="en-GB" />)
     const rows = screen.getAllByTestId('p2-av-row')
     expect(rows[0].style.background).toBe(P2.selected)
     expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
-    expect(rows[1].style.background).toBe(P2.focus)
+    expect(rows[1].style.background).toBe(P2.focusCard)
   })
   it('synkraden visar värdet med pilar; säger att valet sparas för kanalen', () => {
     render(<AvPanelTv av={av({ delayMs: 150 })} row={4} locale="en-GB" />)

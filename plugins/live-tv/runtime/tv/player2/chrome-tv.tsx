@@ -34,6 +34,11 @@ import { PlayerTimeline } from './timeline'
 import { TitleBlock } from './title-block'
 import { NextBlock } from './next-block'
 import { ControlRow, controlIds } from './control-row'
+import { MenuBox, MenuRow } from './menu'
+import type { P2IconName } from './icons'
+
+/** Ikonen för varje val i More. Val utan ikon här ritas med bara text. */
+const MORE_ICON: Record<string, P2IconName | undefined> = { multi: 'multiview', 'multi-add': 'add', fav: 'favourite', info: 'details', stats: 'statistics', 'screen-off': 'screenOff' }
 
 /** Kromens egen sekundklocka: modellens klocka tickar en gång i minuten, tidslinjen behöver sekunder. */
 function useSecondClock(active: boolean): number {
@@ -105,7 +110,9 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const info = tv.nowFor(channel)
   // Låst inspelning (Plus): förklaringens knapp stänger spelaren innan Inställningar öppnas.
   const rec = useChannelRecording(channel, info.now, tv.nowMs, { beforeOpenSettings: onClose })
-  const barOpen = nav.mode === 'controls' || nav.mode === 'timeline'
+  // Menyerna (ljud och text, More) ligger ovanför knappraden: raden står kvar under dem.
+  const menuOpen = nav.mode === 'av' || nav.mode === 'more'
+  const barOpen = nav.mode === 'controls' || nav.mode === 'timeline' || menuOpen
   const peeking = peek && nav.mode === 'off' && !zap.open && !screenOff
   const nowMs = useSecondClock(barOpen || peeking)
 
@@ -352,6 +359,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
               onPress={(id) => clickAt({ mode: 'controls', focus: id })}
               ids={ids}
               focus={nav.mode === 'controls' ? nav.focus : null}
+              held={nav.mode === 'av' ? 'av' : nav.mode === 'more' ? 'more' : null}
               paused={paused}
               live={!behind && !isReplay}
               behindLag={input.lag}
@@ -376,19 +384,12 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (
-        <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 26, fontWeight: 600, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
+        <div data-testid="p2-noseek" role="status" style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', padding: '16px 30px', borderRadius: 18, fontSize: 21, fontWeight: 600, whiteSpace: 'nowrap', ...glassSurface('tv') }}>{tt('playerNoSeek')}</div>
       ) : null}
       {nav.mode === 'more' ? (
-        <div data-testid="p2-more" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, top: 0, bottom: 0, width: 1044, boxSizing: 'border-box', borderRadius: '0 36px 36px 0', color: P2.text, ...glassSurface('tv'), borderLeft: 0 }}>
-          <section aria-label={tt('moreActions')} style={{ position: 'absolute', left: 72, top: 56, width: 900, display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div role="heading" aria-level={2} style={{ margin: '0 0 0 24px', fontSize: 46, lineHeight: 1.2, fontWeight: 600 }}>{tt('moreActions')}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {moreList.map((a, i) => (
-                <div key={a.key} data-testid="p2-more-row" role="button" onClick={() => clickAt({ row: i })} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', height: 88, padding: '0 28px', boxSizing: 'border-box', borderRadius: 18, fontSize: 30, fontWeight: 400, background: nav.row === i ? P2.focus : 'transparent' }}>{a.label}</div>
-              ))}
-            </div>
-          </section>
-        </div>
+        <MenuBox surface="tv" testId="p2-more" title={tt('moreActions')}>
+          {moreList.map((a, i) => <MenuRow key={a.key} surface="tv" testId="p2-more-row" focused={nav.row === i} icon={MORE_ICON[a.key]} label={a.label} onClick={() => clickAt({ row: i })} />)}
+        </MenuBox>
       ) : null}
       {controls?.stats?.on && controls.stats.lines.length > 0 ? <PlayerStatsPanel lines={controls.stats.lines} ps={legacyPs} /> : null}
       {screenOff ? <ScreenOffLayer hint={tt('screenOffHint')} ps={legacyPs} onWake={() => setScreenOff(false)} /> : null}
