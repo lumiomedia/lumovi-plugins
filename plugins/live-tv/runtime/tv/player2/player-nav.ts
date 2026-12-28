@@ -30,6 +30,10 @@ export interface NavState {
   category: number
   /** Guiden med kategorierna som dropdown: raden i den öppna menyn, −1 = stängd. */
   catMenu: number
+  /** Kanalpanelen: vald kategori (index, 0 = alla). */
+  panelCat: number
+  /** Kanalpanelens kategorimeny: raden i fokus, −1 = stängd. */
+  panelMenu: number
   /** Guiden: kanalraden man lämnade med vänster vid rutnätets kant; ner från kategorierna går tillbaka dit. −1 = ingen. */
   backRow: number
 }
@@ -52,6 +56,8 @@ export interface NavCtx {
   seekable: boolean
   /** Guidens kategorier. */
   guideCategories: number
+  /** Kanalpanelens kategorier; 0 eller 1 = inget filter att välja. */
+  panelCats?: number
   /** Kategorierna är en dropdown (inställningen), inte en chiprad. */
   guideDropdown?: boolean
   /** Raden för kanalen som spelas i guidens kategori All. */
@@ -80,7 +86,7 @@ export type NavEffect =
   | { t: 'playHere' }
   | { t: 'close' }
 
-export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1, backRow: -1 }
+export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1, backRow: -1, panelCat: 0, panelMenu: -1 }
 
 /** Guiden öppnar på kanalen som spelas, på programmet som sänds nu. */
 export function openGuide(s: NavState, ctx: Pick<NavCtx, 'guidePlayingRow' | 'nowMs'>): NavState {
@@ -95,7 +101,7 @@ const stay = (state: NavState, ...effects: NavEffect[]): Step => ({ state, effec
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
 function openPanel(s: NavState, tab: PanelTab, row: number): NavState {
-  return { ...s, mode: 'panel', tab, row: Math.max(0, row), col: 0 }
+  return { ...s, mode: 'panel', tab, row: Math.max(0, row), col: 0, panelMenu: -1 }
 }
 
 function seekStep(s: NavState, key: 'left' | 'right', ctx: NavCtx, into: NavMode): Step {
@@ -144,6 +150,18 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
     }
     case 'panel': {
       const last = ctx.rowCount - 1
+      const cats = ctx.panelCats ?? 0
+      if (s.panelMenu >= 0) {
+        // Kategorimenyn i kanallistan: upp/ner väljer, OK filtrerar listan, Back eller höger stänger.
+        if (key === 'back' || key === 'right') return stay({ ...s, panelMenu: -1 })
+        if (key === 'up') return stay({ ...s, panelMenu: Math.max(0, s.panelMenu - 1) })
+        if (key === 'down') return stay({ ...s, panelMenu: Math.min(Math.max(0, cats - 1), s.panelMenu + 1) })
+        if (key === 'ok') return stay({ ...s, panelCat: clamp(s.panelMenu, 0, Math.max(0, cats - 1)), panelMenu: -1, row: 0, col: 0 })
+        return stay(s)
+      }
+      // Vänster i kanalfliken (den första, så det finns ingen flik dit) öppnar kategorierna:
+      // 500 kanaler är för många att rulla igenom (Jerry på Mi Boxen 2026-12-28).
+      if (key === 'left' && s.tab === 'channels' && s.col === 0 && cats > 1 && ctx.tabs.indexOf('channels') === 0) return stay({ ...s, panelMenu: clamp(s.panelCat, 0, cats - 1) })
       if (key === 'back') return stay({ ...s, mode: 'controls' })
       if (key === 'up') return stay({ ...s, row: Math.max(-1, s.row - 1), col: 0 })
       if (key === 'down') return stay({ ...s, row: Math.min(last, s.row + 1), col: 0 })
@@ -242,6 +260,7 @@ export function navReconcile(s: NavState, ctx: NavCtx): NavState {
   const floor = s.mode === 'av' || s.mode === 'more' ? 0 : -1
   const row = listOpen ? clamp(s.row, floor, Math.max(floor, ctx.rowCount - 1)) : s.row
   const category = clamp(s.category, 0, Math.max(0, ctx.guideCategories - 1))
-  if (focus === s.focus && tab === s.tab && row === s.row && category === s.category) return s
-  return { ...s, focus, tab, row, category }
+  const panelCat = ctx.panelCats === undefined ? s.panelCat : clamp(s.panelCat, 0, Math.max(0, ctx.panelCats - 1))
+  if (focus === s.focus && tab === s.tab && row === s.row && category === s.category && panelCat === s.panelCat) return s
+  return { ...s, focus, tab, row, category, panelCat }
 }

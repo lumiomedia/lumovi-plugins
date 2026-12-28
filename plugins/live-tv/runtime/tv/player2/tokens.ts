@@ -44,9 +44,12 @@ export const P2 = {
   gridCellLine: 'rgba(255, 255, 255, .08)',
   gridNow: 'rgba(244, 132, 95, .15)',
   gridNowLine: 'rgba(244, 132, 95, .45)',
-  gridFocus: '#F3F4F8',
-  onGridFocus: '#15161C',
-  onGridFocusSecondary: 'rgba(21, 22, 28, .68)',
+  // Fokus i rutnätet: ljust glas med korallram, inte handoffens vita fyllning med mörk text
+  // (Jerry på Mi Boxen 2026-12-28: "kan man ha nån form av glas på den"; samma val som för
+  // knappraden 2026-12-27).
+  gridFocus: 'rgba(252, 252, 255, .26)',
+  onGridFocus: '#F3F4F8',
+  onGridFocusSecondary: 'rgba(243, 244, 248, .82)',
   nowLine: 'rgba(244, 132, 95, .42)',
   progress: '#F4845F',
   progressOnFocus: '#F4845F',

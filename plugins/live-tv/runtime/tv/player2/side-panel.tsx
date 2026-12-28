@@ -21,18 +21,6 @@ import type { PanelTab } from './player-nav'
 /** Så många rader ritas åt gången; listan kan vara tiotusentals kanaler. */
 export const PANEL_WINDOW = 8
 
-/**
- * Så många rader ryms i panelen på TV (scenen är 1080 hög), per flik: listan ska fylla panelen
- * neråt utan att sticka ut (Jerry på Mi Boxen 2026-12-28: "mycket space neråt"). Kanalfliken
- * har en utfälld rad som tar plats, matcherna två grupprubriker, källorna inget extra.
- */
-export function panelWindow(surface: 'tv' | 'tvBox', tab: PanelTab): number {
-  const d = PANEL_DIMS[surface]
-  const avail = 1080 - d.padY * 2 - d.tabH - 30
-  // Utfälld kanalrad: beskrivning på två rader, förlopp, nästa program och luft.
-  const extra = tab === 'channels' ? Math.round(d.sub * 1.4 * 2 + d.sub * 1.45 * 2 + 46 + d.inner * 2) : tab === 'matches' ? Math.round((d.label * 1.4 + d.gap * 2) * 2) : 0
-  return Math.max(4, Math.floor((avail - extra + d.gap) / (d.rowH + d.gap)))
-}
 /** Högst så många rutor i multiview. */
 const MAX_TOGETHER = 4
 
@@ -105,10 +93,12 @@ export function panelModel(a: {
    * Bara för ytor som ritar ett fönster av rader (TV): telefon och dator ritar alla rader de får.
    */
   all?: boolean
+  /** Kanalerna när listan är filtrerad på en kategori (TV). Går före `all`. */
+  channels?: readonly M3uChannel[]
 }): PanelModel {
   const key = channelKey(a.channel)
   if (a.tab === 'channels') {
-    const list = !a.all ? favouriteRowChannels(a.channel, a.tv) : a.tv.neighbours.some((c) => channelKey(c) === key) ? a.tv.neighbours : [a.channel, ...a.tv.neighbours]
+    const list = a.channels ? a.channels : !a.all ? favouriteRowChannels(a.channel, a.tv) : a.tv.neighbours.some((c) => channelKey(c) === key) ? a.tv.neighbours : [a.channel, ...a.tv.neighbours]
     const rows: PanelRow[] = list.map((channel) => ({ kind: 'channel', channel, playing: channelKey(channel) === key }))
     return { rows, count: rows.length, playingRow: Math.max(0, rows.findIndex((r) => r.kind === 'channel' && r.playing)), multiRows: 0 }
   }
@@ -180,7 +170,7 @@ function Badge({ name, size, overlap }: { name: string; size: number; overlap: b
  * som spelas som är utfälld, så att raderna inte hoppar under pekaren.
  * Ritar bara ett fönster av rader runt fokus.
  */
-export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false, bare = false, expand, textScale = 1, onClose }: {
+export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, nowMs, onRow, onTab, hover = false, scroll = false, bare = false, expand, textScale = 1, onClose, filter }: {
   surface: PanelSurface
   tab: PanelTab
   tabs: readonly PanelTab[]
@@ -207,8 +197,9 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   textScale?: number
   /** Stängknapp i flikraden (telefon liggande: panelen täcker Stäng och knappraden). */
   onClose?(): void
+  /** Kanalfliken på TV: kategorifiltret. `menuRow` −1 = menyn stängd. */
+  filter?: { items: readonly string[]; selected: number; menuRow: number; onToggle?(): void; onPick?(index: number): void }
 }) {
-  const win = surface === 'tv' || surface === 'tvBox' ? panelWindow(surface, tab) : PANEL_WINDOW
   const { tt } = useTvText()
   const base = PANEL_DIMS[surface]
   const d = textScale === 1 ? base : { ...base, title: Math.round(base.title * textScale), sub: Math.round(base.sub * textScale), label: Math.round(base.label * textScale), tab: Math.round(base.tab * textScale) }
@@ -217,8 +208,24 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   const [over, setOver] = useState<string | null>(null)
   const tabLabel: Record<PanelTab, string> = { channels: tt('playerChannels'), matches: tt('playerMatches'), sources: tt('playerSources') }
   const all = scroll || bare
-  const start = all ? 0 : Math.max(0, Math.min(Math.max(0, row) - 3, model.count - win))
-  const visible = all ? model.rows : model.rows.slice(start, start + win)
+  /*
+    TV: listan fyller panelen ända ner. Hur många rader som ryms beror på raden i fokus — den
+    fälls bara ut när kanalen har program, och blir högre med beskrivning och nästa program
+    (mätt på Mi Boxen 2026-12-28: räknat på det högsta fallet stod tre rader tomma nedanför).
+    En rad till ritas och klipps i nederkanten, så att det syns att listan fortsätter.
+  */
+  const tvList = big && !all
+  const avail = 1080 - d.padY - d.tabH - (big ? 30 : 22) - 20
+  let focusExtra = 0
+  const focusedRow = tvList && mode === 'focus' && row >= 0 ? model.rows[row] : undefined
+  if (focusedRow?.kind === 'channel') {
+    const info = tv.nowFor(focusedRow.channel)
+    if (info.now) focusExtra = Math.round(d.title * 1.3 + 2 + d.sub * 1.3 + d.inner * 2 + 10 + (info.now.description ? d.sub * 1.4 * 2 + 12 : 0) + d.sub * 1.3 + (info.next ? 12 + d.sub * 1.3 : 0)) - d.rowH
+  }
+  const headsExtra = tab === 'matches' ? Math.round((d.label * 1.4 + d.gap * 2) * 2) : 0
+  const fit = tvList ? Math.max(3, Math.floor((avail - Math.max(0, focusExtra) - headsExtra + d.gap) / (d.rowH + d.gap))) : PANEL_WINDOW
+  const start = all ? 0 : Math.max(0, Math.min(Math.max(0, row) - Math.min(3, fit - 1), model.count - fit))
+  const visible = all ? model.rows : model.rows.slice(start, start + fit + (tvList ? 1 : 0))
   const liveCount = model.rows.filter((r) => r.kind === 'match' && r.live).length
   const count = tab === 'channels' ? tt(model.count === 1 ? 'channelsCountOne' : 'channelsCount', { count: model.count }) : tab === 'matches' ? (liveCount > 0 ? `${liveCount} ${tt('live')}` : '') : `${model.count} ${tt('playerSources')}`
   const hoverProps = (id: string) => (hover ? { onPointerEnter: () => setOver(id), onPointerLeave: () => setOver((v) => (v === id ? null : v)) } : {})
@@ -313,7 +320,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
   const label = { fontSize: d.label, letterSpacing: d.tracking, textTransform: 'uppercase', color: P2.textLabel, whiteSpace: 'nowrap' } as const
 
   const list = (
-      <div data-p2-list="" style={{ display: 'flex', flexDirection: 'column', gap: d.gap, ...(scroll ? { flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: `4px 4px ${Math.max(16, d.padY)}px`, margin: '-4px -4px 0' } : {}) }}>
+      <div data-p2-list="" style={{ display: 'flex', flexDirection: 'column', gap: d.gap, ...(scroll ? { flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: `4px 4px ${Math.max(16, d.padY)}px`, margin: '-4px -4px 0' } : tvList ? { height: avail + 20, overflow: 'hidden', padding: '6px 34px 0', margin: '-6px -34px 0' } : {}) }}>
         {visible.map((r, i) => {
           const head = groupHead(r, start + i)
           return (
@@ -340,9 +347,34 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
             )
           })}
         </div>
-        {onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={label}>{count}</span> : null}
+        {filter && filter.items.length > 1 ? (
+          <div data-testid="p2-panel-filter" role="button" aria-haspopup="listbox" aria-expanded={filter.menuRow >= 0} onClick={filter.onToggle} style={{ cursor: filter.onToggle ? 'pointer' : undefined, flex: 'none', maxWidth: '46%', height: d.tabH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', gap: big ? 10 : 8, fontSize: d.tab, fontWeight: 600, background: filter.selected > 0 ? P2.selectedStrong : P2.card, border: `1px solid ${filter.selected > 0 ? P2.selectedLine : P2.cardLine}`, color: P2.text }}>
+            <svg width={big ? 18 : 14} height={big ? 18 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M15 5l-7 7 7 7" /></svg>
+            <span style={ONE_LINE}>{filter.items[filter.selected] ?? filter.items[0]}</span>
+          </div>
+        ) : null}
+        {filter && filter.items.length > 1 ? null : onClose ? <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ border: 0, padding: 0, font: 'inherit', cursor: 'pointer', flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button> : count ? <span data-p2-count="" style={label}>{count}</span> : null}
       </div>
       {list}
+      {filter && filter.menuRow >= 0 ? (() => {
+        // Ett fönster av rader runt fokus: listan kan vara hundratals grupper.
+        const MENU = 9
+        const from = Math.max(0, Math.min(filter.menuRow - 4, filter.items.length - MENU))
+        return (
+          <div role="listbox" data-testid="p2-panel-filter-menu" style={{ position: 'absolute', right: 0, top: d.tabH + (big ? 22 : 16), zIndex: 6, width: big ? 520 : 390, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...glassSurface('tv') }}>
+            {filter.items.slice(from, from + MENU).map((label, i) => {
+              const index = from + i
+              const focused = index === filter.menuRow
+              return (
+                <div key={`${label}${index}`} role="option" aria-selected={index === filter.selected} data-p2-focused={focused ? '1' : undefined} onClick={filter.onPick ? () => filter.onPick?.(index) : undefined} style={{ cursor: filter.onPick ? 'pointer' : undefined, flex: 'none', height: big ? 60 : 44, padding: `0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, fontSize: d.tab, fontWeight: index === filter.selected ? 600 : 400, background: focused ? P2.focusCard : 'transparent', color: P2.text, outline: focused ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: -2 }}>
+                  <span style={ONE_LINE}>{label}</span>
+                  {index === filter.selected ? <span style={{ flex: 'none', display: 'grid', color: P2.accent }}><P2Icon name="check" size={big ? 26 : 18} /></span> : null}
+                </div>
+              )
+            })}
+          </div>
+        )
+      })() : null}
     </section>
   )
 }

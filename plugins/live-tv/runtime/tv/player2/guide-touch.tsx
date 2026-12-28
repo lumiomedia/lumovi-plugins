@@ -188,7 +188,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
                   </div>
                   <div style={{ position: 'absolute', left: d.padX, top: d.nameH, width, height: d.cellH }}>
                     {list.length === 0 ? (
-                      <button type="button" data-testid="p2-guide-cell" data-p2-selected={rowSelected ? '1' : undefined} onClick={() => onSelect(index, nowMs)} style={{ ...BARE, position: 'absolute', left: 0, width: '100%', top: 0, bottom: 0, boxSizing: 'border-box', padding: '0 12px', borderRadius: d.cellRadius, textAlign: 'left', fontSize: d.title, ...(rowSelected ? { background: P2.gridFocus, color: P2.onGridFocus } : { background: P2.gridCell, color: P2.textMuted, boxShadow: `inset 0 0 0 1px ${P2.gridCellLine}` }) }}>
+                      <button type="button" data-testid="p2-guide-cell" data-p2-selected={rowSelected ? '1' : undefined} onClick={() => onSelect(index, nowMs)} style={{ ...BARE, position: 'absolute', left: 0, width: '100%', top: 0, bottom: 0, boxSizing: 'border-box', padding: '0 12px', borderRadius: d.cellRadius, textAlign: 'left', fontSize: d.title, ...(rowSelected ? { background: P2.gridFocus, color: P2.onGridFocus, boxShadow: `inset 0 0 0 2px ${P2.focusRingColor}` } : { background: P2.gridCell, color: P2.textMuted, boxShadow: `inset 0 0 0 1px ${P2.gridCellLine}` }) }}>
                         <span style={{ position: 'sticky', left: d.padX + 12 }}>{raw ? tt('noProgramme') : ''}</span>
                       </button>
                     ) : list.map((p, pi) => {
@@ -204,7 +204,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
                       const stub = w < 56
                       if (stub && !sel) return <button key={`${p.start}-${pi}`} type="button" data-testid="p2-guide-cell" data-p2-stub="" aria-label={cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title} onClick={() => onSelect(index, live ? nowMs : p.start)} style={{ ...BARE, position: 'absolute', left, width: w, top: 0, bottom: 0, background: 'transparent' }}><span style={{ display: 'block', height: '56%', margin: '22% 0', borderRadius: 6, background: live ? P2.gridNow : 'rgba(252, 252, 255, .05)' }} /></button>
                       const colours = sel
-                        ? { background: P2.gridFocus, color: P2.onGridFocus }
+                        ? { background: P2.gridFocus, color: P2.onGridFocus, boxShadow: `inset 0 0 0 2px ${P2.focusRingColor}` }
                         : live
                           ? { background: P2.gridNow, color: P2.text, boxShadow: `inset 0 0 0 1px ${P2.gridNowLine}` }
                           : { background: P2.gridCell, color: past ? 'rgba(243, 244, 248, .55)' : P2.text, boxShadow: `inset 0 0 0 1px ${P2.gridCellLine}` }

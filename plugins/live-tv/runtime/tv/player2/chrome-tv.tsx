@@ -162,7 +162,11 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const tabs: PanelTab[] = ['channels', ...(tv.sport ? ['matches' as const] : []), ...(sources.length > 1 ? ['sources' as const] : [])]
   const ids = controlIds({ behind, hasMatches: !!tv.sport, hasSources: sources.length > 1, hasAv: !!controls?.av, canRecord: rec.enabled, hasMute: !!controls, hasNext: !!info.next })
   const panelTab = tabs.includes(nav.tab) ? nav.tab : 'channels'
-  const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 60_000, picked, all: true }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute])
+  // Kanallistans kategorifilter: samma kategorier som guiden (alla, favoriter, grupperna).
+  const pCats = useMemo(() => guideCategories({ neighbours, pinnedKeys }, tt, Infinity), [neighbours, pinnedKeys, tt])
+  const pCat = Math.min(nav.panelCat, pCats.length - 1)
+  const pChannels = useMemo(() => guideGridChannels(channel, { neighbours, pinnedKeys }, pCats[pCat]?.id ?? 'all'), [key, neighbours, pinnedKeys, pCats, pCat])
+  const panel = useMemo(() => panelModel({ tab: panelTab, channel, tv, sources, nowMs: minute * 60_000, picked, channels: pChannels }), [panelTab, key, neighbours, pinnedKeys, sportProps, sources, picked, minute, pChannels])
 
   // Guiden: rutnät med kategorins kanaler. Fokus där är ett eget val och byter inte det som spelas.
   const guideOpen = nav.mode === 'guide'
@@ -192,9 +196,9 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   const sleepOn = controls?.sleep && controls.sleep.mode !== 'off' && controls.sleep.remainingMin != null
 
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
-  const channelsRow = useMemo(() => panelModel({ tab: 'channels', channel, tv, sources: [], nowMs: 0, picked: new Set(), all: true }).playingRow, [key, neighbours, pinnedKeys])
+  const channelsRow = useMemo(() => Math.max(0, pChannels.findIndex((c) => channelKey(c) === key)), [key, pChannels])
   /* eslint-enable react-hooks/exhaustive-deps */
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? gChannels.length : nav.mode === 'av' ? avList.length : nav.mode === 'more' ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideCategories: gCats.length, guideDropdown: gDropdown, guidePlayingRow: gPlayingRow, guideProgs: gProgs, nowMs: tv.nowMs, avSyncRow: avSync >= 0 ? avSync : null }
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? gChannels.length : nav.mode === 'av' ? avList.length : nav.mode === 'more' ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideCategories: gCats.length, panelCats: pCats.length, guideDropdown: gDropdown, guidePlayingRow: gPlayingRow, guideProgs: gProgs, nowMs: tv.nowMs, avSyncRow: avSync >= 0 ? avSync : null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -217,7 +221,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
       case 'playHere': if (paused) onTogglePause(); return
       case 'close': onClose(); return
       case 'pickRow': {
-        const picked_ = panelModel({ tab: effect.tab, channel, tv, sources, nowMs: tv.nowMs, picked, all: true }).rows[effect.row]
+        const picked_ = panelModel({ tab: effect.tab, channel, tv, sources, nowMs: tv.nowMs, picked, channels: pChannels }).rows[effect.row]
         if (!picked_) return
         if (picked_.kind === 'channel') { if (!picked_.playing) tv.onSwitchChannel(picked_.channel) }
         else if (picked_.kind === 'match') tv.sport?.onSwitchMatch(picked_.match)
@@ -398,7 +402,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
           </div>
         </div>
       ) : null}
-      {nav.mode === 'panel' ? <SidePanel box={tvBox} tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} onRow={(row, col) => clickAt({ row, col })} onTab={(tab) => setNav({ ...nav, tab, row: -1, col: 0 })} /> : null}
+      {nav.mode === 'panel' ? <SidePanel box={tvBox} tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} onRow={(row, col) => clickAt({ row, col })} onTab={(tab) => setNav({ ...nav, tab, row: -1, col: 0 })} filter={panelTab === 'channels' ? { items: pCats.map((c) => c.label), selected: pCat, menuRow: nav.panelMenu, onToggle: () => setNav({ ...nav, panelMenu: nav.panelMenu >= 0 ? -1 : pCat }), onPick: (panelCat) => setNav({ ...nav, panelCat, panelMenu: -1, row: 0, col: 0 }) } : undefined} /> : null}
       {guideOpen ? <GuideGrid surface="tv" box={tvBox} channels={gChannels} row={nav.row} focusTime={nav.focusTime} first={Math.max(0, gFirst.current)} categories={gCats} category={gCat} playingKey={key} schedules={gSchedules} reminded={isReminded} numberOf={tv.numberOf} nowMs={tv.nowMs} locale={tv.locale} onCell={(row, focusTime) => clickAt({ row, focusTime })} onCategory={(category) => setNav({ ...nav, category, row: -1 })} onAction={() => dispatch('ok')} dropdown={gDropdown} menuRow={nav.catMenu} onMenu={() => setNav({ ...nav, row: -1, catMenu: nav.catMenu >= 0 ? -1 : gCat })} onMenuPick={(category) => setNav({ ...nav, category, row: -1, catMenu: -1 })} /> : null}
       {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}

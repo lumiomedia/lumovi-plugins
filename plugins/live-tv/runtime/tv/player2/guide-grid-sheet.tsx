@@ -231,7 +231,8 @@ export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focu
         ) : null}
       </div>
 
-      {/* Luften runt raden (6 px) ger plats åt fokusramen: utan den klipptes ramen upptill och nertill. */}
+      {/* Luften runt raden (6 px) ger plats åt fokusramen: utan den klipptes ramen upptill och nertill.
+          Höjden räknar in luften: appen sätter border-box, och utan det klipptes chippen i nederkanten (mätt på Mi Boxen 2026-12-28). */}
       {dropdown ? (
         <div style={{ flex: 'none', position: 'relative', height: d.catH, zIndex: 5 }}>
           <div role="button" data-testid="p2-guide-category-button" aria-haspopup="listbox" aria-expanded={menuRow >= 0} data-p2-focused={row < 0 && menuRow < 0 ? '1' : undefined} onClick={onMenu} style={{ cursor: onMenu ? 'pointer' : undefined, width: 'fit-content', maxWidth: big ? 520 : 390, height: d.catH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', gap: big ? 12 : 9, fontSize: d.catText, fontWeight: 600, background: 'rgba(252, 252, 255, .2)', border: `1px solid ${P2.cardLine}`, color: P2.text, outline: row < 0 && menuRow < 0 ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>
@@ -258,7 +259,7 @@ export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focu
           })() : null}
         </div>
       ) : (
-      <div role="tablist" style={{ flex: 'none', display: 'flex', gap: big ? 10 : 8, height: d.catH, padding: 6, margin: -6, overflow: 'hidden' }}>
+      <div role="tablist" style={{ flex: 'none', display: 'flex', gap: big ? 10 : 8, height: d.catH + 12, boxSizing: 'border-box', padding: 6, margin: -6, overflow: 'hidden' }}>
         {categories.map((c, i) => {
           const selected = i === category
           const focused = selected && row < 0
@@ -296,7 +297,7 @@ export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focu
                 <div style={{ flex: 1, minWidth: 0, position: 'relative', height: d.rowH - d.inset * 2 }}>
                   {list.length === 0 ? (
                     // Hämtas: tom ruta. Hämtad men tom: en ruta över hela bredden som går att välja.
-                    <div data-testid="p2-guide-cell" data-p2-focused={rowFocused ? '1' : undefined} onClick={onCell ? () => onCell(index, nowMs) : undefined} onPointerEnter={onHover ? () => onHover(index, nowMs) : undefined} style={{ cursor: onCell ? 'pointer' : undefined, position: 'absolute', left: 0, right: 8 * d.scale, top: 0, bottom: 0, boxSizing: 'border-box', padding: `0 ${big ? 18 : 13}px`, borderRadius: d.cellRadius, display: 'flex', alignItems: 'center', fontSize: d.gridTitle, ...(rowFocused ? { background: P2.gridFocus, color: P2.onGridFocus, border: `1px solid ${P2.gridFocus}` } : { background: P2.gridCell, color: P2.textMuted, border: `1px solid ${P2.gridCellLine}` }) }}>{raw ? tt('noProgramme') : ''}</div>
+                    <div data-testid="p2-guide-cell" data-p2-focused={rowFocused ? '1' : undefined} onClick={onCell ? () => onCell(index, nowMs) : undefined} onPointerEnter={onHover ? () => onHover(index, nowMs) : undefined} style={{ cursor: onCell ? 'pointer' : undefined, position: 'absolute', left: 0, right: 8 * d.scale, top: 0, bottom: 0, boxSizing: 'border-box', padding: `0 ${big ? 18 : 13}px`, borderRadius: d.cellRadius, display: 'flex', alignItems: 'center', fontSize: d.gridTitle, ...(rowFocused ? { background: P2.gridFocus, color: P2.onGridFocus, border: `2px solid ${P2.focusRingColor}` } : { background: P2.gridCell, color: P2.textMuted, border: `1px solid ${P2.gridCellLine}` }) }}>{raw ? tt('noProgramme') : ''}</div>
                   ) : list.map((p, pi) => {
                     const box = cellBox(p, from, pxPerMin, 8 * d.scale, d.scale)
                     if (!box) return null
@@ -306,7 +307,7 @@ export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focu
                     const title = cleanProgrammeTitle(displayTitle(p.title) ?? p.title).title
                     const set = !live && !past && reminded(c, p)
                     const colours = focused
-                      ? { background: P2.gridFocus, color: P2.onGridFocus, border: `1px solid ${P2.gridFocus}` }
+                      ? { background: P2.gridFocus, color: P2.onGridFocus, border: `2px solid ${P2.focusRingColor}` }
                       : live
                         ? { background: P2.gridNow, color: P2.text, border: `1px solid ${P2.gridNowLine}` }
                         : { background: P2.gridCell, color: past ? 'rgba(243, 244, 248, .55)' : P2.text, border: `1px solid ${P2.gridCellLine}` }

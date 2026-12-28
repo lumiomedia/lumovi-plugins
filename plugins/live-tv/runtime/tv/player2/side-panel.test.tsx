@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { channelKey } from '../../live-tv-data'
 import type { LiveTvPlayerTvProps, PlayerSportProps } from '../tv-player-types'
 import { HOUR, MIN, fxMatch, fxSource } from '../../sport/__sport-fixture'
-import { PANEL_WINDOW, SidePanel, panelModel, playerSources, sourceButtonLabel, PANEL_DIMS, panelWindow } from './side-panel'
+import { PANEL_WINDOW, SidePanel, panelModel, playerSources, sourceButtonLabel, PANEL_DIMS } from './side-panel'
 import { P2 } from './tokens'
 
 afterEach(cleanup)
@@ -109,8 +109,9 @@ describe('SidePanel', () => {
     const model = panelModel({ tab: 'channels', channel: many[9000], tv: t, sources: [], nowMs: now, picked: new Set() })
     counting.mockClear()
     render(<SidePanel tab="channels" tabs={['channels']} row={model.playingRow} col={0} channel={many[9000]} tv={t} model={model} picked={new Set()} nowMs={now} />)
-    expect(screen.getAllByTestId('p2-row').length).toBeLessThanOrEqual(PANEL_WINDOW)
-    expect(counting.mock.calls.length).toBeLessThanOrEqual(PANEL_WINDOW)
+    // Ett fönster av rader, aldrig hela listan: det som ryms på höjden plus en som klipps.
+    expect(screen.getAllByTestId('p2-row').length).toBeLessThanOrEqual(PANEL_WINDOW + 4)
+    expect(counting.mock.calls.length).toBeLessThanOrEqual(PANEL_WINDOW + 5)
   })
   it('flikraden: fliken i fokus har korallram när raden är −1, annars bara markerad som vald', () => {
     draw({ row: -1 })
@@ -165,17 +166,34 @@ describe('SidePanel', () => {
     expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
     expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
   })
-  it('listan fyller panelen neråt: fler rader ryms när ingen rad är utfälld, färre på en riktig TV med större kort', () => {
-    expect(panelWindow('tv', 'channels')).toBe(8)
-    expect(panelWindow('tv', 'matches')).toBeGreaterThan(panelWindow('tv', 'channels'))
-    expect(panelWindow('tv', 'sources')).toBeGreaterThanOrEqual(panelWindow('tv', 'matches'))
-    expect(panelWindow('tvBox', 'channels')).toBeLessThan(panelWindow('tv', 'channels'))
-    // Aldrig högre än scenen: raderna plus den utfällda raden ryms på 1080.
-    for (const surface of ['tv', 'tvBox'] as const) {
-      const d = PANEL_DIMS[surface]
-      const rows = panelWindow(surface, 'sources')
-      expect(d.padY * 2 + d.tabH + 30 + rows * (d.rowH + d.gap)).toBeLessThanOrEqual(1080 + d.gap)
-    }
+  it('listan fyller panelen neråt: fler rader när raden i fokus inte är utfälld, och en extra som klipps i nederkanten', () => {
+    // Fokus på en kanal med program (utfälld) ger färre rader än fokus på en utan.
+    const list = Array.from({ length: 40 }, (_, i) => ch(`Kanal ${i}`))
+    const t = tv({ neighbours: list, nowFor: (c) => (c.name === 'Kanal 1' ? { now: { title: 'Film', description: 'En lång beskrivning.', start: now - 600_000, stop: now + 600_000 }, next: { title: 'Nyheter', start: now + 600_000, stop: now + 1_200_000 }, later: null } : { now: null, next: null, later: null }) })
+    const model = panelModel({ tab: 'channels', channel: t.neighbours[5], tv: t, sources: [], nowMs: now, picked: new Set(), all: true })
+    render(<SidePanel tab="channels" tabs={['channels']} row={1} col={0} channel={t.neighbours[5]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    const expanded = screen.getAllByTestId('p2-row').length
+    cleanup()
+    render(<SidePanel tab="channels" tabs={['channels']} row={2} col={0} channel={t.neighbours[5]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    const plain = screen.getAllByTestId('p2-row').length
+    expect(plain).toBeGreaterThan(expanded)
+    // Utan utfälld rad: 78 px höga rader fyller de 926 px som finns, plus en som sticker ner.
+    expect(plain).toBe(11)
+    expect(document.querySelector<HTMLElement>('[data-p2-list]')!.style.overflow).toBe('hidden')
+  })
+  it('kategorifiltret: pillen visar vald kategori och menyn ritas när den är öppen', () => {
+    const t = tv()
+    const model = panelModel({ tab: 'channels', channel: channels[2], tv: t, sources: [], nowMs: now, picked: new Set() })
+    const filter = { items: ['All', 'Sport', 'News'], selected: 1, menuRow: -1 }
+    render(<SidePanel tab="channels" tabs={['channels']} row={0} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} filter={filter} />)
+    expect(screen.getByTestId('p2-panel-filter')).toHaveTextContent('Sport')
+    expect(screen.queryByTestId('p2-panel-filter-menu')).toBeNull()
+    cleanup()
+    render(<SidePanel tab="channels" tabs={['channels']} row={0} col={0} channel={channels[2]} tv={t} model={model} picked={new Set()} nowMs={now} filter={{ ...filter, menuRow: 2 }} />)
+    const options = [...screen.getByTestId('p2-panel-filter-menu').querySelectorAll('[role="option"]')]
+    expect(options.map((o) => o.textContent)).toEqual(['All', 'Sport', 'News'])
+    expect(options[2]).toHaveAttribute('data-p2-focused', '1')
+    expect(options[1]).toHaveAttribute('aria-selected', 'true')
   })
   it('en riktig TV ritar större kort och text än TV-läget på en dator', () => {
     const t = tv()

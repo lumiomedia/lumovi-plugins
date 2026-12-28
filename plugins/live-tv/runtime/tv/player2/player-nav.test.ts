@@ -183,4 +183,18 @@ describe('Mer-panelen', () => {
     // Kanal utan tablå: vänster går också dit.
     expect(navReduce(at({ mode: 'guide', row: 3, focusTime: now }), 'left', { ...far, guideProgs: [] }).state.row).toBe(-1)
   })
+  it('kanalpanelen: vänster öppnar kategorimenyn, OK filtrerar och börjar överst, Back stänger bara menyn', () => {
+    const c = { ...ctx, tabs: ['channels', 'matches'] as const, panelCats: 4 }
+    const open = navReduce(at({ mode: 'panel', tab: 'channels', row: 5, panelCat: 1 }), 'left', c).state
+    expect(open).toMatchObject({ mode: 'panel', panelMenu: 1, row: 5 })
+    expect(navReduce(open, 'down', c).state.panelMenu).toBe(2)
+    expect(navReduce({ ...open, panelMenu: 3 }, 'down', c).state.panelMenu).toBe(3)
+    expect(navReduce({ ...open, panelMenu: 3 }, 'ok', c).state).toMatchObject({ panelCat: 3, panelMenu: -1, row: 0 })
+    expect(navReduce(open, 'back', c).state).toMatchObject({ mode: 'panel', panelMenu: -1, panelCat: 1 })
+    // Höger byter flik som förut; utan kategorier att välja gör vänster inget.
+    expect(navReduce(at({ mode: 'panel', tab: 'channels', row: 5 }), 'right', c).state.tab).toBe('matches')
+    expect(navReduce(at({ mode: 'panel', tab: 'channels', row: 5 }), 'left', { ...c, panelCats: 1 }).state.panelMenu).toBe(-1)
+    // I matchfliken går vänster tillbaka till kanalerna, inte till menyn.
+    expect(navReduce(at({ mode: 'panel', tab: 'matches', row: 9 }), 'left', c).state).toMatchObject({ tab: 'channels', panelMenu: -1 })
+  })
 })

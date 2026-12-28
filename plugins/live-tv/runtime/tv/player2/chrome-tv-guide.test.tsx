@@ -140,6 +140,9 @@ describe('guiden via fjärren', () => {
     const row = document.querySelector<HTMLElement>('[role="tablist"]')!
     expect(row.style.padding).toBe('6px')
     expect(row.style.margin).toBe('-6px')
+    // Höjden rymmer chippen (46) plus luften, även när appen räknar border-box.
+    expect(row.style.height).toBe('58px')
+    expect(row.style.boxSizing).toBe('border-box')
   })
   it('inställningen dropdown: kategorierna är en knapp med meny, och alla grupper finns med', async () => {
     setTvSettings({ playerGuideCategories: 'dropdown' })
