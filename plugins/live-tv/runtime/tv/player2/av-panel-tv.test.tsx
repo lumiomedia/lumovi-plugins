@@ -58,8 +58,8 @@ describe('ljudpanelen via fjärren', () => {
   const tv: LiveTvPlayerTvProps = { channelNumber: 1, quality: null, favourite: false, bannerHideMs: 0, neighbours: channels, pinnedKeys: [], nowFor: () => ({ now: null, next: null, later: null }), nowMs: now, locale: 'en-GB', gateOpen: false, phone: false, fullscreenOnRotate: true, keepAwake: true, onToggleFavourite: vi.fn(), onOpenChannelDetails: vi.fn(), onOpenMultiview: vi.fn(), onOpenGuide: vi.fn(), onAddToMultiview: vi.fn(), onSwitchChannel: vi.fn() }
   const press = (key: string) => { act(() => { fireEvent.keyDown(window, { key }) }); act(() => { fireEvent.keyUp(window, { key }) }) }
   const controls = (a: LiveAv): LiveTvPlayerControls => ({ muted: false, volume: 1, fullscreen: false, aspectLabel: 'Auto', onToggleMute: vi.fn(), onVolume: vi.fn(), onToggleFullscreen: vi.fn(), onCycleAspect: vi.fn(), av: a })
-  /** pause, channels, guide, av: tre steg höger. */
-  const open = () => { press('Enter'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('Enter') }
+  /** pause, mute, channels, guide, av: fyra steg höger. */
+  const open = () => { press('Enter'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('Enter') }
 
   it('OK på ett spår väljer det och panelen står kvar', () => {
     const a = av()

@@ -105,13 +105,16 @@ export const P2_FOCUS_RING = 'none'
 const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 64px rgba(0,0,0,.55)'
 
 /**
- * Glasytan för paneler, tablå, zappkort och bubblor (Jerry 2026-12-27: glas på
- * paneler och knapprad). TV: mörkt glas med oskärpa mot bilden — det gråa
- * ritade glaset (som hållmenyn) valdes bort på Mi Boxen samma dag ("svartare/
- * glas/blur", sedan "kan man mörka ner det lite").
+ * Glasytan för paneler, tablå, zappkort och bubblor: samma glas som telefonens
+ * ark och kategorimeny (`mobile-sheet.tsx`, `group-filter-phone.tsx`) —
+ * halvgenomskinlig fyllning med en skiftning uppifrån och oskärpa av det bakom
+ * (Jerry 2026-12-28: "sidomenyn på mobil, den har snygga blur/glas-effekten").
+ * Fyllningen är nästan svart i stället för arkens grå: Jerry jämförde båda samma
+ * dag och valde den mörka ("denna mörkare glas är bättre").
+ * Före det: mörkt glas `rgba(4,6,10,.76)` med blur 28, valt på Mi Boxen 2026-12-27.
  */
 export function glassSurface(surface: P2Surface): CSSProperties {
-  // Samma glas på alla ytor: valet gjordes på TV:n och gäller desktop och mobil med (Jerry 2026-12-27: "ta med ändringarna gjorda för tv:n").
+  // Samma glas på alla ytor.
   void surface
-  return { background: 'rgba(4,6,10,.76)', backdropFilter: 'blur(28px) saturate(1.25)', WebkitBackdropFilter: 'blur(28px) saturate(1.25)', border: `1px solid rgba(255,255,255,.14)`, boxShadow: GLASS_SHADOW }
+  return { backgroundColor: 'rgba(12,14,20,0.62)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))', backdropFilter: 'blur(26px) saturate(150%)', WebkitBackdropFilter: 'blur(26px) saturate(150%)', border: '1px solid rgba(255,255,255,0.20)', boxShadow: GLASS_SHADOW }
 }

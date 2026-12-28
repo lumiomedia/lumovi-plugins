@@ -82,7 +82,7 @@ describe('nya spelarens fjärrstyrning på TV', () => {
   it('höger i knappraden flyttar fokus, OK kör knappen', () => {
     const c = controls()
     draw({ controls: c })
-    press('Enter'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight')
+    press('Enter'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('ArrowRight')
     expect(focused()).toBe('picture')
     press('Enter')
     expect(c.onCycleAspect).toHaveBeenCalledTimes(1)
@@ -196,7 +196,7 @@ describe('panelen via fjärren', () => {
     draw({ tv: tv({ sport }) })
     press('Enter')
     expect(document.querySelector('[data-p2-control="matches"]')).toHaveTextContent('1')
-    press('ArrowRight'); press('ArrowRight'); press('Enter')
+    press('ArrowRight'); press('ArrowRight'); press('ArrowRight'); press('Enter')
     expect(document.querySelector('[data-p2-tab="matches"]')).toHaveAttribute('aria-selected', 'true')
     press('Enter')
     expect(sport.onSwitchMatch).toHaveBeenCalledTimes(1)

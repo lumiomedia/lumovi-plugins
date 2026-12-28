@@ -55,13 +55,24 @@ describe('nya spelarens grundvy på TV', () => {
     draw()
     const ids = [...screen.getByTestId('p2-controls').querySelectorAll('[data-p2-control]')].map((el) => el.getAttribute('data-p2-control'))
     // Inspelning är på som standard; matcher, ljudspår och källor saknas i den här uppsättningen.
-    expect(ids).toEqual(['pause', 'channels', 'guide', 'record', 'picture', 'sleep', 'mute', 'remind', 'more'])
+    expect(ids).toEqual(['pause', 'mute', 'channels', 'guide', 'record', 'picture', 'sleep', 'remind', 'more'])
     expect(screen.getByTestId('p2-controls').querySelector('[data-p2-control="pause"]')).toHaveTextContent('Pause')
     expect(screen.getByTestId('p2-controls').querySelector<HTMLElement>('[data-p2-control="pause"]')!.style.background).toBe(P2.focus)
     for (const id of ['channels', 'guide', 'record', 'picture', 'sleep', 'more']) {
       expect(screen.getByTestId('p2-controls').querySelector(`[data-p2-control="${id}"] [data-p2-label]`)).toBeNull()
     }
     expect(screen.getByTestId('p2-live')).toHaveTextContent('LIVE')
+  })
+  it('desktopformen: uppspelning och ljud till vänster, verktygen till höger, ikoner utan platta', () => {
+    draw()
+    const inGroup = (group: string) => [...screen.getByTestId(group).querySelectorAll('[data-p2-control]')].map((el) => el.getAttribute('data-p2-control'))
+    expect(inGroup('p2-left')).toEqual(['pause', 'mute'])
+    expect(inGroup('p2-tools')).toEqual(['channels', 'guide', 'record', 'picture', 'sleep', 'remind', 'more'])
+    // LIVE står i vänstergruppen, som på desktop.
+    expect(screen.getByTestId('p2-left')).toContainElement(screen.getByTestId('p2-live'))
+    expect(document.querySelector<HTMLElement>('[data-p2-control="guide"]')!.style.background).toBe('transparent')
+    // Namnet står i en bubbla ovanför knappen i fokus, så raden flyttar sig inte.
+    expect(document.querySelector<HTMLElement>('[data-p2-control="pause"] [data-p2-label]')!.style.position).toBe('absolute')
   })
   it('fokus på en annan knapp flyttar texten dit', () => {
     draw({ nav: { ...shown, focus: 'guide' } })
@@ -103,6 +114,6 @@ describe('nya spelarens grundvy på TV', () => {
   })
   it('controlIds utelämnar det som saknas', () => {
     expect(controlIds({ behind: false, hasMatches: false, hasSources: false, hasAv: false, canRecord: false, hasMute: false, hasNext: false })).toEqual(['pause', 'channels', 'guide', 'picture', 'sleep', 'more'])
-    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep', 'mute', 'remind', 'more'])
+    expect(controlIds({ behind: true, hasMatches: true, hasSources: true, hasAv: true, canRecord: true, hasMute: true, hasNext: true })).toEqual(['pause', 'live', 'mute', 'channels', 'matches', 'guide', 'av', 'source', 'record', 'picture', 'sleep', 'remind', 'more'])
   })
 })

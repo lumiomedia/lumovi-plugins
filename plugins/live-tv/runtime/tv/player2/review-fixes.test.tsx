@@ -175,8 +175,8 @@ describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas"
   it('Ljud av finns i raden och växlar', () => {
     const c = controls()
     draw({ controls: c })
-    press('Enter'); end()
-    // Utan nästa program är Ljud av den sista före Mer.
+    // Ljud står i vänstergruppen, direkt efter Paus (som på desktop).
+    press('Enter'); press('ArrowRight')
     expect(document.querySelector('[data-p2-focused="1"]')?.getAttribute('data-p2-control')).toBe('mute')
     expect(document.querySelector('[data-p2-control="mute"]')).toHaveTextContent('Mute')
     press('Enter')
@@ -186,7 +186,9 @@ describe('ljud av och påminnelse i knappraden (Jerry 2026-12-27: "volym saknas"
     draw({ controls: controls({ muted: true }) })
     press('Enter')
     expect(document.querySelector('[data-p2-control="mute"]')).toHaveAttribute('aria-pressed', 'true')
-    expect(document.querySelector('[data-p2-control="mute"]')).toHaveTextContent('Unmute')
+    // Röd ton på knappen, ingen text i raden: namnet kommer i bubblan när man står på den.
+    expect(document.querySelector<HTMLElement>('[data-p2-control="mute"]')!.style.background).not.toBe('transparent')
+    expect(document.querySelector('[data-p2-control="mute"]')).toHaveAttribute('aria-label', 'Unmute')
   })
   it('Påminn mig för nästa program: sätts med OK och knappen säger det', () => {
     const next = { title: 'Football', start: now + 30 * 60_000, stop: now + 90 * 60_000 }
