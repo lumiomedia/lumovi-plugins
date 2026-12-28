@@ -113,6 +113,8 @@ export interface TvSettings {
   wrapLists: boolean
   /** Telefonens kategorival i guiden och kanallistan: rullande chiprad eller en dropdown i glas (mobile/group-filter-phone.tsx). */
   phoneGroupFilter: PhoneGroupFilterMode
+  /** Kategorierna i spelarens guide på TV och desktop: chiprad (standard) eller dropdown (player2/guide-grid-sheet.tsx). */
+  playerGuideCategories: PhoneGroupFilterMode
   /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
   sportAutoSwitch: boolean
   /** Egen gruppordning (gruppordningen 'custom', group-order.ts). */
@@ -212,6 +214,7 @@ const DEFAULTS: TvSettings = {
   listRefreshOnSwitch: false,
   wrapLists: false,
   phoneGroupFilter: 'dropdown',
+  playerGuideCategories: 'chips',
   sportAutoSwitch: false,
   groupCustomOrder: [],
   favouritesOnly: false,
@@ -280,6 +283,7 @@ function sanitize(raw: unknown): TvSettings {
     listRefreshOnSwitch: r.listRefreshOnSwitch === true,
     wrapLists: r.wrapLists === true,
     phoneGroupFilter: r.phoneGroupFilter === 'chips' ? 'chips' : 'dropdown',
+    playerGuideCategories: r.playerGuideCategories === 'dropdown' ? 'dropdown' : 'chips',
     sportAutoSwitch: r.sportAutoSwitch === true,
     groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
     favouritesOnly: r.favouritesOnly === true,

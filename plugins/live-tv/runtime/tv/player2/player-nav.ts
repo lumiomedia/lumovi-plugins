@@ -28,6 +28,8 @@ export interface NavState {
   focusTime: number
   /** Guiden: vald kategori (index). */
   category: number
+  /** Guiden med kategorierna som dropdown: raden i den öppna menyn, −1 = stängd. */
+  catMenu: number
 }
 
 export type NavKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'chUp' | 'chDown'
@@ -48,6 +50,8 @@ export interface NavCtx {
   seekable: boolean
   /** Guidens kategorier. */
   guideCategories: number
+  /** Kategorierna är en dropdown (inställningen), inte en chiprad. */
+  guideDropdown?: boolean
   /** Raden för kanalen som spelas i guidens kategori All. */
   guidePlayingRow: number
   /** Programmen på guidens rad i fokus. */
@@ -74,11 +78,11 @@ export type NavEffect =
   | { t: 'playHere' }
   | { t: 'close' }
 
-export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0 }
+export const NAV_INITIAL: NavState = { mode: 'off', focus: 'pause', tab: 'channels', row: 0, col: 0, focusTime: 0, category: 0, catMenu: -1 }
 
 /** Guiden öppnar på kanalen som spelas, på programmet som sänds nu. */
 export function openGuide(s: NavState, ctx: Pick<NavCtx, 'guidePlayingRow' | 'nowMs'>): NavState {
-  return { ...s, mode: 'guide', row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0 }
+  return { ...s, mode: 'guide', row: Math.max(0, ctx.guidePlayingRow), focusTime: ctx.nowMs, category: 0, catMenu: -1 }
 }
 
 /** Ljudsynkens steg (ms) per tryck — samma som `AUDIO_DELAY_STEP_MS`. */
@@ -165,6 +169,21 @@ export function navReduce(s: NavState, key: NavKey, ctx: NavCtx): Step {
     }
     case 'guide': {
       const last = ctx.rowCount - 1
+      if (s.row < 0 && ctx.guideDropdown) {
+        // Kategorierna som dropdown: OK öppnar menyn, upp/ner väljer i den, OK byter kategori, Back stänger den.
+        const max = Math.max(0, ctx.guideCategories - 1)
+        if (s.catMenu >= 0) {
+          if (key === 'back') return stay({ ...s, catMenu: -1 })
+          if (key === 'up') return stay({ ...s, catMenu: Math.max(0, s.catMenu - 1) })
+          if (key === 'down') return stay({ ...s, catMenu: Math.min(max, s.catMenu + 1) })
+          if (key === 'ok') return stay({ ...s, category: clamp(s.catMenu, 0, max), catMenu: -1 })
+          return stay(s)
+        }
+        if (key === 'back') return stay({ ...s, mode: 'controls' })
+        if (key === 'ok') return stay({ ...s, catMenu: clamp(s.category, 0, max) })
+        if (key === 'down') return last < 0 ? stay(s) : stay({ ...s, row: 0, focusTime: ctx.nowMs })
+        return stay(s)
+      }
       if (key === 'back') return stay({ ...s, mode: 'controls' })
       if (s.row < 0) {
         // Kategorierna: vänster/höger byter, ner eller OK går till första kanalen.

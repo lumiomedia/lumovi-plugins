@@ -24,7 +24,7 @@ import { ZapCard } from './zap-card'
 import { SidePanel, multiviewKeyFor, panelModel, playerSources, sourceButtonLabel } from './side-panel'
 import { matchesForPlayer, replayOnChannel } from '../../sport/tv/player-sport'
 import { PlayerReplayBadge, PlayerReplayInfo } from '../../sport/tv/player-replay-badge'
-import { getTvSettings } from '../tv-settings-store'
+import { getTvSettings, useTvSettings } from '../tv-settings-store'
 import { DPAD_REMOTE_KEYS } from '../remote-keys'
 import { isReminded, onRemindersChanged, toggleReminder } from '../../reminders'
 import { GRID_VISIBLE, GuideGrid, gridProgrammes, guideCategories, guideGridChannels, useGridSchedules } from './guide-grid-sheet'
@@ -163,7 +163,9 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
 
   // Guiden: rutnät med kategorins kanaler. Fokus där är ett eget val och byter inte det som spelas.
   const guideOpen = nav.mode === 'guide'
-  const gCats = useMemo(() => guideCategories({ neighbours, pinnedKeys }, tt), [neighbours, pinnedKeys, tt])
+  // Inställningen: kategorierna som chiprad (standard) eller dropdown, som då rymmer alla grupper.
+  const gDropdown = useTvSettings().playerGuideCategories === 'dropdown'
+  const gCats = useMemo(() => guideCategories({ neighbours, pinnedKeys }, tt, gDropdown ? Infinity : undefined), [neighbours, pinnedKeys, tt, gDropdown])
   const gCat = Math.min(nav.category, gCats.length - 1)
   const gChannels = useMemo(() => guideGridChannels(channel, { neighbours, pinnedKeys }, gCats[gCat]?.id ?? 'all'), [key, neighbours, pinnedKeys, gCats, gCat])
   // Öppnar alltid i All, på kanalen som spelas.
@@ -189,7 +191,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
   // Fliken Channels öppnas alltid på kanalen som spelas, oavsett vilken flik som ritas nu.
   const channelsRow = useMemo(() => panelModel({ tab: 'channels', channel, tv, sources: [], nowMs: 0, picked: new Set() }).playingRow, [key, neighbours, pinnedKeys])
   /* eslint-enable react-hooks/exhaustive-deps */
-  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? gChannels.length : nav.mode === 'av' ? avList.length : nav.mode === 'more' ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideCategories: gCats.length, guidePlayingRow: gPlayingRow, guideProgs: gProgs, nowMs: tv.nowMs, avSyncRow: avSync >= 0 ? avSync : null }
+  ctxRef.current = { controls: ids, tabs, rowCount: nav.mode === 'panel' ? panel.count : nav.mode === 'guide' ? gChannels.length : nav.mode === 'av' ? avList.length : nav.mode === 'more' ? moreCount.current : 0, playingRow: channelsRow, multiRows: panel.multiRows, behind, seekable: tl.seekable, guideCategories: gCats.length, guideDropdown: gDropdown, guidePlayingRow: gPlayingRow, guideProgs: gProgs, nowMs: tv.nowMs, avSyncRow: avSync >= 0 ? avSync : null }
 
   const seekTo = (lag: number) => {
     if (!ts) return
@@ -394,7 +396,7 @@ export function TvPlayerChromeTv({ channel, tv, controls, paused, onTogglePause,
         </div>
       ) : null}
       {nav.mode === 'panel' ? <SidePanel tab={panelTab} tabs={tabs} row={nav.row} col={nav.col} channel={channel} tv={tv} model={panel} picked={picked} nowMs={tv.nowMs} onRow={(row, col) => clickAt({ row, col })} onTab={(tab) => setNav({ ...nav, tab, row: -1, col: 0 })} /> : null}
-      {guideOpen ? <GuideGrid surface="tv" channels={gChannels} row={nav.row} focusTime={nav.focusTime} first={Math.max(0, gFirst.current)} categories={gCats} category={gCat} playingKey={key} schedules={gSchedules} reminded={isReminded} numberOf={tv.numberOf} nowMs={tv.nowMs} locale={tv.locale} onCell={(row, focusTime) => clickAt({ row, focusTime })} onCategory={(category) => setNav({ ...nav, category, row: -1 })} onAction={() => dispatch('ok')} /> : null}
+      {guideOpen ? <GuideGrid surface="tv" channels={gChannels} row={nav.row} focusTime={nav.focusTime} first={Math.max(0, gFirst.current)} categories={gCats} category={gCat} playingKey={key} schedules={gSchedules} reminded={isReminded} numberOf={tv.numberOf} nowMs={tv.nowMs} locale={tv.locale} onCell={(row, focusTime) => clickAt({ row, focusTime })} onCategory={(category) => setNav({ ...nav, category, row: -1 })} onAction={() => dispatch('ok')} dropdown={gDropdown} menuRow={nav.catMenu} onMenu={() => setNav({ ...nav, row: -1, catMenu: nav.catMenu >= 0 ? -1 : gCat })} onMenuPick={(category) => setNav({ ...nav, category, row: -1, catMenu: -1 })} /> : null}
       {nav.mode === 'av' && controls?.av ? <AvPanelTv av={controls.av} row={nav.row} locale={tv.locale} onRow={(row) => clickAt({ row })} /> : null}
       {zap.open ? <ZapCard list={tv.neighbours} index={zap.index} playingKey={key} nowFor={tv.nowFor} nowMs={tv.nowMs} locale={tv.locale} /> : null}
       {noSeek ? (

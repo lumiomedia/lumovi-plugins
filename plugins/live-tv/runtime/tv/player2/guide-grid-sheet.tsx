@@ -10,6 +10,7 @@ import { displayTitle } from '../../display-title'
 import type { LiveTvPlayerTvProps } from '../tv-player-types'
 import { useTvText, type TvStringKey } from '../tv-strings'
 import { P2, glassSurface } from './tokens'
+import { P2Icon } from './icons'
 import { cleanChannelName, cleanProgrammeTitle, splitEpisode } from './title-clean'
 import { WINDOW_MIN, WINDOW_MS, cellBox, programmeAt, ticks, windowStart } from './guide-grid'
 
@@ -22,6 +23,8 @@ export const GRID_VISIBLE = 5
 const GRID_MARGIN = 2
 /** Högst så många kategorier i raden (All och Favourites inräknade). */
 const MAX_CATEGORIES = 8
+/** Så många val ritas åt gången i kategoriernas dropdown. */
+const MENU_WINDOW = 7
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 /** Guidens mått per yta (omgång 2). Desktop är tv × 0,75. */
@@ -127,7 +130,7 @@ const ACTION_TEXT: Record<GuideAction, TvStringKey> = { watch: 'watchNow', watch
  * programbilder. Korall = sänds nu, ljust = fokus. Bara raderna som syns (plus
  * två över och under) ritas, och de flyttas med `transform`.
  */
-export function GuideGrid({ surface, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height }: {
+export function GuideGrid({ surface, channels, row, focusTime, first, categories, category, playingKey, schedules, reminded, numberOf, nowMs, locale, timeZone, onCell, onCategory, onAction, onHover, onScroll, height, dropdown = false, menuRow = -1, onMenu, onMenuPick }: {
   surface: GridSurface
   channels: readonly M3uChannel[]
   /** Kanalraden i fokus; −1 = kategorierna. */
@@ -157,6 +160,14 @@ export function GuideGrid({ surface, channels, row, focusTime, first, categories
   onScroll?(rows: number): void
   /** Arkets höjd när fönstret inte har ritningens mått (desktop). */
   height?: number | string
+  /** Kategorierna som dropdown i stället för chiprad (inställningen). */
+  dropdown?: boolean
+  /** Raden i fokus i den öppna menyn; −1 = stängd. */
+  menuRow?: number
+  /** Pekarklick på dropdownknappen. */
+  onMenu?(): void
+  /** Pekarklick på ett val i menyn. */
+  onMenuPick?(index: number): void
 }) {
   const wheel = useRef(0)
   const { tt } = useTvText()
@@ -215,13 +226,41 @@ export function GuideGrid({ surface, channels, row, focusTime, first, categories
         ) : null}
       </div>
 
-      <div role="tablist" style={{ flex: 'none', display: 'flex', gap: big ? 10 : 8, height: d.catH, overflow: 'hidden' }}>
+      {/* Luften runt raden (6 px) ger plats åt fokusramen: utan den klipptes ramen upptill och nertill. */}
+      {dropdown ? (
+        <div style={{ flex: 'none', position: 'relative', height: d.catH, zIndex: 5 }}>
+          <div role="button" data-testid="p2-guide-category-button" aria-haspopup="listbox" aria-expanded={menuRow >= 0} data-p2-focused={row < 0 && menuRow < 0 ? '1' : undefined} onClick={onMenu} style={{ cursor: onMenu ? 'pointer' : undefined, width: 'fit-content', maxWidth: big ? 520 : 390, height: d.catH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', gap: big ? 12 : 9, fontSize: d.catText, fontWeight: 600, background: 'rgba(252, 252, 255, .2)', border: `1px solid ${P2.cardLine}`, color: P2.text, outline: row < 0 && menuRow < 0 ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>
+            <span style={ONE_LINE}>{categories[category]?.label ?? ''}</span>
+            <svg width={big ? 20 : 15} height={big ? 20 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: menuRow >= 0 ? 'rotate(180deg)' : undefined }}><path d="M5 9l7 7 7-7" /></svg>
+          </div>
+          {menuRow >= 0 ? (() => {
+            // Ett fönster av rader runt fokus: listan kan vara hundratals grupper och rullas inte på TV.
+            const from = Math.max(0, Math.min(menuRow - 3, categories.length - MENU_WINDOW))
+            return (
+              <div role="listbox" data-testid="p2-guide-category-menu" style={{ position: 'absolute', left: 0, top: d.catH + (big ? 10 : 8), minWidth: big ? 380 : 285, maxWidth: big ? 620 : 465, boxSizing: 'border-box', padding: big ? 10 : 8, borderRadius: big ? 22 : 16, display: 'flex', flexDirection: 'column', gap: big ? 6 : 4, ...glassSurface(surface) }}>
+                {categories.slice(from, from + MENU_WINDOW).map((c, i) => {
+                  const index = from + i
+                  const focused = index === menuRow
+                  return (
+                    <div key={c.id} role="option" aria-selected={index === category} data-p2-guide-category={index} data-p2-focused={focused ? '1' : undefined} onClick={onMenuPick ? () => onMenuPick(index) : undefined} style={{ cursor: onMenuPick ? 'pointer' : undefined, flex: 'none', height: big ? 54 : 40, padding: `0 ${big ? 20 : 15}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: big ? 18 : 13, fontSize: big ? 21 : 15, fontWeight: index === category ? 600 : 400, background: focused ? P2.focusCard : 'transparent', color: P2.text, outline: focused && big ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: -2 }}>
+                      <span style={ONE_LINE}>{c.label}</span>
+                      {index === category ? <span style={{ flex: 'none', display: 'grid', color: P2.accent }}><P2Icon name="check" size={big ? 24 : 18} /></span> : null}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })() : null}
+        </div>
+      ) : (
+      <div role="tablist" style={{ flex: 'none', display: 'flex', gap: big ? 10 : 8, height: d.catH, padding: 6, margin: -6, overflow: 'hidden' }}>
         {categories.map((c, i) => {
           const selected = i === category
           const focused = selected && row < 0
           return <div key={c.id} role="tab" aria-selected={selected} data-p2-guide-category={i} data-p2-focused={focused ? '1' : undefined} onClick={onCategory ? () => onCategory(i) : undefined} style={{ cursor: onCategory ? 'pointer' : undefined, flex: 'none', maxWidth: big ? 280 : 210, height: d.catH, padding: `0 ${big ? 22 : 16}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.catText, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .2)' : P2.card, border: `1px solid ${P2.cardLine}`, color: selected ? P2.text : P2.textSecondary, outline: focused ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}><span style={ONE_LINE}>{c.label}</span></div>
         })}
       </div>
+      )}
 
       {/* Tidsaxeln: klockan i korall på nu-linjen, markeringar var 30:e minut. */}
       <div data-testid="p2-guide-axis" style={{ flex: 'none', position: 'relative', height: big ? 44 : 33, margin: `${big ? 22 : 16}px 0 ${big ? 6 : 4}px ${d.channelW}px`, fontSize: d.tick, color: P2.textLabel, letterSpacing: 1, fontVariantNumeric: 'tabular-nums' }}>

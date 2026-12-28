@@ -153,4 +153,18 @@ describe('Mer-panelen', () => {
     expect(navReduce(at({ mode: 'more', row: 2 }), 'back', list).state.mode).toBe('controls')
     expect(navReduce(at({ mode: 'more', row: 2 }), 'left', list).state).toMatchObject({ mode: 'more', row: 2 })
   })
+  it('guide med dropdown: OK på knappen öppnar menyn, upp/ner väljer, OK byter kategori, Back stänger bara menyn', () => {
+    const drop = { ...ctx, guideDropdown: true }
+    const closed = at({ mode: 'guide', row: -1, category: 1 })
+    // Vänster/höger byter inte kategori direkt när det är en dropdown.
+    expect(navReduce(closed, 'right', drop).state.category).toBe(1)
+    const open = navReduce(closed, 'ok', drop).state
+    expect(open.catMenu).toBe(1)
+    expect(navReduce(open, 'down', drop).state.catMenu).toBe(2)
+    expect(navReduce({ ...open, catMenu: 2 }, 'down', drop).state.catMenu).toBe(2)
+    expect(navReduce({ ...open, catMenu: 2 }, 'ok', drop).state).toMatchObject({ category: 2, catMenu: -1, row: -1 })
+    expect(navReduce(open, 'back', drop).state).toMatchObject({ mode: 'guide', catMenu: -1 })
+    expect(navReduce(closed, 'back', drop).state.mode).toBe('controls')
+    expect(navReduce(closed, 'down', drop).state.row).toBe(0)
+  })
 })

@@ -120,7 +120,10 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
   const touchOpen = guideOpen && phone
   // Telefonens inställning för kategorival: chiprad eller dropdown (då ryms alla grupper).
   const catDropdown = useTvSettings().phoneGroupFilter === 'dropdown' && phone
-  const gridCats = useMemo(() => guideCategories(tv, tt, catDropdown ? Infinity : undefined), [tv.neighbours, tv.pinnedKeys, tt, catDropdown])
+  // Desktop har ett eget val för spelarens guide (chiprad som standard).
+  const gridDropdown = useTvSettings().playerGuideCategories === 'dropdown' && !phone
+  const [gridMenu, setGridMenu] = useState(false)
+  const gridCats = useMemo(() => guideCategories(tv, tt, catDropdown || gridDropdown ? Infinity : undefined), [tv.neighbours, tv.pinnedKeys, tt, catDropdown, gridDropdown])
   const gridCat = Math.min(grid.category, gridCats.length - 1)
   const gridChannels = useMemo(() => guideGridChannels(channel, tv, gridCats[gridCat]?.id ?? 'all'), [m.key, tv.neighbours, tv.pinnedKeys, gridCats, gridCat])
   /* eslint-enable react-hooks/exhaustive-deps */
@@ -362,6 +365,7 @@ export function PlayerChromeDesktop({ channel, tv, controls, paused, onTogglePau
               onAction={() => runGrid(grid.row, grid.time)}
               onCategory={(category) => setGrid((g) => ({ ...g, category, row: 0, time: tv.nowMs, first: 0 }))}
               onScroll={(rows) => setGrid((g) => ({ ...g, first: Math.max(0, Math.min(g.first + rows, gridChannels.length - GRID_VISIBLE)) }))}
+              dropdown={gridDropdown} menuRow={gridMenu ? gridCat : -1} onMenu={() => setGridMenu((v) => !v)} onMenuPick={(category) => { setGridMenu(false); setGrid((g) => ({ ...g, category, row: 0, time: tv.nowMs, first: 0 })) }}
             />
           ) : null}
           {touchOpen ? (

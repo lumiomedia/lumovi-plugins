@@ -7,6 +7,7 @@ import { isReminded } from '../../reminders'
 import type { EpgCacheEntry } from '../../epg/types'
 import type { LiveTvPlayerTvProps } from '../tv-player-types'
 import { TvPlayerChromeTv } from './chrome-tv'
+import { setTvSettings } from '../tv-settings-store'
 
 // Mitt på dagen, så att alla program ligger inom samma dygn (se tv-player-chrome.test.tsx).
 const now = (() => { const noon = new Date(); noon.setHours(12, 0, 0, 0); return noon.getTime() })()
@@ -132,5 +133,34 @@ describe('guiden via fjärren', () => {
     await openGuide()
     expect(screen.getByTestId('p2-guide-now')).toHaveTextContent('12:00')
     expect(focusedCell()).toHaveTextContent('30 min left')
+  })
+  it('fokusramen runt vald kategori får plats: raden har luft runt sig', async () => {
+    draw()
+    await openGuide()
+    const row = document.querySelector<HTMLElement>('[role="tablist"]')!
+    expect(row.style.padding).toBe('6px')
+    expect(row.style.margin).toBe('-6px')
+  })
+  it('inställningen dropdown: kategorierna är en knapp med meny, och alla grupper finns med', async () => {
+    setTvSettings({ playerGuideCategories: 'dropdown' })
+    const news = { ...other, group: 'News' }
+    draw(espn, tv({ neighbours: [espn, news, channels[2]] }))
+    await openGuide()
+    expect(document.querySelector('[role="tablist"]')).toBeNull()
+    press('ArrowUp')
+    const button = screen.getByTestId('p2-guide-category-button')
+    expect(button).toHaveAttribute('data-p2-focused', '1')
+    expect(button).toHaveTextContent('All')
+    press('Enter')
+    const options = [...screen.getByTestId('p2-guide-category-menu').querySelectorAll('[role="option"]')]
+    expect(options.map((o) => o.textContent)).toEqual(['All', 'Sport', 'News'])
+    press('ArrowDown'); press('ArrowDown'); press('Enter')
+    await flushLiveTvIndex()
+    await act(async () => {})
+    expect(screen.queryByTestId('p2-guide-category-menu')).toBeNull()
+    expect(screen.getByTestId('p2-guide-category-button')).toHaveTextContent('News')
+    expect(screen.getAllByTestId('p2-guide-row')).toHaveLength(1)
+    press('ArrowDown')
+    expect(focusedCell()).toHaveTextContent('News')
   })
 })

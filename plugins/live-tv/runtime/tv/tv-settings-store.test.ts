@@ -33,6 +33,7 @@ describe('tv-settings-store', () => {
       listRefreshOnSwitch: false, wrapLists: false, sportAutoSwitch: false, groupCustomOrder: [], favouritesOnly: false, skipDescriptions: false, idOnlyMatch: false, infoNeighbours: true, compactPreview: false, playerMenuHidden: [], streamQuality: 'auto', tunneling: false,
       channelSort: 'playlist',
       phoneGroupFilter: 'dropdown',
+      playerGuideCategories: 'chips',
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,

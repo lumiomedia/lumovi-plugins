@@ -12,7 +12,7 @@ import { useTvText } from './tv-strings'
 import { liveBufferLabelKey, nextLiveBuffer } from '../live-buffer'
 import { isAndroidApp, liveBufferSupported } from './guide-surface'
 import { nextStreamQuality } from '../stream-quality'
-import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings, nextRailLabelMode } from './tv-settings-store'
+import { BANNER_HIDE_OPTIONS, nextFallbackAfter, nextHistoryLimit, nextListRefreshHours, nextGuideHistoryDays, setGuideMode, setTvSettings, useGuideMode, type BannerHideMs, type GuideMode, type TvSettings, nextRailLabelMode, nextPhoneGroupFilter } from './tv-settings-store'
 import { ContentTab, EpgTab, GuideAlertsTab, Heading, HelpTab, ParentalTab, PlaylistsTab, Row } from './settings-tabs'
 import { hubText } from '../hub-strings'
 import { HubRowsSection } from './hub-rows-settings'
@@ -192,6 +192,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
         {tvMode ? <Row testId="setting-heroFull" label={tt('settingHeroFull')} right={<Toggle on={settings.heroFull} />} onOk={() => setTvSettings({ heroFull: !settings.heroFull })} /> : null}
         <Row testId="setting-bannerHideMs" label={tt('settingBannerHide')} right={settings.bannerHideMs === 0 ? tt('never') : tt('seconds', { s: settings.bannerHideMs / 1000 })} onOk={() => setTvSettings({ bannerHideMs: nextBanner(settings.bannerHideMs) })} />
         <PlayerMenuRow nav={nav} tt={tt} />
+        <Row testId="setting-playerGuideCategories" label={tt('settingPlayerGuideCategories')} right={tt(settings.playerGuideCategories === 'dropdown' ? 'phoneGroupFilterDropdown' : 'phoneGroupFilterChips')} onOk={() => setTvSettings({ playerGuideCategories: nextPhoneGroupFilter(settings.playerGuideCategories) })} />
         <Row testId="setting-infoNeighbours" label={tt('settingInfoNeighbours')} right={<Toggle on={settings.infoNeighbours} />} onOk={() => setTvSettings({ infoNeighbours: !settings.infoNeighbours })} />
         <Row testId="setting-streamFallback" label={tt('settingStreamFallback')} right={<Toggle on={settings.streamFallback} />} onOk={() => setTvSettings({ streamFallback: !settings.streamFallback })} />
         {externalPlayerAvailable() ? <Row testId="setting-alwaysExternal" label={tt('settingAlwaysExternal')} right={<Toggle on={settings.alwaysExternal} />} onOk={() => setTvSettings({ alwaysExternal: !settings.alwaysExternal })} /> : null}
