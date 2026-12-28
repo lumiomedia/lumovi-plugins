@@ -86,9 +86,10 @@ describe('SidePanel', () => {
     draw()
     const rows = screen.getAllByTestId('p2-row')
     expect(rows[1].style.background).toBe(P2.focusCard)
-    expect(rows[1].style.outline).toContain('solid')
-    expect(rows[2].style.background).toBe(P2.selected)
-    expect(rows[2].style.outline).not.toContain('solid')
+    // Accentfärgerna är appens variabel och går inte att läsa ur stilen i testmiljön: fokus och spelas läses ur attributen.
+    expect(rows[1]).toHaveAttribute('data-p2-focused', '1')
+    expect(rows[2]).toHaveAttribute('aria-current', 'true')
+    expect(rows[2]).not.toHaveAttribute('data-p2-focused')
     // Raden i fokus är utfälld; de andra inte.
     expect(rows[1].querySelector('[data-p2-expanded]')).not.toBeNull()
     expect(rows[0].querySelector('[data-p2-expanded]')).toBeNull()
@@ -115,10 +116,10 @@ describe('SidePanel', () => {
   })
   it('flikraden: fliken i fokus har korallram när raden är −1, annars bara markerad som vald', () => {
     draw({ row: -1 })
-    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.outline).toContain('solid')
+    expect(document.querySelector('[data-p2-tab="channels"]')).toHaveAttribute('data-p2-focused', '1')
     cleanup()
     draw({ row: 0 })
-    expect(document.querySelector<HTMLElement>('[data-p2-tab="channels"]')!.style.outline).not.toContain('solid')
+    expect(document.querySelector('[data-p2-tab="channels"]')).not.toHaveAttribute('data-p2-focused')
     expect(document.querySelector('[data-p2-tab="channels"]')).toHaveAttribute('aria-selected', 'true')
   })
   it('Matches: städad titel med tankstreck, multiviewknapp, markerad match', () => {

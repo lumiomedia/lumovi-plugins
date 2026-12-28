@@ -350,7 +350,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
             // −1 är flikraden; pekarytor skickar −2 (inget fokus).
             const focusedTab = !hover && selected && row === -1
             return (
-              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .18)' : 'transparent', color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>{tabLabel[t]}</div>
+              <div key={t} role="tab" aria-selected={selected} data-p2-tab={t} data-p2-focused={focusedTab ? '1' : undefined} onClick={onTab ? () => onTab(t) : undefined} style={{ cursor: onTab ? 'pointer' : undefined, height: d.tabH, padding: `0 ${big ? 24 : 18}px`, boxSizing: 'border-box', borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.tab, fontWeight: selected ? 600 : 400, background: selected ? 'rgba(252, 252, 255, .18)' : 'transparent', color: selected ? P2.text : P2.textSecondary, outline: focusedTab ? `2px solid ${P2.focusRingColor}` : 'none', outlineOffset: 2 }}>{tabLabel[t]}</div>
             )
           })}
         </div>

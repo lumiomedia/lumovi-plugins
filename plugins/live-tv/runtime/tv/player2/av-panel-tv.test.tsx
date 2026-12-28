@@ -31,9 +31,12 @@ describe('AvPanelTv', () => {
   it('valt spår har korallton med bock, fokus korallram', () => {
     render(<AvPanelTv av={av()} row={1} locale="en-GB" />)
     const rows = screen.getAllByTestId('p2-av-row')
-    expect(rows[0].style.background).toBe(P2.selected)
+    // Accentfärgerna är appens variabel och går inte att läsa ur stilen i testmiljön: valt och fokus läses ur attributen.
+    expect(rows[0]).toHaveAttribute('aria-pressed', 'true')
     expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
     expect(rows[1].style.background).toBe(P2.focusCard)
+    expect(rows[1]).toHaveAttribute('data-p2-focused', '1')
+    expect(rows[0]).not.toHaveAttribute('data-p2-focused')
   })
   it('synkraden visar värdet med pilar; säger att valet sparas för kanalen', () => {
     render(<AvPanelTv av={av({ delayMs: 150 })} row={4} locale="en-GB" />)

@@ -4,8 +4,11 @@ import { P2, P2_FOCUS_RING, P2_SIZE, P2_SCRIM, glassSurface } from './tokens'
 describe('player2 tokens', () => {
   it('bär handoffens färger', () => {
     // Omgång 2: korall i stället för blått, rosa live, grå fokusruta i knappraden.
-    expect(P2.accent).toBe('#F4845F')
-    expect(P2.selected).toBe('rgba(244, 132, 95, .14)')
+    // Accenten är appens (`--accent-500`), med korall som reserv: inget fast orange i markeringarna.
+    expect(P2.accent).toBe('rgb(var(--accent-500, 244 132 95))')
+    expect(P2.selected).toBe('rgb(var(--accent-500, 244 132 95) / 14%)')
+    for (const key of ['accent', 'accentText', 'accentTextStrong', 'selected', 'selectedLine', 'selectedStrong', 'focusRingColor', 'focusGlow', 'gridNow', 'gridNowLine', 'nowLine', 'progress'] as const) expect(P2[key]).toContain('var(--accent-500')
+    expect(Object.values(P2).join(' ')).not.toMatch(/#F4845F|rgba\(244, 132, 95/i)
     expect(P2.focus).toBe('rgba(252, 252, 255, .24)')
     expect(P2_FOCUS_RING).toBe('none')
     expect(P2.live).toBe('#FB7185')

@@ -16,23 +16,25 @@ export const P2 = {
   textLabel: 'rgba(243, 244, 248, .62)',
   /** Kanalnummer. */
   textFaint: 'rgba(243, 244, 248, .5)',
-  // Appens accentfärg: nu eller valt.
-  accent: '#F4845F',
+  // Appens accentfärg: nu eller valt. Läses ur appens variabel (`--accent-500`, samma som
+  // `TV.acc`) så att spelaren följer den accent man valt (Jerry på Mi Boxen 2026-12-28: "de
+  // orangea markeringarna ska följa accent med"). Korall är reserven för en värd utan variabeln.
+  accent: 'rgb(var(--accent-500, 244 132 95))',
   onAccent: '#15161C',
-  accentText: '#FFD9C9',
-  accentTextStrong: '#FFB59C',
+  accentText: 'color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 40%, #fff)',
+  accentTextStrong: 'color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 62%, #fff)',
   // Rader och kort i paneler.
   card: 'rgba(252, 252, 255, .07)',
   cardLine: 'rgba(255, 255, 255, .07)',
   // Valt = det som spelas eller sänds nu.
-  selected: 'rgba(244, 132, 95, .14)',
-  selectedLine: 'rgba(244, 132, 95, .45)',
-  selectedStrong: 'rgba(244, 132, 95, .24)',
-  selectedText: '#FFB59C',
+  selected: 'rgb(var(--accent-500, 244 132 95) / 14%)',
+  selectedLine: 'rgb(var(--accent-500, 244 132 95) / 45%)',
+  selectedStrong: 'rgb(var(--accent-500, 244 132 95) / 24%)',
+  selectedText: 'color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 62%, #fff)',
   // Fokus i listor och menyer: ljusare kort med korallram.
   focusCard: 'rgba(252, 252, 255, .16)',
-  focusRingColor: '#F4845F',
-  focusGlow: '0 0 28px rgba(244, 132, 95, .4)',
+  focusRingColor: 'rgb(var(--accent-500, 244 132 95))',
+  focusGlow: '0 0 28px rgb(var(--accent-500, 244 132 95) / 40%)',
   // Fokus i knappraden: grå ruta.
   focus: 'rgba(252, 252, 255, .24)',
   onFocus: '#F3F4F8',
@@ -42,17 +44,17 @@ export const P2 = {
   // Guidens rutnät.
   gridCell: 'rgba(252, 252, 255, .08)',
   gridCellLine: 'rgba(255, 255, 255, .08)',
-  gridNow: 'rgba(244, 132, 95, .15)',
-  gridNowLine: 'rgba(244, 132, 95, .45)',
+  gridNow: 'rgb(var(--accent-500, 244 132 95) / 15%)',
+  gridNowLine: 'rgb(var(--accent-500, 244 132 95) / 45%)',
   // Fokus i rutnätet: ljust glas med korallram, inte handoffens vita fyllning med mörk text
   // (Jerry på Mi Boxen 2026-12-28: "kan man ha nån form av glas på den"; samma val som för
   // knappraden 2026-12-27).
   gridFocus: 'rgba(252, 252, 255, .26)',
   onGridFocus: '#F3F4F8',
   onGridFocusSecondary: 'rgba(243, 244, 248, .82)',
-  nowLine: 'rgba(244, 132, 95, .42)',
-  progress: '#F4845F',
-  progressOnFocus: '#F4845F',
+  nowLine: 'rgb(var(--accent-500, 244 132 95) / 42%)',
+  progress: 'rgb(var(--accent-500, 244 132 95))',
+  progressOnFocus: 'rgb(var(--accent-500, 244 132 95))',
   progressRail: 'rgba(255, 255, 255, .16)',
   live: '#FB7185',
   liveText: '#FF9AA6',
