@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.27.3
+
+Tuned on a real TV.
+
+- The player's panels, menus and guide are darker, so text stays readable over a bright picture.
+- TV boxes get larger cards, menus and guide text. Descriptions are readable from the sofa.
+- The channel list on TV reaches every channel, not just the nearest ones, and fills the panel to the bottom.
+- Channel list: a category filter to the left of the tabs. On TV, press left to open it.
+- The player follows the app's accent colour.
+- Guide: the focused programme is light glass with an accent frame, and the category row is no longer cut off.
+- The focused button in the player's control row has a softer, glass-like look.
+
 ## 0.27.2
 
 - TV and computer: with categories set to dropdown, the groups on the Channels page become one button that opens the group list. All, Favourites and Catch-up stay as chips.
