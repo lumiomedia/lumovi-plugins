@@ -253,10 +253,10 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
       return card(index, false, <><P2Icon name="multiview" size={d.icon} /><span style={{ fontSize: d.title, fontWeight: 600 }}>{tt('playerWatchTogether', { n: r.count })}</span></>)
     }
     if (r.kind === 'source') {
-      // Kvaliteten först, sedan namnet; spellistan under. Aldrig serveradressen.
+      // Kvaliteten först, sedan namnet utan kvalitetsmärket (annars står det två gånger); spellistan under. Aldrig serveradressen.
       return card(index, r.source.current, <>
         <LogoPlate channel={r.source.channel} width={d.logoW} height={d.logoH} radius={d.logoR} />
-        {two([r.source.quality, r.source.label].filter(Boolean).join(' '), r.source.origin)}
+        {two([r.source.quality, r.source.quality ? cleanChannelName(r.source.label).name : r.source.label].filter(Boolean).join(' '), r.source.origin)}
         {r.source.current ? <span data-p2-check="" style={{ flex: 'none', display: 'grid', color: P2.accent }}><P2Icon name="check" size={d.icon} /></span> : null}
       </>)
     }

@@ -151,4 +151,18 @@ describe('SidePanel', () => {
     expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
     expect(screen.getByTestId('p2-panel').textContent).not.toContain('http')
   })
+  it('Sources: kvaliteten står först och bara en gång, vald källa har bock', () => {
+    const src = (label: string, quality: string | null, current: boolean) => ({ key: label, label, origin: null, quality, current, channel: ch(label), pick: vi.fn() })
+    const sources = [src('SVT 1 FHD', 'FHD', true), src('SVT 1 HD', 'HD', false), src('SVT 1', null, false)]
+    const t = tv()
+    const model = panelModel({ tab: 'sources', channel: channels[0], tv: t, sources, nowMs: now, picked: new Set() })
+    render(<SidePanel tab="sources" tabs={['channels', 'sources']} row={1} col={0} channel={channels[0]} tv={t} model={model} picked={new Set()} nowMs={now} />)
+    const rows = screen.getAllByTestId('p2-row')
+    expect(rows[0]).toHaveTextContent(/FHD SVT 1$/)
+    expect(rows[1]).toHaveTextContent(/HD SVT 1$/)
+    expect(rows[1].textContent).not.toMatch(/HD.*HD/)
+    expect(rows[2]).toHaveTextContent(/^.*SVT 1$/)
+    expect(rows[0].querySelector('[data-p2-check]')).not.toBeNull()
+    expect(rows[1].querySelector('[data-p2-check]')).toBeNull()
+  })
 })
