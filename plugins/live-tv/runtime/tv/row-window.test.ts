@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rowWindowRange } from './row-window'
+import { rowWindowRange, stepToward } from './row-window'
 
 describe('rowWindowRange', () => {
   const base = { count: 500, pitch: 82, overscan: 6 }
@@ -14,5 +14,15 @@ describe('rowWindowRange', () => {
   it('stannar vid listans slut', () => {
     expect(rowWindowRange({ ...base, scrollTop: 82 * 495, viewport: 900 })).toEqual({ start: 489, end: 500 })
     expect(rowWindowRange({ ...base, count: 3, scrollTop: 5000, viewport: 900 })).toEqual({ start: 3, end: 3 })
+  })
+})
+
+describe('stepToward', () => {
+  it('flyttar högst två rader per steg, åt båda hållen, och stannar på målet', () => {
+    expect(stepToward(10, 15)).toBe(12)
+    expect(stepToward(14, 15)).toBe(15)
+    expect(stepToward(10, 4)).toBe(8)
+    expect(stepToward(5, 4)).toBe(4)
+    expect(stepToward(7, 7)).toBe(7)
   })
 })

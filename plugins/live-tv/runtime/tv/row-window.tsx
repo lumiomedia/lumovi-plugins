@@ -19,6 +19,17 @@ export function rowWindowRange(o: { count: number; scrollTop: number; viewport: 
   return { start, end: Math.max(start, Math.min(o.count, first + visible + o.overscan)) }
 }
 
+/** Väntan efter sista rullningen innan fönstret flyttas, och takten det sedan flyttas i. */
+const ROW_SETTLE_MS = 140
+const ROW_STEP_MS = 50
+const ROW_STEP = 2
+
+/** Högst `ROW_STEP` rader närmare målet. */
+export function stepToward(from: number, to: number): number {
+  if (from === to) return to
+  return from < to ? Math.min(to, from + ROW_STEP) : Math.max(to, from - ROW_STEP)
+}
+
 export interface RowWindow extends RowRange {
   /** Sätts på rullbehållaren. */
   ref: (node: HTMLElement | null) => void
@@ -37,13 +48,46 @@ export function useRowWindow(opts: { enabled: boolean; count: number; rowPx: num
   const latest = useRef({ count, pitch, overscan, enabled })
   latest.current = { count, pitch, overscan, enabled }
 
-  const measure = useCallback(() => {
+  /*
+    Nya rader monteras inte i samma ögonblick som knapptrycket (mätt på Mi Boxen
+    2026-12-31: fyra–fem rader på en gång gav 380 ms upptagen huvudtråd i stället
+    för 150–190). Så länge det som syns ryms i de redan monterade raderna väntar
+    fönstret tills rullningen stannat och flyttar sig sedan två rader i taget.
+    Bara om skärmen håller på att hinna ikapp marginalen flyttas det direkt.
+  */
+  const rangeRef = useRef<RowRange | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const commit = useCallback((next: RowRange | null) => {
+    const prev = rangeRef.current
+    if (prev && next && prev.start === next.start && prev.end === next.end) return
+    rangeRef.current = next
+    setRange(next)
+  }, [])
+  const targetOf = useCallback((margin: number): RowRange | null => {
     const node = nodeRef.current
     const now = latest.current
-    if (!node || !now.enabled) { setRange(null); return }
-    const next = rowWindowRange({ count: now.count, scrollTop: node.scrollTop, viewport: node.clientHeight, pitch: now.pitch, overscan: now.overscan })
-    setRange((prev) => (prev && prev.start === next.start && prev.end === next.end ? prev : next))
+    if (!node || !now.enabled) return null
+    return rowWindowRange({ count: now.count, scrollTop: node.scrollTop, viewport: node.clientHeight, pitch: now.pitch, overscan: margin })
   }, [])
+  const step = useCallback(() => {
+    timer.current = null
+    const target = targetOf(latest.current.overscan)
+    const cur = rangeRef.current
+    if (!target || !cur) { commit(target); return }
+    const next = { start: stepToward(cur.start, target.start), end: stepToward(cur.end, target.end) }
+    commit(next)
+    if (next.start !== target.start || next.end !== target.end) timer.current = setTimeout(step, ROW_STEP_MS)
+  }, [commit, targetOf])
+  const measure = useCallback((settled = false) => {
+    const target = targetOf(latest.current.overscan)
+    const cur = rangeRef.current
+    const needed = targetOf(1)
+    if (timer.current) { clearTimeout(timer.current); timer.current = null }
+    // Första mätningen, avstängt läge, eller skärmen är på väg utanför det monterade: direkt.
+    if (!target || !needed || !cur || settled || needed.start < cur.start || needed.end > cur.end || cur.end > latest.current.count) { commit(target); return }
+    timer.current = setTimeout(step, ROW_SETTLE_MS)
+  }, [commit, step, targetOf])
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
   const cleanup = useRef<(() => void) | null>(null)
   const ref = useCallback((node: HTMLElement | null) => {
@@ -57,17 +101,17 @@ export function useRowWindow(opts: { enabled: boolean; count: number; rowPx: num
       frame = window.requestAnimationFrame(() => { frame = 0; measure() })
     }
     node.addEventListener('scroll', onScroll, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure())
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure(true))
     observer?.observe(node)
     cleanup.current = () => {
       node.removeEventListener('scroll', onScroll)
       observer?.disconnect()
       if (frame) window.cancelAnimationFrame(frame)
     }
-    measure()
+    measure(true)
   }, [measure])
 
-  useEffect(() => { measure() }, [measure, count, pitch, enabled])
+  useEffect(() => { measure(true) }, [measure, count, pitch, enabled])
   useEffect(() => () => cleanup.current?.(), [])
 
   const start = enabled && range ? Math.min(range.start, count) : 0
