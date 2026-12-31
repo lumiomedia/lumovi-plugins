@@ -64,7 +64,7 @@ export function TvChannelPicker({ model, nav, title, onPick, onClose, surface, s
   }, [])
 
   return (
-    <div ref={rootRef} data-testid="channel-picker" data-variant={sport ? 'sport' : undefined} data-panel-root="" data-live-tv-layer="" style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: `min(${dp(big ? 820 : 640)}px, 100%)`, zIndex: sport ? 61 : 60, background: TV.panel, borderLeft: `1px solid ${TV.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: 'flex', flexDirection: 'column', gap: dp(18), boxSizing: 'border-box', ...surface }}>
+    <div ref={rootRef} data-testid="channel-picker" data-variant={sport ? 'sport' : undefined} data-panel-root="" data-side-panel="" data-live-tv-layer="" style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: `min(${dp(big ? 820 : 640)}px, 100%)`, zIndex: sport ? 61 : 60, background: TV.panel, borderLeft: `1px solid ${TV.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: 'flex', flexDirection: 'column', gap: dp(18), boxSizing: 'border-box', ...surface }}>
       <div style={{ fontSize: dp(big ? 34 : sport ? 30 : 28), fontWeight: sport ? 700 : 600 }}>{title}</div>
       <div data-row="" style={{ display: 'flex', gap: dp(8), overflowX: 'auto' }}>
         {groups.map((chip) => {

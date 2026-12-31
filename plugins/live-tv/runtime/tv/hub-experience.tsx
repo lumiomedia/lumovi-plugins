@@ -27,6 +27,10 @@ import { LivePreviewArt } from './live-preview-art'
 import { displayTitle } from '../display-title'
 import { isNewlyAdded } from '../recently-added'
 
+/** TV: hur många rader nedanför fokus, och kort till höger om fokus, som hålls monterade. */
+const XP_ROWS_AHEAD = 3
+const XP_CARDS_AHEAD = 9
+
 /**
  * KANALER, LAYOUT UPPLEVELSE (handoff v2 "Screen 1 – Live TV Hem v3").
  *
@@ -214,6 +218,21 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
    * coverflow) eftersom fjärren bara har pilar.
    */
   const native = !isTv
+  /*
+    TV: bara raderna närmast fokus har sina kort i DOM (mätt på Mi Boxen
+    2026-12-31: 18 rader med 109 kort gav 2 000 element och 70–140 ms
+    lagerhantering per knapptryck). Övriga rader står kvar som tomma block med
+    rätt höjd, så spårets förflyttning räknas som förut. Fönstret följer efter
+    fokus med en kort fördröjning så att en ny rad monteras efter knapptrycket,
+    inte i det; raden man står på och dess grannar finns alltid.
+  */
+  const [winRow, setWinRow] = useState(s.row)
+  useEffect(() => {
+    if (winRow === s.row) return
+    const timer = setTimeout(() => setWinRow(s.row), 220)
+    return () => clearTimeout(timer)
+  }, [s.row, winRow])
+  const rowNear = (ri: number): boolean => native || Math.abs(ri - s.row) <= 1 || (ri >= winRow - 1 && ri <= winRow + XP_ROWS_AHEAD)
   /**
    * TV: chipremsan sveper så att den fokuserade chipen alltid är den FÖRSTA
    * synliga (Jerry 2026-10-31), som raderna — inte "rulla in i bild". Chippen
@@ -558,6 +577,9 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
             // En egen listrad ritas som Dina kanaler men har listans namn som rubrik.
             const head = rowHead(row.id, effChip, chipLabel, isTv, tt)
             const { title, sub } = row.title ? { title: row.title, sub: head.sub } : head
+            const near = rowNear(ri)
+            const from = native ? 0 : Math.max(0, col - 1)
+            const to = native ? row.items.length : col + XP_CARDS_AHEAD
             return (
               <section key={row.key ?? row.id} data-testid={`xp-row-${row.key ?? row.id}`} style={{ height: dp(ROW_HEAD + m.h + rowTail(row.id, isTv)), opacity, transition: 'opacity .35s' }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: dp(14), padding: `0 ${dp(56)}px`, height: dp(50) }}>
@@ -575,7 +597,10 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
                       // platsen, raden glider en kolumn per steg. Platt: ingen coverflow och ingen spegling.
                       : { display: 'flex', gap: dp(m.gap), transform: `translateX(-${dp(col * (m.w + m.gap))}px)`, transition: `transform .4s ${EASE}`, willChange: 'transform' }}
                   >
-                    {row.items.map((item, ii) => {
+                    {/* Kort långt till vänster om fokus har glidit ut ur bild: ett tomt block håller deras plats. */}
+                    {near && from > 0 ? <div aria-hidden="true" style={{ flex: 'none', width: dp(from * (m.w + m.gap) - m.gap) }} /> : null}
+                    {!near ? null : row.items.slice(from, to).map((item, offset) => {
+                      const ii = from + offset
                       const focused = onRow && ii === col && inRows
                       // TV: kort före det fokuserade döljs (de har glidit ut till vänster).
                       // Dämpningen av den aktiva radens övriga kort sköts av CSS på remsan
@@ -621,7 +646,7 @@ export function HubExperience({ model, nav, settings }: TvViewProps): JSX.Elemen
                     ) : null}
                     {/* Vanligt CSS-rutnät med FAST kolumnantal (aldrig auto-fill), ingen vågrät rullning; varje rad om XP_GRID_COLUMNS är en rad i reducern. */}
                     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${XP_GRID_COLUMNS}, minmax(0, 1fr))`, gap: dp(14), padding: `0 ${dp(56)}px` }}>
-                      {row.items.map((item, ii) => {
+                      {!rowNear(ri) ? null : row.items.map((item, ii) => {
                         const focused = onRow && inRows && (s.cols[ri] ?? 0) === ii
                         const gridKey = item.channel ? channelKey(item.channel) : ''
                         return (

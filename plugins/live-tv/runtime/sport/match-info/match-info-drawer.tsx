@@ -202,7 +202,7 @@ export function MatchInfoDrawer({ ctx, match, onClose, phone = false }: { ctx: S
     <>
       <style>{SLIDE_CSS}</style>
       <div data-live-tv-layer="" aria-hidden="true" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 59, background: TV.scrim }} />
-      <div ref={rootRef} data-testid="match-center" data-page={pageKey ?? 'main'} data-panel-root="" data-live-tv-layer="" data-scroll="" role="dialog" aria-label={matchTitle(match)}
+      <div ref={rootRef} data-testid="match-center" data-page={pageKey ?? 'main'} data-panel-root="" data-side-panel={phone ? undefined : ''} data-live-tv-layer="" data-scroll="" role="dialog" aria-label={matchTitle(match)}
         data-platform={phone ? platform : undefined}
         style={surface}>
         {phone ? (

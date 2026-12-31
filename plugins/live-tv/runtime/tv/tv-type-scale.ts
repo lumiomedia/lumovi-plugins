@@ -11,6 +11,12 @@
  * (mätt på Mi Boxen 2026-12-31: vanliga steg i guiden gick från 10–15 ms till
  * 6–7 ms i stilberäkning när de fyra reglerna togs bort). Märk komponenten med
  * ett eget attribut i stället.
+ *
+ * INGA `[style*=…]` på en FÖRFADER heller (bara på elementet som själv ska
+ * träffas): då räknas stilen om för allt under varje element vars `style`
+ * ändras. Sidopanelernas regler stod så till 2026-12-31 och gav 300–470 ms
+ * stilberäkning (1 700–1 900 element) vid varje radbyte på kanalsidan, vars
+ * rullning är en `transform` i `style`. Panelerna bär nu `data-side-panel`.
  */
 export const TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=tab-] { font-size:24px!important }
@@ -50,16 +56,16 @@ export const TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=phone-add] > div:nth-child(2) { padding:8px 10px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=phone-add] [style*="word-break: break-all"] { font-size:21px!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important;line-height:1.35!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-live-tv-settings-content] [style*="font-size: 16px"][style*="font-weight: 400"] { font-size:21px!important;line-height:1.35!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] { padding:8px 10px!important;margin:0 -10px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="font-size: 16px"] { font-size:21px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] [style*="height: 64px"] { height:72px!important;min-height:72px!important;font-size:23px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] [style*="height: 64px"] > span:last-child:not(:nth-child(2)) { font-size:21px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [data-testid^=picker-row-] > span:first-child { width:30px!important;height:30px!important;box-sizing:border-box!important;border:2px solid rgba(243,244,248,0.45)!important;border-radius:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [data-testid^=picker-row-] > span[data-testid^=picker-check-] { border:none!important;font-size:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"] { height:54px!important;min-height:54px!important;font-size:22px!important;padding:0 24px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14)!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"][style*="0.05)"] { background:rgba(252,252,255,0.12)!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > div[data-row] { gap:12px!important;padding:6px 4px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="font-size: 17px"][style*="line-height"] { font-size:23px!important;line-height:1.4!important;color:rgba(243,244,248,0.8)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] { padding:8px 10px!important;margin:0 -10px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="font-size: 16px"] { font-size:21px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] [style*="height: 64px"] { height:72px!important;min-height:72px!important;font-size:23px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] [style*="height: 64px"] > span:last-child:not(:nth-child(2)) { font-size:21px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [data-testid^=picker-row-] > span:first-child { width:30px!important;height:30px!important;box-sizing:border-box!important;border:2px solid rgba(243,244,248,0.45)!important;border-radius:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [data-testid^=picker-row-] > span[data-testid^=picker-check-] { border:none!important;font-size:24px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="height: 40px"][style*="999px"] { height:54px!important;min-height:54px!important;font-size:22px!important;padding:0 24px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="height: 40px"][style*="999px"][style*="0.05)"] { background:rgba(252,252,255,0.12)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > div[data-row] { gap:12px!important;padding:6px 4px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="font-size: 17px"][style*="line-height"] { font-size:23px!important;line-height:1.4!important;color:rgba(243,244,248,0.8)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] { font-size:23px!important;padding-top:16px!important;padding-bottom:16px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] [style*="font-size: 16px"] { font-size:21px!important;margin-top:4px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-live-tv-settings-content] [style*="font-size: 18px"] { font-size:22px!important;color:rgba(243,244,248,0.78)!important }

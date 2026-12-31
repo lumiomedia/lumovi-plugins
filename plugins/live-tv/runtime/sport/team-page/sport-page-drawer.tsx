@@ -131,7 +131,7 @@ export function SportPageDrawer({ nav, depth, phone, full = false, testId, label
     <>
       <style>{SLIDE_CSS}</style>
       <div data-live-tv-layer="" aria-hidden="true" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: z, background: TV.scrim }} />
-      <div ref={rootRef} data-testid={testId} data-layout={full ? 'page' : phone ? 'sheet' : 'drawer'} data-panel-root="" data-live-tv-layer="" {...(full ? {} : { 'data-scroll': '' })} role="dialog" aria-label={label} data-platform={phone ? platform : undefined} onFocusCapture={onFocusCapture} style={surface}>
+      <div ref={rootRef} data-testid={testId} data-layout={full ? 'page' : phone ? 'sheet' : 'drawer'} data-panel-root="" data-side-panel={full || phone ? undefined : ''} data-live-tv-layer="" {...(full ? {} : { 'data-scroll': '' })} role="dialog" aria-label={label} data-platform={phone ? platform : undefined} onFocusCapture={onFocusCapture} style={surface}>
         {phone ? (
           <div data-testid="page-grabber" {...station(onClose)} aria-hidden="true" style={{ position: 'sticky', top: 0, zIndex: 1, height: 22, margin: '0 -16px 4px', display: 'grid', placeItems: 'center', background: SHEET_BG, cursor: 'pointer' }}>
             <span style={{ width: platform === 'ios' ? 36 : 32, height: 5, borderRadius: 3, background: 'rgba(243,244,248,0.35)' }} />
