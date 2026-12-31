@@ -74,6 +74,7 @@ import { useTvText, type TvStringKey } from './tv/tv-strings'
 import { PinGate, Btn } from './live-tv-ui'
 import { activeProfileHasPin, isSettingsUnlockedThisSession, markSettingsUnlockedThisSession, pinSupportAvailable, verifyActiveProfilePin } from './channel-locks'
 import { HubRowsDesktop } from './tv/hub-rows-settings'
+import './spin-keyframes'
 
 const HOME_OVERRIDE_PLUGIN_ID = 'com.lumio.live-tv'
 
@@ -571,7 +572,6 @@ function M3uFetchProgressBlock() {
   if (fetchProgress.status === 'idle') return null
   return (
     <div style={{ marginTop: 10, display: 'grid', gap: 6, minWidth: 0 }}>
-      <style>{'@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}'}</style>
       {fetchProgress.status === 'fetching' && (
         <>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12.5, color: UI.text }}>

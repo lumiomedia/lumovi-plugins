@@ -25,6 +25,7 @@ import { useRef, type CSSProperties, type ReactNode } from 'react'
 import type { M3uChannel } from '../live-tv-data'
 import { ChannelArt } from './tv-ui'
 import { useVideoSurface } from './video-surface'
+import '../spin-keyframes'
 
 export function LivePreviewArt({ channel, live, enabled, height, aspect, radius, children, style, fallback }: {
   channel: M3uChannel | null
@@ -83,7 +84,6 @@ export function LivePreviewArt({ channel, live, enabled, height, aspect, radius,
       )}
       {starting ? (
         <span data-testid="preview-spinner" aria-hidden="true" style={{ position: 'absolute', top: 10, right: 10, width: 22, height: 22, borderRadius: '50%', background: 'rgba(17,19,26,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3 }}>
-          <style>{'@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}'}</style>
           <span style={{ width: 12, height: 12, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.25)', borderTopColor: 'rgba(255,255,255,0.9)', animation: 'lumio-livetv-spin 0.7s linear infinite' }} />
         </span>
       ) : null}

@@ -5,6 +5,7 @@ import type { M3uChannel } from '../live-tv-data'
 import { ChannelArt, Tag, TV, dp, station } from './tv-ui'
 import { useVideoSurface } from './video-surface'
 import { logSurfaceStack } from './surface-diagnostics'
+import '../spin-keyframes'
 
 export function TvPreview({ channel, enabled, live, width, height, label, onOk, extra }: {
   channel: M3uChannel | null
@@ -48,7 +49,6 @@ export function TvPreview({ channel, enabled, live, width, height, label, onOk, 
       {live ? <span style={{ position: 'absolute', left: dp(14), bottom: dp(12) }}><Tag variant="live">LIVE</Tag></span> : null}
       {starting ? (
         <span data-testid="preview-spinner" aria-hidden="true" style={{ position: 'absolute', top: dp(10), right: dp(10), width: dp(22), height: dp(22), borderRadius: '50%', background: 'rgba(17,19,26,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3 }}>
-          <style>{'@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}'}</style>
           <span style={{ width: dp(12), height: dp(12), borderRadius: '50%', border: '2px solid rgba(255,255,255,0.25)', borderTopColor: 'rgba(255,255,255,0.9)', animation: 'lumio-livetv-spin 0.7s linear infinite' }} />
         </span>
       ) : null}
