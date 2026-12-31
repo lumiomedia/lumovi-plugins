@@ -233,7 +233,7 @@ export function GuideGrid({ surface: surfaceIn, box = false, channels, row, focu
           {split?.description ? <div data-p2-desc="" style={{ fontSize: d.desc, color: P2.textSecondary, ...ONE_LINE }}>{split.description}</div> : null}
         </div>
         {action ? (
-          <div data-testid="p2-guide-action" data-p2-action={action} role="button" aria-disabled={action === 'shown' ? true : undefined} onClick={onAction} style={{ cursor: onAction && action !== 'shown' ? 'pointer' : undefined, flex: 'none', height: d.buttonH, padding: `0 ${big ? 28 : 21}px`, borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.button, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, border: `1px solid ${P2.cardLine}` } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, border: `1px solid ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent }) }}>{tt(ACTION_TEXT[action])}</div>
+          <div data-testid="p2-guide-action" data-p2-action={action} role="button" aria-disabled={action === 'shown' ? true : undefined} onClick={onAction} style={{ cursor: onAction && action !== 'shown' ? 'pointer' : undefined, flex: 'none', height: d.buttonH, padding: `0 ${big ? 28 : 21}px`, borderRadius: 999, display: 'flex', alignItems: 'center', fontSize: d.button, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, border: `1px solid ${P2.cardLine}` } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, border: `1px solid ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccentButton }) }}>{tt(ACTION_TEXT[action])}</div>
         ) : null}
       </div>
 

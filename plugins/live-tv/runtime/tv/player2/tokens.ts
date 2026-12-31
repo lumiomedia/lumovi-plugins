@@ -21,6 +21,8 @@ export const P2 = {
   // orangea markeringarna ska följa accent med"). Korall är reserven för en värd utan variabeln.
   accent: 'rgb(var(--accent-500, 244 132 95))',
   onAccent: '#15161C',
+  /** Text på guidens fyllda knapp (Titta nu, Påminn mig): vit, läsbar på alla appens accentfärger (Jerry 2026-12-31). */
+  onAccentButton: '#FFFFFF',
   accentText: 'color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 40%, #fff)',
   accentTextStrong: 'color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 62%, #fff)',
   // Rader och kort i paneler.

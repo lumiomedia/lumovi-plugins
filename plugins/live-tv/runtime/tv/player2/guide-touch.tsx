@@ -109,7 +109,7 @@ export function GuideTouch({ surface, channels, categories, category, playingKey
 
   const close = <button type="button" aria-label={tt('playerClosePanel')} onClick={onClose} style={{ ...BARE, flex: 'none', width: 44, height: 44, borderRadius: 10, background: 'transparent', color: P2.text, display: 'grid', placeItems: 'center' }}><P2Icon name="close" size={22} /></button>
   const button = action ? (
-    <button type="button" data-testid="p2-guide-action" data-p2-action={action} disabled={action === 'shown'} onClick={onAction} style={{ ...BARE, flex: 'none', height: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, cursor: 'default' } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent }) }}>{tt(ACTION_TEXT[action])}</button>
+    <button type="button" data-testid="p2-guide-action" data-p2-action={action} disabled={action === 'shown'} onClick={onAction} style={{ ...BARE, flex: 'none', height: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...(action === 'shown' ? { background: P2.card, color: P2.textMuted, cursor: 'default' } : action === 'reminded' ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccentButton }) }}>{tt(ACTION_TEXT[action])}</button>
   ) : null
   const detailText = selChannel ? (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
