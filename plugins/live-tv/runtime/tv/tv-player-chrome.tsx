@@ -19,6 +19,7 @@ import { timeshiftModel } from '../timeshift'
 import { TvPlayerChromeTv } from './player2/chrome-tv'
 import { PlayerChromeDesktop } from './player2/chrome-desktop'
 import { PlayerChromePhone } from './player2/chrome-phone'
+import { PerfHud } from './perf-hud'
 import { PlayerStatsPanel, ScreenOffLayer } from './player-overlays'
 import { REMOTE_ACTION_EVENT } from './use-remote-keys'
 import type { RemoteAction } from './remote-keys'
@@ -45,8 +46,8 @@ export function TvPlayerChrome(props: TvPlayerChromeProps) {
   if (props.tv.phone) {
     const { phoneLandscape, ...rest } = props
     // Telefonen har den nya spelaren (player2/): liggande delar krom med desktop, stående har sin egen.
-    if (phoneLandscape) return <PlayerChromeDesktop {...rest} surface="phoneLandscape" />
-    return <PlayerChromePhone {...rest} />
+    if (phoneLandscape) return <><PlayerChromeDesktop {...rest} surface="phoneLandscape" /><PerfHud fontPx={11} /></>
+    return <><PlayerChromePhone {...rest} /><PerfHud fontPx={11} /></>
   }
   return <TvOrDesktopChrome {...props} />
 }
@@ -58,7 +59,7 @@ export function TvPlayerChrome(props: TvPlayerChromeProps) {
  */
 function TvOrDesktopChrome(props: TvPlayerChromeProps) {
   const isTv = useTvMode()
-  return isTv ? <TvPlayerChromeTv {...props} /> : <PlayerChromeDesktop {...props} />
+  return <>{isTv ? <TvPlayerChromeTv {...props} /> : <PlayerChromeDesktop {...props} />}<PerfHud fontPx={isTv ? 20 : 12} /></>
 }
 
 /**

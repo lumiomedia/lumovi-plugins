@@ -69,9 +69,15 @@ export function guideGridChannels(channel: M3uChannel, tv: Pick<LiveTvPlayerTvPr
 /** En kanals program i tidsordning, utan dubbletter (två EPG-källor ger samma program två gånger). */
 export function gridProgrammes(programmes: readonly EpgProgramme[] | undefined): EpgProgramme[] {
   if (!programmes) return []
+  // Samma lista frågas för varje ritad rad vid varje knapptryck: räkna en gång per hämtad tablå.
+  const hit = gridProgrammesCache.get(programmes)
+  if (hit) return hit
   const seen = new Set<string>()
-  return programmes.filter((p) => { const k = `${p.start}|${p.title}`; if (seen.has(k)) return false; seen.add(k); return true }).sort((a, b) => a.start - b.start)
+  const out = programmes.filter((p) => { const k = `${p.start}|${p.title}`; if (seen.has(k)) return false; seen.add(k); return true }).sort((a, b) => a.start - b.start)
+  gridProgrammesCache.set(programmes, out)
+  return out
 }
+const gridProgrammesCache = new WeakMap<readonly EpgProgramme[], EpgProgramme[]>()
 
 /**
  * Tablå för raderna som syns plus två över och under — aldrig hela listan.

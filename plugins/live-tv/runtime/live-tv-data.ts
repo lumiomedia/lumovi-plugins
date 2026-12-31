@@ -253,8 +253,21 @@ function sanitizeStringArray(values: unknown): string[] {
   return values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
 }
 
-export function channelKey(channel: Pick<M3uChannel, 'name' | 'url'> & { originalName?: string }): string {
-  return `${String(channel.originalName ?? channel.name ?? '').trim()}::${String(channel.url ?? '').trim()}`
+type KeyedChannel = Pick<M3uChannel, 'name' | 'url'> & { originalName?: string }
+interface CachedKey { name: unknown; originalName: unknown; url: unknown; key: string }
+/**
+ * Nyckeln frågas tusentals gånger per bild (varje rad, varje nu/nästa-uppslag,
+ * varje filter över hela listan). Den sparas därför per kanalobjekt; fälten
+ * jämförs så att ett objekt som ändrats på plats får en ny nyckel.
+ */
+const channelKeyCache = new WeakMap<object, CachedKey>()
+
+export function channelKey(channel: KeyedChannel): string {
+  const hit = channelKeyCache.get(channel)
+  if (hit && hit.name === channel.name && hit.originalName === channel.originalName && hit.url === channel.url) return hit.key
+  const key = `${String(channel.originalName ?? channel.name ?? '').trim()}::${String(channel.url ?? '').trim()}`
+  channelKeyCache.set(channel, { name: channel.name, originalName: channel.originalName, url: channel.url, key })
+  return key
 }
 
 function writeLists(lists: LiveTvList[]): void {

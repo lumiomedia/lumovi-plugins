@@ -34,6 +34,7 @@ describe('tv-settings-store', () => {
       channelSort: 'playlist',
       phoneGroupFilter: 'dropdown',
       playerGuideCategories: 'chips',
+      perfMeter: false,
       streamFallbackAfterS: 5,
       liveBuffer: 'fast',
       liveBufferHintDismissed: false,

@@ -115,6 +115,8 @@ export interface TvSettings {
   phoneGroupFilter: PhoneGroupFilterMode
   /** Kategorierna på TV och desktop, i kanalsidan och i spelarens guide: chiprad (standard) eller dropdown (hub-experience.tsx, player2/guide-grid-sheet.tsx). */
   playerGuideCategories: PhoneGroupFilterMode
+  /** Prestandarutan över alla Live TV-ytor: bilder per sekund, längsta bildruta, antal element, frågetid (perf-hud.tsx). */
+  perfMeter: boolean
   /** Byt till matchen en minut före avspark medan en kanal spelas (sport/sport-auto-switch.ts). */
   sportAutoSwitch: boolean
   /** Egen gruppordning (gruppordningen 'custom', group-order.ts). */
@@ -215,6 +217,7 @@ const DEFAULTS: TvSettings = {
   wrapLists: false,
   phoneGroupFilter: 'dropdown',
   playerGuideCategories: 'chips',
+  perfMeter: false,
   sportAutoSwitch: false,
   groupCustomOrder: [],
   favouritesOnly: false,
@@ -284,6 +287,7 @@ function sanitize(raw: unknown): TvSettings {
     wrapLists: r.wrapLists === true,
     phoneGroupFilter: r.phoneGroupFilter === 'chips' ? 'chips' : 'dropdown',
     playerGuideCategories: r.playerGuideCategories === 'dropdown' ? 'dropdown' : 'chips',
+    perfMeter: r.perfMeter === true,
     sportAutoSwitch: r.sportAutoSwitch === true,
     groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set((r.groupCustomOrder as unknown[]).filter((g): g is string => typeof g === 'string' && g.length > 0))].slice(0, 2000) : [],
     favouritesOnly: r.favouritesOnly === true,

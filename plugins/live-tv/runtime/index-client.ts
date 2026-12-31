@@ -8,6 +8,7 @@
  * memory (spec 2026-09-14-live-tv-storage-v2-design.md, sections 3.1–3.3).
  */
 
+import { timedQuery } from './tv/perf-meter'
 import { getEpgLinks, hasEpgLinks, hostKeyFor, remapToRequested, type EpgLinks } from './epg-link'
 import { channelEpgShiftMs, epgShiftMs, getChannelEpgShifts, groupKeysByShift, shiftTimes } from './epg-shift'
 import type { M3uChannel } from './live-tv-data'
@@ -100,11 +101,14 @@ function scopeFor(source: string | null | undefined): string | undefined {
  * so callers (job polling, settings UI) can distinguish transient failures.
  */
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init)
-  if (!res.ok) {
-    throw new Error(`${path} returned ${res.status}`)
-  }
-  return (await res.json()) as T
+  // Tiden går till prestandarutan (tv/perf-meter.ts): svaret inklusive JSON-tolkningen.
+  return timedQuery(path, async () => {
+    const res = await fetch(path, init)
+    if (!res.ok) {
+      throw new Error(`${path} returned ${res.status}`)
+    }
+    return (await res.json()) as T
+  })
 }
 
 function postJson<T>(path: string, body: unknown): Promise<T> {

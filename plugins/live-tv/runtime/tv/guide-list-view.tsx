@@ -12,6 +12,7 @@ import { holdMenu, okAction } from './programme-actions'
 import { filterByGroup } from './tv-guide-shared'
 import { GuidePaginationRow, ROWS_STEP, useHoverSelect, withPointerLeave } from './guide-view-shared'
 import { V2 } from './v2-tokens'
+import { useRowWindow } from './row-window'
 import { ACCENT, GUIDE_CELL_RADIUS, GUIDE_CHANNEL_W, GUIDE_ROW_GAP, GUIDE_ROW_H, ChannelCellV2, accentMix, ellipsis, useAutoSelection, useFocusNowOnTick, useLatest, useRemindersVersion, withLeftEdge } from './guide-nowsen-view'
 import type { GuideSelection, GuideViewProps } from './guide-types'
 import { GuidePinnedFrame, PIN_ORIGIN_OPACITY, guidePinKeyDown, inPinnedRow, type PinState } from './guide-pin'
@@ -79,6 +80,8 @@ export function GuideListView({ model, nav, category, categoryLabel, selection, 
     setVisibleRows(ROWS_STEP)
   }, [category])
   const rows = ordered.slice(0, visibleRows)
+  // TV: bara raderna nära skärmen ligger i DOM (row-window.tsx). Pekarytor rullar fritt och behåller alla.
+  const win = useRowWindow({ enabled: isTv === true, count: rows.length, rowPx: dp(GUIDE_ROW_H), gapPx: dp(GUIDE_ROW_GAP) })
   const initIndex = focusIndex >= 0 && focusIndex < rows.length ? focusIndex : 0
   const initRow = rows[initIndex]
   useAutoSelection(selection, initRow ? { channel: initRow.channel, programme: initRow.info?.now ?? null } : null, focusProgramme)
@@ -146,12 +149,13 @@ export function GuideListView({ model, nav, category, categoryLabel, selection, 
             />
           </GuidePinnedFrame>
         ) : null}
-        <div data-scroll="" data-testid="list-scroll" style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column', gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: 'border-box' }}>
+        <div ref={win.ref} data-row-window={win.windowed ? '' : undefined} data-scroll="" data-testid="list-scroll" style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column', gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: 'border-box' }}>
           {nothing ? (
             <div data-testid="list-empty-state" {...station(() => {}, undefined, { 'data-init': '' })} style={{ margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }}>
               {model.channelsLoading ? tt('loadingChannels') : model.epgLoading ? tt('loadingGuide') : tt('guideEmpty')}
             </div>
-          ) : rows.map(({ channel, info }, index) => {
+          ) : [win.before, ...rows.slice(win.start, win.end).map(({ channel, info }, offset) => {
+            const index = win.start + offset
             const key = channelKey(channel)
             return (
               <ListRow
@@ -170,7 +174,7 @@ export function GuideListView({ model, nav, category, categoryLabel, selection, 
                 api={api}
               />
             )
-          })}
+          }), win.after]}
         </div>
         </div>
 

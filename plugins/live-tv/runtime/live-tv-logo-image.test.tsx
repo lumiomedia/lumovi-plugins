@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('@/lib/plugin-sdk', () => ({ isTauriEnv: false }))
 
@@ -114,4 +114,36 @@ it('kanalbyte (rerender) nollställer steget — nästa kanal ärver inte reserv
 
   // B ska börja om på sin egen primärkälla, inte ärva A:s reservläge.
   expect(screen.getByAltText('Kanal')).toHaveAttribute('src', expect.stringContaining('b-primar.png'))
+})
+
+it('minns en död adress: nästa rad med samma logotyp gör inget nytt försök', () => {
+  const first = render(<LiveTvLogoImage src="https://dead.example/a.png" alt="" />)
+  fireEvent.error(first.container.querySelector('img')!)
+  first.unmount()
+  const onError = vi.fn()
+  const second = render(<LiveTvLogoImage src="https://dead.example/a.png" alt="" onError={onError} />)
+  expect(second.container.querySelector('img')).toBeNull()
+  expect(onError).toHaveBeenCalledTimes(1)
+})
+
+it('känd död leverantörslogotyp går rakt på reserven', () => {
+  const first = render(<LiveTvLogoImage src="https://dead.example/b.png" alt="" />)
+  fireEvent.error(first.container.querySelector('img')!)
+  first.unmount()
+  const second = render(<LiveTvLogoImage src="https://dead.example/b.png" fallbackSrc="https://ok.example/b.png" alt="" />)
+  expect(second.container.querySelector('img')!.getAttribute('src')).toBe('https://ok.example/b.png')
+})
+
+it('en bild som aldrig svarar räknas som fallerad efter tidsgränsen', () => {
+  vi.useFakeTimers()
+  try {
+    const onError = vi.fn()
+    const view = render(<LiveTvLogoImage src="https://slow.example/c.png" alt="" onError={onError} />)
+    expect(view.container.querySelector('img')).not.toBeNull()
+    act(() => { vi.advanceTimersByTime(8000) })
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(onError).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

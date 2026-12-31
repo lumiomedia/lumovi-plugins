@@ -123,6 +123,23 @@ export function guidePinKeyDown(
     const down = event.key === 'ArrowDown'
     const atEdge = down ? index === rows.length - 1 : index === 0
     if (atEdge && getTvSettings().wrapLists) {
+      // Radfönstret (row-window.tsx): listans andra ände ligger inte i DOM.
+      // Rulla dit först; raden finns när fönstret har ritats om.
+      const scroller = root.querySelector<HTMLElement>('[data-row-window]')
+      if (scroller) {
+        stop()
+        scroller.scrollTop = down ? 0 : scroller.scrollHeight
+        let tries = 0
+        const land = () => {
+          const now = viewRows(root)
+          const pad = scroller.querySelector(`[data-row-window-pad="${down ? 'before' : 'after'}"]`)
+          if (pad && ++tries < 12) { window.requestAnimationFrame(land); return }
+          const cell = now.length > 0 ? matchingCell(now[down ? 0 : now.length - 1], target) : null
+          if (cell) { cell.focus(); cell.scrollIntoView?.({ block: 'nearest' }) }
+        }
+        window.requestAnimationFrame(land)
+        return
+      }
       const cell = matchingCell(rows[down ? 0 : rows.length - 1], target)
       if (cell) { cell.focus(); stop(); cell.scrollIntoView?.({ block: 'nearest' }) }
       return

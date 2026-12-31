@@ -17,6 +17,21 @@ type LogoStage = 'primary' | 'fallback'
 const loadedLogoSrcs = new Set<string>()
 
 /**
+ * Adresser som redan fallerat. Utan minnet provar varje rad som ritas om
+ * (rullning, kanalbyte, ny vy) samma döda adress igen och håller en köplats
+ * medan den väntar på felet. Töms helt vid taket; då provas de om en gång.
+ */
+const failedLogoSrcs = new Set<string>()
+const MAX_FAILED_LOGO_SRCS = 512
+/** En bild som inte svarat inom den här tiden räknas som fallerad, så att den inte håller köplatsen. */
+const LOGO_LOAD_TIMEOUT_MS = 8000
+
+function rememberFailedLogo(src: string) {
+  if (failedLogoSrcs.size >= MAX_FAILED_LOGO_SRCS) failedLogoSrcs.clear()
+  failedLogoSrcs.add(src)
+}
+
+/**
  * En kortplats i laddkön. Kortet som begärde den äger den och måste lämna
  * tillbaka den — också när det försvinner eller byter kanal innan bilden
  * landat. Annars blir platsen upptagen för alltid, och med EN plats i appen
@@ -34,7 +49,9 @@ const MAX_CONCURRENT_LOGO_LOADS = isTauriEnv ? 1 : 8
 
 function drainLogoQueue() {
   while (activeLogoLoads < MAX_CONCURRENT_LOGO_LOADS && pendingLogoLoads.length > 0) {
-    const next = pendingLogoLoads.shift()!
+    // Senast begärda först: det är raderna användaren ser just nu. Äldre
+    // väntande rader har oftast redan rullat förbi.
+    const next = pendingLogoLoads.pop()!
     activeLogoLoads += 1
     next.active = true
     next.start()
@@ -68,6 +85,7 @@ function releaseLogoLoad(ticket: LogoTicket | null) {
  */
 export function __resetLogoQueueForTests(): void {
   loadedLogoSrcs.clear()
+  failedLogoSrcs.clear()
   pendingLogoLoads.length = 0
   activeLogoLoads = 0
 }
@@ -91,11 +109,23 @@ export function LiveTvLogoImage({ src, fallbackSrc, alt, className, onError }: L
     ticketRef.current = null
   }
 
+  // En reserv IDENTISK med `src` är inget nytt försök — bara ett bortkastat
+  // andra anrop mot en adress som redan just fallerat. Räknas som "ingen
+  // reserv" överallt nedanför, oavsett vilken av de fyra ytorna som ropat.
+  const usableFallbackSrc = fallbackSrc && fallbackSrc !== src ? fallbackSrc : null
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
+
   useEffect(() => {
     setShouldLoad(false)
-    setStage('primary')
-    setFailed(false)
-  }, [src])
+    // Kända döda adresser hoppas över utan nätanrop: rakt till reserven, eller
+    // rakt till "ingen bild" när även den är känd som död.
+    const primaryDead = failedLogoSrcs.has(src)
+    const fallbackDead = !usableFallbackSrc || failedLogoSrcs.has(usableFallbackSrc)
+    setStage(primaryDead && !fallbackDead ? 'fallback' : 'primary')
+    setFailed(primaryDead && fallbackDead)
+    if (primaryDead && fallbackDead) onErrorRef.current?.()
+  }, [src, usableFallbackSrc])
 
   useEffect(() => {
     if (loadedLogoSrcs.has(src)) {
@@ -125,16 +155,38 @@ export function LiveTvLogoImage({ src, fallbackSrc, alt, className, onError }: L
     return () => observer.disconnect()
   }, [shouldLoad, src])
 
-  if (failed) return null
-
-  // En reserv IDENTISK med `src` är inget nytt försök — bara ett bortkastat
-  // andra anrop mot en adress som redan just fallerat. Räknas som "ingen
-  // reserv" överallt nedanför, oavsett vilken av de fyra ytorna som ropat.
-  const usableFallbackSrc = fallbackSrc && fallbackSrc !== src ? fallbackSrc : null
-
   // Reserven tar över samma bildplats som leverantörens logotyp — den
   // konsumerar inte en egen plats i laddkön (bara ett steg i samma laddning).
   const activeSrc = stage === 'fallback' && usableFallbackSrc ? usableFallbackSrc : src
+
+  const failLoad = (deadSrc: string) => {
+    rememberFailedLogo(deadSrc)
+    if (deadSrc === src && usableFallbackSrc && !failedLogoSrcs.has(usableFallbackSrc)) {
+      // Leverantörens logotyp fallerade — prova reserven innan vi ger upp.
+      // Ingen ny köplats begärs, och räknaren räknas inte ned här; det
+      // sker när den bild som faktiskt laddades (reserven) själv landar.
+      setStage('fallback')
+      return
+    }
+    setFailed(true)
+    releaseLogoLoad(ticketRef.current)
+    ticketRef.current = null
+    onErrorRef.current?.()
+  }
+  const failLoadRef = useRef(failLoad)
+  failLoadRef.current = failLoad
+
+  // En adress som aldrig svarar får inte hålla köplatsen: efter tidsgränsen
+  // räknas den som fallerad, precis som ett riktigt fel.
+  useEffect(() => {
+    if (!shouldLoad || failed || loadedLogoSrcs.has(activeSrc)) return
+    const timer = setTimeout(() => {
+      if (!loadedLogoSrcs.has(activeSrc)) failLoadRef.current(activeSrc)
+    }, LOGO_LOAD_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [shouldLoad, failed, activeSrc])
+
+  if (failed) return null
 
   return (
     <img
@@ -148,18 +200,7 @@ export function LiveTvLogoImage({ src, fallbackSrc, alt, className, onError }: L
       draggable={false}
       style={isTauriEnv ? undefined : { contentVisibility: 'auto' }}
       onLoad={() => finishLogoLoad(activeSrc)}
-      onError={() => {
-        if (stage === 'primary' && usableFallbackSrc) {
-          // Leverantörens logotyp fallerade — prova reserven innan vi ger upp.
-          // Ingen ny köplats begärs, och räknaren räknas inte ned här; det
-          // sker när den bild som faktiskt laddades (reserven) själv landar.
-          setStage('fallback')
-          return
-        }
-        setFailed(true)
-        finishLogoLoad(activeSrc)
-        onError?.()
-      }}
+      onError={() => failLoad(activeSrc)}
     />
   )
 }

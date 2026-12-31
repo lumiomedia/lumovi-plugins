@@ -20,6 +20,7 @@ import { TvRail, shellRailActive, externalRailTarget, MUSIC_PLUGIN_ID } from './
 import { usePluginPresent } from '../../../_shared/plugin-presence'
 import { TvHoldAffordance } from './tv-hold-affordance'
 import { getTvSettings, useTvSettings, type TvSettings } from './tv-settings-store'
+import { PerfHud } from './perf-hud'
 import { recordChannelWatch } from '../channel-history'
 import { externalPlayerFn } from '../external-player'
 import { addToFirstFree, getMultiviewState, setMultiviewState, useMultiviewImmersive } from './tv-multiview-store'
@@ -1279,6 +1280,7 @@ export function LiveTvTvShell({ params, onNavigate, sportOnly = false }: LiveTvT
       {toastText ? (
         <div role="status" data-live-tv-layer="" data-testid="shell-toast" style={shellToastStyle({ phone, tabBar: phone && !sportOnly && (active === null || mini) })}>{toastText}</div>
       ) : null}
+      <PerfHud fontPx={isTv ? 20 : 12} />
     </div>
   )
 }

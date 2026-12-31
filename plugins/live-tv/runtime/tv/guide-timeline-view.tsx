@@ -16,6 +16,7 @@ import { useGridRows } from './grid-rows'
 import { filterByGroup } from './tv-guide-shared'
 import { GuidePaginationRow, ROWS_STEP, useHoverSelect, withPointerLeave } from './guide-view-shared'
 import { V2 } from './v2-tokens'
+import { useRowWindow } from './row-window'
 import { ACCENT, GUIDE_CELL_RADIUS, GUIDE_CHANNEL_W, GUIDE_ROW_GAP, GUIDE_ROW_H, ChannelCellV2, accentMix, ellipsis, useAutoSelection, useFocusNowOnTick, useLatest, useRemindersVersion, withLeftEdge } from './guide-nowsen-view'
 import type { GuideSelection, GuideViewProps } from './guide-types'
 import { GuidePinnedFrame, PIN_ORIGIN_OPACITY, guidePinKeyDown, inPinnedRow, type PinState } from './guide-pin'
@@ -112,6 +113,8 @@ export function GuideTimelineView({ model, nav, category, categoryLabel, windowS
 
   const nothing = rows.length === 0 && (withoutEpg.length === 0 || schedulesLoading)
   const allRows = useMemo(() => [...rows.map((r) => r.channel), ...withoutEpg], [rows, withoutEpg])
+  // TV: bara raderna nära skärmen ligger i DOM (row-window.tsx). Pekarytor rullar fritt och behåller alla.
+  const win = useRowWindow({ enabled: isTv === true, count: allRows.length, rowPx: dp(GUIDE_ROW_H), gapPx: dp(GUIDE_ROW_GAP) })
   const focusIndex = focusChannelKey ? allRows.findIndex((c) => channelKey(c) === focusChannelKey) : -1
   const initIndex = focusIndex >= 0 ? focusIndex : 0
 
@@ -235,12 +238,13 @@ export function GuideTimelineView({ model, nav, category, categoryLabel, windowS
         {nowIn && !nothing ? (
           <div data-testid="tl-now-line" aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `calc(${dp(GUIDE_CHANNEL_W + GUIDE_ROW_GAP)}px + (100% - ${dp(GUIDE_CHANNEL_W + GUIDE_ROW_GAP)}px) * ${nowFrac.toFixed(4)})`, width: dp(2), background: ACCENT, boxShadow: `0 0 12px ${accentMix(60)}`, zIndex: 3, pointerEvents: 'none' }} />
         ) : null}
-        <div data-scroll="" data-testid="tl-scroll" style={{ position: 'absolute', inset: 0, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column', gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: 'border-box' }}>
+        <div ref={win.ref} data-row-window={win.windowed ? '' : undefined} data-scroll="" data-testid="tl-scroll" style={{ position: 'absolute', inset: 0, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column', gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: 'border-box' }}>
           {nothing ? (
             <div data-testid="tl-empty-state" {...station(() => {}, undefined, { 'data-init': '' })} style={{ margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }}>
               {model.channelsLoading ? tt('loadingChannels') : schedulesLoading ? tt('loadingGuide') : tt('guideEmpty')}
             </div>
-          ) : allRows.map((channel, rowIndex) => {
+          ) : [win.before, ...allRows.slice(win.start, win.end).map((channel, offset) => {
+            const rowIndex = win.start + offset
             const key = channelKey(channel)
             const selected = selectedKey === key
             const rowInit = rowIndex === initIndex
@@ -266,7 +270,7 @@ export function GuideTimelineView({ model, nav, category, categoryLabel, windowS
                 api={api}
               />
             )
-          })}
+          }), win.after]}
         </div>
       </div>
 

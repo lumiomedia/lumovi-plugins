@@ -28,6 +28,7 @@ import {
   type LiveTvList,
   type XtreamLogin,
 } from './live-tv-data'
+import { channelKey } from './live-tv-data'
 import { ensureVodChoiceMigrated, isVodChoiceMade } from './vod-category-filter'
 import { onIndexChanged } from './index-client'
 
@@ -712,5 +713,17 @@ describe('User-Agent per spellista (2026-12-13)', () => {
     setLiveTvListUserAgent('a', 'MyBox/2')
     setLiveTvListUserAgent('a', '')
     expect(getLiveTvLists()[0].userAgent).toBeUndefined()
+  })
+})
+
+describe('channelKey (sparad per kanalobjekt)', () => {
+  it('ger samma nyckel som förut och följer med när objektet ändras på plats', () => {
+    const channel = { name: ' SVT 1 ', url: ' http://x/1 ' } as { name: string; url: string; originalName?: string }
+    expect(channelKey(channel)).toBe('SVT 1::http://x/1')
+    expect(channelKey(channel)).toBe('SVT 1::http://x/1')
+    channel.originalName = 'SVT1 HD'
+    expect(channelKey(channel)).toBe('SVT1 HD::http://x/1')
+    channel.url = 'http://x/2'
+    expect(channelKey(channel)).toBe('SVT1 HD::http://x/2')
   })
 })

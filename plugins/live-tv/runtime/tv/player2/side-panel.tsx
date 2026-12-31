@@ -20,6 +20,12 @@ import type { PanelTab } from './player-nav'
 
 /** Så många rader ritas åt gången; listan kan vara tiotusentals kanaler. */
 export const PANEL_WINDOW = 8
+/**
+ * TV-listans rader återanvänds: nyckeln är radens plats i en fast ring, inte kanalen. Vid ett steg
+ * ner får raden som lämnar fönstret nästa kanals innehåll i stället för att rivas och byggas om.
+ * Större än något fönster som ryms på 1080 px.
+ */
+const PANEL_SLOTS = 24
 
 /** Högst så många rutor i multiview. */
 const MAX_TOGETHER = 4
@@ -324,7 +330,7 @@ export function PanelBody({ surface, tab, tabs, row, col, tv, model, picked, now
         {visible.map((r, i) => {
           const head = groupHead(r, start + i)
           return (
-            <div key={start + i} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: d.gap }}>
+            <div key={all ? start + i : (start + i) % PANEL_SLOTS} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: d.gap }}>
               {head ? <span style={{ ...label, margin: `${i === 0 ? 0 : d.gap}px 0 ${big ? 4 : 2}px 6px` }}>{head}</span> : null}
               <div style={{ display: 'flex', alignItems: 'center', gap: big ? 12 : 9 }}>{drawRow(r, start + i)}</div>
             </div>
