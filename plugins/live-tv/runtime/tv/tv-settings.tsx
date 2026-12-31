@@ -146,7 +146,7 @@ function AppearanceTab({ settings, tt, nav }: { settings: TvSettings; tt: TT; na
             {Object.entries(accentApi.ACCENT_PRESETS!).map(([id, preset]) => {
               const color = `rgb(${preset.shades[1]})`
               return (
-                <div key={id} {...station(() => { accentApi.setAccent!(id); setAccentState(id) })} style={{ height: dp(60), minHeight: dp(60), padding: `0 ${dp(22)}px 0 ${dp(14)}px`, borderRadius: 999, border: `1px solid ${accent === id ? color : TV.lineCard}`, background: TV.s06, display: 'inline-flex', alignItems: 'center', gap: dp(12), fontSize: dp(19), cursor: 'pointer' }}>
+                <div key={id} data-lt-preset="" {...station(() => { accentApi.setAccent!(id); setAccentState(id) })} style={{ height: dp(60), minHeight: dp(60), padding: `0 ${dp(22)}px 0 ${dp(14)}px`, borderRadius: 999, border: `1px solid ${accent === id ? color : TV.lineCard}`, background: TV.s06, display: 'inline-flex', alignItems: 'center', gap: dp(12), fontSize: dp(19), cursor: 'pointer' }}>
                   <span style={{ width: dp(28), height: dp(28), borderRadius: 999, background: color }} />{preset.label}
                 </div>
               )

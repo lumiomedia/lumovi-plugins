@@ -5,16 +5,22 @@
  * komponenter ritar skrivbordet, där storlekarna redan var rätt. Läggs in av
  * TV-skalet bara i TV-läge och gäller bara inom Live TV. Flytta en regel in i
  * sin komponent när den ändå skrivs om.
+ *
+ * INGA `:has()`-regler här: de gör varje div på sidan till en möjlig träff, och
+ * webbvyn räknar då om stilen för hundratals element vid varje fokusbyte
+ * (mätt på Mi Boxen 2026-12-31: vanliga steg i guiden gick från 10–15 ms till
+ * 6–7 ms i stilberäkning när de fyra reglerna togs bort). Märk komponenten med
+ * ett eget attribut i stället.
  */
 export const TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=tab-] { font-size:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f]:has(> span[style*="width: 28px"][style*="999px"]) { font-size:23px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-lt-preset] { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) div[style*="font-size: 18px; color: rgba(243, 244, 248, 0.6); margin-top: 4px"] { font-size:22px!important;color:rgba(243,244,248,0.78)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=guide-default-] > div:last-child { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=setting-] { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=setting-] span { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] { gap:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] > div:has(> [data-testid^=vod-mode-]) { gap:20px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] > [data-lt-vod-modes] { gap:20px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] { width:400px!important;padding:22px 24px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] > div:first-child { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] > div:last-child { font-size:19px!important;line-height:1.35!important;margin-top:8px!important;color:rgba(243,244,248,0.72)!important }
@@ -52,7 +58,7 @@ export const TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [data-testid^=picker-row-] > span[data-testid^=picker-check-] { border:none!important;font-size:24px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"] { height:54px!important;min-height:54px!important;font-size:22px!important;padding:0 24px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"][style*="0.05)"] { background:rgba(252,252,255,0.12)!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > div:has(> [style*="height: 40px"][style*="999px"]) { gap:12px!important;padding:6px 4px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > div[data-row] { gap:12px!important;padding:6px 4px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="font-size: 17px"][style*="line-height"] { font-size:23px!important;line-height:1.4!important;color:rgba(243,244,248,0.8)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] { font-size:23px!important;padding-top:16px!important;padding-bottom:16px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] [style*="font-size: 16px"] { font-size:21px!important;margin-top:4px!important }
@@ -96,7 +102,6 @@ export const TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-scroll],
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-row],
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-header] { gap:12px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=guide-list-view] > div:has(> [data-testid=list-scroll]) { gap:28px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-header] > div:last-child { margin-left:16px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-scroll] { padding:4px!important;margin:-4px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=guide-hero-art] { width:72%!important;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 42%),linear-gradient(180deg,#000 50%,transparent 100%);-webkit-mask-composite:source-in;mask-composite:intersect }

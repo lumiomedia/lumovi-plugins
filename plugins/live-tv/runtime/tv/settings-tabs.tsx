@@ -1088,7 +1088,7 @@ export function ContentTab({ model, nav, tt, phone = false }: { model: TvViewPro
       <Heading phone={phone} hint={cats.total > 0 ? tt('vodHint', { count: cats.total }) : tt('vodHintEmpty')}>
         {tt('vodHeading')}
       </Heading>
-      <div style={{ display: 'flex', gap: phone ? 10 : dp(16), flexWrap: 'wrap' }}>
+      <div data-lt-vod-modes="" style={{ display: 'flex', gap: phone ? 10 : dp(16), flexWrap: 'wrap' }}>
         {options.map((option) => {
           const active = option.key === mode
           return (
