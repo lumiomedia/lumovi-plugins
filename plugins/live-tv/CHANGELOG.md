@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.27.4
+
+Faster on TV boxes.
+
+- The guide and the Channels page keep only the rows and cards near the screen mounted, so moving through long lists stays quick.
+- Moving focus no longer makes the whole page recalculate its styles.
+- Channel logos: the newest ones load first, and a logo that failed is not fetched again.
+- Guide: the text on the Watch now / Remind me button is white.
+- New setting: a performance meter (frame rate, longest frame, element count, query time) for troubleshooting.
+
 ## 0.27.3
 
 Tuned on a real TV.

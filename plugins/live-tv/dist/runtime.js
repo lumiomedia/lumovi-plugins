@@ -2817,6 +2817,7 @@
     TV_BUTTON_SCALE_OPTIONS: () => TV_BUTTON_SCALE_OPTIONS,
     TV_FONT_SCALE_OPTIONS: () => TV_FONT_SCALE_OPTIONS,
     TV_MENU_SCALE_OPTIONS: () => TV_MENU_SCALE_OPTIONS,
+    TV_MOTION_OPTIONS: () => TV_MOTION_OPTIONS,
     UI_SCALE_OPTIONS: () => UI_SCALE_OPTIONS,
     applyAppearance: () => applyAppearance,
     getAccent: () => getAccent,
@@ -2834,11 +2835,13 @@
     getTvHeroFull: () => getTvHeroFull,
     getTvMenuScale: () => getTvMenuScale,
     getTvMenuVariant: () => getTvMenuVariant,
+    getTvMotion: () => getTvMotion,
     getUiScale: () => getUiScale,
     getVhsCardsMode: () => getVhsCardsMode,
     isPerformanceModeExplicit: () => isPerformanceModeExplicit,
     notePerformanceModeDefault: () => notePerformanceModeDefault,
     onAppearanceChanged: () => onAppearanceChanged,
+    parseTvMotion: () => parseTvMotion,
     setAccent: () => setAccent,
     setAppTheme: () => setAppTheme,
     setCardRadius: () => setCardRadius,
@@ -2854,6 +2857,7 @@
     setTvHeroFull: () => setTvHeroFull,
     setTvMenuScale: () => setTvMenuScale,
     setTvMenuVariant: () => setTvMenuVariant,
+    setTvMotion: () => setTvMotion,
     setUiScale: () => setUiScale,
     setVhsCardsMode: () => setVhsCardsMode,
     startAppearance: () => startAppearance,
@@ -2949,8 +2953,23 @@
     if (stored === "0") return false;
     return perfDefault && document.documentElement.getAttribute("data-tv") === "1";
   }
+  function parseTvMotion(raw) {
+    return raw === "smooth" || raw === "light" ? raw : "auto";
+  }
+  function getTvMotion() {
+    if (typeof window === "undefined") return "auto";
+    return parseTvMotion(getScopedStorageItem(TV_MOTION_KEY));
+  }
+  function setTvMotion(value) {
+    setScopedStorageItem(TV_MOTION_KEY, value);
+    applyAppearance();
+    emitChanged();
+  }
   function tvSmoothCardsFor(o) {
-    if (!o.tv || o.perf) return false;
+    if (!o.tv) return false;
+    if (o.choice === "smooth") return true;
+    if (o.choice === "light") return false;
+    if (o.perf) return false;
     if (!o.android) return true;
     return o.cores >= 8 && o.memoryGb != null && o.memoryGb >= 4;
   }
@@ -2967,7 +2986,8 @@
       perf: getPerformanceMode(),
       android: /Android/i.test(nav.userAgent),
       cores: nav.hardwareConcurrency ?? 0,
-      memoryGb: typeof nav.deviceMemory === "number" ? nav.deviceMemory : null
+      memoryGb: typeof nav.deviceMemory === "number" ? nav.deviceMemory : null,
+      choice: getTvMotion()
     });
   }
   function isPerformanceModeExplicit() {
@@ -3200,7 +3220,7 @@
       if (getAppTheme() === "system") applyAppearance();
     });
   }
-  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT2, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, tvSmoothObserver, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
+  var THEME_KEY, SCALE_KEY, MOTION_KEY, PERF_KEY, TV_MOTION_KEY, SHEEN_KEY, VHS_KEY, ACCENT_KEY, FONT_KEY, RADIUS_KEY, RADIUS_KEY_V2, EVENT2, UI_SCALE_OPTIONS, MENU_SCALE_KEY, MENU_SCALE_OPTIONS, TV_FONT_SCALE_KEY, TV_FONT_SCALE_OPTIONS, TV_MENU_SCALE_KEY, TV_MENU_SCALE_OPTIONS, TV_BUTTON_SCALE_KEY, TV_BUTTON_SCALE_OPTIONS, TV_MENU_VARIANT_KEY, CORNER_SCALE_KEY, CORNER_SCALE_OPTIONS, TV_MOTION_OPTIONS, tvSmoothObserver, perfDefault, TRAILER_OVERRIDE_KEYS, HERO_ACTIONS_KEY, TV_HERO_FULL_KEY, ACCENT_PRESETS, FONT_PAIRS, CARD_RADIUS_OPTIONS, systemWatcherStarted;
   var init_appearance_settings = __esm({
     "lib/appearance-settings.ts"() {
       "use strict";
@@ -3213,6 +3233,7 @@
       SCALE_KEY = "appearance_ui_scale";
       MOTION_KEY = "appearance_reduce_motion";
       PERF_KEY = "appearance_performance_mode";
+      TV_MOTION_KEY = "appearance_tv_motion";
       SHEEN_KEY = "appearance_card_sheen";
       VHS_KEY = "appearance_vhs_cards";
       ACCENT_KEY = "appearance_accent";
@@ -3232,6 +3253,7 @@
       TV_MENU_VARIANT_KEY = "appearance_tv_menu_variant";
       CORNER_SCALE_KEY = "appearance_corner_scale";
       CORNER_SCALE_OPTIONS = [100, 115, 130, 150];
+      TV_MOTION_OPTIONS = ["auto", "smooth", "light"];
       tvSmoothObserver = null;
       perfDefault = false;
       TRAILER_OVERRIDE_KEYS = {
@@ -6444,6 +6466,11 @@
         vhsModeOff: "Off",
         vhsModeFocus: "Turn on focus",
         vhsModeShelf: "Turned on the shelf",
+        tvMotion: "TV animations",
+        tvMotionDesc: "How cards and the hero change size in TV mode. Smooth looks best but needs a fast box. Light changes size at once and stays quick on weaker boxes.",
+        tvMotionAuto: "Automatic",
+        tvMotionSmooth: "Smooth",
+        tvMotionLight: "Light",
         performanceMode: "Performance mode",
         performanceModeDesc: "For weaker TV boxes: removes blur and shadows behind menus and cards, and stops the hero trailer from playing by itself. Nothing disappears from the interface.",
         heroActionsExpanded: "Always show action labels",
@@ -7756,6 +7783,7 @@
            felgränserna och två Suspense-etiketter. De visades på svenska även för
            en engelsk profil. */
         advBackupSavedTitle: "Settings copy saved",
+        advBackupInDownloads: "Also saved on this device, in your Downloads folder:",
         advBackupOpenOnOtherDevice: "Open this address on the other device, download the file, and press Import there.",
         dailyPosterTitle: "Poster of the day",
         dailyPosterHint: "Your lock screen shows a poster from your watchlist, changed every morning at 6.",
@@ -23534,6 +23562,7 @@
   var COMPLETE_THRESHOLD;
   var init_barcode_model = __esm({
     "lib/barcode/barcode-model.ts"() {
+      "use strict";
       COMPLETE_THRESHOLD = 0.99;
     }
   });
@@ -49203,6 +49232,55 @@ ${cue.text}`).join("\n\n")}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/perf-meter.ts
+  function createPerfSampler(windowMs = 1e3) {
+    let last2 = -1;
+    let windowStart3 = -1;
+    let frames = 0;
+    let maxFrame = 0;
+    return {
+      frame(now2) {
+        if (last2 < 0) {
+          last2 = now2;
+          windowStart3 = now2;
+          return null;
+        }
+        const delta = now2 - last2;
+        last2 = now2;
+        frames += 1;
+        if (delta > maxFrame) maxFrame = delta;
+        const span = now2 - windowStart3;
+        if (span < windowMs) return null;
+        const sample = { fps: Math.round(frames * 1e3 / span), maxFrameMs: Math.round(maxFrame * 10) / 10 };
+        windowStart3 = now2;
+        frames = 0;
+        maxFrame = 0;
+        return sample;
+      }
+    };
+  }
+  function noteQueryMs(path, ms2) {
+    lastQuery = { ms: Math.round(ms2), label: path.split("?")[0].replace("/api/live-tv/", "") };
+  }
+  function lastQueryTiming() {
+    return lastQuery;
+  }
+  async function timedQuery(path, run3) {
+    const started = performance.now();
+    try {
+      return await run3();
+    } finally {
+      noteQueryMs(path, performance.now() - started);
+    }
+  }
+  var lastQuery;
+  var init_perf_meter = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/perf-meter.ts"() {
+      "use strict";
+      lastQuery = null;
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/epg-link.ts
   function sanitize(raw) {
     if (!raw || typeof raw !== "object") return EMPTY5;
@@ -49471,11 +49549,13 @@ ${cue.text}`).join("\n\n")}
     return source ? void 0 : profileSourcesParam();
   }
   async function requestJson(path, init) {
-    const res = await fetch(path, init);
-    if (!res.ok) {
-      throw new Error(`${path} returned ${res.status}`);
-    }
-    return await res.json();
+    return timedQuery(path, async () => {
+      const res = await fetch(path, init);
+      if (!res.ok) {
+        throw new Error(`${path} returned ${res.status}`);
+      }
+      return await res.json();
+    });
   }
   function postJson(path, body) {
     return requestJson(path, {
@@ -49717,6 +49797,7 @@ ${cue.text}`).join("\n\n")}
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/index-client.ts"() {
       "use strict";
       "use client";
+      init_perf_meter();
       init_epg_link();
       init_epg_shift();
       init_profile_sources();
@@ -50551,7 +50632,11 @@ ${cue.text}`).join("\n\n")}
     return values.filter((value) => typeof value === "string" && value.trim().length > 0);
   }
   function channelKey(channel) {
-    return `${String(channel.originalName ?? channel.name ?? "").trim()}::${String(channel.url ?? "").trim()}`;
+    const hit = channelKeyCache.get(channel);
+    if (hit && hit.name === channel.name && hit.originalName === channel.originalName && hit.url === channel.url) return hit.key;
+    const key = `${String(channel.originalName ?? channel.name ?? "").trim()}::${String(channel.url ?? "").trim()}`;
+    channelKeyCache.set(channel, { name: channel.name, originalName: channel.originalName, url: channel.url, key });
+    return key;
   }
   function writeLists(lists) {
     writePluginJson(LIVE_TV_PLUGIN_ID2, LIVE_TV_LISTS_KEY, lists);
@@ -51336,7 +51421,7 @@ ${cue.text}`).join("\n\n")}
   function onLiveTvHideHeroChanged(listener) {
     return onPluginStorageChanged(LIVE_TV_PLUGIN_ID2, HIDE_HERO_KEY, listener);
   }
-  var LIVE_TV_PLUGIN_ID2, LIVE_TV_GLOBAL_EPG_ID, EPG_REFRESHED_EVENT, M3U_URLS_KEY, M3U_DRAFT_URLS_KEY, LIVE_TV_LISTS_KEY, LIVE_TV_PINS_KEY, LIVE_TV_CHANNELS_PREFIX, LIVE_TV_LOGO_BUCKET, DEFAULT_USER_AGENT_KEY, logoSrcCache, LOGO_SRC_CACHE_MAX, FORCED_CATCHUP_DAYS, STALKER_BRIDGE_HOST, STALKER_BRIDGE_BASE, MAX_CUSTOM_LIST_CHANNELS, XTREAM_LOGINS_KEY, XTREAM_URL_PREFIX, LIST_REFRESH_AFTER_MS, LIST_REFRESH_DELAY_MS, LIST_REFRESH_RECHECK_MS, staleRefreshScheduled, staleRefreshTimers, staleRefreshRunning, staleRefreshFailedAt, LIST_SWITCH_MIN_AGE_MS, switchRefreshing, importMissingSourcesInFlight, XTREAM_ACCOUNT_TTL_MS, xtreamAccountCache, HIDE_HERO_KEY;
+  var LIVE_TV_PLUGIN_ID2, LIVE_TV_GLOBAL_EPG_ID, EPG_REFRESHED_EVENT, M3U_URLS_KEY, M3U_DRAFT_URLS_KEY, LIVE_TV_LISTS_KEY, LIVE_TV_PINS_KEY, LIVE_TV_CHANNELS_PREFIX, LIVE_TV_LOGO_BUCKET, channelKeyCache, DEFAULT_USER_AGENT_KEY, logoSrcCache, LOGO_SRC_CACHE_MAX, FORCED_CATCHUP_DAYS, STALKER_BRIDGE_HOST, STALKER_BRIDGE_BASE, MAX_CUSTOM_LIST_CHANNELS, XTREAM_LOGINS_KEY, XTREAM_URL_PREFIX, LIST_REFRESH_AFTER_MS, LIST_REFRESH_DELAY_MS, LIST_REFRESH_RECHECK_MS, staleRefreshScheduled, staleRefreshTimers, staleRefreshRunning, staleRefreshFailedAt, LIST_SWITCH_MIN_AGE_MS, switchRefreshing, importMissingSourcesInFlight, XTREAM_ACCOUNT_TTL_MS, xtreamAccountCache, HIDE_HERO_KEY;
   var init_live_tv_data = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-tv-data.ts"() {
       "use strict";
@@ -51361,6 +51446,7 @@ ${cue.text}`).join("\n\n")}
       LIVE_TV_PINS_KEY = "pins";
       LIVE_TV_CHANNELS_PREFIX = "channels:";
       LIVE_TV_LOGO_BUCKET = "com.lumio.live-tv:logo";
+      channelKeyCache = /* @__PURE__ */ new WeakMap();
       DEFAULT_USER_AGENT_KEY = "default_user_agent_v1";
       logoSrcCache = /* @__PURE__ */ new Map();
       LOGO_SRC_CACHE_MAX = 5e3;
@@ -52889,6 +52975,7 @@ ${cue.text}`).join("\n\n")}
         sportAutoSwitched: "Switched to {title}",
         settingPhoneGroupFilter: "Categories on the phone",
         settingPlayerGuideCategories: "Categories on TV and computer",
+        settingPerfMeter: "Performance meter",
         settingPhoneGroupFilterHint: "A scrolling row of categories, or a dropdown menu. Applies to the guide, the channel list and the library.",
         phoneGroupFilterChips: "Scrolling row",
         phoneGroupFilterDropdown: "Dropdown",
@@ -54106,6 +54193,7 @@ ${cue.text}`).join("\n\n")}
         sportAutoSwitched: "Bytte till {title}",
         settingPhoneGroupFilter: "Kategorier p\xE5 telefonen",
         settingPlayerGuideCategories: "Kategorier p\xE5 TV och dator",
+        settingPerfMeter: "Prestandam\xE4tare",
         settingPhoneGroupFilterHint: "En rullande rad med kategorier, eller en rullgardinsmeny. G\xE4ller guiden, kanallistan och biblioteket.",
         phoneGroupFilterChips: "Rullande rad",
         phoneGroupFilterDropdown: "Rullgardinsmeny",
@@ -55314,6 +55402,7 @@ ${cue.text}`).join("\n\n")}
         sportAutoSwitched: "Gewechselt zu {title}",
         settingPhoneGroupFilter: "Kategorien auf dem Handy",
         settingPlayerGuideCategories: "Kategorien auf TV und Computer",
+        settingPerfMeter: "Leistungsanzeige",
         settingPhoneGroupFilterHint: "Eine scrollbare Reihe von Kategorien oder ein Dropdown-Men\xFC. Gilt f\xFCr den Guide, die Senderliste und die Bibliothek.",
         phoneGroupFilterChips: "Scrollbare Reihe",
         phoneGroupFilterDropdown: "Dropdown-Men\xFC",
@@ -56525,6 +56614,7 @@ ${cue.text}`).join("\n\n")}
         sportAutoSwitched: "Pass\xE9 \xE0 {title}",
         settingPhoneGroupFilter: "Cat\xE9gories sur le t\xE9l\xE9phone",
         settingPlayerGuideCategories: "Cat\xE9gories sur TV et ordinateur",
+        settingPerfMeter: "Indicateur de performance",
         settingPhoneGroupFilterHint: "Une rang\xE9e de cat\xE9gories d\xE9filante, ou un menu d\xE9roulant. S\u2019applique au guide, \xE0 la liste des cha\xEEnes et \xE0 la biblioth\xE8que.",
         phoneGroupFilterChips: "Rang\xE9e d\xE9filante",
         phoneGroupFilterDropdown: "Menu d\xE9roulant",
@@ -57736,6 +57826,7 @@ ${cue.text}`).join("\n\n")}
         sportAutoSwitched: "Cambiado a {title}",
         settingPhoneGroupFilter: "Categor\xEDas en el tel\xE9fono",
         settingPlayerGuideCategories: "Categor\xEDas en TV y ordenador",
+        settingPerfMeter: "Medidor de rendimiento",
         settingPhoneGroupFilterHint: "Una fila de categor\xEDas deslizable o un men\xFA desplegable. Se aplica a la gu\xEDa, la lista de canales y la biblioteca.",
         phoneGroupFilterChips: "Fila deslizable",
         phoneGroupFilterDropdown: "Men\xFA desplegable",
@@ -59299,6 +59390,7 @@ ${cue.text}`).join("\n\n")}
       wrapLists: r.wrapLists === true,
       phoneGroupFilter: r.phoneGroupFilter === "chips" ? "chips" : "dropdown",
       playerGuideCategories: r.playerGuideCategories === "dropdown" ? "dropdown" : "chips",
+      perfMeter: r.perfMeter === true,
       sportAutoSwitch: r.sportAutoSwitch === true,
       groupCustomOrder: Array.isArray(r.groupCustomOrder) ? [...new Set(r.groupCustomOrder.filter((g) => typeof g === "string" && g.length > 0))].slice(0, 2e3) : [],
       favouritesOnly: r.favouritesOnly === true,
@@ -59442,6 +59534,7 @@ ${cue.text}`).join("\n\n")}
         wrapLists: false,
         phoneGroupFilter: "dropdown",
         playerGuideCategories: "chips",
+        perfMeter: false,
         sportAutoSwitch: false,
         groupCustomOrder: [],
         favouritesOnly: false,
@@ -61544,9 +61637,13 @@ ${cue.text}`).join("\n\n")}
   });
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-tv-logo-image.tsx
+  function rememberFailedLogo(src) {
+    if (failedLogoSrcs.size >= MAX_FAILED_LOGO_SRCS) failedLogoSrcs.clear();
+    failedLogoSrcs.add(src);
+  }
   function drainLogoQueue() {
     while (activeLogoLoads < MAX_CONCURRENT_LOGO_LOADS && pendingLogoLoads.length > 0) {
-      const next = pendingLogoLoads.shift();
+      const next = pendingLogoLoads.pop();
       activeLogoLoads += 1;
       next.active = true;
       next.start();
@@ -61584,11 +61681,17 @@ ${cue.text}`).join("\n\n")}
       releaseLogoLoad(ticketRef.current);
       ticketRef.current = null;
     };
+    const usableFallbackSrc = fallbackSrc && fallbackSrc !== src ? fallbackSrc : null;
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
     useEffect(() => {
       setShouldLoad(false);
-      setStage("primary");
-      setFailed(false);
-    }, [src]);
+      const primaryDead = failedLogoSrcs.has(src);
+      const fallbackDead = !usableFallbackSrc || failedLogoSrcs.has(usableFallbackSrc);
+      setStage(primaryDead && !fallbackDead ? "fallback" : "primary");
+      setFailed(primaryDead && fallbackDead);
+      if (primaryDead && fallbackDead) onErrorRef.current?.();
+    }, [src, usableFallbackSrc]);
     useEffect(() => {
       if (loadedLogoSrcs.has(src)) {
         setShouldLoad(true);
@@ -61612,9 +61715,28 @@ ${cue.text}`).join("\n\n")}
       observer.observe(node);
       return () => observer.disconnect();
     }, [shouldLoad, src]);
-    if (failed) return null;
-    const usableFallbackSrc = fallbackSrc && fallbackSrc !== src ? fallbackSrc : null;
     const activeSrc = stage === "fallback" && usableFallbackSrc ? usableFallbackSrc : src;
+    const failLoad = (deadSrc) => {
+      rememberFailedLogo(deadSrc);
+      if (deadSrc === src && usableFallbackSrc && !failedLogoSrcs.has(usableFallbackSrc)) {
+        setStage("fallback");
+        return;
+      }
+      setFailed(true);
+      releaseLogoLoad(ticketRef.current);
+      ticketRef.current = null;
+      onErrorRef.current?.();
+    };
+    const failLoadRef = useRef(failLoad);
+    failLoadRef.current = failLoad;
+    useEffect(() => {
+      if (!shouldLoad || failed || loadedLogoSrcs.has(activeSrc)) return;
+      const timer5 = setTimeout(() => {
+        if (!loadedLogoSrcs.has(activeSrc)) failLoadRef.current(activeSrc);
+      }, LOGO_LOAD_TIMEOUT_MS);
+      return () => clearTimeout(timer5);
+    }, [shouldLoad, failed, activeSrc]);
+    if (failed) return null;
     return /* @__PURE__ */ jsx(
       "img",
       {
@@ -61628,19 +61750,11 @@ ${cue.text}`).join("\n\n")}
         draggable: false,
         style: isTauriEnv ? void 0 : { contentVisibility: "auto" },
         onLoad: () => finishLogoLoad(activeSrc),
-        onError: () => {
-          if (stage === "primary" && usableFallbackSrc) {
-            setStage("fallback");
-            return;
-          }
-          setFailed(true);
-          finishLogoLoad(activeSrc);
-          onError?.();
-        }
+        onError: () => failLoad(activeSrc)
       }
     );
   }
-  var loadedLogoSrcs, pendingLogoLoads, activeLogoLoads, MAX_CONCURRENT_LOGO_LOADS;
+  var loadedLogoSrcs, failedLogoSrcs, MAX_FAILED_LOGO_SRCS, LOGO_LOAD_TIMEOUT_MS, pendingLogoLoads, activeLogoLoads, MAX_CONCURRENT_LOGO_LOADS;
   var init_live_tv_logo_image = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-tv-logo-image.tsx"() {
       "use strict";
@@ -61649,6 +61763,9 @@ ${cue.text}`).join("\n\n")}
       init_plugin_sdk();
       init_jsx_runtime_shim();
       loadedLogoSrcs = /* @__PURE__ */ new Set();
+      failedLogoSrcs = /* @__PURE__ */ new Set();
+      MAX_FAILED_LOGO_SRCS = 512;
+      LOGO_LOAD_TIMEOUT_MS = 8e3;
       pendingLogoLoads = [];
       activeLogoLoads = 0;
       MAX_CONCURRENT_LOGO_LOADS = isTauriEnv ? 1 : 8;
@@ -68940,6 +69057,8 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         // orangea markeringarna ska följa accent med"). Korall är reserven för en värd utan variabeln.
         accent: "rgb(var(--accent-500, 244 132 95))",
         onAccent: "#15161C",
+        /** Text på guidens fyllda knapp (Titta nu, Påminn mig): vit, läsbar på alla appens accentfärger (Jerry 2026-12-31). */
+        onAccentButton: "#FFFFFF",
         accentText: "color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 40%, #fff)",
         accentTextStrong: "color-mix(in srgb, rgb(var(--accent-500, 244 132 95)) 62%, #fff)",
         // Rader och kort i paneler.
@@ -70038,7 +70157,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       return /* @__PURE__ */ jsxs("div", { style: { flex: "none", display: "flex", flexDirection: "column", gap: d.gap }, children: [
         head ? /* @__PURE__ */ jsx("span", { style: { ...label, margin: `${i === 0 ? 0 : d.gap}px 0 ${big ? 4 : 2}px 6px` }, children: head }) : null,
         /* @__PURE__ */ jsx("div", { style: { display: "flex", alignItems: "center", gap: big ? 12 : 9 }, children: drawRow(r, start3 + i) })
-      ] }, start3 + i);
+      ] }, all ? start3 + i : (start3 + i) % PANEL_SLOTS);
     }) });
     if (bare) return list;
     return /* @__PURE__ */ jsxs("section", { "aria-label": tabLabel[tab], style: { position: "absolute", left: d.padX, right: d.padX, top: d.padY, bottom: scroll ? 0 : void 0, display: "flex", flexDirection: "column", gap: big ? 30 : 22 }, children: [
@@ -70073,7 +70192,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const d = box ? PANEL_DIMS.tvBox : PANEL_DIMS.tv;
     return /* @__PURE__ */ jsx("div", { "data-testid": "p2-panel", style: { pointerEvents: "auto", position: "absolute", left: 0, top: 0, bottom: 0, width: d.w, boxSizing: "border-box", borderRadius: `0 ${d.radius}px ${d.radius}px 0`, color: P2.text, ...glassSurface("tv"), borderLeft: 0 }, children: /* @__PURE__ */ jsx(PanelBody, { surface: box ? "tvBox" : "tv", ...props }) });
   }
-  var PANEL_WINDOW, MAX_TOGETHER, ONE_LINE, TWO_LINES, PANEL_DIMS, BADGE_TONES;
+  var PANEL_WINDOW, PANEL_SLOTS, MAX_TOGETHER, ONE_LINE, TWO_LINES, PANEL_DIMS, BADGE_TONES;
   var init_side_panel = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/side-panel.tsx"() {
       "use strict";
@@ -70094,6 +70213,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_title_clean();
       init_jsx_runtime_shim();
       PANEL_WINDOW = 8;
+      PANEL_SLOTS = 24;
       MAX_TOGETHER = 4;
       ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
       TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
@@ -70142,13 +70262,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   }
   function gridProgrammes(programmes) {
     if (!programmes) return [];
+    const hit = gridProgrammesCache.get(programmes);
+    if (hit) return hit;
     const seen2 = /* @__PURE__ */ new Set();
-    return programmes.filter((p) => {
+    const out = programmes.filter((p) => {
       const k = `${p.start}|${p.title}`;
       if (seen2.has(k)) return false;
       seen2.add(k);
       return true;
     }).sort((a, b) => a.start - b.start);
+    gridProgrammesCache.set(programmes, out);
+    return out;
   }
   function useGridSchedules(open2, channels, first2, nowMs) {
     const [settled, setSettled] = useState(first2);
@@ -70249,7 +70373,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
           ] }) : null,
           split2?.description ? /* @__PURE__ */ jsx("div", { "data-p2-desc": "", style: { fontSize: d.desc, color: P2.textSecondary, ...ONE_LINE2 }, children: split2.description }) : null
         ] }),
-        action ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-action", "data-p2-action": action, role: "button", "aria-disabled": action === "shown" ? true : void 0, onClick: onAction, style: { cursor: onAction && action !== "shown" ? "pointer" : void 0, flex: "none", height: d.buttonH, padding: `0 ${big ? 28 : 21}px`, borderRadius: 999, display: "flex", alignItems: "center", fontSize: d.button, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, border: `1px solid ${P2.cardLine}` } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, border: `1px solid ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent } }, children: tt(ACTION_TEXT[action]) }) : null
+        action ? /* @__PURE__ */ jsx("div", { "data-testid": "p2-guide-action", "data-p2-action": action, role: "button", "aria-disabled": action === "shown" ? true : void 0, onClick: onAction, style: { cursor: onAction && action !== "shown" ? "pointer" : void 0, flex: "none", height: d.buttonH, padding: `0 ${big ? 28 : 21}px`, borderRadius: 999, display: "flex", alignItems: "center", fontSize: d.button, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, border: `1px solid ${P2.cardLine}` } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, border: `1px solid ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccentButton } }, children: tt(ACTION_TEXT[action]) }) : null
       ] }),
       dropdown ? /* @__PURE__ */ jsxs("div", { style: { flex: "none", position: "relative", height: d.catH, zIndex: 5 }, children: [
         /* @__PURE__ */ jsxs("div", { role: "button", "data-testid": "p2-guide-category-button", "aria-haspopup": "listbox", "aria-expanded": menuRow >= 0, "data-p2-focused": row2 < 0 && menuRow < 0 ? "1" : void 0, onClick: onMenu, style: { cursor: onMenu ? "pointer" : void 0, width: "fit-content", maxWidth: big ? 520 : 390, height: d.catH, padding: `0 ${big ? 18 : 14}px 0 ${big ? 22 : 16}px`, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", gap: big ? 12 : 9, fontSize: d.catText, fontWeight: 600, background: "rgba(252, 252, 255, .2)", border: `1px solid ${P2.cardLine}`, color: P2.text, outline: row2 < 0 && menuRow < 0 ? `2px solid ${P2.focusRingColor}` : "none", outlineOffset: 2 }, children: [
@@ -70319,7 +70443,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       ] })
     ] });
   }
-  var HOUR_MS2, GRID_VISIBLE, GRID_MARGIN, MAX_CATEGORIES, MENU_WINDOW, ONE_LINE2, GRID_DIMS, ACTION_TEXT;
+  var HOUR_MS2, GRID_VISIBLE, GRID_MARGIN, MAX_CATEGORIES, MENU_WINDOW, ONE_LINE2, GRID_DIMS, gridProgrammesCache, ACTION_TEXT;
   var init_guide_grid_sheet = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/player2/guide-grid-sheet.tsx"() {
       "use strict";
@@ -70348,6 +70472,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         tvBox: { h: 820, radius: 28, padX: 64, padTop: 30, headH: 196, title: 42, desc: 25, meta: 25, rowH: 88, inset: 6, cellRadius: 14, channelW: 320, gridW: 1472, gridTitle: 23, gridSub: 21, catH: 52, catText: 23, tick: 21, chName: 24, button: 24, buttonH: 62, gap: 20, scale: 1 },
         desktop: { h: 600, radius: 21, padX: 48, padTop: 26, headH: 134, title: 28, desc: 15, meta: 16, rowH: 63, inset: 4, cellRadius: 10, channelW: 225, gridW: 1119, gridTitle: 15, gridSub: 13, catH: 34, catText: 15, tick: 13, chName: 16, button: 16, buttonH: 42, gap: 15, scale: 0.75 }
       };
+      gridProgrammesCache = /* @__PURE__ */ new WeakMap();
       ACTION_TEXT = { watch: "watchNow", watching: "playerWatchingNow", remind: "remindMe", reminded: "reminderSet", shown: "playerAlreadyShown" };
     }
   });
@@ -71380,7 +71505,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const selNumber = selChannel ? numberOf?.(selChannel) ?? null : null;
     const action = selChannel ? guideAction({ programme: selProgramme, playing: channelKey(selChannel) === playingKey, reminded: selProgramme ? reminded(selChannel, selProgramme) : false, nowMs }) : null;
     const close2 = /* @__PURE__ */ jsx("button", { type: "button", "aria-label": tt("playerClosePanel"), onClick: onClose, style: { ...BARE, flex: "none", width: 44, height: 44, borderRadius: 10, background: "transparent", color: P2.text, display: "grid", placeItems: "center" }, children: /* @__PURE__ */ jsx(P2Icon, { name: "close", size: 22 }) });
-    const button = action ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-action", "data-p2-action": action, disabled: action === "shown", onClick: onAction, style: { ...BARE, flex: "none", height: 44, padding: "0 16px", borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, cursor: "default" } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccent } }, children: tt(ACTION_TEXT2[action]) }) : null;
+    const button = action ? /* @__PURE__ */ jsx("button", { type: "button", "data-testid": "p2-guide-action", "data-p2-action": action, disabled: action === "shown", onClick: onAction, style: { ...BARE, flex: "none", height: 44, padding: "0 16px", borderRadius: 999, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", ...action === "shown" ? { background: P2.card, color: P2.textMuted, cursor: "default" } : action === "reminded" ? { background: P2.selectedStrong, color: P2.accentTextStrong, boxShadow: `inset 0 0 0 1px ${P2.selectedLine}` } : { background: P2.accent, color: P2.onAccentButton } }, children: tt(ACTION_TEXT2[action]) }) : null;
     const detailText = selChannel ? /* @__PURE__ */ jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
       /* @__PURE__ */ jsxs("span", { style: { display: "flex", gap: 6, fontSize: 13, color: P2.textSecondary, whiteSpace: "nowrap" }, children: [
         selNumber !== null ? /* @__PURE__ */ jsx("span", { style: { color: P2.accentText, fontWeight: 600 }, children: selNumber }) : null,
@@ -73164,18 +73289,69 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     }
   });
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/perf-hud.tsx
+  function PerfHud({ fontPx = 20 }) {
+    const on = useTvSettings().perfMeter;
+    const ref = useRef(null);
+    useEffect(() => {
+      if (!on) return;
+      const sampler = createPerfSampler(1e3);
+      let frame = 0;
+      const tick2 = (now2) => {
+        const sample = sampler.frame(now2);
+        const el = ref.current;
+        if (sample && el) {
+          const q2 = lastQueryTiming();
+          el.textContent = `${sample.fps} fps \xB7 ${sample.maxFrameMs} ms \xB7 ${document.getElementsByTagName("*").length} el${q2 ? ` \xB7 ${q2.label} ${q2.ms} ms` : ""}`;
+        }
+        frame = window.requestAnimationFrame(tick2);
+      };
+      frame = window.requestAnimationFrame(tick2);
+      return () => window.cancelAnimationFrame(frame);
+    }, [on]);
+    if (!on) return null;
+    return /* @__PURE__ */ jsx(
+      "div",
+      {
+        ref,
+        "data-testid": "perf-hud",
+        "aria-hidden": "true",
+        style: { position: "fixed", top: 6, left: 6, zIndex: 9999, padding: "4px 10px", borderRadius: 6, background: "rgba(0,0,0,0.78)", color: "#9BE28A", fontSize: fontPx, fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace, Menlo, monospace", pointerEvents: "none", whiteSpace: "nowrap" },
+        children: "\u2026"
+      }
+    );
+  }
+  var init_perf_hud = __esm({
+    "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/perf-hud.tsx"() {
+      "use strict";
+      init_react_shim();
+      init_perf_meter();
+      init_tv_settings_store();
+      init_jsx_runtime_shim();
+    }
+  });
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx
   function TvPlayerChrome(props) {
     if (props.tv.phone) {
       const { phoneLandscape, ...rest } = props;
-      if (phoneLandscape) return /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...rest, surface: "phoneLandscape" });
-      return /* @__PURE__ */ jsx(PlayerChromePhone, { ...rest });
+      if (phoneLandscape) return /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...rest, surface: "phoneLandscape" }),
+        /* @__PURE__ */ jsx(PerfHud, { fontPx: 11 })
+      ] });
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx(PlayerChromePhone, { ...rest }),
+        /* @__PURE__ */ jsx(PerfHud, { fontPx: 11 })
+      ] });
     }
     return /* @__PURE__ */ jsx(TvOrDesktopChrome, { ...props });
   }
   function TvOrDesktopChrome(props) {
     const isTv = useTvMode();
-    return isTv ? /* @__PURE__ */ jsx(TvPlayerChromeTv, { ...props }) : /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...props });
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
+      isTv ? /* @__PURE__ */ jsx(TvPlayerChromeTv, { ...props }) : /* @__PURE__ */ jsx(PlayerChromeDesktop, { ...props }),
+      /* @__PURE__ */ jsx(PerfHud, { fontPx: isTv ? 20 : 12 })
+    ] });
   }
   var init_tv_player_chrome = __esm({
     "../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-player-chrome.tsx"() {
@@ -73198,6 +73374,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
       init_chrome_tv();
       init_chrome_desktop();
       init_chrome_phone();
+      init_perf_hud();
       init_player_overlays();
       init_use_remote_keys();
       init_jsx_runtime_shim();
@@ -79919,6 +80096,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
         "data-testid": testId,
         "aria-label": headerRight && backButton ? title : void 0,
         "data-panel-root": "",
+        "data-side-panel": "",
         "data-live-tv-layer": "",
         style: { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${dp(640)}px, 100%)`, zIndex: 60, background: TV2.panel, borderLeft: `1px solid ${TV2.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: "flex", flexDirection: "column", gap: dp(18), boxSizing: "border-box", ...surface },
         children: [
@@ -82077,7 +82255,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ];
     return /* @__PURE__ */ jsxs("section", { style: { display: "flex", flexDirection: "column", gap: phone ? 12 : dp(14) }, "data-testid": "settings-content", children: [
       /* @__PURE__ */ jsx(Heading, { phone, hint: cats.total > 0 ? tt("vodHint", { count: cats.total }) : tt("vodHintEmpty"), children: tt("vodHeading") }),
-      /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: phone ? 10 : dp(16), flexWrap: "wrap" }, children: options.map((option) => {
+      /* @__PURE__ */ jsx("div", { "data-lt-vod-modes": "", style: { display: "flex", gap: phone ? 10 : dp(16), flexWrap: "wrap" }, children: options.map((option) => {
         const active5 = option.key === mode;
         return /* @__PURE__ */ jsxs(
           "div",
@@ -85469,6 +85647,17 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     ] });
   }
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/spin-keyframes.ts
+  var SPIN_ID = "lumio-livetv-spin-keyframes";
+  function ensureSpinKeyframes() {
+    if (typeof document === "undefined" || document.getElementById(SPIN_ID)) return;
+    const style = document.createElement("style");
+    style.id = SPIN_ID;
+    style.textContent = "@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}";
+    document.head.appendChild(style);
+  }
+  ensureSpinKeyframes();
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/live-tv-settings-section.tsx
   init_jsx_runtime_shim();
   var HOME_OVERRIDE_PLUGIN_ID = "com.lumio.live-tv";
@@ -85867,7 +86056,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
     const fetchProgress = useSyncExternalStore(subscribeM3uFetch, getM3uFetchProgress, getM3uFetchProgress);
     if (fetchProgress.status === "idle") return null;
     return /* @__PURE__ */ jsxs("div", { style: { marginTop: 10, display: "grid", gap: 6, minWidth: 0 }, children: [
-      /* @__PURE__ */ jsx("style", { children: "@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}" }),
       fetchProgress.status === "fetching" && /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12.5, color: UI.text }, children: [
           /* @__PURE__ */ jsx("span", { "aria-hidden": true, style: { width: 12, height: 12, flex: "none", borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "rgba(255,255,255,0.9)", animation: "lumio-livetv-spin 0.7s linear infinite" } }),
@@ -89657,13 +89845,13 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-type-scale.ts
   var TV_TYPE_SCALE_CSS = String.raw`
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=tab-] { font-size:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-f]:has(> span[style*="width: 28px"][style*="999px"]) { font-size:23px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-lt-preset] { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) div[style*="font-size: 18px; color: rgba(243, 244, 248, 0.6); margin-top: 4px"] { font-size:22px!important;color:rgba(243,244,248,0.78)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=guide-default-] > div:last-child { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=setting-] { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=setting-] span { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] { gap:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] > div:has(> [data-testid^=vod-mode-]) { gap:20px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=settings-content] > [data-lt-vod-modes] { gap:20px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] { width:400px!important;padding:22px 24px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] > div:first-child { font-size:23px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=vod-mode-] > div:last-child { font-size:19px!important;line-height:1.35!important;margin-top:8px!important;color:rgba(243,244,248,0.72)!important }
@@ -89693,16 +89881,16 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=phone-add] > div:nth-child(2) { padding:8px 10px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=phone-add] [style*="word-break: break-all"] { font-size:21px!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important;line-height:1.35!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-live-tv-settings-content] [style*="font-size: 16px"][style*="font-weight: 400"] { font-size:21px!important;line-height:1.35!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] { padding:8px 10px!important;margin:0 -10px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="font-size: 16px"] { font-size:21px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] [style*="height: 64px"] { height:72px!important;min-height:72px!important;font-size:23px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > [data-scroll] [style*="height: 64px"] > span:last-child:not(:nth-child(2)) { font-size:21px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [data-testid^=picker-row-] > span:first-child { width:30px!important;height:30px!important;box-sizing:border-box!important;border:2px solid rgba(243,244,248,0.45)!important;border-radius:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [data-testid^=picker-row-] > span[data-testid^=picker-check-] { border:none!important;font-size:24px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"] { height:54px!important;min-height:54px!important;font-size:22px!important;padding:0 24px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14)!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="height: 40px"][style*="999px"][style*="0.05)"] { background:rgba(252,252,255,0.12)!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] > div:has(> [style*="height: 40px"][style*="999px"]) { gap:12px!important;padding:6px 4px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [style*="position: fixed"][style*="right: 0px"] [style*="font-size: 17px"][style*="line-height"] { font-size:23px!important;line-height:1.4!important;color:rgba(243,244,248,0.8)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] { padding:8px 10px!important;margin:0 -10px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="font-size: 16px"] { font-size:21px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] [style*="height: 64px"] { height:72px!important;min-height:72px!important;font-size:23px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > [data-scroll] [style*="height: 64px"] > span:last-child:not(:nth-child(2)) { font-size:21px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [data-testid^=picker-row-] > span:first-child { width:30px!important;height:30px!important;box-sizing:border-box!important;border:2px solid rgba(243,244,248,0.45)!important;border-radius:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [data-testid^=picker-row-] > span[data-testid^=picker-check-] { border:none!important;font-size:24px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="height: 40px"][style*="999px"] { height:54px!important;min-height:54px!important;font-size:22px!important;padding:0 24px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.14)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="height: 40px"][style*="999px"][style*="0.05)"] { background:rgba(252,252,255,0.12)!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] > div[data-row] { gap:12px!important;padding:6px 4px!important }
+[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-side-panel] [style*="font-size: 17px"][style*="line-height"] { font-size:23px!important;line-height:1.4!important;color:rgba(243,244,248,0.8)!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] { font-size:23px!important;padding-top:16px!important;padding-bottom:16px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid^=epg-status-] [style*="font-size: 16px"] { font-size:21px!important;margin-top:4px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-live-tv-settings-content] [style*="font-size: 18px"] { font-size:22px!important;color:rgba(243,244,248,0.78)!important }
@@ -89745,7 +89933,6 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-scroll],
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-row],
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-header] { gap:12px!important }
-[data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=guide-list-view] > div:has(> [data-testid=list-scroll]) { gap:28px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-header] > div:last-child { margin-left:16px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=list-scroll] { padding:4px!important;margin:-4px!important }
 [data-live-tv-tv-root]:not([data-lt-phone="1"]) [data-testid=guide-hero-art] { width:72%!important;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 42%),linear-gradient(180deg,#000 50%,transparent 100%);-webkit-mask-composite:source-in;mask-composite:intersect }
@@ -90301,6 +90488,7 @@ ${ON} [data-focus-row]:has([data-fcur="1"]) ${ROW_DECL}
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-shell.tsx
   init_tv_settings_store();
+  init_perf_hud();
   init_channel_history();
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-zap.ts
@@ -91182,6 +91370,107 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_tv_ui2();
   init_tv_strings();
 
+  // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/row-window.tsx
+  init_react_shim();
+  init_jsx_runtime_shim();
+  function rowWindowRange(o) {
+    if (o.viewport <= 0 || o.pitch <= 0) return { start: 0, end: o.count };
+    const first2 = Math.floor(Math.max(0, o.scrollTop) / o.pitch);
+    const visible = Math.ceil(o.viewport / o.pitch);
+    const start3 = Math.max(0, Math.min(first2 - o.overscan, o.count));
+    return { start: start3, end: Math.max(start3, Math.min(o.count, first2 + visible + o.overscan)) };
+  }
+  var ROW_SETTLE_MS = 140;
+  var ROW_STEP_MS = 50;
+  var ROW_STEP = 2;
+  function stepToward(from, to) {
+    if (from === to) return to;
+    return from < to ? Math.min(to, from + ROW_STEP) : Math.max(to, from - ROW_STEP);
+  }
+  function useRowWindow(opts) {
+    const { enabled, count, rowPx, gapPx, overscan = 6 } = opts;
+    const pitch = rowPx + gapPx;
+    const nodeRef = useRef(null);
+    const [range, setRange] = useState(null);
+    const latest2 = useRef({ count, pitch, overscan, enabled });
+    latest2.current = { count, pitch, overscan, enabled };
+    const rangeRef = useRef(null);
+    const timer5 = useRef(null);
+    const commit = useCallback((next) => {
+      const prev = rangeRef.current;
+      if (prev && next && prev.start === next.start && prev.end === next.end) return;
+      rangeRef.current = next;
+      setRange(next);
+    }, []);
+    const targetOf = useCallback((margin) => {
+      const node = nodeRef.current;
+      const now2 = latest2.current;
+      if (!node || !now2.enabled) return null;
+      return rowWindowRange({ count: now2.count, scrollTop: node.scrollTop, viewport: node.clientHeight, pitch: now2.pitch, overscan: margin });
+    }, []);
+    const step2 = useCallback(() => {
+      timer5.current = null;
+      const target2 = targetOf(latest2.current.overscan);
+      const cur = rangeRef.current;
+      if (!target2 || !cur) {
+        commit(target2);
+        return;
+      }
+      const next = { start: stepToward(cur.start, target2.start), end: stepToward(cur.end, target2.end) };
+      commit(next);
+      if (next.start !== target2.start || next.end !== target2.end) timer5.current = setTimeout(step2, ROW_STEP_MS);
+    }, [commit, targetOf]);
+    const measure2 = useCallback((settled = false) => {
+      const target2 = targetOf(latest2.current.overscan);
+      const cur = rangeRef.current;
+      const needed = targetOf(1);
+      if (timer5.current) {
+        clearTimeout(timer5.current);
+        timer5.current = null;
+      }
+      if (!target2 || !needed || !cur || settled || needed.start < cur.start || needed.end > cur.end || cur.end > latest2.current.count) {
+        commit(target2);
+        return;
+      }
+      timer5.current = setTimeout(step2, ROW_SETTLE_MS);
+    }, [commit, step2, targetOf]);
+    useEffect(() => () => {
+      if (timer5.current) clearTimeout(timer5.current);
+    }, []);
+    const cleanup = useRef(null);
+    const ref = useCallback((node) => {
+      cleanup.current?.();
+      cleanup.current = null;
+      nodeRef.current = node;
+      if (!node) return;
+      let frame = 0;
+      const onScroll = () => {
+        if (frame) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          measure2();
+        });
+      };
+      node.addEventListener("scroll", onScroll, { passive: true });
+      const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure2(true));
+      observer?.observe(node);
+      cleanup.current = () => {
+        node.removeEventListener("scroll", onScroll);
+        observer?.disconnect();
+        if (frame) window.cancelAnimationFrame(frame);
+      };
+      measure2(true);
+    }, [measure2]);
+    useEffect(() => {
+      measure2(true);
+    }, [measure2, count, pitch, enabled]);
+    useEffect(() => () => cleanup.current?.(), []);
+    const start3 = enabled && range ? Math.min(range.start, count) : 0;
+    const end = enabled && range ? Math.min(Math.max(range.end, start3), count) : count;
+    const block = (rows, id) => rows > 0 ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", "data-row-window-pad": id, style: { height: Math.max(0, rows * pitch - gapPx), flexShrink: 0 } }, id) : null;
+    return { ref, start: start3, end, before: block(start3, "before"), after: block(count - end, "after"), windowed: start3 > 0 || end < count };
+  }
+
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/guide-pin.tsx
   init_tv_ui2();
   init_tv_strings();
@@ -91248,6 +91537,27 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       const down = event2.key === "ArrowDown";
       const atEdge = down ? index2 === rows.length - 1 : index2 === 0;
       if (atEdge && getTvSettings().wrapLists) {
+        const scroller = root.querySelector("[data-row-window]");
+        if (scroller) {
+          stop2();
+          scroller.scrollTop = down ? 0 : scroller.scrollHeight;
+          let tries = 0;
+          const land = () => {
+            const now2 = viewRows(root);
+            const pad5 = scroller.querySelector(`[data-row-window-pad="${down ? "before" : "after"}"]`);
+            if (pad5 && ++tries < 12) {
+              window.requestAnimationFrame(land);
+              return;
+            }
+            const cell3 = now2.length > 0 ? matchingCell(now2[down ? 0 : now2.length - 1], target2) : null;
+            if (cell3) {
+              cell3.focus();
+              cell3.scrollIntoView?.({ block: "nearest" });
+            }
+          };
+          window.requestAnimationFrame(land);
+          return;
+        }
         const cell2 = matchingCell(rows[down ? 0 : rows.length - 1], target2);
         if (cell2) {
           cell2.focus();
@@ -91409,6 +91719,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       setVisibleRows(ROWS_STEP);
     }, [category]);
     const rows = ordered.slice(0, visibleRows);
+    const win = useRowWindow({ enabled: isTv === true, count: rows.length, rowPx: dp(GUIDE_ROW_H), gapPx: dp(GUIDE_ROW_GAP) });
     const initIndex = focusIndex >= 0 && focusIndex < rows.length ? focusIndex : 0;
     const initRow = rows[initIndex];
     useAutoSelection(selection, initRow ? { channel: initRow.channel, programme: initRow.info?.now ?? null } : null, focusProgramme);
@@ -91445,8 +91756,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           api: api2
         }
       ) }) : null,
-      /* @__PURE__ */ jsx("div", { "data-scroll": "", "data-testid": "nowsen-scroll", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "nowsen-empty-state", ...station(() => {
-      }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : model.epgLoading ? tt("loadingGuide") : tt("guideEmpty") }) : rows.map(({ channel, info }, index2) => {
+      /* @__PURE__ */ jsx("div", { ref: win.ref, "data-row-window": win.windowed ? "" : void 0, "data-scroll": "", "data-testid": "nowsen-scroll", style: { flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "nowsen-empty-state", ...station(() => {
+      }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : model.epgLoading ? tt("loadingGuide") : tt("guideEmpty") }) : [win.before, ...rows.slice(win.start, win.end).map(({ channel, info }, offset) => {
+        const index2 = win.start + offset;
         const key = channelKey(channel);
         return /* @__PURE__ */ jsx(
           NowSenRow,
@@ -91468,7 +91780,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           },
           key
         );
-      }) }),
+      }), win.after] }),
       nothing || ordered.length <= ROWS_STEP ? null : /* @__PURE__ */ jsx(GuidePaginationRow, { testId: "nowsen", shown: rows.length, total: ordered.length, hasMore: ordered.length > visibleRows, onMore: () => setVisibleRows((count) => count + ROWS_STEP) })
     ] });
   }
@@ -92108,10 +92420,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         },
         children: [
           showsVideo ? null : fallback2 !== void 0 ? fallback2 : /* @__PURE__ */ jsx(ChannelArt, { channel, height, aspect, radius, style: { position: "absolute", inset: 0, height: "100%", borderRadius: "inherit" } }),
-          starting ? /* @__PURE__ */ jsxs("span", { "data-testid": "preview-spinner", "aria-hidden": "true", style: { position: "absolute", top: 10, right: 10, width: 22, height: 22, borderRadius: "50%", background: "rgba(17,19,26,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3 }, children: [
-            /* @__PURE__ */ jsx("style", { children: "@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}" }),
-            /* @__PURE__ */ jsx("span", { style: { width: 12, height: 12, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "rgba(255,255,255,0.9)", animation: "lumio-livetv-spin 0.7s linear infinite" } })
-          ] }) : null,
+          starting ? /* @__PURE__ */ jsx("span", { "data-testid": "preview-spinner", "aria-hidden": "true", style: { position: "absolute", top: 10, right: 10, width: 22, height: 22, borderRadius: "50%", background: "rgba(17,19,26,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3 }, children: /* @__PURE__ */ jsx("span", { style: { width: 12, height: 12, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "rgba(255,255,255,0.9)", animation: "lumio-livetv-spin 0.7s linear infinite" } }) }) : null,
           children
         ]
       }
@@ -92122,6 +92431,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_display_title();
   init_recently_added();
   init_jsx_runtime_shim();
+  var XP_ROWS_AHEAD = 3;
+  var XP_CARDS_AHEAD = 9;
   var NO_CHANNEL2 = { name: "", logo: null, group: "", url: "", tvgId: null };
   var HERO_DEBOUNCE_MS = 300;
   var EASE = "cubic-bezier(.2,.8,.2,1)";
@@ -92240,6 +92551,13 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const rootRef = useRef(null);
     const chipTrackRef = useRef(null);
     const native = !isTv;
+    const [winRow, setWinRow] = useState(s.row);
+    useEffect(() => {
+      if (winRow === s.row) return;
+      const timer5 = setTimeout(() => setWinRow(s.row), 220);
+      return () => clearTimeout(timer5);
+    }, [s.row, winRow]);
+    const rowNear = (ri) => native || Math.abs(ri - s.row) <= 1 || ri >= winRow - 1 && ri <= winRow + XP_ROWS_AHEAD;
     const chipCount = chipItems.length;
     useLayoutEffect(() => {
       const track = chipTrackRef.current;
@@ -92553,39 +92871,46 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               const opacity = native ? 1 : ri < s.row ? 0 : onRow ? inRows ? 1 : 0.8 : 0.55;
               const head = rowHead(row2.id, effChip, chipLabel, isTv, tt);
               const { title, sub } = row2.title ? { title: row2.title, sub: head.sub } : head;
+              const near = rowNear(ri);
+              const from = native ? 0 : Math.max(0, col - 1);
+              const to = native ? row2.items.length : col + XP_CARDS_AHEAD;
               return /* @__PURE__ */ jsxs("section", { "data-testid": `xp-row-${row2.key ?? row2.id}`, style: { height: dp(ROW_HEAD + m.h + rowTail(row2.id, isTv)), opacity, transition: "opacity .35s" }, children: [
                 /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: dp(14), padding: `0 ${dp(56)}px`, height: dp(50) }, children: [
                   /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : "rgba(243,244,248,0.7)" }, children: title }),
                   sub ? /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 20 : 17), color: "rgba(243,244,248,0.55)" }, children: sub }) : null
                 ] }),
-                /* @__PURE__ */ jsx("div", { style: { padding: native ? `${dp(14)}px 0 0` : `${dp(14)}px ${dp(56)}px 0` }, children: /* @__PURE__ */ jsx(
+                /* @__PURE__ */ jsx("div", { style: { padding: native ? `${dp(14)}px 0 0` : `${dp(14)}px ${dp(56)}px 0` }, children: /* @__PURE__ */ jsxs(
                   "div",
                   {
                     "data-testid": "xp-row-strip",
                     "data-dim": !native && onRow && inRows ? "1" : void 0,
                     className: native ? "lumio-xp-strip" : void 0,
                     style: native ? { display: "flex", gap: dp(m.gap), overflowX: "auto", overflowY: "hidden", padding: `${dp(10)}px ${dp(56)}px ${dp(m.poster ? 70 : 24)}px`, scrollPaddingInline: dp(56), scrollbarWidth: "none" } : { display: "flex", gap: dp(m.gap), transform: `translateX(-${dp(col * (m.w + m.gap))}px)`, transition: `transform .4s ${EASE}`, willChange: "transform" },
-                    children: row2.items.map((item, ii) => {
-                      const focused = onRow && ii === col && inRows;
-                      return /* @__PURE__ */ jsx(
-                        XpCard,
-                        {
-                          rowId: row2.id,
-                          item,
-                          ri,
-                          ii,
-                          focused,
-                          ring: focused && active5,
-                          hidden: !native && ii < col,
-                          native,
-                          lookup: native ? ii < 6 : Math.abs(ii - col) <= 4,
-                          nowMs: model.nowMs,
-                          number: (row2.id === "yours" || row2.id === "added") && item.channel ? model.channelNumber(item.channel) : null,
-                          api: cardApi
-                        },
-                        item.key
-                      );
-                    })
+                    children: [
+                      near && from > 0 ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", style: { flex: "none", width: dp(from * (m.w + m.gap) - m.gap) } }) : null,
+                      !near ? null : row2.items.slice(from, to).map((item, offset) => {
+                        const ii = from + offset;
+                        const focused = onRow && ii === col && inRows;
+                        return /* @__PURE__ */ jsx(
+                          XpCard,
+                          {
+                            rowId: row2.id,
+                            item,
+                            ri,
+                            ii,
+                            focused,
+                            ring: focused && active5,
+                            hidden: !native && ii < col,
+                            native,
+                            lookup: native ? ii < 6 : Math.abs(ii - col) <= 4,
+                            nowMs: model.nowMs,
+                            number: (row2.id === "yours" || row2.id === "added") && item.channel ? model.channelNumber(item.channel) : null,
+                            api: cardApi
+                          },
+                          item.key
+                        );
+                      })
+                    ]
                   }
                 ) })
               ] }, row2.key ?? row2.id);
@@ -92601,7 +92926,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
                   /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 28 : 26), fontWeight: 600, color: onRow ? V2.text : "rgba(243,244,248,0.7)" }, children: chip === XP_ALL && !genre ? tt("allChannels") : chipLabel ?? "" }),
                   /* @__PURE__ */ jsx("span", { style: { fontSize: dp(isTv ? 20 : 17), color: "rgba(243,244,248,0.55)" }, children: tt("channelsCount", { count: row2.total ?? 0 }) })
                 ] }) : null,
-                /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${XP_GRID_COLUMNS}, minmax(0, 1fr))`, gap: dp(14), padding: `0 ${dp(56)}px` }, children: row2.items.map((item, ii) => {
+                /* @__PURE__ */ jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${XP_GRID_COLUMNS}, minmax(0, 1fr))`, gap: dp(14), padding: `0 ${dp(56)}px` }, children: !rowNear(ri) ? null : row2.items.map((item, ii) => {
                   const focused = onRow && inRows && (s.cols[ri] ?? 0) === ii;
                   const gridKey = item.channel ? channelKey(item.channel) : "";
                   return /* @__PURE__ */ jsx(
@@ -93386,6 +93711,12 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   }
 
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-preview.tsx
+  // Samma regel som multivyns ruta: en NATIV yta ritas UNDER webbvyn, så
+  // plattan måste bort medan bilden spelar (skalet klipper hålet i sin
+  // bakgrund). Etiketten och LIVE-taggen är överlager inne i rutan.
+  //
+  // `minHeight` speglar alltid `height`: rutan är en station (`role="button"`)
+  // och får inte klämmas ihop av en flex-förälder under sin uttalade höjd.
   init_jsx_runtime_shim();
   function TvPreview({ channel, enabled, live: live2, width, height, label, onOk, extra }) {
     const ref = useRef(null);
@@ -93400,30 +93731,19 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         for (const t of timers2) window.clearTimeout(t);
       };
     }, [showsVideo]);
-    return (
-      // Samma regel som multivyns ruta: en NATIV yta ritas UNDER webbvyn, så
-      // plattan måste bort medan bilden spelar (skalet klipper hålet i sin
-      // bakgrund). Etiketten och LIVE-taggen är överlager inne i rutan.
-      //
-      // `minHeight` speglar alltid `height`: rutan är en station (`role="button"`)
-      // och får inte klämmas ihop av en flex-förälder under sin uttalade höjd.
-      /* @__PURE__ */ jsxs(
-        "div",
-        {
-          ref,
-          ...station(onOk, void 0, extra),
-          style: { width, height, minHeight: height, borderRadius: dp(14), border: `1px solid ${TV2.lineCard}`, position: "relative", overflow: "hidden", background: showsVideo ? "transparent" : "#05070d", flexShrink: 0, cursor: "pointer" },
-          children: [
-            channel && !showsVideo ? /* @__PURE__ */ jsx(ChannelArt, { channel, style: { position: "absolute", inset: 0, borderRadius: 0 } }) : null,
-            /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: dp(12), left: dp(14), fontFamily: TV2.mono, fontSize: dp(12), letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(243,244,248,0.55)" }, children: label }),
-            live2 ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: dp(14), bottom: dp(12) }, children: /* @__PURE__ */ jsx(Tag2, { variant: "live", children: "LIVE" }) }) : null,
-            starting ? /* @__PURE__ */ jsxs("span", { "data-testid": "preview-spinner", "aria-hidden": "true", style: { position: "absolute", top: dp(10), right: dp(10), width: dp(22), height: dp(22), borderRadius: "50%", background: "rgba(17,19,26,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3 }, children: [
-              /* @__PURE__ */ jsx("style", { children: "@keyframes lumio-livetv-spin{to{transform:rotate(360deg)}}" }),
-              /* @__PURE__ */ jsx("span", { style: { width: dp(12), height: dp(12), borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "rgba(255,255,255,0.9)", animation: "lumio-livetv-spin 0.7s linear infinite" } })
-            ] }) : null
-          ]
-        }
-      )
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        ref,
+        ...station(onOk, void 0, extra),
+        style: { width, height, minHeight: height, borderRadius: dp(14), border: `1px solid ${TV2.lineCard}`, position: "relative", overflow: "hidden", background: showsVideo ? "transparent" : "#05070d", flexShrink: 0, cursor: "pointer" },
+        children: [
+          channel && !showsVideo ? /* @__PURE__ */ jsx(ChannelArt, { channel, style: { position: "absolute", inset: 0, borderRadius: 0 } }) : null,
+          /* @__PURE__ */ jsx("span", { style: { position: "absolute", top: dp(12), left: dp(14), fontFamily: TV2.mono, fontSize: dp(12), letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(243,244,248,0.55)" }, children: label }),
+          live2 ? /* @__PURE__ */ jsx("span", { style: { position: "absolute", left: dp(14), bottom: dp(12) }, children: /* @__PURE__ */ jsx(Tag2, { variant: "live", children: "LIVE" }) }) : null,
+          starting ? /* @__PURE__ */ jsx("span", { "data-testid": "preview-spinner", "aria-hidden": "true", style: { position: "absolute", top: dp(10), right: dp(10), width: dp(22), height: dp(22), borderRadius: "50%", background: "rgba(17,19,26,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3 }, children: /* @__PURE__ */ jsx("span", { style: { width: dp(12), height: dp(12), borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "rgba(255,255,255,0.9)", animation: "lumio-livetv-spin 0.7s linear infinite" } }) }) : null
+        ]
+      }
     );
   }
 
@@ -93551,7 +93871,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     ];
     return /* @__PURE__ */ jsx(MobileSegment, { options, value: mode, onChange, testId: "guide-mode" });
   }
-  var ROW_STEP = 40;
+  var ROW_STEP2 = 40;
   function TvGuideNowPhone({ model, nav, params, mode, onModeChange }) {
     const { tt, locale } = useTvText();
     const [group, setGroup] = useGuideCategory(model, params.group);
@@ -93561,9 +93881,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const dropdown = useTvSettings().phoneGroupFilter === "dropdown";
     const pickGroup = (k) => k === MORE_GROUPS ? groupPicker.open() : setGroup(k);
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP);
+    const [visible, setVisible] = useState(ROW_STEP2);
     useEffect(() => {
-      setVisible(ROW_STEP);
+      setVisible(ROW_STEP2);
     }, [group]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -93597,7 +93917,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: 44, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -93606,7 +93926,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/mobile/guide-lists-phone.tsx
   init_jsx_runtime_shim();
   var GROUPS_PREVIEW = 6;
-  var ROW_STEP2 = 40;
+  var ROW_STEP3 = 40;
   var CARD_RADIUS = 14;
   var GROUP_ROW_H = 52;
   function TvGuideListsPhone({ model, nav, mode, onModeChange }) {
@@ -93625,9 +93945,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       if (!claimBack) return;
       return navRef.current.pushLayer(() => setPath(null));
     }, [claimBack]);
-    const [visible, setVisible] = useState(ROW_STEP2);
+    const [visible, setVisible] = useState(ROW_STEP3);
     useEffect(() => {
-      setVisible(ROW_STEP2);
+      setVisible(ROW_STEP3);
     }, [path]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const noProgrammeLabel = model.epgLoading ? tt("loadingGuide") : tt("noProgramme");
@@ -93661,7 +93981,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               key
             );
           }),
-          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP2)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
+          rows.length > visible ? /* @__PURE__ */ jsx("div", { "data-testid": "show-more", ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: "16px auto 0", width: "fit-content", minHeight: MT.HIT, padding: "0 24px", borderRadius: 999, background: MT.s10, display: "flex", alignItems: "center", fontSize: 15, cursor: "pointer" }, children: tt("showMore") }) : null
         ] })
       ] });
     }
@@ -93740,7 +94060,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   init_display_title();
   init_jsx_runtime_shim();
   var MAX_GROUPS = 12;
-  var ROW_STEP3 = 40;
+  var ROW_STEP4 = 40;
   function TvGuidePlaylists(props) {
     if (props.phone) return /* @__PURE__ */ jsx(TvGuideListsPhone, { ...props });
     return /* @__PURE__ */ jsx(TvGuidePlaylistsDesktop, { ...props });
@@ -93756,9 +94076,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const groupsList = groupsFor ? tree.find((l) => l.id === groupsFor) ?? null : null;
     const groupsPanel = useMemo(() => groupsList ? { names: groupsList.groups.map((g) => g.name), counts: new Map(groupsList.groups.map((g) => [g.name, g.count])) } : null, [groupsList]);
     const { rows, channelsLoading } = useListRows(model, sel2);
-    const [visible, setVisible] = useState(ROW_STEP3);
+    const [visible, setVisible] = useState(ROW_STEP4);
     useEffect(() => {
-      setVisible(ROW_STEP3);
+      setVisible(ROW_STEP4);
     }, [sel2]);
     const shownRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selected = useMemo(() => (selectedKey ? rows.find((c) => channelKey(c) === selectedKey) ?? null : null) ?? rows[0] ?? null, [selectedKey, rows]);
@@ -93856,7 +94176,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             key
           );
         }),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP3)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto ${dp(20)}px`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null,
         rows.length === 0 ? /* @__PURE__ */ jsx("div", { "data-testid": "pl-empty", style: { padding: dp(24), color: TV2.dim, fontSize: dp(19) }, children: channelsLoading ? tt("loadingChannels") : tt("guideEmpty") }) : null
       ] }),
       /* @__PURE__ */ jsxs("div", { "data-testid": "pl-detail", style: { width: dp(560), flexShrink: 0, padding: `${dp(30)}px ${dp(48)}px 0 ${dp(28)}px`, display: "flex", flexDirection: "column", gap: dp(14) }, children: [
@@ -94536,6 +94856,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     }, [rows, from, to, windowStart3, windowEnd, pinned, pinnedKey, pinnedSchedules]);
     const nothing = rows.length === 0 && (withoutEpg.length === 0 || schedulesLoading);
     const allRows = useMemo(() => [...rows.map((r) => r.channel), ...withoutEpg], [rows, withoutEpg]);
+    const win = useRowWindow({ enabled: isTv === true, count: allRows.length, rowPx: dp(GUIDE_ROW_H), gapPx: dp(GUIDE_ROW_GAP) });
     const focusIndex = focusChannelKey ? allRows.findIndex((c) => channelKey(c) === focusChannelKey) : -1;
     const initIndex = focusIndex >= 0 ? focusIndex : 0;
     const initChannel = allRows[initIndex] ?? null;
@@ -94629,8 +94950,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       ) }) : null,
       /* @__PURE__ */ jsxs("div", { style: { flex: 1, minHeight: 0, position: "relative" }, children: [
         nowIn && !nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "tl-now-line", "aria-hidden": "true", style: { position: "absolute", top: 0, bottom: 0, left: `calc(${dp(GUIDE_CHANNEL_W + GUIDE_ROW_GAP)}px + (100% - ${dp(GUIDE_CHANNEL_W + GUIDE_ROW_GAP)}px) * ${nowFrac.toFixed(4)})`, width: dp(2), background: ACCENT2, boxShadow: `0 0 12px ${accentMix2(60)}`, zIndex: 3, pointerEvents: "none" } }) : null,
-        /* @__PURE__ */ jsx("div", { "data-scroll": "", "data-testid": "tl-scroll", style: { position: "absolute", inset: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "tl-empty-state", ...station(() => {
-        }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : schedulesLoading ? tt("loadingGuide") : tt("guideEmpty") }) : allRows.map((channel, rowIndex) => {
+        /* @__PURE__ */ jsx("div", { ref: win.ref, "data-row-window": win.windowed ? "" : void 0, "data-scroll": "", "data-testid": "tl-scroll", style: { position: "absolute", inset: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "tl-empty-state", ...station(() => {
+        }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : schedulesLoading ? tt("loadingGuide") : tt("guideEmpty") }) : [win.before, ...allRows.slice(win.start, win.end).map((channel, offset) => {
+          const rowIndex = win.start + offset;
           const key = channelKey(channel);
           const selected = selectedKey === key;
           const rowInit = rowIndex === initIndex;
@@ -94657,7 +94979,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             },
             key
           );
-        }) })
+        }), win.after] })
       ] }),
       nothing || !hasMore ? null : /* @__PURE__ */ jsx(GuidePaginationRow, { testId: "tl", shown: allRows.length, total, hasMore, onMore: () => setVisibleRows((count) => count + ROWS_STEP) })
     ] });
@@ -94817,6 +95139,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       setVisibleRows(ROWS_STEP);
     }, [category]);
     const rows = ordered.slice(0, visibleRows);
+    const win = useRowWindow({ enabled: isTv === true, count: rows.length, rowPx: dp(GUIDE_ROW_H), gapPx: dp(GUIDE_ROW_GAP) });
     const initIndex = focusIndex >= 0 && focusIndex < rows.length ? focusIndex : 0;
     const initRow = rows[initIndex];
     useAutoSelection(selection, initRow ? { channel: initRow.channel, programme: initRow.info?.now ?? null } : null, focusProgramme);
@@ -94869,8 +95192,9 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               api: api2
             }
           ) }) : null,
-          /* @__PURE__ */ jsx("div", { "data-scroll": "", "data-testid": "list-scroll", style: { flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "list-empty-state", ...station(() => {
-          }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : model.epgLoading ? tt("loadingGuide") : tt("guideEmpty") }) : rows.map(({ channel, info }, index2) => {
+          /* @__PURE__ */ jsx("div", { ref: win.ref, "data-row-window": win.windowed ? "" : void 0, "data-scroll": "", "data-testid": "list-scroll", style: { flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: dp(GUIDE_ROW_GAP), paddingTop: dp(6), paddingBottom: dp(24), boxSizing: "border-box" }, children: nothing ? /* @__PURE__ */ jsx("div", { "data-testid": "list-empty-state", ...station(() => {
+          }, void 0, { "data-init": "" }), style: { margin: dp(12), padding: dp(24), borderRadius: dp(12), background: V2.surface1, fontSize: dp(18), color: V2.text3 }, children: model.channelsLoading ? tt("loadingChannels") : model.epgLoading ? tt("loadingGuide") : tt("guideEmpty") }) : [win.before, ...rows.slice(win.start, win.end).map(({ channel, info }, offset) => {
+            const index2 = win.start + offset;
             const key = channelKey(channel);
             return /* @__PURE__ */ jsx(
               ListRow3,
@@ -94890,7 +95214,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
               },
               key
             );
-          }) })
+          }), win.after] })
         ] }),
         /* @__PURE__ */ jsxs("div", { ref: cardsRef, "data-testid": "list-cards", style: { flex: `0 1 ${dp(CARDS_W)}px`, minWidth: dp(360), display: "flex", flexDirection: "column", gap: dp(10), paddingTop: dp(6), paddingLeft: dp(6), boxSizing: "border-box" }, children: [
           cardChannel ? cards.map((card2, index2) => {
@@ -95460,7 +95784,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   // ../../../lumio-official-plugins/.worktrees/live-tv-list2/plugins/live-tv/runtime/tv/tv-guide.tsx
   init_display_title();
   init_jsx_runtime_shim();
-  var ROW_STEP4 = 40;
+  var ROW_STEP5 = 40;
   function TvGuide(props) {
     const { nav } = props;
     const newGuide = useNewGuideSurface(props.phone);
@@ -95542,7 +95866,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       setSelectedKey(null);
     } });
     const rows = useMemo(() => filterByGroup(model, group), [model, group]);
-    const [visible, setVisible] = useState(ROW_STEP4);
+    const [visible, setVisible] = useState(ROW_STEP5);
     const [selectedKey, setSelectedKey] = useState(null);
     const selected = useMemo(() => selectedKey ? model.byKey.get(selectedKey) ?? null : null, [selectedKey, model.byKey]);
     const [pinned, setPinned] = useState(null);
@@ -95589,7 +95913,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     const win = useMemo(() => scheduleWindow(model.nowMs), [model.nowMs]);
     const nowLeftPct = useMemo(() => nowLinePct(model.nowMs, win), [model.nowMs, win]);
     useEffect(() => {
-      setVisible(ROW_STEP4);
+      setVisible(ROW_STEP5);
     }, [group, mode]);
     const visibleRows = useMemo(() => rows.slice(0, visible), [rows, visible]);
     const selectedVisible = useMemo(() => selected ? visibleRows.some((c) => channelKey(c) === channelKey(selected)) : false, [selected, visibleRows]);
@@ -95760,7 +96084,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           }
         ),
         visibleRows.map((channel, index2) => renderRow(channel, index2, false)),
-        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP4)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
+        rows.length > visible ? /* @__PURE__ */ jsx("div", { ...station(() => setVisible((v) => v + ROW_STEP5)), style: { margin: `${dp(20)}px auto 0`, width: "fit-content", height: dp(48), minHeight: dp(48), padding: `0 ${dp(24)}px`, borderRadius: 999, background: TV2.s10, display: "flex", alignItems: "center", fontSize: dp(18), cursor: "pointer" }, children: tt("showMore") }) : null
       ] }),
       groupPicker.node
     ] });
@@ -97022,7 +97346,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       window.setTimeout(() => rootRef.current?.querySelector("[data-init]")?.focus({ preventScroll: true }), 0);
       return off;
     }, []);
-    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": "channel-picker", "data-variant": sport ? "sport" : void 0, "data-panel-root": "", "data-live-tv-layer": "", style: { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${dp(big ? 820 : 640)}px, 100%)`, zIndex: sport ? 61 : 60, background: TV2.panel, borderLeft: `1px solid ${TV2.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: "flex", flexDirection: "column", gap: dp(18), boxSizing: "border-box", ...surface }, children: [
+    return /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": "channel-picker", "data-variant": sport ? "sport" : void 0, "data-panel-root": "", "data-side-panel": "", "data-live-tv-layer": "", style: { position: "fixed", top: 0, right: 0, bottom: 0, width: `min(${dp(big ? 820 : 640)}px, 100%)`, zIndex: sport ? 61 : 60, background: TV2.panel, borderLeft: `1px solid ${TV2.line}`, padding: `${belowTitleBar(dp(34))} ${dp(32)}px ${dp(34)}px`, display: "flex", flexDirection: "column", gap: dp(18), boxSizing: "border-box", ...surface }, children: [
       /* @__PURE__ */ jsx("div", { style: { fontSize: dp(big ? 34 : sport ? 30 : 28), fontWeight: sport ? 700 : 600 }, children: title }),
       /* @__PURE__ */ jsx("div", { "data-row": "", style: { display: "flex", gap: dp(8), overflowX: "auto" }, children: groups.map((chip) => {
         const on = group === chip.key;
@@ -99228,7 +99552,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx(Heading, { children: tt("accentColour") }),
         /* @__PURE__ */ jsx("div", { style: { display: "flex", gap: dp(12), flexWrap: "wrap" }, children: Object.entries(accentApi.ACCENT_PRESETS).map(([id, preset]) => {
           const color = `rgb(${preset.shades[1]})`;
-          return /* @__PURE__ */ jsxs("div", { ...station(() => {
+          return /* @__PURE__ */ jsxs("div", { "data-lt-preset": "", ...station(() => {
             accentApi.setAccent(id);
             setAccentState(id);
           }), style: { height: dp(60), minHeight: dp(60), padding: `0 ${dp(22)}px 0 ${dp(14)}px`, borderRadius: 999, border: `1px solid ${accent === id ? color : TV2.lineCard}`, background: TV2.s06, display: "inline-flex", alignItems: "center", gap: dp(12), fontSize: dp(19), cursor: "pointer" }, children: [
@@ -99279,6 +99603,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
         /* @__PURE__ */ jsx(Row, { testId: "setting-tidyNames", label: tt("settingTidyNames"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.tidyNames }), onOk: () => setTvSettings({ tidyNames: !settings.tidyNames }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-historyLimit", label: tt("settingHistoryLimit"), right: String(settings.historyLimit), onOk: () => setTvSettings({ historyLimit: nextHistoryLimit(settings.historyLimit) }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-sportAutoSwitch", label: tt("settingSportAutoSwitch"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.sportAutoSwitch }), onOk: () => setTvSettings({ sportAutoSwitch: !settings.sportAutoSwitch }) }),
+        /* @__PURE__ */ jsx(Row, { testId: "setting-perfMeter", label: tt("settingPerfMeter"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.perfMeter }), onOk: () => setTvSettings({ perfMeter: !settings.perfMeter }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-wrapLists", label: tt("settingWrapLists"), right: /* @__PURE__ */ jsx(Toggle, { on: settings.wrapLists }), onOk: () => setTvSettings({ wrapLists: !settings.wrapLists }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-guideHistory", label: tt("settingGuideHistory"), right: settings.guideHistoryDays > 0 ? tt("guideHistoryDays", { n: settings.guideHistoryDays }) : tt("listRefreshOff"), onOk: () => setTvSettings({ guideHistoryDays: nextGuideHistoryDays(settings.guideHistoryDays) }) }),
         /* @__PURE__ */ jsx(Row, { testId: "setting-listRefresh", label: tt("settingListRefresh"), right: settings.listRefreshHours > 0 ? tt("listRefreshEvery", { n: settings.listRefreshHours }) : tt("listRefreshOff"), onOk: () => setTvSettings({ listRefreshHours: nextListRefreshHours(settings.listRefreshHours) }) }),
@@ -101420,6 +101745,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
           "data-testid": "match-center",
           "data-page": pageKey ?? "main",
           "data-panel-root": "",
+          "data-side-panel": phone ? void 0 : "",
           "data-live-tv-layer": "",
           "data-scroll": "",
           role: "dialog",
@@ -101585,7 +101911,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("style", { children: SLIDE_CSS2 }),
       /* @__PURE__ */ jsx("div", { "data-live-tv-layer": "", "aria-hidden": "true", onClick: onClose, style: { position: "fixed", inset: 0, zIndex: z, background: TV2.scrim } }),
-      /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": testId, "data-layout": full ? "page" : phone ? "sheet" : "drawer", "data-panel-root": "", "data-live-tv-layer": "", ...full ? {} : { "data-scroll": "" }, role: "dialog", "aria-label": label, "data-platform": phone ? platform : void 0, onFocusCapture, style: surface, children: [
+      /* @__PURE__ */ jsxs("div", { ref: rootRef, "data-testid": testId, "data-layout": full ? "page" : phone ? "sheet" : "drawer", "data-panel-root": "", "data-side-panel": full || phone ? void 0 : "", "data-live-tv-layer": "", ...full ? {} : { "data-scroll": "" }, role: "dialog", "aria-label": label, "data-platform": phone ? platform : void 0, onFocusCapture, style: surface, children: [
         phone ? /* @__PURE__ */ jsx("div", { "data-testid": "page-grabber", ...station(onClose), "aria-hidden": "true", style: { position: "sticky", top: 0, zIndex: 1, height: 22, margin: "0 -16px 4px", display: "grid", placeItems: "center", background: SHEET_BG, cursor: "pointer" }, children: /* @__PURE__ */ jsx("span", { style: { width: platform === "ios" ? 36 : 32, height: 5, borderRadius: 3, background: "rgba(243,244,248,0.35)" } }) }) : null,
         full ? /* @__PURE__ */ jsxs(Fragment2, { children: [
           head ? /* @__PURE__ */ jsx("div", { "data-page-head": "", style: { flexShrink: 0, display: "flex", flexDirection: "column", gap: dp(20), padding: `0 ${dp(12)}px` }, children: head }) : null,
@@ -104768,7 +105094,8 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
             );
           })() : null,
           zapDigits && !phone ? /* @__PURE__ */ jsx("div", { "data-testid": "zap-digits", style: { position: "fixed", top: dp(36), right: dp(48), zIndex: 80, padding: `${dp(10)}px ${dp(22)}px`, borderRadius: dp(12), background: TV2.glass, fontSize: dp(34), fontWeight: 600, letterSpacing: "0.1em" }, children: zapDigits }) : null,
-          toastText ? /* @__PURE__ */ jsx("div", { role: "status", "data-live-tv-layer": "", "data-testid": "shell-toast", style: shellToastStyle({ phone, tabBar: phone && !sportOnly && (active5 === null || mini) }), children: toastText }) : null
+          toastText ? /* @__PURE__ */ jsx("div", { role: "status", "data-live-tv-layer": "", "data-testid": "shell-toast", style: shellToastStyle({ phone, tabBar: phone && !sportOnly && (active5 === null || mini) }), children: toastText }) : null,
+          /* @__PURE__ */ jsx(PerfHud, { fontPx: isTv ? 20 : 12 })
         ]
       }
     );
@@ -105395,7 +105722,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
       useEpgNowNextLater,
       useEpgLoadStatus,
       useChannelSchedule,
-      version: "0.27.3"
+      version: "0.27.4"
     };
     try {
       window.dispatchEvent(new CustomEvent("lumio-live-tv-bridge-ready"));
@@ -105416,7 +105743,7 @@ ${on} [data-v2f="btn"][data-f]:focus, ${on} [data-v2f="btn"][data-f][data-fcur="
   var LiveTvPlugin = {
     id: "com.lumio.live-tv",
     name: { en: "Live TV", sv: "Live TV", de: "Live-TV", fr: "TV en direct", es: "TV en directo" },
-    version: "0.27.3",
+    version: "0.27.4",
     description: {
       en: "Manage M3U sources, browse live TV channels, and see EPG (now/next) inside Lumio.",
       sv: "Hantera M3U-k\xE4llor, bl\xE4ddra bland live-TV-kanaler och se EPG (nu/h\xE4rn\xE4st) i Lumio.",
